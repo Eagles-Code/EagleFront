@@ -1,0 +1,27 @@
+@if (user(); as u) {
+  <div class="surface-card profile-card">
+    <div class="profile-card__hero">
+      <div class="profile-card__avatar" aria-hidden="true">{{ initials(u) }}</div>
+      <div class="profile-card__headings">
+        <h1 class="title-sm">{{ displayName(u) }}</h1>
+        <p class="body-sm text-muted">{{ u.userName }} · {{ u.email }}</p>
+      </div>
+    </div>
+    <dl class="profile-card__meta">
+      <div class="profile-card__row">
+        <dt>{{ 'shell.profile.branch' | translate }}</dt>
+        <dd>{{ u.branchId }}</dd>
+      </div>
+      <div class="profile-card__row">
+        <dt>{{ 'shell.profile.roles' | translate }}</dt>
+        <dd>{{ u.roles.length }}</dd>
+      </div>
+      <div class="profile-card__row">
+        <dt>{{ 'shell.profile.permissions' | translate }}</dt>
+        <dd>{{ u.permissions.length }}</dd>
+      </div>
+    </dl>
+  </div>
+} @else {
+  <p class="body-sm text-muted">{{ 'shell.profile.loading' | translate }}</p>
+}

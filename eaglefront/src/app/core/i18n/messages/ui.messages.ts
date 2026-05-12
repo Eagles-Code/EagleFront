@@ -33,6 +33,33 @@ export const AR_MESSAGES = {
     brand: 'Eagle',
     signOut: 'تسجيل الخروج',
     lang: { ar: 'عربي', en: 'EN' },
+    nav: {
+      aria: 'التنقل الرئيسي',
+      sections: {
+        core: 'عام',
+        inventory: 'المخزون',
+        finance: 'المالية',
+      },
+      items: {
+        dashboard: 'لوحة التحكم',
+        inventoryItems: 'الأصناف والمخزون',
+        inventoryWarehouses: 'المستودعات',
+        financeInvoices: 'الفواتير',
+        financeReports: 'التقارير المالية',
+      },
+    },
+    profile: {
+      title: 'حسابي',
+      viewProfile: 'الملف الشخصي',
+      branch: 'الفرع',
+      roles: 'الأدوار',
+      permissions: 'الصلاحيات',
+      loading: 'جاري تحميل بيانات المستخدم…',
+    },
+    placeholder: {
+      hint: 'هذه الصفحة مخصصة للربط لاحقاً مع واجهة الـ API.',
+      fallback: 'صفحة',
+    },
   },
   dashboard: {
     title: 'لوحة التحكم',
@@ -80,6 +107,33 @@ export const EN_MESSAGES = {
     brand: 'Eagle',
     signOut: 'Sign out',
     lang: { ar: 'AR', en: 'EN' },
+    nav: {
+      aria: 'Main navigation',
+      sections: {
+        core: 'Overview',
+        inventory: 'Inventory',
+        finance: 'Finance',
+      },
+      items: {
+        dashboard: 'Dashboard',
+        inventoryItems: 'Items & stock',
+        inventoryWarehouses: 'Warehouses',
+        financeInvoices: 'Invoices',
+        financeReports: 'Financial reports',
+      },
+    },
+    profile: {
+      title: 'My account',
+      viewProfile: 'Profile',
+      branch: 'Branch',
+      roles: 'Roles',
+      permissions: 'Permissions',
+      loading: 'Loading user…',
+    },
+    placeholder: {
+      hint: 'This page is a stub until the API is wired.',
+      fallback: 'Page',
+    },
   },
   dashboard: {
     title: 'Dashboard',

@@ -1,0 +1,64 @@
+export interface ShellNavItem {
+  path: string;
+  labelKey: string;
+  /** When true, only `/app` matches, not `/app/profile`. */
+  exact?: boolean;
+}
+
+export interface ShellNavSection {
+  id: string;
+  labelKey: string;
+  items: ShellNavItem[];
+}
+
+export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
+  {
+    id: 'core',
+    labelKey: 'shell.nav.sections.core',
+    items: [{ path: '/app', labelKey: 'shell.nav.items.dashboard', exact: true }],
+  },
+  {
+    id: 'inventory',
+    labelKey: 'shell.nav.sections.inventory',
+    items: [
+      { path: '/app/inventory-items', labelKey: 'shell.nav.items.inventoryItems' },
+      { path: '/app/inventory-warehouses', labelKey: 'shell.nav.items.inventoryWarehouses' },
+    ],
+  },
+  {
+    id: 'finance',
+    labelKey: 'shell.nav.sections.finance',
+    items: [
+      { path: '/app/finance-invoices', labelKey: 'shell.nav.items.financeInvoices' },
+      { path: '/app/finance-reports', labelKey: 'shell.nav.items.financeReports' },
+    ],
+  },
+];
+
+export function normalizeUrlPath(url: string): string {
+  const path = url.split('?')[0] ?? '';
+  if (path.length > 1 && path.endsWith('/')) {
+    return path.slice(0, -1);
+  }
+  return path;
+}
+
+export function urlMatchesNavItem(url: string, item: ShellNavItem): boolean {
+  const u = normalizeUrlPath(url);
+  const p = normalizeUrlPath(item.path);
+  if (item.exact) {
+    return u === p;
+  }
+  return u === p || u.startsWith(`${p}/`);
+}
+
+export function findSectionIdForUrl(url: string): string | null {
+  for (const section of SHELL_NAV_SECTIONS) {
+    for (const item of section.items) {
+      if (urlMatchesNavItem(url, item)) {
+        return section.id;
+      }
+    }
+  }
+  return null;
+}

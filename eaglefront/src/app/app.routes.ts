@@ -18,6 +18,35 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/shell/dashboard-home.component').then((m) => m.DashboardHomeComponent),
       },
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./features/shell/profile-page.component').then((m) => m.ProfilePageComponent),
+      },
+      {
+        path: 'inventory-items',
+        loadComponent: () =>
+          import('./features/shell/shell-page-placeholder.component').then((m) => m.ShellPagePlaceholderComponent),
+        data: { titleKey: 'shell.nav.items.inventoryItems' },
+      },
+      {
+        path: 'inventory-warehouses',
+        loadComponent: () =>
+          import('./features/shell/shell-page-placeholder.component').then((m) => m.ShellPagePlaceholderComponent),
+        data: { titleKey: 'shell.nav.items.inventoryWarehouses' },
+      },
+      {
+        path: 'finance-invoices',
+        loadComponent: () =>
+          import('./features/shell/shell-page-placeholder.component').then((m) => m.ShellPagePlaceholderComponent),
+        data: { titleKey: 'shell.nav.items.financeInvoices' },
+      },
+      {
+        path: 'finance-reports',
+        loadComponent: () =>
+          import('./features/shell/shell-page-placeholder.component').then((m) => m.ShellPagePlaceholderComponent),
+        data: { titleKey: 'shell.nav.items.financeReports' },
+      },
     ],
   },
   { path: '', pathMatch: 'full', redirectTo: 'app' },

@@ -1,0 +1,78 @@
+import { isPlatformBrowser } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { Observable, map, tap, throwError } from 'rxjs';
+import { unwrapApiResponse } from '../api/unwrap-api-response';
+import { I18nService } from '../i18n/i18n.service';
+import { TokenStore } from './token-store.service';
+import type { ApiResponse } from '../models/api-response.model';
+import type { CurrentUser, LoginRequest, LoginResponseData } from '../models/identity.model';
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly http = inject(HttpClient);
+  private readonly tokenStore = inject(TokenStore);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly i18n = inject(I18nService);
+
+  private readonly userSignal = signal<CurrentUser | null>(null);
+  readonly user = this.userSignal.asReadonly();
+
+  hasAccessToken(): boolean {
+    return !!this.tokenStore.getAccessToken();
+  }
+
+  hydrateFromStorage(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+    const json = this.tokenStore.getUserSnapshotJson();
+    if (!json) {
+      return;
+    }
+    try {
+      const user = JSON.parse(json) as CurrentUser;
+      this.userSignal.set(user);
+      this.applyDocumentLocale(user);
+    } catch {
+      this.tokenStore.clearSession();
+      this.userSignal.set(null);
+    }
+  }
+
+  login(body: LoginRequest): Observable<LoginResponseData> {
+    return this.http.post<ApiResponse<LoginResponseData>>('identity/login', body).pipe(map(unwrapApiResponse));
+  }
+
+  persistSessionAfterLogin(data: LoginResponseData): void {
+    this.tokenStore.setAccessToken(data.accessToken);
+  }
+
+  loadCurrentUser(): Observable<CurrentUser> {
+    if (!isPlatformBrowser(this.platformId)) {
+      return throwError(() => new Error('loadCurrentUser is browser-only'));
+    }
+    return this.http.get<ApiResponse<CurrentUser>>('identity/me').pipe(
+      map(unwrapApiResponse),
+      tap((user) => {
+        this.userSignal.set(user);
+        this.tokenStore.setUserSnapshotJson(JSON.stringify(user));
+        this.applyDocumentLocale(user);
+      }),
+    );
+  }
+
+  clearSession(): void {
+    this.tokenStore.clearSession();
+    this.userSignal.set(null);
+    this.i18n.applyStoredLocale();
+  }
+
+  hasPermission(permission: string): boolean {
+    return this.userSignal()?.permissions?.includes(permission) ?? false;
+  }
+
+  private applyDocumentLocale(user: CurrentUser): void {
+    this.i18n.use(user.systemUiPreferences?.defaultLanguageCode ?? 'ar');
+  }
+}

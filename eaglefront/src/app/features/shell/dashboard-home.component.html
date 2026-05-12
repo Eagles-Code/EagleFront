@@ -1,0 +1,7 @@
+<section class="surface-card pad-lg">
+  <h2 class="headline-md">{{ 'dashboard.title' | translate }}</h2>
+  <p class="body-md text-muted">{{ 'dashboard.intro' | translate }}</p>
+  @if (user(); as u) {
+    <p class="body-sm mono">{{ 'dashboard.meta' | translate: branchMeta(u) }}</p>
+  }
+</section>

@@ -1,0 +1,54 @@
+<div class="shell">
+  <header class="shell-header surface-container">
+    <div class="shell-brand">
+      <span class="title-sm">{{ 'shell.brand' | translate }}</span>
+      @if (user(); as u) {
+        <span class="body-sm text-muted">{{ displayName(u) }}</span>
+      }
+    </div>
+    <div class="shell-actions">
+      <div class="shell-theme" role="group" [attr.aria-label]="'theme.ariaGroup' | translate">
+        <button
+          type="button"
+          class="shell-theme__btn"
+          [class.shell-theme__btn--active]="theme() === 'light'"
+          (click)="setTheme('light')"
+          [attr.aria-label]="'theme.light' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">light_mode</span>
+        </button>
+        <button
+          type="button"
+          class="shell-theme__btn"
+          [class.shell-theme__btn--active]="theme() === 'dark'"
+          (click)="setTheme('dark')"
+          [attr.aria-label]="'theme.dark' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">dark_mode</span>
+        </button>
+      </div>
+      <div class="shell-lang" role="group" [attr.aria-label]="'login.a11y.langGroup' | translate">
+        <button
+          type="button"
+          class="shell-lang__btn"
+          [class.shell-lang__btn--active]="lang() === 'ar'"
+          (click)="setLang('ar')"
+        >
+          {{ 'shell.lang.ar' | translate }}
+        </button>
+        <button
+          type="button"
+          class="shell-lang__btn"
+          [class.shell-lang__btn--active]="lang() === 'en'"
+          (click)="setLang('en')"
+        >
+          {{ 'shell.lang.en' | translate }}
+        </button>
+      </div>
+      <button type="button" class="btn btn-secondary" (click)="logout()">{{ 'shell.signOut' | translate }}</button>
+    </div>
+  </header>
+  <main class="shell-main">
+    <router-outlet />
+  </main>
+</div>

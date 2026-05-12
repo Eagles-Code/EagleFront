@@ -1,0 +1,54 @@
+import { isPlatformBrowser } from '@angular/common';
+import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { I18N_STORAGE_KEY } from './i18n.constants';
+import { AR_MESSAGES, EN_MESSAGES } from './messages/ui.messages';
+import { normalizeLocale, type LocaleId } from './locale.util';
+import { interpolate, resolveMessage } from './resolve-message';
+
+const TREES: Record<LocaleId, unknown> = {
+  ar: AR_MESSAGES,
+  en: EN_MESSAGES,
+};
+
+@Injectable({ providedIn: 'root' })
+export class I18nService {
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly langSignal = signal<LocaleId>('ar');
+  readonly lang = this.langSignal.asReadonly();
+
+  /** Reads `localStorage` and applies locale + `dir` / `lang` on `<html>` (browser only). */
+  applyStoredLocale(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      this.langSignal.set('ar');
+      return;
+    }
+    const raw = localStorage.getItem(I18N_STORAGE_KEY);
+    this.use(normalizeLocale(raw));
+  }
+
+  /** Sets active locale and persists to `localStorage` on the client. */
+  use(raw: string): void {
+    const id = normalizeLocale(raw);
+    this.langSignal.set(id);
+    this.applyDom(id);
+    if (isPlatformBrowser(this.platformId)) {
+      localStorage.setItem(I18N_STORAGE_KEY, id);
+    }
+  }
+
+  translate(key: string, params?: Record<string, string | number>): string {
+    const id = this.langSignal();
+    const tree = TREES[id];
+    const raw =
+      resolveMessage(tree, key) ?? resolveMessage(AR_MESSAGES, key) ?? key;
+    return interpolate(raw, params);
+  }
+
+  private applyDom(id: LocaleId): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+    document.documentElement.lang = id === 'en' ? 'en' : 'ar';
+    document.documentElement.dir = id === 'en' ? 'ltr' : 'rtl';
+  }
+}

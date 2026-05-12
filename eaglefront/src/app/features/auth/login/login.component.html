@@ -1,0 +1,178 @@
+<div class="login-page">
+  <main class="login-shell">
+    <aside class="login-hero" aria-hidden="true">
+      <div class="login-hero__image-wrap">
+        <img
+          class="login-hero__image"
+          src="https://lh3.googleusercontent.com/aida-public/AB6AXuDE13xmgOyETYF0rd--8xyQZwfoBjwRAQdtlk27UljnoSKkj5_cH_ZjBQTZq1MPE9nEcR3QQ00tWP8uFZR0OyfMhtuo7tZ8FTHgoaVZys2ECUI5adIyq87GwrsKisw2AVWcfkxdDKxLellytxftj8qbO9HlQTZQqSGcqrcVkuQAOI_JVLVCjAxZciDYiGinJQpQbh75S3gvgq9OsPz3g8BfoXhuCptL4uMXvxaTAED3WUpkHY_ipabqe-KSFkFc5xQ7i5Yoo36ikNuP"
+          alt=""
+          width="1200"
+          height="800"
+          loading="lazy"
+        />
+      </div>
+      <div class="login-hero__content">
+        <div class="login-hero__icon-wrap">
+          <span class="material-symbols-outlined login-hero__shield" translate="no">shield_person</span>
+        </div>
+        <h2 class="login-hero__title">{{ 'login.hero.title' | translate }}</h2>
+        <p class="login-hero__subtitle">{{ 'login.hero.subtitle' | translate }}</p>
+      </div>
+    </aside>
+
+    <section class="login-form-col">
+      <header class="login-header">
+        <div class="login-header__top">
+          <div class="login-brand">
+            <div class="login-brand__icon-wrap">
+              <span class="material-symbols-outlined login-brand__icon" translate="no">account_balance</span>
+            </div>
+            <h1 class="login-brand__title">{{ 'login.brand.title' | translate }}</h1>
+          </div>
+          <div class="login-header__controls">
+            <div class="login-theme" role="group" [attr.aria-label]="'theme.ariaGroup' | translate">
+              <button
+                type="button"
+                class="login-theme__btn"
+                [class.login-theme__btn--active]="theme() === 'light'"
+                (click)="setTheme('light')"
+                [attr.aria-label]="'theme.light' | translate"
+              >
+                <span class="material-symbols-outlined" translate="no">light_mode</span>
+              </button>
+              <button
+                type="button"
+                class="login-theme__btn"
+                [class.login-theme__btn--active]="theme() === 'dark'"
+                (click)="setTheme('dark')"
+                [attr.aria-label]="'theme.dark' | translate"
+              >
+                <span class="material-symbols-outlined" translate="no">dark_mode</span>
+              </button>
+            </div>
+            <div class="login-lang" role="group" [attr.aria-label]="'login.a11y.langGroup' | translate">
+              <button
+                type="button"
+                class="login-lang__btn"
+                [class.login-lang__btn--active]="lang() === 'ar'"
+                (click)="setLang('ar')"
+              >
+                {{ 'login.lang.ar' | translate }}
+              </button>
+              <button
+                type="button"
+                class="login-lang__btn"
+                [class.login-lang__btn--active]="lang() === 'en'"
+                (click)="setLang('en')"
+              >
+                {{ 'login.lang.en' | translate }}
+              </button>
+            </div>
+          </div>
+        </div>
+        <p class="login-header__tagline">{{ 'login.tagline' | translate }}</p>
+      </header>
+
+      @if (errorMessage(); as err) {
+        <p class="login-alert" role="alert">{{ err }}</p>
+      }
+
+      <form class="login-form" (ngSubmit)="submit()" [formGroup]="form">
+        <div class="login-field">
+          <label class="login-label" for="login-username">{{ 'login.fields.user' | translate }}</label>
+          <div class="login-control-group">
+            <div class="login-control-group__icon-slot" aria-hidden="true">
+              <span class="material-symbols-outlined" translate="no">alternate_email</span>
+            </div>
+            <input
+              id="login-username"
+              class="login-control-group__input"
+              type="text"
+              formControlName="userNameOrEmail"
+              autocomplete="username"
+              [placeholder]="'login.placeholders.user' | translate"
+            />
+          </div>
+        </div>
+
+        <div class="login-field">
+          <label class="login-label" for="login-password">{{ 'login.fields.password' | translate }}</label>
+          <div class="login-control-group">
+            <div class="login-control-group__icon-slot" aria-hidden="true">
+              <span class="material-symbols-outlined" translate="no">lock</span>
+            </div>
+            <input
+              id="login-password"
+              class="login-control-group__input"
+              [type]="passwordVisible() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="current-password"
+              [placeholder]="'login.placeholders.password' | translate"
+            />
+            <button
+              type="button"
+              class="login-control-group__icon-slot login-control-group__icon-slot--btn"
+              (click)="togglePasswordVisible()"
+              [attr.aria-pressed]="passwordVisible()"
+              [attr.aria-label]="(passwordVisible() ? 'login.a11y.toggleHide' : 'login.a11y.toggleShow') | translate"
+            >
+              <span class="material-symbols-outlined" translate="no">{{
+                passwordVisible() ? 'visibility_off' : 'visibility'
+              }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="login-field">
+          <label class="login-label" for="login-branch">{{ 'login.fields.branch' | translate }}</label>
+          <div class="login-control-group">
+            <div class="login-control-group__icon-slot" aria-hidden="true">
+              <span class="material-symbols-outlined" translate="no">location_city</span>
+            </div>
+            <select id="login-branch" class="login-control-group__select" formControlName="branchPublicId">
+              <option value="">{{ 'login.branch.none' | translate }}</option>
+              @for (b of branches(); track b.publicId) {
+                <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+              }
+            </select>
+            <div class="login-control-group__icon-slot login-control-group__icon-slot--passive" aria-hidden="true">
+              <span class="material-symbols-outlined" translate="no">expand_more</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="login-utilities">
+          <div class="login-remember">
+            <input id="login-remember" type="checkbox" formControlName="rememberMe" class="login-checkbox" />
+            <label class="login-remember-label" for="login-remember">{{ 'login.remember' | translate }}</label>
+          </div>
+          <a class="login-forgot" href="#" (click)="onForgotPasswordClick($event)">{{ 'login.forgot' | translate }}</a>
+        </div>
+
+        <button class="login-submit" type="submit" [disabled]="pending()">
+          <span class="material-symbols-outlined" translate="no">login</span>
+          {{ pending() ? ('login.submitting' | translate) : ('login.submit' | translate) }}
+        </button>
+      </form>
+
+      <footer class="login-footer">
+        <p class="login-footer__company">{{ 'login.footer.company' | translate }}</p>
+        <div class="login-footer__meta">
+          <span class="login-footer__version"
+            >{{ 'login.footer.versionPrefix' | translate }} {{ appVersion }}</span
+          >
+          <span class="login-footer__copy">{{ currentYear }} ©</span>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <button
+    type="button"
+    class="login-help-fab"
+    [attr.aria-label]="'login.a11y.helpFab' | translate"
+    (click)="onHelpClick()"
+  >
+    <span class="material-symbols-outlined" translate="no">help</span>
+  </button>
+</div>

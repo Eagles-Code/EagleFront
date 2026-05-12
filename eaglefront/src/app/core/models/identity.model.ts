@@ -1,0 +1,50 @@
+export interface LoginRequest {
+  userNameOrEmail: string;
+  password: string;
+  branchPublicId?: string | null;
+  branchCode?: string | null;
+}
+
+export interface LoginResponseData {
+  accessToken: string;
+  expiresInMinutes: number;
+  userPublicId: string;
+  userName: string;
+  email: string;
+  organizationId: number;
+  branchId: number;
+  branchPublicId: string;
+}
+
+export interface SystemUiPreferences {
+  defaultCountryCode: string;
+  defaultCurrencyCode: string;
+  defaultLanguageCode: string;
+  timeZoneId: string;
+  dateFormat: string;
+  numberDecimalPlaces: number;
+  weekStartsOn: string;
+}
+
+export interface RoleSummary {
+  rolePublicId: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+}
+
+export interface CurrentUser {
+  publicId: string;
+  userName: string;
+  email: string;
+  fullNameEn: string;
+  fullNameAr: string;
+  phone: string;
+  preferredLanguageId: number;
+  isLocked: boolean;
+  organizationId: number;
+  branchId: number;
+  roles: RoleSummary[];
+  permissions: string[];
+  systemUiPreferences: SystemUiPreferences;
+}

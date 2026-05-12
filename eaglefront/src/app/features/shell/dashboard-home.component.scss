@@ -1,0 +1,29 @@
+.pad-lg {
+  padding: var(--space-lg);
+}
+
+.headline-md {
+  font: var(--font-headline-md);
+  margin: 0 0 var(--space-md);
+  color: var(--color-on-surface);
+}
+
+.body-md {
+  font: var(--font-body-md);
+  margin: 0 0 var(--space-sm);
+  color: var(--color-on-surface);
+}
+
+.body-sm {
+  font: var(--font-body-sm);
+  margin: 0;
+  color: var(--color-on-surface-variant);
+}
+
+.text-muted {
+  color: var(--color-on-surface-variant);
+}
+
+.mono {
+  font: var(--font-data-mono);
+}

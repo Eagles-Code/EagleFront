@@ -24,6 +24,28 @@ export const routes: Routes = [
           import('./features/shell/profile-page.component').then((m) => m.ProfilePageComponent),
       },
       {
+        path: 'user-management/new',
+        loadComponent: () =>
+          import('./features/identity/add-edit-user/add-edit-user.component').then((m) => m.AddEditUserComponent),
+      },
+      {
+        path: 'user-management/:publicId/edit',
+        loadComponent: () =>
+          import('./features/identity/add-edit-user/add-edit-user.component').then((m) => m.AddEditUserComponent),
+      },
+      {
+        path: 'user-management/:publicId',
+        loadComponent: () =>
+          import('./features/identity/user-details/user-details.component').then((m) => m.UserDetailsComponent),
+      },
+      {
+        path: 'user-management',
+        loadComponent: () =>
+          import('./features/identity/user-management/user-management.component').then(
+            (m) => m.UserManagementComponent,
+          ),
+      },
+      {
         path: 'inventory-items',
         loadComponent: () =>
           import('./features/shell/shell-page-placeholder.component').then((m) => m.ShellPagePlaceholderComponent),

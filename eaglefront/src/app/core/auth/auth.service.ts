@@ -69,7 +69,12 @@ export class AuthService {
   }
 
   hasPermission(permission: string): boolean {
-    return this.userSignal()?.permissions?.includes(permission) ?? false;
+    const perms = this.userSignal()?.permissions;
+    if (!perms?.length) {
+      return false;
+    }
+    const key = permission.toLowerCase();
+    return perms.some((p) => p.toLowerCase() === key);
   }
 
   private applyDocumentLocale(user: CurrentUser): void {

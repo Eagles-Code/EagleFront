@@ -61,43 +61,98 @@
 
     <div class="shell-column">
       <header class="shell-toolbar surface-container">
-        <div class="shell-theme" role="group" [attr.aria-label]="'theme.ariaGroup' | translate">
-          <button
-            type="button"
-            class="shell-theme__btn"
-            [class.shell-theme__btn--active]="theme() === 'light'"
-            (click)="setTheme('light')"
-            [attr.aria-label]="'theme.light' | translate"
-          >
-            <span class="material-symbols-outlined" translate="no">light_mode</span>
-          </button>
-          <button
-            type="button"
-            class="shell-theme__btn"
-            [class.shell-theme__btn--active]="theme() === 'dark'"
-            (click)="setTheme('dark')"
-            [attr.aria-label]="'theme.dark' | translate"
-          >
-            <span class="material-symbols-outlined" translate="no">dark_mode</span>
-          </button>
+        <p class="shell-toolbar__brand">{{ 'login.brand.title' | translate }}</p>
+
+        <div class="shell-toolbar__search">
+          <label class="shell-toolbar__search-wrap">
+            <span class="material-symbols-outlined shell-toolbar__search-icon" translate="no">search</span>
+            <input
+              type="search"
+              class="shell-toolbar__search-input"
+              disabled
+              [attr.placeholder]="'shell.toolbar.searchPlaceholder' | translate"
+              [attr.aria-label]="'shell.toolbar.searchAria' | translate"
+            />
+          </label>
         </div>
-        <div class="shell-lang" role="group" [attr.aria-label]="'login.a11y.langGroup' | translate">
+
+        <div class="shell-toolbar__actions">
+          @if (user(); as u) {
+            <a
+              class="shell-toolbar__avatar"
+              routerLink="/app/profile"
+              routerLinkActive="is-active"
+              [routerLinkActiveOptions]="{ exact: true }"
+              [attr.aria-label]="'shell.toolbar.profileAria' | translate"
+              >{{ initials(u) }}</a
+            >
+          }
           <button
             type="button"
-            class="shell-lang__btn"
-            [class.shell-lang__btn--active]="lang() === 'ar'"
-            (click)="setLang('ar')"
+            class="shell-toolbar__icon-btn"
+            disabled
+            [attr.title]="'shell.profile.actionSoon' | translate"
+            [attr.aria-label]="'shell.toolbar.notificationsAria' | translate"
           >
-            {{ 'shell.lang.ar' | translate }}
+            <span class="material-symbols-outlined" translate="no">notifications</span>
           </button>
           <button
             type="button"
-            class="shell-lang__btn"
-            [class.shell-lang__btn--active]="lang() === 'en'"
-            (click)="setLang('en')"
+            class="shell-toolbar__icon-btn"
+            disabled
+            [attr.title]="'shell.profile.actionSoon' | translate"
+            [attr.aria-label]="'shell.toolbar.helpAria' | translate"
           >
-            {{ 'shell.lang.en' | translate }}
+            <span class="material-symbols-outlined" translate="no">help</span>
           </button>
+          <button
+            type="button"
+            class="shell-toolbar__icon-btn"
+            (click)="logout()"
+            [attr.aria-label]="'shell.toolbar.logoutAria' | translate"
+            [attr.title]="'shell.signOut' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">logout</span>
+          </button>
+
+          <div class="shell-theme" role="group" [attr.aria-label]="'theme.ariaGroup' | translate">
+            <button
+              type="button"
+              class="shell-theme__btn"
+              [class.shell-theme__btn--active]="theme() === 'light'"
+              (click)="setTheme('light')"
+              [attr.aria-label]="'theme.light' | translate"
+            >
+              <span class="material-symbols-outlined" translate="no">light_mode</span>
+            </button>
+            <button
+              type="button"
+              class="shell-theme__btn"
+              [class.shell-theme__btn--active]="theme() === 'dark'"
+              (click)="setTheme('dark')"
+              [attr.aria-label]="'theme.dark' | translate"
+            >
+              <span class="material-symbols-outlined" translate="no">dark_mode</span>
+            </button>
+          </div>
+          <div class="shell-lang" role="group" [attr.aria-label]="'login.a11y.langGroup' | translate">
+            <button
+              type="button"
+              class="shell-lang__btn"
+              [class.shell-lang__btn--active]="lang() === 'ar'"
+              (click)="setLang('ar')"
+            >
+              {{ 'shell.lang.ar' | translate }}
+            </button>
+            <button
+              type="button"
+              class="shell-lang__btn"
+              [class.shell-lang__btn--active]="lang() === 'en'"
+              (click)="setLang('en')"
+            >
+              {{ 'shell.lang.en' | translate }}
+            </button>
+          </div>
         </div>
       </header>
       <main class="shell-main">

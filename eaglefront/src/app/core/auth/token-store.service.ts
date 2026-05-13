@@ -42,5 +42,6 @@ export class TokenStore {
     }
     localStorage.removeItem(STORAGE_ACCESS_TOKEN);
     localStorage.removeItem(STORAGE_USER_SNAPSHOT);
+    localStorage.removeItem('eagle.sessionMeta');
   }
 }

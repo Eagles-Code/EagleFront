@@ -1,0 +1,250 @@
+<div class="identity-page">
+  <nav class="identity-page__crumbs" aria-label="{{ 'userForm.breadcrumbAria' | translate }}">
+    <a routerLink="/app" class="identity-page__crumb">{{ 'userForm.crumbHome' | translate }}</a>
+    <span class="identity-page__crumb-sep" aria-hidden="true">/</span>
+    <a routerLink="/app/user-management" class="identity-page__crumb">{{ 'userForm.crumbUsers' | translate }}</a>
+    <span class="identity-page__crumb-sep" aria-hidden="true">/</span>
+    <span class="identity-page__crumb identity-page__crumb--current">
+      @if (isCreate()) {
+        {{ 'userForm.crumbCreate' | translate }}
+      } @else {
+        {{ 'userForm.crumbEdit' | translate }}
+      }
+    </span>
+  </nav>
+
+  @if (!hasEditPermission()) {
+    <div class="identity-banner identity-banner--warn" role="status">
+      {{ 'userForm.noEditPermission' | translate }}
+    </div>
+  }
+
+  @if (error()) {
+    <div class="identity-banner identity-banner--error" role="alert">{{ error() }}</div>
+  }
+
+  @if (rolesLoadFailed()) {
+    <div class="identity-banner identity-banner--warn" role="status">{{ 'userForm.rolesLoadHint' | translate }}</div>
+  }
+
+  @if (branchesLoadFailed()) {
+    <div class="identity-banner identity-banner--warn" role="status">{{ 'userForm.branchesLoadHint' | translate }}</div>
+  }
+
+  @if (catalogLoading()) {
+    <p class="identity-page__loading">{{ 'userForm.loading' | translate }}</p>
+  } @else {
+    @if (userDetailLoading()) {
+      <p class="identity-page__loading identity-page__loading--sub">{{ 'userForm.loadingUserProfile' | translate }}</p>
+    }
+    <header class="identity-page__masthead">
+      <div class="identity-page__intro">
+        <h1 class="identity-page__title">
+          @if (isCreate()) {
+            {{ 'userForm.titleCreate' | translate }}
+          } @else {
+            {{ 'userForm.titleEdit' | translate }}
+          }
+        </h1>
+        <p class="identity-page__lede">{{ 'userForm.subtitle' | translate }}</p>
+      </div>
+      <div class="identity-page__actions">
+        <button type="button" class="identity-btn identity-btn--outline" (click)="cancel()" [disabled]="saving()">
+          {{ 'userForm.cancel' | translate }}
+        </button>
+        <button
+          type="button"
+          class="identity-btn identity-btn--primary"
+          (click)="submit()"
+          [disabled]="saving() || !hasEditPermission()"
+        >
+          {{ saving() ? ('userForm.saving' | translate) : ('userForm.save' | translate) }}
+        </button>
+      </div>
+    </header>
+
+    <div class="identity-layout">
+      <div class="identity-layout__main">
+        <section class="surface-card identity-card">
+          <h2 class="identity-card__title">
+            <span class="material-symbols-outlined identity-card__icon" translate="no">badge</span>
+            {{ 'userForm.sectionAccount' | translate }}
+          </h2>
+          <div class="identity-field-grid">
+            <label class="identity-field">
+              <span class="identity-field__label">{{ 'userManagement.fieldUserName' | translate }}</span>
+              <input
+                class="identity-field__input"
+                type="text"
+                [value]="userName()"
+                [disabled]="!isCreate()"
+                (input)="userName.set($any($event.target).value)"
+                autocomplete="username"
+              />
+            </label>
+            @if (isCreate()) {
+              <label class="identity-field">
+                <span class="identity-field__label">{{ 'userForm.fieldPassword' | translate }}</span>
+                <input
+                  class="identity-field__input"
+                  type="password"
+                  [value]="password()"
+                  (input)="password.set($any($event.target).value)"
+                  autocomplete="new-password"
+                />
+              </label>
+            }
+            <label class="identity-field identity-field--span2">
+              <span class="identity-field__label">{{ 'userManagement.fieldEmail' | translate }}</span>
+              <input
+                class="identity-field__input"
+                type="email"
+                [value]="email()"
+                (input)="email.set($any($event.target).value)"
+                autocomplete="email"
+              />
+            </label>
+          </div>
+        </section>
+
+        <section class="surface-card identity-card">
+          <h2 class="identity-card__title">
+            <span class="material-symbols-outlined identity-card__icon" translate="no">person</span>
+            {{ 'userForm.sectionPersonal' | translate }}
+          </h2>
+          <div class="identity-field-grid">
+            <label class="identity-field">
+              <span class="identity-field__label">{{ 'userManagement.fieldFullNameAr' | translate }}</span>
+              <input
+                class="identity-field__input"
+                type="text"
+                [value]="fullNameAr()"
+                (input)="fullNameAr.set($any($event.target).value)"
+              />
+            </label>
+            <label class="identity-field">
+              <span class="identity-field__label">{{ 'userManagement.fieldFullNameEn' | translate }}</span>
+              <input
+                class="identity-field__input"
+                type="text"
+                [value]="fullNameEn()"
+                (input)="fullNameEn.set($any($event.target).value)"
+              />
+            </label>
+            <label class="identity-field identity-field--span2">
+              <span class="identity-field__label">{{ 'userManagement.fieldPhone' | translate }}</span>
+              <input
+                class="identity-field__input"
+                type="tel"
+                [value]="phone()"
+                (input)="phone.set($any($event.target).value)"
+                autocomplete="tel"
+              />
+            </label>
+            <label class="identity-field identity-field--row identity-field--span2">
+              <input type="checkbox" [checked]="isActive()" (change)="onIsActive($any($event.target).checked)" />
+              <span class="identity-field__label identity-field__label--inline">{{ 'userForm.fieldActive' | translate }}</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="surface-card identity-card">
+          <h2 class="identity-card__title">
+            <span class="material-symbols-outlined identity-card__icon" translate="no">admin_panel_settings</span>
+            {{ 'userForm.sectionPermissions' | translate }}
+          </h2>
+          <p class="identity-card__hint">{{ 'userForm.permissionsHint' | translate }}</p>
+          <div class="identity-roles">
+            @for (role of availableRoles(); track role.rolePublicId) {
+              <label class="identity-check">
+                <input
+                  type="checkbox"
+                  [checked]="roleChecked(role.rolePublicId)"
+                  (change)="toggleRole(role.rolePublicId, $any($event.target).checked)"
+                />
+                <span>{{ roleLabel(role) }}</span>
+              </label>
+            } @empty {
+              <p class="identity-card__empty">{{ 'userForm.rolesEmpty' | translate }}</p>
+            }
+          </div>
+          <h3 class="identity-card__subtitle">{{ 'userForm.branchesSubtitle' | translate }}</h3>
+          <p class="identity-card__hint">{{ 'userForm.branchesHint' | translate }}</p>
+          <div class="aeu-branch-toolbar">
+            <label class="aeu-branch-search">
+              <span class="material-symbols-outlined" translate="no">search</span>
+              <input
+                type="search"
+                class="aeu-branch-search__input"
+                [value]="branchSearch()"
+                (input)="onBranchSearch($any($event.target).value)"
+                [attr.placeholder]="'userDetails.branchFilterPlaceholder' | translate"
+              />
+            </label>
+          </div>
+          <div class="identity-branches">
+            @for (b of branchPageSlice().items; track b.publicId) {
+              <label class="identity-check">
+                <input
+                  type="checkbox"
+                  [checked]="branchChecked(b.publicId)"
+                  (change)="toggleBranch(b.publicId, $any($event.target).checked)"
+                />
+                <span>{{ branchLabel(b) }} <span class="identity-muted">({{ b.code }})</span></span>
+              </label>
+            } @empty {
+              <p class="identity-card__empty">{{ 'userForm.branchesEmpty' | translate }}</p>
+            }
+          </div>
+          <div class="aeu-pagination">
+            <span class="aeu-pagination__text">
+              {{
+                'userDetails.branchPagination'
+                  | translate
+                    : {
+                        page: branchPageSlice().page + 1,
+                        totalPages: branchPageSlice().totalPages,
+                        total: branchPageSlice().total,
+                      }
+              }}
+            </span>
+            <div class="aeu-pagination__nav">
+              <button type="button" class="aeu-page-btn" [disabled]="branchPageSlice().page <= 0" (click)="branchPrev()">
+                <span class="material-symbols-outlined" translate="no">chevron_right</span>
+              </button>
+              <button
+                type="button"
+                class="aeu-page-btn"
+                [disabled]="branchPageSlice().page >= branchPageSlice().totalPages - 1"
+                (click)="branchNext()"
+              >
+                <span class="material-symbols-outlined" translate="no">chevron_left</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="identity-layout__aside">
+        <section class="surface-card identity-preview">
+          <div class="identity-preview__avatar" aria-hidden="true">{{ initialsPreview() }}</div>
+          <p class="identity-preview__name">{{ fullNameAr() || '—' }}</p>
+          <p class="identity-preview__sub">{{ fullNameEn() || '—' }}</p>
+          <p class="identity-preview__mono">&#64;{{ userName() || '—' }}</p>
+        </section>
+        <section class="identity-security" aria-labelledby="identity-security-title">
+          <div class="identity-security__score" aria-hidden="true">
+            {{ 'shell.profile.securityScore' | translate: { percent: securityPercent() } }}
+          </div>
+          <div class="identity-security__body">
+            <h2 id="identity-security-title" class="identity-security__title">{{ 'shell.profile.securityTitle' | translate }}</h2>
+            <p class="identity-security__text">{{ 'userForm.securityBody' | translate }}</p>
+          </div>
+          <div class="identity-security__icon" aria-hidden="true">
+            <span class="material-symbols-outlined" translate="no">shield_lock</span>
+          </div>
+        </section>
+      </aside>
+    </div>
+  }
+</div>

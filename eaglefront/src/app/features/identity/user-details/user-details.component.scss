@@ -1,0 +1,331 @@
+@use '../identity-shell' as *;
+
+.ud-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ud-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.ud-muted {
+  color: var(--color-on-surface-variant);
+}
+
+.ud-metrics__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-md);
+  margin-bottom: var(--space-xl);
+}
+
+@media (max-width: 960px) {
+  .ud-metrics__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .ud-metrics__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ud-metric {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: var(--space-md);
+  row-gap: var(--space-xs);
+  padding: var(--space-lg);
+  align-items: center;
+}
+
+.ud-metric__icon {
+  grid-row: 1 / span 2;
+  font-size: 2rem;
+  color: var(--color-primary);
+}
+
+.ud-metric__icon--warn {
+  color: var(--color-danger);
+}
+
+.ud-metric__icon--success {
+  color: var(--color-success);
+}
+
+.ud-metric__icon--info {
+  color: var(--color-info);
+}
+
+.ud-metric__label {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.ud-metric__value {
+  font: var(--font-title-sm);
+  color: var(--color-on-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.ud-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+@media (max-width: 900px) {
+  .ud-top-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ud-card--roles .identity-card__title {
+  margin-bottom: var(--space-xs);
+}
+
+.ud-roles-head {
+  display: flex;
+  gap: var(--space-md);
+  align-items: flex-start;
+  margin-bottom: var(--space-md);
+}
+
+.ud-roles-head__avatar {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: var(--font-title-sm);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+.ud-role-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.ud-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: var(--color-info-container);
+  color: var(--color-on-info-container);
+  font: var(--font-body-sm);
+  white-space: nowrap;
+}
+
+.ud-dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-sm) var(--space-lg);
+  margin: 0;
+  font: var(--font-body-md);
+}
+
+.ud-dl dt {
+  margin: 0;
+  font: var(--font-label-bold);
+  color: var(--color-on-surface-variant);
+}
+
+.ud-dl dd {
+  margin: 0;
+}
+
+.ud-status__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  display: inline-block;
+  margin-inline-end: var(--space-xs);
+  vertical-align: middle;
+}
+
+.ud-status {
+  display: inline-flex;
+  align-items: center;
+  font: var(--font-label-bold);
+}
+
+.ud-status--active .ud-status__dot {
+  background: var(--color-success);
+}
+
+.ud-status--locked .ud-status__dot {
+  background: var(--color-danger);
+}
+
+.ud-status--inactive .ud-status__dot {
+  background: var(--color-on-surface-variant);
+}
+
+.ud-branch-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-sm);
+}
+
+.ud-branch-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: min(100%, 16rem);
+  padding-inline: var(--space-sm);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-lowest);
+}
+
+.ud-branch-search .material-symbols-outlined {
+  color: var(--color-on-surface-variant);
+  font-size: 1.25rem;
+}
+
+.ud-branch-search__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.5rem;
+  border: none;
+  background: transparent;
+  color: var(--color-on-surface);
+  font: var(--font-body-md);
+}
+
+.ud-table-wrap {
+  overflow-x: auto;
+  margin-bottom: var(--space-md);
+}
+
+.ud-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--font-body-sm);
+}
+
+.ud-table th,
+.ud-table td {
+  padding: var(--space-md);
+  text-align: start;
+  border-bottom: 1px solid var(--color-outline-variant);
+}
+
+.ud-table th {
+  font: var(--font-label-bold);
+  color: var(--color-on-surface-variant);
+  background: var(--color-surface-container-low);
+}
+
+.ud-table__empty {
+  text-align: center;
+  color: var(--color-on-surface-variant);
+  padding: var(--space-xl);
+}
+
+.ud-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.ud-pagination__text {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.ud-pagination__nav {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.ud-page-btn {
+  min-width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-surface-lowest);
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.ud-page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ud-activity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ud-activity__row {
+  display: flex;
+  gap: var(--space-md);
+  padding: var(--space-md) 0;
+  border-bottom: 1px solid var(--color-outline-variant);
+}
+
+.ud-activity__row:last-child {
+  border-bottom: none;
+}
+
+.ud-activity__icon {
+  font-size: 1.5rem;
+  color: var(--color-primary);
+}
+
+.ud-activity__label {
+  margin: 0 0 var(--space-xs);
+  font: var(--font-label-bold);
+}
+
+.ud-activity__time {
+  margin: 0;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.ud-activity__empty {
+  padding: var(--space-lg);
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-md);
+}
+
+.ud-map__placeholder {
+  min-height: 12rem;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--color-outline-variant);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-surface-container-low);
+}
+
+.ud-map__placeholder-icon {
+  font-size: 3rem;
+  color: var(--color-on-surface-variant);
+  opacity: 0.6;
+}

@@ -33,6 +33,11 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
       { path: '/app/finance-reports', labelKey: 'shell.nav.items.financeReports' },
     ],
   },
+  {
+    id: 'identity',
+    labelKey: 'shell.nav.sections.identity',
+    items: [{ path: '/app/user-management', labelKey: 'shell.nav.items.userManagement' }],
+  },
 ];
 
 export function normalizeUrlPath(url: string): string {

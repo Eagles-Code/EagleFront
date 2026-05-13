@@ -1,0 +1,368 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError, finalize, switchMap } from 'rxjs/operators';
+import { ApiBusinessError } from '../../../core/errors/api-business.error';
+import { AuthService } from '../../../core/auth/auth.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import type { LocaleId } from '../../../core/i18n/locale.util';
+import type { RoleSummary } from '../../../core/models/identity.model';
+import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
+import type { UserListItemDto } from '../../../core/models/users.model';
+import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
+import { RolesService } from '../../../core/roles/roles.service';
+import { UsersService } from '../../../core/users/users.service';
+import { mapUserListItemToRow } from '../user-management/user-list.mapper';
+
+@Component({
+  selector: 'app-add-edit-user',
+  imports: [RouterLink, TranslatePipe],
+  templateUrl: './add-edit-user.component.html',
+  styleUrl: './add-edit-user.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AddEditUserComponent {
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly i18n = inject(I18nService);
+  private readonly auth = inject(AuthService);
+  private readonly usersApi = inject(UsersService);
+  private readonly rolesApi = inject(RolesService);
+  private readonly branchesApi = inject(BranchLookupService);
+
+  /** Roles + branches catalog loaded (page shell can render). */
+  protected readonly catalogLoading = signal(true);
+  /** Edit mode only: user row from API not applied yet. */
+  protected readonly userDetailLoading = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly rolesLoadFailed = signal(false);
+  protected readonly branchesLoadFailed = signal(false);
+  protected readonly branches = signal<BranchLookupItem[]>([]);
+
+  protected readonly isCreate = signal(true);
+  protected readonly publicId = signal<string | null>(null);
+
+  protected readonly userName = signal('');
+  protected readonly password = signal('');
+  protected readonly email = signal('');
+  protected readonly phone = signal('');
+  protected readonly fullNameAr = signal('');
+  protected readonly fullNameEn = signal('');
+  protected readonly isActive = signal(true);
+  protected readonly availableRoles = signal<RoleSummary[]>([]);
+  protected readonly selectedRoleIds = signal<ReadonlySet<string>>(new Set());
+  protected readonly selectedBranchIds = signal<ReadonlySet<string>>(new Set());
+
+  protected readonly branchSearch = signal('');
+  protected readonly branchPage = signal(0);
+  protected readonly branchPageSize = 8;
+
+  protected readonly branchFilterQuery = computed(() => this.branchSearch().trim().toLowerCase());
+
+  protected readonly filteredBranches = computed(() => {
+    const q = this.branchFilterQuery();
+    const all = this.branches();
+    if (!q) {
+      return all;
+    }
+    return all.filter((b) => {
+      const ar = b.nameAr.toLowerCase();
+      const en = b.nameEn.toLowerCase();
+      const code = b.code.toLowerCase();
+      return ar.includes(q) || en.includes(q) || code.includes(q);
+    });
+  });
+
+  protected readonly branchPageSlice = computed(() => {
+    const list = this.filteredBranches();
+    const page = this.branchPage();
+    const size = this.branchPageSize;
+    const start = page * size;
+    return {
+      items: list.slice(start, start + size),
+      total: list.length,
+      totalPages: Math.max(1, Math.ceil(list.length / size)),
+      page,
+    };
+  });
+
+  protected readonly securityPercent = computed(() => {
+    let n = 0;
+    if (this.email().trim()) {
+      n++;
+    }
+    if (this.phone().trim()) {
+      n++;
+    }
+    if (this.isActive()) {
+      n++;
+    }
+    return Math.round((n / 3) * 100);
+  });
+
+  constructor() {
+    const pid = this.route.snapshot.paramMap.get('publicId');
+    this.publicId.set(pid);
+    this.isCreate.set(!pid);
+
+    forkJoin({
+      roles: this.rolesApi.list().pipe(
+        catchError(() => {
+          this.rolesLoadFailed.set(true);
+          return of([] as RoleSummary[]);
+        }),
+      ),
+      branches: this.branchesApi.getLookup().pipe(
+        catchError(() => {
+          this.branchesLoadFailed.set(true);
+          return of([] as BranchLookupItem[]);
+        }),
+      ),
+    })
+      .pipe(
+        switchMap(({ roles, branches }) => {
+          this.availableRoles.set(roles);
+          this.branches.set(branches);
+          this.catalogLoading.set(false);
+          if (!pid || this.isCreate()) {
+            return of(null as UserListItemDto | null);
+          }
+          this.userDetailLoading.set(true);
+          return this.usersApi.getByPublicId(pid).pipe(
+            catchError((err: unknown) => {
+              this.error.set(this.resolveError(err));
+              return of(null as UserListItemDto | null);
+            }),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (dto) => {
+          this.userDetailLoading.set(false);
+          if (dto) {
+            this.applyDto(dto);
+          }
+        },
+      });
+  }
+
+  protected hasEditPermission(): boolean {
+    return this.auth.hasPermission('Core.User.Edit');
+  }
+
+  protected branchLabel(b: BranchLookupItem): string {
+    return this.i18n.lang() === 'en' ? b.nameEn : b.nameAr;
+  }
+
+  protected roleLabel(r: RoleSummary): string {
+    return this.i18n.lang() === 'en' ? r.nameEn : r.nameAr;
+  }
+
+  protected initialsPreview(): string {
+    return this.initialsFrom(this.fullNameAr(), this.fullNameEn(), this.i18n.lang());
+  }
+
+  protected toggleRole(id: string, checked: boolean): void {
+    const next = new Set(this.selectedRoleIds());
+    if (checked) {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+    this.selectedRoleIds.set(next);
+  }
+
+  protected roleChecked(id: string): boolean {
+    return this.selectedRoleIds().has(id);
+  }
+
+  protected toggleBranch(id: string, checked: boolean): void {
+    const next = new Set(this.selectedBranchIds());
+    if (checked) {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+    this.selectedBranchIds.set(next);
+  }
+
+  protected branchChecked(id: string): boolean {
+    return this.selectedBranchIds().has(id);
+  }
+
+  protected onBranchSearch(value: string): void {
+    this.branchSearch.set(value);
+    this.branchPage.set(0);
+  }
+
+  protected branchPrev(): void {
+    this.branchPage.update((p) => Math.max(0, p - 1));
+  }
+
+  protected branchNext(): void {
+    const max = this.branchPageSlice().totalPages - 1;
+    this.branchPage.update((p) => Math.min(max, p + 1));
+  }
+
+  protected onIsActive(checked: boolean): void {
+    this.isActive.set(checked);
+  }
+
+  protected cancel(): void {
+    void this.router.navigateByUrl('/app/user-management');
+  }
+
+  protected submit(): void {
+    if (!this.hasEditPermission()) {
+      return;
+    }
+    this.error.set(null);
+    if (this.isCreate()) {
+      const pw = this.password();
+      if (pw.length < 6) {
+        this.error.set(this.i18n.translate('userForm.errorPasswordShort'));
+        return;
+      }
+    }
+    const rolePublicIds = [...this.selectedRoleIds()];
+    const branchPublicIds = [...this.selectedBranchIds()];
+    this.saving.set(true);
+    if (this.isCreate()) {
+      this.usersApi
+        .createUser({
+          userName: this.userName().trim(),
+          password: this.password(),
+          email: this.email().trim(),
+          phone: this.phone().trim(),
+          fullNameAr: this.fullNameAr().trim(),
+          fullNameEn: this.fullNameEn().trim(),
+          isActive: this.isActive(),
+          rolePublicIds: rolePublicIds.length ? rolePublicIds : undefined,
+          branchPublicIds: branchPublicIds.length ? branchPublicIds : undefined,
+        })
+        .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (created) => void this.router.navigateByUrl(`/app/user-management/${created.publicId}`),
+          error: (err: unknown) => this.error.set(this.resolveError(err)),
+        });
+      return;
+    }
+    const id = this.publicId();
+    if (!id) {
+      this.saving.set(false);
+      return;
+    }
+    this.usersApi
+      .updateUser(id, {
+        fullNameAr: this.fullNameAr().trim(),
+        fullNameEn: this.fullNameEn().trim(),
+        phone: this.phone().trim(),
+        email: this.email().trim(),
+        isActive: this.isActive(),
+        rolePublicIds: rolePublicIds.length ? rolePublicIds : undefined,
+        branchPublicIds: branchPublicIds.length ? branchPublicIds : undefined,
+      })
+      .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => void this.router.navigateByUrl(`/app/user-management/${id}`),
+        error: (err: unknown) => this.error.set(this.resolveError(err)),
+      });
+  }
+
+  private applyDto(dto: UserListItemDto): void {
+    const row = mapUserListItemToRow(dto);
+    this.userName.set(row.userName);
+    this.email.set(row.email);
+    this.phone.set(row.phone);
+    this.fullNameAr.set(row.fullNameAr);
+    this.fullNameEn.set(row.fullNameEn);
+    this.isActive.set(row.accountStatus !== 'inactive');
+    this.selectedRoleIds.set(this.resolveSelectedRolePublicIds(dto));
+    const branchIds = dto.branchPublicIds;
+    if (Array.isArray(branchIds) && branchIds.length) {
+      this.selectedBranchIds.set(new Set(branchIds.filter(Boolean)));
+    } else {
+      this.selectedBranchIds.set(new Set());
+    }
+  }
+
+  /**
+   * Maps user roles from the API (codes, ids, or summaries) to `rolePublicId` values
+   * from the assignable roles list so checkboxes match and PATCH sends real ids.
+   */
+  private resolveSelectedRolePublicIds(dto: UserListItemDto): Set<string> {
+    const available = this.availableRoles();
+    const raw = dto.roles;
+    if (!Array.isArray(raw) || !raw.length || !available.length) {
+      return new Set();
+    }
+    const byCode = new Map(available.map((r) => [r.code.toLowerCase(), r.rolePublicId]));
+    const byId = new Set(available.map((r) => r.rolePublicId));
+    const ids = new Set<string>();
+    for (const item of raw) {
+      if (typeof item === 'string') {
+        const s = item.trim();
+        if (!s) {
+          continue;
+        }
+        if (byId.has(s)) {
+          ids.add(s);
+        } else {
+          const pid = byCode.get(s.toLowerCase());
+          if (pid) {
+            ids.add(pid);
+          }
+        }
+      } else {
+        const r = item;
+        if (byId.has(r.rolePublicId)) {
+          ids.add(r.rolePublicId);
+        } else {
+          const pid = byCode.get(r.code.toLowerCase());
+          if (pid) {
+            ids.add(pid);
+          }
+        }
+      }
+    }
+    return ids;
+  }
+
+  private initialsFrom(ar: string, en: string, lang: LocaleId): string {
+    const name = (lang === 'en' ? en : ar).trim();
+    if (!name) {
+      return '?';
+    }
+    const parts = name.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) {
+      return parts[0]!.slice(0, 2).toUpperCase();
+    }
+    return (parts[0]![0]! + parts[parts.length - 1]![0]!).toUpperCase();
+  }
+
+  private resolveError(err: unknown): string {
+    if (err instanceof ApiBusinessError) {
+      return err.message;
+    }
+    if (err instanceof HttpErrorResponse) {
+      if (err.status === 403) {
+        return this.i18n.translate('userManagement.errorForbidden');
+      }
+      return this.i18n.translate('login.errors.network');
+    }
+    return this.i18n.translate('login.errors.generic');
+  }
+}

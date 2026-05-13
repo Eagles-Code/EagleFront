@@ -13,7 +13,7 @@ export interface LoginResponseData {
   email: string;
   organizationId: number;
   branchId: number;
-  branchPublicId: string;
+  branchPublicId?: string | null;
 }
 
 export interface SystemUiPreferences {
@@ -23,7 +23,8 @@ export interface SystemUiPreferences {
   timeZoneId: string;
   dateFormat: string;
   numberDecimalPlaces: number;
-  weekStartsOn: string;
+  /** API may send a day name or a numeric `DayOfWeek`-style value (0 = Sunday … 6 = Saturday). */
+  weekStartsOn: string | number;
 }
 
 export interface RoleSummary {

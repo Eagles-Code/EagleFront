@@ -1,27 +1,223 @@
-@if (user(); as u) {
-  <div class="surface-card profile-card">
-    <div class="profile-card__hero">
-      <div class="profile-card__avatar" aria-hidden="true">{{ initials(u) }}</div>
-      <div class="profile-card__headings">
-        <h1 class="title-sm">{{ displayName(u) }}</h1>
-        <p class="body-sm text-muted">{{ u.userName }} · {{ u.email }}</p>
+<div class="profile-page">
+  @if (user(); as u) {
+    <header class="profile-page__masthead">
+      <div class="profile-page__intro">
+        <h1 class="profile-page__title">{{ 'shell.profile.pageTitle' | translate }}</h1>
+        <p class="profile-page__lede">{{ 'shell.profile.pageSubtitle' | translate }}</p>
       </div>
+      <div class="profile-page__actions">
+        <button
+          type="button"
+          class="profile-page__btn profile-page__btn--primary"
+          disabled
+          [attr.title]="'shell.profile.actionSoon' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">edit</span>
+          {{ 'shell.profile.editProfile' | translate }}
+        </button>
+        <button
+          type="button"
+          class="profile-page__btn profile-page__btn--outline"
+          disabled
+          [attr.title]="'shell.profile.actionSoon' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">vpn_key</span>
+          {{ 'shell.profile.changePassword' | translate }}
+        </button>
+      </div>
+    </header>
+
+    <div class="profile-page__top-grid">
+      <section class="surface-card profile-card profile-card--personal">
+        <h2 class="profile-card__section-title">
+          <span class="material-symbols-outlined profile-card__section-icon" translate="no">person</span>
+          {{ 'shell.profile.personalTitle' | translate }}
+        </h2>
+        <div class="profile-card__field-grid">
+          <div class="profile-field">
+            <span class="profile-field__label">{{ 'shell.profile.fullNameAr' | translate }}</span>
+            <span class="profile-field__value">{{ u.fullNameAr }}</span>
+          </div>
+          <div class="profile-field">
+            <span class="profile-field__label">{{ 'shell.profile.fullNameEn' | translate }}</span>
+            <span class="profile-field__value">{{ u.fullNameEn }}</span>
+          </div>
+          <div class="profile-field">
+            <span class="profile-field__label">{{ 'shell.profile.email' | translate }}</span>
+            <span class="profile-field__value">{{ u.email }}</span>
+          </div>
+          <div class="profile-field">
+            <span class="profile-field__label">{{ 'shell.profile.phone' | translate }}</span>
+            <span class="profile-field__value">{{ u.phone || '—' }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="surface-card profile-card profile-card--summary">
+        <h2 class="profile-card__section-title profile-card__section-title--sr">
+          {{ 'shell.profile.summaryTitle' | translate }}
+        </h2>
+        <div class="profile-summary">
+          <div class="profile-summary__avatar-wrap">
+            <div class="profile-summary__avatar" aria-hidden="true">{{ initials(u) }}</div>
+            @if (!u.isLocked) {
+              <span class="profile-summary__verified" [attr.aria-label]="'shell.profile.statusActive' | translate">
+                <span class="material-symbols-outlined" translate="no">verified</span>
+              </span>
+            }
+          </div>
+          <p class="profile-summary__name">{{ displayName(u) }}</p>
+          <p class="profile-summary__handle">&#64;{{ u.userName }}</p>
+          <p class="profile-summary__badge" [class.profile-summary__badge--locked]="u.isLocked">
+            <span class="material-symbols-outlined" translate="no">shield_person</span>
+            @if (u.isLocked) {
+              {{ 'shell.profile.statusLocked' | translate }}
+            } @else {
+              {{ 'shell.profile.statusActive' | translate }}
+            }
+          </p>
+          <dl class="profile-summary__meta">
+            <div class="profile-summary__meta-row">
+              <dt>{{ 'shell.profile.joinDate' | translate }}</dt>
+              <dd>{{ 'shell.profile.notAvailable' | translate }}</dd>
+            </div>
+            <div class="profile-summary__meta-row">
+              <dt>{{ 'shell.profile.lastLogin' | translate }}</dt>
+              <dd>{{ 'shell.profile.notAvailable' | translate }}</dd>
+            </div>
+          </dl>
+          @if (u.roles.length) {
+            <div class="profile-summary__roles">
+              <span class="profile-summary__roles-label">{{ 'shell.profile.roles' | translate }}</span>
+              <div class="profile-summary__chips">
+                @for (r of u.roles; track r.rolePublicId) {
+                  <span class="profile-chip" [attr.title]="r.code">{{ roleLabel(r) }}</span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </section>
     </div>
-    <dl class="profile-card__meta">
-      <div class="profile-card__row">
-        <dt>{{ 'shell.profile.branch' | translate }}</dt>
-        <dd>{{ u.branchId }}</dd>
+
+    @if (u.systemUiPreferences; as p) {
+      <section class="surface-card profile-card profile-card--prefs">
+        <h2 class="profile-card__section-title">
+          <span class="material-symbols-outlined profile-card__section-icon" translate="no">tune</span>
+          {{ 'shell.profile.prefsTitle' | translate }}
+        </h2>
+        <div class="profile-prefs-grid">
+          <div class="profile-pref-tile">
+            <span class="material-symbols-outlined profile-pref-tile__icon" translate="no">public</span>
+            <div class="profile-pref-tile__body">
+              <span class="profile-pref-tile__label">{{ 'shell.profile.prefCountry' | translate }}</span>
+              <span class="profile-pref-tile__value"
+                >{{ regionLabel(p.defaultCountryCode) }} ({{ p.defaultCountryCode }})</span
+              >
+            </div>
+          </div>
+          <div class="profile-pref-tile">
+            <span class="material-symbols-outlined profile-pref-tile__icon" translate="no">payments</span>
+            <div class="profile-pref-tile__body">
+              <span class="profile-pref-tile__label">{{ 'shell.profile.prefCurrency' | translate }}</span>
+              <span class="profile-pref-tile__value">{{ currencyLabel(p.defaultCurrencyCode) }}</span>
+            </div>
+          </div>
+          <div class="profile-pref-tile">
+            <span class="material-symbols-outlined profile-pref-tile__icon" translate="no">schedule</span>
+            <div class="profile-pref-tile__body">
+              <span class="profile-pref-tile__label">{{ 'shell.profile.prefTimezone' | translate }}</span>
+              <span class="profile-pref-tile__value">{{ p.timeZoneId }}</span>
+            </div>
+          </div>
+          <div class="profile-pref-tile">
+            <span class="material-symbols-outlined profile-pref-tile__icon" translate="no">calendar_today</span>
+            <div class="profile-pref-tile__body">
+              <span class="profile-pref-tile__label">{{ 'shell.profile.prefDateFormat' | translate }}</span>
+              <span class="profile-pref-tile__value">{{ p.dateFormat }}</span>
+            </div>
+          </div>
+          <div class="profile-pref-tile">
+            <span class="material-symbols-outlined profile-pref-tile__icon" translate="no">date_range</span>
+            <div class="profile-pref-tile__body">
+              <span class="profile-pref-tile__label">{{ 'shell.profile.prefWeekStart' | translate }}</span>
+              <span class="profile-pref-tile__value">{{ weekStartLabel(p.weekStartsOn) }}</span>
+            </div>
+          </div>
+          <div class="profile-pref-tile">
+            <span class="material-symbols-outlined profile-pref-tile__icon" translate="no">numbers</span>
+            <div class="profile-pref-tile__body">
+              <span class="profile-pref-tile__label">{{ 'shell.profile.prefDecimals' | translate }}</span>
+              <span class="profile-pref-tile__value">{{ p.numberDecimalPlaces }}</span>
+            </div>
+          </div>
+          <div class="profile-pref-tile">
+            <span class="material-symbols-outlined profile-pref-tile__icon" translate="no">language</span>
+            <div class="profile-pref-tile__body">
+              <span class="profile-pref-tile__label">{{ 'shell.profile.prefUiLanguage' | translate }}</span>
+              <span class="profile-pref-tile__value">{{ languageLabel(p.defaultLanguageCode) }}</span>
+            </div>
+          </div>
+          <div class="profile-pref-tile">
+            <span class="material-symbols-outlined profile-pref-tile__icon" translate="no">badge</span>
+            <div class="profile-pref-tile__body">
+              <span class="profile-pref-tile__label">{{ 'shell.profile.prefPreferredLanguageId' | translate }}</span>
+              <span class="profile-pref-tile__value">{{ u.preferredLanguageId }}</span>
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="profile-pref-add"
+          disabled
+          [attr.title]="'shell.profile.actionSoon' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">add</span>
+          {{ 'shell.profile.addPreference' | translate }}
+        </button>
+      </section>
+    }
+
+    <section class="profile-security" aria-labelledby="profile-security-title">
+      <div class="profile-security__score" aria-hidden="true">
+        {{ 'shell.profile.securityScore' | translate: { percent: securityScorePercent(u) } }}
       </div>
-      <div class="profile-card__row">
-        <dt>{{ 'shell.profile.roles' | translate }}</dt>
-        <dd>{{ u.roles.length }}</dd>
+      <div class="profile-security__body">
+        <h2 id="profile-security-title" class="profile-security__title">{{ 'shell.profile.securityTitle' | translate }}</h2>
+        <p class="profile-security__text">{{ 'shell.profile.securityBody' | translate }}</p>
       </div>
-      <div class="profile-card__row">
-        <dt>{{ 'shell.profile.permissions' | translate }}</dt>
-        <dd>{{ u.permissions.length }}</dd>
+      <div class="profile-security__icon" aria-hidden="true">
+        <span class="material-symbols-outlined" translate="no">shield_lock</span>
       </div>
-    </dl>
-  </div>
-} @else {
-  <p class="body-sm text-muted">{{ 'shell.profile.loading' | translate }}</p>
-}
+    </section>
+
+    <section class="profile-stats" aria-labelledby="profile-stats-title">
+      <h2 id="profile-stats-title" class="profile-stats__title">{{ 'shell.profile.statsSectionTitle' | translate }}</h2>
+      <p class="profile-stats__hint">{{ 'shell.profile.statsComingSoon' | translate }}</p>
+      <div class="profile-stats__grid">
+        <div class="profile-stat-card">
+          <span class="material-symbols-outlined profile-stat-card__icon" translate="no">task_alt</span>
+          <span class="profile-stat-card__label">{{ 'shell.profile.statTasks' | translate }}</span>
+          <span class="profile-stat-card__value">{{ statDemos.tasks }}</span>
+        </div>
+        <div class="profile-stat-card">
+          <span class="material-symbols-outlined profile-stat-card__icon" translate="no">verified</span>
+          <span class="profile-stat-card__label">{{ 'shell.profile.statApprovals' | translate }}</span>
+          <span class="profile-stat-card__value">{{ statDemos.approvals }}</span>
+        </div>
+        <div class="profile-stat-card">
+          <span class="material-symbols-outlined profile-stat-card__icon" translate="no">schedule</span>
+          <span class="profile-stat-card__label">{{ 'shell.profile.statHours' | translate }}</span>
+          <span class="profile-stat-card__value">{{ statDemos.hours | number }}</span>
+        </div>
+        <div class="profile-stat-card">
+          <span class="material-symbols-outlined profile-stat-card__icon" translate="no">notifications</span>
+          <span class="profile-stat-card__label">{{ 'shell.profile.statNotifications' | translate }}</span>
+          <span class="profile-stat-card__value">{{ statDemos.notifications }}</span>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <p class="profile-page__loading">{{ 'shell.profile.loading' | translate }}</p>
+  }
+</div>

@@ -6,6 +6,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { ThemeService } from '../../core/theme/theme.service';
+import { userDisplayName, userInitials } from '../../core/identity/user-display';
 import type { CurrentUser } from '../../core/models/identity.model';
 import type { LocaleId } from '../../core/i18n/locale.util';
 import type { ThemeId } from '../../core/theme/theme.constants';
@@ -67,19 +68,11 @@ export class ShellComponent {
   }
 
   protected displayName(u: CurrentUser): string {
-    return this.i18n.lang() === 'en' ? u.fullNameEn : u.fullNameAr;
+    return userDisplayName(u, this.i18n.lang());
   }
 
   protected initials(u: CurrentUser): string {
-    const name = this.displayName(u).trim();
-    if (!name) {
-      return '?';
-    }
-    const parts = name.split(/\s+/).filter(Boolean);
-    if (parts.length === 1) {
-      return parts[0]!.slice(0, 2).toUpperCase();
-    }
-    return (parts[0]![0]! + parts[parts.length - 1]![0]!).toUpperCase();
+    return userInitials(u, this.i18n.lang());
   }
 
   protected logout(): void {

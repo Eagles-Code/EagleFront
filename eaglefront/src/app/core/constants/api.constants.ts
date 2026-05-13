@@ -4,6 +4,7 @@ export const ANONYMOUS_API_RELATIVE_PATHS = [
   'identity/password/forgot',
   'identity/password/reset',
   'branches/lookup',
+  'core/branches/lookup',
 ] as const;
 
 export const STORAGE_ACCESS_TOKEN = 'eagle.accessToken';

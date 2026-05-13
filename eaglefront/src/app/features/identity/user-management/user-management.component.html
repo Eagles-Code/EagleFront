@@ -1,0 +1,273 @@
+<div class="um-page">
+  @if (!hasViewPermission()) {
+    <div class="um-banner um-banner--warn" role="status">
+      {{ 'userManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="um-masthead">
+      <div class="um-masthead__intro">
+        <h1 class="um-masthead__title">{{ 'userManagement.pageTitle' | translate }}</h1>
+        <p class="um-masthead__lede">{{ 'userManagement.pageSubtitle' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="um-btn um-btn--primary"
+        [disabled]="!hasEditPermission()"
+        (click)="addUser()"
+        [attr.aria-label]="'userManagement.addUserAria' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">person_add</span>
+        {{ 'userManagement.addUser' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="um-banner um-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="um-toolbar surface-card">
+      <label class="um-toolbar__search">
+        <span class="material-symbols-outlined um-toolbar__search-icon" translate="no">search</span>
+        <input
+          type="search"
+          class="um-toolbar__search-input"
+          [value]="searchInput()"
+          (input)="onSearchInput($any($event.target).value)"
+          [attr.placeholder]="'userManagement.searchPlaceholder' | translate"
+          [attr.aria-label]="'userManagement.searchPlaceholder' | translate"
+        />
+      </label>
+      <div class="um-toolbar__filters">
+        <select
+          class="um-select"
+          [value]="statusFilter()"
+          (change)="onStatusChange($any($event.target).value)"
+          [attr.aria-label]="'userManagement.statusAll' | translate"
+        >
+          <option value="all">{{ 'userManagement.statusAll' | translate }}</option>
+          <option value="active">{{ 'userManagement.statusActive' | translate }}</option>
+          <option value="locked">{{ 'userManagement.statusLocked' | translate }}</option>
+          <option value="inactive">{{ 'userManagement.statusInactive' | translate }}</option>
+        </select>
+        <button
+          type="button"
+          class="um-btn um-btn--outline"
+          disabled
+          [attr.title]="'shell.profile.actionSoon' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">tune</span>
+          {{ 'userManagement.advancedFilter' | translate }}
+        </button>
+        <button
+          type="button"
+          class="um-icon-btn"
+          [disabled]="loading()"
+          (click)="refresh()"
+          [attr.aria-label]="'userManagement.refreshAria' | translate"
+        >
+          <span class="material-symbols-outlined" [class.um-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="surface-card um-table-card" [class.um-table-card--busy]="loading()">
+      <div class="um-table-scroll">
+        <table class="um-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'userManagement.colUsername' | translate }}</th>
+              <th scope="col">{{ 'userManagement.colFullName' | translate }}</th>
+              <th scope="col">{{ 'userManagement.colEmail' | translate }}</th>
+              <th scope="col">{{ 'userManagement.colPhone' | translate }}</th>
+              <th scope="col">{{ 'userManagement.colRoles' | translate }}</th>
+              <th scope="col">{{ 'userManagement.colStatus' | translate }}</th>
+              <th scope="col" class="um-table__th-actions">{{ 'userManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="7" class="um-table__empty">{{ 'userManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr [class.um-table__row-busy]="rowBusyPublicId() === row.publicId">
+                <td class="um-table__mono">{{ row.userName }}</td>
+                <td>
+                  <div class="um-name">
+                    <span class="um-name__primary">{{ primaryName(row) }}</span>
+                    <span class="um-name__secondary">{{ secondaryName(row) }}</span>
+                  </div>
+                </td>
+                <td>{{ row.email }}</td>
+                <td class="um-table__mono">{{ row.phone }}</td>
+                <td>
+                  <div class="um-roles">
+                    @for (r of row.roles; track r.rolePublicId) {
+                      <span class="um-chip" [attr.title]="r.code">{{ roleLabel(r) }}</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <span
+                    [class]="statusClass(row.accountStatus)"
+                    [attr.title]="statusLabelKey(row.accountStatus) | translate"
+                  >
+                    <span class="um-status__dot" aria-hidden="true"></span>
+                    {{ statusLabelKey(row.accountStatus) | translate }}
+                  </span>
+                </td>
+                <td class="um-table__actions">
+                  <div class="um-actions-icons" role="group" [attr.aria-label]="'userManagement.colActions' | translate">
+                    <button
+                      type="button"
+                      class="um-icon-btn um-icon-btn--ghost"
+                      [disabled]="rowActionsBlocked(row) || !hasViewPermission()"
+                      (click)="openView(row)"
+                      [attr.title]="'userManagement.actionViewAria' | translate"
+                      [attr.aria-label]="'userManagement.actionViewAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">visibility</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="um-icon-btn um-icon-btn--ghost"
+                      [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+                      (click)="openEdit(row)"
+                      [attr.title]="'userManagement.actionEditAria' | translate"
+                      [attr.aria-label]="'userManagement.actionEditAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="um-icon-btn um-icon-btn--ghost um-icon-btn--danger"
+                      [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
+                      (click)="confirmDelete(row)"
+                      [attr.title]="'userManagement.actionDeleteAria' | translate"
+                      [attr.aria-label]="'userManagement.actionDeleteAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">delete</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="um-icon-btn um-icon-btn--ghost"
+                      [disabled]="rowActionsBlocked(row) || !canToggleActivity(row)"
+                      (click)="toggleActive(row)"
+                      [attr.title]="
+                        (row.accountStatus === 'inactive'
+                          ? 'userManagement.actionActivateAria'
+                          : 'userManagement.actionDeactivateAria') | translate
+                      "
+                      [attr.aria-label]="
+                        (row.accountStatus === 'inactive'
+                          ? 'userManagement.actionActivateAria'
+                          : 'userManagement.actionDeactivateAria') | translate
+                      "
+                    >
+                      @if (row.accountStatus === 'inactive') {
+                        <span class="material-symbols-outlined" translate="no">play_circle</span>
+                      } @else {
+                        <span class="material-symbols-outlined" translate="no">pause_circle</span>
+                      }
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (loading()) {
+        <div class="um-table__overlay" aria-live="polite">
+          <span class="um-table__overlay-text">{{ 'userManagement.loading' | translate }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="um-pagination">
+      <p class="um-pagination__summary">
+        {{
+          'userManagement.pagination'
+            | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+        }}
+      </p>
+      <nav class="um-pagination__nav" [attr.aria-label]="'userManagement.paginationNav' | translate">
+        <button
+          type="button"
+          class="um-page-btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
+          (click)="goPage(pageSlice().idx - 1)"
+          [attr.aria-label]="'userManagement.paginationPrev' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+        </button>
+        @for (p of pageNumbers(); track p) {
+          <button
+            type="button"
+            class="um-page-btn"
+            [class.um-page-btn--active]="p === pageSlice().idx + 1"
+            [disabled]="loading()"
+            (click)="goPage(p - 1)"
+            [attr.aria-label]="'userManagement.paginationPage' | translate: { page: p }"
+          >
+            {{ p }}
+          </button>
+        }
+        <button
+          type="button"
+          class="um-page-btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+          (click)="goPage(pageSlice().idx + 1)"
+          [attr.aria-label]="'userManagement.paginationNext' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_right</span>
+        </button>
+      </nav>
+    </div>
+
+    <section class="um-stats" aria-labelledby="um-stats-title">
+      <h2 id="um-stats-title" class="um-stats__sr">{{ 'userManagement.pageTitle' | translate }}</h2>
+      <div class="um-stats__grid">
+        <div class="surface-card um-stat">
+          <span class="material-symbols-outlined um-stat__icon" translate="no">groups</span>
+          <span class="um-stat__label">{{ 'userManagement.statTotal' | translate }}</span>
+          <span class="um-stat__value">{{ totalCount() | number }}</span>
+        </div>
+        <div class="surface-card um-stat">
+          <span class="material-symbols-outlined um-stat__icon um-stat__icon--success" translate="no">verified_user</span>
+          <span class="um-stat__label">{{ 'userManagement.statActive' | translate }}</span>
+          <span class="um-stat__value">
+            @if (summary(); as s) {
+              {{ s.totalActiveUsers | number }}
+            } @else {
+              —
+            }
+          </span>
+        </div>
+        <div class="surface-card um-stat">
+          <span class="material-symbols-outlined um-stat__icon um-stat__icon--danger" translate="no">mail</span>
+          <span class="um-stat__label">{{ 'userManagement.statLocked' | translate }}</span>
+          <span class="um-stat__value">
+            @if (summary(); as s2) {
+              {{ s2.pendingInvitations | number }}
+            } @else {
+              —
+            }
+          </span>
+        </div>
+        <div class="surface-card um-stat">
+          <span class="material-symbols-outlined um-stat__icon um-stat__icon--info" translate="no">monitor_heart</span>
+          <span class="um-stat__label">{{ 'userManagement.statLogins' | translate }}</span>
+          <span class="um-stat__value">
+            @if (summary(); as s3) {
+              {{ s3.systemHealthPercent | number: '1.0-1' }}%
+            } @else {
+              —
+            }
+          </span>
+        </div>
+      </div>
+    </section>
+  }
+</div>

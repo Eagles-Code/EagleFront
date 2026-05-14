@@ -15,7 +15,11 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
   {
     id: 'core',
     labelKey: 'shell.nav.sections.core',
-    items: [{ path: '/app', labelKey: 'shell.nav.items.dashboard', exact: true }],
+    items: [
+      { path: '/app', labelKey: 'shell.nav.items.dashboard', exact: true },
+      { path: '/app/organization', labelKey: 'shell.nav.items.organizationProfile' },
+      { path: '/app/branches', labelKey: 'shell.nav.items.branchManagement' },
+    ],
   },
   {
     id: 'inventory',
@@ -36,7 +40,10 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
   {
     id: 'identity',
     labelKey: 'shell.nav.sections.identity',
-    items: [{ path: '/app/user-management', labelKey: 'shell.nav.items.userManagement' }],
+    items: [
+      { path: '/app/user-management', labelKey: 'shell.nav.items.userManagement' },
+      { path: '/app/role-management', labelKey: 'shell.nav.items.roleManagement' },
+    ],
   },
 ];
 

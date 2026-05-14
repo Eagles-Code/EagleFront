@@ -1,0 +1,235 @@
+<div class="um-page">
+  @if (!hasViewPermission()) {
+    <div class="um-banner um-banner--warn" role="status">
+      {{ 'roleManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="um-masthead">
+      <div class="um-masthead__intro">
+        <h1 class="um-masthead__title">{{ 'roleManagement.pageTitle' | translate }}</h1>
+        <p class="um-masthead__lede">{{ 'roleManagement.pageSubtitle' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="um-btn um-btn--primary"
+        [disabled]="!hasCreatePermission()"
+        (click)="addRole()"
+        [attr.aria-label]="'roleManagement.addRoleAria' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'roleManagement.addRole' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="um-banner um-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="um-stats" aria-labelledby="rm-stats-title">
+      <h2 id="rm-stats-title" class="um-stats__sr">{{ 'roleManagement.pageTitle' | translate }}</h2>
+      <div class="um-stats__grid um-stats__grid--3">
+        <div class="surface-card um-stat">
+          <span class="material-symbols-outlined um-stat__icon" translate="no">groups</span>
+          <span class="um-stat__label">{{ 'roleManagement.statTotal' | translate }}</span>
+          <span class="um-stat__value">
+            @if (summary(); as s) {
+              {{ s.totalRoles | number }}
+            } @else {
+              {{ totalCount() | number }}
+            }
+          </span>
+        </div>
+        <div class="surface-card um-stat">
+          <span class="material-symbols-outlined um-stat__icon um-stat__icon--info" translate="no">shield</span>
+          <span class="um-stat__label">{{ 'roleManagement.statSystem' | translate }}</span>
+          <span class="um-stat__value">—</span>
+        </div>
+        <div class="surface-card um-stat">
+          <span class="material-symbols-outlined um-stat__icon um-stat__icon--success" translate="no">check_circle</span>
+          <span class="um-stat__label">{{ 'roleManagement.statActive' | translate }}</span>
+          <span class="um-stat__value">
+            @if (summary(); as s2) {
+              {{ s2.activeRoles | number }}
+            } @else {
+              —
+            }
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <div class="um-toolbar surface-card">
+      <label class="um-toolbar__search">
+        <span class="material-symbols-outlined um-toolbar__search-icon" translate="no">search</span>
+        <input
+          type="search"
+          class="um-toolbar__search-input"
+          [value]="searchInput()"
+          (input)="onSearchInput($any($event.target).value)"
+          [attr.placeholder]="'roleManagement.searchPlaceholder' | translate"
+          [attr.aria-label]="'roleManagement.searchPlaceholder' | translate"
+        />
+      </label>
+      <div class="um-toolbar__filters">
+        <select
+          class="um-select"
+          [value]="statusFilter()"
+          (change)="onStatusChange($any($event.target).value)"
+          [attr.aria-label]="'roleManagement.statusAll' | translate"
+        >
+          <option value="all">{{ 'roleManagement.statusAll' | translate }}</option>
+          <option value="active">{{ 'roleManagement.statusActive' | translate }}</option>
+          <option value="inactive">{{ 'roleManagement.statusInactive' | translate }}</option>
+        </select>
+        <button
+          type="button"
+          class="um-btn um-btn--outline"
+          disabled
+          [attr.title]="'shell.profile.actionSoon' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">tune</span>
+          {{ 'roleManagement.advancedFilter' | translate }}
+        </button>
+        <button
+          type="button"
+          class="um-icon-btn"
+          [disabled]="loading()"
+          (click)="refresh()"
+          [attr.aria-label]="'roleManagement.refreshAria' | translate"
+        >
+          <span class="material-symbols-outlined" [class.um-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="surface-card um-table-card" [class.um-table-card--busy]="loading()">
+      <div class="um-table-scroll">
+        <table class="um-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'roleManagement.colCode' | translate }}</th>
+              <th scope="col">{{ 'roleManagement.colNameAr' | translate }}</th>
+              <th scope="col">{{ 'roleManagement.colNameEn' | translate }}</th>
+              <th scope="col">{{ 'roleManagement.colStatus' | translate }}</th>
+              <th scope="col">{{ 'roleManagement.colType' | translate }}</th>
+              <th scope="col" class="um-table__th-actions">{{ 'roleManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="6" class="um-table__empty">{{ 'roleManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr [class.um-table__row-busy]="rowBusyPublicId() === row.publicId">
+                <td class="um-table__mono">{{ row.code }}</td>
+                <td>{{ row.nameAr }}</td>
+                <td class="um-table__mono">{{ row.nameEn }}</td>
+                <td>
+                  <span [class]="statusClass(row)" [attr.title]="statusLabelKey(row) | translate">
+                    <span class="um-status__dot" aria-hidden="true"></span>
+                    {{ statusLabelKey(row) | translate }}
+                  </span>
+                </td>
+                <td>
+                  <span class="um-chip um-chip--muted">{{ typeLabelKey(row) | translate }}</span>
+                </td>
+                <td class="um-table__actions">
+                  <div class="um-actions-icons" role="group" [attr.aria-label]="'roleManagement.colActions' | translate">
+                    <button
+                      type="button"
+                      class="um-icon-btn um-icon-btn--ghost"
+                      [disabled]="rowActionsBlocked(row) || !hasViewPermission()"
+                      (click)="openView(row)"
+                      [attr.title]="'roleManagement.actionViewAria' | translate"
+                      [attr.aria-label]="'roleManagement.actionViewAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">visibility</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="um-icon-btn um-icon-btn--ghost"
+                      [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+                      (click)="openEdit(row)"
+                      [attr.title]="'roleManagement.actionEditAria' | translate"
+                      [attr.aria-label]="'roleManagement.actionEditAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="um-icon-btn um-icon-btn--ghost"
+                      [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+                      (click)="openPermissions(row)"
+                      [attr.title]="'roleManagement.actionPermissionsAria' | translate"
+                      [attr.aria-label]="'roleManagement.actionPermissionsAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">rule_settings</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="um-icon-btn um-icon-btn--ghost um-icon-btn--danger"
+                      [disabled]="rowActionsBlocked(row) || !hasDeletePermission() || row.isSystemRole"
+                      (click)="confirmDelete(row)"
+                      [attr.title]="'roleManagement.actionDeleteAria' | translate"
+                      [attr.aria-label]="'roleManagement.actionDeleteAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (loading()) {
+        <div class="um-table__overlay" aria-live="polite">
+          <span class="um-table__overlay-text">{{ 'roleManagement.loading' | translate }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="um-pagination">
+      <p class="um-pagination__summary">
+        {{
+          'roleManagement.pagination'
+            | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+        }}
+      </p>
+      <nav class="um-pagination__nav" [attr.aria-label]="'roleManagement.paginationNav' | translate">
+        <button
+          type="button"
+          class="um-page-btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
+          (click)="goPage(pageSlice().idx - 1)"
+          [attr.aria-label]="'roleManagement.paginationPrev' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+        </button>
+        @for (p of pageNumbers(); track p) {
+          <button
+            type="button"
+            class="um-page-btn"
+            [class.um-page-btn--active]="p === pageSlice().idx + 1"
+            [disabled]="loading()"
+            (click)="goPage(p - 1)"
+            [attr.aria-label]="'roleManagement.paginationPage' | translate: { page: p }"
+          >
+            {{ p }}
+          </button>
+        }
+        <button
+          type="button"
+          class="um-page-btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+          (click)="goPage(pageSlice().idx + 1)"
+          [attr.aria-label]="'roleManagement.paginationNext' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_right</span>
+        </button>
+      </nav>
+    </div>
+  }
+</div>

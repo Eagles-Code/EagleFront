@@ -1,0 +1,163 @@
+<div class="abf-page" [attr.data-locale]="lang()">
+  @if (!canAccessPage()) {
+    <div class="abf-banner abf-banner--warn" role="status">
+      {{ 'branchForm.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="abf-masthead">
+      <div class="abf-masthead__intro">
+        <h1 class="abf-masthead__title">{{ 'branchForm.pageTitle' | translate }}</h1>
+        <p class="abf-masthead__subtitle">{{ 'branchForm.pageSubtitle' | translate }}</p>
+      </div>
+      <div class="abf-masthead__actions">
+        <button
+          type="button"
+          class="abf-btn abf-btn--outline"
+          [disabled]="saving()"
+          (click)="cancel()"
+        >
+          {{ 'branchForm.cancel' | translate }}
+        </button>
+        <button
+          type="button"
+          class="abf-btn abf-btn--primary"
+          [disabled]="!hasSavePermission() || saving() || catalogLoading() || detailLoading()"
+          (click)="save()"
+        >
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'branchForm.save' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="abf-banner abf-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="abf-banner abf-banner--ok" role="status">{{ success() }}</div>
+    }
+
+    @if (catalogLoading()) {
+      <p class="abf-loading">{{ 'branchForm.loadingCatalogs' | translate }}</p>
+    } @else {
+      <div class="abf-layout" [formGroup]="form">
+        <aside class="abf-aside surface-card" aria-labelledby="abf-guide-title">
+          <h2 id="abf-guide-title" class="abf-aside__title">
+            <span class="material-symbols-outlined abf-aside__title-icon" translate="no">help</span>
+            {{ 'branchForm.guideTitle' | translate }}
+          </h2>
+          <ul class="abf-guide-list">
+            <li>{{ 'branchForm.guideBullet1' | translate }}</li>
+            <li>{{ 'branchForm.guideBullet2' | translate }}</li>
+          </ul>
+          <p class="abf-guide-footnote">{{ 'branchForm.guideFootnote' | translate }}</p>
+          <div class="abf-guide-visual" aria-hidden="true">
+            <span class="material-symbols-outlined">corporate_fare</span>
+            <span>{{ 'branchForm.guideVisualCaption' | translate }}</span>
+          </div>
+        </aside>
+
+        <div class="abf-main">
+          @if (detailLoading()) {
+            <p class="abf-loading">{{ 'branchForm.loadingDetail' | translate }}</p>
+          }
+
+          <section class="abf-card surface-card">
+            <h2 class="abf-card__title">
+              <span class="material-symbols-outlined" translate="no">info</span>
+              {{ 'branchForm.sectionBasic' | translate }}
+            </h2>
+            <div class="abf-grid">
+              <label class="abf-field">
+                <span class="abf-field__label">{{ 'branchForm.organization' | translate }} *</span>
+                <select class="abf-input" formControlName="organizationPublicId">
+                  <option value="">{{ 'branchForm.organizationPlaceholder' | translate }}</option>
+                  @for (o of organizations(); track o.publicId) {
+                    <option [value]="o.publicId">{{ orgLabel(o) }}</option>
+                  }
+                </select>
+                @if (shouldShowFieldError(form.controls.organizationPublicId) && form.controls.organizationPublicId.hasError('required')) {
+                  <p class="app-field-error" role="alert">{{ 'branchForm.validation.organizationRequired' | translate }}</p>
+                }
+              </label>
+
+              <label class="abf-field abf-field--full">
+                <span class="abf-field__label">{{ 'branchForm.branchCode' | translate }} *</span>
+                <input type="text" class="abf-input abf-input--readonly" formControlName="code" readonly />
+                <span class="abf-field__hint">{{ 'branchForm.codeHint' | translate }}</span>
+              </label>
+
+              <label class="abf-field">
+                <span class="abf-field__label">{{ 'branchForm.nameAr' | translate }} *</span>
+                <input
+                  type="text"
+                  class="abf-input"
+                  formControlName="nameAr"
+                  [attr.placeholder]="'branchForm.nameArPlaceholder' | translate"
+                />
+                @if (shouldShowFieldError(form.controls.nameAr) && form.controls.nameAr.hasError('required')) {
+                  <p class="app-field-error" role="alert">{{ 'branchForm.validation.nameArRequired' | translate }}</p>
+                }
+              </label>
+
+              <label class="abf-field">
+                <span class="abf-field__label">{{ 'branchForm.nameEn' | translate }} *</span>
+                <input
+                  type="text"
+                  class="abf-input"
+                  formControlName="nameEn"
+                  [attr.placeholder]="'branchForm.nameEnPlaceholder' | translate"
+                />
+                @if (shouldShowFieldError(form.controls.nameEn) && form.controls.nameEn.hasError('required')) {
+                  <p class="app-field-error" role="alert">{{ 'branchForm.validation.nameEnRequired' | translate }}</p>
+                }
+              </label>
+            </div>
+          </section>
+
+          <section class="abf-card surface-card">
+            <h2 class="abf-card__title">
+              <span class="material-symbols-outlined" translate="no">location_on</span>
+              {{ 'branchForm.sectionLocation' | translate }}
+            </h2>
+            <div class="abf-grid">
+              <label class="abf-field">
+                <span class="abf-field__label">{{ 'branchForm.country' | translate }}</span>
+                <select class="abf-input" formControlName="countryPublicId">
+                  <option value="">{{ 'branchForm.countryPlaceholder' | translate }}</option>
+                  @for (c of countries(); track c.publicId) {
+                    <option [value]="c.publicId">{{ countryLabel(c) }}</option>
+                  }
+                </select>
+              </label>
+
+              @if (canEditIsActive()) {
+                <div class="abf-field abf-field--toggle">
+                  <span class="abf-field__label">{{ 'branchForm.activityStatus' | translate }} *</span>
+                  <label class="abf-switch">
+                    <input type="checkbox" formControlName="isActive" />
+                    <span>{{ 'branchForm.activityOn' | translate }}</span>
+                  </label>
+                </div>
+              }
+
+              <div class="abf-field abf-field--full abf-field--checkbox">
+                <label class="abf-check">
+                  <input type="checkbox" formControlName="isMain" />
+                  <span>
+                    <span class="abf-check__title">{{ 'branchForm.isMainLabel' | translate }}</span>
+                    <span class="abf-check__hint">{{ 'branchForm.isMainHint' | translate }}</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <p class="abf-back">
+            <a routerLink="/app/branches" class="abf-link">{{ 'branchForm.backToList' | translate }}</a>
+          </p>
+        </div>
+      </div>
+    }
+  }
+</div>

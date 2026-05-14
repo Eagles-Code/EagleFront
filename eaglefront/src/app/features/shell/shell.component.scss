@@ -333,37 +333,27 @@
   color: var(--color-on-primary);
 }
 
-.shell-lang {
+/** Matches auth reset/set-password footer: globe + full language name, one control. */
+.shell-lang-toggle {
   display: inline-flex;
+  align-items: center;
   gap: var(--space-xs);
-  padding: var(--space-xs);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-container-low);
-  border: 1px solid var(--color-outline-variant);
-}
-
-.shell-lang__btn {
-  font: var(--font-label-bold);
-  font-size: 0.75rem;
+  min-height: 2.25rem;
   padding: var(--space-xs) var(--space-sm);
   border: none;
   border-radius: var(--radius-md);
   background: transparent;
-  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
+  color: var(--color-primary);
   cursor: pointer;
 }
 
-.shell-lang__btn:hover {
-  color: var(--color-primary);
+.shell-lang-toggle .material-symbols-outlined {
+  font-size: 1.125rem !important;
 }
 
-.shell-lang__btn--active {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
-.shell-lang__btn--active:hover {
-  color: var(--color-on-primary);
+.shell-lang-toggle:hover {
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
 }
 
 .shell-main {

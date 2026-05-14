@@ -1,4 +1,4 @@
-<div class="shell">
+<div class="shell" [attr.data-locale]="lang()">
   <div class="shell-body">
     <aside class="shell-sidebar surface-container" [attr.aria-label]="'shell.nav.aria' | translate">
       <div class="shell-sidebar__brand">
@@ -135,24 +135,16 @@
               <span class="material-symbols-outlined" translate="no">dark_mode</span>
             </button>
           </div>
-          <div class="shell-lang" role="group" [attr.aria-label]="'login.a11y.langGroup' | translate">
-            <button
-              type="button"
-              class="shell-lang__btn"
-              [class.shell-lang__btn--active]="lang() === 'ar'"
-              (click)="setLang('ar')"
-            >
-              {{ 'shell.lang.ar' | translate }}
-            </button>
-            <button
-              type="button"
-              class="shell-lang__btn"
-              [class.shell-lang__btn--active]="lang() === 'en'"
-              (click)="setLang('en')"
-            >
-              {{ 'shell.lang.en' | translate }}
-            </button>
-          </div>
+          <button
+            type="button"
+            class="shell-lang-toggle"
+            (click)="toggleLang()"
+            [attr.title]="'shell.lang.toggleAria' | translate"
+            [attr.aria-label]="'shell.lang.toggleAria' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">language</span>
+            <span>{{ (lang() === 'ar' ? 'login.lang.ar' : 'login.lang.en') | translate }}</span>
+          </button>
         </div>
       </header>
       <main class="shell-main">

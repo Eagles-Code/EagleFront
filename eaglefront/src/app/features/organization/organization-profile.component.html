@@ -1,0 +1,234 @@
+<div class="org-page" [attr.data-locale]="lang()">
+  @if (!hasViewPermission()) {
+    <div class="org-banner org-banner--warn" role="status">
+      {{ 'organizationProfile.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="org-masthead">
+      <div class="org-masthead__crumbs" aria-label="Breadcrumb">
+        <span class="org-masthead__crumb">{{ 'organizationProfile.crumbParent' | translate }}</span>
+        <span class="org-masthead__crumb-sep" aria-hidden="true">/</span>
+        <span class="org-masthead__crumb org-masthead__crumb--current">{{
+          'organizationProfile.crumbCurrent' | translate
+        }}</span>
+      </div>
+      <div class="org-masthead__row">
+        <div class="org-masthead__intro">
+          <h1 class="org-masthead__title">{{ 'organizationProfile.pageTitle' | translate }}</h1>
+        </div>
+        <button
+          type="button"
+          class="org-btn org-btn--primary"
+          [disabled]="!hasEditPermission() || saving() || loading() || !publicId()"
+          (click)="save()"
+          [attr.aria-label]="'organizationProfile.saveAria' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'organizationProfile.save' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (!hasEditPermission()) {
+      <div class="org-banner org-banner--warn" role="status">
+        {{ 'organizationProfile.noEditPermission' | translate }}
+      </div>
+    }
+
+    @if (error()) {
+      <div class="org-banner org-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="org-banner org-banner--ok" role="status">{{ success() }}</div>
+    }
+
+    @if (loading() && !publicId()) {
+      <p class="org-loading">{{ 'organizationProfile.loading' | translate }}</p>
+    }
+    @if (publicId()) {
+      <div class="org-form-shell">
+        <div class="org-layout" [formGroup]="form" [attr.aria-busy]="loading()">
+        <div class="org-layout__main">
+          <section class="org-card surface-card">
+            <h2 class="org-card__title">{{ 'organizationProfile.sectionBasic' | translate }}</h2>
+            <div class="org-grid org-grid--basic">
+              <label class="org-field org-field--readonly">
+                <span class="org-field__label">{{ 'organizationProfile.orgCode' | translate }}</span>
+                <input type="text" class="org-input org-input--readonly" formControlName="code" readonly />
+              </label>
+              <div class="org-logo-block">
+                <div class="org-logo-preview" aria-hidden="true">
+                  @if (resolvedLogoSrc(); as src) {
+                    <img [src]="src" alt="" class="org-logo-preview__img" />
+                  } @else {
+                    <span class="material-symbols-outlined org-logo-preview__placeholder" translate="no">domain</span>
+                  }
+                </div>
+                <label class="org-logo-upload">
+                  <span class="material-symbols-outlined" translate="no">upload</span>
+                  {{ 'organizationProfile.changeLogo' | translate }}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    class="org-logo-upload__input"
+                    [disabled]="!hasEditPermission()"
+                    (change)="onLogoSelected($event)"
+                  />
+                </label>
+                <p class="org-logo-hint">{{ 'organizationProfile.logoHint' | translate }}</p>
+              </div>
+              <label class="org-field">
+                <span class="org-field__label">{{ 'organizationProfile.nameAr' | translate }}</span>
+                <input
+                  type="text"
+                  class="org-input"
+                  formControlName="nameAr"
+                  [attr.placeholder]="'organizationProfile.nameArPlaceholder' | translate"
+                />
+                @if (shouldShowFieldError(form.controls.nameAr) && form.controls.nameAr.hasError('required')) {
+                  <p class="app-field-error" role="alert">{{ 'organizationProfile.validation.nameArRequired' | translate }}</p>
+                }
+              </label>
+              <label class="org-field">
+                <span class="org-field__label">{{ 'organizationProfile.nameEn' | translate }}</span>
+                <input
+                  type="text"
+                  class="org-input"
+                  formControlName="nameEn"
+                  [attr.placeholder]="'organizationProfile.nameEnPlaceholder' | translate"
+                />
+                @if (shouldShowFieldError(form.controls.nameEn) && form.controls.nameEn.hasError('required')) {
+                  <p class="app-field-error" role="alert">{{ 'organizationProfile.validation.nameEnRequired' | translate }}</p>
+                }
+              </label>
+              <label class="org-field org-field--full">
+                <span class="org-field__label">{{ 'organizationProfile.descriptionAr' | translate }}</span>
+                <textarea
+                  class="org-textarea"
+                  rows="3"
+                  formControlName="descriptionAr"
+                ></textarea>
+              </label>
+              <label class="org-field org-field--full">
+                <span class="org-field__label">{{ 'organizationProfile.descriptionEn' | translate }}</span>
+                <textarea
+                  class="org-textarea"
+                  rows="2"
+                  formControlName="descriptionEn"
+                ></textarea>
+              </label>
+            </div>
+          </section>
+
+          <section class="org-card surface-card">
+            <h2 class="org-card__title">{{ 'organizationProfile.sectionContact' | translate }}</h2>
+            <div class="org-grid org-grid--contact">
+              <label class="org-field">
+                <span class="org-field__label org-field__label--with-icon">
+                  <span class="material-symbols-outlined" translate="no">alternate_email</span>
+                  {{ 'organizationProfile.email' | translate }}
+                </span>
+                <input type="email" class="org-input" formControlName="email" />
+                @if (shouldShowFieldError(form.controls.email) && form.controls.email.hasError('email')) {
+                  <p class="app-field-error" role="alert">{{ 'organizationProfile.validation.emailInvalid' | translate }}</p>
+                }
+              </label>
+              <label class="org-field">
+                <span class="org-field__label org-field__label--with-icon">
+                  <span class="material-symbols-outlined" translate="no">language</span>
+                  {{ 'organizationProfile.website' | translate }}
+                </span>
+                <input type="url" class="org-input" formControlName="website" />
+                @if (shouldShowFieldError(form.controls.website) && form.controls.website.hasError('url')) {
+                  <p class="app-field-error" role="alert">{{ 'organizationProfile.validation.websiteInvalid' | translate }}</p>
+                }
+              </label>
+              <label class="org-field">
+                <span class="org-field__label">{{ 'organizationProfile.mobile' | translate }}</span>
+                <input type="text" class="org-input" formControlName="mobileNumber" />
+              </label>
+              <label class="org-field">
+                <span class="org-field__label">{{ 'organizationProfile.phone' | translate }}</span>
+                <input type="text" class="org-input" formControlName="phoneNumber" />
+              </label>
+              <label class="org-field">
+                <span class="org-field__label">{{ 'organizationProfile.whatsapp' | translate }}</span>
+                <input type="text" class="org-input" formControlName="whatsAppNumber" />
+              </label>
+              <label class="org-field">
+                <span class="org-field__label">{{ 'organizationProfile.city' | translate }}</span>
+                <input type="text" class="org-input" formControlName="city" />
+              </label>
+              <label class="org-field org-field--full">
+                <span class="org-field__label">{{ 'organizationProfile.address' | translate }}</span>
+                <input type="text" class="org-input" formControlName="address" />
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <aside class="org-layout__side">
+          <section class="org-card surface-card">
+            <h2 class="org-card__title">{{ 'organizationProfile.sectionFinancial' | translate }}</h2>
+            <label class="org-field">
+              <span class="org-field__label">{{ 'organizationProfile.defaultCurrency' | translate }}</span>
+              <select class="org-select" formControlName="defaultCurrencyPublicId">
+                <option value="">{{ 'organizationProfile.currencyPlaceholder' | translate }}</option>
+                @for (c of currencies(); track c.publicId) {
+                  <option [value]="c.publicId">{{ currencyLabel(c) }} ({{ c.code }})</option>
+                }
+              </select>
+            </label>
+            <p class="org-note">{{ 'organizationProfile.currencyNote' | translate }}</p>
+          </section>
+
+          <section class="org-card surface-card">
+            <h2 class="org-card__title">{{ 'organizationProfile.sectionSystem' | translate }}</h2>
+            <div class="org-toggle-row">
+              <div>
+                <div class="org-toggle-row__label">{{ 'organizationProfile.activeLabel' | translate }}</div>
+                <div class="org-toggle-row__hint">{{ 'organizationProfile.activeHint' | translate }}</div>
+              </div>
+              <label class="org-switch">
+                <input
+                  type="checkbox"
+                  class="org-switch__input"
+                  [checked]="isActive()"
+                  [disabled]="!hasEditPermission()"
+                  (change)="onActiveToggle($event)"
+                />
+                <span class="org-switch__track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="org-danger">
+              <div class="org-danger__title">
+                <span class="material-symbols-outlined" translate="no">warning</span>
+                {{ 'organizationProfile.dangerTitle' | translate }}
+              </div>
+              <p class="org-danger__body">{{ 'organizationProfile.dangerBody' | translate }}</p>
+              <button
+                type="button"
+                class="org-btn org-btn--danger-outline"
+                [disabled]="!hasEditPermission() || saving()"
+                (click)="confirmStopService()"
+              >
+                {{ 'organizationProfile.dangerButton' | translate }}
+              </button>
+            </div>
+          </section>
+
+          <section class="org-card org-card--security" aria-label="">
+            <span class="material-symbols-outlined org-card--security__icon" translate="no">shield</span>
+            <p class="org-card--security__text">{{ 'organizationProfile.securityTip' | translate }}</p>
+          </section>
+        </aside>
+      </div>
+        @if (loading()) {
+          <div class="org-loading-splash" role="status">
+            <p class="org-loading">{{ 'organizationProfile.loading' | translate }}</p>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

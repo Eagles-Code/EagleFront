@@ -1,6 +1,5 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import { apiBaseUrlInterceptor } from './core/interceptors/api-base-url.interceptor';
@@ -11,7 +10,8 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    provideClientHydration(withEventReplay()),
+    // No provideClientHydration(): reconciling SSR DOM with reactive forms caused NG0201
+    // (NgControlStatus / formControlName injector mismatch). Client re-renders from bootstrap.
     provideHttpClient(
       withInterceptors([apiBaseUrlInterceptor, authInterceptor, authErrorInterceptor]),
     ),

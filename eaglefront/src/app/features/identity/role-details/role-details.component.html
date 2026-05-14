@@ -1,0 +1,96 @@
+<div class="identity-page">
+  <nav class="identity-page__crumbs" aria-label="{{ 'roleDetails.breadcrumbAria' | translate }}">
+    <a routerLink="/app" class="identity-page__crumb">{{ 'roleForm.crumbHome' | translate }}</a>
+    <span class="identity-page__crumb-sep" aria-hidden="true">/</span>
+    <a routerLink="/app/role-management" class="identity-page__crumb">{{ 'roleForm.crumbRoles' | translate }}</a>
+    <span class="identity-page__crumb-sep" aria-hidden="true">/</span>
+    <span class="identity-page__crumb identity-page__crumb--current">{{ 'roleDetails.crumbCurrent' | translate }}</span>
+  </nav>
+
+  @if (!hasViewPermission()) {
+    <div class="identity-banner identity-banner--warn" role="status">
+      {{ 'roleManagement.noPermission' | translate }}
+    </div>
+  } @else if (error()) {
+    <div class="identity-banner identity-banner--error" role="alert">{{ error() }}</div>
+  } @else if (loading()) {
+    <p class="identity-page__loading">{{ 'roleDetails.loading' | translate }}</p>
+  } @else if (role(); as r) {
+    <header class="identity-page__masthead rd-masthead">
+      <div class="identity-page__intro">
+        <div class="rd-title-row">
+          <h1 class="identity-page__title">{{ displayName(r) }}</h1>
+          @if (r.isActive) {
+            <span class="rd-badge rd-badge--active">{{ 'roleManagement.statusActive' | translate }}</span>
+          } @else {
+            <span class="rd-badge rd-badge--inactive">{{ 'roleManagement.statusInactive' | translate }}</span>
+          }
+        </div>
+        <p class="identity-page__lede rd-subtitle">{{ r.nameAr }} / {{ r.nameEn }}</p>
+      </div>
+      <div class="identity-page__actions">
+        @if (hasEditPermission()) {
+          <button type="button" class="identity-btn identity-btn--outline" (click)="openPermissions()">
+            <span class="material-symbols-outlined" translate="no">rule_settings</span>
+            {{ 'roleDetails.permissions' | translate }}
+          </button>
+          <button type="button" class="identity-btn identity-btn--primary" (click)="edit()">
+            <span class="material-symbols-outlined" translate="no">edit</span>
+            {{ 'roleDetails.edit' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (r.isSystemRole) {
+      <div class="identity-banner identity-banner--warn" role="status">{{ 'roleDetails.systemRoleHint' | translate }}</div>
+    }
+
+    <section class="surface-card identity-card">
+      <h2 class="identity-card__title">
+        <span class="material-symbols-outlined identity-card__icon" translate="no">info</span>
+        {{ 'roleDetails.basicTitle' | translate }}
+      </h2>
+      <dl class="rd-dl">
+        <dt>{{ 'roleManagement.colCode' | translate }}</dt>
+        <dd class="rd-mono">{{ r.code }}</dd>
+        <dt>{{ 'roleManagement.colNameEn' | translate }}</dt>
+        <dd>{{ r.nameEn }}</dd>
+        <dt>{{ 'roleManagement.colNameAr' | translate }}</dt>
+        <dd>{{ r.nameAr }}</dd>
+        <dt>{{ 'roleManagement.colType' | translate }}</dt>
+        <dd>
+          @if (r.isSystemRole) {
+            <span class="material-symbols-outlined rd-shield" translate="no">shield</span>
+            {{ 'roleManagement.typeSystem' | translate }}
+          } @else {
+            {{ 'roleManagement.typeCustom' | translate }}
+          }
+        </dd>
+      </dl>
+    </section>
+
+    <section class="surface-card identity-card">
+      <h2 class="identity-card__title">
+        <span class="material-symbols-outlined identity-card__icon" translate="no">rule</span>
+        {{ 'roleDetails.permissionsSnapshot' | translate }}
+      </h2>
+      <p class="identity-card__hint">{{ 'roleDetails.permissionsSnapshotHint' | translate }}</p>
+      @if (r.permissions.length === 0) {
+        <p class="identity-card__empty">{{ 'roleDetails.permissionsEmpty' | translate }}</p>
+      } @else {
+        <ul class="rd-perm-list">
+          @for (p of r.permissions.slice(0, 40); track p.permissionPublicId) {
+            <li class="rd-perm-list__item">
+              <span class="rd-mono">{{ p.code }}</span>
+              <span class="rd-perm-names">{{ p.nameAr }} / {{ p.nameEn }}</span>
+            </li>
+          }
+        </ul>
+        @if (r.permissions.length > 40) {
+          <p class="identity-card__hint">{{ 'roleDetails.permissionsMore' | translate: { count: r.permissions.length - 40 } }}</p>
+        }
+      }
+    </section>
+  }
+</div>

@@ -8,7 +8,6 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { ThemeService } from '../../core/theme/theme.service';
 import { userDisplayName, userInitials } from '../../core/identity/user-display';
 import type { CurrentUser } from '../../core/models/identity.model';
-import type { LocaleId } from '../../core/i18n/locale.util';
 import type { ThemeId } from '../../core/theme/theme.constants';
 import {
   SHELL_NAV_SECTIONS,
@@ -59,8 +58,8 @@ export class ShellComponent {
     this.expandedSectionId.update((cur) => (cur === id ? null : id));
   }
 
-  protected setLang(code: LocaleId): void {
-    this.i18n.use(code);
+  protected toggleLang(): void {
+    this.i18n.use(this.lang() === 'ar' ? 'en' : 'ar');
   }
 
   protected setTheme(id: ThemeId): void {

@@ -15,15 +15,10 @@
           <span class="material-symbols-outlined" translate="no">edit</span>
           {{ 'shell.profile.editProfile' | translate }}
         </button>
-        <button
-          type="button"
-          class="profile-page__btn profile-page__btn--outline"
-          disabled
-          [attr.title]="'shell.profile.actionSoon' | translate"
-        >
+        <a class="profile-page__btn profile-page__btn--outline" routerLink="/change-password">
           <span class="material-symbols-outlined" translate="no">vpn_key</span>
           {{ 'shell.profile.changePassword' | translate }}
-        </button>
+        </a>
       </div>
     </header>
 
@@ -86,19 +81,34 @@
               <dd>{{ 'shell.profile.notAvailable' | translate }}</dd>
             </div>
           </dl>
-          @if (u.roles.length) {
-            <div class="profile-summary__roles">
-              <span class="profile-summary__roles-label">{{ 'shell.profile.roles' | translate }}</span>
-              <div class="profile-summary__chips">
-                @for (r of u.roles; track r.rolePublicId) {
-                  <span class="profile-chip" [attr.title]="r.code">{{ roleLabel(r) }}</span>
-                }
-              </div>
-            </div>
-          }
         </div>
       </section>
     </div>
+
+    <section class="surface-card profile-card profile-card--roles" aria-labelledby="profile-roles-title">
+      <h2 id="profile-roles-title" class="profile-card__section-title">
+        <span class="material-symbols-outlined profile-card__section-icon" translate="no">badge</span>
+        {{ 'shell.profile.roles' | translate }}
+      </h2>
+      <p class="profile-card__roles-hint">{{ 'shell.profile.rolesSectionHint' | translate }}</p>
+      @if (u.roles.length) {
+        <ul class="profile-roles-list">
+          @for (r of u.roles; track r.rolePublicId) {
+            <li class="profile-roles-list__item">
+              <div class="profile-roles-list__main">
+                <span class="profile-roles-list__name">{{ roleLabel(r) }}</span>
+                @if (secondaryRoleLabel(r) !== roleLabel(r)) {
+                  <span class="profile-roles-list__secondary">{{ secondaryRoleLabel(r) }}</span>
+                }
+              </div>
+              <span class="profile-roles-list__code" [attr.title]="r.code">{{ r.code }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="profile-roles-list__empty">{{ 'shell.profile.rolesEmpty' | translate }}</p>
+      }
+    </section>
 
     @if (u.systemUiPreferences; as p) {
       <section class="surface-card profile-card profile-card--prefs">

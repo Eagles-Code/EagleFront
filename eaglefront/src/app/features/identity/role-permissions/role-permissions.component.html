@@ -1,0 +1,152 @@
+<div class="identity-page rp-page">
+  <nav class="identity-page__crumbs" aria-label="{{ 'rolePermissions.breadcrumbAria' | translate }}">
+    <a routerLink="/app" class="identity-page__crumb">{{ 'roleForm.crumbHome' | translate }}</a>
+    <span class="identity-page__crumb-sep" aria-hidden="true">/</span>
+    <a routerLink="/app/role-management" class="identity-page__crumb">{{ 'roleForm.crumbRoles' | translate }}</a>
+    <span class="identity-page__crumb-sep" aria-hidden="true">/</span>
+    @if (role(); as rr) {
+      <a [routerLink]="['/app/role-management', rr.publicId]" class="identity-page__crumb">{{ rr.code }}</a>
+      <span class="identity-page__crumb-sep" aria-hidden="true">/</span>
+    }
+    <span class="identity-page__crumb identity-page__crumb--current">{{ 'rolePermissions.crumbCurrent' | translate }}</span>
+  </nav>
+
+  @if (!hasViewPermission()) {
+    <div class="identity-banner identity-banner--warn" role="status">
+      {{ 'rolePermissions.noViewPermission' | translate }}
+    </div>
+  } @else {
+    @if (error()) {
+      <div class="identity-banner identity-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="identity-page__loading">{{ 'rolePermissions.loading' | translate }}</p>
+    } @else if (role(); as r) {
+      @if (!hasEditPermission()) {
+        <div class="identity-banner identity-banner--warn" role="status">
+          {{ 'rolePermissions.noEditPermission' | translate }}
+        </div>
+      }
+      <header class="identity-page__masthead rp-masthead">
+      <div class="identity-page__intro">
+        <h1 class="identity-page__title">{{ 'rolePermissions.pageTitle' | translate }}: {{ r.code }}</h1>
+        <p class="identity-page__lede">{{ 'rolePermissions.pageSubtitle' | translate }}</p>
+      </div>
+      <div class="identity-page__actions">
+        <button
+          type="button"
+          class="identity-btn identity-btn--outline"
+          (click)="discard()"
+          [disabled]="saving() || !hasEditPermission()"
+        >
+          {{ 'rolePermissions.discard' | translate }}
+        </button>
+        <button
+          type="button"
+          class="identity-btn identity-btn--primary"
+          (click)="save()"
+          [disabled]="saving() || !hasEditPermission()"
+        >
+          {{ saving() ? ('rolePermissions.saving' | translate) : ('rolePermissions.save' | translate) }}
+        </button>
+      </div>
+    </header>
+
+    <div class="rp-toolbar surface-card">
+      <label class="rp-toolbar__search">
+        <span class="material-symbols-outlined" translate="no">search</span>
+        <input
+          type="search"
+          class="rp-toolbar__input"
+          [value]="filterText()"
+          (input)="filterText.set($any($event.target).value)"
+          [attr.placeholder]="'rolePermissions.searchPlaceholder' | translate"
+        />
+      </label>
+    </div>
+
+    <div class="rp-layout">
+      <div class="rp-modules">
+        @for (mk of moduleKeys(); track mk) {
+          <section class="surface-card rp-module">
+            <header class="rp-module__head">
+              <h2 class="rp-module__title">{{ moduleTitle(mk) }}</h2>
+              <label class="rp-select-all">
+                <input
+                  type="checkbox"
+                  [checked]="allSelectedInModule(mk)"
+                  [indeterminate]="someSelectedInModule(mk) && !allSelectedInModule(mk)"
+                  [disabled]="saving() || !hasEditPermission()"
+                  (change)="selectAllInModule(mk, $any($event.target).checked)"
+                />
+                {{ 'rolePermissions.selectAll' | translate }}
+              </label>
+            </header>
+            <div class="rp-table-wrap">
+              <table class="rp-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ 'rolePermissions.colResource' | translate }}</th>
+                    <th scope="col">{{ 'rolePermissions.colCode' | translate }}</th>
+                    @for (ac of actionColumns; track ac) {
+                      <th scope="col" class="rp-th-action">{{ actionHead(ac) }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (def of filteredDefs(rowsByModule().get(mk) ?? []); track def.resourceCode) {
+                    <tr>
+                      <td>{{ resourceLabel(def) }}</td>
+                      <td class="rp-mono">{{ def.resourceCode }}</td>
+                      @for (cell of cellsFor(def); track cell.apiCode) {
+                        <td class="rp-td-check">
+                          @if (cell.missingInLookup) {
+                            @if (isChecked(cell)) {
+                              <span
+                                class="rp-missing rp-missing--assigned"
+                                [attr.title]="'rolePermissions.missingButAssignedHint' | translate"
+                                aria-hidden="true"
+                              >✓</span>
+                            } @else {
+                              <span
+                                class="rp-missing"
+                                [attr.title]="'rolePermissions.missingLookupHint' | translate"
+                                aria-hidden="true"
+                              >—</span>
+                            }
+                          } @else {
+                            <input
+                              type="checkbox"
+                              class="rp-check"
+                              [checked]="isChecked(cell)"
+                              [disabled]="isDisabled(cell)"
+                              [attr.aria-label]="cell.apiCode"
+                              (change)="toggleCell(cell, $any($event.target).checked)"
+                            />
+                          }
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+      </div>
+
+      <aside class="rp-summary surface-card" aria-labelledby="rp-summary-title">
+        <h2 id="rp-summary-title" class="rp-summary__title">{{ 'rolePermissions.summaryTitle' | translate }}</h2>
+        <dl class="rp-summary__dl">
+          <dt>{{ 'rolePermissions.summarySelected' | translate }}</dt>
+          <dd>{{ selectedCount() }}</dd>
+          <dt>{{ 'rolePermissions.summaryModules' | translate }}</dt>
+          <dd>{{ modulesWithSelectionCount() }}</dd>
+        </dl>
+        <p class="rp-summary__hint">{{ 'rolePermissions.summaryHint' | translate }}</p>
+      </aside>
+    </div>
+    }
+  }
+</div>

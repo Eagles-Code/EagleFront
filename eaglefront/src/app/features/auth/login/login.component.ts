@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { finalize, switchMap, tap } from 'rxjs';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { shouldShowFieldError } from '../../../core/forms/field-error.util';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -37,6 +38,7 @@ export class LoginComponent {
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly pending = signal(false);
   protected readonly passwordVisible = signal(false);
+  protected readonly shouldShowFieldError = shouldShowFieldError;
 
   protected readonly form = this.fb.nonNullable.group({
     userNameOrEmail: ['', [Validators.required]],

@@ -3,10 +3,12 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 import { Observable, map, tap, throwError } from 'rxjs';
 import { unwrapApiResponse } from '../api/unwrap-api-response';
+import { ApiBusinessError } from '../errors/api-business.error';
 import { I18nService } from '../i18n/i18n.service';
 import { TokenStore } from './token-store.service';
 import type { ApiResponse } from '../models/api-response.model';
-import type { CurrentUser, LoginRequest, LoginResponseData } from '../models/identity.model';
+import { withNormalizedRoles } from '../identity/normalize-role-summaries';
+import type { CurrentUser, LoginRequest, LoginResponseData, PasswordResetRequest } from '../models/identity.model';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -31,7 +33,7 @@ export class AuthService {
       return;
     }
     try {
-      const user = JSON.parse(json) as CurrentUser;
+      const user = withNormalizedRoles(JSON.parse(json) as CurrentUser);
       this.userSignal.set(user);
       this.applyDocumentLocale(user);
     } catch {
@@ -48,12 +50,29 @@ export class AuthService {
     this.tokenStore.setAccessToken(data.accessToken);
   }
 
+  /**
+   * Changes password for the user identified by the **JWT** (`Authorization: Bearer`).
+   * Body: `{ currentPassword, newPassword }` only — no reset `token` in the payload.
+   * Backend: `POST /api/identity/password/reset`.
+   */
+  resetPassword(body: PasswordResetRequest): Observable<void> {
+    return this.http.post<ApiResponse<unknown>>('identity/password/reset', body).pipe(
+      map((res) => {
+        if (!res.succeeded) {
+          throw new ApiBusinessError(res.message ?? 'Request failed', res.validationErrors, res.errors);
+        }
+        return undefined;
+      }),
+    );
+  }
+
   loadCurrentUser(): Observable<CurrentUser> {
     if (!isPlatformBrowser(this.platformId)) {
       return throwError(() => new Error('loadCurrentUser is browser-only'));
     }
     return this.http.get<ApiResponse<CurrentUser>>('identity/me').pipe(
       map(unwrapApiResponse),
+      map((user) => withNormalizedRoles(user)),
       tap((user) => {
         this.userSignal.set(user);
         this.tokenStore.setUserSnapshotJson(JSON.stringify(user));

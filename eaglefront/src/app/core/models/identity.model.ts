@@ -5,6 +5,12 @@ export interface LoginRequest {
   branchCode?: string | null;
 }
 
+/** In-app password change (see `POST identity/password/reset`). User is identified from the JWT only. */
+export interface PasswordResetRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export interface LoginResponseData {
   accessToken: string;
   expiresInMinutes: number;

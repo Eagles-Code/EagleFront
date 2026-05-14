@@ -1,0 +1,159 @@
+<div class="identity-page aer-layout">
+  <nav class="identity-page__crumbs" aria-label="{{ 'roleForm.breadcrumbAria' | translate }}">
+    <a routerLink="/app" class="identity-page__crumb">{{ 'roleForm.crumbHome' | translate }}</a>
+    <span class="identity-page__crumb-sep" aria-hidden="true">/</span>
+    <a routerLink="/app/role-management" class="identity-page__crumb">{{ 'roleForm.crumbRoles' | translate }}</a>
+    <span class="identity-page__crumb-sep" aria-hidden="true">/</span>
+    <span class="identity-page__crumb identity-page__crumb--current">
+      @if (isCreate()) {
+        {{ 'roleForm.crumbCreate' | translate }}
+      } @else {
+        {{ 'roleForm.crumbEdit' | translate }}
+      }
+    </span>
+  </nav>
+
+  @if (!canViewForm()) {
+    <div class="identity-banner identity-banner--warn" role="status">
+      {{ 'roleForm.noEditPermission' | translate }}
+    </div>
+  }
+
+  @if (error()) {
+    <div class="identity-banner identity-banner--error" role="alert">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <p class="identity-page__loading">{{ 'roleForm.loading' | translate }}</p>
+  } @else {
+    <header class="identity-page__masthead">
+      <div class="identity-page__intro">
+        <h1 class="identity-page__title">
+          @if (isCreate()) {
+            {{ 'roleForm.titleCreate' | translate }}
+          } @else {
+            {{ 'roleForm.titleEdit' | translate }}
+          }
+        </h1>
+        <p class="identity-page__lede">{{ 'roleForm.subtitle' | translate }}</p>
+      </div>
+      <div class="identity-page__actions">
+        <button type="button" class="identity-btn identity-btn--outline" (click)="cancel()" [disabled]="saving()">
+          {{ 'roleForm.cancel' | translate }}
+        </button>
+        <button
+          type="button"
+          class="identity-btn identity-btn--primary"
+          (click)="submit()"
+          [disabled]="saving() || !canSave()"
+        >
+          {{ saving() ? ('roleForm.saving' | translate) : ('roleForm.save' | translate) }}
+        </button>
+      </div>
+    </header>
+
+    <div class="aer-layout__grid">
+      <div class="aer-layout__main">
+        <section class="surface-card identity-card">
+          <h2 class="identity-card__title">
+            <span class="material-symbols-outlined identity-card__icon" translate="no">badge</span>
+            {{ 'roleForm.sectionBasic' | translate }}
+          </h2>
+          <div class="aer-form-grid" [formGroup]="form">
+            <label class="aer-field">
+              <span class="aer-field__label">{{ 'roleForm.fieldCode' | translate }} <span class="aer-req">*</span></span>
+              <input
+                type="text"
+                class="aer-input"
+                formControlName="code"
+                [attr.placeholder]="'roleForm.placeholderCode' | translate"
+              />
+              @if (shouldShowFieldError(form.controls.code) && form.controls.code.hasError('required')) {
+                <p class="app-field-error" role="alert">{{ 'roleForm.validation.codeRequired' | translate }}</p>
+              }
+            </label>
+            <div class="aer-field aer-field--toggle">
+              <span class="aer-field__label">{{ 'roleForm.fieldActive' | translate }}</span>
+              <label class="aer-switch">
+                <input
+                  type="checkbox"
+                  [checked]="isActive()"
+                  (change)="onActiveToggle($any($event.target).checked)"
+                  [disabled]="saving() || isCreate() || isSystemRole()"
+                />
+                <span>{{ 'roleManagement.statusActive' | translate }}</span>
+              </label>
+            </div>
+            <label class="aer-field aer-field--full">
+              <span class="aer-field__label">{{ 'roleForm.fieldNameAr' | translate }} <span class="aer-req">*</span></span>
+              <input
+                type="text"
+                class="aer-input"
+                formControlName="nameAr"
+                [attr.placeholder]="'roleForm.placeholderNameAr' | translate"
+              />
+              @if (shouldShowFieldError(form.controls.nameAr) && form.controls.nameAr.hasError('required')) {
+                <p class="app-field-error" role="alert">{{ 'roleForm.validation.nameArRequired' | translate }}</p>
+              }
+            </label>
+            <label class="aer-field aer-field--full">
+              <span class="aer-field__label">{{ 'roleForm.fieldNameEn' | translate }} <span class="aer-req">*</span></span>
+              <input
+                type="text"
+                class="aer-input"
+                formControlName="nameEn"
+                [attr.placeholder]="'roleForm.placeholderNameEn' | translate"
+              />
+              @if (shouldShowFieldError(form.controls.nameEn) && form.controls.nameEn.hasError('required')) {
+                <p class="app-field-error" role="alert">{{ 'roleForm.validation.nameEnRequired' | translate }}</p>
+              }
+            </label>
+          </div>
+        </section>
+
+        <section class="surface-card identity-card aer-perms-card" [class.aer-perms-card--locked]="isCreate()">
+          <h2 class="identity-card__title">
+            <span class="material-symbols-outlined identity-card__icon" translate="no">rule</span>
+            {{ 'roleForm.sectionPermissions' | translate }}
+          </h2>
+          @if (isCreate()) {
+            <div class="aer-perms-lock">
+              <span class="material-symbols-outlined" translate="no">lock</span>
+              <p>{{ 'roleForm.permissionsLockedHint' | translate }}</p>
+            </div>
+          } @else {
+            <p class="identity-card__hint">{{ 'roleForm.permissionsEditHint' | translate }}</p>
+            <button
+              type="button"
+              class="identity-btn identity-btn--primary"
+              (click)="goToPermissions()"
+              [disabled]="saving() || !canOpenPermissions()"
+            >
+              <span class="material-symbols-outlined" translate="no">rule_settings</span>
+              {{ 'roleForm.openPermissions' | translate }}
+            </button>
+          }
+        </section>
+      </div>
+
+      <aside class="aer-layout__aside">
+        <div class="aer-info-card aer-info-card--accent">
+          <h3 class="aer-info-card__title">{{ 'roleForm.rbacTitle' | translate }}</h3>
+          <p class="aer-info-card__body">{{ 'roleForm.rbacBody' | translate }}</p>
+          <ul class="aer-info-list">
+            <li>{{ 'roleForm.rbacPoint1' | translate }}</li>
+            <li>{{ 'roleForm.rbacPoint2' | translate }}</li>
+            <li>{{ 'roleForm.rbacPoint3' | translate }}</li>
+          </ul>
+        </div>
+        <div class="surface-card aer-info-card">
+          <h3 class="aer-info-card__title">
+            <span class="material-symbols-outlined" translate="no">history</span>
+            {{ 'roleForm.updatesTitle' | translate }}
+          </h3>
+          <p class="identity-card__empty">{{ 'roleForm.updatesEmpty' | translate }}</p>
+        </div>
+      </aside>
+    </div>
+  }
+</div>

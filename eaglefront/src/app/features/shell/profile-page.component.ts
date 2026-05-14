@@ -1,5 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { userDisplayName, userInitials } from '../../core/identity/user-display';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -29,7 +30,7 @@ const WEEK_INDEX_TO_KEY = [
 
 @Component({
   selector: 'app-profile-page',
-  imports: [TranslatePipe, DecimalPipe],
+  imports: [TranslatePipe, DecimalPipe, RouterLink],
   templateUrl: './profile-page.component.html',
   styleUrl: './profile-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,6 +57,10 @@ export class ProfilePageComponent {
 
   protected roleLabel(r: RoleSummary): string {
     return this.i18n.lang() === 'en' ? r.nameEn : r.nameAr;
+  }
+
+  protected secondaryRoleLabel(r: RoleSummary): string {
+    return this.i18n.lang() === 'en' ? r.nameAr : r.nameEn;
   }
 
   protected regionLabel(code: string | undefined | null): string {

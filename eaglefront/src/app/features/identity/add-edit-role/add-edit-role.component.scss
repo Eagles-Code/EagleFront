@@ -1,0 +1,134 @@
+@use '../identity-shell' as *;
+
+.aer-layout__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 20rem);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .aer-layout__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.aer-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-md);
+}
+
+@media (max-width: 640px) {
+  .aer-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.aer-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.aer-field--full {
+  grid-column: 1 / -1;
+}
+
+.aer-field--toggle {
+  justify-content: flex-end;
+}
+
+.aer-field__label {
+  font: var(--font-label-bold);
+  color: var(--color-on-surface-variant);
+}
+
+.aer-req {
+  color: var(--color-danger);
+}
+
+.aer-input {
+  min-height: 2.5rem;
+  padding-inline: var(--space-sm);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-surface-lowest);
+  color: var(--color-on-surface);
+  font: var(--font-body-md);
+}
+
+.aer-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font: var(--font-body-md);
+}
+
+.aer-perms-card--locked {
+  opacity: 0.92;
+}
+
+.aer-perms-lock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-md);
+  padding: var(--space-xl);
+  border: 2px dashed var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-md);
+}
+
+.aer-perms-lock .material-symbols-outlined {
+  font-size: 2.5rem;
+  opacity: 0.6;
+}
+
+.aer-perms-lock p {
+  margin: 0;
+  max-width: 28rem;
+}
+
+.aer-info-card {
+  padding: var(--space-lg);
+  margin-bottom: var(--space-lg);
+  border-radius: var(--radius-md);
+}
+
+.aer-info-card--accent {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.aer-info-card--accent .aer-info-card__title {
+  color: inherit;
+  margin-top: 0;
+}
+
+.aer-info-card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font: var(--font-title-sm);
+  margin: 0 0 var(--space-sm);
+}
+
+.aer-info-card__body {
+  margin: 0 0 var(--space-md);
+  font: var(--font-body-sm);
+  opacity: 0.95;
+}
+
+.aer-info-list {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  font: var(--font-body-sm);
+  opacity: 0.95;
+}
+
+.aer-info-list li {
+  margin-bottom: var(--space-xs);
+}

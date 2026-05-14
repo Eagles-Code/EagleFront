@@ -8,11 +8,13 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
+import { forkJoin, of, startWith } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
+import { shouldShowFieldError } from '../../../core/forms/field-error.util';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { LocaleId } from '../../../core/i18n/locale.util';
@@ -24,9 +26,18 @@ import { RolesService } from '../../../core/roles/roles.service';
 import { UsersService } from '../../../core/users/users.service';
 import { mapUserListItemToRow } from '../user-management/user-list.mapper';
 
+type UserFormValue = {
+  userName: string;
+  password: string;
+  email: string;
+  phone: string;
+  fullNameAr: string;
+  fullNameEn: string;
+};
+
 @Component({
   selector: 'app-add-edit-user',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule],
   templateUrl: './add-edit-user.component.html',
   styleUrl: './add-edit-user.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,15 +46,14 @@ export class AddEditUserComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(FormBuilder);
   private readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly usersApi = inject(UsersService);
   private readonly rolesApi = inject(RolesService);
   private readonly branchesApi = inject(BranchLookupService);
 
-  /** Roles + branches catalog loaded (page shell can render). */
   protected readonly catalogLoading = signal(true);
-  /** Edit mode only: user row from API not applied yet. */
   protected readonly userDetailLoading = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -54,12 +64,16 @@ export class AddEditUserComponent {
   protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
 
-  protected readonly userName = signal('');
-  protected readonly password = signal('');
-  protected readonly email = signal('');
-  protected readonly phone = signal('');
-  protected readonly fullNameAr = signal('');
-  protected readonly fullNameEn = signal('');
+  /** Mirrors `form` values for templates that use `computed` / OnPush preview widgets. */
+  protected readonly userFormUi = signal<UserFormValue>({
+    userName: '',
+    password: '',
+    email: '',
+    phone: '',
+    fullNameAr: '',
+    fullNameEn: '',
+  });
+
   protected readonly isActive = signal(true);
   protected readonly availableRoles = signal<RoleSummary[]>([]);
   protected readonly selectedRoleIds = signal<ReadonlySet<string>>(new Set());
@@ -68,6 +82,17 @@ export class AddEditUserComponent {
   protected readonly branchSearch = signal('');
   protected readonly branchPage = signal(0);
   protected readonly branchPageSize = 8;
+
+  protected readonly form = this.fb.nonNullable.group({
+    userName: ['', [Validators.required]],
+    password: [''],
+    email: ['', [Validators.required, Validators.email]],
+    phone: [''],
+    fullNameAr: [''],
+    fullNameEn: [''],
+  });
+
+  protected readonly shouldShowFieldError = shouldShowFieldError;
 
   protected readonly branchFilterQuery = computed(() => this.branchSearch().trim().toLowerCase());
 
@@ -99,11 +124,12 @@ export class AddEditUserComponent {
   });
 
   protected readonly securityPercent = computed(() => {
+    const v = this.userFormUi();
     let n = 0;
-    if (this.email().trim()) {
+    if (v.email.trim()) {
       n++;
     }
-    if (this.phone().trim()) {
+    if (v.phone.trim()) {
       n++;
     }
     if (this.isActive()) {
@@ -112,10 +138,28 @@ export class AddEditUserComponent {
     return Math.round((n / 3) * 100);
   });
 
+  protected readonly initialsPreview = computed(() => {
+    const v = this.userFormUi();
+    return this.initialsFrom(v.fullNameAr, v.fullNameEn, this.i18n.lang());
+  });
+
   constructor() {
     const pid = this.route.snapshot.paramMap.get('publicId');
     this.publicId.set(pid);
     this.isCreate.set(!pid);
+
+    if (!this.isCreate()) {
+      this.form.controls.userName.disable({ emitEvent: false });
+      this.form.controls.password.clearValidators();
+      this.form.controls.password.updateValueAndValidity({ emitEvent: false });
+    } else {
+      this.form.controls.password.setValidators([Validators.required, Validators.minLength(6)]);
+      this.form.controls.password.updateValueAndValidity({ emitEvent: false });
+    }
+
+    this.form.valueChanges
+      .pipe(startWith(this.form.getRawValue()), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.syncFormUiSnapshot());
 
     forkJoin({
       roles: this.rolesApi.list().pipe(
@@ -169,10 +213,6 @@ export class AddEditUserComponent {
 
   protected roleLabel(r: RoleSummary): string {
     return this.i18n.lang() === 'en' ? r.nameEn : r.nameAr;
-  }
-
-  protected initialsPreview(): string {
-    return this.initialsFrom(this.fullNameAr(), this.fullNameEn(), this.i18n.lang());
   }
 
   protected toggleRole(id: string, checked: boolean): void {
@@ -230,30 +270,35 @@ export class AddEditUserComponent {
       return;
     }
     this.error.set(null);
-    if (this.isCreate()) {
-      const pw = this.password();
-      if (pw.length < 6) {
-        this.error.set(this.i18n.translate('userForm.errorPasswordShort'));
-        return;
-      }
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
     }
+    const raw = this.form.getRawValue();
     const rolePublicIds = [...this.selectedRoleIds()];
     const branchPublicIds = [...this.selectedBranchIds()];
     this.saving.set(true);
+    this.form.disable({ emitEvent: false });
     if (this.isCreate()) {
       this.usersApi
         .createUser({
-          userName: this.userName().trim(),
-          password: this.password(),
-          email: this.email().trim(),
-          phone: this.phone().trim(),
-          fullNameAr: this.fullNameAr().trim(),
-          fullNameEn: this.fullNameEn().trim(),
+          userName: raw.userName.trim(),
+          password: raw.password,
+          email: raw.email.trim(),
+          phone: raw.phone.trim(),
+          fullNameAr: raw.fullNameAr.trim(),
+          fullNameEn: raw.fullNameEn.trim(),
           isActive: this.isActive(),
           rolePublicIds: rolePublicIds.length ? rolePublicIds : undefined,
           branchPublicIds: branchPublicIds.length ? branchPublicIds : undefined,
         })
-        .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))
+        .pipe(
+          finalize(() => {
+            this.saving.set(false);
+            this.restoreFormAfterSave();
+          }),
+          takeUntilDestroyed(this.destroyRef),
+        )
         .subscribe({
           next: (created) => void this.router.navigateByUrl(`/app/user-management/${created.publicId}`),
           error: (err: unknown) => this.error.set(this.resolveError(err)),
@@ -263,32 +308,62 @@ export class AddEditUserComponent {
     const id = this.publicId();
     if (!id) {
       this.saving.set(false);
+      this.restoreFormAfterSave();
       return;
     }
     this.usersApi
       .updateUser(id, {
-        fullNameAr: this.fullNameAr().trim(),
-        fullNameEn: this.fullNameEn().trim(),
-        phone: this.phone().trim(),
-        email: this.email().trim(),
+        fullNameAr: raw.fullNameAr.trim(),
+        fullNameEn: raw.fullNameEn.trim(),
+        phone: raw.phone.trim(),
+        email: raw.email.trim(),
         isActive: this.isActive(),
         rolePublicIds: rolePublicIds.length ? rolePublicIds : undefined,
         branchPublicIds: branchPublicIds.length ? branchPublicIds : undefined,
       })
-      .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => {
+          this.saving.set(false);
+          this.restoreFormAfterSave();
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => void this.router.navigateByUrl(`/app/user-management/${id}`),
         error: (err: unknown) => this.error.set(this.resolveError(err)),
       });
   }
 
+  private syncFormUiSnapshot(): void {
+    const v = this.form.getRawValue();
+    this.userFormUi.set({
+      userName: v.userName ?? '',
+      password: v.password ?? '',
+      email: v.email ?? '',
+      phone: v.phone ?? '',
+      fullNameAr: v.fullNameAr ?? '',
+      fullNameEn: v.fullNameEn ?? '',
+    });
+  }
+
+  private restoreFormAfterSave(): void {
+    this.form.enable({ emitEvent: false });
+    if (!this.isCreate()) {
+      this.form.controls.userName.disable({ emitEvent: false });
+    }
+  }
+
   private applyDto(dto: UserListItemDto): void {
     const row = mapUserListItemToRow(dto);
-    this.userName.set(row.userName);
-    this.email.set(row.email);
-    this.phone.set(row.phone);
-    this.fullNameAr.set(row.fullNameAr);
-    this.fullNameEn.set(row.fullNameEn);
+    this.form.patchValue({
+      userName: row.userName,
+      email: row.email,
+      phone: row.phone,
+      fullNameAr: row.fullNameAr,
+      fullNameEn: row.fullNameEn,
+      password: '',
+    });
+    this.form.controls.userName.disable({ emitEvent: false });
     this.isActive.set(row.accountStatus !== 'inactive');
     this.selectedRoleIds.set(this.resolveSelectedRolePublicIds(dto));
     const branchIds = dto.branchPublicIds;
@@ -297,12 +372,9 @@ export class AddEditUserComponent {
     } else {
       this.selectedBranchIds.set(new Set());
     }
+    this.syncFormUiSnapshot();
   }
 
-  /**
-   * Maps user roles from the API (codes, ids, or summaries) to `rolePublicId` values
-   * from the assignable roles list so checkboxes match and PATCH sends real ids.
-   */
   private resolveSelectedRolePublicIds(dto: UserListItemDto): Set<string> {
     const available = this.availableRoles();
     const raw = dto.roles;

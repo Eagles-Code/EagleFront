@@ -64,7 +64,7 @@
     </header>
 
     <div class="identity-layout">
-      <div class="identity-layout__main">
+      <div class="identity-layout__main" [formGroup]="form">
         <section class="surface-card identity-card">
           <h2 class="identity-card__title">
             <span class="material-symbols-outlined identity-card__icon" translate="no">badge</span>
@@ -73,36 +73,34 @@
           <div class="identity-field-grid">
             <label class="identity-field">
               <span class="identity-field__label">{{ 'userManagement.fieldUserName' | translate }}</span>
-              <input
-                class="identity-field__input"
-                type="text"
-                [value]="userName()"
-                [disabled]="!isCreate()"
-                (input)="userName.set($any($event.target).value)"
-                autocomplete="username"
-              />
+              <input class="identity-field__input" type="text" formControlName="userName" autocomplete="username" />
+              @if (shouldShowFieldError(form.controls.userName) && form.controls.userName.hasError('required')) {
+                <p class="app-field-error" role="alert">{{ 'userForm.validation.userNameRequired' | translate }}</p>
+              }
             </label>
             @if (isCreate()) {
               <label class="identity-field">
                 <span class="identity-field__label">{{ 'userForm.fieldPassword' | translate }}</span>
-                <input
-                  class="identity-field__input"
-                  type="password"
-                  [value]="password()"
-                  (input)="password.set($any($event.target).value)"
-                  autocomplete="new-password"
-                />
+                <input class="identity-field__input" type="password" formControlName="password" autocomplete="new-password" />
+                @if (shouldShowFieldError(form.controls.password)) {
+                  @if (form.controls.password.hasError('required')) {
+                    <p class="app-field-error" role="alert">{{ 'userForm.validation.passwordRequired' | translate }}</p>
+                  } @else if (form.controls.password.hasError('minlength')) {
+                    <p class="app-field-error" role="alert">{{ 'userForm.validation.passwordShort' | translate }}</p>
+                  }
+                }
               </label>
             }
             <label class="identity-field identity-field--span2">
               <span class="identity-field__label">{{ 'userManagement.fieldEmail' | translate }}</span>
-              <input
-                class="identity-field__input"
-                type="email"
-                [value]="email()"
-                (input)="email.set($any($event.target).value)"
-                autocomplete="email"
-              />
+              <input class="identity-field__input" type="email" formControlName="email" autocomplete="email" />
+              @if (shouldShowFieldError(form.controls.email)) {
+                @if (form.controls.email.hasError('required')) {
+                  <p class="app-field-error" role="alert">{{ 'userForm.validation.emailRequired' | translate }}</p>
+                } @else if (form.controls.email.hasError('email')) {
+                  <p class="app-field-error" role="alert">{{ 'userForm.validation.emailInvalid' | translate }}</p>
+                }
+              }
             </label>
           </div>
         </section>
@@ -115,31 +113,15 @@
           <div class="identity-field-grid">
             <label class="identity-field">
               <span class="identity-field__label">{{ 'userManagement.fieldFullNameAr' | translate }}</span>
-              <input
-                class="identity-field__input"
-                type="text"
-                [value]="fullNameAr()"
-                (input)="fullNameAr.set($any($event.target).value)"
-              />
+              <input class="identity-field__input" type="text" formControlName="fullNameAr" />
             </label>
             <label class="identity-field">
               <span class="identity-field__label">{{ 'userManagement.fieldFullNameEn' | translate }}</span>
-              <input
-                class="identity-field__input"
-                type="text"
-                [value]="fullNameEn()"
-                (input)="fullNameEn.set($any($event.target).value)"
-              />
+              <input class="identity-field__input" type="text" formControlName="fullNameEn" />
             </label>
             <label class="identity-field identity-field--span2">
               <span class="identity-field__label">{{ 'userManagement.fieldPhone' | translate }}</span>
-              <input
-                class="identity-field__input"
-                type="tel"
-                [value]="phone()"
-                (input)="phone.set($any($event.target).value)"
-                autocomplete="tel"
-              />
+              <input class="identity-field__input" type="tel" formControlName="phone" autocomplete="tel" />
             </label>
             <label class="identity-field identity-field--row identity-field--span2">
               <input type="checkbox" [checked]="isActive()" (change)="onIsActive($any($event.target).checked)" />
@@ -228,9 +210,9 @@
       <aside class="identity-layout__aside">
         <section class="surface-card identity-preview">
           <div class="identity-preview__avatar" aria-hidden="true">{{ initialsPreview() }}</div>
-          <p class="identity-preview__name">{{ fullNameAr() || '—' }}</p>
-          <p class="identity-preview__sub">{{ fullNameEn() || '—' }}</p>
-          <p class="identity-preview__mono">&#64;{{ userName() || '—' }}</p>
+          <p class="identity-preview__name">{{ userFormUi().fullNameAr || '—' }}</p>
+          <p class="identity-preview__sub">{{ userFormUi().fullNameEn || '—' }}</p>
+          <p class="identity-preview__mono">&#64;{{ userFormUi().userName || '—' }}</p>
         </section>
         <section class="identity-security" aria-labelledby="identity-security-title">
           <div class="identity-security__score" aria-hidden="true">

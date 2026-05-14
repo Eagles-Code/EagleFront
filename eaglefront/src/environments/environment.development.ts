@@ -4,5 +4,7 @@ export const environment = {
   apiPaths: {
     rolesList: 'identity/roles',
     branchesLookup: 'branches/lookup',
+    organizationsLookup: 'organizations/lookup',
+    currenciesLookup: 'currencies/lookup',
   },
 };

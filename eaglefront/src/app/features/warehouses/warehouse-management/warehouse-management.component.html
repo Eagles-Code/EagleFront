@@ -1,0 +1,254 @@
+<div class="wm-page">
+  @if (!hasViewPermission()) {
+    <div class="wm-banner wm-banner--warn" role="status">
+      {{ 'warehouseManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="wm-masthead">
+      <div class="wm-masthead__intro">
+        <h1 class="wm-masthead__title">{{ 'warehouseManagement.pageTitle' | translate }}</h1>
+        <p class="wm-masthead__breadcrumb">{{ 'warehouseManagement.breadcrumb' | translate }}</p>
+        <p class="wm-masthead__description">{{ 'warehouseManagement.pageDescription' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="wm-btn wm-btn--primary"
+        [disabled]="!hasCreatePermission()"
+        (click)="addWarehouse()"
+        [attr.aria-label]="'warehouseManagement.addWarehouseAria' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'warehouseManagement.addWarehouse' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="wm-banner wm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="wm-stats" role="group" [attr.aria-label]="'warehouseManagement.statsAria' | translate">
+      <div class="surface-card wm-stat">
+        <div class="wm-stat__icon-wrap">
+          <span class="material-symbols-outlined" translate="no">warehouse</span>
+        </div>
+        <div class="wm-stat__text">
+          <span class="wm-stat__label">{{ 'warehouseManagement.statTotal' | translate }}</span>
+          <span class="wm-stat__value">{{ statDisplay(statTotal()) }}</span>
+          <span class="wm-stat__hint">{{ 'warehouseManagement.statTotalHint' | translate }}</span>
+        </div>
+      </div>
+      <div class="surface-card wm-stat">
+        <div class="wm-stat__icon-wrap wm-stat__icon-wrap--active">
+          <span class="material-symbols-outlined" translate="no">check_circle</span>
+        </div>
+        <div class="wm-stat__text">
+          <span class="wm-stat__label">{{ 'warehouseManagement.statActive' | translate }}</span>
+          <span class="wm-stat__value">{{ statDisplay(statActive()) }}</span>
+          <span class="wm-stat__hint">{{ 'warehouseManagement.statActiveHint' | translate }}</span>
+        </div>
+      </div>
+      <div class="surface-card wm-stat">
+        <div class="wm-stat__icon-wrap wm-stat__icon-wrap--branch">
+          <span class="material-symbols-outlined" translate="no">account_tree</span>
+        </div>
+        <div class="wm-stat__text">
+          <span class="wm-stat__label">{{ 'warehouseManagement.statBranches' | translate }}</span>
+          <span class="wm-stat__value">{{ statDisplay(statBranches()) }}</span>
+          <span class="wm-stat__hint">{{ 'warehouseManagement.statBranchesHint' | translate }}</span>
+        </div>
+      </div>
+      <div class="surface-card wm-stat">
+        <div class="wm-stat__icon-wrap wm-stat__icon-wrap--costing">
+          <span class="material-symbols-outlined" translate="no">shopping_bag</span>
+        </div>
+        <div class="wm-stat__text">
+          <span class="wm-stat__label">{{ 'warehouseManagement.statCosting' | translate }}</span>
+          <span class="wm-stat__value wm-stat__value--sm">{{ statCostingDisplay() }}</span>
+          <span class="wm-stat__hint">{{ 'warehouseManagement.statCostingHint' | translate }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="wm-toolbar surface-card">
+      <label class="wm-toolbar__search">
+        <span class="material-symbols-outlined wm-toolbar__search-icon" translate="no">search</span>
+        <input
+          type="search"
+          class="wm-toolbar__search-input"
+          [value]="searchInput()"
+          (input)="onSearchInput($any($event.target).value)"
+          [attr.placeholder]="'warehouseManagement.searchPlaceholder' | translate"
+          [attr.aria-label]="'warehouseManagement.searchPlaceholder' | translate"
+        />
+      </label>
+      <div class="wm-toolbar__filters">
+        <select
+          class="wm-select"
+          [value]="branchFilter()"
+          (change)="onBranchChange($any($event.target).value)"
+          [attr.aria-label]="'warehouseManagement.filterBranch' | translate"
+        >
+          <option value="">{{ 'warehouseManagement.filterBranchAll' | translate }}</option>
+          @for (b of branches(); track b.publicId) {
+            <option [value]="b.publicId">{{ i18n.lang() === 'en' ? b.nameEn : b.nameAr }}</option>
+          }
+        </select>
+        <label class="wm-toggle">
+          <input
+            type="checkbox"
+            [checked]="includeInactive()"
+            (change)="onIncludeInactiveChange($any($event.target).checked)"
+          />
+          <span>{{ 'warehouseManagement.includeInactive' | translate }}</span>
+        </label>
+        <button
+          type="button"
+          class="wm-icon-btn"
+          [disabled]="loading()"
+          (click)="refresh()"
+          [attr.aria-label]="'warehouseManagement.refreshAria' | translate"
+        >
+          <span class="material-symbols-outlined" [class.wm-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="surface-card wm-table-card" [class.wm-table-card--busy]="loading()">
+      <div class="wm-table-scroll">
+        <table class="wm-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'warehouseManagement.colCode' | translate }}</th>
+              <th scope="col">{{ 'warehouseManagement.colName' | translate }}</th>
+              <th scope="col">{{ 'warehouseManagement.colBranch' | translate }}</th>
+              <th scope="col">{{ 'warehouseManagement.colCosting' | translate }}</th>
+              <th scope="col">{{ 'warehouseManagement.colStatus' | translate }}</th>
+              <th scope="col" class="wm-table__th-actions">{{ 'warehouseManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="6" class="wm-table__empty">{{ 'warehouseManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr [class.wm-table__row-busy]="rowBusyPublicId() === row.publicId">
+                <td class="wm-table__mono">{{ row.code }}</td>
+                <td>
+                  <button type="button" class="wm-name-btn" (click)="openDetails(row)">
+                    <div class="wm-name">
+                      <span class="wm-name__avatar" aria-hidden="true">{{ warehouseInitial(row) }}</span>
+                      <div class="wm-name__text">
+                        <span class="wm-name__primary">{{ warehouseName(row) }}</span>
+                        <span class="wm-name__secondary">{{ warehouseNameSecondary(row) }}</span>
+                      </div>
+                    </div>
+                  </button>
+                </td>
+                <td>{{ branchLabel(row.branchPublicId) }}</td>
+                <td>
+                  <span
+                    class="wm-cost-badge"
+                    [class.wm-cost-badge--fifo]="row.costingMethod === 2"
+                  >
+                    {{ costingLabel(row.costingMethod) }}
+                  </span>
+                </td>
+                <td>
+                  @if (row.isActive) {
+                    <span class="wm-pill wm-pill--active">
+                      <span class="wm-pill__dot" aria-hidden="true"></span>
+                      {{ 'warehouseManagement.statusActive' | translate }}
+                    </span>
+                  } @else {
+                    <span class="wm-pill wm-pill--inactive">
+                      <span class="wm-pill__dot" aria-hidden="true"></span>
+                      {{ 'warehouseManagement.statusInactive' | translate }}
+                    </span>
+                  }
+                </td>
+                <td class="wm-table__actions">
+                  <div class="wm-actions-icons" role="group" [attr.aria-label]="'warehouseManagement.colActions' | translate">
+                    <button
+                      type="button"
+                      class="wm-icon-btn wm-icon-btn--ghost"
+                      [disabled]="rowActionsBlocked(row)"
+                      (click)="openDetails(row)"
+                      [attr.title]="'warehouseManagement.actionViewAria' | translate"
+                      [attr.aria-label]="'warehouseManagement.actionViewAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">visibility</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="wm-icon-btn wm-icon-btn--ghost"
+                      [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+                      (click)="openEdit(row)"
+                      [attr.title]="'warehouseManagement.actionEditAria' | translate"
+                      [attr.aria-label]="'warehouseManagement.actionEditAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="wm-icon-btn wm-icon-btn--ghost wm-icon-btn--danger"
+                      [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
+                      (click)="confirmDelete(row)"
+                      [attr.title]="'warehouseManagement.actionDeleteAria' | translate"
+                      [attr.aria-label]="'warehouseManagement.actionDeleteAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="wm-pagination">
+      <p class="wm-pagination__summary">
+        {{
+          'warehouseManagement.pagination'
+            | translate: { from: pageSlice().from, to: pageSlice().to, total: displayTotalCount() }
+        }}
+      </p>
+      <nav class="wm-pagination__nav" [attr.aria-label]="'warehouseManagement.paginationNav' | translate">
+        <button
+          type="button"
+          class="wm-page-btn"
+          [disabled]="displayTotalCount() === 0 || pageSlice().idx <= 0 || loading()"
+          (click)="goPage(pageSlice().idx - 1)"
+          [attr.aria-label]="'warehouseManagement.paginationPrev' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+        </button>
+        @for (p of pageNumbers(); track p) {
+          <button
+            type="button"
+            class="wm-page-btn"
+            [class.wm-page-btn--active]="p === pageSlice().idx + 1"
+            [disabled]="loading()"
+            (click)="goPage(p - 1)"
+            [attr.aria-label]="'warehouseManagement.paginationPage' | translate: { page: p }"
+          >
+            {{ p }}
+          </button>
+        }
+        <button
+          type="button"
+          class="wm-page-btn"
+          [disabled]="displayTotalCount() === 0 || pageSlice().idx >= displayTotalPages() - 1 || loading()"
+          (click)="goPage(pageSlice().idx + 1)"
+          [attr.aria-label]="'warehouseManagement.paginationNext' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_right</span>
+        </button>
+      </nav>
+    </div>
+  }
+</div>
+

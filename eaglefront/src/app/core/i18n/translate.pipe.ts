@@ -10,6 +10,8 @@ export class TranslatePipe implements PipeTransform {
   private readonly i18n = inject(I18nService);
 
   transform(key: string, params?: Record<string, string | number>): string {
+    // Read active locale so impure pipe re-runs when language toggles (OnPush shells).
+    this.i18n.lang();
     return this.i18n.translate(key, params);
   }
 }

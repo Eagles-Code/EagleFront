@@ -1,0 +1,173 @@
+<div class="trd-page" [attr.data-locale]="lang()">
+  <nav class="trd-crumbs" aria-label="Breadcrumb">
+    <a routerLink="/app/tax-rates" class="trd-crumb">{{ 'taxRateDetails.backToList' | translate }}</a>
+    <span class="trd-crumb-sep" aria-hidden="true">/</span>
+    <span class="trd-crumb trd-crumb--current">{{ 'taxRateDetails.pageTitle' | translate }}</span>
+  </nav>
+
+  @if (!hasViewPermission()) {
+    <div class="trd-banner trd-banner--warn" role="status">
+      {{ 'taxRateDetails.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="trd-masthead">
+      <div class="trd-masthead__intro">
+        <p class="trd-masthead__breadcrumb">{{ 'taxRateDetails.breadcrumb' | translate }}</p>
+        <h1 class="trd-masthead__title">{{ 'taxRateDetails.pageTitle' | translate }}</h1>
+        <p class="trd-masthead__subtitle">{{ 'taxRateDetails.pageSubtitle' | translate }}</p>
+      </div>
+      <div class="trd-masthead__actions">
+        @if (hasEditPermission()) {
+          <a class="trd-btn trd-btn--outline" [routerLink]="['/app/tax-rates', publicId(), 'edit']">
+            {{ 'taxRateDetails.editTaxRate' | translate }}
+          </a>
+        }
+        <button type="button" class="trd-btn trd-btn--outline" [disabled]="saving()" (click)="cancel()">
+          {{ 'taxRateDetails.cancel' | translate }}
+        </button>
+        @if (hasEditPermission()) {
+          <button
+            type="button"
+            class="trd-btn trd-btn--primary"
+            [disabled]="saving() || loading()"
+            (click)="save()"
+          >
+            <span class="material-symbols-outlined" translate="no">save</span>
+            {{ 'taxRateDetails.save' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="trd-banner trd-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="trd-banner trd-banner--ok" role="status">{{ success() }}</div>
+    }
+    @if (!hasEditPermission()) {
+      <div class="trd-banner trd-banner--info" role="status">{{ 'taxRateDetails.readOnlyHint' | translate }}</div>
+    }
+
+    @if (loading()) {
+      <p class="trd-loading">{{ 'taxRateDetails.loading' | translate }}</p>
+    } @else {
+      <div class="trd-layout" [formGroup]="form">
+        <aside class="trd-aside">
+          <section class="trd-preview">
+            <h2 class="trd-preview__title">{{ 'taxRateForm.previewTitle' | translate }}</h2>
+            <div class="trd-preview__row">
+              <span>{{ 'taxRateForm.previewProductPrice' | translate }}</span>
+              <span>{{ formatMoney(preview().price) }} {{ 'taxRateForm.previewCurrency' | translate }}</span>
+            </div>
+            <div class="trd-preview__row">
+              <span>{{ 'taxRateForm.previewTaxValue' | translate: { rate: previewRateLabel() } }}</span>
+              <span>
+                @if (!preview().isInclusive) {
+                  <span aria-hidden="true">+</span>
+                }
+                {{ formatMoney(preview().taxAmount) }} {{ 'taxRateForm.previewCurrency' | translate }}
+              </span>
+            </div>
+            <div class="trd-preview__total">
+              <span>{{ 'taxRateForm.previewFinalTotal' | translate }}</span>
+              <strong>{{ formatMoney(preview().total) }}</strong>
+            </div>
+          </section>
+          <section class="trd-alert surface-card">
+            <span class="material-symbols-outlined trd-alert__icon" translate="no">warning</span>
+            <div>
+              <h3 class="trd-alert__title">{{ 'taxRateForm.systemAlertTitle' | translate }}</h3>
+              <p class="trd-alert__body">{{ 'taxRateForm.systemAlertBody' | translate }}</p>
+            </div>
+          </section>
+        </aside>
+
+        <div class="trd-main">
+          <section class="surface-card trd-card">
+            <h2 class="trd-card__title">
+              <span class="material-symbols-outlined" translate="no">info</span>
+              {{ 'taxRateForm.sectionBasic' | translate }}
+            </h2>
+            <div class="trd-grid">
+              <label class="trd-field">
+                <span class="trd-field__label">{{ 'taxRateForm.taxCode' | translate }}</span>
+                <input type="text" class="trd-input" formControlName="code" />
+              </label>
+              <label class="trd-field">
+                <span class="trd-field__label">{{ 'taxRateForm.rate' | translate }}</span>
+                <div class="trd-input-wrap">
+                  <span class="trd-input-wrap__prefix" aria-hidden="true">%</span>
+                  <input type="number" class="trd-input trd-input--with-prefix" formControlName="rate" min="0" max="100" step="0.01" />
+                </div>
+              </label>
+              <label class="trd-field">
+                <span class="trd-field__label">{{ 'taxRateForm.nameAr' | translate }}</span>
+                <input type="text" class="trd-input" formControlName="nameAr" />
+              </label>
+              <label class="trd-field">
+                <span class="trd-field__label">{{ 'taxRateForm.nameEn' | translate }}</span>
+                <input type="text" class="trd-input" formControlName="nameEn" />
+              </label>
+            </div>
+          </section>
+
+          <section class="surface-card trd-card">
+            <h2 class="trd-card__title">
+              <span class="material-symbols-outlined" translate="no">tune</span>
+              {{ 'taxRateForm.sectionSettings' | translate }}
+            </h2>
+            <p class="trd-card__lede">{{ 'taxRateForm.applicationTypeLabel' | translate }}</p>
+            <div class="trd-type-cards" role="radiogroup">
+              <button
+                type="button"
+                class="trd-type-card"
+                [class.trd-type-card--selected]="form.controls.applicationType.value === TaxApplicationType.Inclusive"
+                [disabled]="!hasEditPermission()"
+                (click)="selectApplicationType(TaxApplicationType.Inclusive)"
+              >
+                <span class="trd-type-card__title">{{ 'taxRateForm.applicationInclusive' | translate }}</span>
+                <span class="trd-type-card__desc">{{ 'taxRateForm.applicationInclusiveDesc' | translate }}</span>
+              </button>
+              <button
+                type="button"
+                class="trd-type-card"
+                [class.trd-type-card--selected]="form.controls.applicationType.value === TaxApplicationType.Exclusive"
+                [disabled]="!hasEditPermission()"
+                (click)="selectApplicationType(TaxApplicationType.Exclusive)"
+              >
+                <span class="trd-type-card__title">{{ 'taxRateForm.applicationExclusive' | translate }}</span>
+                <span class="trd-type-card__desc">{{ 'taxRateForm.applicationExclusiveDesc' | translate }}</span>
+              </button>
+            </div>
+            <div class="trd-toggle-row">
+              <div class="trd-toggle-row__text">
+                <span class="trd-toggle-row__label">{{ 'taxRateForm.defaultRate' | translate }}</span>
+                <span class="trd-toggle-row__hint">{{ 'taxRateForm.defaultRateHint' | translate }}</span>
+              </div>
+              <label class="trd-switch">
+                <input type="checkbox" class="trd-switch__input" formControlName="isDefault" />
+                <span class="trd-switch__track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="trd-toggle-row">
+              <div class="trd-toggle-row__text">
+                <span class="trd-toggle-row__label">{{ 'taxRateForm.activityStatus' | translate }}</span>
+                <span class="trd-toggle-row__hint">{{ activityStatusHint() }}</span>
+              </div>
+              <label class="trd-switch">
+                <input type="checkbox" class="trd-switch__input" formControlName="isActive" />
+                <span class="trd-switch__track" aria-hidden="true"></span>
+              </label>
+            </div>
+          </section>
+
+          <footer class="trd-footer">
+            <span class="material-symbols-outlined" translate="no">info</span>
+            <p>{{ 'taxRateDetails.saveWarning' | translate }}</p>
+          </footer>
+        </div>
+      </div>
+    }
+  }
+</div>

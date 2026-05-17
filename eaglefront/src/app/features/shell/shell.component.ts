@@ -12,6 +12,7 @@ import type { ThemeId } from '../../core/theme/theme.constants';
 import {
   SHELL_NAV_SECTIONS,
   findSectionIdForUrl,
+  type ShellNavItem,
   type ShellNavSection,
 } from './shell-nav.config';
 
@@ -28,7 +29,7 @@ export class ShellComponent {
   private readonly i18n = inject(I18nService);
   private readonly themeSvc = inject(ThemeService);
 
-  protected readonly sections: readonly ShellNavSection[] = SHELL_NAV_SECTIONS;
+  protected readonly sections = SHELL_NAV_SECTIONS;
   protected readonly user = this.auth.user;
   protected readonly lang = this.i18n.lang;
   protected readonly theme = this.themeSvc.theme;
@@ -77,5 +78,21 @@ export class ShellComponent {
   protected logout(): void {
     this.auth.clearSession();
     void this.router.navigateByUrl('/login');
+  }
+
+  protected visibleItems(section: ShellNavSection): ShellNavItem[] {
+    return section.items.filter((item) => this.canShowNavItem(item));
+  }
+
+  protected hasVisibleItems(section: ShellNavSection): boolean {
+    return this.visibleItems(section).length > 0;
+  }
+
+  private canShowNavItem(item: ShellNavItem): boolean {
+    const perm = item.viewPermission?.trim();
+    if (!perm) {
+      return true;
+    }
+    return this.auth.hasPermission(perm);
   }
 }

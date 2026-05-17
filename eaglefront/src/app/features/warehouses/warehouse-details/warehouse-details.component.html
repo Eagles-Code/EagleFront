@@ -1,0 +1,133 @@
+<div class="wd-page" [attr.data-locale]="lang()">
+  <nav class="wd-crumbs" aria-label="Breadcrumb">
+    <a routerLink="/app/inventory-warehouses" class="wd-crumb">{{ 'warehouseDetails.backToList' | translate }}</a>
+    <span class="wd-crumb-sep" aria-hidden="true">/</span>
+    <span class="wd-crumb wd-crumb--current">{{ 'warehouseDetails.pageTitle' | translate }}</span>
+  </nav>
+
+  @if (!hasViewPermission()) {
+    <div class="wd-banner wd-banner--warn" role="status">
+      {{ 'warehouseDetails.noPermission' | translate }}
+    </div>
+  }
+
+  @if (error()) {
+    <div class="wd-banner wd-banner--error" role="alert">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <p class="wd-loading">{{ 'warehouseDetails.loading' | translate }}</p>
+  } @else if (row(); as r) {
+    <header class="wd-masthead">
+      <div class="wd-masthead__intro">
+        <p class="wd-masthead__breadcrumb">{{ 'warehouseDetails.breadcrumb' | translate }}</p>
+        <h1 class="wd-masthead__title">{{ primaryName(r) }}</h1>
+        <p class="wd-masthead__lede">
+          <span class="wd-mono">{{ r.code }}</span>
+          · {{ secondaryName(r) }}
+        </p>
+      </div>
+      <div class="wd-masthead__actions">
+        <button type="button" class="wd-btn wd-btn--outline" (click)="backToList()">
+          {{ 'warehouseDetails.backToList' | translate }}
+        </button>
+        @if (hasEditPermission()) {
+          <a class="wd-btn wd-btn--primary" [routerLink]="['/app/inventory-warehouses', r.publicId, 'edit']">
+            <span class="material-symbols-outlined" translate="no">edit</span>
+            {{ 'warehouseDetails.editWarehouse' | translate }}
+          </a>
+        }
+      </div>
+    </header>
+
+    <div class="wd-grid">
+      <section class="surface-card wd-card">
+        <h2 class="wd-card__title">
+          <span class="material-symbols-outlined" translate="no">info</span>
+          {{ 'warehouseDetails.sectionBasic' | translate }}
+        </h2>
+        <dl class="wd-dl">
+          <div class="wd-dl__row">
+            <dt>{{ 'warehouseDetails.fieldCode' | translate }}</dt>
+            <dd class="wd-mono">{{ r.code }}</dd>
+          </div>
+          <div class="wd-dl__row">
+            <dt>{{ 'warehouseDetails.fieldBranch' | translate }}</dt>
+            <dd>{{ branchLabel(r) }}</dd>
+          </div>
+          <div class="wd-dl__row">
+            <dt>{{ 'warehouseDetails.fieldNameAr' | translate }}</dt>
+            <dd>{{ r.nameAr }}</dd>
+          </div>
+          <div class="wd-dl__row">
+            <dt>{{ 'warehouseDetails.fieldNameEn' | translate }}</dt>
+            <dd>{{ r.nameEn }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="surface-card wd-card">
+        <h2 class="wd-card__title">
+          <span class="material-symbols-outlined" translate="no">settings</span>
+          {{ 'warehouseDetails.sectionOperation' | translate }}
+        </h2>
+        <div class="wd-status-list">
+          <div class="wd-status-item">
+            <div class="wd-status-item__text">
+              <span class="wd-status-item__label">{{ 'warehouseDetails.defaultWarehouse' | translate }}</span>
+              <span class="wd-status-item__hint">{{ 'warehouseDetails.defaultWarehouseHint' | translate }}</span>
+            </div>
+            <span class="wd-status-item__value">{{ defaultLabel(r.isDefault) }}</span>
+          </div>
+          <div class="wd-status-item">
+            <div class="wd-status-item__text">
+              <span class="wd-status-item__label">{{ 'warehouseDetails.activityStatus' | translate }}</span>
+              <span class="wd-status-item__hint">{{ 'warehouseDetails.activityHint' | translate }}</span>
+            </div>
+            @if (r.isActive) {
+              <span class="wd-pill wd-pill--active">
+                <span class="wd-pill__dot" aria-hidden="true"></span>
+                {{ 'warehouseDetails.statusActive' | translate }}
+              </span>
+            } @else {
+              <span class="wd-pill wd-pill--inactive">
+                <span class="wd-pill__dot" aria-hidden="true"></span>
+                {{ 'warehouseDetails.statusInactive' | translate }}
+              </span>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="surface-card wd-card wd-card--full">
+        <h2 class="wd-card__title">
+          <span class="material-symbols-outlined" translate="no">calculate</span>
+          {{ 'warehouseDetails.sectionCosting' | translate }}
+        </h2>
+        <p class="wd-card__lead">{{ 'warehouseDetails.costingLead' | translate }}</p>
+        <div class="wd-costing">
+          <div
+            class="wd-cost-card"
+            [class.wd-cost-card--selected]="r.costingMethod === WarehouseCostingMethod.WeightedAverage"
+          >
+            <span class="material-symbols-outlined" translate="no">bar_chart</span>
+            <span class="wd-cost-card__title">{{ 'warehouseForm.costingWeightedTitle' | translate }}</span>
+            <span class="wd-cost-card__desc">{{ 'warehouseForm.costingWeightedDesc' | translate }}</span>
+          </div>
+          <div
+            class="wd-cost-card"
+            [class.wd-cost-card--selected]="r.costingMethod === WarehouseCostingMethod.Fifo"
+          >
+            <span class="material-symbols-outlined" translate="no">trending_down</span>
+            <span class="wd-cost-card__title">{{ 'warehouseForm.costingFifoTitle' | translate }}</span>
+            <span class="wd-cost-card__desc">{{ 'warehouseForm.costingFifoDesc' | translate }}</span>
+          </div>
+        </div>
+        <p class="wd-costing-selected">
+          {{ costingLabel(r.costingMethod) }}
+        </p>
+      </section>
+    </div>
+  }
+</div>
+

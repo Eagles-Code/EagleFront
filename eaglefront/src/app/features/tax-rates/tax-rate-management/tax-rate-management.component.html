@@ -1,0 +1,283 @@
+<div class="trm-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="trm-banner trm-banner--warn" role="status">
+      {{ 'taxRateManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="trm-masthead">
+      <div class="trm-masthead__intro">
+        <h1 class="trm-masthead__title">{{ 'taxRateManagement.pageTitle' | translate }}</h1>
+        <p class="trm-masthead__breadcrumb">{{ 'taxRateManagement.breadcrumb' | translate }}</p>
+        <p class="trm-masthead__description">{{ 'taxRateManagement.pageDescription' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="trm-btn trm-btn--primary"
+        [disabled]="!hasCreatePermission()"
+        (click)="addTaxRate()"
+        [attr.aria-label]="'taxRateManagement.addTaxRateAria' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'taxRateManagement.addTaxRate' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="trm-banner trm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="trm-stats" role="group" [attr.aria-label]="'taxRateManagement.statsAria' | translate">
+      <div class="surface-card trm-stat">
+        <div class="trm-stat__icon-wrap">
+          <span class="material-symbols-outlined" translate="no">account_balance</span>
+        </div>
+        <div class="trm-stat__text">
+          <span class="trm-stat__label">{{ 'taxRateManagement.statTotal' | translate }}</span>
+          <span class="trm-stat__value">{{ statDisplay(statTotal()) }}</span>
+          <span class="trm-stat__hint">{{ 'taxRateManagement.statTotalHint' | translate }}</span>
+        </div>
+      </div>
+      <div class="surface-card trm-stat">
+        <div class="trm-stat__icon-wrap trm-stat__icon-wrap--active">
+          <span class="material-symbols-outlined" translate="no">check_circle</span>
+        </div>
+        <div class="trm-stat__text">
+          <span class="trm-stat__label">{{ 'taxRateManagement.statActive' | translate }}</span>
+          <span class="trm-stat__value">{{ statDisplay(statActive()) }}</span>
+          <span class="trm-stat__hint">{{ 'taxRateManagement.statActiveHint' | translate }}</span>
+        </div>
+      </div>
+      <div class="surface-card trm-stat">
+        <div class="trm-stat__icon-wrap trm-stat__icon-wrap--default">
+          <span class="material-symbols-outlined" translate="no">star</span>
+        </div>
+        <div class="trm-stat__text">
+          <span class="trm-stat__label">{{ 'taxRateManagement.statDefault' | translate }}</span>
+          <span class="trm-stat__value trm-stat__value--sm">{{ defaultStatDisplay() }}</span>
+          <span class="trm-stat__hint">{{ 'taxRateManagement.statDefaultHint' | translate }}</span>
+        </div>
+      </div>
+      <div class="surface-card trm-stat">
+        <div class="trm-stat__icon-wrap trm-stat__icon-wrap--avg">
+          <span class="material-symbols-outlined" translate="no">percent</span>
+        </div>
+        <div class="trm-stat__text">
+          <span class="trm-stat__label">{{ 'taxRateManagement.statAverage' | translate }}</span>
+          <span class="trm-stat__value">{{ averageStatDisplay() }}</span>
+          <span class="trm-stat__hint">{{ 'taxRateManagement.statAverageHint' | translate }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="trm-toolbar surface-card">
+      <label class="trm-toolbar__search">
+        <span class="material-symbols-outlined trm-toolbar__search-icon" translate="no">search</span>
+        <input
+          type="search"
+          class="trm-toolbar__search-input"
+          [value]="searchInput()"
+          (input)="onSearchInput($any($event.target).value)"
+          [attr.placeholder]="'taxRateManagement.searchPlaceholder' | translate"
+          [attr.aria-label]="'taxRateManagement.searchPlaceholder' | translate"
+        />
+      </label>
+      <div class="trm-toolbar__filters">
+        <select
+          class="trm-select"
+          [value]="applicationTypeFilter()"
+          (change)="onApplicationTypeChange($any($event.target).value)"
+          [attr.aria-label]="'taxRateManagement.filterApplicationType' | translate"
+        >
+          <option value="">{{ 'taxRateManagement.filterApplicationTypeAll' | translate }}</option>
+          <option [value]="1">{{ 'taxRateManagement.filterInclusive' | translate }}</option>
+          <option [value]="2">{{ 'taxRateManagement.filterExclusive' | translate }}</option>
+        </select>
+        <label class="trm-toggle">
+          <input
+            type="checkbox"
+            [checked]="includeInactive()"
+            (change)="onIncludeInactiveChange($any($event.target).checked)"
+          />
+          <span>{{ 'taxRateManagement.includeInactive' | translate }}</span>
+        </label>
+        <button
+          type="button"
+          class="trm-icon-btn"
+          disabled
+          [attr.title]="'taxRateManagement.printSoon' | translate"
+          [attr.aria-label]="'taxRateManagement.printSoon' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">print</span>
+        </button>
+        <button
+          type="button"
+          class="trm-icon-btn"
+          disabled
+          [attr.title]="'taxRateManagement.exportSoon' | translate"
+          [attr.aria-label]="'taxRateManagement.exportSoon' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">download</span>
+        </button>
+        <button
+          type="button"
+          class="trm-icon-btn"
+          [disabled]="loading()"
+          (click)="refresh()"
+          [attr.aria-label]="'taxRateManagement.refreshAria' | translate"
+        >
+          <span class="material-symbols-outlined" [class.trm-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="surface-card trm-table-card" [class.trm-table-card--busy]="loading()">
+      <div class="trm-table-scroll">
+        <table class="trm-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'taxRateManagement.colCode' | translate }}</th>
+              <th scope="col">{{ 'taxRateManagement.colName' | translate }}</th>
+              <th scope="col">{{ 'taxRateManagement.colRate' | translate }}</th>
+              <th scope="col">{{ 'taxRateManagement.colApplicationType' | translate }}</th>
+              <th scope="col">{{ 'taxRateManagement.colDefault' | translate }}</th>
+              <th scope="col">{{ 'taxRateManagement.colStatus' | translate }}</th>
+              <th scope="col" class="trm-table__th-actions">{{ 'taxRateManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="7" class="trm-table__empty">{{ 'taxRateManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr [class.trm-table__row-busy]="rowBusyPublicId() === row.publicId">
+                <td class="trm-table__mono">
+                  <button type="button" class="trm-link-btn" (click)="openDetails(row)">{{ row.code }}</button>
+                </td>
+                <td>
+                  <div class="trm-name">
+                    <span class="trm-name__avatar" aria-hidden="true">{{ taxInitial(row) }}</span>
+                    <div class="trm-name__text">
+                      <button type="button" class="trm-link-btn trm-name__primary" (click)="openDetails(row)">
+                        {{ taxName(row) }}
+                      </button>
+                      <span class="trm-name__secondary">{{ taxNameSecondary(row) }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td class="trm-table__mono">{{ formatRate(row.rate) }}</td>
+                <td>
+                  @if (isInclusive(row)) {
+                    <span class="trm-badge trm-badge--inclusive">{{ 'taxRateManagement.applicationInclusive' | translate }}</span>
+                  } @else {
+                    <span class="trm-badge trm-badge--exclusive">{{ 'taxRateManagement.applicationExclusive' | translate }}</span>
+                  }
+                </td>
+                <td>
+                  @if (row.isDefault) {
+                    <span class="material-symbols-outlined trm-star trm-star--on" translate="no" [attr.title]="'taxRateManagement.defaultYes' | translate">star</span>
+                  } @else {
+                    <span class="material-symbols-outlined trm-star" translate="no">star</span>
+                  }
+                </td>
+                <td>
+                  @if (row.isActive) {
+                    <span class="trm-pill trm-pill--active">
+                      <span class="trm-pill__dot" aria-hidden="true"></span>
+                      {{ 'taxRateManagement.statusActive' | translate }}
+                    </span>
+                  } @else {
+                    <span class="trm-pill trm-pill--inactive">
+                      <span class="trm-pill__dot" aria-hidden="true"></span>
+                      {{ 'taxRateManagement.statusInactive' | translate }}
+                    </span>
+                  }
+                </td>
+                <td class="trm-table__actions">
+                  <div class="trm-actions-icons" role="group" [attr.aria-label]="'taxRateManagement.colActions' | translate">
+                    <button
+                      type="button"
+                      class="trm-icon-btn trm-icon-btn--ghost"
+                      (click)="openDetails(row)"
+                      [attr.title]="'taxRateManagement.actionViewAria' | translate"
+                      [attr.aria-label]="'taxRateManagement.actionViewAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">visibility</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="trm-icon-btn trm-icon-btn--ghost"
+                      [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+                      (click)="openEdit(row)"
+                      [attr.title]="'taxRateManagement.actionEditAria' | translate"
+                      [attr.aria-label]="'taxRateManagement.actionEditAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="trm-icon-btn trm-icon-btn--ghost trm-icon-btn--danger"
+                      [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
+                      (click)="confirmDelete(row)"
+                      [attr.title]="'taxRateManagement.actionDeleteAria' | translate"
+                      [attr.aria-label]="'taxRateManagement.actionDeleteAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (loading()) {
+        <div class="trm-table__overlay" aria-live="polite">
+          <span class="trm-table__overlay-text">{{ 'taxRateManagement.loading' | translate }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="trm-pagination">
+      <p class="trm-pagination__summary">
+        {{
+          'taxRateManagement.pagination'
+            | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+        }}
+      </p>
+      <nav class="trm-pagination__nav" [attr.aria-label]="'taxRateManagement.paginationNav' | translate">
+        <button
+          type="button"
+          class="trm-page-btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
+          (click)="goPage(pageSlice().idx - 1)"
+          [attr.aria-label]="'taxRateManagement.paginationPrev' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+        </button>
+        @for (p of pageNumbers(); track p) {
+          <button
+            type="button"
+            class="trm-page-btn"
+            [class.trm-page-btn--active]="p === pageSlice().idx + 1"
+            [disabled]="loading()"
+            (click)="goPage(p - 1)"
+            [attr.aria-label]="'taxRateManagement.paginationPage' | translate: { page: p }"
+          >
+            {{ p }}
+          </button>
+        }
+        <button
+          type="button"
+          class="trm-page-btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+          (click)="goPage(pageSlice().idx + 1)"
+          [attr.aria-label]="'taxRateManagement.paginationNext' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_right</span>
+        </button>
+      </nav>
+    </div>
+  }
+</div>

@@ -1,7 +1,18 @@
-<section class="surface-card pad-lg">
+<section class="surface-card pad-lg dashboard-home">
   <h2 class="headline-md">{{ 'dashboard.title' | translate }}</h2>
   <p class="body-md text-muted">{{ 'dashboard.intro' | translate }}</p>
   @if (user(); as u) {
     <p class="body-sm mono">{{ 'dashboard.meta' | translate: branchMeta(u) }}</p>
   }
+
+  <div class="dashboard-home__links">
+    <a class="dashboard-home__link surface-card" routerLink="/app/sequences">
+      <span class="material-symbols-outlined dashboard-home__link-icon" translate="no">pin</span>
+      <span class="dashboard-home__link-text">
+        <span class="dashboard-home__link-title">{{ 'dashboard.linkSequences' | translate }}</span>
+        <span class="dashboard-home__link-hint">{{ 'dashboard.linkSequencesHint' | translate }}</span>
+      </span>
+      <span class="material-symbols-outlined dashboard-home__link-arrow" translate="no">chevron_left</span>
+    </a>
+  </div>
 </section>

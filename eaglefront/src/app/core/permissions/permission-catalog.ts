@@ -37,7 +37,7 @@ export const PERMISSION_RESOURCE_CATALOG: readonly ResourcePermissionDefinition[
     nameAr: 'العملات وأسعار الصرف',
     nameEn: 'Currencies & exchange rates',
   },
-  { resourceCode: 'core.tax', moduleKey: 'Core', nameAr: 'الضرائب', nameEn: 'Tax rates' },
+  { resourceCode: 'core.tax', moduleKey: 'Core', nameAr: 'إدارة الضرائب', nameEn: 'Tax rates' },
   {
     resourceCode: 'core.sequence',
     moduleKey: 'Core',

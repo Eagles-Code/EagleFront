@@ -1,0 +1,230 @@
+<div class="trf-page" [attr.data-locale]="lang()">
+  @if (!canAccessPage()) {
+    <div class="trf-banner trf-banner--warn" role="status">
+      {{ 'taxRateForm.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="trf-masthead">
+      <div class="trf-masthead__intro">
+        <p class="trf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
+        <h1 class="trf-masthead__title">{{ 'taxRateForm.pageTitle' | translate }}</h1>
+        <p class="trf-masthead__subtitle">{{ 'taxRateForm.pageSubtitle' | translate }}</p>
+      </div>
+      <div class="trf-masthead__actions">
+        <button type="button" class="trf-btn trf-btn--outline" [disabled]="saving()" (click)="cancel()">
+          {{ 'taxRateForm.cancel' | translate }}
+        </button>
+        <button
+          type="button"
+          class="trf-btn trf-btn--primary"
+          [disabled]="!hasSavePermission() || saving() || detailLoading()"
+          (click)="save()"
+        >
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'taxRateForm.save' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="trf-banner trf-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="trf-banner trf-banner--ok" role="status">{{ success() }}</div>
+    }
+
+    @if (detailLoading()) {
+      <p class="trf-loading">{{ 'taxRateForm.loadingDetail' | translate }}</p>
+    } @else {
+      <div class="trf-layout" [formGroup]="form">
+        <aside class="trf-aside">
+          <section class="trf-preview">
+            <h2 class="trf-preview__title">{{ 'taxRateForm.previewTitle' | translate }}</h2>
+            <div class="trf-preview__row">
+              <span>{{ 'taxRateForm.previewProductPrice' | translate }}</span>
+              <span>{{ formatMoney(preview().price) }} {{ 'taxRateForm.previewCurrency' | translate }}</span>
+            </div>
+            <div class="trf-preview__row trf-preview__row--tax">
+              <span>{{
+                'taxRateForm.previewTaxValue' | translate: { rate: previewRateLabel() }
+              }}</span>
+              <span>
+                @if (!preview().isInclusive) {
+                  <span class="trf-preview__plus" aria-hidden="true">+</span>
+                }
+                {{ formatMoney(preview().taxAmount) }} {{ 'taxRateForm.previewCurrency' | translate }}
+              </span>
+            </div>
+            <div class="trf-preview__total">
+              <span>{{ 'taxRateForm.previewFinalTotal' | translate }}</span>
+              <strong>{{ formatMoney(preview().total) }}</strong>
+            </div>
+          </section>
+
+          <section class="trf-alert surface-card">
+            <span class="material-symbols-outlined trf-alert__icon" translate="no">warning</span>
+            <div>
+              <h3 class="trf-alert__title">{{ 'taxRateForm.systemAlertTitle' | translate }}</h3>
+              <p class="trf-alert__body">{{ 'taxRateForm.systemAlertBody' | translate }}</p>
+            </div>
+          </section>
+
+          <section class="surface-card trf-quick">
+            <h2 class="trf-quick__title">{{ 'taxRateForm.quickLinksTitle' | translate }}</h2>
+            <ul class="trf-quick__list">
+              <li>
+                <span class="material-symbols-outlined" translate="no">menu_book</span>
+                <span>{{ 'taxRateForm.quickLinkRegulations' | translate }}</span>
+                <span class="trf-quick__soon">{{ 'taxRateForm.quickLinkSoon' | translate }}</span>
+              </li>
+              <li>
+                <span class="material-symbols-outlined" translate="no">history</span>
+                <span>{{ 'taxRateForm.quickLinkAudit' | translate }}</span>
+                <span class="trf-quick__soon">{{ 'taxRateForm.quickLinkSoon' | translate }}</span>
+              </li>
+            </ul>
+          </section>
+
+          <p class="trf-back">
+            <a routerLink="/app/tax-rates" class="trf-link">{{ 'taxRateForm.backToList' | translate }}</a>
+          </p>
+        </aside>
+
+        <div class="trf-main">
+          <section class="surface-card trf-card">
+            <h2 class="trf-card__title">
+              <span class="material-symbols-outlined" translate="no">info</span>
+              {{ 'taxRateForm.sectionBasic' | translate }}
+            </h2>
+            <div class="trf-grid">
+              @if (!isCreate()) {
+                <label class="trf-field">
+                  <span class="trf-field__label">{{ 'taxRateForm.taxCode' | translate }}</span>
+                  <input
+                    type="text"
+                    class="trf-input"
+                    formControlName="code"
+                    [attr.placeholder]="'taxRateForm.taxCodePlaceholder' | translate"
+                  />
+                  <span class="trf-field__hint">{{ 'taxRateForm.codeHintEdit' | translate }}</span>
+                </label>
+              }
+              <label class="trf-field">
+                <span class="trf-field__label">{{ 'taxRateForm.rate' | translate }} *</span>
+                <div class="trf-input-wrap">
+                  <span class="trf-input-wrap__prefix" aria-hidden="true">%</span>
+                  <input
+                    type="number"
+                    class="trf-input trf-input--with-prefix"
+                    formControlName="rate"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    [attr.placeholder]="'taxRateForm.ratePlaceholder' | translate"
+                  />
+                </div>
+                @if (shouldShowFieldError(form.controls.rate) && form.controls.rate.hasError('required')) {
+                  <p class="app-field-error" role="alert">{{ 'taxRateForm.validation.rateRequired' | translate }}</p>
+                }
+                @if (shouldShowFieldError(form.controls.rate) && (form.controls.rate.hasError('min') || form.controls.rate.hasError('max'))) {
+                  <p class="app-field-error" role="alert">{{ 'taxRateForm.validation.rateRange' | translate }}</p>
+                }
+              </label>
+              <label class="trf-field">
+                <span class="trf-field__label">{{ 'taxRateForm.nameAr' | translate }} *</span>
+                <input
+                  type="text"
+                  class="trf-input"
+                  formControlName="nameAr"
+                  [attr.placeholder]="'taxRateForm.nameArPlaceholder' | translate"
+                />
+                @if (shouldShowFieldError(form.controls.nameAr) && form.controls.nameAr.hasError('required')) {
+                  <p class="app-field-error" role="alert">{{ 'taxRateForm.validation.nameArRequired' | translate }}</p>
+                }
+              </label>
+              <label class="trf-field">
+                <span class="trf-field__label">{{ 'taxRateForm.nameEn' | translate }} *</span>
+                <input
+                  type="text"
+                  class="trf-input"
+                  formControlName="nameEn"
+                  [attr.placeholder]="'taxRateForm.nameEnPlaceholder' | translate"
+                />
+                @if (shouldShowFieldError(form.controls.nameEn) && form.controls.nameEn.hasError('required')) {
+                  <p class="app-field-error" role="alert">{{ 'taxRateForm.validation.nameEnRequired' | translate }}</p>
+                }
+              </label>
+              @if (isCreate()) {
+                <p class="trf-field trf-field--hint-only">
+                  <span class="trf-field__hint">{{ 'taxRateForm.codeHintCreate' | translate }}</span>
+                </p>
+              }
+            </div>
+          </section>
+
+          <section class="surface-card trf-card">
+            <h2 class="trf-card__title">
+              <span class="material-symbols-outlined" translate="no">tune</span>
+              {{ 'taxRateForm.sectionSettings' | translate }}
+            </h2>
+            <p class="trf-card__lede">{{ 'taxRateForm.applicationTypeLabel' | translate }}</p>
+            <div class="trf-type-cards" role="radiogroup" [attr.aria-label]="'taxRateForm.applicationTypeLabel' | translate">
+              <button
+                type="button"
+                class="trf-type-card"
+                [class.trf-type-card--selected]="form.controls.applicationType.value === TaxApplicationType.Inclusive"
+                [disabled]="!hasSavePermission()"
+                (click)="selectApplicationType(TaxApplicationType.Inclusive)"
+              >
+                <span class="trf-type-card__icon material-symbols-outlined" translate="no">check_circle</span>
+                <span class="trf-type-card__title">{{ 'taxRateForm.applicationInclusive' | translate }}</span>
+                <span class="trf-type-card__desc">{{ 'taxRateForm.applicationInclusiveDesc' | translate }}</span>
+              </button>
+              <button
+                type="button"
+                class="trf-type-card"
+                [class.trf-type-card--selected]="form.controls.applicationType.value === TaxApplicationType.Exclusive"
+                [disabled]="!hasSavePermission()"
+                (click)="selectApplicationType(TaxApplicationType.Exclusive)"
+              >
+                <span class="trf-type-card__icon material-symbols-outlined" translate="no">check_circle</span>
+                <span class="trf-type-card__title">{{ 'taxRateForm.applicationExclusive' | translate }}</span>
+                <span class="trf-type-card__desc">{{ 'taxRateForm.applicationExclusiveDesc' | translate }}</span>
+              </button>
+            </div>
+
+            <div class="trf-toggle-row">
+              <div class="trf-toggle-row__text">
+                <span class="material-symbols-outlined trf-toggle-row__icon" translate="no">star</span>
+                <div>
+                  <span class="trf-toggle-row__label">{{ 'taxRateForm.defaultRate' | translate }}</span>
+                  <span class="trf-toggle-row__hint">{{ 'taxRateForm.defaultRateHint' | translate }}</span>
+                </div>
+              </div>
+              <label class="trf-switch">
+                <input type="checkbox" class="trf-switch__input" formControlName="isDefault" />
+                <span class="trf-switch__track" aria-hidden="true"></span>
+              </label>
+            </div>
+
+            @if (canEditIsActive()) {
+              <div class="trf-toggle-row">
+                <div class="trf-toggle-row__text">
+                  <span class="material-symbols-outlined trf-toggle-row__icon" translate="no">power_settings_new</span>
+                  <div>
+                    <span class="trf-toggle-row__label">{{ 'taxRateForm.activityStatus' | translate }}</span>
+                    <span class="trf-toggle-row__hint">{{ activityStatusHint() }}</span>
+                  </div>
+                </div>
+                <label class="trf-switch">
+                  <input type="checkbox" class="trf-switch__input" formControlName="isActive" />
+                  <span class="trf-switch__track" aria-hidden="true"></span>
+                </label>
+              </div>
+            }
+          </section>
+        </div>
+      </div>
+    }
+  }
+</div>

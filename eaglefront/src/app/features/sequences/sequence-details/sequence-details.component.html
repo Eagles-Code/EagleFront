@@ -1,0 +1,155 @@
+<div class="sdq-page" [attr.data-locale]="lang()">
+  <nav class="sdq-crumbs" aria-label="Breadcrumb">
+    <a routerLink="/app/sequences" class="sdq-crumb">{{ 'sequenceDetails.backToList' | translate }}</a>
+    <span class="sdq-crumb-sep" aria-hidden="true">/</span>
+    <span class="sdq-crumb sdq-crumb--current">{{ 'sequenceDetails.pageTitle' | translate }}</span>
+  </nav>
+
+  @if (!hasViewPermission()) {
+    <div class="sdq-banner sdq-banner--warn" role="status">
+      {{ 'sequenceDetails.noPermission' | translate }}
+    </div>
+  }
+
+  @if (error()) {
+    <div class="sdq-banner sdq-banner--error" role="alert">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <p class="sdq-loading">{{ 'sequenceDetails.loading' | translate }}</p>
+  } @else if (row(); as r) {
+    <header class="sdq-masthead">
+      <div class="sdq-masthead__intro">
+        <p class="sdq-masthead__breadcrumb">{{ 'sequenceDetails.breadcrumb' | translate }}</p>
+        <h1 class="sdq-masthead__title">{{ 'sequenceDetails.pageTitle' | translate }}</h1>
+        <p class="sdq-masthead__subtitle">{{ 'sequenceDetails.pageSubtitle' | translate }}</p>
+      </div>
+      <div class="sdq-masthead__actions">
+        <button type="button" class="sdq-btn sdq-btn--outline" (click)="backToList()">
+          {{ 'sequenceDetails.backToList' | translate }}
+        </button>
+        @if (hasEditPermission()) {
+          <a class="sdq-btn sdq-btn--primary" [routerLink]="['/app/sequences', r.publicId, 'edit']">
+            <span class="material-symbols-outlined" translate="no">edit</span>
+            {{ 'sequenceDetails.editSequence' | translate }}
+          </a>
+        }
+      </div>
+    </header>
+
+    <div class="sdq-grid">
+      <section class="surface-card sdq-card">
+        <h2 class="sdq-card__title">
+          <span class="material-symbols-outlined" translate="no">info</span>
+          {{ 'sequenceDetails.sectionBasic' | translate }}
+        </h2>
+        <dl class="sdq-dl">
+          <div class="sdq-dl__row">
+            <dt>{{ 'sequenceDetails.fieldName' | translate }}</dt>
+            <dd>{{ primaryName(r) }}</dd>
+          </div>
+          <div class="sdq-dl__row">
+            <dt>{{ 'sequenceDetails.fieldCode' | translate }}</dt>
+            <dd class="sdq-mono">{{ r.code }}</dd>
+          </div>
+          <div class="sdq-dl__row">
+            <dt>{{ 'sequenceDetails.fieldEntity' | translate }}</dt>
+            <dd>{{ entityLabel(r.entityName) }}</dd>
+          </div>
+          <div class="sdq-dl__row">
+            <dt>{{ 'sequenceDetails.fieldBranch' | translate }}</dt>
+            <dd>{{ branchLabel(r) }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="surface-card sdq-card">
+        <h2 class="sdq-card__title">
+          <span class="material-symbols-outlined" translate="no">settings</span>
+          {{ 'sequenceDetails.sectionSettings' | translate }}
+        </h2>
+        <dl class="sdq-dl">
+          <div class="sdq-dl__row">
+            <dt>{{ 'sequenceDetails.fieldCurrentValue' | translate }}</dt>
+            <dd class="sdq-mono">{{ formatValue(r.currentValue) }}</dd>
+          </div>
+          <div class="sdq-dl__row">
+            <dt>{{ 'sequenceDetails.fieldIncrement' | translate }}</dt>
+            <dd>{{ r.incrementBy }}</dd>
+          </div>
+          <div class="sdq-dl__row">
+            <dt>{{ 'sequenceDetails.fieldPadding' | translate }}</dt>
+            <dd>{{ paddingDisplay(r) }}</dd>
+          </div>
+          <div class="sdq-dl__row">
+            <dt>{{ 'sequenceManagement.colStatus' | translate }}</dt>
+            <dd>
+              @if (r.isActive) {
+                <span class="sdq-pill sdq-pill--active">{{ 'sequenceDetails.statusActive' | translate }}</span>
+              } @else {
+                <span class="sdq-pill sdq-pill--inactive">{{ 'sequenceDetails.statusInactive' | translate }}</span>
+              }
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="surface-card sdq-card sdq-card--full">
+        <h2 class="sdq-card__title">
+          <span class="material-symbols-outlined" translate="no">schedule</span>
+          {{ 'sequenceDetails.sectionReset' | translate }}
+        </h2>
+        <div class="sdq-policy-grid">
+          <div
+            class="sdq-policy-card"
+            [class.sdq-policy-card--selected]="r.resetPolicy === SequenceResetPolicy.None"
+          >
+            <span class="material-symbols-outlined" translate="no">block</span>
+            <h3>{{ 'sequenceDetails.resetNone' | translate }}</h3>
+            <p>{{ 'sequenceDetails.resetNoneDesc' | translate }}</p>
+          </div>
+          <div
+            class="sdq-policy-card"
+            [class.sdq-policy-card--selected]="r.resetPolicy === SequenceResetPolicy.Yearly"
+          >
+            <span class="material-symbols-outlined" translate="no">calendar_today</span>
+            <h3>{{ 'sequenceDetails.resetYearly' | translate }}</h3>
+            <p>{{ 'sequenceDetails.resetYearlyDesc' | translate }}</p>
+          </div>
+          <div
+            class="sdq-policy-card"
+            [class.sdq-policy-card--selected]="r.resetPolicy === SequenceResetPolicy.Monthly"
+          >
+            <span class="material-symbols-outlined" translate="no">date_range</span>
+            <h3>{{ 'sequenceDetails.resetMonthly' | translate }}</h3>
+            <p>{{ 'sequenceDetails.resetMonthlyDesc' | translate }}</p>
+          </div>
+        </div>
+
+        <div class="sdq-preview-box">
+          <div class="sdq-preview-box__labels">
+            <span>{{ 'sequenceDetails.previewYear' | translate }}: {{ previewYear() }}</span>
+            <span>{{ 'sequenceDetails.previewMonth' | translate }}: {{ previewMonth() }}</span>
+          </div>
+          <p class="sdq-preview-box__value">{{ previewText() }}</p>
+        </div>
+      </section>
+
+      <section class="surface-card sdq-danger sdq-card--full">
+        <div class="sdq-danger__head">
+          <span class="material-symbols-outlined" translate="no">warning</span>
+          <h2>{{ 'sequenceDetails.dangerTitle' | translate }}</h2>
+        </div>
+        <p>{{ 'sequenceDetails.dangerBody' | translate }}</p>
+        <button
+          type="button"
+          class="sdq-btn sdq-btn--danger"
+          [disabled]="!hasDeletePermission() || deactivating() || !r.isActive"
+          (click)="confirmDeactivate()"
+        >
+          {{ 'sequenceDetails.deactivate' | translate }}
+        </button>
+      </section>
+    </div>
+  }
+</div>

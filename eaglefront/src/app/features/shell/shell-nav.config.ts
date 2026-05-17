@@ -3,6 +3,8 @@ export interface ShellNavItem {
   labelKey: string;
   /** When true, only `/app` matches, not `/app/profile`. */
   exact?: boolean;
+  /** When set, the link is shown only if the user has this permission. */
+  viewPermission?: string;
 }
 
 export interface ShellNavSection {
@@ -19,7 +21,17 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
       { path: '/app', labelKey: 'shell.nav.items.dashboard', exact: true },
       { path: '/app/organization', labelKey: 'shell.nav.items.organizationProfile' },
       { path: '/app/branches', labelKey: 'shell.nav.items.branchManagement' },
+      {
+        path: '/app/tax-rates',
+        labelKey: 'shell.nav.items.taxRateManagement',
+        viewPermission: 'Core.Tax.View',
+      },
     ],
+  },
+  {
+    id: 'settings',
+    labelKey: 'shell.nav.sections.settings',
+    items: [{ path: '/app/sequences', labelKey: 'shell.nav.items.sequences' }],
   },
   {
     id: 'inventory',

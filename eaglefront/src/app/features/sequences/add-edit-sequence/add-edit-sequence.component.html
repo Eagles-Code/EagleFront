@@ -1,0 +1,223 @@
+<div class="asq-page" [attr.data-locale]="lang()">
+  @if (!canAccessPage()) {
+    <div class="asq-banner asq-banner--warn" role="status">
+      {{ 'sequenceForm.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="asq-masthead">
+      <div class="asq-masthead__intro">
+        <p class="asq-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
+        <h1 class="asq-masthead__title">{{ pageTitleKey() | translate }}</h1>
+        <p class="asq-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
+      </div>
+      <div class="asq-masthead__actions">
+        <button type="button" class="asq-btn asq-btn--outline" [disabled]="saving()" (click)="cancel()">
+          {{ 'sequenceForm.cancel' | translate }}
+        </button>
+        <button
+          type="button"
+          class="asq-btn asq-btn--primary"
+          [disabled]="!hasSavePermission() || saving() || catalogLoading() || detailLoading()"
+          (click)="save()"
+        >
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'sequenceForm.save' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="asq-banner asq-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="asq-banner asq-banner--ok" role="status">{{ success() }}</div>
+    }
+
+    @if (catalogLoading()) {
+      <p class="asq-loading">{{ 'sequenceForm.loadingCatalogs' | translate }}</p>
+    } @else {
+      <div class="asq-layout" [formGroup]="form">
+        <div class="asq-top-grid">
+          <section class="asq-preview surface-card">
+            <h2 class="asq-preview__title">
+              <span class="material-symbols-outlined" translate="no">visibility</span>
+              {{ 'sequenceForm.sectionPreview' | translate }}
+            </h2>
+            <p class="asq-preview__value">{{ previewText() }}</p>
+            <div class="asq-preview__meta">
+              <span>{{
+                'sequenceForm.previewCurrentValue' | translate: { value: previewMeta().value }
+              }}</span>
+              <span>{{
+                'sequenceForm.previewPadding' | translate: { length: previewMeta().length }
+              }}</span>
+            </div>
+          </section>
+
+          <section class="surface-card asq-card">
+            <h2 class="asq-card__title">
+              <span class="material-symbols-outlined" translate="no">info</span>
+              {{ 'sequenceForm.sectionBasic' | translate }}
+            </h2>
+            @if (detailLoading()) {
+              <p class="asq-loading">{{ 'sequenceForm.loadingDetail' | translate }}</p>
+            }
+            <div class="asq-grid">
+              <label class="asq-field">
+                <span class="asq-field__label">{{ 'sequenceForm.code' | translate }} *</span>
+                <input
+                  type="text"
+                  class="asq-input"
+                  formControlName="code"
+                  [attr.placeholder]="'sequenceForm.codePlaceholder' | translate"
+                />
+                @if (shouldShowFieldError(form.controls.code) && form.controls.code.hasError('required')) {
+                  <p class="app-field-error" role="alert">{{ 'sequenceForm.validation.codeRequired' | translate }}</p>
+                }
+              </label>
+
+              <label class="asq-field">
+                <span class="asq-field__label">{{ 'sequenceForm.entityName' | translate }} *</span>
+                <select class="asq-input" formControlName="entityName">
+                  <option value="">{{ 'sequenceForm.entityPlaceholder' | translate }}</option>
+                  @for (e of entities(); track e.entityName) {
+                    <option [value]="e.entityName">{{ entityLabel(e) }}</option>
+                  }
+                </select>
+                @if (shouldShowFieldError(form.controls.entityName) && form.controls.entityName.hasError('required')) {
+                  <p class="app-field-error" role="alert">{{ 'sequenceForm.validation.entityRequired' | translate }}</p>
+                }
+              </label>
+
+              <label class="asq-field">
+                <span class="asq-field__label">{{ 'sequenceForm.nameAr' | translate }} *</span>
+                <input
+                  type="text"
+                  class="asq-input"
+                  formControlName="nameAr"
+                  [attr.placeholder]="'sequenceForm.nameArPlaceholder' | translate"
+                />
+                @if (shouldShowFieldError(form.controls.nameAr) && form.controls.nameAr.hasError('required')) {
+                  <p class="app-field-error" role="alert">{{ 'sequenceForm.validation.nameArRequired' | translate }}</p>
+                }
+              </label>
+
+              <label class="asq-field">
+                <span class="asq-field__label">{{ 'sequenceForm.nameEn' | translate }} *</span>
+                <input
+                  type="text"
+                  class="asq-input"
+                  formControlName="nameEn"
+                  [attr.placeholder]="'sequenceForm.nameEnPlaceholder' | translate"
+                />
+                @if (shouldShowFieldError(form.controls.nameEn) && form.controls.nameEn.hasError('required')) {
+                  <p class="app-field-error" role="alert">{{ 'sequenceForm.validation.nameEnRequired' | translate }}</p>
+                }
+              </label>
+
+              <label class="asq-field asq-field--full">
+                <span class="asq-field__label">{{ 'sequenceForm.branch' | translate }}</span>
+                <select class="asq-input" formControlName="branchPublicId">
+                  <option value="">{{ 'sequenceForm.branchAll' | translate }}</option>
+                  @for (b of branches(); track b.publicId) {
+                    <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <div class="asq-bottom-grid">
+          <section class="surface-card asq-card">
+            <h2 class="asq-card__title">
+              <span class="material-symbols-outlined" translate="no">restart_alt</span>
+              {{ 'sequenceForm.sectionReset' | translate }}
+            </h2>
+            <div class="asq-segmented" role="group">
+              <button
+                type="button"
+                class="asq-segment"
+                [class.asq-segment--active]="isResetSelected(SequenceResetPolicy.None)"
+                (click)="selectResetPolicy(SequenceResetPolicy.None)"
+              >
+                {{ 'sequenceForm.resetNone' | translate }}
+              </button>
+              <button
+                type="button"
+                class="asq-segment"
+                [class.asq-segment--active]="isResetSelected(SequenceResetPolicy.Yearly)"
+                (click)="selectResetPolicy(SequenceResetPolicy.Yearly)"
+              >
+                {{ 'sequenceForm.resetYearly' | translate }}
+              </button>
+              <button
+                type="button"
+                class="asq-segment"
+                [class.asq-segment--active]="isResetSelected(SequenceResetPolicy.Monthly)"
+                (click)="selectResetPolicy(SequenceResetPolicy.Monthly)"
+              >
+                {{ 'sequenceForm.resetMonthly' | translate }}
+              </button>
+            </div>
+            <p class="asq-hint">
+              @if (isResetSelected(SequenceResetPolicy.Yearly)) {
+                {{ 'sequenceForm.resetYearlyHint' | translate }}
+              } @else if (isResetSelected(SequenceResetPolicy.Monthly)) {
+                {{ 'sequenceForm.resetMonthlyHint' | translate }}
+              } @else {
+                {{ 'sequenceForm.resetNoneHint' | translate }}
+              }
+            </p>
+            @if (!isCreate()) {
+              <div class="asq-toggle-row">
+                <div class="asq-toggle-row__text">
+                  <span class="asq-toggle-row__label">{{ 'sequenceForm.activityStatus' | translate }}</span>
+                  <span class="asq-toggle-row__hint">{{ activityStatusHint() }}</span>
+                </div>
+                <label class="asq-switch">
+                  <input type="checkbox" class="asq-switch__input" formControlName="isActive" />
+                  <span class="asq-switch__track" aria-hidden="true"></span>
+                </label>
+              </div>
+            }
+          </section>
+
+          <section class="surface-card asq-card">
+            <h2 class="asq-card__title">
+              <span class="material-symbols-outlined" translate="no">numbers</span>
+              {{ 'sequenceForm.sectionValues' | translate }}
+            </h2>
+            <div class="asq-grid">
+              <label class="asq-field">
+                <span class="asq-field__label">{{ 'sequenceForm.currentValue' | translate }}</span>
+                <input type="number" class="asq-input" formControlName="currentValue" min="0" />
+              </label>
+              <label class="asq-field">
+                <span class="asq-field__label">{{ 'sequenceForm.incrementBy' | translate }}</span>
+                <input type="number" class="asq-input" formControlName="incrementBy" min="1" />
+              </label>
+              <label class="asq-field">
+                <span class="asq-field__label">{{ 'sequenceForm.paddingLength' | translate }}</span>
+                <input type="number" class="asq-input" formControlName="paddingLength" min="0" max="32" />
+                <span class="asq-field__hint">{{ paddingHint() }}</span>
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <section class="asq-help surface-card">
+          <h2 class="asq-help__title">
+            <span class="material-symbols-outlined" translate="no">help</span>
+            {{ 'sequenceForm.helpTitle' | translate }}
+          </h2>
+          <p>{{ 'sequenceForm.helpBody' | translate }}</p>
+        </section>
+
+        <p class="asq-back">
+          <a routerLink="/app/sequences" class="asq-link">{{ 'sequenceForm.backToList' | translate }}</a>
+        </p>
+      </div>
+    }
+  }
+</div>

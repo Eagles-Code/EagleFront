@@ -1,10 +1,21 @@
 import { ApiBusinessError } from '../errors/api-business.error';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
 
+function apiSucceeded(res: ApiResponse<unknown>): boolean {
+  const r = res as ApiResponse<unknown> & { Succeeded?: boolean };
+  return r.succeeded === true || r.Succeeded === true;
+}
+
+function apiData<T>(res: ApiResponse<T>): T | null | undefined {
+  const r = res as ApiResponse<T> & { Data?: T | null };
+  return res.data !== undefined ? res.data : r.Data;
+}
+
 /** Throws `ApiBusinessError` when `succeeded` is false or `data` is null. */
 export function unwrapApiResponse<T>(res: ApiResponse<T>): T {
-  if (res.succeeded && res.data !== undefined && res.data !== null) {
-    return res.data;
+  const data = apiData(res);
+  if (apiSucceeded(res) && data !== undefined && data !== null) {
+    return data;
   }
   throw new ApiBusinessError(res.message ?? 'Request failed', res.validationErrors, res.errors);
 }
@@ -14,24 +25,21 @@ export function unwrapApiResponse<T>(res: ApiResponse<T>): T {
  * Empty successful payloads become `[]`.
  */
 export function extractApiList<T>(res: ApiResponse<unknown>): T[] {
-  if (!res.succeeded) {
+  if (!apiSucceeded(res)) {
     throw new ApiBusinessError(res.message ?? 'Request failed', res.validationErrors, res.errors);
   }
-  if (res.data === null || res.data === undefined) {
+  const d = apiData(res);
+  if (d === null || d === undefined) {
     return [];
   }
-  const d = res.data;
   if (Array.isArray(d)) {
     return d as T[];
   }
   if (typeof d === 'object') {
-    const maybeItems = (d as { items?: unknown }).items;
+    const o = d as { items?: unknown; Items?: unknown };
+    const maybeItems = o.items ?? o.Items;
     if (Array.isArray(maybeItems)) {
       return maybeItems as T[];
-    }
-    const paged = d as Partial<PagedResult<T>>;
-    if (Array.isArray(paged.items)) {
-      return paged.items;
     }
   }
   throw new ApiBusinessError(

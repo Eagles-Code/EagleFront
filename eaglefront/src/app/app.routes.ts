@@ -54,6 +54,34 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'tax-rates/new',
+        loadComponent: () =>
+          import('./features/tax-rates/add-edit-tax-rate/add-edit-tax-rate.component').then(
+            (m) => m.AddEditTaxRateComponent,
+          ),
+      },
+      {
+        path: 'tax-rates/:publicId/edit',
+        loadComponent: () =>
+          import('./features/tax-rates/add-edit-tax-rate/add-edit-tax-rate.component').then(
+            (m) => m.AddEditTaxRateComponent,
+          ),
+      },
+      {
+        path: 'tax-rates/:publicId',
+        loadComponent: () =>
+          import('./features/tax-rates/tax-rate-details/tax-rate-details.component').then(
+            (m) => m.TaxRateDetailsComponent,
+          ),
+      },
+      {
+        path: 'tax-rates',
+        loadComponent: () =>
+          import('./features/tax-rates/tax-rate-management/tax-rate-management.component').then(
+            (m) => m.TaxRateManagementComponent,
+          ),
+      },
+      {
         path: 'user-management/new',
         loadComponent: () =>
           import('./features/identity/add-edit-user/add-edit-user.component').then((m) => m.AddEditUserComponent),
@@ -111,10 +139,60 @@ export const routes: Routes = [
         data: { titleKey: 'shell.nav.items.inventoryItems' },
       },
       {
+        path: 'sequences/new',
+        loadComponent: () =>
+          import('./features/sequences/add-edit-sequence/add-edit-sequence.component').then(
+            (m) => m.AddEditSequenceComponent,
+          ),
+      },
+      {
+        path: 'sequences/:publicId/edit',
+        loadComponent: () =>
+          import('./features/sequences/add-edit-sequence/add-edit-sequence.component').then(
+            (m) => m.AddEditSequenceComponent,
+          ),
+      },
+      {
+        path: 'sequences/:publicId',
+        loadComponent: () =>
+          import('./features/sequences/sequence-details/sequence-details.component').then(
+            (m) => m.SequenceDetailsComponent,
+          ),
+      },
+      {
+        path: 'sequences',
+        loadComponent: () =>
+          import('./features/sequences/sequence-management/sequence-management.component').then(
+            (m) => m.SequenceManagementComponent,
+          ),
+      },
+      {
+        path: 'inventory-warehouses/new',
+        loadComponent: () =>
+          import('./features/warehouses/add-edit-warehouse/add-edit-warehouse.component').then(
+            (m) => m.AddEditWarehouseComponent,
+          ),
+      },
+      {
+        path: 'inventory-warehouses/:publicId/edit',
+        loadComponent: () =>
+          import('./features/warehouses/add-edit-warehouse/add-edit-warehouse.component').then(
+            (m) => m.AddEditWarehouseComponent,
+          ),
+      },
+      {
+        path: 'inventory-warehouses/:publicId',
+        loadComponent: () =>
+          import('./features/warehouses/warehouse-details/warehouse-details.component').then(
+            (m) => m.WarehouseDetailsComponent,
+          ),
+      },
+      {
         path: 'inventory-warehouses',
         loadComponent: () =>
-          import('./features/shell/shell-page-placeholder.component').then((m) => m.ShellPagePlaceholderComponent),
-        data: { titleKey: 'shell.nav.items.inventoryWarehouses' },
+          import('./features/warehouses/warehouse-management/warehouse-management.component').then(
+            (m) => m.WarehouseManagementComponent,
+          ),
       },
       {
         path: 'finance-invoices',

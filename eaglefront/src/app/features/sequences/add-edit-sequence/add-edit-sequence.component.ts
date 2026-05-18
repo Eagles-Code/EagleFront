@@ -16,6 +16,12 @@ import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
+import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
+import {
+  arabicNameValidators,
+  codeValidators,
+  englishNameValidators,
+} from '../../../core/forms/locale-text.validators';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
@@ -31,7 +37,7 @@ import { SequencesService } from '../../../core/sequences/sequences.service';
 
 @Component({
   selector: 'app-add-edit-sequence',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
   templateUrl: './add-edit-sequence.component.html',
   styleUrl: './add-edit-sequence.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,10 +70,10 @@ export class AddEditSequenceComponent {
   protected readonly previewText = signal('');
 
   protected readonly form = this.fb.nonNullable.group({
-    code: ['', [Validators.required, Validators.maxLength(64)]],
+    code: ['', codeValidators()],
     entityName: ['', [Validators.required]],
-    nameAr: ['', [Validators.required, Validators.maxLength(250)]],
-    nameEn: ['', [Validators.required, Validators.maxLength(250)]],
+    nameAr: ['', arabicNameValidators()],
+    nameEn: ['', englishNameValidators()],
     branchPublicId: [''],
     currentValue: [1, [Validators.required, Validators.min(0)]],
     incrementBy: [1, [Validators.required, Validators.min(1)]],

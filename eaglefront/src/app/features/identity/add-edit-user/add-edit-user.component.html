@@ -113,11 +113,39 @@
           <div class="identity-field-grid">
             <label class="identity-field">
               <span class="identity-field__label">{{ 'userManagement.fieldFullNameAr' | translate }}</span>
-              <input class="identity-field__input" type="text" formControlName="fullNameAr" />
+              <input
+                class="identity-field__input"
+                type="text"
+                formControlName="fullNameAr"
+                dir="rtl"
+                [attr.maxlength]="250"
+              />
+              <app-form-field-footer
+                [control]="form.controls.fullNameAr"
+                [maxLength]="250"
+                [errorKeys]="{
+                  arabicOnly: 'forms.validation.arabicOnly',
+                  maxlength: 'forms.validation.maxLength'
+                }"
+              />
             </label>
             <label class="identity-field">
               <span class="identity-field__label">{{ 'userManagement.fieldFullNameEn' | translate }}</span>
-              <input class="identity-field__input" type="text" formControlName="fullNameEn" />
+              <input
+                class="identity-field__input"
+                type="text"
+                formControlName="fullNameEn"
+                dir="ltr"
+                [attr.maxlength]="250"
+              />
+              <app-form-field-footer
+                [control]="form.controls.fullNameEn"
+                [maxLength]="250"
+                [errorKeys]="{
+                  englishOnly: 'forms.validation.englishOnly',
+                  maxlength: 'forms.validation.maxLength'
+                }"
+              />
             </label>
             <label class="identity-field identity-field--span2">
               <span class="identity-field__label">{{ 'userManagement.fieldPhone' | translate }}</span>

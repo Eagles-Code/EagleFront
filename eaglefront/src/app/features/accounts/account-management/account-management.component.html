@@ -1,0 +1,186 @@
+<div class="coa-page" [attr.data-locale]="lang()">
+  @if (!hasViewPermission()) {
+    <div class="coa-banner coa-banner--warn" role="status">
+      {{ 'accountTree.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="coa-masthead">
+      <div class="coa-masthead__intro">
+        <p class="coa-masthead__breadcrumb">{{ 'accountTree.breadcrumb' | translate }}</p>
+        <h1 class="coa-masthead__title">{{ 'accountTree.pageTitle' | translate }}</h1>
+      </div>
+      <button
+        type="button"
+        class="coa-btn coa-btn--primary"
+        [disabled]="!hasCreatePermission()"
+        (click)="openNewPage()"
+        [attr.aria-label]="'accountTree.addAccountAria' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'accountTree.addAccount' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="coa-banner coa-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (canLoadBalances() && !hasBranch()) {
+      <div class="coa-banner coa-banner--warn" role="status">{{ 'accountTree.noBranch' | translate }}</div>
+    }
+
+    <div class="coa-layout">
+      <aside class="coa-aside">
+        <section class="coa-assistant" aria-labelledby="coa-assistant-title">
+          <h2 id="coa-assistant-title" class="coa-assistant__title">
+            <span class="material-symbols-outlined" translate="no">auto_awesome</span>
+            {{ 'accountTree.assistantTitle' | translate }}
+          </h2>
+          @if (nextCodeLoading()) {
+            <p class="coa-assistant__text">{{ 'accountTree.balancesLoading' | translate }}</p>
+          } @else if (nextCode(); as nc) {
+            <p class="coa-assistant__text">{{ 'accountTree.assistantHint' | translate }}</p>
+            <p class="coa-assistant__code">{{ nc.suggestedCode }}</p>
+            @if (assistantFormatDescription()) {
+              <p class="coa-assistant__desc">{{ assistantFormatDescription() }}</p>
+            }
+            @if (hasCreatePermission()) {
+              <button type="button" class="coa-btn coa-btn--on-primary" (click)="openNewWithAssistant()">
+                {{ 'accountTree.useSuggestedCode' | translate }}
+              </button>
+            }
+          } @else {
+            <p class="coa-assistant__text">{{ 'accountTree.assistantEmpty' | translate }}</p>
+          }
+        </section>
+
+        <section class="surface-card coa-stats" aria-labelledby="coa-stats-title">
+          <h2 id="coa-stats-title" class="coa-stats__title">{{ 'accountTree.statsTitle' | translate }}</h2>
+          <ul class="coa-stats__list">
+            <li class="coa-stats__row">
+              <span>{{ 'accountTree.statTotal' | translate }}</span>
+              <strong>{{ statTotal() }}</strong>
+            </li>
+            <li class="coa-stats__row">
+              <span>{{ 'accountTree.statSubAccounts' | translate }}</span>
+              <strong>{{ statSubAccounts() }}</strong>
+            </li>
+            <li class="coa-stats__row coa-stats__row--inactive">
+              <span>{{ 'accountTree.statInactive' | translate }}</span>
+              <strong>{{ statInactive() }}</strong>
+            </li>
+          </ul>
+        </section>
+      </aside>
+
+      <div class="coa-main">
+        <section class="surface-card coa-tree-card">
+          <header class="coa-tree-card__head">
+            <div class="coa-tree-card__title-wrap">
+              <span class="material-symbols-outlined" translate="no">account_tree</span>
+              <h2 class="coa-tree-card__title">{{ 'accountTree.treeTitle' | translate }}</h2>
+            </div>
+            <div class="coa-tree-card__tools">
+              <label class="coa-tree-card__search">
+                <span class="material-symbols-outlined" translate="no">search</span>
+                <input
+                  type="search"
+                  [value]="searchInput()"
+                  (input)="searchInput.set($any($event.target).value)"
+                  [attr.placeholder]="'accountTree.searchPlaceholder' | translate"
+                />
+              </label>
+              <button type="button" class="coa-icon-btn" (click)="expandAll()" [attr.title]="'accountTree.expandAll' | translate">
+                <span class="material-symbols-outlined" translate="no">unfold_more</span>
+              </button>
+              <button type="button" class="coa-icon-btn" (click)="collapseAll()" [attr.title]="'accountTree.collapseAll' | translate">
+                <span class="material-symbols-outlined" translate="no">unfold_less</span>
+              </button>
+            </div>
+          </header>
+
+          @if (loading()) {
+            <p class="coa-tree-loading">{{ 'accountTree.loading' | translate }}</p>
+          } @else if (!filteredTree().length) {
+            <p class="coa-tree-empty">{{ 'accountTree.treeEmpty' | translate }}</p>
+          } @else {
+            <div class="coa-tree" role="tree">
+              <ng-container *ngTemplateOutlet="treeNodes; context: { $implicit: filteredTree() }" />
+            </div>
+          }
+        </section>
+      </div>
+    </div>
+  }
+</div>
+
+<ng-template #treeNodes let-nodes>
+  @for (node of nodes; track node.item.publicId) {
+    <div
+      class="coa-tree-node"
+      role="treeitem"
+      [class.coa-tree-node--selected]="selectedPublicId() === node.item.publicId"
+      [class.coa-tree-node--inactive]="!node.item.isActive"
+      [style.padding-inline-start.rem]="node.depth * 1.25 + 0.5"
+      (click)="selectNode(node)"
+      (dblclick)="openDetails(node.item.publicId)"
+      tabindex="0"
+    >
+      @if (node.children.length) {
+        <button
+          type="button"
+          class="coa-tree-node__toggle"
+          (click)="toggleExpand(node.item.publicId, $event)"
+          [attr.aria-expanded]="isExpanded(node.item.publicId)"
+        >
+          <span class="material-symbols-outlined" translate="no">
+            {{ isExpanded(node.item.publicId) ? 'expand_more' : 'chevron_left' }}
+          </span>
+        </button>
+      } @else {
+        <span class="coa-tree-node__toggle-spacer"></span>
+      }
+      <span class="coa-tree-node__code" [class]="levelClass(node.item.levelNo)">{{ node.item.code }}</span>
+      <div class="coa-tree-node__body">
+        <span class="coa-tree-node__name">{{ displayName(node.item) }}</span>
+        @if (node.item.isSystem) {
+          <span class="coa-tree-node__badge coa-tree-node__badge--system">{{ 'accountTree.systemBadge' | translate }}</span>
+        }
+        @if (!node.item.isActive) {
+          <span class="coa-tree-node__badge coa-tree-node__badge--inactive">{{ 'accountTree.inactiveBadge' | translate }}</span>
+        }
+      </div>
+      @if (canLoadBalances()) {
+        <span class="coa-tree-node__balance">
+          {{ formatBalance(balanceFor(node.item.publicId)) }}
+          @if (linkedCurrencyCode(node.item); as currencyCode) {
+            <span class="coa-tree-node__currency">{{ currencyCode }}</span>
+          }
+        </span>
+      }
+      <div class="coa-tree-node__actions">
+        <button
+          type="button"
+          class="coa-icon-btn"
+          (click)="openDetails(node.item.publicId, $event)"
+          [attr.aria-label]="'accountTree.openDetails' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">visibility</span>
+        </button>
+        @if (hasEditPermission()) {
+          <button
+            type="button"
+            class="coa-icon-btn"
+            (click)="openEdit(node.item.publicId, $event)"
+            [attr.aria-label]="'accountTree.editAria' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">edit</span>
+          </button>
+        }
+      </div>
+    </div>
+    @if (node.children.length && isExpanded(node.item.publicId)) {
+      <ng-container *ngTemplateOutlet="treeNodes; context: { $implicit: node.children }" />
+    }
+  }
+</ng-template>

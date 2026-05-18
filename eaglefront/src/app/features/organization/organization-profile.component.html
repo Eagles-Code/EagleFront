@@ -83,11 +83,19 @@
                   type="text"
                   class="org-input"
                   formControlName="nameAr"
+                  dir="rtl"
+                  [attr.maxlength]="250"
                   [attr.placeholder]="'organizationProfile.nameArPlaceholder' | translate"
                 />
-                @if (shouldShowFieldError(form.controls.nameAr) && form.controls.nameAr.hasError('required')) {
-                  <p class="app-field-error" role="alert">{{ 'organizationProfile.validation.nameArRequired' | translate }}</p>
-                }
+                <app-form-field-footer
+                  [control]="form.controls.nameAr"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'organizationProfile.validation.nameArRequired',
+                    arabicOnly: 'forms.validation.arabicOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
               </label>
               <label class="org-field">
                 <span class="org-field__label">{{ 'organizationProfile.nameEn' | translate }}</span>
@@ -95,11 +103,19 @@
                   type="text"
                   class="org-input"
                   formControlName="nameEn"
+                  dir="ltr"
+                  [attr.maxlength]="250"
                   [attr.placeholder]="'organizationProfile.nameEnPlaceholder' | translate"
                 />
-                @if (shouldShowFieldError(form.controls.nameEn) && form.controls.nameEn.hasError('required')) {
-                  <p class="app-field-error" role="alert">{{ 'organizationProfile.validation.nameEnRequired' | translate }}</p>
-                }
+                <app-form-field-footer
+                  [control]="form.controls.nameEn"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'organizationProfile.validation.nameEnRequired',
+                    englishOnly: 'forms.validation.englishOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
               </label>
               <label class="org-field org-field--full">
                 <span class="org-field__label">{{ 'organizationProfile.descriptionAr' | translate }}</span>
@@ -107,7 +123,17 @@
                   class="org-textarea"
                   rows="3"
                   formControlName="descriptionAr"
+                  dir="rtl"
+                  [attr.maxlength]="500"
                 ></textarea>
+                <app-form-field-footer
+                  [control]="form.controls.descriptionAr"
+                  [maxLength]="500"
+                  [errorKeys]="{
+                    arabicOnly: 'forms.validation.arabicOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
               </label>
               <label class="org-field org-field--full">
                 <span class="org-field__label">{{ 'organizationProfile.descriptionEn' | translate }}</span>
@@ -115,7 +141,17 @@
                   class="org-textarea"
                   rows="2"
                   formControlName="descriptionEn"
+                  dir="ltr"
+                  [attr.maxlength]="500"
                 ></textarea>
+                <app-form-field-footer
+                  [control]="form.controls.descriptionEn"
+                  [maxLength]="500"
+                  [errorKeys]="{
+                    englishOnly: 'forms.validation.englishOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
               </label>
             </div>
           </section>

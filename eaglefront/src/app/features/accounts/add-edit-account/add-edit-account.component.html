@@ -1,0 +1,229 @@
+<div class="caf-page" [attr.data-locale]="lang()">
+  @if (!canAccessPage()) {
+    <div class="caf-banner caf-banner--warn" role="status">
+      {{ 'accountForm.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="caf-masthead">
+      <div class="caf-masthead__intro">
+        <p class="caf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
+        <h1 class="caf-masthead__title">{{ 'accountForm.pageTitle' | translate }}</h1>
+        <p class="caf-masthead__subtitle">{{ 'accountForm.pageSubtitle' | translate }}</p>
+      </div>
+      <div class="caf-masthead__actions">
+        <button type="button" class="caf-btn caf-btn--outline" [disabled]="saving()" (click)="cancel()">
+          {{ 'accountForm.cancel' | translate }}
+        </button>
+        <button
+          type="button"
+          class="caf-btn caf-btn--primary"
+          [disabled]="!hasSavePermission() || saving() || detailLoading()"
+          (click)="save()"
+        >
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'accountForm.save' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="caf-banner caf-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (detailLoading() || catalogLoading()) {
+      <p class="caf-loading">{{ 'accountForm.loading' | translate }}</p>
+    } @else {
+      <div class="caf-layout" [formGroup]="form">
+        <aside class="caf-aside">
+          <section class="caf-tip" aria-labelledby="caf-tip-title">
+            <h2 id="caf-tip-title" class="caf-tip__title">
+              <span class="material-symbols-outlined" translate="no">info</span>
+              {{ 'accountForm.tipTitle' | translate }}
+            </h2>
+            <p class="caf-tip__text">{{ 'accountForm.tipText' | translate }}</p>
+          </section>
+
+          <section class="surface-card caf-preview" aria-labelledby="caf-preview-title">
+            <h2 id="caf-preview-title" class="caf-preview__title">
+              <span class="material-symbols-outlined" translate="no">account_tree</span>
+              {{ 'accountForm.previewTitle' | translate }}
+            </h2>
+            <ul class="caf-preview__tree">
+              @for (node of previewPath(); track node.code) {
+                <li class="caf-preview__item">{{ node.code }} — {{ node.label }}</li>
+              }
+              <li class="caf-preview__item caf-preview__item--new">
+                <span class="material-symbols-outlined" translate="no">folder</span>
+                {{ previewNewLabel() }}
+              </li>
+            </ul>
+            <p class="caf-preview__hint">{{ 'accountForm.reportingHint' | translate }}</p>
+          </section>
+        </aside>
+
+        <div class="caf-main">
+          <section class="surface-card caf-section">
+            <h2 class="caf-section__title">{{ 'accountForm.sectionBasic' | translate }}</h2>
+
+            @if (isCreate()) {
+              <div class="caf-field caf-field--full">
+                <label class="caf-label" for="caf-code">{{ 'accountForm.fieldCode' | translate }}</label>
+                <input id="caf-code" class="caf-input" type="text" formControlName="code" readonly />
+                <span class="caf-hint">{{ 'accountForm.codeHintReadonly' | translate }}</span>
+              </div>
+            } @else {
+              <div class="caf-field caf-field--full">
+                <label class="caf-label" for="caf-code-edit">{{ 'accountForm.fieldCode' | translate }}</label>
+                <input id="caf-code-edit" class="caf-input" type="text" formControlName="code" readonly />
+              </div>
+            }
+
+            <div class="caf-grid">
+              @if (isCreate()) {
+                <div class="caf-field caf-field--full">
+                  <label class="caf-label" for="caf-parent">{{ 'accountForm.fieldParent' | translate }}</label>
+                  <select id="caf-parent" class="caf-select" formControlName="parentAccountPublicId">
+                    <option value="">{{ 'accountForm.parentNone' | translate }}</option>
+                    @for (opt of parentOptions(); track opt.value) {
+                      <option [value]="opt.value">{{ opt.label }}</option>
+                    }
+                  </select>
+                </div>
+              }
+
+              <div class="caf-field">
+                <label class="caf-label" for="caf-name-ar">{{ 'accountForm.fieldNameAr' | translate }}</label>
+                <input
+                  id="caf-name-ar"
+                  class="caf-input"
+                  type="text"
+                  formControlName="nameAr"
+                  dir="rtl"
+                  [attr.maxlength]="250"
+                  [attr.placeholder]="'accountForm.nameArPlaceholder' | translate"
+                />
+                <app-form-field-footer
+                  [control]="form.controls.nameAr"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'accountForm.validation.nameArRequired',
+                    arabicOnly: 'forms.validation.arabicOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
+              </div>
+
+              <div class="caf-field">
+                <label class="caf-label" for="caf-name-en">{{ 'accountForm.fieldNameEn' | translate }}</label>
+                <input
+                  id="caf-name-en"
+                  class="caf-input"
+                  type="text"
+                  formControlName="nameEn"
+                  dir="ltr"
+                  [attr.maxlength]="250"
+                  [attr.placeholder]="'accountForm.nameEnPlaceholder' | translate"
+                />
+                <app-form-field-footer
+                  [control]="form.controls.nameEn"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'accountForm.validation.nameEnRequired',
+                    englishOnly: 'forms.validation.englishOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
+              </div>
+
+              <div class="caf-field">
+                <label class="caf-label" for="caf-type">{{ 'accountForm.fieldAccountType' | translate }}</label>
+                <select
+                  id="caf-type"
+                  class="caf-select"
+                  formControlName="accountType"
+                  [disabled]="accountTypeLocked()"
+                >
+                  @for (t of accountTypeOptions; track t) {
+                    <option [value]="t">{{ accountTypeLabel(t) }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="caf-field">
+                <label class="caf-label" for="caf-currency">{{ 'accountForm.fieldCurrency' | translate }}</label>
+                <select id="caf-currency" class="caf-select" formControlName="currencyPublicId">
+                  <option value="">{{ 'accountForm.currencyNone' | translate }}</option>
+                  @for (c of currencies(); track c.publicId) {
+                    <option [value]="c.publicId">{{ currencyLabel(c) }}</option>
+                  }
+                </select>
+              </div>
+
+              <fieldset class="caf-field caf-field--full">
+                <legend class="caf-label">{{ 'accountForm.fieldNature' | translate }}</legend>
+                <div class="caf-radio-row">
+                  <label class="caf-radio">
+                    <input type="radio" formControlName="nature" [value]="1" />
+                    {{ 'accountForm.nature.debit' | translate }}
+                  </label>
+                  <label class="caf-radio">
+                    <input type="radio" formControlName="nature" [value]="2" />
+                    {{ 'accountForm.nature.credit' | translate }}
+                  </label>
+                </div>
+              </fieldset>
+
+              <fieldset class="caf-field caf-field--full">
+                <legend class="caf-label">{{ 'accountForm.fieldCategory' | translate }}</legend>
+                <div class="caf-radio-row">
+                  <label class="caf-radio">
+                    <input
+                      type="radio"
+                      name="category"
+                      [checked]="!form.controls.isLeaf.value"
+                      [disabled]="isLeafDisabled()"
+                      (change)="setCategory(false)"
+                    />
+                    {{ 'accountForm.categoryGroup' | translate }}
+                  </label>
+                  <label class="caf-radio">
+                    <input
+                      type="radio"
+                      name="category"
+                      [checked]="form.controls.isLeaf.value"
+                      [disabled]="isLeafDisabled()"
+                      (change)="setCategory(true)"
+                    />
+                    {{ 'accountForm.categoryLeaf' | translate }}
+                  </label>
+                </div>
+                @if (form.hasError('rootMustBeGroup') && shouldShowFieldError(form)) {
+                  <span class="caf-error">{{ 'accountForm.validation.rootMustBeGroup' | translate }}</span>
+                }
+                @if (form.hasError('groupDoesNotPost') && shouldShowFieldError(form)) {
+                  <span class="caf-error">{{ 'accountForm.validation.groupDoesNotPost' | translate }}</span>
+                }
+              </fieldset>
+
+              @if (!isCreate()) {
+                <div class="caf-field caf-field--full">
+                  <label class="caf-check">
+                    <input type="checkbox" formControlName="isActive" />
+                    {{ 'accountForm.isActive' | translate }}
+                  </label>
+                </div>
+              }
+
+              <div class="caf-field caf-field--full">
+                <label class="caf-check">
+                  <input type="checkbox" formControlName="isControlAccount" />
+                  {{ 'accountForm.controlAccount' | translate }}
+                </label>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    }
+  }
+</div>

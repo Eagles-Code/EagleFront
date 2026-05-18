@@ -15,6 +15,8 @@ import { catchError, finalize } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
+import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
+import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchDetailDto } from '../../../core/models/branch.model';
@@ -26,7 +28,7 @@ import { normalizeGuidString } from '../../../core/organizations/organization-dt
 
 @Component({
   selector: 'app-add-edit-branch',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
   templateUrl: './add-edit-branch.component.html',
   styleUrl: './add-edit-branch.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,8 +62,8 @@ export class AddEditBranchComponent {
   protected readonly form = this.fb.nonNullable.group({
     organizationPublicId: ['', [Validators.required]],
     code: [{ value: '', disabled: true }],
-    nameAr: ['', [Validators.required]],
-    nameEn: ['', [Validators.required]],
+    nameAr: ['', arabicNameValidators()],
+    nameEn: ['', englishNameValidators()],
     countryPublicId: [''],
     isActive: [true],
     isMain: [false],

@@ -1,0 +1,415 @@
+.fym-page {
+  max-width: 96rem;
+  margin-inline: auto;
+  padding-block-end: var(--space-xl);
+}
+
+.fym-banner {
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-lg);
+  font: var(--font-body-md);
+}
+
+.fym-banner--warn {
+  background: var(--color-warning-container);
+  border: 1px solid var(--color-outline-variant);
+}
+
+.fym-banner--error {
+  background: var(--color-error-container);
+  border: 1px solid var(--color-error);
+}
+
+.fym-masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.fym-masthead__title {
+  margin: 0 0 var(--space-xs);
+  font: var(--font-headline-md);
+  color: var(--color-primary);
+}
+
+.fym-masthead__breadcrumb,
+.fym-masthead__description {
+  margin: 0;
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.fym-masthead__breadcrumb {
+  font: var(--font-body-sm);
+  margin-bottom: var(--space-xs);
+}
+
+.fym-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 2.75rem;
+  padding-inline: var(--space-md);
+  border-radius: var(--radius-md);
+  font: var(--font-label-bold);
+  cursor: pointer;
+}
+
+.fym-btn--primary {
+  border: none;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.fym-btn--outline {
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-surface);
+}
+
+.fym-btn--sm {
+  min-height: 2.25rem;
+  font: var(--font-label-md);
+}
+
+.fym-layout {
+  display: grid;
+  grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+@media (max-width: 64rem) {
+  .fym-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fym-aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.fym-closing-card {
+  padding: var(--space-lg);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.fym-closing-card__title {
+  margin: 0 0 var(--space-md);
+  font: var(--font-title-md);
+}
+
+.fym-closing-card__stat {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.fym-closing-card__value {
+  font: var(--font-headline-lg);
+  font-weight: 700;
+}
+
+.fym-closing-card__label {
+  font: var(--font-body-md);
+  opacity: 0.9;
+}
+
+.fym-progress {
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-on-primary) 25%, transparent);
+  overflow: hidden;
+  margin-bottom: var(--space-md);
+}
+
+.fym-progress__bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-on-primary);
+  transition: width 0.3s ease;
+}
+
+.fym-closing-card__hint {
+  margin: 0;
+  font: var(--font-body-sm);
+  opacity: 0.92;
+}
+
+.fym-quick {
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.fym-quick__title {
+  margin: 0 0 var(--space-sm);
+  font: var(--font-title-md);
+  color: var(--color-on-surface);
+}
+
+.fym-quick__btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font: var(--font-label-md);
+  cursor: pointer;
+  text-align: start;
+}
+
+.fym-quick__btn--danger {
+  color: var(--color-error);
+  border-color: color-mix(in srgb, var(--color-error) 40%, transparent);
+}
+
+.fym-current {
+  padding: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.fym-current__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.fym-current__title-wrap {
+  display: flex;
+  gap: var(--space-md);
+  align-items: flex-start;
+}
+
+.fym-current__icon {
+  font-size: 2rem;
+  color: var(--color-primary);
+}
+
+.fym-current__title {
+  margin: 0 0 var(--space-xs);
+  font: var(--font-title-lg);
+  color: var(--color-on-surface);
+}
+
+.fym-current__range {
+  margin: 0;
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.fym-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-full);
+  font: var(--font-label-md);
+}
+
+.fym-pill--open {
+  background: var(--color-success-container);
+  color: var(--color-on-success-container);
+}
+
+.fym-pill--closed {
+  background: var(--color-surface-container-high);
+  color: var(--color-on-surface-variant);
+}
+
+.fym-period-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-md);
+}
+
+.fym-period-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  min-height: 7rem;
+}
+
+.fym-period-card--current {
+  border: 2px solid var(--color-on-surface);
+  box-shadow: 0 0 0 1px var(--color-on-surface);
+}
+
+.fym-period-card--closed {
+  background: color-mix(in srgb, var(--color-success) 8%, var(--color-surface));
+}
+
+.fym-period-card--scheduled {
+  opacity: 0.75;
+}
+
+.fym-period-card__code {
+  font: var(--font-label-bold);
+  color: var(--color-on-surface-variant);
+}
+
+.fym-period-card__name {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface);
+}
+
+.fym-period-card__check {
+  color: var(--color-success);
+  font-size: 1.25rem;
+}
+
+.fym-period-card__status {
+  font: var(--font-label-md);
+  color: var(--color-success);
+}
+
+.fym-period-card__status--current {
+  color: var(--color-on-surface);
+  font-weight: 600;
+}
+
+.fym-period-card__date {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.fym-period-card__link {
+  margin-top: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-error);
+  font: var(--font-label-md);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.fym-period-card__lock {
+  font-size: 1.1rem;
+  color: var(--color-on-surface-variant);
+}
+
+.fym-periods-loading,
+.fym-empty-current {
+  margin: 0;
+  color: var(--color-on-surface-variant);
+}
+
+.fym-table-section {
+  padding: var(--space-lg);
+}
+
+.fym-table-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.fym-table-section__title {
+  margin: 0;
+  font: var(--font-title-md);
+}
+
+.fym-table-scroll {
+  overflow-x: auto;
+}
+
+.fym-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--font-body-md);
+}
+
+.fym-table th,
+.fym-table td {
+  padding: var(--space-md);
+  border-bottom: 1px solid var(--color-outline-variant);
+  text-align: start;
+}
+
+.fym-table th {
+  font: var(--font-label-bold);
+  color: var(--color-on-surface-variant);
+  background: var(--color-surface-container-low);
+}
+
+.fym-table__empty {
+  text-align: center;
+  color: var(--color-on-surface-variant);
+}
+
+.fym-table__actions {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.fym-link-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.fym-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  color: var(--color-on-surface-variant);
+}
+
+.fym-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-top: var(--space-md);
+}
+
+.fym-page-btn {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding-inline: var(--space-sm);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.fym-page-btn--active {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+}

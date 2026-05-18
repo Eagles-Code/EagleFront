@@ -1,0 +1,229 @@
+<div class="fyd-page" [attr.data-locale]="i18n.lang()">
+  <nav class="fyd-crumbs" aria-label="Breadcrumb">
+    <a routerLink="/app" class="fyd-crumb">{{ 'dashboard.title' | translate }}</a>
+    <span class="fyd-crumb-sep" aria-hidden="true">/</span>
+    <a routerLink="/app/fiscal-years" class="fyd-crumb">{{ 'fiscalYearDetails.backToList' | translate }}</a>
+    <span class="fyd-crumb-sep" aria-hidden="true">/</span>
+    <span class="fyd-crumb fyd-crumb--current">{{ yearTitle() }}</span>
+  </nav>
+
+  @if (!hasViewPermission()) {
+    <div class="fyd-banner fyd-banner--warn" role="status">
+      {{ 'fiscalYearDetails.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="fyd-masthead">
+      <div class="fyd-masthead__intro">
+        <p class="fyd-masthead__breadcrumb">
+          {{ 'fiscalYearDetails.breadcrumb' | translate: { year: yearTitle() } }}
+        </p>
+        <h1 class="fyd-masthead__title">
+          {{ 'fiscalYearDetails.pageTitle' | translate: { year: yearTitle() } }}
+        </h1>
+      </div>
+      <div class="fyd-masthead__actions">
+        @if (hasEditPermission() && detail() && !detail()!.isClosed) {
+          <button
+            type="button"
+            class="fyd-btn fyd-btn--primary"
+            [disabled]="saving() || loading()"
+            (click)="confirmCloseYear()"
+          >
+            <span class="material-symbols-outlined" translate="no">lock</span>
+            {{ 'fiscalYearDetails.closeYear' | translate }}
+          </button>
+        }
+        <button type="button" class="fyd-btn fyd-btn--outline" (click)="printReport()">
+          <span class="material-symbols-outlined" translate="no">print</span>
+          {{ 'fiscalYearDetails.printReport' | translate }}
+        </button>
+        @if (hasEditPermission()) {
+          <button type="button" class="fyd-btn fyd-btn--outline" (click)="openEdit()">
+            <span class="material-symbols-outlined" translate="no">edit</span>
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="fyd-banner fyd-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="fyd-loading">{{ 'fiscalYearDetails.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <div class="fyd-summary">
+        <article class="surface-card fyd-summary-card">
+          <span class="material-symbols-outlined fyd-summary-card__icon" translate="no">event</span>
+          <h2 class="fyd-summary-card__title">{{ 'fiscalYearDetails.cardStatusTitle' | translate }}</h2>
+          @if (d.isClosed) {
+            <span class="fyd-badge fyd-badge--closed">{{ 'fiscalYearDetails.cardStatusClosed' | translate }}</span>
+          } @else {
+            <span class="fyd-badge fyd-badge--active">{{ 'fiscalYearDetails.cardStatusActive' | translate }}</span>
+          }
+          <p class="fyd-summary-card__text">
+            {{ 'fiscalYearDetails.cardStatusRange' | translate: { range: statusDateRange() } }}
+          </p>
+        </article>
+
+        <article class="surface-card fyd-summary-card">
+          <span class="material-symbols-outlined fyd-summary-card__icon" translate="no">calendar_view_month</span>
+          <h2 class="fyd-summary-card__title">{{ 'fiscalYearDetails.cardPeriodsTitle' | translate }}</h2>
+          <p class="fyd-summary-card__text">
+            {{
+              'fiscalYearDetails.cardPeriodsSummary'
+                | translate: { total: periods().length, open: openPeriodsCount() }
+            }}
+          </p>
+        </article>
+
+        <article class="surface-card fyd-summary-card fyd-summary-card--balance">
+          @if (financialSummary(); as fin) {
+            @if (fin.balanceChangePercent !== null) {
+              <span
+                class="fyd-summary-card__delta"
+                [class.fyd-summary-card__delta--neg]="fin.balanceChangePercent < 0"
+              >
+                {{ fin.balanceChangePercent }}%
+              </span>
+            }
+            <span class="material-symbols-outlined fyd-summary-card__icon" translate="no">account_balance</span>
+            <h2 class="fyd-summary-card__title">{{ 'fiscalYearDetails.cardBalanceTitle' | translate }}</h2>
+            <p class="fyd-summary-card__balance">
+              {{ fin.currentBalance | number: '1.2-2' }}
+              <span class="fyd-summary-card__currency">{{ 'fiscalYearDetails.cardBalanceCurrency' | translate }}</span>
+            </p>
+            <p class="fyd-summary-card__hint">
+              {{ 'fiscalYearDetails.cardBalanceOpening' | translate }}:
+              {{ fin.openingBalance | number: '1.2-2' }}
+            </p>
+          } @else {
+            <span class="material-symbols-outlined fyd-summary-card__icon" translate="no">account_balance</span>
+            <h2 class="fyd-summary-card__title">{{ 'fiscalYearDetails.cardBalanceTitle' | translate }}</h2>
+            <p class="fyd-summary-card__hint">{{ 'fiscalYearDetails.cardBalanceUnavailable' | translate }}</p>
+          }
+        </article>
+      </div>
+
+      <section class="surface-card fyd-periods">
+        <header class="fyd-periods__head">
+          <h2 class="fyd-periods__title">
+            <span class="material-symbols-outlined" translate="no">list</span>
+            {{ 'fiscalYearDetails.periodsTableTitle' | translate }}
+          </h2>
+          <select
+            class="fyd-select"
+            [value]="periodFilter()"
+            (change)="onFilterChange($any($event.target).value)"
+          >
+            <option value="all">{{ 'fiscalYearDetails.filterAll' | translate }}</option>
+            <option value="open">{{ 'fiscalYearDetails.filterOpen' | translate }}</option>
+            <option value="closed">{{ 'fiscalYearDetails.filterClosed' | translate }}</option>
+          </select>
+        </header>
+
+        <div class="fyd-table-scroll">
+          <table class="fyd-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'fiscalYearDetails.colPeriodName' | translate }}</th>
+                <th scope="col">{{ 'fiscalYearDetails.colFrom' | translate }}</th>
+                <th scope="col">{{ 'fiscalYearDetails.colTo' | translate }}</th>
+                <th scope="col">{{ 'fiscalYearDetails.colEntries' | translate }}</th>
+                <th scope="col">{{ 'fiscalYearDetails.colStatus' | translate }}</th>
+                <th scope="col">{{ 'fiscalYearDetails.colActions' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (period of filteredPeriods(); track period.publicId) {
+                <tr [class.fyd-table__row-busy]="rowBusyPublicId() === period.publicId">
+                  <td>{{ periodName(period) }}</td>
+                  <td>{{ formatDate(period.startDate) }}</td>
+                  <td>{{ formatDate(period.endDate) }}</td>
+                  <td>
+                    {{ 'fiscalYearDetails.entriesCount' | translate: { count: period.journalEntryCount } }}
+                  </td>
+                  <td>
+                    @if (period.isClosed) {
+                      <span class="fyd-badge fyd-badge--closed">
+                        <span class="material-symbols-outlined" translate="no">lock</span>
+                        {{ 'fiscalYearDetails.statusClosed' | translate }}
+                      </span>
+                    } @else {
+                      <span class="fyd-badge fyd-badge--open">
+                        <span class="material-symbols-outlined" translate="no">lock_open</span>
+                        {{ 'fiscalYearDetails.statusOpen' | translate }}
+                      </span>
+                    }
+                  </td>
+                  <td>
+                    @if (hasPeriodEditPermission()) {
+                      <button
+                        type="button"
+                        class="fyd-btn fyd-btn--outline fyd-btn--sm"
+                        [disabled]="rowBusyPublicId() === period.publicId"
+                        (click)="togglePeriod(period)"
+                      >
+                        @if (period.isClosed) {
+                          {{ 'fiscalYearDetails.reopenPeriod' | translate }}
+                        } @else {
+                          {{ 'fiscalYearDetails.closePeriod' | translate }}
+                        }
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="fyd-periods__footer">
+          {{
+            'fiscalYearDetails.pagination'
+              | translate: { from: 1, to: filteredPeriods().length, total: periods().length }
+          }}
+        </p>
+      </section>
+
+      <div class="fyd-bottom">
+        <section class="fyd-reminder">
+          <h2 class="fyd-reminder__title">{{ 'fiscalYearDetails.closingReminderTitle' | translate }}</h2>
+          <p class="fyd-reminder__body">{{ 'fiscalYearDetails.closingReminderBody' | translate }}</p>
+          <button type="button" class="fyd-btn fyd-btn--inverse" (click)="printReport()">
+            {{ 'fiscalYearDetails.startAnnualReview' | translate }}
+          </button>
+        </section>
+
+        <section class="surface-card fyd-ops">
+          <h2 class="fyd-ops__title">{{ 'fiscalYearDetails.opsStatsTitle' | translate }}</h2>
+          @if (operationStats(); as ops) {
+            <div class="fyd-ops-grid">
+              <article class="fyd-ops-card">
+                <span class="fyd-ops-card__value">{{ ops.salesInvoiceCount }}</span>
+                <span class="fyd-ops-card__label">{{ 'fiscalYearDetails.opsSales' | translate }}</span>
+              </article>
+              <article class="fyd-ops-card">
+                <span class="fyd-ops-card__value">{{ ops.purchaseInvoiceCount }}</span>
+                <span class="fyd-ops-card__label">{{ 'fiscalYearDetails.opsPurchases' | translate }}</span>
+              </article>
+              <article class="fyd-ops-card">
+                <span class="fyd-ops-card__value">{{ ops.receiptVoucherCount }}</span>
+                <span class="fyd-ops-card__label">{{ 'fiscalYearDetails.opsReceipts' | translate }}</span>
+              </article>
+              <article class="fyd-ops-card">
+                <span class="fyd-ops-card__value">{{ ops.paymentVoucherCount }}</span>
+                <span class="fyd-ops-card__label">{{ 'fiscalYearDetails.opsPayments' | translate }}</span>
+              </article>
+              <article class="fyd-ops-card fyd-ops-card--wide">
+                <span class="fyd-ops-card__value">{{ ops.partnerSettlementCount }}</span>
+                <span class="fyd-ops-card__label">{{ 'fiscalYearDetails.opsPartnerSettlements' | translate }}</span>
+              </article>
+            </div>
+          } @else {
+            <p class="fyd-ops__empty">{{ 'fiscalYearDetails.opsUnavailable' | translate }}</p>
+          }
+        </section>
+      </div>
+    }
+  }
+</div>

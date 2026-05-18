@@ -289,6 +289,32 @@ export function buildEaglePermissionCode(resourceCode: string, action: Permissio
   return parts.map(segmentToPascal).join('.') + '.' + action;
 }
 
+const PERMISSION_ACTIONS_LOWER = new Set(PERMISSION_ACTIONS.map((a) => a.toLowerCase()));
+
+/**
+ * Canonical key for permission comparison.
+ * Accepts API codes (`accounting.fiscal-year.view`) and UI codes (`Accounting.FiscalYear.View`).
+ */
+export function normalizePermissionKey(code: string): string {
+  const parts = code.trim().toLowerCase().split('.').filter(Boolean);
+  if (!parts.length) {
+    return '';
+  }
+  const last = parts[parts.length - 1]!;
+  let action: string | null = null;
+  let resourceParts = parts;
+  if (PERMISSION_ACTIONS_LOWER.has(last)) {
+    action = last;
+    resourceParts = parts.slice(0, -1);
+  }
+  const resource = resourceParts.map((seg) => seg.replace(/-/g, '')).join('.');
+  return action ? `${resource}.${action}` : resource;
+}
+
+export function permissionsMatch(expected: string, granted: string): boolean {
+  return normalizePermissionKey(expected) === normalizePermissionKey(granted);
+}
+
 /** `Core.Foo.View.View` → `Core.Foo.View` (compat matrix strings that duplicated the action). */
 export function collapseDuplicatePermissionActionSuffix(code: string): string | null {
   const t = code.trim();
@@ -301,18 +327,20 @@ export function resolveLookupPublicIdForApiCode(
   lookup: readonly { publicId: string; code: string }[],
   apiCode: string,
 ): string | null {
-  const want = apiCode.trim().toLowerCase();
+  const want = normalizePermissionKey(apiCode);
+  if (!want) {
+    return null;
+  }
   for (const row of lookup) {
-    const c = row.code.trim().toLowerCase();
-    if (c === want) {
+    if (normalizePermissionKey(row.code) === want) {
       return row.publicId;
     }
   }
   const collapsed = collapseDuplicatePermissionActionSuffix(apiCode);
   if (collapsed) {
-    const w2 = collapsed.toLowerCase();
+    const w2 = normalizePermissionKey(collapsed);
     for (const row of lookup) {
-      if (row.code.trim().toLowerCase() === w2) {
+      if (normalizePermissionKey(row.code) === w2) {
         return row.publicId;
       }
     }

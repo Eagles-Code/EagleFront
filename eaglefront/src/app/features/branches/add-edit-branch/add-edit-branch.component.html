@@ -93,11 +93,19 @@
                   type="text"
                   class="abf-input"
                   formControlName="nameAr"
+                  dir="rtl"
+                  [attr.maxlength]="250"
                   [attr.placeholder]="'branchForm.nameArPlaceholder' | translate"
                 />
-                @if (shouldShowFieldError(form.controls.nameAr) && form.controls.nameAr.hasError('required')) {
-                  <p class="app-field-error" role="alert">{{ 'branchForm.validation.nameArRequired' | translate }}</p>
-                }
+                <app-form-field-footer
+                  [control]="form.controls.nameAr"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'branchForm.validation.nameArRequired',
+                    arabicOnly: 'forms.validation.arabicOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
               </label>
 
               <label class="abf-field">
@@ -106,11 +114,19 @@
                   type="text"
                   class="abf-input"
                   formControlName="nameEn"
+                  dir="ltr"
+                  [attr.maxlength]="250"
                   [attr.placeholder]="'branchForm.nameEnPlaceholder' | translate"
                 />
-                @if (shouldShowFieldError(form.controls.nameEn) && form.controls.nameEn.hasError('required')) {
-                  <p class="app-field-error" role="alert">{{ 'branchForm.validation.nameEnRequired' | translate }}</p>
-                }
+                <app-form-field-footer
+                  [control]="form.controls.nameEn"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'branchForm.validation.nameEnRequired',
+                    englishOnly: 'forms.validation.englishOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
               </label>
             </div>
           </section>

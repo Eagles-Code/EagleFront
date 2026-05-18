@@ -97,7 +97,7 @@ export class LoginComponent {
         branchCode: null,
       })
       .pipe(
-        tap((data) => this.auth.persistSessionAfterLogin(data)),
+        tap((data) => this.auth.persistSessionAfterLogin(data, branch.length > 0 ? branch : null)),
         switchMap(() => this.auth.loadCurrentUser()),
         finalize(() => this.pending.set(false)),
       )

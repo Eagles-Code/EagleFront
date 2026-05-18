@@ -1,0 +1,73 @@
+.fycl-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-lg);
+  background: color-mix(in srgb, var(--color-on-surface) 45%, transparent);
+}
+
+.fycl-dialog {
+  width: min(48rem, 100%);
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-lg);
+}
+
+.fycl-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-md);
+}
+
+.fycl-dialog__title {
+  margin: 0;
+  font: var(--font-title-md);
+}
+
+.fycl-dialog__close {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--color-on-surface-variant);
+}
+
+.fycl-loading {
+  margin: 0;
+  color: var(--color-on-surface-variant);
+}
+
+.fycl-table-scroll {
+  overflow: auto;
+  flex: 1;
+}
+
+.fycl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--font-body-sm);
+}
+
+.fycl-table th,
+.fycl-table td {
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: 1px solid var(--color-outline-variant);
+  text-align: start;
+}
+
+.fycl-empty {
+  text-align: center;
+  color: var(--color-on-surface-variant);
+}
+
+.fycl-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+  margin-top: var(--space-md);
+}

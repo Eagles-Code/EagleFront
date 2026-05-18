@@ -111,11 +111,19 @@
                   type="text"
                   class="awf-input"
                   formControlName="nameAr"
+                  dir="rtl"
+                  [attr.maxlength]="250"
                   [attr.placeholder]="'warehouseForm.nameArPlaceholder' | translate"
                 />
-                @if (shouldShowFieldError(form.controls.nameAr) && form.controls.nameAr.hasError('required')) {
-                  <p class="app-field-error" role="alert">{{ 'warehouseForm.validation.nameArRequired' | translate }}</p>
-                }
+                <app-form-field-footer
+                  [control]="form.controls.nameAr"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'warehouseForm.validation.nameArRequired',
+                    arabicOnly: 'forms.validation.arabicOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
               </label>
 
               <label class="awf-field">
@@ -124,11 +132,19 @@
                   type="text"
                   class="awf-input"
                   formControlName="nameEn"
+                  dir="ltr"
+                  [attr.maxlength]="250"
                   [attr.placeholder]="'warehouseForm.nameEnPlaceholder' | translate"
                 />
-                @if (shouldShowFieldError(form.controls.nameEn) && form.controls.nameEn.hasError('required')) {
-                  <p class="app-field-error" role="alert">{{ 'warehouseForm.validation.nameEnRequired' | translate }}</p>
-                }
+                <app-form-field-footer
+                  [control]="form.controls.nameEn"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'warehouseForm.validation.nameEnRequired',
+                    englishOnly: 'forms.validation.englishOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
               </label>
             </div>
           </section>

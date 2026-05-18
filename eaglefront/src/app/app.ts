@@ -24,6 +24,9 @@ export class App {
       this.auth.hydrateFromStorage();
     }
     afterNextRender(() => {
+      if (!isPlatformBrowser(this.platformId)) {
+        return;
+      }
       if (this.auth.hasAccessToken()) {
         this.auth.loadCurrentUser().subscribe();
       }

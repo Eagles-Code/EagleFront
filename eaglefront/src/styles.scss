@@ -239,3 +239,13 @@ html[lang|='en'] body {
   font: var(--font-body-sm);
   color: var(--color-error);
 }
+
+.app-field-hint {
+  margin: 0.25rem 0 0;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.app-field-hint--warn {
+  color: var(--color-warning);
+}

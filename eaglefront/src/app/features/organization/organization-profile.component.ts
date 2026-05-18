@@ -18,6 +18,13 @@ import { ApiBusinessError } from '../../core/errors/api-business.error';
 import { AuthService } from '../../core/auth/auth.service';
 import { CurrencyLookupService } from '../../core/currencies/currency-lookup.service';
 import { shouldShowFieldError } from '../../core/forms/field-error.util';
+import {
+  arabicDescriptionValidators,
+  arabicNameValidators,
+  englishDescriptionValidators,
+  englishNameValidators,
+} from '../../core/forms/locale-text.validators';
+import { FormFieldFooterComponent } from '../../core/forms/form-field-footer.component';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import type { ApiResponse } from '../../core/models/api-response.model';
@@ -58,7 +65,7 @@ function optionalUrlValidator(): ValidatorFn {
 
 @Component({
   selector: 'app-organization-profile',
-  imports: [TranslatePipe, ReactiveFormsModule],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
   templateUrl: './organization-profile.component.html',
   styleUrl: './organization-profile.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -90,10 +97,10 @@ export class OrganizationProfileComponent {
 
   protected readonly form = this.fb.group({
     code: [{ value: '', disabled: true }],
-    nameAr: ['', [Validators.required]],
-    nameEn: ['', [Validators.required]],
-    descriptionAr: [''],
-    descriptionEn: [''],
+    nameAr: ['', arabicNameValidators()],
+    nameEn: ['', englishNameValidators()],
+    descriptionAr: ['', arabicDescriptionValidators()],
+    descriptionEn: ['', englishDescriptionValidators()],
     email: ['', optionalEmailValidator()],
     website: ['', optionalUrlValidator()],
     phoneNumber: [''],

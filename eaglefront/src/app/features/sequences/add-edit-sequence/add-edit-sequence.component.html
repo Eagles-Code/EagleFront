@@ -69,11 +69,17 @@
                   type="text"
                   class="asq-input"
                   formControlName="code"
+                  [attr.maxlength]="64"
                   [attr.placeholder]="'sequenceForm.codePlaceholder' | translate"
                 />
-                @if (shouldShowFieldError(form.controls.code) && form.controls.code.hasError('required')) {
-                  <p class="app-field-error" role="alert">{{ 'sequenceForm.validation.codeRequired' | translate }}</p>
-                }
+                <app-form-field-footer
+                  [control]="form.controls.code"
+                  [maxLength]="64"
+                  [errorKeys]="{
+                    required: 'sequenceForm.validation.codeRequired',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
               </label>
 
               <label class="asq-field">
@@ -95,11 +101,19 @@
                   type="text"
                   class="asq-input"
                   formControlName="nameAr"
+                  dir="rtl"
+                  [attr.maxlength]="250"
                   [attr.placeholder]="'sequenceForm.nameArPlaceholder' | translate"
                 />
-                @if (shouldShowFieldError(form.controls.nameAr) && form.controls.nameAr.hasError('required')) {
-                  <p class="app-field-error" role="alert">{{ 'sequenceForm.validation.nameArRequired' | translate }}</p>
-                }
+                <app-form-field-footer
+                  [control]="form.controls.nameAr"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'sequenceForm.validation.nameArRequired',
+                    arabicOnly: 'forms.validation.arabicOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
               </label>
 
               <label class="asq-field">
@@ -108,11 +122,19 @@
                   type="text"
                   class="asq-input"
                   formControlName="nameEn"
+                  dir="ltr"
+                  [attr.maxlength]="250"
                   [attr.placeholder]="'sequenceForm.nameEnPlaceholder' | translate"
                 />
-                @if (shouldShowFieldError(form.controls.nameEn) && form.controls.nameEn.hasError('required')) {
-                  <p class="app-field-error" role="alert">{{ 'sequenceForm.validation.nameEnRequired' | translate }}</p>
-                }
+                <app-form-field-footer
+                  [control]="form.controls.nameEn"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'sequenceForm.validation.nameEnRequired',
+                    englishOnly: 'forms.validation.englishOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
               </label>
 
               <label class="asq-field asq-field--full">

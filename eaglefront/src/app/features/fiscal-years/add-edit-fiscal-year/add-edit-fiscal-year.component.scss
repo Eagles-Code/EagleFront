@@ -1,0 +1,209 @@
+.fyf-page {
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-block-end: var(--space-xl);
+}
+
+.fyf-banner {
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-md);
+  font: var(--font-body-md);
+}
+
+.fyf-banner--warn {
+  background: var(--color-warning-container);
+  color: var(--color-on-warning-container);
+  border: 1px solid var(--color-outline-variant);
+}
+
+.fyf-banner--error {
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+  border: 1px solid var(--color-error);
+}
+
+.fyf-banner--ok {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  border: 1px solid var(--color-outline-variant);
+}
+
+.fyf-masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.fyf-masthead__breadcrumb {
+  margin: 0 0 var(--space-xs);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.fyf-masthead__title {
+  margin: 0 0 var(--space-xs);
+  font: var(--font-headline-md);
+  color: var(--color-primary);
+}
+
+.fyf-masthead__subtitle {
+  margin: 0;
+  max-width: 42rem;
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.fyf-masthead__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.fyf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 2.75rem;
+  padding-inline: var(--space-md);
+  border-radius: var(--radius-md);
+  font: var(--font-label-bold);
+  cursor: pointer;
+}
+
+.fyf-btn--primary {
+  border: none;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.fyf-btn--primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.fyf-btn--outline {
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+}
+
+.fyf-loading {
+  margin: var(--space-lg) 0;
+  color: var(--color-on-surface-variant);
+}
+
+.fyf-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+  gap: var(--space-lg);
+}
+
+@media (max-width: 56rem) {
+  .fyf-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fyf-aside {
+  padding: var(--space-lg);
+}
+
+.fyf-aside__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-md);
+  font: var(--font-title-md);
+  color: var(--color-primary);
+}
+
+.fyf-guide-list {
+  margin: 0 0 var(--space-md);
+  padding-inline-start: 1.25rem;
+  font: var(--font-body-md);
+}
+
+.fyf-guide-footnote,
+.fyf-guide-note {
+  margin: 0 0 var(--space-sm);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.fyf-guide-warn {
+  margin: var(--space-md) 0 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-container);
+  font: var(--font-body-sm);
+}
+
+.fyf-section {
+  padding: var(--space-lg);
+}
+
+.fyf-section__title {
+  margin: 0 0 var(--space-lg);
+  font: var(--font-title-md);
+  color: var(--color-on-surface);
+}
+
+.fyf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-lg);
+}
+
+@media (max-width: 40rem) {
+  .fyf-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fyf-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.fyf-field--full {
+  grid-column: 1 / -1;
+}
+
+.fyf-label {
+  font: var(--font-label-md);
+  color: var(--color-on-surface-variant);
+}
+
+.fyf-input {
+  min-height: 2.75rem;
+  padding-inline: var(--space-md);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font: var(--font-body-md);
+}
+
+.fyf-hint {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.fyf-error {
+  font: var(--font-body-sm);
+  color: var(--color-error);
+}
+
+.fyf-error--block {
+  display: block;
+  margin-top: var(--space-sm);
+}
+
+.fyf-back__link {
+  color: var(--color-primary);
+  text-decoration: none;
+  font: var(--font-label-md);
+}

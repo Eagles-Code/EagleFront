@@ -1,0 +1,181 @@
+<div class="cad-page" [attr.data-locale]="lang()">
+  <nav class="cad-crumbs" aria-label="Breadcrumb">
+    <a routerLink="/app" class="cad-crumb">{{ 'dashboard.title' | translate }}</a>
+    <span class="cad-crumb-sep" aria-hidden="true">/</span>
+    <a routerLink="/app/chart-of-accounts" class="cad-crumb">{{ 'accountDetails.backToList' | translate }}</a>
+    <span class="cad-crumb-sep" aria-hidden="true">/</span>
+    <span class="cad-crumb cad-crumb--current">{{ accountTitle() }}</span>
+  </nav>
+
+  @if (!hasViewPermission()) {
+    <div class="cad-banner cad-banner--warn" role="status">
+      {{ 'accountDetails.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="cad-masthead">
+      <div class="cad-masthead__intro">
+        <p class="cad-masthead__breadcrumb">{{ 'accountDetails.breadcrumb' | translate }}</p>
+        <h1 class="cad-masthead__title">{{ accountTitle() }}</h1>
+        @if (detail(); as d) {
+          <p class="cad-masthead__code">{{ d.code }}</p>
+        }
+      </div>
+      <div class="cad-masthead__actions">
+        @if (hasEditPermission() && detail()) {
+          <button type="button" class="cad-btn cad-btn--primary" (click)="openEdit()">
+            <span class="material-symbols-outlined" translate="no">edit</span>
+            {{ 'accountDetails.editAccount' | translate }}
+          </button>
+        }
+        @if (hasDeletePermission() && detail() && !detail()!.isSystem) {
+          <button type="button" class="cad-btn cad-btn--outline" [disabled]="deleting()" (click)="confirmDelete()">
+            {{ 'accountDetails.deleteAccount' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="cad-banner cad-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (canLoadReports() && !hasBranch()) {
+      <div class="cad-banner cad-banner--warn" role="status">{{ 'accountDetails.noBranch' | translate }}</div>
+    }
+
+    @if (loading()) {
+      <p class="cad-loading">{{ 'accountDetails.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <div class="cad-summary">
+        <article class="surface-card cad-summary-card">
+          <h2 class="cad-summary-card__title">{{ 'accountDetails.cardStatusTitle' | translate }}</h2>
+          @if (d.isActive) {
+            <span class="cad-badge cad-badge--active">{{ 'accountDetails.statusActive' | translate }}</span>
+          } @else {
+            <span class="cad-badge cad-badge--inactive">{{ 'accountDetails.statusInactive' | translate }}</span>
+          }
+          @if (parentLabel(); as parent) {
+            <p class="cad-summary-card__text">
+              {{ 'accountDetails.parentLabel' | translate }}: {{ parent }}
+            </p>
+          }
+          @if (d.isSystem) {
+            <p class="cad-summary-card__text">{{ 'accountDetails.systemAccount' | translate }}</p>
+          }
+          <p class="cad-summary-card__text">
+            {{ 'accountDetails.levelNo' | translate: { level: d.levelNo } }}
+          </p>
+        </article>
+
+        <article class="surface-card cad-summary-card cad-summary-card--info">
+          <h2 class="cad-summary-card__title">
+            <span class="material-symbols-outlined" translate="no">info</span>
+            {{ 'accountDetails.cardInfoTitle' | translate }}
+          </h2>
+          <dl class="cad-info-grid">
+            <div>
+              <dt>{{ 'accountDetails.fieldCode' | translate }}</dt>
+              <dd>{{ d.code }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'accountDetails.fieldType' | translate }}</dt>
+              <dd><span class="cad-pill">{{ accountTypeLabel(d) }}</span></dd>
+            </div>
+            <div>
+              <dt>{{ 'accountDetails.fieldNature' | translate }}</dt>
+              <dd><span class="cad-pill">{{ accountNatureLabel(d) }}</span></dd>
+            </div>
+            <div>
+              <dt>{{ 'accountDetails.fieldCurrency' | translate }}</dt>
+              <dd>{{ linkedCurrencyLabel() || '—' }}</dd>
+            </div>
+            <div class="cad-info-grid__balance">
+              <dt>{{ 'accountDetails.fieldBalance' | translate }}</dt>
+              <dd>
+                @if (netBalance() !== null) {
+                  {{ netBalance() | number: '1.2-2' }}
+                  @if (linkedCurrencyCode(); as code) {
+                    <span class="cad-balance-currency">{{ code }}</span>
+                  }
+                } @else {
+                  —
+                }
+              </dd>
+            </div>
+          </dl>
+        </article>
+      </div>
+
+      <section class="surface-card cad-ledger">
+        <h2 class="cad-ledger__title">{{ 'accountDetails.transactionsTitle' | translate }}</h2>
+
+        @if (!canLoadReports()) {
+          <p class="cad-ledger__empty">{{ 'accountDetails.noBranch' | translate }}</p>
+        } @else if (!ledgerRows().length) {
+          <p class="cad-ledger__empty">{{ 'accountDetails.transactionsEmpty' | translate }}</p>
+        } @else {
+          <div class="cad-table-wrap">
+            <table class="cad-table">
+              <thead>
+                <tr>
+                  <th>{{ 'accountDetails.colDate' | translate }}</th>
+                  <th>{{ 'accountDetails.colDocument' | translate }}</th>
+                  <th>{{ 'accountDetails.colDebit' | translate }}</th>
+                  <th>{{ 'accountDetails.colCredit' | translate }}</th>
+                  <th>{{ 'accountDetails.colBalance' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of pagedLedger(); track row.journalEntryPublicId + row.documentNo + row.entryDate) {
+                  <tr>
+                    <td>{{ formatEntryDate(row.entryDate) }}</td>
+                    <td>{{ row.documentNo }}</td>
+                    <td>{{ row.debit | number: '1.2-2' }}</td>
+                    <td class="cad-table__credit">{{ row.credit | number: '1.2-2' }}</td>
+                    <td>{{ row.runningBalance | number: '1.2-2' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <footer class="cad-ledger__footer">
+            <p>
+              {{
+                'accountDetails.showingCount'
+                  | translate: { shown: pagedLedger().length, total: ledgerRows().length }
+              }}
+            </p>
+            <nav class="cad-pagination" aria-label="Pagination">
+              <button
+                type="button"
+                class="cad-pagination__btn"
+                [disabled]="ledgerPage() <= 1"
+                (click)="setLedgerPage(ledgerPage() - 1)"
+              >
+                <span class="material-symbols-outlined" translate="no">chevron_right</span>
+              </button>
+              @for (p of ledgerPageNumbers(); track p) {
+                <button
+                  type="button"
+                  class="cad-pagination__btn"
+                  [class.cad-pagination__btn--active]="p === ledgerPage()"
+                  (click)="setLedgerPage(p)"
+                >
+                  {{ p }}
+                </button>
+              }
+              <button
+                type="button"
+                class="cad-pagination__btn"
+                [disabled]="ledgerPage() >= ledgerTotalPages()"
+                (click)="setLedgerPage(ledgerPage() + 1)"
+              >
+                <span class="material-symbols-outlined" translate="no">chevron_left</span>
+              </button>
+            </nav>
+          </footer>
+        }
+      </section>
+    }
+  }
+</div>

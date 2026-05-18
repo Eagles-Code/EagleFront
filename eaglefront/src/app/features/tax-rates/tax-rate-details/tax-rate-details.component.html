@@ -103,11 +103,29 @@
               </label>
               <label class="trd-field">
                 <span class="trd-field__label">{{ 'taxRateForm.nameAr' | translate }}</span>
-                <input type="text" class="trd-input" formControlName="nameAr" />
+                <input type="text" class="trd-input" formControlName="nameAr" dir="rtl" [attr.maxlength]="250" />
+                <app-form-field-footer
+                  [control]="form.controls.nameAr"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'taxRateForm.validation.nameArRequired',
+                    arabicOnly: 'forms.validation.arabicOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
               </label>
               <label class="trd-field">
                 <span class="trd-field__label">{{ 'taxRateForm.nameEn' | translate }}</span>
-                <input type="text" class="trd-input" formControlName="nameEn" />
+                <input type="text" class="trd-input" formControlName="nameEn" dir="ltr" [attr.maxlength]="250" />
+                <app-form-field-footer
+                  [control]="form.controls.nameEn"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'taxRateForm.validation.nameEnRequired',
+                    englishOnly: 'forms.validation.englishOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
               </label>
             </div>
           </section>

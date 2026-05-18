@@ -1,0 +1,132 @@
+<div class="ccf-page" [attr.data-locale]="lang()">
+  @if (!canAccessPage()) {
+    <div class="ccf-banner ccf-banner--warn" role="status">
+      {{ 'costCenterForm.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="ccf-masthead">
+      <div class="ccf-masthead__intro">
+        <p class="ccf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
+        <h1 class="ccf-masthead__title">{{ 'costCenterForm.pageTitle' | translate }}</h1>
+        <p class="ccf-masthead__subtitle">{{ 'costCenterForm.pageSubtitle' | translate }}</p>
+      </div>
+      <div class="ccf-masthead__actions">
+        <button type="button" class="ccf-btn ccf-btn--outline" [disabled]="saving()" (click)="cancel()">
+          {{ 'costCenterForm.cancel' | translate }}
+        </button>
+        <button
+          type="button"
+          class="ccf-btn ccf-btn--primary"
+          [disabled]="!hasSavePermission() || saving() || detailLoading()"
+          (click)="save()"
+        >
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'costCenterForm.save' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="ccf-banner ccf-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (detailLoading() || catalogLoading()) {
+      <p class="ccf-loading">{{ 'costCenterForm.loading' | translate }}</p>
+    } @else {
+      <div class="ccf-layout" [formGroup]="form">
+        <aside class="ccf-aside">
+          <section class="ccf-status" aria-labelledby="ccf-status-title">
+            <h2 id="ccf-status-title" class="ccf-status__title">{{ 'costCenterForm.statusTitle' | translate }}</h2>
+            <p class="ccf-status__text">{{ 'costCenterForm.statusText' | translate }}</p>
+            <div class="ccf-status__row">
+              <span class="ccf-status__dot" [class.ccf-status__dot--ready]="formReady()"></span>
+              <span>{{ (formReady() ? 'costCenterForm.statusReady' : 'costCenterForm.statusPending') | translate }}</span>
+            </div>
+          </section>
+
+          <section class="surface-card ccf-preview" aria-labelledby="ccf-preview-title">
+            <h2 id="ccf-preview-title" class="ccf-preview__title">
+              <span class="material-symbols-outlined" translate="no">account_tree</span>
+              {{ 'costCenterForm.previewTitle' | translate }}
+            </h2>
+            <ul class="ccf-preview__tree">
+              <li class="ccf-preview__item">{{ previewParentLabel() }}</li>
+              <li class="ccf-preview__item ccf-preview__item--new">
+                <span class="material-symbols-outlined" translate="no">add_circle</span>
+                {{ previewNewLabel() }}
+              </li>
+            </ul>
+          </section>
+        </aside>
+
+        <div class="ccf-main">
+          <section class="surface-card ccf-section">
+            <h2 class="ccf-section__title">{{ 'costCenterForm.sectionBasic' | translate }}</h2>
+            @if (!isCreate()) {
+              <div class="ccf-field ccf-field--full">
+                <label class="ccf-label" for="ccf-code">{{ 'costCenterForm.fieldCode' | translate }}</label>
+                <input id="ccf-code" class="ccf-input" type="text" formControlName="code" readonly />
+                <span class="ccf-hint">{{ 'costCenterForm.codeHintReadonly' | translate }}</span>
+              </div>
+            } @else {
+              <p class="ccf-hint ccf-hint--block">{{ 'costCenterForm.codeHintCreate' | translate }}</p>
+            }
+            <div class="ccf-grid">
+              <div class="ccf-field ccf-field--full">
+                <label class="ccf-label" for="ccf-parent">{{ 'costCenterForm.fieldParent' | translate }}</label>
+                <select id="ccf-parent" class="ccf-select" formControlName="parentCostCenterPublicId">
+                  <option value="">{{ 'costCenterForm.parentNone' | translate }}</option>
+                  @for (opt of parentOptions(); track opt.value) {
+                    <option [value]="opt.value">{{ opt.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ccf-field">
+                <label class="ccf-label" for="ccf-name-ar">{{ 'costCenterForm.fieldNameAr' | translate }}</label>
+                <input
+                  id="ccf-name-ar"
+                  class="ccf-input"
+                  type="text"
+                  formControlName="nameAr"
+                  dir="rtl"
+                  [attr.maxlength]="250"
+                  [attr.placeholder]="'costCenterForm.nameArPlaceholder' | translate"
+                />
+                <app-form-field-footer
+                  [control]="form.controls.nameAr"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'costCenterForm.validation.nameArRequired',
+                    arabicOnly: 'forms.validation.arabicOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
+              </div>
+              <div class="ccf-field">
+                <label class="ccf-label" for="ccf-name-en">{{ 'costCenterForm.fieldNameEn' | translate }}</label>
+                <input
+                  id="ccf-name-en"
+                  class="ccf-input"
+                  type="text"
+                  formControlName="nameEn"
+                  dir="ltr"
+                  [attr.maxlength]="250"
+                  [attr.placeholder]="'costCenterForm.nameEnPlaceholder' | translate"
+                />
+                <app-form-field-footer
+                  [control]="form.controls.nameEn"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'costCenterForm.validation.nameEnRequired',
+                    englishOnly: 'forms.validation.englishOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    }
+  }
+</div>

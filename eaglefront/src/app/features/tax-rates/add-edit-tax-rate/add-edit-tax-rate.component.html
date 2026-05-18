@@ -136,11 +136,19 @@
                   type="text"
                   class="trf-input"
                   formControlName="nameAr"
+                  dir="rtl"
+                  [attr.maxlength]="250"
                   [attr.placeholder]="'taxRateForm.nameArPlaceholder' | translate"
                 />
-                @if (shouldShowFieldError(form.controls.nameAr) && form.controls.nameAr.hasError('required')) {
-                  <p class="app-field-error" role="alert">{{ 'taxRateForm.validation.nameArRequired' | translate }}</p>
-                }
+                <app-form-field-footer
+                  [control]="form.controls.nameAr"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'taxRateForm.validation.nameArRequired',
+                    arabicOnly: 'forms.validation.arabicOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
               </label>
               <label class="trf-field">
                 <span class="trf-field__label">{{ 'taxRateForm.nameEn' | translate }} *</span>
@@ -148,11 +156,19 @@
                   type="text"
                   class="trf-input"
                   formControlName="nameEn"
+                  dir="ltr"
+                  [attr.maxlength]="250"
                   [attr.placeholder]="'taxRateForm.nameEnPlaceholder' | translate"
                 />
-                @if (shouldShowFieldError(form.controls.nameEn) && form.controls.nameEn.hasError('required')) {
-                  <p class="app-field-error" role="alert">{{ 'taxRateForm.validation.nameEnRequired' | translate }}</p>
-                }
+                <app-form-field-footer
+                  [control]="form.controls.nameEn"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'taxRateForm.validation.nameEnRequired',
+                    englishOnly: 'forms.validation.englishOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
               </label>
               @if (isCreate()) {
                 <p class="trf-field trf-field--hint-only">

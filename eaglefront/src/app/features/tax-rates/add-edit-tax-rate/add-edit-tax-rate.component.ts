@@ -14,6 +14,8 @@ import { finalize } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
+import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
+import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { TaxRateDetailDto } from '../../../core/models/tax-rate.model';
@@ -24,7 +26,7 @@ const PREVIEW_BASE_PRICE = 100;
 
 @Component({
   selector: 'app-add-edit-tax-rate',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
   templateUrl: './add-edit-tax-rate.component.html',
   styleUrl: './add-edit-tax-rate.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,8 +54,8 @@ export class AddEditTaxRateComponent {
 
   protected readonly form = this.fb.nonNullable.group({
     code: [{ value: '', disabled: true }],
-    nameAr: ['', [Validators.required]],
-    nameEn: ['', [Validators.required]],
+    nameAr: ['', arabicNameValidators()],
+    nameEn: ['', englishNameValidators()],
     rate: [0, [Validators.required, Validators.min(0), Validators.max(100)]],
     applicationType: [TaxApplicationType.Exclusive as TaxApplicationTypeValue, [Validators.required]],
     isDefault: [false],

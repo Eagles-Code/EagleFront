@@ -66,11 +66,17 @@
                 type="text"
                 class="aer-input"
                 formControlName="code"
+                [attr.maxlength]="64"
                 [attr.placeholder]="'roleForm.placeholderCode' | translate"
               />
-              @if (shouldShowFieldError(form.controls.code) && form.controls.code.hasError('required')) {
-                <p class="app-field-error" role="alert">{{ 'roleForm.validation.codeRequired' | translate }}</p>
-              }
+              <app-form-field-footer
+                [control]="form.controls.code"
+                [maxLength]="64"
+                [errorKeys]="{
+                  required: 'roleForm.validation.codeRequired',
+                  maxlength: 'forms.validation.maxLength'
+                }"
+              />
             </label>
             <div class="aer-field aer-field--toggle">
               <span class="aer-field__label">{{ 'roleForm.fieldActive' | translate }}</span>
@@ -90,11 +96,19 @@
                 type="text"
                 class="aer-input"
                 formControlName="nameAr"
+                dir="rtl"
+                [attr.maxlength]="250"
                 [attr.placeholder]="'roleForm.placeholderNameAr' | translate"
               />
-              @if (shouldShowFieldError(form.controls.nameAr) && form.controls.nameAr.hasError('required')) {
-                <p class="app-field-error" role="alert">{{ 'roleForm.validation.nameArRequired' | translate }}</p>
-              }
+              <app-form-field-footer
+                [control]="form.controls.nameAr"
+                [maxLength]="250"
+                [errorKeys]="{
+                  required: 'roleForm.validation.nameArRequired',
+                  arabicOnly: 'forms.validation.arabicOnly',
+                  maxlength: 'forms.validation.maxLength'
+                }"
+              />
             </label>
             <label class="aer-field aer-field--full">
               <span class="aer-field__label">{{ 'roleForm.fieldNameEn' | translate }} <span class="aer-req">*</span></span>
@@ -102,11 +116,19 @@
                 type="text"
                 class="aer-input"
                 formControlName="nameEn"
+                dir="ltr"
+                [attr.maxlength]="250"
                 [attr.placeholder]="'roleForm.placeholderNameEn' | translate"
               />
-              @if (shouldShowFieldError(form.controls.nameEn) && form.controls.nameEn.hasError('required')) {
-                <p class="app-field-error" role="alert">{{ 'roleForm.validation.nameEnRequired' | translate }}</p>
-              }
+              <app-form-field-footer
+                [control]="form.controls.nameEn"
+                [maxLength]="250"
+                [errorKeys]="{
+                  required: 'roleForm.validation.nameEnRequired',
+                  englishOnly: 'forms.validation.englishOnly',
+                  maxlength: 'forms.validation.maxLength'
+                }"
+              />
             </label>
           </div>
         </section>

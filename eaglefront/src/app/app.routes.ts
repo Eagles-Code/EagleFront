@@ -82,6 +82,65 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'fiscal-years/new',
+        loadComponent: () =>
+          import('./features/fiscal-years/add-edit-fiscal-year/add-edit-fiscal-year.component').then(
+            (m) => m.AddEditFiscalYearComponent,
+          ),
+      },
+      {
+        path: 'fiscal-years/:publicId/edit',
+        loadComponent: () =>
+          import('./features/fiscal-years/add-edit-fiscal-year/add-edit-fiscal-year.component').then(
+            (m) => m.AddEditFiscalYearComponent,
+          ),
+      },
+      {
+        path: 'fiscal-years/:publicId',
+        loadComponent: () =>
+          import('./features/fiscal-years/fiscal-year-details/fiscal-year-details.component').then(
+            (m) => m.FiscalYearDetailsComponent,
+          ),
+      },
+      {
+        path: 'fiscal-years',
+        loadComponent: () =>
+          import('./features/fiscal-years/fiscal-year-management/fiscal-year-management.component').then(
+            (m) => m.FiscalYearManagementComponent,
+          ),
+      },
+      {
+        path: 'cost-centers/new',
+        loadComponent: () =>
+          import('./features/cost-centers/add-edit-cost-center/add-edit-cost-center.component').then(
+            (m) => m.AddEditCostCenterComponent,
+          ),
+      },
+      {
+        path: 'cost-centers/:publicId/edit',
+        loadComponent: () =>
+          import('./features/cost-centers/add-edit-cost-center/add-edit-cost-center.component').then(
+            (m) => m.AddEditCostCenterComponent,
+          ),
+      },
+      {
+        path: 'cost-centers',
+        loadComponent: () =>
+          import('./features/cost-centers/cost-center-management/cost-center-management.component').then(
+            (m) => m.CostCenterManagementComponent,
+          ),
+      },
+      {
+        path: 'chart-of-accounts',
+        loadChildren: () =>
+          import('./features/accounts/accounts.routes').then((m) => m.ACCOUNTS_ROUTES),
+      },
+      {
+        path: 'accounts',
+        pathMatch: 'full',
+        redirectTo: 'chart-of-accounts',
+      },
+      {
         path: 'user-management/new',
         loadComponent: () =>
           import('./features/identity/add-edit-user/add-edit-user.component').then((m) => m.AddEditUserComponent),

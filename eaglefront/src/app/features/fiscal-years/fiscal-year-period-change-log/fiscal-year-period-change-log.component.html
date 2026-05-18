@@ -1,0 +1,53 @@
+<div class="fycl-overlay" role="dialog" aria-modal="true" (click)="dismiss()">
+  <div class="fycl-dialog surface-card" (click)="$event.stopPropagation()">
+    <header class="fycl-dialog__head">
+      <h2 class="fycl-dialog__title">{{ 'fiscalYearManagement.periodChangeLogTitle' | translate }}</h2>
+      <button type="button" class="fycl-dialog__close" (click)="dismiss()" [attr.aria-label]="'fiscalYearManagement.periodChangeLogClose' | translate">
+        <span class="material-symbols-outlined" translate="no">close</span>
+      </button>
+    </header>
+
+    @if (loading()) {
+      <p class="fycl-loading">{{ 'fiscalYearManagement.loading' | translate }}</p>
+    } @else {
+      <div class="fycl-table-scroll">
+        <table class="fycl-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'fiscalYearManagement.changeLogColPeriod' | translate }}</th>
+              <th scope="col">{{ 'fiscalYearManagement.changeLogColAction' | translate }}</th>
+              <th scope="col">{{ 'fiscalYearManagement.changeLogColWhen' | translate }}</th>
+              <th scope="col">{{ 'fiscalYearManagement.changeLogColUser' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (rows().length === 0) {
+              <tr>
+                <td colspan="4" class="fycl-empty">{{ 'fiscalYearManagement.changeLogEmpty' | translate }}</td>
+              </tr>
+            }
+            @for (row of rows(); track row.publicId) {
+              <tr>
+                <td>{{ periodLabel(row) }}</td>
+                <td>{{ actionLabel(row) }}</td>
+                <td>{{ row.occurredAt | date: 'medium' }}</td>
+                <td>{{ row.userDisplayName }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (totalPages() > 1) {
+        <nav class="fycl-pagination">
+          <button type="button" [disabled]="pageIndex() <= 0" (click)="goPage(pageIndex() - 1)">
+            {{ 'fiscalYearManagement.paginationPrev' | translate }}
+          </button>
+          <span>{{ pageIndex() + 1 }} / {{ totalPages() }}</span>
+          <button type="button" [disabled]="pageIndex() >= totalPages() - 1" (click)="goPage(pageIndex() + 1)">
+            {{ 'fiscalYearManagement.paginationNext' | translate }}
+          </button>
+        </nav>
+      }
+    }
+  </div>
+</div>

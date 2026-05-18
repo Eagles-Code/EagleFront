@@ -42,6 +42,27 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     ],
   },
   {
+    id: 'accounting',
+    labelKey: 'shell.nav.sections.accounting',
+    items: [
+      {
+        path: '/app/fiscal-years',
+        labelKey: 'shell.nav.items.fiscalYears',
+        viewPermission: 'Accounting.FiscalYear.View',
+      },
+      {
+        path: '/app/cost-centers',
+        labelKey: 'shell.nav.items.costCenters',
+        viewPermission: 'Accounting.CostCenter.View',
+      },
+      {
+        path: '/app/chart-of-accounts',
+        labelKey: 'shell.nav.items.chartOfAccounts',
+        viewPermission: 'Accounting.Account.View',
+      },
+    ],
+  },
+  {
     id: 'finance',
     labelKey: 'shell.nav.sections.finance',
     items: [

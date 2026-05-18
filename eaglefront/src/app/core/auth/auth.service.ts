@@ -1,12 +1,13 @@
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
-import { Observable, map, tap, throwError } from 'rxjs';
+import { EMPTY, Observable, map, tap } from 'rxjs';
 import { unwrapApiResponse } from '../api/unwrap-api-response';
 import { ApiBusinessError } from '../errors/api-business.error';
 import { I18nService } from '../i18n/i18n.service';
 import { TokenStore } from './token-store.service';
 import type { ApiResponse } from '../models/api-response.model';
+import { permissionsMatch } from '../permissions/permission-catalog';
 import { withNormalizedRoles } from '../identity/normalize-role-summaries';
 import type { CurrentUser, LoginRequest, LoginResponseData, PasswordResetRequest } from '../models/identity.model';
 
@@ -46,8 +47,14 @@ export class AuthService {
     return this.http.post<ApiResponse<LoginResponseData>>('identity/login', body).pipe(map(unwrapApiResponse));
   }
 
-  persistSessionAfterLogin(data: LoginResponseData): void {
+  persistSessionAfterLogin(data: LoginResponseData, loginBranchPublicId?: string | null): void {
     this.tokenStore.setAccessToken(data.accessToken);
+    const branch = data.branchPublicId?.trim() || loginBranchPublicId?.trim() || null;
+    this.tokenStore.setBranchPublicId(branch);
+  }
+
+  getSessionBranchPublicId(): string | null {
+    return this.tokenStore.getBranchPublicId();
   }
 
   /**
@@ -68,7 +75,7 @@ export class AuthService {
 
   loadCurrentUser(): Observable<CurrentUser> {
     if (!isPlatformBrowser(this.platformId)) {
-      return throwError(() => new Error('loadCurrentUser is browser-only'));
+      return EMPTY;
     }
     return this.http.get<ApiResponse<CurrentUser>>('identity/me').pipe(
       map(unwrapApiResponse),
@@ -92,8 +99,7 @@ export class AuthService {
     if (!perms?.length) {
       return false;
     }
-    const key = permission.toLowerCase();
-    return perms.some((p) => p.toLowerCase() === key);
+    return perms.some((p) => permissionsMatch(permission, p));
   }
 
   private applyDocumentLocale(user: CurrentUser): void {

@@ -14,13 +14,19 @@ import { finalize } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
+import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
+import {
+  arabicNameValidators,
+  codeValidators,
+  englishNameValidators,
+} from '../../../core/forms/locale-text.validators';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { RolesService } from '../../../core/roles/roles.service';
 
 @Component({
   selector: 'app-add-edit-role',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
   templateUrl: './add-edit-role.component.html',
   styleUrl: './add-edit-role.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,9 +51,9 @@ export class AddEditRoleComponent {
   protected readonly isCreate = computed(() => !this.publicId());
 
   protected readonly form = this.fb.nonNullable.group({
-    code: ['', [Validators.required]],
-    nameAr: ['', [Validators.required]],
-    nameEn: ['', [Validators.required]],
+    code: ['', codeValidators()],
+    nameAr: ['', arabicNameValidators()],
+    nameEn: ['', englishNameValidators()],
   });
 
   protected readonly shouldShowFieldError = shouldShowFieldError;

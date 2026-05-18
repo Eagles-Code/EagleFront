@@ -15,6 +15,11 @@ import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
+import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
+import {
+  optionalArabicNameValidators,
+  optionalEnglishNameValidators,
+} from '../../../core/forms/locale-text.validators';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { LocaleId } from '../../../core/i18n/locale.util';
@@ -37,7 +42,7 @@ type UserFormValue = {
 
 @Component({
   selector: 'app-add-edit-user',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
   templateUrl: './add-edit-user.component.html',
   styleUrl: './add-edit-user.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -88,8 +93,8 @@ export class AddEditUserComponent {
     password: [''],
     email: ['', [Validators.required, Validators.email]],
     phone: [''],
-    fullNameAr: [''],
-    fullNameEn: [''],
+    fullNameAr: ['', optionalArabicNameValidators()],
+    fullNameEn: ['', optionalEnglishNameValidators()],
   });
 
   protected readonly shouldShowFieldError = shouldShowFieldError;

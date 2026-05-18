@@ -1,0 +1,260 @@
+<div class="ccm-page" [attr.data-locale]="lang()">
+  @if (!hasViewPermission()) {
+    <div class="ccm-banner ccm-banner--warn" role="status">
+      {{ 'costCenterManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="ccm-masthead">
+      <div class="ccm-masthead__intro">
+        <h1 class="ccm-masthead__title">{{ 'costCenterManagement.pageTitle' | translate }}</h1>
+        <p class="ccm-masthead__breadcrumb">{{ 'costCenterManagement.breadcrumb' | translate }}</p>
+        <p class="ccm-masthead__description">{{ 'costCenterManagement.pageDescription' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="ccm-btn ccm-btn--primary"
+        [disabled]="!hasCreatePermission()"
+        (click)="openNewPage()"
+        [attr.aria-label]="'costCenterManagement.addCostCenterAria' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'costCenterManagement.addCostCenter' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="ccm-banner ccm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="ccm-stats" role="group" [attr.aria-label]="'costCenterManagement.statsAria' | translate">
+      <div class="surface-card ccm-stat">
+        <div class="ccm-stat__icon-wrap">
+          <span class="material-symbols-outlined" translate="no">account_tree</span>
+        </div>
+        <div class="ccm-stat__text">
+          <span class="ccm-stat__label">{{ 'costCenterManagement.statTotal' | translate }}</span>
+          <span class="ccm-stat__value">{{ statTotalDisplay() }}</span>
+          <span class="ccm-stat__badge">{{ 'costCenterManagement.statActiveBadge' | translate }}</span>
+        </div>
+      </div>
+      @if (canLoadActivity()) {
+        <div class="surface-card ccm-stat">
+          <div class="ccm-stat__icon-wrap ccm-stat__icon-wrap--expense">
+            <span class="material-symbols-outlined" translate="no">account_balance_wallet</span>
+          </div>
+          <div class="ccm-stat__text">
+            <span class="ccm-stat__label">{{ 'costCenterManagement.statExpenses' | translate }}</span>
+            <span class="ccm-stat__value">{{ formatCurrency(statExpensesDisplay()) }}</span>
+            <span class="ccm-stat__badge">{{ 'costCenterManagement.statCurrentMonth' | translate }}</span>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="ccm-layout">
+      <aside class="ccm-aside">
+        <section class="surface-card ccm-quick" [formGroup]="quickForm">
+          <h2 class="ccm-quick__title">{{ 'costCenterManagement.quickFormTitle' | translate }}</h2>
+          @if (!quickIsCreate()) {
+            <div class="ccm-field">
+              <label class="ccm-label" for="ccm-quick-code">{{ 'costCenterManagement.fieldCode' | translate }}</label>
+              <input id="ccm-quick-code" class="ccm-input" type="text" formControlName="code" readonly />
+            </div>
+          }
+          <div class="ccm-field">
+            <label class="ccm-label" for="ccm-quick-name-ar">{{ 'costCenterManagement.fieldNameAr' | translate }}</label>
+            <input
+              id="ccm-quick-name-ar"
+              class="ccm-input"
+              type="text"
+              formControlName="nameAr"
+              dir="rtl"
+              [attr.maxlength]="250"
+              [attr.placeholder]="'costCenterManagement.nameArPlaceholder' | translate"
+            />
+            <app-form-field-footer
+              [control]="quickForm.controls.nameAr"
+              [maxLength]="250"
+              [errorKeys]="{
+                required: 'costCenterForm.validation.nameArRequired',
+                arabicOnly: 'forms.validation.arabicOnly',
+                maxlength: 'forms.validation.maxLength'
+              }"
+            />
+          </div>
+          <div class="ccm-field">
+            <label class="ccm-label" for="ccm-quick-name-en">{{ 'costCenterManagement.fieldNameEn' | translate }}</label>
+            <input
+              id="ccm-quick-name-en"
+              class="ccm-input"
+              type="text"
+              formControlName="nameEn"
+              dir="ltr"
+              [attr.maxlength]="250"
+              [attr.placeholder]="'costCenterManagement.nameEnPlaceholder' | translate"
+            />
+            <app-form-field-footer
+              [control]="quickForm.controls.nameEn"
+              [maxLength]="250"
+              [errorKeys]="{
+                required: 'costCenterForm.validation.nameEnRequired',
+                englishOnly: 'forms.validation.englishOnly',
+                maxlength: 'forms.validation.maxLength'
+              }"
+            />
+          </div>
+          <div class="ccm-field">
+            <label class="ccm-label" for="ccm-quick-parent">{{ 'costCenterManagement.fieldParent' | translate }}</label>
+            <select id="ccm-quick-parent" class="ccm-select" formControlName="parentCostCenterPublicId">
+              <option value="">{{ 'costCenterManagement.parentNone' | translate }}</option>
+              @for (opt of parentOptions(); track opt.value) {
+                <option [value]="opt.value">{{ opt.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="ccm-quick__actions">
+            <button
+              type="button"
+              class="ccm-btn ccm-btn--primary"
+              [disabled]="quickSaving() || (quickIsCreate() ? !hasCreatePermission() : !hasEditPermission())"
+              (click)="saveQuick()"
+            >
+              {{ 'costCenterManagement.saveQuick' | translate }}
+            </button>
+            <button type="button" class="ccm-btn ccm-btn--outline" [disabled]="quickSaving()" (click)="resetQuickForm()">
+              {{ 'costCenterManagement.cancelQuick' | translate }}
+            </button>
+          </div>
+        </section>
+
+        <section class="ccm-guide" aria-labelledby="ccm-guide-title">
+          <h2 id="ccm-guide-title" class="ccm-guide__title">{{ 'costCenterManagement.guideTitle' | translate }}</h2>
+          <p class="ccm-guide__text">{{ 'costCenterManagement.guideText' | translate }}</p>
+        </section>
+
+        @if (canLoadActivity() && distributionRows().length) {
+          <section class="surface-card ccm-distribution">
+            <h2 class="ccm-distribution__title">{{ 'costCenterManagement.distributionTitle' | translate }}</h2>
+            <ul class="ccm-distribution__list">
+              @for (row of distributionRows(); track row.publicId) {
+                <li class="ccm-distribution__item">
+                  <div class="ccm-distribution__head">
+                    <span class="ccm-distribution__name">{{ row.label }}</span>
+                    <span class="ccm-distribution__pct">{{ row.percent }}%</span>
+                  </div>
+                  <div class="ccm-distribution__track" role="presentation">
+                    <span class="ccm-distribution__bar" [style.width.%]="row.percent"></span>
+                  </div>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </aside>
+
+      <div class="ccm-main">
+        <section class="surface-card ccm-tree-card">
+          <header class="ccm-tree-card__head">
+            <div class="ccm-tree-card__title-wrap">
+              <span class="material-symbols-outlined" translate="no">account_tree</span>
+              <h2 class="ccm-tree-card__title">{{ 'costCenterManagement.treeTitle' | translate }}</h2>
+            </div>
+            <div class="ccm-tree-card__tools">
+              <label class="ccm-tree-card__search">
+                <span class="material-symbols-outlined" translate="no">search</span>
+                <input
+                  type="search"
+                  [value]="searchInput()"
+                  (input)="searchInput.set($any($event.target).value)"
+                  [attr.placeholder]="'costCenterManagement.searchPlaceholder' | translate"
+                />
+              </label>
+              <button type="button" class="ccm-icon-btn" (click)="expandAll()" [attr.title]="'costCenterManagement.expandAll' | translate">
+                <span class="material-symbols-outlined" translate="no">unfold_more</span>
+              </button>
+              <button type="button" class="ccm-icon-btn" (click)="collapseAll()" [attr.title]="'costCenterManagement.collapseAll' | translate">
+                <span class="material-symbols-outlined" translate="no">unfold_less</span>
+              </button>
+            </div>
+          </header>
+
+          @if (loading()) {
+            <p class="ccm-tree-loading">{{ 'costCenterManagement.loading' | translate }}</p>
+          } @else if (!filteredTree().length) {
+            <p class="ccm-tree-empty">{{ 'costCenterManagement.treeEmpty' | translate }}</p>
+          } @else {
+            <div class="ccm-tree" role="tree">
+              <ng-container *ngTemplateOutlet="treeNodes; context: { $implicit: filteredTree() }" />
+            </div>
+          }
+        </section>
+      </div>
+    </div>
+  }
+</div>
+
+<ng-template #treeNodes let-nodes>
+  @for (node of nodes; track node.item.publicId) {
+    <div
+      class="ccm-tree-node"
+      role="treeitem"
+      [class.ccm-tree-node--selected]="selectedPublicId() === node.item.publicId"
+      [style.padding-inline-start.rem]="node.depth * 1.25 + 0.5"
+      (click)="selectNode(node)"
+      (keydown.enter)="selectNode(node)"
+      tabindex="0"
+    >
+      @if (node.children.length) {
+        <button
+          type="button"
+          class="ccm-tree-node__toggle"
+          (click)="toggleExpand(node.item.publicId, $event)"
+          [attr.aria-expanded]="isExpanded(node.item.publicId)"
+        >
+          <span class="material-symbols-outlined" translate="no">
+            {{ isExpanded(node.item.publicId) ? 'expand_more' : 'chevron_left' }}
+          </span>
+        </button>
+      } @else {
+        <span class="ccm-tree-node__toggle-spacer"></span>
+      }
+      <span class="ccm-tree-node__code">{{ node.item.code }}</span>
+      <div class="ccm-tree-node__body">
+        <span class="ccm-tree-node__name">{{ displayName(node.item) }}</span>
+        @if (!node.item.parentCostCenterPublicId) {
+          <span class="ccm-tree-node__pill">{{ 'costCenterManagement.mainCenter' | translate }}</span>
+        } @else if (parentLabel(node.item); as parentCode) {
+          <span class="ccm-tree-node__follows">
+            {{ 'costCenterManagement.follows' | translate: { code: parentCode } }}
+          </span>
+        }
+      </div>
+      <div class="ccm-tree-node__actions">
+        @if (hasEditPermission()) {
+          <button
+            type="button"
+            class="ccm-icon-btn"
+            (click)="openEditPage(node.item.publicId); $event.stopPropagation()"
+            [attr.aria-label]="'costCenterManagement.editAria' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">edit</span>
+          </button>
+        }
+        @if (hasDeletePermission()) {
+          <button
+            type="button"
+            class="ccm-icon-btn ccm-icon-btn--danger"
+            [disabled]="rowBusy(node.item.publicId)"
+            (click)="confirmDeleteNode(node, $event)"
+            [attr.aria-label]="'costCenterManagement.deleteAria' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">delete</span>
+          </button>
+        }
+      </div>
+    </div>
+    @if (node.children.length && isExpanded(node.item.publicId)) {
+      <ng-container *ngTemplateOutlet="treeNodes; context: { $implicit: node.children }" />
+    }
+  }
+</ng-template>

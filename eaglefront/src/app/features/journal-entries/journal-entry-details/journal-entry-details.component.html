@@ -1,0 +1,132 @@
+<div class="jed-page" [attr.data-locale]="lang()">
+  @if (!hasViewPermission()) {
+    <div class="jed-banner jed-banner--warn" role="status">
+      {{ 'journalEntryDetails.noPermission' | translate }}
+    </div>
+  } @else if (loading()) {
+    <p class="jed-loading">{{ 'journalEntryDetails.loading' | translate }}</p>
+  } @else if (!entry()) {
+    <div class="jed-banner jed-banner--error" role="alert">
+      {{ error() || ('journalEntryDetails.notFound' | translate) }}
+    </div>
+  } @else if (entry(); as e) {
+    @if (needsRelogin()) {
+      <div class="jed-banner jed-banner--warn" role="status">
+        {{ 'journalEntryDetails.staleSessionRelogin' | translate }}
+      </div>
+    }
+
+    <nav class="jed-crumbs" aria-label="Breadcrumb">
+      <a class="jed-crumb" routerLink="/app/journal-entries">{{ 'journalEntryDetails.breadcrumb' | translate }}</a>
+      <span class="jed-crumb-sep" aria-hidden="true">›</span>
+      <span class="jed-crumb jed-crumb--current">{{ e.documentNo }}</span>
+    </nav>
+
+    <header class="jed-masthead">
+      <h1 class="jed-masthead__title">{{ 'journalEntryDetails.pageTitle' | translate }}</h1>
+      <div class="jed-masthead__actions">
+        <button type="button" class="jed-btn jed-btn--ghost" [disabled]="busy()" (click)="print()">
+          <span class="material-symbols-outlined" translate="no">print</span>
+          {{ 'journalEntryDetails.print' | translate }}
+        </button>
+        @if (e.status === JournalEntryStatus.Draft && hasEditPermission()) {
+          <button type="button" class="jed-btn jed-btn--ghost" [disabled]="busy()" (click)="editEntry()">
+            {{ 'journalEntryDetails.edit' | translate }}
+          </button>
+          <button type="button" class="jed-btn jed-btn--primary" [disabled]="busy()" (click)="postEntry()">
+            <span class="material-symbols-outlined" translate="no">publish</span>
+            {{ 'journalEntryDetails.post' | translate }}
+          </button>
+        }
+        @if (e.status === JournalEntryStatus.Posted && hasEditPermission()) {
+          <button type="button" class="jed-btn jed-btn--primary" [disabled]="busy()" (click)="reverseEntry()">
+            {{ 'journalEntryDetails.reverse' | translate }}
+          </button>
+        }
+        @if (e.status === JournalEntryStatus.Draft && hasDeletePermission()) {
+          <button type="button" class="jed-btn jed-btn--danger" [disabled]="busy()" (click)="deleteEntry()">
+            {{ 'journalEntryDetails.delete' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="jed-banner jed-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="jed-summary-row">
+      <section class="jed-summary-card jed-summary-card--primary">
+        <h2 class="jed-summary-card__title">{{ 'journalEntryDetails.summaryTitle' | translate }}</h2>
+        <dl class="jed-summary-card__stats">
+          <div>
+            <dt>{{ 'journalEntryDetails.totalDebit' | translate }}</dt>
+            <dd>{{ totalDebit() | number: '1.2-2' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'journalEntryDetails.totalCredit' | translate }}</dt>
+            <dd>{{ totalCredit() | number: '1.2-2' }}</dd>
+          </div>
+        </dl>
+        @if (isBalanced()) {
+          <p class="jed-balanced">
+            <span class="material-symbols-outlined" translate="no">check_circle</span>
+            {{ 'journalEntryDetails.balanced' | translate }}
+          </p>
+        }
+      </section>
+
+      <section class="surface-card jed-meta-card">
+        <span class="jed-badge" [class]="statusClass(e.status)">{{ statusLabel(e.status) }}</span>
+        <h2 class="jed-meta-card__doc">{{ e.documentNo }}</h2>
+        <dl class="jed-meta-grid">
+          <div>
+            <dt>{{ 'journalEntryDetails.metaDate' | translate }}</dt>
+            <dd>{{ formatDate(e.entryDate) }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'journalEntryDetails.metaBranch' | translate }}</dt>
+            <dd>{{ branchName(e.branchPublicId) }}</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+
+    <section class="surface-card jed-lines">
+      <h2 class="jed-lines__title">{{ 'journalEntryDetails.linesTitle' | translate }}</h2>
+      <div class="jed-table-scroll">
+        <table class="jed-table">
+          <thead>
+            <tr>
+              <th>{{ 'journalEntryDetails.colAccountCode' | translate }}</th>
+              <th>{{ 'journalEntryDetails.colAccountName' | translate }}</th>
+              <th>{{ 'journalEntryDetails.colCostCenter' | translate }}</th>
+              <th>{{ 'journalEntryDetails.colDebit' | translate }}</th>
+              <th>{{ 'journalEntryDetails.colCredit' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of e.lines; track line.publicId) {
+              <tr>
+                <td>{{ line.accountCode }}</td>
+                <td>{{ lineAccountName(line) }}</td>
+                <td>{{ lineCostCenter(line) }}</td>
+                <td class="jed-num">{{ line.debit | number: '1.2-2' }}</td>
+                <td class="jed-num">{{ line.credit | number: '1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="jed-lines__footer">
+        {{ 'journalEntryDetails.linesCount' | translate: { count: e.lines.length } }}
+        · {{ 'journalEntryDetails.totalDebit' | translate }}: {{ totalDebit() | number: '1.2-2' }}
+        · {{ 'journalEntryDetails.totalCredit' | translate }}: {{ totalCredit() | number: '1.2-2' }}
+      </p>
+    </section>
+
+    <p class="jed-back">
+      <a routerLink="/app/journal-entries">{{ 'journalEntryDetails.backToList' | translate }}</a>
+    </p>
+  }
+</div>

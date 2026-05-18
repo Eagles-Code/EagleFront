@@ -1,0 +1,150 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import type { AuthService } from '../../core/auth/auth.service';
+import { JOURNAL_ENTRY_PERMISSIONS } from '../../core/accounting/journal-entry-permissions';
+import { ApiBusinessError } from '../../core/errors/api-business.error';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { JournalEntryStatus } from '../../core/models/journal-entry.model';
+import type { BranchLookupItem } from '../../core/models/branch-lookup.model';
+import type { AccountLookupDto } from '../../core/models/account.model';
+import type { CostCenterLookupDto } from '../../core/models/cost-center.model';
+import type { CodeLookupItem } from '../../core/models/code-lookup.model';
+
+export function journalEntryStatusKey(status: JournalEntryStatus): string {
+  return `journalEntryManagement.status.${status}`;
+}
+
+export function journalEntryDetailsStatusKey(status: JournalEntryStatus): string {
+  return `journalEntryDetails.status.${status}`;
+}
+
+export function branchLookupLabel(branch: BranchLookupItem | undefined, lang: string): string {
+  if (!branch) {
+    return '—';
+  }
+  const name = lang === 'ar' ? branch.nameAr : branch.nameEn;
+  return name?.trim() || branch.code || '—';
+}
+
+export function accountLookupLabel(account: AccountLookupDto | undefined, lang: string): string {
+  if (!account) {
+    return '';
+  }
+  const name = lang === 'ar' ? account.nameAr : account.nameEn;
+  const code = account.code?.trim();
+  if (code && name) {
+    return `${code} — ${name}`;
+  }
+  return code || name || '';
+}
+
+export function costCenterLookupLabel(cc: CostCenterLookupDto | undefined, lang: string): string {
+  if (!cc) {
+    return '';
+  }
+  const name = lang === 'ar' ? cc.nameAr : cc.nameEn;
+  return name?.trim() || cc.code || '—';
+}
+
+export function currencyLookupLabel(currency: CodeLookupItem | undefined): string {
+  if (!currency) {
+    return '—';
+  }
+  return currency.code?.trim() || currency.nameEn || currency.nameAr || '—';
+}
+
+export function formatJournalEntryDate(iso: string, lang: string): string {
+  if (!iso?.trim()) {
+    return '—';
+  }
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) {
+    return iso;
+  }
+  return d.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export function toApiDateTime(dateValue: string): string {
+  const trimmed = dateValue.trim();
+  if (!trimmed) {
+    return trimmed;
+  }
+  if (trimmed.includes('T')) {
+    return trimmed;
+  }
+  return `${trimmed}T00:00:00`;
+}
+
+/** Local calendar date for `<input type="date">` (today). */
+export function todayInputDateValue(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function toInputDateValue(iso: string): string {
+  if (!iso?.trim()) {
+    return '';
+  }
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) {
+    return iso.slice(0, 10);
+  }
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function roundMoney(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+export function mapApiErrorKey(code: string | null | undefined, prefix: string): string | null {
+  if (!code?.trim()) {
+    return null;
+  }
+  const normalized = code.replace(/\./g, '_');
+  return `${prefix}.errors.${normalized}`;
+}
+
+type JournalErrorPrefix = 'journalEntryManagement' | 'journalEntryForm' | 'journalEntryDetails';
+
+export function formatJournalEntryApiError(
+  err: unknown,
+  i18n: I18nService,
+  auth: AuthService,
+  prefix: JournalErrorPrefix,
+  viewPermission: string = JOURNAL_ENTRY_PERMISSIONS.view,
+): string {
+  if (auth.needsReloginForApiPermission(viewPermission)) {
+    return i18n.translate(`${prefix}.staleSessionRelogin`);
+  }
+  if (err instanceof HttpErrorResponse) {
+    if (err.status === 401) {
+      return i18n.translate(`${prefix}.sessionUnauthorized`);
+    }
+    if (err.status === 403) {
+      return i18n.translate(`${prefix}.sessionForbidden`);
+    }
+  }
+  if (err instanceof ApiBusinessError) {
+    const key = mapApiErrorKey(err.errors?.[0] ?? err.message, prefix);
+    if (key) {
+      const t = i18n.translate(key);
+      if (t !== key) {
+        return t;
+      }
+    }
+    return err.message;
+  }
+  if (err instanceof HttpErrorResponse && err.status === 403) {
+    return i18n.translate(`${prefix}.errorForbidden`);
+  }
+  return err instanceof Error ? err.message : String(err);
+}

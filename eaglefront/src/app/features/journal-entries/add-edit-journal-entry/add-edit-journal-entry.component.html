@@ -1,0 +1,188 @@
+<div class="jef-page" [attr.data-locale]="lang()">
+  @if (!hasPermission()) {
+    <div class="jef-banner jef-banner--warn" role="status">
+      {{ 'journalEntryForm.noPermission' | translate }}
+    </div>
+  } @else if (loading()) {
+    <p class="jef-loading">{{ 'journalEntryForm.loading' | translate }}</p>
+  } @else {
+    <header class="jef-masthead">
+      <div class="jef-masthead__intro">
+        <p class="jef-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
+        <h1 class="jef-masthead__title">{{ pageTitleKey() | translate }}</h1>
+      </div>
+      <div class="jef-masthead__actions">
+        <button type="button" class="jef-btn jef-btn--ghost" [disabled]="saving()" (click)="cancel()">
+          {{ 'journalEntryForm.cancel' | translate }}
+        </button>
+        <button type="button" class="jef-btn jef-btn--primary" [disabled]="!canSave()" (click)="save()">
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'journalEntryForm.save' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (needsRelogin()) {
+      <div class="jef-banner jef-banner--warn" role="status">
+        {{ 'journalEntryForm.staleSessionRelogin' | translate }}
+      </div>
+    }
+
+    @if (!hasBranchContext()) {
+      <div class="jef-banner jef-banner--warn" role="status">
+        {{ 'journalEntryForm.noBranch' | translate }}
+      </div>
+    }
+
+    @if (error()) {
+      <div class="jef-banner jef-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <form [formGroup]="headerForm" class="jef-form" (ngSubmit)="$event.preventDefault(); save()">
+      <section class="surface-card jef-section">
+        <h2 class="jef-section__title">{{ 'journalEntryForm.sectionHeader' | translate }}</h2>
+        <div class="jef-header-grid">
+          <label class="jef-field">
+            <span class="jef-field__label">{{ 'journalEntryForm.fieldDocumentNo' | translate }}</span>
+            <input
+              class="jef-field__control jef-field__control--disabled"
+              type="text"
+              formControlName="documentNo"
+              [attr.placeholder]="isCreate() ? ('journalEntryForm.documentNoAuto' | translate) : null"
+            />
+          </label>
+          <label class="jef-field">
+            <span class="jef-field__label">{{ 'journalEntryForm.fieldEntryDate' | translate }}</span>
+            <input class="jef-field__control" type="date" formControlName="entryDate" />
+          </label>
+          <label class="jef-field">
+            <span class="jef-field__label">{{ 'journalEntryForm.fieldBranch' | translate }}</span>
+            <input class="jef-field__control" type="text" readonly [value]="branchLabel()" />
+          </label>
+        </div>
+      </section>
+
+      <section class="surface-card jef-section">
+        <div class="jef-lines-head">
+          <h2 class="jef-section__title">{{ 'journalEntryForm.linesTitle' | translate }}</h2>
+          <button type="button" class="jef-btn jef-btn--outline" (click)="addLine()">
+            <span class="material-symbols-outlined" translate="no">add</span>
+            {{ 'journalEntryForm.addLine' | translate }}
+          </button>
+        </div>
+
+        <div class="jef-table-scroll">
+          <table class="jef-table">
+            <thead>
+              <tr>
+                <th>{{ 'journalEntryForm.colIndex' | translate }}</th>
+                <th>{{ 'journalEntryForm.colAccount' | translate }}</th>
+                <th>{{ 'journalEntryForm.colCostCenter' | translate }}</th>
+                <th>{{ 'journalEntryForm.colDebit' | translate }}</th>
+                <th>{{ 'journalEntryForm.colCredit' | translate }}</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of linesForm.controls; track $index) {
+                <tr [formGroup]="line">
+                  <td>{{ lineIndexLabel($index) }}</td>
+                  <td>
+                    <select class="jef-field__control" formControlName="accountPublicId">
+                      <option value="">{{ 'journalEntryForm.accountPlaceholder' | translate }}</option>
+                      @for (opt of accountOptions(); track opt.value) {
+                        <option [value]="opt.value">{{ opt.label }}</option>
+                      }
+                    </select>
+                  </td>
+                  <td>
+                    <select class="jef-field__control" formControlName="costCenterPublicId">
+                      @for (opt of costCenterOptions(); track opt.value) {
+                        <option [value]="opt.value">{{ opt.label }}</option>
+                      }
+                    </select>
+                  </td>
+                  <td>
+                    <input
+                      class="jef-field__control jef-field__control--num"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      formControlName="debit"
+                      (input)="onDebitInput($index)"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      class="jef-field__control jef-field__control--num"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      formControlName="credit"
+                      (input)="onCreditInput($index)"
+                    />
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="jef-remove-btn"
+                      [disabled]="linesForm.length <= 2"
+                      [attr.aria-label]="'journalEntryForm.removeLineAria' | translate"
+                      (click)="removeLine($index)"
+                    >
+                      <span class="material-symbols-outlined" translate="no">delete</span>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr class="jef-totals-row">
+                <td colspan="3">{{ 'journalEntryForm.totalsLabel' | translate }}</td>
+                <td class="jef-num">{{ totalDebit() | number: '1.2-2' }}</td>
+                <td class="jef-num">{{ totalCredit() | number: '1.2-2' }}</td>
+                <td>
+                  @if (isBalanced()) {
+                    <span class="jef-balanced">
+                      <span class="material-symbols-outlined" translate="no">check_circle</span>
+                      {{ 'journalEntryForm.balanced' | translate }}
+                    </span>
+                  } @else {
+                    <span class="jef-unbalanced">{{ 'journalEntryForm.unbalanced' | translate }}</span>
+                  }
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <p class="jef-hint">{{ 'journalEntryForm.minLinesHint' | translate }}</p>
+      </section>
+
+      <div class="jef-bottom">
+        <section class="jef-diff-card">
+          <h3 class="jef-diff-card__title">{{ 'journalEntryForm.differenceTitle' | translate }}</h3>
+          <p class="jef-diff-card__value">{{ difference() | number: '1.2-2' }}</p>
+          <p class="jef-diff-card__status">{{ 'journalEntryForm.statusDraft' | translate }}</p>
+        </section>
+        <section class="surface-card jef-verify">
+          <h3 class="jef-verify__title">{{ 'journalEntryForm.verifyTitle' | translate }}</h3>
+          <ul class="jef-verify__list">
+            <li [class.jef-verify__ok]="isBalanced()">
+              <span class="material-symbols-outlined" translate="no">{{ isBalanced() ? 'check_circle' : 'radio_button_unchecked' }}</span>
+              {{ 'journalEntryForm.verifyBalanced' | translate }}
+            </li>
+            <li [class.jef-verify__ok]="allAccountsSelected()">
+              <span class="material-symbols-outlined" translate="no">{{ allAccountsSelected() ? 'check_circle' : 'radio_button_unchecked' }}</span>
+              {{ 'journalEntryForm.verifyAccounts' | translate }}
+            </li>
+            <li class="jef-verify__info">
+              <span class="material-symbols-outlined" translate="no">info</span>
+              {{ 'journalEntryForm.verifyCostCenter' | translate }}
+            </li>
+          </ul>
+        </section>
+      </div>
+    </form>
+  }
+</div>

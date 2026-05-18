@@ -1,0 +1,434 @@
+import { DecimalPipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  FormArray,
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { catchError, finalize, forkJoin, merge, of } from 'rxjs';
+import { AccountsService } from '../../../core/accounting/accounts.service';
+import { CostCentersService } from '../../../core/accounting/cost-centers.service';
+import { JOURNAL_ENTRY_PERMISSIONS } from '../../../core/accounting/journal-entry-permissions';
+import { JournalEntriesService } from '../../../core/accounting/journal-entries.service';
+import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
+import { AuthService } from '../../../core/auth/auth.service';
+import { TokenStore } from '../../../core/auth/token-store.service';
+import { CurrencyLookupService } from '../../../core/currencies/currency-lookup.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import type { AccountLookupDto } from '../../../core/models/account.model';
+import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
+import type { CodeLookupItem } from '../../../core/models/code-lookup.model';
+import type { CostCenterLookupDto } from '../../../core/models/cost-center.model';
+import {
+  JournalEntryStatus,
+  type JournalEntryDetailDto,
+  type JournalEntryLineInput,
+  type JournalEntryUpsertPayload,
+} from '../../../core/models/journal-entry.model';
+import {
+  accountLookupLabel,
+  branchLookupLabel,
+  costCenterLookupLabel,
+  formatJournalEntryApiError,
+  roundMoney,
+  todayInputDateValue,
+  toApiDateTime,
+  toInputDateValue,
+} from '../journal-entry.utils';
+
+function emptyLineGroup(fb: FormBuilder, currencyPublicId: string): FormGroup {
+  return fb.nonNullable.group({
+    accountPublicId: ['', Validators.required],
+    costCenterPublicId: [''],
+    debit: [0, [Validators.min(0)]],
+    credit: [0, [Validators.min(0)]],
+    currencyPublicId: [currencyPublicId, Validators.required],
+    exchangeRate: [1, [Validators.required, Validators.min(0.0001)]],
+  });
+}
+
+@Component({
+  selector: 'app-add-edit-journal-entry',
+  imports: [DecimalPipe, ReactiveFormsModule, TranslatePipe],
+  templateUrl: './add-edit-journal-entry.component.html',
+  styleUrl: './add-edit-journal-entry.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AddEditJournalEntryComponent {
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(FormBuilder);
+  protected readonly i18n = inject(I18nService);
+  private readonly auth = inject(AuthService);
+  private readonly tokenStore = inject(TokenStore);
+  private readonly journalApi = inject(JournalEntriesService);
+  private readonly accountsApi = inject(AccountsService);
+  private readonly costCentersApi = inject(CostCentersService);
+  private readonly currencyApi = inject(CurrencyLookupService);
+  private readonly branchLookupApi = inject(BranchLookupService);
+
+  protected readonly lang = this.i18n.lang;
+  protected readonly loading = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly isCreate = signal(true);
+  protected readonly publicId = signal<string | null>(null);
+  protected readonly accounts = signal<AccountLookupDto[]>([]);
+  protected readonly costCenters = signal<CostCenterLookupDto[]>([]);
+  protected readonly branches = signal<BranchLookupItem[]>([]);
+  protected readonly defaultCurrencyId = signal('');
+
+  protected readonly headerForm = this.fb.group({
+    documentNo: [{ value: '', disabled: true }],
+    entryDate: ['', Validators.required],
+    branchPublicId: ['', Validators.required],
+  });
+
+  protected readonly linesForm = this.fb.nonNullable.array<FormGroup>([]);
+
+  protected readonly pageTitleKey = computed(() =>
+    this.isCreate() ? 'journalEntryForm.pageTitleCreate' : 'journalEntryForm.pageTitleEdit',
+  );
+
+  protected readonly breadcrumbKey = computed(() =>
+    this.isCreate() ? 'journalEntryForm.breadcrumbCreate' : 'journalEntryForm.breadcrumbEdit',
+  );
+
+  protected readonly formTick = signal(0);
+
+  protected totalDebit(): number {
+    this.formTick();
+    let sum = 0;
+    for (const line of this.linesForm.controls) {
+      sum += Number(line.get('debit')?.value) || 0;
+    }
+    return roundMoney(sum);
+  }
+
+  protected totalCredit(): number {
+    this.formTick();
+    let sum = 0;
+    for (const line of this.linesForm.controls) {
+      sum += Number(line.get('credit')?.value) || 0;
+    }
+    return roundMoney(sum);
+  }
+
+  protected difference(): number {
+    return roundMoney(Math.abs(this.totalDebit() - this.totalCredit()));
+  }
+
+  protected isBalanced(): boolean {
+    return this.totalDebit() === this.totalCredit() && this.totalDebit() > 0;
+  }
+
+  protected allAccountsSelected(): boolean {
+    this.formTick();
+    return this.linesForm.controls.every((g) => !!String(g.get('accountPublicId')?.value).trim());
+  }
+
+  protected canSave(): boolean {
+    return (
+      !this.saving() &&
+      this.headerForm.valid &&
+      this.linesForm.length >= 2 &&
+      this.isBalanced() &&
+      this.allAccountsSelected() &&
+      !!(this.headerForm.getRawValue().branchPublicId?.trim())
+    );
+  }
+
+  protected readonly branchLabel = computed(() => {
+    const id = this.headerForm.controls.branchPublicId.value;
+    const branch = this.branches().find((b) => b.publicId === id);
+    return branchLookupLabel(branch, this.lang());
+  });
+
+  constructor() {
+    const pid = this.route.snapshot.paramMap.get('publicId');
+    const isNew = this.route.snapshot.url.some((s) => s.path === 'new');
+    this.isCreate.set(isNew || !pid);
+    this.publicId.set(pid);
+
+    const branchId = this.tokenStore.getBranchPublicId() ?? '';
+    if (this.isCreate()) {
+      this.setHeaderField('documentNo', this.i18n.translate('journalEntryForm.documentNoAuto'));
+      this.headerForm.patchValue({
+        branchPublicId: branchId,
+        entryDate: todayInputDateValue(),
+      });
+    } else {
+      this.headerForm.patchValue({ branchPublicId: branchId });
+    }
+
+    merge(this.headerForm.valueChanges, this.linesForm.valueChanges)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.formTick.update((n) => n + 1));
+
+    forkJoin({
+      accounts: this.accountsApi.lookup(true),
+      costCenters: this.costCentersApi.lookup(),
+      currencies: this.currencyApi.getLookup(),
+      branches: this.branchLookupApi.getLookup(),
+    })
+      .pipe(
+        catchError(() =>
+          of({
+            accounts: [] as AccountLookupDto[],
+            costCenters: [] as CostCenterLookupDto[],
+            currencies: [] as CodeLookupItem[],
+            branches: [] as BranchLookupItem[],
+          }),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ accounts, costCenters, currencies, branches }) => {
+        this.accounts.set(accounts);
+        this.costCenters.set(costCenters);
+        this.branches.set(branches);
+        const defaultCur = currencies[0]?.publicId ?? '';
+        this.defaultCurrencyId.set(defaultCur);
+
+        if (this.isCreate()) {
+          this.addLine();
+          this.addLine();
+          this.loading.set(false);
+          return;
+        }
+
+        if (!pid) {
+          this.loading.set(false);
+          return;
+        }
+
+        this.journalApi
+          .getByPublicId(pid)
+          .pipe(
+            catchError((err) => {
+              this.error.set(this.formatError(err));
+              return of(null);
+            }),
+            finalize(() => this.loading.set(false)),
+            takeUntilDestroyed(this.destroyRef),
+          )
+          .subscribe((detail) => {
+            if (!detail) {
+              return;
+            }
+            if (detail.status !== JournalEntryStatus.Draft) {
+              this.error.set(this.i18n.translate('journalEntryForm.notDraftRedirect'));
+              void this.router.navigate(['/app/journal-entries', detail.publicId]);
+              return;
+            }
+            this.patchFromDetail(detail, defaultCur);
+          });
+      });
+  }
+
+  protected hasCreatePermission(): boolean {
+    return this.auth.hasPermission(JOURNAL_ENTRY_PERMISSIONS.create);
+  }
+
+  protected hasEditPermission(): boolean {
+    return this.auth.hasPermission(JOURNAL_ENTRY_PERMISSIONS.edit);
+  }
+
+  protected hasPermission(): boolean {
+    return this.isCreate() ? this.hasCreatePermission() : this.hasEditPermission();
+  }
+
+  protected needsRelogin(): boolean {
+    const perm = this.isCreate() ? JOURNAL_ENTRY_PERMISSIONS.create : JOURNAL_ENTRY_PERMISSIONS.edit;
+    return this.hasPermission() && this.auth.needsReloginForApiPermission(perm);
+  }
+
+  protected hasBranchContext(): boolean {
+    return !!(this.headerForm.getRawValue().branchPublicId?.trim());
+  }
+
+  protected accountOptions(): { value: string; label: string }[] {
+    const lang = this.lang();
+    return this.accounts().map((a) => ({
+      value: a.publicId,
+      label: accountLookupLabel(a, lang),
+    }));
+  }
+
+  protected costCenterOptions(): { value: string; label: string }[] {
+    const lang = this.lang();
+    return [
+      { value: '', label: this.i18n.translate('journalEntryForm.costCenterNone') },
+      ...this.costCenters().map((cc) => ({
+        value: cc.publicId,
+        label: costCenterLookupLabel(cc, lang),
+      })),
+    ];
+  }
+
+  protected lineIndexLabel(index: number): string {
+    return String(index + 1).padStart(2, '0');
+  }
+
+  protected addLine(): void {
+    const currencyId = this.defaultCurrencyId();
+    this.linesForm.push(emptyLineGroup(this.fb, currencyId));
+    this.formTick.update((n) => n + 1);
+  }
+
+  protected removeLine(index: number): void {
+    if (this.linesForm.length <= 2) {
+      return;
+    }
+    this.linesForm.removeAt(index);
+    this.formTick.update((n) => n + 1);
+  }
+
+  protected onDebitInput(index: number): void {
+    const group = this.linesForm.at(index);
+    const debit = Number(group.get('debit')?.value) || 0;
+    if (debit > 0) {
+      group.patchValue({ credit: 0 }, { emitEvent: false });
+    }
+    this.formTick.update((n) => n + 1);
+  }
+
+  protected onCreditInput(index: number): void {
+    const group = this.linesForm.at(index);
+    const credit = Number(group.get('credit')?.value) || 0;
+    if (credit > 0) {
+      group.patchValue({ debit: 0 }, { emitEvent: false });
+    }
+    this.formTick.update((n) => n + 1);
+  }
+
+  protected cancel(): void {
+    void this.router.navigate(['/app/journal-entries']);
+  }
+
+  protected save(): void {
+    if (this.needsRelogin()) {
+      this.error.set(this.i18n.translate('journalEntryForm.staleSessionRelogin'));
+      return;
+    }
+    if (!this.canSave() || !this.hasPermission()) {
+      this.headerForm.markAllAsTouched();
+      this.linesForm.markAllAsTouched();
+      return;
+    }
+    const payload = this.buildPayload();
+    this.saving.set(true);
+    this.error.set(null);
+
+    if (this.isCreate()) {
+      this.journalApi
+        .create(payload)
+        .pipe(
+          catchError((err) => {
+            this.error.set(this.formatError(err));
+            return of(null);
+          }),
+          finalize(() => this.saving.set(false)),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe((id) => {
+          if (id) {
+            void this.router.navigate(['/app/journal-entries', id]);
+          }
+        });
+    } else {
+      this.journalApi
+        .update(this.publicId()!, payload)
+        .pipe(
+          catchError((err) => {
+            this.error.set(this.formatError(err));
+            return of(undefined);
+          }),
+          finalize(() => this.saving.set(false)),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe(() => {
+          void this.router.navigate(['/app/journal-entries', this.publicId()]);
+        });
+    }
+  }
+
+  private buildPayload(): JournalEntryUpsertPayload {
+    const header = this.headerForm.getRawValue();
+    const lines: JournalEntryLineInput[] = this.linesForm.controls.map((g) => {
+      const v = g.getRawValue();
+      return {
+        accountPublicId: v.accountPublicId,
+        debit: roundMoney(Number(v.debit) || 0),
+        credit: roundMoney(Number(v.credit) || 0),
+        currencyPublicId: v.currencyPublicId || this.defaultCurrencyId(),
+        exchangeRate: Number(v.exchangeRate) || 1,
+        costCenterPublicId: v.costCenterPublicId?.trim() || null,
+      };
+    });
+    return {
+      branchPublicId: header.branchPublicId?.trim() ?? '',
+      entryDate: toApiDateTime(header.entryDate ?? ''),
+      lines,
+    };
+  }
+
+  private patchFromDetail(detail: JournalEntryDetailDto, defaultCurrencyId: string): void {
+    this.setHeaderField('documentNo', detail.documentNo);
+    this.headerForm.patchValue({
+      entryDate: toInputDateValue(detail.entryDate),
+      branchPublicId: detail.branchPublicId,
+    });
+    this.linesForm.clear();
+    for (const line of detail.lines) {
+      const g = emptyLineGroup(this.fb, line.currencyPublicId || defaultCurrencyId);
+      g.patchValue({
+        accountPublicId: line.accountPublicId,
+        costCenterPublicId: line.costCenterPublicId ?? '',
+        debit: line.debit,
+        credit: line.credit,
+        currencyPublicId: line.currencyPublicId,
+        exchangeRate: line.exchangeRate,
+      });
+      this.linesForm.push(g);
+    }
+    if (this.linesForm.length < 2) {
+      while (this.linesForm.length < 2) {
+        this.addLine();
+      }
+    }
+  }
+
+  /** `patchValue` does not update disabled controls — enable briefly, set, disable again. */
+  private setHeaderField(name: 'documentNo', value: string): void {
+    const ctrl = this.headerForm.get(name);
+    if (!ctrl) {
+      return;
+    }
+    const wasDisabled = ctrl.disabled;
+    if (wasDisabled) {
+      ctrl.enable({ emitEvent: false });
+    }
+    ctrl.setValue(value, { emitEvent: false });
+    if (wasDisabled) {
+      ctrl.disable({ emitEvent: false });
+    }
+  }
+
+  private formatError(err: unknown): string {
+    const perm = this.isCreate() ? JOURNAL_ENTRY_PERMISSIONS.create : JOURNAL_ENTRY_PERMISSIONS.edit;
+    return formatJournalEntryApiError(err, this.i18n, this.auth, 'journalEntryForm', perm);
+  }
+}

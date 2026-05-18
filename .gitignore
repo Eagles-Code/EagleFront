@@ -29,3 +29,9 @@ yarn-error.log*
 # IDE and editor specific files
 docs/
 Design/
+
+# GitNexus — local knowledge-graph index (regenerate: npx gitnexus analyze)
+.gitnexus/
+.claude/
+AGENTS.md
+CLAUDE.md

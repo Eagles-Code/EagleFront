@@ -131,6 +131,34 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'journal-entries/new',
+        loadComponent: () =>
+          import('./features/journal-entries/add-edit-journal-entry/add-edit-journal-entry.component').then(
+            (m) => m.AddEditJournalEntryComponent,
+          ),
+      },
+      {
+        path: 'journal-entries/:publicId/edit',
+        loadComponent: () =>
+          import('./features/journal-entries/add-edit-journal-entry/add-edit-journal-entry.component').then(
+            (m) => m.AddEditJournalEntryComponent,
+          ),
+      },
+      {
+        path: 'journal-entries/:publicId',
+        loadComponent: () =>
+          import('./features/journal-entries/journal-entry-details/journal-entry-details.component').then(
+            (m) => m.JournalEntryDetailsComponent,
+          ),
+      },
+      {
+        path: 'journal-entries',
+        loadComponent: () =>
+          import('./features/journal-entries/journal-entry-management/journal-entry-management.component').then(
+            (m) => m.JournalEntryManagementComponent,
+          ),
+      },
+      {
         path: 'chart-of-accounts',
         loadChildren: () =>
           import('./features/accounts/accounts.routes').then((m) => m.ACCOUNTS_ROUTES),

@@ -1,0 +1,221 @@
+<div class="jem-page" [attr.data-locale]="lang()">
+  @if (!hasViewPermission()) {
+    <div class="jem-banner jem-banner--warn" role="status">
+      {{ 'journalEntryManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="jem-masthead">
+      <div class="jem-masthead__intro">
+        <h1 class="jem-masthead__title">{{ 'journalEntryManagement.pageTitle' | translate }}</h1>
+        <p class="jem-masthead__breadcrumb">{{ 'journalEntryManagement.breadcrumb' | translate }}</p>
+        <p class="jem-masthead__description">{{ 'journalEntryManagement.pageDescription' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="jem-btn jem-btn--primary"
+        [disabled]="!hasCreatePermission() || !hasBranchContext()"
+        (click)="openCreate()"
+        [attr.aria-label]="'journalEntryManagement.createEntryAria' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'journalEntryManagement.createEntry' | translate }}
+      </button>
+    </header>
+
+    @if (needsRelogin()) {
+      <div class="jem-banner jem-banner--warn" role="status">
+        {{ 'journalEntryManagement.staleSessionRelogin' | translate }}
+      </div>
+    }
+
+    @if (!hasBranchContext()) {
+      <div class="jem-banner jem-banner--warn" role="status">
+        {{ 'journalEntryManagement.noBranch' | translate }}
+      </div>
+    }
+
+    @if (error()) {
+      <div class="jem-banner jem-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="jem-layout">
+      <aside class="jem-aside">
+        <section class="jem-stat-card">
+          <h2 class="jem-stat-card__label">{{ 'journalEntryManagement.statDrafts' | translate }}</h2>
+          <p class="jem-stat-card__value">{{ draftCount() | number: '1.0-0' }}</p>
+        </section>
+        <section class="jem-stat-card jem-stat-card--primary">
+          <h2 class="jem-stat-card__label">{{ 'journalEntryManagement.statPosted' | translate }}</h2>
+          <p class="jem-stat-card__value">{{ postedCount() | number: '1.0-0' }}</p>
+        </section>
+      </aside>
+
+      <div class="jem-main">
+        <section class="surface-card jem-filters">
+          <h2 class="jem-filters__title">{{ 'journalEntryManagement.filtersTitle' | translate }}</h2>
+          <div class="jem-filters__grid">
+            <label class="jem-field">
+              <span class="jem-field__label">{{ 'journalEntryManagement.filterBranch' | translate }}</span>
+              <select class="jem-field__control" [ngModel]="filterBranchId()" (ngModelChange)="filterBranchId.set($event)">
+                <option value="">{{ 'journalEntryManagement.filterBranchAll' | translate }}</option>
+                @for (b of branches(); track b.publicId) {
+                  <option [value]="b.publicId">{{ branchName(b.publicId) }}</option>
+                }
+              </select>
+            </label>
+            <label class="jem-field">
+              <span class="jem-field__label">{{ 'journalEntryManagement.filterStatus' | translate }}</span>
+              <select class="jem-field__control" [ngModel]="filterStatus()" (ngModelChange)="filterStatus.set($event)">
+                <option value="">{{ 'journalEntryManagement.filterStatusAll' | translate }}</option>
+                <option [value]="JournalEntryStatus.Draft">{{ 'journalEntryManagement.status.1' | translate }}</option>
+                <option [value]="JournalEntryStatus.Posted">{{ 'journalEntryManagement.status.2' | translate }}</option>
+                <option [value]="JournalEntryStatus.Reversed">{{ 'journalEntryManagement.status.3' | translate }}</option>
+                <option [value]="JournalEntryStatus.Cancelled">{{ 'journalEntryManagement.status.4' | translate }}</option>
+              </select>
+            </label>
+            <label class="jem-field">
+              <span class="jem-field__label">{{ 'journalEntryManagement.filterFrom' | translate }}</span>
+              <input type="date" class="jem-field__control" [ngModel]="filterFrom()" (ngModelChange)="filterFrom.set($event)" />
+            </label>
+            <label class="jem-field">
+              <span class="jem-field__label">{{ 'journalEntryManagement.filterTo' | translate }}</span>
+              <input type="date" class="jem-field__control" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
+            </label>
+          </div>
+          <div class="jem-filters__actions">
+            <button type="button" class="jem-btn jem-btn--primary" [disabled]="loading()" (click)="applyFilters()">
+              {{ 'journalEntryManagement.applyFilters' | translate }}
+            </button>
+            <button type="button" class="jem-btn jem-btn--ghost" [disabled]="loading()" (click)="resetFilters()">
+              {{ 'journalEntryManagement.resetFilters' | translate }}
+            </button>
+          </div>
+        </section>
+
+        <section class="surface-card jem-table-wrap">
+          @if (loading()) {
+            <p class="jem-loading">{{ 'journalEntryManagement.loading' | translate }}</p>
+          } @else if (tableRows().length === 0) {
+            <p class="jem-empty">{{ 'journalEntryManagement.tableEmpty' | translate }}</p>
+          } @else {
+            <div class="jem-table-scroll">
+              <table class="jem-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'journalEntryManagement.colDocumentNo' | translate }}</th>
+                    <th>{{ 'journalEntryManagement.colDate' | translate }}</th>
+                    <th>{{ 'journalEntryManagement.colBranch' | translate }}</th>
+                    <th>{{ 'journalEntryManagement.colDebit' | translate }}</th>
+                    <th>{{ 'journalEntryManagement.colCredit' | translate }}</th>
+                    <th>{{ 'journalEntryManagement.colStatus' | translate }}</th>
+                    <th>{{ 'journalEntryManagement.colActions' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of tableRows(); track row.publicId) {
+                    <tr class="jem-table__row" (click)="openDetails(row.publicId)">
+                      <td class="jem-table__doc">{{ row.documentNo }}</td>
+                      <td>{{ formatDate(row.entryDate) }}</td>
+                      <td>{{ branchName(row.branchPublicId) }}</td>
+                      <td class="jem-table__num">{{ row.totalDebit | number: '1.2-2' }}</td>
+                      <td class="jem-table__num">{{ row.totalCredit | number: '1.2-2' }}</td>
+                      <td>
+                        <span class="jem-badge" [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span>
+                      </td>
+                      <td class="jem-table__actions" (click)="$event.stopPropagation()">
+                        <button
+                          type="button"
+                          class="jem-icon-btn"
+                          [attr.aria-label]="'journalEntryManagement.viewAria' | translate"
+                          (click)="openDetails(row.publicId)"
+                        >
+                          <span class="material-symbols-outlined" translate="no">visibility</span>
+                        </button>
+                        @if (row.status === JournalEntryStatus.Draft && hasEditPermission()) {
+                          <button
+                            type="button"
+                            class="jem-icon-btn"
+                            [attr.aria-label]="'journalEntryManagement.editAria' | translate"
+                            (click)="openEdit(row.publicId)"
+                          >
+                            <span class="material-symbols-outlined" translate="no">edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            class="jem-icon-btn jem-icon-btn--primary"
+                            [disabled]="rowBusyPublicId() === row.publicId"
+                            [attr.aria-label]="'journalEntryManagement.postAria' | translate"
+                            (click)="postRow(row, $event)"
+                          >
+                            <span class="material-symbols-outlined" translate="no">publish</span>
+                          </button>
+                        }
+                        @if (row.status === JournalEntryStatus.Posted && hasEditPermission()) {
+                          <button
+                            type="button"
+                            class="jem-icon-btn"
+                            [attr.aria-label]="'journalEntryManagement.printAria' | translate"
+                            (click)="printRow(row, $event)"
+                          >
+                            <span class="material-symbols-outlined" translate="no">print</span>
+                          </button>
+                          <button
+                            type="button"
+                            class="jem-icon-btn"
+                            [disabled]="rowBusyPublicId() === row.publicId"
+                            [attr.aria-label]="'journalEntryManagement.reverseAria' | translate"
+                            (click)="reverseRow(row, $event)"
+                          >
+                            <span class="material-symbols-outlined" translate="no">undo</span>
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          <div class="jem-pagination">
+            <p class="jem-pagination__summary">
+              {{
+                'journalEntryManagement.showing'
+                  | translate: { from: pageSlice().from, to: pageSlice().to, total: listTotalCount() }
+              }}
+            </p>
+            <nav class="jem-pagination__nav">
+              <button
+                type="button"
+                class="jem-page-btn"
+                [disabled]="listTotalCount() === 0 || pageSlice().idx <= 0 || loading()"
+                (click)="goPage(pageSlice().idx - 1)"
+              >
+                ‹
+              </button>
+              @for (p of pageNumbers(); track p) {
+                <button
+                  type="button"
+                  class="jem-page-btn"
+                  [class.jem-page-btn--active]="p === pageSlice().idx + 1"
+                  [disabled]="loading()"
+                  (click)="goPage(p - 1)"
+                >
+                  {{ p }}
+                </button>
+              }
+              <button
+                type="button"
+                class="jem-page-btn"
+                [disabled]="listTotalCount() === 0 || pageSlice().idx >= listTotalPages() - 1 || loading()"
+                (click)="goPage(pageSlice().idx + 1)"
+              >
+                ›
+              </button>
+            </nav>
+          </div>
+        </section>
+      </div>
+    </div>
+  }
+</div>

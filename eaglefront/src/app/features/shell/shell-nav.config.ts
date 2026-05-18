@@ -60,6 +60,11 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         labelKey: 'shell.nav.items.chartOfAccounts',
         viewPermission: 'Accounting.Account.View',
       },
+      {
+        path: '/app/journal-entries',
+        labelKey: 'shell.nav.items.journalEntries',
+        viewPermission: 'accounting.journal.view',
+      },
     ],
   },
   {

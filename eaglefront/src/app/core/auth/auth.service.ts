@@ -8,6 +8,7 @@ import { I18nService } from '../i18n/i18n.service';
 import { TokenStore } from './token-store.service';
 import type { ApiResponse } from '../models/api-response.model';
 import { permissionsMatch } from '../permissions/permission-catalog';
+import { jwtHasPermission } from './jwt-permissions.util';
 import { withNormalizedRoles } from '../identity/normalize-role-summaries';
 import type { CurrentUser, LoginRequest, LoginResponseData, PasswordResetRequest } from '../models/identity.model';
 
@@ -100,6 +101,23 @@ export class AuthService {
       return false;
     }
     return perms.some((p) => permissionsMatch(permission, p));
+  }
+
+  /** Permissions enforced by the API are read from JWT claims, not `/identity/me`. */
+  tokenHasPermission(permission: string): boolean {
+    const token = this.tokenStore.getAccessToken();
+    if (!token?.trim()) {
+      return false;
+    }
+    return jwtHasPermission(token, permission);
+  }
+
+  /**
+   * Profile lists a permission but the access token was issued before it was granted.
+   * User must sign in again so the JWT includes new `permission` claims.
+   */
+  needsReloginForApiPermission(permission: string): boolean {
+    return this.hasPermission(permission) && !this.tokenHasPermission(permission);
   }
 
   private applyDocumentLocale(user: CurrentUser): void {

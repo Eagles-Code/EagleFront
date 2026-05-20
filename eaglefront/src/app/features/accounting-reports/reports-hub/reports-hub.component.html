@@ -1,0 +1,210 @@
+<div class="rep-page rh-page" [attr.data-locale]="lang()">
+  @if (!hasViewPermission()) {
+    <div class="rep-banner rep-banner--warn" role="status">
+      {{ 'reportsHub.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="rep-masthead rh-masthead">
+      <div>
+        <h1 class="rep-masthead__title">{{ 'reportsHub.pageTitle' | translate }}</h1>
+        <p class="rep-masthead__subtitle">{{ 'reportsHub.pageSubtitle' | translate }}</p>
+      </div>
+      <div class="rep-masthead__actions">
+        <button type="button" class="rep-btn rep-btn--ghost" (click)="printLog()">
+          <span class="material-symbols-outlined" translate="no">download</span>
+          {{ 'reportsHub.batchExport' | translate }}
+        </button>
+        <button type="button" class="rep-btn rep-btn--primary" (click)="printLog()">
+          <span class="material-symbols-outlined" translate="no">print</span>
+          {{ 'reportsHub.printLog' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (!hasBranchContext()) {
+      <div class="rep-banner rep-banner--warn" role="status">{{ 'reportsHub.noBranch' | translate }}</div>
+    }
+    @if (error()) {
+      <div class="rep-banner rep-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="rh-layout">
+      <aside class="surface-card rep-filters rh-filters">
+        <h2 class="rep-filters__title">
+          <span class="material-symbols-outlined" translate="no">filter_list</span>
+          {{ 'reportsHub.filtersTitle' | translate }}
+        </h2>
+        <div class="rep-filters__grid">
+          <label class="rep-field">
+            <span class="rep-field__label">{{ 'reportsHub.branch' | translate }}</span>
+            <select class="rep-field__control" [ngModel]="filterBranchId()" (ngModelChange)="filterBranchId.set($event)">
+              <option value="">{{ 'reportsHub.branchAll' | translate }}</option>
+              @for (b of branches(); track b.publicId) {
+                <option [value]="b.publicId">{{ branchLabel(b.publicId) }}</option>
+              }
+            </select>
+          </label>
+          <label class="rep-field">
+            <span class="rep-field__label">{{ 'reportsHub.from' | translate }}</span>
+            <input type="date" class="rep-field__control" [ngModel]="filterFrom()" (ngModelChange)="filterFrom.set($event)" />
+          </label>
+          <label class="rep-field">
+            <span class="rep-field__label">{{ 'reportsHub.to' | translate }}</span>
+            <input type="date" class="rep-field__control" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
+          </label>
+          <label class="rep-field">
+            <span class="rep-field__label">{{ 'reportsHub.costCenter' | translate }}</span>
+            <select
+              class="rep-field__control"
+              [ngModel]="filterCostCenterId()"
+              (ngModelChange)="filterCostCenterId.set($event)"
+            >
+              <option value="">{{ 'reportsHub.costCenterAll' | translate }}</option>
+              @for (cc of costCenters(); track cc.publicId) {
+                <option [value]="cc.publicId">{{ cc.code }} — {{ lang() === 'ar' ? cc.nameAr : cc.nameEn }}</option>
+              }
+            </select>
+          </label>
+          <button
+            type="button"
+            class="rep-btn rep-btn--update"
+            [disabled]="loading()"
+            (click)="applyFilters()"
+          >
+            {{ 'reportsHub.updateCriteria' | translate }}
+          </button>
+        </div>
+      </aside>
+
+      <div class="rh-main">
+        <section class="rh-cards rh-cards--primary" aria-label="reports">
+          <a class="rh-report-card rh-report-card--lg" [routerLink]="trialPath">
+            <span class="rh-report-card__icon" aria-hidden="true">
+              <span class="material-symbols-outlined" translate="no">balance</span>
+            </span>
+            <div class="rh-report-card__body">
+              <h3 class="rh-report-card__title">{{ 'reportsHub.cardTrialBalance' | translate }}</h3>
+              <p class="rh-report-card__desc">{{ 'reportsHub.cardTrialBalanceDesc' | translate }}</p>
+            </div>
+            <span class="rh-report-card__arrow material-symbols-outlined" translate="no">chevron_left</span>
+          </a>
+
+          <a class="rh-report-card rh-report-card--lg" [routerLink]="statementsPath">
+            <span class="rh-report-card__icon" aria-hidden="true">
+              <span class="material-symbols-outlined" translate="no">account_balance</span>
+            </span>
+            <div class="rh-report-card__body">
+              <h3 class="rh-report-card__title">{{ 'reportsHub.cardBalanceSheet' | translate }}</h3>
+              <p class="rh-report-card__desc">{{ 'reportsHub.cardBalanceSheetDesc' | translate }}</p>
+            </div>
+            <span class="rh-report-card__arrow material-symbols-outlined" translate="no">chevron_left</span>
+          </a>
+
+          <a class="rh-report-card rh-report-card--lg" [routerLink]="statementsPath">
+            <span class="rh-report-card__icon" aria-hidden="true">
+              <span class="material-symbols-outlined" translate="no">payments</span>
+            </span>
+            <div class="rh-report-card__body">
+              <h3 class="rh-report-card__title">{{ 'reportsHub.cardIncome' | translate }}</h3>
+              <p class="rh-report-card__desc">{{ 'reportsHub.cardIncomeDesc' | translate }}</p>
+            </div>
+            <span class="rh-report-card__arrow material-symbols-outlined" translate="no">chevron_left</span>
+          </a>
+        </section>
+
+        <section class="rh-cards rh-cards--secondary">
+          <a class="rh-report-card rh-report-card--sm" [routerLink]="ledgerPath">
+            <div class="rh-report-card__top">
+              <span class="rh-report-card__icon" aria-hidden="true">
+                <span class="material-symbols-outlined" translate="no">menu_book</span>
+              </span>
+              <span class="rh-report-card__arrow material-symbols-outlined" translate="no">north_west</span>
+            </div>
+            <div class="rh-report-card__body">
+              <h3 class="rh-report-card__title">{{ 'reportsHub.cardLedger' | translate }}</h3>
+              <p class="rh-report-card__desc">{{ 'reportsHub.cardLedgerDesc' | translate }}</p>
+            </div>
+          </a>
+
+          <a class="rh-report-card rh-report-card--sm" [routerLink]="cashFlowPath">
+            <div class="rh-report-card__top">
+              <span class="rh-report-card__icon" aria-hidden="true">
+                <span class="material-symbols-outlined" translate="no">request_quote</span>
+              </span>
+              <span class="rh-report-card__arrow material-symbols-outlined" translate="no">north_west</span>
+            </div>
+            <div class="rh-report-card__body">
+              <h3 class="rh-report-card__title">{{ 'reportsHub.cardCashFlow' | translate }}</h3>
+              <p class="rh-report-card__desc">{{ 'reportsHub.cardCashFlowDesc' | translate }}</p>
+            </div>
+          </a>
+        </section>
+
+        <section class="rh-insights">
+          <div class="rh-insights__hero">
+            <h3 class="rh-insights__hero-title">{{ 'reportsHub.widgetAssets' | translate }}</h3>
+            <p class="rh-insights__hero-value">
+              @if (totalAssets() !== null) {
+                {{ formatMoney(totalAssets()) }}
+              } @else {
+                {{ 'reportsHub.widgetAssetsUnavailable' | translate }}
+              }
+            </p>
+            @if (assetsTrendLabel(); as trend) {
+              <span
+                class="rh-insights__hero-trend"
+                [class.rh-insights__hero-trend--down]="(assetsChangePercent() ?? 0) < 0"
+              >
+                <span class="material-symbols-outlined" translate="no">{{
+                  (assetsChangePercent() ?? 0) < 0 ? 'trending_down' : 'trending_up'
+                }}</span>
+                {{ trend }}
+              </span>
+            }
+          </div>
+
+          <article class="rh-insight-card">
+            <span class="material-symbols-outlined rh-insight-card__icon" translate="no">pending_actions</span>
+            <h4 class="rh-insight-card__title">{{ 'reportsHub.widgetPending' | translate }}</h4>
+            <p class="rh-insight-card__value">
+              @if (pendingCount() !== null) {
+                {{ pendingCount() | number: '1.0-0' }} {{ 'reportsHub.widgetPendingSub' | translate }}
+              } @else {
+                —
+              }
+            </p>
+            <p class="rh-insight-card__hint rh-insight-card__hint--warn">
+              {{ 'reportsHub.widgetPendingAction' | translate }}
+            </p>
+          </article>
+
+          <article class="rh-insight-card">
+            <span class="material-symbols-outlined rh-insight-card__icon" translate="no">show_chart</span>
+            <h4 class="rh-insight-card__title">{{ 'reportsHub.widgetActive' | translate }}</h4>
+            <p class="rh-insight-card__value">{{ 'reportsHub.widgetActiveHint' | translate }}</p>
+          </article>
+
+          <article class="rh-insight-card">
+            <span class="material-symbols-outlined rh-insight-card__icon" translate="no">bar_chart</span>
+            <h4 class="rh-insight-card__title">{{ 'reportsHub.widgetLastReport' | translate }}</h4>
+            <p class="rh-insight-card__value">
+              {{ lastReportLabel() ?? ('reportsHub.widgetLastReportNone' | translate) }}
+            </p>
+            @if (lastReportTimeLabel()) {
+              <p class="rh-insight-card__hint">{{ lastReportTimeLabel() }}</p>
+            }
+          </article>
+        </section>
+      </div>
+    </div>
+
+    <a
+      class="rh-fab"
+      routerLink="/app/journal-entries/new"
+      [attr.aria-label]="'reportsHub.createEntryFab' | translate"
+      [attr.title]="'reportsHub.createEntryFab' | translate"
+    >
+      <span class="material-symbols-outlined" translate="no">add</span>
+    </a>
+  }
+</div>

@@ -1,0 +1,157 @@
+<div class="rep-page" [attr.data-locale]="lang()">
+  @if (!hasViewPermission()) {
+    <div class="rep-banner rep-banner--warn">{{ 'reportsHub.noPermission' | translate }}</div>
+  } @else {
+    <header class="rep-masthead">
+      <div>
+        <p><a class="rep-link" [routerLink]="hubPath">{{ 'reportsCommon.backToHub' | translate }}</a></p>
+        <h1 class="rep-masthead__title">{{ 'generalLedgerReport.pageTitle' | translate }}</h1>
+        <p class="rep-masthead__subtitle">{{ 'generalLedgerReport.pageSubtitle' | translate }}</p>
+      </div>
+      <div class="rep-masthead__actions">
+        <button type="button" class="rep-btn rep-btn--ghost" (click)="exportCsv()">
+          {{ 'generalLedgerReport.exportCsv' | translate }}
+        </button>
+        <button type="button" class="rep-btn rep-btn--primary" (click)="printReport()">
+          {{ 'generalLedgerReport.print' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="rep-banner rep-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="surface-card rep-filters">
+      <div class="rep-filters__grid" style="grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr))">
+        <label class="rep-field">
+          <span class="rep-field__label">{{ 'generalLedgerReport.account' | translate }}</span>
+          <select class="rep-field__control" [ngModel]="filterAccountId()" (ngModelChange)="filterAccountId.set($event)">
+            <option value="">{{ 'generalLedgerReport.accountPlaceholder' | translate }}</option>
+            @for (a of accounts(); track a.publicId) {
+              <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+            }
+          </select>
+        </label>
+        <label class="rep-field">
+          <span class="rep-field__label">{{ 'generalLedgerReport.branch' | translate }}</span>
+          <select class="rep-field__control" [ngModel]="filterBranchId()" (ngModelChange)="filterBranchId.set($event)">
+            @for (b of branches(); track b.publicId) {
+              <option [value]="b.publicId">{{ branchLabel(b.publicId) }}</option>
+            }
+          </select>
+        </label>
+        <label class="rep-field">
+          <span class="rep-field__label">{{ 'generalLedgerReport.from' | translate }}</span>
+          <input type="date" class="rep-field__control" [ngModel]="filterFrom()" (ngModelChange)="filterFrom.set($event)" />
+        </label>
+        <label class="rep-field">
+          <span class="rep-field__label">{{ 'generalLedgerReport.to' | translate }}</span>
+          <input type="date" class="rep-field__control" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
+        </label>
+      </div>
+      <div class="rep-toggle-row">
+        <span>{{ currencyContextLabel() }}</span>
+        <button type="button" class="rep-btn rep-btn--primary" (click)="load()" [disabled]="loading() || !filterAccountId()">
+          {{ 'generalLedgerReport.update' | translate }}
+        </button>
+        <button type="button" class="rep-btn rep-btn--ghost" (click)="clearFilters()">
+          {{ 'generalLedgerReport.clear' | translate }}
+        </button>
+      </div>
+    </section>
+
+    <div class="rep-stat-row">
+      <div class="rep-stat-card rep-stat-card--primary">
+        <h3 class="rep-stat-card__label">{{ 'generalLedgerReport.opening' | translate }}</h3>
+        <p class="rep-stat-card__value">{{ formatMoney(totals().opening) }}</p>
+      </div>
+      <div class="rep-stat-card">
+        <h3 class="rep-stat-card__label">{{ 'generalLedgerReport.totalDebit' | translate }}</h3>
+        <p class="rep-stat-card__value">{{ formatMoney(totals().totalDebit) }}</p>
+      </div>
+      <div class="rep-stat-card">
+        <h3 class="rep-stat-card__label">{{ 'generalLedgerReport.totalCredit' | translate }}</h3>
+        <p class="rep-stat-card__value rep-stat-card__value--credit">{{ formatMoney(totals().totalCredit) }}</p>
+      </div>
+      <div class="rep-stat-card">
+        <h3 class="rep-stat-card__label">{{ 'generalLedgerReport.currentBalance' | translate }}</h3>
+        <p class="rep-stat-card__value">{{ formatMoney(totals().closing) }}</p>
+      </div>
+    </div>
+
+    <section class="surface-card rep-table-wrap">
+      @if (loading()) {
+        <p>{{ 'generalLedgerReport.loading' | translate }}</p>
+      } @else if (!allRows().length) {
+        <p>{{ 'generalLedgerReport.selectAccount' | translate }}</p>
+      } @else {
+        <table class="rep-table">
+          <thead>
+            <tr>
+              <th>{{ 'generalLedgerReport.colDate' | translate }}</th>
+              <th>{{ 'generalLedgerReport.colDoc' | translate }}</th>
+              <th class="rep-table__num">{{ 'generalLedgerReport.colDebit' | translate }}</th>
+              <th class="rep-table__num">{{ 'generalLedgerReport.colCredit' | translate }}</th>
+              <th class="rep-table__num">{{ 'generalLedgerReport.colBalance' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of pageSlice(); track row.journalEntryPublicId + row.entryDate + row.documentNo) {
+              <tr>
+                <td>{{ formatDate(row.entryDate) }}</td>
+                <td>
+                  <a class="rep-link" [routerLink]="['/app/journal-entries', row.journalEntryPublicId]">{{
+                    row.documentNo
+                  }}</a>
+                </td>
+                <td class="rep-table__num">{{ row.debit ? formatMoney(row.debit) : '—' }}</td>
+                <td class="rep-table__num rep-table__credit">{{ row.credit ? formatMoney(row.credit) : '—' }}</td>
+                <td class="rep-table__num">{{ formatMoney(row.runningBalance) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="rep-pagination">
+          <span>{{ paginationLabel() }}</span>
+          <div>
+            <button type="button" class="rep-btn rep-btn--ghost" [disabled]="pageIndex() === 0" (click)="setPage(pageIndex())">
+              ‹
+            </button>
+            <button
+              type="button"
+              class="rep-btn rep-btn--ghost"
+              [disabled]="pageIndex() >= totalPages() - 1"
+              (click)="setPage(pageIndex() + 2)"
+            >
+              ›
+            </button>
+          </div>
+        </div>
+      }
+    </section>
+
+    @if (allRows().length) {
+      <div class="rep-two-tables" style="margin-top: var(--space-lg)">
+        <section class="surface-card">
+          <h3>{{ 'generalLedgerReport.chartTitle' | translate }}</h3>
+          <div class="rep-bar-chart">
+            @for (row of allRows().slice(0, 8); track row.documentNo) {
+              <div class="rep-bar-chart__col">
+                <div
+                  class="rep-bar-chart__bar"
+                  [style.height.%]="(row.debit / maxDebitCredit()) * 100"
+                ></div>
+                <span style="font-size: 0.7rem">{{ row.documentNo }}</span>
+              </div>
+            }
+          </div>
+        </section>
+        <section class="surface-card">
+          <h3>{{ 'generalLedgerReport.auditTitle' | translate }}</h3>
+          <p>{{ 'generalLedgerReport.auditBalanced' | translate }}</p>
+        </section>
+      </div>
+    }
+  }
+</div>

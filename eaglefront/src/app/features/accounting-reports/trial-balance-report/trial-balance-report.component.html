@@ -1,0 +1,128 @@
+<div class="rep-page" [attr.data-locale]="lang()">
+  @if (!hasViewPermission()) {
+    <div class="rep-banner rep-banner--warn">{{ 'reportsHub.noPermission' | translate }}</div>
+  } @else {
+    <header class="rep-masthead">
+      <div>
+        <p><a class="rep-link" [routerLink]="hubPath">{{ 'reportsCommon.backToHub' | translate }}</a></p>
+        <h1 class="rep-masthead__title">{{ 'trialBalanceReport.pageTitle' | translate }}</h1>
+        <p class="rep-masthead__subtitle">{{ 'trialBalanceReport.pageSubtitle' | translate }}</p>
+      </div>
+      <div class="rep-masthead__actions">
+        <button type="button" class="rep-btn rep-btn--ghost" (click)="exportCsv()">
+          <span class="material-symbols-outlined" translate="no">grid_on</span>
+          {{ 'trialBalanceReport.exportCsv' | translate }}
+        </button>
+        <button type="button" class="rep-btn rep-btn--primary" (click)="printReport()">
+          <span class="material-symbols-outlined" translate="no">print</span>
+          {{ 'trialBalanceReport.print' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="rep-banner rep-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="surface-card rep-filters">
+      <div class="rep-filters__grid" style="grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr))">
+        <label class="rep-field">
+          <span class="rep-field__label">{{ 'trialBalanceReport.branch' | translate }}</span>
+          <select class="rep-field__control" [ngModel]="filterBranchId()" (ngModelChange)="filterBranchId.set($event)">
+            @for (b of branches(); track b.publicId) {
+              <option [value]="b.publicId">{{ branchLabel(b.publicId) }}</option>
+            }
+          </select>
+        </label>
+        <label class="rep-field">
+          <span class="rep-field__label">{{ 'trialBalanceReport.from' | translate }}</span>
+          <input type="date" class="rep-field__control" [ngModel]="filterFrom()" (ngModelChange)="filterFrom.set($event)" />
+        </label>
+        <label class="rep-field">
+          <span class="rep-field__label">{{ 'trialBalanceReport.to' | translate }}</span>
+          <input type="date" class="rep-field__control" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
+        </label>
+        <div class="rep-field" style="align-self: end">
+          <button type="button" class="rep-btn rep-btn--primary" (click)="load()" [disabled]="loading()">
+            {{ 'trialBalanceReport.update' | translate }}
+          </button>
+        </div>
+      </div>
+      <div class="rep-toggle-row">
+        <label>
+          <input type="radio" name="tbMode" [checked]="hierarchical()" (change)="hierarchical.set(true)" />
+          {{ 'trialBalanceReport.displayTree' | translate }}
+        </label>
+        <label>
+          <input type="radio" name="tbMode" [checked]="!hierarchical()" (change)="hierarchical.set(false)" />
+          {{ 'trialBalanceReport.displayFlat' | translate }}
+        </label>
+        <label>
+          <input type="checkbox" [ngModel]="showZero()" (ngModelChange)="showZero.set($event)" />
+          {{ 'trialBalanceReport.showZero' | translate }}
+        </label>
+        <span>{{ currencyNoteLabel() }}</span>
+      </div>
+    </section>
+
+    <div class="rep-stat-row">
+      <div class="rep-stat-card">
+        <h3 class="rep-stat-card__label">{{ 'trialBalanceReport.cardBalanced' | translate }}</h3>
+        <p class="rep-stat-card__value">
+          {{ isBalanced() ? ('trialBalanceReport.balanced' | translate) : ('trialBalanceReport.unbalanced' | translate) }}
+        </p>
+      </div>
+      <div class="rep-stat-card">
+        <h3 class="rep-stat-card__label">{{ 'trialBalanceReport.cardAssets' | translate }}</h3>
+        <p class="rep-stat-card__value">{{ totalAssets() !== null ? formatMoney(totalAssets()!) : '—' }}</p>
+      </div>
+      <div class="rep-stat-card">
+        <h3 class="rep-stat-card__label">{{ 'trialBalanceReport.cardLiabilities' | translate }}</h3>
+        <p class="rep-stat-card__value rep-stat-card__value--credit">
+          {{ totalLiabilities() !== null ? formatMoney(totalLiabilities()!) : '—' }}
+        </p>
+      </div>
+    </div>
+
+    <section class="surface-card rep-table-wrap">
+      @if (loading()) {
+        <p>{{ 'trialBalanceReport.loading' | translate }}</p>
+      } @else if (!displayRows().length) {
+        <p>{{ 'trialBalanceReport.noData' | translate }}</p>
+      } @else {
+        <table class="rep-table">
+          <thead>
+            <tr>
+              <th>{{ 'trialBalanceReport.colCode' | translate }}</th>
+              <th>{{ 'trialBalanceReport.colName' | translate }}</th>
+              <th>{{ 'trialBalanceReport.colCurrency' | translate }}</th>
+              <th class="rep-table__num">{{ 'trialBalanceReport.colDebit' | translate }}</th>
+              <th class="rep-table__num">{{ 'trialBalanceReport.colCredit' | translate }}</th>
+              <th class="rep-table__num">{{ 'trialBalanceReport.colNet' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of displayRows(); track row.accountPublicId) {
+              <tr>
+                <td>{{ row.code }}</td>
+                <td [class]="indentClass(row.depth)">{{ row.name }}</td>
+                <td>{{ rowCurrencyLabel(row.currencyCode) }}</td>
+                <td class="rep-table__num">{{ formatMoney(row.totalDebit, row.currencyCode) }}</td>
+                <td class="rep-table__num rep-table__credit">{{ formatMoney(row.totalCredit, row.currencyCode) }}</td>
+                <td class="rep-table__num">{{ formatMoney(row.netBalance, row.currencyCode) }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr class="rep-table__foot">
+              <td colspan="3">{{ 'trialBalanceReport.grandTotal' | translate }}</td>
+              <td class="rep-table__num">{{ formatMoney(grandTotals().totalDebit) }}</td>
+              <td class="rep-table__num">{{ formatMoney(grandTotals().totalCredit) }}</td>
+              <td class="rep-table__num"></td>
+            </tr>
+          </tfoot>
+        </table>
+      }
+    </section>
+  }
+</div>

@@ -1,3 +1,5 @@
+import { AR_ACCOUNTING_REPORTS_MESSAGES, EN_ACCOUNTING_REPORTS_MESSAGES } from './accounting-reports.messages';
+
 /** Nested message trees for AR / EN (flat dot-keys resolved at runtime). */
 export const AR_MESSAGES = {
   login: {
@@ -103,6 +105,8 @@ export const AR_MESSAGES = {
         costCenters: 'مراكز التكلفة',
         chartOfAccounts: 'دليل الحسابات',
         journalEntries: 'قيود اليومية',
+        accountingReports: 'التقارير المالية',
+        accountingSettings: 'إعدادات المحاسبة',
         sequences: 'إدارة الأرقام التسلسلية',
       },
     },
@@ -744,6 +748,7 @@ export const AR_MESSAGES = {
       nameEnRequired: 'الاسم بالإنجليزية مطلوب.',
     },
   },
+  ...AR_ACCOUNTING_REPORTS_MESSAGES,
   journalEntryManagement: {
     pageTitle: 'قيود اليومية',
     pageDescription: 'إدارة ومراجعة القيود المحاسبية اليدوية والآلية.',
@@ -1589,6 +1594,8 @@ export const EN_MESSAGES = {
         costCenters: 'Cost centers',
         chartOfAccounts: 'Chart of accounts',
         journalEntries: 'Journal entries',
+        accountingReports: 'Financial reports',
+        accountingSettings: 'Accounting settings',
         sequences: 'Sequence numbering',
       },
     },
@@ -2230,6 +2237,7 @@ export const EN_MESSAGES = {
       nameEnRequired: 'English name is required.',
     },
   },
+  ...EN_ACCOUNTING_REPORTS_MESSAGES,
   journalEntryManagement: {
     pageTitle: 'Journal entries',
     pageDescription: 'Manage and review manual and system-generated journal entries.',

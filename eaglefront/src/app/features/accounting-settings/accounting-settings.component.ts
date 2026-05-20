@@ -1,0 +1,523 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  afterNextRender,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { catchError, finalize, forkJoin, of, switchMap, tap, throwError } from 'rxjs';
+import { AccountsService } from '../../core/accounting/accounts.service';
+import { ACCOUNTING_SETTING_PERMISSIONS } from '../../core/accounting/report-permissions';
+import { AccountingSettingsService } from '../../core/accounting/accounting-settings.service';
+import { FiscalYearsService, NoActiveFiscalYearError } from '../../core/accounting/fiscal-years.service';
+import { AuthService } from '../../core/auth/auth.service';
+import { CurrenciesService } from '../../core/currencies/currencies.service';
+import { CurrencyLookupService } from '../../core/currencies/currency-lookup.service';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import type { AccountLookupDto } from '../../core/models/account.model';
+import type { AccountingSettingDetailDto } from '../../core/models/accounting-setting.model';
+import type { CodeLookupItem } from '../../core/models/code-lookup.model';
+import type { CurrencyDetailDto } from '../../core/models/currency.model';
+import type { FiscalYearDetailDto } from '../../core/models/fiscal-year.model';
+import type { OrganizationDetailDto } from '../../core/models/organization.model';
+import {
+  WarehouseCostingMethod,
+  type WarehouseCostingMethodValue,
+  type WarehouseDetailDto,
+  type WarehouseListItemDto,
+} from '../../core/models/warehouse.model';
+import { buildEaglePermissionCode } from '../../core/permissions/permission-catalog';
+import { buildOrganizationFormData } from '../../core/organizations/organization-form-data.util';
+import {
+  mergeOrganizationCurrencyLookup,
+  normalizeGuidString,
+} from '../../core/organizations/organization-dto-normalize';
+import { OrganizationService } from '../../core/organizations/organization.service';
+import { WarehousesService } from '../../core/warehouses/warehouses.service';
+import { formatReportMoney } from '../accounting-reports/report-currency.util';
+import { accountDisplayName } from '../accounts/account-tree.util';
+import { formatReportError } from '../accounting-reports/report-errors.util';
+
+const DECIMAL_PLACE_OPTIONS = [0, 1, 2, 3, 4, 5, 6] as const;
+
+@Component({
+  selector: 'app-accounting-settings',
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
+  templateUrl: './accounting-settings.component.html',
+  styleUrls: ['../accounting-reports/rep-shared.scss', './accounting-settings.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AccountingSettingsComponent {
+  protected readonly i18n = inject(I18nService);
+  private readonly auth = inject(AuthService);
+  private readonly settingsApi = inject(AccountingSettingsService);
+  private readonly accountsApi = inject(AccountsService);
+  private readonly orgApi = inject(OrganizationService);
+  private readonly currencyLookupApi = inject(CurrencyLookupService);
+  private readonly currenciesApi = inject(CurrenciesService);
+  private readonly fiscalYearsApi = inject(FiscalYearsService);
+  private readonly warehousesApi = inject(WarehousesService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(FormBuilder);
+
+  protected readonly lang = this.i18n.lang;
+  protected readonly loading = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly success = signal<string | null>(null);
+  protected readonly organizationPublicId = signal<string | null>(null);
+  protected readonly orgDetail = signal<OrganizationDetailDto | null>(null);
+  protected readonly accounts = signal<AccountLookupDto[]>([]);
+  protected readonly currencies = signal<CodeLookupItem[]>([]);
+  protected readonly currencyDetail = signal<CurrencyDetailDto | null>(null);
+  protected readonly fiscalYear = signal<FiscalYearDetailDto | null>(null);
+  protected readonly defaultWarehouse = signal<WarehouseDetailDto | null>(null);
+  protected readonly lastSavedAt = signal<Date | null>(null);
+
+  protected readonly decimalPlaceOptions = DECIMAL_PLACE_OPTIONS;
+  protected readonly WarehouseCostingMethod = WarehouseCostingMethod;
+
+  private initialCurrencyPublicId = '';
+  private initialDecimalPlaces = 2;
+  private initialFiscalStart = '';
+  private initialCostingMethod: WarehouseCostingMethodValue = WarehouseCostingMethod.WeightedAverage;
+
+  protected readonly form = this.fb.nonNullable.group({
+    defaultSalesRevenueAccountPublicId: [''],
+    defaultSalesReturnAccountPublicId: [''],
+    defaultPurchaseAccountPublicId: [''],
+    defaultPurchaseReturnAccountPublicId: [''],
+    maintenanceRevenueAccountPublicId: [''],
+    maintenanceCogsAccountPublicId: [''],
+    maintenanceInventoryAccountPublicId: [''],
+    autoPostSalesInvoices: [true],
+    defaultCurrencyPublicId: [''],
+    currencyDecimalPlaces: [2],
+    fiscalYearStartDate: [''],
+    inventoryCostingMethod: [WarehouseCostingMethod.WeightedAverage as WarehouseCostingMethodValue],
+  });
+
+  constructor() {
+    afterNextRender(() => {
+      this.auth
+        .loadCurrentUser()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ next: () => this.load(), error: () => this.load() });
+
+      this.form.controls.defaultCurrencyPublicId.valueChanges
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((id) => this.loadCurrencyDetail(id));
+    });
+  }
+
+  protected hasViewPermission(): boolean {
+    return this.auth.hasPermission(ACCOUNTING_SETTING_PERMISSIONS.view);
+  }
+
+  protected hasEditPermission(): boolean {
+    return this.auth.hasPermission(ACCOUNTING_SETTING_PERMISSIONS.edit);
+  }
+
+  protected canEditOrganization(): boolean {
+    return this.auth.hasPermission(buildEaglePermissionCode('core.organization', 'Edit'));
+  }
+
+  protected canEditCurrency(): boolean {
+    return this.auth.hasPermission(buildEaglePermissionCode('core.currency', 'Edit'));
+  }
+
+  protected canEditFiscalYear(): boolean {
+    return this.auth.hasPermission(buildEaglePermissionCode('accounting.fiscal-year', 'Edit'));
+  }
+
+  protected canEditWarehouse(): boolean {
+    return this.auth.hasPermission(buildEaglePermissionCode('core.warehouse', 'Edit'));
+  }
+
+  protected fiscalYearLocked(): boolean {
+    return !!this.fiscalYear()?.isClosed;
+  }
+
+  protected currencyFieldDisabled(): boolean {
+    return !this.canEditOrganization() || !this.hasEditPermission();
+  }
+
+  protected decimalFieldDisabled(): boolean {
+    return !this.canEditCurrency() || !this.hasEditPermission() || !this.currencyDetail();
+  }
+
+  protected fiscalStartDisabled(): boolean {
+    return (
+      !this.canEditFiscalYear() ||
+      !this.hasEditPermission() ||
+      !this.fiscalYear() ||
+      this.fiscalYearLocked()
+    );
+  }
+
+  protected inventoryMethodDisabled(): boolean {
+    return !this.canEditWarehouse() || !this.hasEditPermission() || !this.defaultWarehouse();
+  }
+
+  protected accountLabel(a: AccountLookupDto): string {
+    const name = accountDisplayName(a, this.lang());
+    return a.code ? `${a.code} - ${name}` : name;
+  }
+
+  protected selectedAccountLabel(controlName: string): string {
+    const id = this.form.get(controlName)?.value;
+    if (!id) {
+      return '';
+    }
+    const acc = this.accounts().find((a) => a.publicId === id);
+    return acc ? this.accountLabel(acc) : '';
+  }
+
+  protected currencyOptionLabel(c: CodeLookupItem): string {
+    const name = this.lang() === 'ar' ? c.nameAr : c.nameEn;
+    return `${name} (${c.code})`;
+  }
+
+  protected closingDualApprovalDesc(): string {
+    const selectedId = normalizeGuidString(this.form.controls.defaultCurrencyPublicId.value);
+    const fromList = this.currencies().find((c) => normalizeGuidString(c.publicId) === selectedId)?.code;
+    const code =
+      fromList?.trim() ||
+      this.orgDetail()?.defaultCurrencyCode?.trim() ||
+      this.auth.user()?.systemUiPreferences?.defaultCurrencyCode?.trim() ||
+      null;
+    const amount = formatReportMoney(10_000, this.lang(), code);
+    return this.i18n.translate('accountingSettings.closingDualDesc', { amount });
+  }
+
+  protected decimalFormatPreview(): string {
+    const places = this.form.controls.currencyDecimalPlaces.value;
+    const zeros = '0'.repeat(Math.max(0, Math.min(6, places)));
+    return this.lang() === 'ar'
+      ? `${zeros} (${places === 2 ? 'منزلتين' : `${places} منازل`})`
+      : `${zeros} (${places} decimal place${places === 1 ? '' : 's'})`;
+  }
+
+  protected footerLastModified(): string {
+    const user = this.auth.user();
+    const name =
+      (this.lang() === 'ar' ? user?.fullNameAr : user?.fullNameEn)?.trim() ||
+      user?.userName?.trim() ||
+      '—';
+    const at = this.lastSavedAt();
+    const date = at
+      ? new Intl.DateTimeFormat(this.lang() === 'ar' ? 'ar-SA' : 'en-GB', {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }).format(at)
+      : this.i18n.translate('accountingSettings.footerNotSavedYet');
+    return this.i18n.translate('accountingSettings.footerLastModified', { name, date });
+  }
+
+  protected save(): void {
+    const orgId = this.organizationPublicId();
+    if (!orgId || !this.hasEditPermission()) {
+      return;
+    }
+    const raw = this.form.getRawValue();
+    const org = this.orgDetail();
+    const fy = this.fiscalYear();
+    const wh = this.defaultWarehouse();
+    const cur = this.currencyDetail();
+
+    this.saving.set(true);
+    this.error.set(null);
+    this.success.set(null);
+
+    const settings$ = this.settingsApi.upsert(orgId, {
+      defaultSalesRevenueAccountPublicId: raw.defaultSalesRevenueAccountPublicId || null,
+      defaultSalesReturnAccountPublicId: raw.defaultSalesReturnAccountPublicId || null,
+      defaultPurchaseAccountPublicId: raw.defaultPurchaseAccountPublicId || null,
+      defaultPurchaseReturnAccountPublicId: raw.defaultPurchaseReturnAccountPublicId || null,
+      maintenanceRevenueAccountPublicId: raw.maintenanceRevenueAccountPublicId || null,
+      maintenanceCogsAccountPublicId: raw.maintenanceCogsAccountPublicId || null,
+      maintenanceInventoryAccountPublicId: raw.maintenanceInventoryAccountPublicId || null,
+      autoPostSalesInvoices: raw.autoPostSalesInvoices,
+    });
+
+    const org$ =
+      org &&
+      this.canEditOrganization() &&
+      normalizeGuidString(raw.defaultCurrencyPublicId) !== normalizeGuidString(this.initialCurrencyPublicId)
+        ? this.orgApi.update(
+            orgId,
+            buildOrganizationFormData(org, {
+              defaultCurrencyPublicId: raw.defaultCurrencyPublicId,
+            }),
+          )
+        : of(undefined);
+
+    const currency$ =
+      cur &&
+      this.canEditCurrency() &&
+      raw.currencyDecimalPlaces !== this.initialDecimalPlaces
+        ? this.currenciesApi.update(cur.publicId, {
+            code: cur.code,
+            nameAr: cur.nameAr,
+            nameEn: cur.nameEn,
+            symbol: cur.symbol,
+            decimalPlaces: raw.currencyDecimalPlaces,
+            isBaseCurrency: cur.isBaseCurrency,
+            isActive: cur.isActive,
+          })
+        : of(undefined);
+
+    const fiscal$ =
+      fy &&
+      this.canEditFiscalYear() &&
+      !fy.isClosed &&
+      raw.fiscalYearStartDate &&
+      raw.fiscalYearStartDate !== this.initialFiscalStart
+        ? this.fiscalYearsApi.update(fy.publicId, {
+            nameAr: fy.nameAr,
+            nameEn: fy.nameEn,
+            startDate: raw.fiscalYearStartDate,
+            endDate: fy.endDate,
+          })
+        : of(undefined);
+
+    const warehouse$ =
+      wh &&
+      this.canEditWarehouse() &&
+      raw.inventoryCostingMethod !== this.initialCostingMethod
+        ? this.warehousesApi.update(wh.publicId, {
+            code: wh.code,
+            branchPublicId: wh.branchPublicId,
+            nameAr: wh.nameAr,
+            nameEn: wh.nameEn,
+            isDefault: wh.isDefault,
+            costingMethod: raw.inventoryCostingMethod,
+            isActive: wh.isActive,
+          })
+        : of(undefined);
+
+    settings$
+      .pipe(
+        switchMap((dto) =>
+          forkJoin({ dto: of(dto), org: org$, currency: currency$, fiscal: fiscal$, warehouse: warehouse$ }),
+        ),
+        switchMap(() => this.reloadAfterSave(orgId)),
+        tap((currency) => {
+          if (currency) {
+            this.applyCurrencyDetail(currency);
+          } else {
+            this.applyDecimalFallback();
+          }
+        }),
+        finalize(() => this.saving.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.lastSavedAt.set(new Date());
+          this.success.set(this.i18n.translate('accountingSettings.saved'));
+        },
+        error: (err) => this.error.set(formatReportError(this.i18n, err)),
+      });
+  }
+
+  protected cancel(): void {
+    const orgId = this.organizationPublicId();
+    if (orgId) {
+      this.loadData(orgId);
+    }
+  }
+
+  private load(): void {
+    if (!this.hasViewPermission()) {
+      this.loading.set(false);
+      return;
+    }
+    this.loading.set(true);
+    this.orgApi
+      .getLookup()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (orgs) => {
+          const first = orgs[0];
+          if (!first) {
+            this.loading.set(false);
+            this.error.set(this.i18n.translate('accountingSettings.errorLoad'));
+            return;
+          }
+          const pid = normalizeGuidString(first.publicId) || first.publicId;
+          this.organizationPublicId.set(pid);
+          this.loadData(pid);
+        },
+        error: () => {
+          this.loading.set(false);
+          this.error.set(this.i18n.translate('accountingSettings.errorLoad'));
+        },
+      });
+  }
+
+  private loadData(orgId: string): void {
+    this.loading.set(true);
+    forkJoin({
+      settings: this.settingsApi.getByOrganization(orgId).pipe(catchError(() => of(null))),
+      accounts: this.accountsApi.lookup(true, true).pipe(catchError(() => of([]))),
+      orgDetail: this.orgApi.getDetail(orgId).pipe(catchError(() => of(null))),
+      currencies: this.currencyLookupApi.getLookup().pipe(catchError(() => of([]))),
+      fiscalYear: this.fiscalYearsApi.getCurrent().pipe(
+        catchError((err) => {
+          if (err instanceof NoActiveFiscalYearError) {
+            return of(null);
+          }
+          return throwError(() => err);
+        }),
+      ),
+      warehouses: this.warehousesApi
+        .listPaged({ pageNumber: 1, pageSize: 100, includeInactive: false })
+        .pipe(catchError(() => of({ items: [] }))),
+    })
+      .pipe(
+        switchMap(({ settings, accounts, orgDetail, currencies, fiscalYear, warehouses }) => {
+          this.accounts.set(accounts);
+          this.orgDetail.set(orgDetail);
+          const merged = orgDetail
+            ? mergeOrganizationCurrencyLookup(currencies, orgDetail)
+            : currencies;
+          this.currencies.set(merged);
+          this.fiscalYear.set(fiscalYear);
+          if (settings) {
+            this.patchSettingsForm(settings);
+          }
+          this.patchCurrencyRulesForm(orgDetail, fiscalYear, warehouses.items);
+          const currencyId = normalizeGuidString(orgDetail?.defaultCurrencyPublicId ?? '');
+          return currencyId
+            ? this.currenciesApi.getByPublicId(currencyId).pipe(catchError(() => of(null)))
+            : of(null);
+        }),
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (currency) => {
+          if (currency) {
+            this.applyCurrencyDetail(currency);
+          } else {
+            this.applyDecimalFallback();
+          }
+        },
+        error: (err) => this.error.set(formatReportError(this.i18n, err)),
+      });
+  }
+
+  private reloadAfterSave(orgId: string) {
+    return forkJoin({
+      settings: this.settingsApi.getByOrganization(orgId),
+      orgDetail: this.orgApi.getDetail(orgId),
+      fiscalYear: this.fiscalYearsApi.getCurrent().pipe(
+        catchError((err) => {
+          if (err instanceof NoActiveFiscalYearError) {
+            return of(null);
+          }
+          return throwError(() => err);
+        }),
+      ),
+      warehouses: this.warehousesApi
+        .listPaged({ pageNumber: 1, pageSize: 100, includeInactive: false })
+        .pipe(catchError(() => of({ items: [] as WarehouseListItemDto[] }))),
+    }).pipe(
+      switchMap(({ settings, orgDetail, fiscalYear, warehouses }) => {
+        this.patchSettingsForm(settings);
+        this.orgDetail.set(orgDetail);
+        this.fiscalYear.set(fiscalYear);
+        this.patchCurrencyRulesForm(orgDetail, fiscalYear, warehouses.items);
+        const currencyId = normalizeGuidString(orgDetail.defaultCurrencyPublicId ?? '');
+        return currencyId
+          ? this.currenciesApi.getByPublicId(currencyId).pipe(catchError(() => of(null)))
+          : of(null);
+      }),
+    );
+  }
+
+  private loadCurrencyDetail(publicId: string): void {
+    const id = normalizeGuidString(publicId);
+    if (!id) {
+      this.currencyDetail.set(null);
+      this.applyDecimalFallback();
+      return;
+    }
+    this.currenciesApi
+      .getByPublicId(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (c) => this.applyCurrencyDetail(c),
+        error: () => this.applyDecimalFallback(),
+      });
+  }
+
+  private applyCurrencyDetail(c: CurrencyDetailDto): void {
+    this.currencyDetail.set(c);
+    this.form.controls.currencyDecimalPlaces.setValue(c.decimalPlaces, { emitEvent: false });
+    this.initialDecimalPlaces = c.decimalPlaces;
+  }
+
+  private applyDecimalFallback(): void {
+    const places = this.auth.user()?.systemUiPreferences?.numberDecimalPlaces ?? 2;
+    this.form.controls.currencyDecimalPlaces.setValue(places, { emitEvent: false });
+    this.initialDecimalPlaces = places;
+  }
+
+  private patchCurrencyRulesForm(
+    org: OrganizationDetailDto | null,
+    fy: FiscalYearDetailDto | null,
+    warehouseRows: WarehouseListItemDto[],
+  ): void {
+    const currencyId = normalizeGuidString(org?.defaultCurrencyPublicId ?? '');
+    this.initialCurrencyPublicId = currencyId;
+    const start = fy?.startDate?.slice(0, 10) ?? '';
+    this.initialFiscalStart = start;
+
+    const defaultRow =
+      warehouseRows.find((w) => w.isDefault) ?? warehouseRows[0] ?? null;
+
+    this.form.patchValue(
+      {
+        defaultCurrencyPublicId: currencyId,
+        fiscalYearStartDate: start,
+      },
+      { emitEvent: false },
+    );
+
+    if (defaultRow) {
+      this.warehousesApi
+        .getByPublicId(defaultRow.publicId)
+        .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
+        .subscribe((wh) => {
+          this.defaultWarehouse.set(wh);
+          if (wh) {
+            this.initialCostingMethod = wh.costingMethod;
+            this.form.controls.inventoryCostingMethod.setValue(wh.costingMethod, { emitEvent: false });
+          }
+        });
+    } else {
+      this.defaultWarehouse.set(null);
+      this.initialCostingMethod = WarehouseCostingMethod.WeightedAverage;
+    }
+  }
+
+  private patchSettingsForm(dto: AccountingSettingDetailDto): void {
+    this.form.patchValue({
+      defaultSalesRevenueAccountPublicId: dto.defaultSalesRevenueAccountPublicId ?? '',
+      defaultSalesReturnAccountPublicId: dto.defaultSalesReturnAccountPublicId ?? '',
+      defaultPurchaseAccountPublicId: dto.defaultPurchaseAccountPublicId ?? '',
+      defaultPurchaseReturnAccountPublicId: dto.defaultPurchaseReturnAccountPublicId ?? '',
+      maintenanceRevenueAccountPublicId: dto.maintenanceRevenueAccountPublicId ?? '',
+      maintenanceCogsAccountPublicId: dto.maintenanceCogsAccountPublicId ?? '',
+      maintenanceInventoryAccountPublicId: dto.maintenanceInventoryAccountPublicId ?? '',
+      autoPostSalesInvoices: dto.autoPostSalesInvoices,
+    });
+  }
+}

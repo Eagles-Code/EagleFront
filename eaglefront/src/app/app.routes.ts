@@ -159,6 +159,20 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'accounting-reports',
+        loadChildren: () =>
+          import('./features/accounting-reports/accounting-reports.routes').then(
+            (m) => m.ACCOUNTING_REPORTS_ROUTES,
+          ),
+      },
+      {
+        path: 'accounting-settings',
+        loadComponent: () =>
+          import('./features/accounting-settings/accounting-settings.component').then(
+            (m) => m.AccountingSettingsComponent,
+          ),
+      },
+      {
         path: 'chart-of-accounts',
         loadChildren: () =>
           import('./features/accounts/accounts.routes').then((m) => m.ACCOUNTS_ROUTES),

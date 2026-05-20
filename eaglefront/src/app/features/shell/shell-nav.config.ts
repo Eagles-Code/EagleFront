@@ -65,6 +65,16 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         labelKey: 'shell.nav.items.journalEntries',
         viewPermission: 'accounting.journal.view',
       },
+      {
+        path: '/app/accounting-reports',
+        labelKey: 'shell.nav.items.accountingReports',
+        viewPermission: 'accounting.journal.view',
+      },
+      {
+        path: '/app/accounting-settings',
+        labelKey: 'shell.nav.items.accountingSettings',
+        viewPermission: 'accounting.setting.view',
+      },
     ],
   },
   {

@@ -1,0 +1,84 @@
+<div class="rep-page" [attr.data-locale]="lang()">
+  @if (!hasViewPermission()) {
+    <div class="rep-banner rep-banner--warn">{{ 'reportsHub.noPermission' | translate }}</div>
+  } @else {
+    <header class="rep-masthead">
+      <div>
+        <p><a class="rep-link" [routerLink]="hubPath">{{ 'reportsCommon.backToHub' | translate }}</a></p>
+        <h1 class="rep-masthead__title">{{ 'cashFlowReport.pageTitle' | translate }}</h1>
+        <p class="rep-masthead__subtitle">{{ 'cashFlowReport.pageSubtitle' | translate }}</p>
+      </div>
+      <div class="rep-masthead__actions">
+        <button type="button" class="rep-btn rep-btn--ghost" (click)="exportCsv()">{{ 'cashFlowReport.exportCsv' | translate }}</button>
+        <button type="button" class="rep-btn rep-btn--primary" (click)="printReport()">{{ 'cashFlowReport.print' | translate }}</button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="rep-banner rep-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="surface-card rep-filters">
+      <div class="rep-filters__grid" style="grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr))">
+        <label class="rep-field">
+          <span class="rep-field__label">{{ 'reportsHub.from' | translate }}</span>
+          <input type="date" class="rep-field__control" [ngModel]="filterFrom()" (ngModelChange)="filterFrom.set($event)" />
+        </label>
+        <label class="rep-field">
+          <span class="rep-field__label">{{ 'reportsHub.to' | translate }}</span>
+          <input type="date" class="rep-field__control" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
+        </label>
+        <div class="rep-field" style="align-self: end">
+          <button type="button" class="rep-btn rep-btn--primary" (click)="load()" [disabled]="loading()">
+            {{ 'trialBalanceReport.update' | translate }}
+          </button>
+        </div>
+      </div>
+      <p class="rep-masthead__subtitle">{{ defaultCurrencyLabel() }}</p>
+    </section>
+
+    @if (loading()) {
+      <p>{{ 'cashFlowReport.loading' | translate }}</p>
+    } @else if (!data()?.lines?.length) {
+      <p>{{ 'cashFlowReport.noData' | translate }}</p>
+    } @else if (data(); as cf) {
+      <div class="rep-stat-row">
+        @if (cf.openingCash !== null) {
+          <div class="rep-stat-card">
+            <h3 class="rep-stat-card__label">{{ 'cashFlowReport.opening' | translate }}</h3>
+            <p class="rep-stat-card__value">{{ formatMoney(cf.openingCash) }}</p>
+          </div>
+        }
+        <div class="rep-stat-card rep-stat-card--primary">
+          <h3 class="rep-stat-card__label">{{ 'cashFlowReport.netChange' | translate }}</h3>
+          <p class="rep-stat-card__value">{{ formatMoney(cf.netCashChange) }}</p>
+        </div>
+        @if (cf.closingCash !== null) {
+          <div class="rep-stat-card">
+            <h3 class="rep-stat-card__label">{{ 'cashFlowReport.closing' | translate }}</h3>
+            <p class="rep-stat-card__value">{{ formatMoney(cf.closingCash) }}</p>
+          </div>
+        }
+      </div>
+
+      <section class="surface-card rep-table-wrap">
+        <table class="rep-table">
+          <thead>
+            <tr>
+              <th>{{ 'cashFlowReport.colItem' | translate }}</th>
+              <th class="rep-table__num">{{ 'cashFlowReport.colAmount' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of cf.lines; track $index) {
+              <tr>
+                <td>{{ lineLabel(line.labelAr, line.labelEn) }}</td>
+                <td class="rep-table__num">{{ formatMoney(line.amount) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+  }
+</div>

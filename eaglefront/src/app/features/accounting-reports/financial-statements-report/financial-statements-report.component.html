@@ -1,0 +1,163 @@
+<div class="rep-page" [attr.data-locale]="lang()">
+  @if (!hasViewPermission()) {
+    <div class="rep-banner rep-banner--warn">{{ 'reportsHub.noPermission' | translate }}</div>
+  } @else {
+    <header class="rep-masthead">
+      <div>
+        <p><a class="rep-link" [routerLink]="hubPath">{{ 'reportsCommon.backToHub' | translate }}</a></p>
+        <h1 class="rep-masthead__title">{{ 'financialStatements.pageTitle' | translate }}</h1>
+        <p class="rep-masthead__subtitle">{{ 'financialStatements.pageSubtitle' | translate }}</p>
+      </div>
+      <div class="rep-masthead__actions">
+        <button type="button" class="rep-btn rep-btn--primary" (click)="printReport()">
+          {{ 'financialStatements.print' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="rep-banner rep-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="surface-card rep-filters">
+      <div class="rep-filters__grid" style="grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr))">
+        <label class="rep-field">
+          <span class="rep-field__label">{{ 'financialStatements.period' | translate }}</span>
+          <input type="date" class="rep-field__control" [ngModel]="filterFrom()" (ngModelChange)="filterFrom.set($event)" />
+          —
+          <input type="date" class="rep-field__control" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
+        </label>
+        <label class="rep-field">
+          <span class="rep-field__label">{{ 'financialStatements.compare' | translate }}</span>
+          <select
+            class="rep-field__control"
+            [ngModel]="compareMode()"
+            (ngModelChange)="compareMode.set($event === 'prevYear' ? 'prevYear' : 'none')"
+          >
+            <option value="none">{{ 'financialStatements.compareNone' | translate }}</option>
+            <option value="prevYear">{{ 'financialStatements.comparePrevYear' | translate }}</option>
+          </select>
+        </label>
+        <div class="rep-field" style="align-self: end">
+          <button type="button" class="rep-btn rep-btn--primary" (click)="load()" [disabled]="loading()">
+            {{ 'trialBalanceReport.update' | translate }}
+          </button>
+        </div>
+      </div>
+      <p class="rep-masthead__subtitle">{{ defaultCurrencyLabel() }}</p>
+    </section>
+
+    <div class="rep-stat-card rep-stat-card--primary" style="margin-bottom: var(--space-lg); max-width: 20rem">
+      <h3 class="rep-stat-card__label">{{ 'financialStatements.netProfit' | translate }}</h3>
+      <p class="rep-stat-card__value">{{ formatMoney(netIncome()) }}</p>
+      @if (netIncomeDelta() !== null) {
+        <p class="rep-widget__hint">
+          {{ netIncomeDelta()! | number: '1.1-1' }}% {{ 'financialStatements.vsLastYear' | translate }}
+        </p>
+      }
+    </div>
+
+    @if (loading()) {
+      <p>{{ 'financialStatements.loading' | translate }}</p>
+    } @else {
+      <div class="rep-two-tables">
+        <section class="surface-card rep-table-wrap">
+          <h3>{{ 'financialStatements.incomeTitle' | translate }}</h3>
+          @if (income(); as inc) {
+            <table class="rep-table">
+              <thead>
+                <tr>
+                  <th>{{ 'financialStatements.colItem' | translate }}</th>
+                  <th class="rep-table__num">{{ 'financialStatements.colAmount' | translate }}</th>
+                  <th class="rep-table__num">{{ 'financialStatements.colPercent' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of inc.lines; track line.accountPublicId) {
+                  <tr>
+                    <td>{{ lineName(line.accountNameAr, line.accountNameEn) }}</td>
+                    <td
+                      class="rep-table__num"
+                      [class.rep-table__credit]="line.accountType === 5 || line.accountType === 6"
+                    >
+                      {{ formatMoney(line.netAmount) }}
+                    </td>
+                    <td class="rep-table__num">{{ incomePercent(line.netAmount) | number: '1.1-1' }}%</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr class="rep-table__foot">
+                  <td>{{ 'financialStatements.netIncome' | translate }}</td>
+                  <td class="rep-table__num" colspan="2">{{ formatMoney(inc.netIncome) }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          }
+        </section>
+
+        <section class="surface-card rep-table-wrap">
+          <h3>{{ 'financialStatements.balanceTitle' | translate }}</h3>
+          @if (balance(); as bal) {
+            <table class="rep-table">
+              <thead>
+                <tr>
+                  <th>{{ 'financialStatements.colItem' | translate }}</th>
+                  <th class="rep-table__num">{{ 'financialStatements.colAmount' | translate }}</th>
+                  @if (compareMode() === 'prevYear' && prevBalance()) {
+                    <th class="rep-table__num">{{ 'financialStatements.colPrevYear' | translate }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of bal.lines; track line.accountPublicId) {
+                  <tr>
+                    <td>{{ lineName(line.accountNameAr, line.accountNameEn) }}</td>
+                    <td class="rep-table__num">{{ formatMoney(line.balance) }}</td>
+                    @if (compareMode() === 'prevYear' && prevBalance()) {
+                      <td class="rep-table__num">
+                        {{
+                          prevBalanceFor(line.accountPublicId) !== null
+                            ? formatMoney(prevBalanceFor(line.accountPublicId)!)
+                            : '—'
+                        }}
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>{{ 'financialStatements.totalAssets' | translate }}</td>
+                  <td class="rep-table__num">{{ formatMoney(bal.totalAssets) }}</td>
+                </tr>
+                <tr>
+                  <td>{{ 'financialStatements.totalLiabilities' | translate }}</td>
+                  <td class="rep-table__num rep-table__credit">{{ formatMoney(bal.totalLiabilities) }}</td>
+                </tr>
+                <tr>
+                  <td>{{ 'financialStatements.totalEquity' | translate }}</td>
+                  <td class="rep-table__num">{{ formatMoney(bal.totalEquity) }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          }
+        </section>
+      </div>
+
+      <section class="surface-card" style="margin-top: var(--space-lg)">
+        <h3>{{ 'financialStatements.chartTitle' | translate }}</h3>
+        <div class="rep-chart-placeholder">{{ 'financialStatements.chartPlaceholder' | translate }}</div>
+        <div class="rep-bar-chart">
+          @for (q of ['Q1', 'Q2', 'Q3', 'Q4']; track q) {
+            <div class="rep-bar-chart__col">
+              <div class="rep-bar-chart__bar" style="height: 40%"></div>
+              <div class="rep-bar-chart__bar rep-bar-chart__bar--muted" style="height: 25%"></div>
+              <span>{{ q }}</span>
+            </div>
+          }
+        </div>
+      </section>
+    }
+  }
+</div>

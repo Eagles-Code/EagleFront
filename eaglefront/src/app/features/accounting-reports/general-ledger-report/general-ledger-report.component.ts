@@ -1,0 +1,269 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { catchError, finalize, of } from 'rxjs';
+import { AccountsService } from '../../../core/accounting/accounts.service';
+import { AccountingReportsService } from '../../../core/accounting/accounting-reports.service';
+import { JOURNAL_ENTRY_PERMISSIONS } from '../../../core/accounting/journal-entry-permissions';
+import { REPORT_PERMISSIONS } from '../../../core/accounting/report-permissions';
+import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
+import { AuthService } from '../../../core/auth/auth.service';
+import { TokenStore } from '../../../core/auth/token-store.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import type { AccountLookupDto } from '../../../core/models/account.model';
+import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
+import { accountLookupLabel } from '../../accounts/account-tree.util';
+import { branchLookupLabel } from '../../journal-entries/journal-entry.utils';
+import { accountingReportsAppPath } from '../accounting-reports.routes';
+import { currentYearDateRange } from '../report-date.util';
+import { formatReportError } from '../report-errors.util';
+import { ReportCurrencyService } from '../report-currency.service';
+import { ReportFilterStateService } from '../report-filter-state.service';
+import {
+  buildLedgerWithBalance,
+  ledgerTotals,
+  type LedgerTableRow,
+} from '../report-ledger.util';
+import { downloadCsv, openReportPrintWindow } from '../report-print.util';
+
+const PAGE_SIZE = 10;
+
+@Component({
+  selector: 'app-general-ledger-report',
+  imports: [FormsModule, RouterLink, TranslatePipe],
+  templateUrl: './general-ledger-report.component.html',
+  styleUrls: ['../rep-shared.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class GeneralLedgerReportComponent {
+  protected readonly i18n = inject(I18nService);
+  private readonly auth = inject(AuthService);
+  private readonly tokenStore = inject(TokenStore);
+  private readonly reportsApi = inject(AccountingReportsService);
+  private readonly accountsApi = inject(AccountsService);
+  private readonly branchLookupApi = inject(BranchLookupService);
+  private readonly filterState = inject(ReportFilterStateService);
+  private readonly reportCurrency = inject(ReportCurrencyService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly lang = this.i18n.lang;
+  protected readonly hubPath = accountingReportsAppPath();
+  protected readonly pageSize = PAGE_SIZE;
+
+  protected readonly loading = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly branches = signal<BranchLookupItem[]>([]);
+  protected readonly accounts = signal<AccountLookupDto[]>([]);
+  protected readonly allRows = signal<LedgerTableRow[]>([]);
+  protected readonly pageIndex = signal(0);
+
+  protected readonly filterBranchId = signal('');
+  protected readonly filterFrom = signal(currentYearDateRange().from);
+  protected readonly filterTo = signal(currentYearDateRange().to);
+  protected readonly filterAccountId = signal('');
+
+  protected readonly totals = computed(() => ledgerTotals(this.allRows().map((r) => r)));
+  protected readonly pageSlice = computed(() => {
+    const rows = this.allRows();
+    const idx = this.pageIndex();
+    const start = idx * PAGE_SIZE;
+    return rows.slice(start, start + PAGE_SIZE);
+  });
+  protected readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.allRows().length / PAGE_SIZE)),
+  );
+  protected readonly paginationLabel = computed(() => {
+    const total = this.allRows().length;
+    if (!total) {
+      return this.i18n.translate('generalLedgerReport.selectAccount');
+    }
+    const idx = this.pageIndex();
+    const from = idx * PAGE_SIZE + 1;
+    const to = Math.min(total, (idx + 1) * PAGE_SIZE);
+    return this.i18n
+      .translate('generalLedgerReport.pagination')
+      .replace('{from}', String(from))
+      .replace('{to}', String(to))
+      .replace('{total}', String(total));
+  });
+
+  constructor() {
+    afterNextRender(() => {
+      this.auth
+        .loadCurrentUser()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: () =>
+            this.reportCurrency.ensureContext().subscribe({
+              next: () => this.init(),
+              error: () => this.init(),
+            }),
+          error: () => this.init(),
+        });
+      this.branchLookupApi
+        .getLookup()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ next: (b) => this.branches.set(b), error: () => this.branches.set([]) });
+      this.accountsApi
+        .lookup(true, false)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ next: (a) => this.accounts.set(a), error: () => this.accounts.set([]) });
+    });
+  }
+
+  protected hasViewPermission(): boolean {
+    return (
+      this.auth.hasPermission(REPORT_PERMISSIONS.view) ||
+      this.auth.hasPermission(JOURNAL_ENTRY_PERMISSIONS.view)
+    );
+  }
+
+  protected effectiveBranchId(): string {
+    return this.filterBranchId().trim() || (this.tokenStore.getBranchPublicId() ?? '');
+  }
+
+  protected branchLabel(id: string): string {
+    const b = this.branches().find((x) => x.publicId === id);
+    return b ? branchLookupLabel(b, this.lang()) : id;
+  }
+
+  protected accountLabel(a: AccountLookupDto): string {
+    return accountLookupLabel(a, this.lang());
+  }
+
+  protected readonly ledgerCurrencyCode = computed(() => {
+    const id = this.filterAccountId().trim();
+    return id ? this.reportCurrency.currencyForChartAccount(id) : this.reportCurrency.defaultCurrencyCode();
+  });
+
+  protected formatMoney(n: number): string {
+    return this.reportCurrency.formatAmount(n, this.lang(), this.ledgerCurrencyCode());
+  }
+
+  protected currencyContextLabel(): string {
+    const code = this.ledgerCurrencyCode();
+    const key = this.filterAccountId().trim()
+      ? 'reportsCommon.accountCurrency'
+      : 'reportsCommon.defaultCurrency';
+    return this.i18n.translate(key, {
+      currency: this.reportCurrency.currencyLabel(code, this.lang()),
+    });
+  }
+
+  protected formatDate(iso: string): string {
+    return iso.slice(0, 10);
+  }
+
+  protected load(): void {
+    const branchId = this.effectiveBranchId();
+    const accountId = this.filterAccountId().trim();
+    if (!branchId || !accountId || !this.hasViewPermission()) {
+      return;
+    }
+    this.filterState.recordLastReport('general-ledger', 'دفتر الأستاذ العام', 'General ledger');
+    this.loading.set(true);
+    this.error.set(null);
+    this.reportsApi
+      .getGeneralLedger(branchId, this.filterFrom(), this.filterTo(), accountId)
+      .pipe(
+        finalize(() => this.loading.set(false)),
+        catchError((err) => {
+          this.error.set(formatReportError(this.i18n, err));
+          return of([]);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (rows) => {
+          const built = buildLedgerWithBalance(rows, null);
+          this.allRows.set(built);
+          this.pageIndex.set(0);
+        },
+      });
+  }
+
+  protected clearFilters(): void {
+    const range = currentYearDateRange();
+    this.filterFrom.set(range.from);
+    this.filterTo.set(range.to);
+    this.filterAccountId.set('');
+    this.allRows.set([]);
+  }
+
+  protected setPage(page: number): void {
+    const max = this.totalPages();
+    this.pageIndex.set(Math.min(Math.max(1, page), max) - 1);
+  }
+
+  protected printReport(): void {
+    const rows = this.allRows();
+    openReportPrintWindow({
+      locale: this.lang(),
+      title: this.i18n.translate('generalLedgerReport.pageTitle'),
+      subtitle: `${this.filterFrom()} — ${this.filterTo()}`,
+      columns: [
+        { header: this.i18n.translate('generalLedgerReport.colDate') },
+        { header: this.i18n.translate('generalLedgerReport.colDoc') },
+        { header: this.i18n.translate('generalLedgerReport.colDebit'), align: 'end' },
+        { header: this.i18n.translate('generalLedgerReport.colCredit'), align: 'end' },
+        { header: this.i18n.translate('generalLedgerReport.colBalance'), align: 'end' },
+      ],
+      rows: rows.map((r) => ({
+        cells: [
+          this.formatDate(r.entryDate),
+          r.documentNo,
+          this.formatMoney(r.debit),
+          this.formatMoney(r.credit),
+          this.formatMoney(r.runningBalance),
+        ],
+      })),
+    });
+  }
+
+  protected exportCsv(): void {
+    downloadCsv(
+      `general-ledger-${this.filterTo()}.csv`,
+      [
+        this.i18n.translate('generalLedgerReport.colDate'),
+        this.i18n.translate('generalLedgerReport.colDoc'),
+        this.i18n.translate('generalLedgerReport.colDebit'),
+        this.i18n.translate('generalLedgerReport.colCredit'),
+        this.i18n.translate('generalLedgerReport.colBalance'),
+      ],
+      this.allRows().map((r) => [
+        this.formatDate(r.entryDate),
+        r.documentNo,
+        String(r.debit),
+        String(r.credit),
+        String(r.runningBalance),
+      ]),
+    );
+  }
+
+  protected maxDebitCredit(): number {
+    const rows = this.allRows();
+    return Math.max(1, ...rows.map((r) => Math.max(r.debit, r.credit)));
+  }
+
+  private init(): void {
+    const saved = this.filterState.read();
+    const branch = this.tokenStore.getBranchPublicId() ?? '';
+    if (saved) {
+      this.filterBranchId.set(saved.branchPublicId || branch);
+      this.filterFrom.set(saved.from);
+      this.filterTo.set(saved.to);
+    } else {
+      this.filterBranchId.set(branch);
+    }
+  }
+}

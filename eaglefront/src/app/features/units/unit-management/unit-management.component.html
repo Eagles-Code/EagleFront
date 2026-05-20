@@ -1,0 +1,184 @@
+<div class="um-page">
+  @if (!hasViewPermission()) {
+    <div class="um-banner um-banner--warn" role="status">
+      {{ 'unitManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="um-masthead">
+      <div>
+        <p class="um-masthead__breadcrumb">{{ 'unitManagement.breadcrumb' | translate }}</p>
+        <h1 class="um-masthead__title">{{ 'unitManagement.pageTitle' | translate }}</h1>
+      </div>
+      <button
+        type="button"
+        class="um-btn um-btn--primary"
+        [disabled]="!hasCreatePermission()"
+        (click)="addUnit()"
+        [attr.aria-label]="'unitManagement.addUnitAria' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'unitManagement.addUnit' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="um-banner um-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="um-summary">
+      <section class="surface-card um-process-card">
+        <div class="um-process-card__icon">
+          <span class="material-symbols-outlined" translate="no">info</span>
+        </div>
+        <div>
+          <h2>{{ 'unitManagement.processTitle' | translate }}</h2>
+          <p>{{ 'unitManagement.processBody' | translate }}</p>
+        </div>
+      </section>
+
+      <section class="surface-card um-stat-card">
+        <span class="um-stat-card__label">{{ 'unitManagement.statTotal' | translate }}</span>
+        <strong>{{ statDisplay(statTotal()) }}</strong>
+        <span class="um-stat-card__hint">{{ 'unitManagement.statTotalHint' | translate }}</span>
+      </section>
+
+      <section class="surface-card um-stat-card">
+        <span class="um-stat-card__label">{{ 'unitManagement.statActive' | translate }}</span>
+        <strong>{{ statDisplay(statActive()) }}</strong>
+        <span class="um-stat-card__hint">{{ 'unitManagement.statActiveHint' | translate }}</span>
+      </section>
+    </div>
+
+    <section class="surface-card um-table-card" [class.um-table-card--busy]="loading()">
+      <div class="um-toolbar">
+        <label class="um-search">
+          <span class="material-symbols-outlined" translate="no">search</span>
+          <input
+            type="search"
+            [value]="searchInput()"
+            (input)="onSearchInput($any($event.target).value)"
+            [attr.placeholder]="'unitManagement.searchPlaceholder' | translate"
+            [attr.aria-label]="'unitManagement.searchPlaceholder' | translate"
+          />
+        </label>
+        <div class="um-toolbar__actions">
+          <label class="um-toggle">
+            <input
+              type="checkbox"
+              [checked]="includeInactive()"
+              (change)="onIncludeInactiveChange($any($event.target).checked)"
+            />
+            <span>{{ 'unitManagement.includeInactive' | translate }}</span>
+          </label>
+          <button
+            type="button"
+            class="um-icon-btn"
+            [disabled]="loading()"
+            (click)="refresh()"
+            [attr.aria-label]="'unitManagement.refreshAria' | translate"
+          >
+            <span class="material-symbols-outlined" [class.um-spin]="loading()" translate="no">refresh</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="um-table-scroll">
+        <table class="um-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'unitManagement.colCode' | translate }}</th>
+              <th scope="col">{{ 'unitManagement.colNameAr' | translate }}</th>
+              <th scope="col">{{ 'unitManagement.colNameEn' | translate }}</th>
+              <th scope="col">{{ 'unitManagement.colStatus' | translate }}</th>
+              <th scope="col" class="um-table__th-actions">{{ 'unitManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="5" class="um-table__empty">{{ 'unitManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr [class.um-table__row-busy]="rowBusyPublicId() === row.publicId">
+                <td class="um-table__mono">{{ row.code }}</td>
+                <td>{{ row.nameAr }}</td>
+                <td>{{ row.nameEn }}</td>
+                <td>
+                  @if (row.isActive) {
+                    <span class="um-pill um-pill--active">{{ 'unitManagement.statusActive' | translate }}</span>
+                  } @else {
+                    <span class="um-pill um-pill--inactive">{{ 'unitManagement.statusInactive' | translate }}</span>
+                  }
+                </td>
+                <td class="um-table__actions">
+                  <button
+                    type="button"
+                    class="um-icon-btn um-icon-btn--ghost"
+                    [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+                    (click)="openEdit(row)"
+                    [attr.title]="'unitManagement.actionEditAria' | translate"
+                    [attr.aria-label]="'unitManagement.actionEditAria' | translate"
+                  >
+                    <span class="material-symbols-outlined" translate="no">edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="um-icon-btn um-icon-btn--ghost um-icon-btn--danger"
+                    [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
+                    (click)="confirmDelete(row)"
+                    [attr.title]="'unitManagement.actionDeleteAria' | translate"
+                    [attr.aria-label]="'unitManagement.actionDeleteAria' | translate"
+                  >
+                    <span class="material-symbols-outlined" translate="no">delete</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="um-pagination">
+        <p>
+          {{
+            'unitManagement.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}
+        </p>
+        <nav class="um-pagination__nav" [attr.aria-label]="'unitManagement.paginationNav' | translate">
+          <button
+            type="button"
+            class="um-page-btn"
+            [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
+            (click)="goPage(pageSlice().idx - 1)"
+            [attr.aria-label]="'unitManagement.paginationPrev' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          </button>
+          @for (p of pageNumbers(); track p) {
+            <button
+              type="button"
+              class="um-page-btn"
+              [class.um-page-btn--active]="p === pageSlice().idx + 1"
+              [disabled]="loading()"
+              (click)="goPage(p - 1)"
+              [attr.aria-label]="'unitManagement.paginationPage' | translate: { page: p }"
+            >
+              {{ p }}
+            </button>
+          }
+          <button
+            type="button"
+            class="um-page-btn"
+            [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+            (click)="goPage(pageSlice().idx + 1)"
+            [attr.aria-label]="'unitManagement.paginationNext' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">chevron_right</span>
+          </button>
+        </nav>
+      </div>
+    </section>
+  }
+</div>

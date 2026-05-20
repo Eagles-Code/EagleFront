@@ -240,6 +240,21 @@ export const routes: Routes = [
         data: { titleKey: 'shell.nav.items.inventoryItems' },
       },
       {
+        path: 'products/units/new',
+        loadComponent: () =>
+          import('./features/units/add-edit-unit/add-edit-unit.component').then((m) => m.AddEditUnitComponent),
+      },
+      {
+        path: 'products/units/:publicId/edit',
+        loadComponent: () =>
+          import('./features/units/add-edit-unit/add-edit-unit.component').then((m) => m.AddEditUnitComponent),
+      },
+      {
+        path: 'products/units',
+        loadComponent: () =>
+          import('./features/units/unit-management/unit-management.component').then((m) => m.UnitManagementComponent),
+      },
+      {
         path: 'sequences/new',
         loadComponent: () =>
           import('./features/sequences/add-edit-sequence/add-edit-sequence.component').then(

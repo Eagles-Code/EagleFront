@@ -42,6 +42,17 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     ],
   },
   {
+    id: 'products',
+    labelKey: 'shell.nav.sections.products',
+    items: [
+      {
+        path: '/app/products/units',
+        labelKey: 'shell.nav.items.units',
+        viewPermission: 'Catalog.Unit.View',
+      },
+    ],
+  },
+  {
     id: 'accounting',
     labelKey: 'shell.nav.sections.accounting',
     items: [

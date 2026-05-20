@@ -255,6 +255,23 @@ export const routes: Routes = [
           import('./features/units/unit-management/unit-management.component').then((m) => m.UnitManagementComponent),
       },
       {
+        path: 'products/brands/new',
+        loadComponent: () =>
+          import('./features/brands/add-edit-brand/add-edit-brand.component').then((m) => m.AddEditBrandComponent),
+      },
+      {
+        path: 'products/brands/:publicId/edit',
+        loadComponent: () =>
+          import('./features/brands/add-edit-brand/add-edit-brand.component').then((m) => m.AddEditBrandComponent),
+      },
+      {
+        path: 'products/brands',
+        loadComponent: () =>
+          import('./features/brands/brand-management/brand-management.component').then(
+            (m) => m.BrandManagementComponent,
+          ),
+      },
+      {
         path: 'sequences/new',
         loadComponent: () =>
           import('./features/sequences/add-edit-sequence/add-edit-sequence.component').then(

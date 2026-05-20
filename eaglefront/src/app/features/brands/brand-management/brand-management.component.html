@@ -1,0 +1,196 @@
+<div class="bm-page">
+  @if (!hasViewPermission()) {
+    <div class="bm-banner bm-banner--warn" role="status">
+      {{ 'brandManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="bm-masthead">
+      <div>
+        <p class="bm-masthead__breadcrumb">{{ 'brandManagement.breadcrumb' | translate }}</p>
+        <h1 class="bm-masthead__title">{{ 'brandManagement.pageTitle' | translate }}</h1>
+        <p class="bm-masthead__subtitle">{{ 'brandManagement.pageSubtitle' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="bm-btn bm-btn--primary"
+        [disabled]="!hasCreatePermission()"
+        (click)="addBrand()"
+        [attr.aria-label]="'brandManagement.addBrandAria' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'brandManagement.addBrand' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="bm-summary">
+      <section class="surface-card bm-stat-card">
+        <span class="material-symbols-outlined bm-stat-card__icon" translate="no">verified</span>
+        <span class="bm-stat-card__label">{{ 'brandManagement.statTotal' | translate }}</span>
+        <strong>{{ statDisplay(statTotal()) }}</strong>
+        <span class="bm-stat-card__hint">{{ 'brandManagement.statTotalHint' | translate }}</span>
+      </section>
+
+      <section class="surface-card bm-stat-card bm-stat-card--accent">
+        <span class="material-symbols-outlined bm-stat-card__icon" translate="no">check_circle</span>
+        <span class="bm-stat-card__label">{{ 'brandManagement.statActive' | translate }}</span>
+        <strong>{{ statDisplay(statActive()) }}</strong>
+        <span class="bm-stat-card__hint">{{ 'brandManagement.statActiveHint' | translate }}</span>
+      </section>
+
+      <section class="surface-card bm-stat-card">
+        <span class="material-symbols-outlined bm-stat-card__icon" translate="no">schedule</span>
+        <span class="bm-stat-card__label">{{ 'brandManagement.statRecent' | translate }}</span>
+        <strong>—</strong>
+        <span class="bm-stat-card__hint">{{ 'brandManagement.statRecentHint' | translate }}</span>
+      </section>
+    </div>
+
+    <section class="surface-card bm-table-card" [class.bm-table-card--busy]="loading()">
+      <div class="bm-toolbar">
+        <label class="bm-filter">
+          <span>{{ 'brandManagement.filterStatus' | translate }}</span>
+          <select
+            [value]="includeInactive() ? 'all' : 'active'"
+            (change)="onIncludeInactiveChange($any($event.target).value === 'all')"
+          >
+            <option value="all">{{ 'brandManagement.filterAll' | translate }}</option>
+            <option value="active">{{ 'brandManagement.filterActive' | translate }}</option>
+          </select>
+        </label>
+
+        <label class="bm-search">
+          <span class="material-symbols-outlined" translate="no">tune</span>
+          <input
+            type="search"
+            [value]="searchInput()"
+            (input)="onSearchInput($any($event.target).value)"
+            [attr.placeholder]="'brandManagement.searchPlaceholder' | translate"
+            [attr.aria-label]="'brandManagement.searchPlaceholder' | translate"
+          />
+        </label>
+
+        <button
+          type="button"
+          class="bm-icon-btn"
+          [disabled]="loading()"
+          (click)="refresh()"
+          [attr.aria-label]="'brandManagement.refreshAria' | translate"
+        >
+          <span class="material-symbols-outlined" [class.bm-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+
+      <div class="bm-table-scroll">
+        <table class="bm-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'brandManagement.colLogo' | translate }}</th>
+              <th scope="col">{{ 'brandManagement.colCode' | translate }}</th>
+              <th scope="col">{{ 'brandManagement.colNameAr' | translate }}</th>
+              <th scope="col">{{ 'brandManagement.colNameEn' | translate }}</th>
+              <th scope="col">{{ 'brandManagement.colStatus' | translate }}</th>
+              <th scope="col" class="bm-table__th-actions">{{ 'brandManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="6" class="bm-table__empty">{{ 'brandManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr [class.bm-table__row-busy]="rowBusyPublicId() === row.publicId">
+                <td>
+                  <span class="bm-logo">
+                    @if (logoSrc(row); as src) {
+                      <img [src]="src" [alt]="row.nameAr || row.nameEn" />
+                    } @else {
+                      <span class="material-symbols-outlined" translate="no">image</span>
+                    }
+                  </span>
+                </td>
+                <td class="bm-table__mono">{{ row.code }}</td>
+                <td>{{ row.nameAr }}</td>
+                <td>{{ row.nameEn }}</td>
+                <td>
+                  @if (row.isActive) {
+                    <span class="bm-pill bm-pill--active">{{ 'brandManagement.statusActive' | translate }}</span>
+                  } @else {
+                    <span class="bm-pill bm-pill--inactive">{{ 'brandManagement.statusInactive' | translate }}</span>
+                  }
+                </td>
+                <td class="bm-table__actions">
+                  <button
+                    type="button"
+                    class="bm-icon-btn bm-icon-btn--ghost"
+                    [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+                    (click)="openEdit(row)"
+                    [attr.title]="'brandManagement.actionEditAria' | translate"
+                    [attr.aria-label]="'brandManagement.actionEditAria' | translate"
+                  >
+                    <span class="material-symbols-outlined" translate="no">edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="bm-icon-btn bm-icon-btn--ghost bm-icon-btn--danger"
+                    [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
+                    (click)="confirmDelete(row)"
+                    [attr.title]="'brandManagement.actionDeleteAria' | translate"
+                    [attr.aria-label]="'brandManagement.actionDeleteAria' | translate"
+                  >
+                    <span class="material-symbols-outlined" translate="no">delete</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="bm-pagination">
+        <p>
+          {{
+            'brandManagement.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}
+        </p>
+        <nav class="bm-pagination__nav" [attr.aria-label]="'brandManagement.paginationNav' | translate">
+          <button
+            type="button"
+            class="bm-page-btn"
+            [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
+            (click)="goPage(pageSlice().idx - 1)"
+            [attr.aria-label]="'brandManagement.paginationPrev' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          </button>
+          @for (p of pageNumbers(); track p) {
+            <button
+              type="button"
+              class="bm-page-btn"
+              [class.bm-page-btn--active]="p === pageSlice().idx + 1"
+              [disabled]="loading()"
+              (click)="goPage(p - 1)"
+              [attr.aria-label]="'brandManagement.paginationPage' | translate: { page: p }"
+            >
+              {{ p }}
+            </button>
+          }
+          <button
+            type="button"
+            class="bm-page-btn"
+            [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+            (click)="goPage(pageSlice().idx + 1)"
+            [attr.aria-label]="'brandManagement.paginationNext' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">chevron_right</span>
+          </button>
+        </nav>
+      </div>
+    </section>
+  }
+</div>

@@ -1,0 +1,211 @@
+<div class="cm-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="cm-banner cm-banner--warn" role="status">
+      {{ 'categoryManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="cm-masthead">
+      <button
+        type="button"
+        class="cm-btn cm-btn--primary"
+        [disabled]="!hasCreatePermission()"
+        (click)="addCategory()"
+        [attr.aria-label]="'categoryManagement.addCategoryAria' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">add_circle</span>
+        {{ 'categoryManagement.addCategory' | translate }}
+      </button>
+      <div class="cm-masthead__copy">
+        <p class="cm-masthead__breadcrumb">{{ 'categoryManagement.breadcrumb' | translate }}</p>
+        <h1 class="cm-masthead__title">{{ 'categoryManagement.pageTitle' | translate }}</h1>
+        <p class="cm-masthead__subtitle">{{ 'categoryManagement.pageSubtitle' | translate }}</p>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="cm-banner cm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="surface-card cm-table-card" [class.cm-table-card--busy]="loading()">
+      <div class="cm-toolbar">
+        <button
+          type="button"
+          class="cm-icon-btn"
+          [disabled]="loading()"
+          (click)="refresh()"
+          [attr.aria-label]="'categoryManagement.refreshAria' | translate"
+        >
+          <span class="material-symbols-outlined" [class.cm-spin]="loading()" translate="no">refresh</span>
+        </button>
+
+        <label class="cm-filter">
+          <span>{{ 'categoryManagement.filterStatus' | translate }}</span>
+          <select
+            [value]="includeInactive() ? 'all' : 'active'"
+            (change)="onIncludeInactiveChange($any($event.target).value === 'all')"
+          >
+            <option value="all">{{ 'categoryManagement.filterAll' | translate }}</option>
+            <option value="active">{{ 'categoryManagement.filterActive' | translate }}</option>
+          </select>
+        </label>
+
+        <label class="cm-search">
+          <input
+            type="search"
+            [value]="searchInput()"
+            (input)="onSearchInput($any($event.target).value)"
+            [attr.placeholder]="'categoryManagement.searchPlaceholder' | translate"
+            [attr.aria-label]="'categoryManagement.searchPlaceholder' | translate"
+          />
+          <span class="material-symbols-outlined" translate="no">tune</span>
+        </label>
+      </div>
+
+      <div class="cm-table-scroll">
+        <table class="cm-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'categoryManagement.colCategory' | translate }}</th>
+              <th scope="col">{{ 'categoryManagement.colCode' | translate }}</th>
+              <th scope="col">{{ 'categoryManagement.colNameEn' | translate }}</th>
+              <th scope="col">{{ 'categoryManagement.colOrder' | translate }}</th>
+              <th scope="col">{{ 'categoryManagement.colStatus' | translate }}</th>
+              <th scope="col" class="cm-table__th-actions">{{ 'categoryManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="6" class="cm-table__empty">{{ 'categoryManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr [class.cm-table__row-busy]="rowBusyPublicId() === row.publicId">
+                <td>
+                  <div class="cm-category-cell" [style.padding-inline-start.rem]="row.depth * 1.3">
+                    <span class="cm-logo">
+                      @if (logoSrc(row); as src) {
+                        <img [src]="src" [alt]="categoryName(row)" />
+                      } @else {
+                        <span class="material-symbols-outlined" translate="no">folder</span>
+                      }
+                    </span>
+                    <div class="cm-category-cell__text">
+                      <strong>{{ categoryName(row) }}</strong>
+                      <span>{{ categoryNameSecondary(row) }}</span>
+                    </div>
+                    @if (row.childCount > 0) {
+                      <span class="cm-children" [attr.title]="'categoryManagement.childrenHint' | translate">
+                        <span class="material-symbols-outlined" translate="no">account_tree</span>
+                        {{ row.childCount }}
+                      </span>
+                    }
+                  </div>
+                </td>
+                <td class="cm-table__mono">{{ row.code }}</td>
+                <td>{{ row.nameEn }}</td>
+                <td>{{ row.displayOrder }}</td>
+                <td>
+                  @if (row.isActive) {
+                    <span class="cm-pill cm-pill--active">{{ 'categoryManagement.statusActive' | translate }}</span>
+                  } @else {
+                    <span class="cm-pill cm-pill--inactive">{{ 'categoryManagement.statusInactive' | translate }}</span>
+                  }
+                </td>
+                <td class="cm-table__actions">
+                  <button
+                    type="button"
+                    class="cm-icon-btn cm-icon-btn--ghost"
+                    [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+                    (click)="openEdit(row)"
+                    [attr.title]="'categoryManagement.actionEditAria' | translate"
+                    [attr.aria-label]="'categoryManagement.actionEditAria' | translate"
+                  >
+                    <span class="material-symbols-outlined" translate="no">edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="cm-icon-btn cm-icon-btn--ghost cm-icon-btn--danger"
+                    [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
+                    (click)="confirmDelete(row)"
+                    [attr.title]="'categoryManagement.actionDeleteAria' | translate"
+                    [attr.aria-label]="'categoryManagement.actionDeleteAria' | translate"
+                  >
+                    <span class="material-symbols-outlined" translate="no">delete</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="cm-pagination">
+        <p>
+          {{
+            'categoryManagement.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}
+        </p>
+        <nav class="cm-pagination__nav" [attr.aria-label]="'categoryManagement.paginationNav' | translate">
+          <button
+            type="button"
+            class="cm-page-btn"
+            [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
+            (click)="goPage(pageSlice().idx - 1)"
+            [attr.aria-label]="'categoryManagement.paginationPrev' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          </button>
+          @for (p of pageNumbers(); track p) {
+            <button
+              type="button"
+              class="cm-page-btn"
+              [class.cm-page-btn--active]="p === pageSlice().idx + 1"
+              [disabled]="loading()"
+              (click)="goPage(p - 1)"
+              [attr.aria-label]="'categoryManagement.paginationPage' | translate: { page: p }"
+            >
+              {{ p }}
+            </button>
+          }
+          <button
+            type="button"
+            class="cm-page-btn"
+            [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+            (click)="goPage(pageSlice().idx + 1)"
+            [attr.aria-label]="'categoryManagement.paginationNext' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">chevron_right</span>
+          </button>
+        </nav>
+      </div>
+    </section>
+
+    <div class="cm-summary">
+      <section class="surface-card cm-stat-card">
+        <span class="material-symbols-outlined cm-stat-card__icon" translate="no">category</span>
+        <span class="cm-stat-card__label">{{ 'categoryManagement.statTotal' | translate }}</span>
+        <strong>{{ statDisplay(statTotal()) }}</strong>
+      </section>
+
+      <section class="surface-card cm-stat-card">
+        <span class="material-symbols-outlined cm-stat-card__icon" translate="no">task_alt</span>
+        <span class="cm-stat-card__label">{{ 'categoryManagement.statActive' | translate }}</span>
+        <strong>{{ statDisplay(statActive()) }}</strong>
+      </section>
+
+      <section class="surface-card cm-stat-card">
+        <span class="material-symbols-outlined cm-stat-card__icon" translate="no">account_tree</span>
+        <span class="cm-stat-card__label">{{ 'categoryManagement.statLevels' | translate }}</span>
+        <strong>{{ statDisplay(statLevels()) }}</strong>
+      </section>
+
+      <section class="surface-card cm-stat-card">
+        <span class="material-symbols-outlined cm-stat-card__icon cm-stat-card__icon--muted" translate="no">history</span>
+        <span class="cm-stat-card__label">{{ 'categoryManagement.statUpdated' | translate }}</span>
+        <strong>{{ 'categoryManagement.statUpdatedValue' | translate }}</strong>
+      </section>
+    </div>
+  }
+</div>

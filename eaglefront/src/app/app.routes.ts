@@ -272,6 +272,27 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'products/categories/new',
+        loadComponent: () =>
+          import('./features/categories/add-edit-category/add-edit-category.component').then(
+            (m) => m.AddEditCategoryComponent,
+          ),
+      },
+      {
+        path: 'products/categories/:publicId/edit',
+        loadComponent: () =>
+          import('./features/categories/add-edit-category/add-edit-category.component').then(
+            (m) => m.AddEditCategoryComponent,
+          ),
+      },
+      {
+        path: 'products/categories',
+        loadComponent: () =>
+          import('./features/categories/category-management/category-management.component').then(
+            (m) => m.CategoryManagementComponent,
+          ),
+      },
+      {
         path: 'sequences/new',
         loadComponent: () =>
           import('./features/sequences/add-edit-sequence/add-edit-sequence.component').then(

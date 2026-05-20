@@ -1,0 +1,159 @@
+<div class="acf-page" [attr.data-locale]="lang()">
+  @if (!canAccessPage()) {
+    <div class="acf-banner acf-banner--warn" role="status">
+      {{ 'categoryForm.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="acf-masthead">
+      <div>
+        <p class="acf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
+        <h1 class="acf-masthead__title">{{ pageTitleKey() | translate }}</h1>
+        <p class="acf-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
+      </div>
+      <div class="acf-masthead__actions">
+        <button type="button" class="acf-btn acf-btn--outline" [disabled]="saving()" (click)="cancel()">
+          {{ 'categoryForm.cancel' | translate }}
+        </button>
+        <button
+          type="button"
+          class="acf-btn acf-btn--primary"
+          [disabled]="!hasSavePermission() || saving() || detailLoading()"
+          (click)="save()"
+        >
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'categoryForm.save' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="acf-banner acf-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="acf-banner acf-banner--ok" role="status">{{ success() }}</div>
+    }
+
+    <div class="acf-layout" [formGroup]="form">
+      <aside class="acf-aside">
+        <section class="surface-card acf-upload-card">
+          <h2>
+            <span class="material-symbols-outlined" translate="no">image</span>
+            {{ 'categoryForm.logoTitle' | translate }}
+          </h2>
+          <div class="acf-preview">
+            @if (resolvedLogoSrc(); as src) {
+              <img [src]="src" [alt]="form.controls.nameAr.value || form.controls.nameEn.value" />
+            } @else {
+              <span class="material-symbols-outlined" translate="no">category</span>
+            }
+          </div>
+          <p>{{ 'categoryForm.logoHint' | translate }}</p>
+          <label class="acf-upload-card__button">
+            {{ 'categoryForm.chooseLogo' | translate }}
+            <input type="file" accept="image/*" (change)="onLogoSelected($event)" />
+          </label>
+        </section>
+
+        <section class="acf-tip">
+          <h2>
+            <span class="material-symbols-outlined" translate="no">info</span>
+            {{ 'categoryForm.safetyTitle' | translate }}
+          </h2>
+          <p>{{ 'categoryForm.safetyBody' | translate }}</p>
+        </section>
+      </aside>
+
+      <main class="acf-main">
+        @if (detailLoading()) {
+          <p class="acf-loading">{{ 'categoryForm.loadingDetail' | translate }}</p>
+        }
+
+        <section class="surface-card acf-card">
+          <div class="acf-card__head">
+            <p class="acf-card__eyebrow">{{ 'categoryForm.identifierPrefix' | translate }} {{ form.controls.code.value || '—' }}</p>
+            <h2 class="acf-card__title">
+              <span class="material-symbols-outlined" translate="no">edit_note</span>
+              {{ 'categoryForm.sectionBasic' | translate }}
+            </h2>
+          </div>
+
+          <label class="acf-field acf-field--full">
+            <span class="acf-field__label">{{ 'categoryForm.parentCategory' | translate }}</span>
+            <select class="acf-input" formControlName="parentCategoryPublicId" [disabled]="lookupLoading()">
+              <option value="">{{ 'categoryForm.parentRootOption' | translate }}</option>
+              @for (item of selectableParentOptions(); track item.publicId) {
+                <option [value]="item.publicId">{{ parentLabel(item) }}</option>
+              }
+            </select>
+            <span class="acf-field__hint">{{ 'categoryForm.parentHint' | translate }}</span>
+          </label>
+
+          <div class="acf-grid">
+            <label class="acf-field">
+              <span class="acf-field__label">{{ 'categoryForm.nameAr' | translate }} *</span>
+              <input
+                type="text"
+                class="acf-input"
+                formControlName="nameAr"
+                dir="rtl"
+                [attr.maxlength]="250"
+                [attr.placeholder]="'categoryForm.nameArPlaceholder' | translate"
+              />
+              <app-form-field-footer
+                [control]="form.controls.nameAr"
+                [maxLength]="250"
+                [errorKeys]="{
+                  required: 'categoryForm.validation.nameArRequired',
+                  arabicOnly: 'forms.validation.arabicOnly',
+                  maxlength: 'forms.validation.maxLength'
+                }"
+              />
+            </label>
+
+            <label class="acf-field">
+              <span class="acf-field__label">{{ 'categoryForm.nameEn' | translate }} *</span>
+              <input
+                type="text"
+                class="acf-input"
+                formControlName="nameEn"
+                dir="ltr"
+                [attr.maxlength]="250"
+                [attr.placeholder]="'categoryForm.nameEnPlaceholder' | translate"
+              />
+              <app-form-field-footer
+                [control]="form.controls.nameEn"
+                [maxLength]="250"
+                [errorKeys]="{
+                  required: 'categoryForm.validation.nameEnRequired',
+                  englishOnly: 'forms.validation.englishOnly',
+                  maxlength: 'forms.validation.maxLength'
+                }"
+              />
+            </label>
+          </div>
+
+          <div class="acf-system-row">
+            <label class="acf-field">
+              <span class="acf-field__label">{{ 'categoryForm.displayOrder' | translate }}</span>
+              <input type="number" class="acf-input" formControlName="displayOrder" min="0" />
+              @if (shouldShowFieldError(form.controls.displayOrder)) {
+                <span class="acf-field__error">{{ 'categoryForm.validation.displayOrderMin' | translate }}</span>
+              }
+            </label>
+
+            <div class="acf-toggle-row">
+              <div>
+                <span class="acf-toggle-row__label">{{ 'categoryForm.activityStatus' | translate }}</span>
+                <span class="acf-toggle-row__hint">{{ activityStatusHint() }}</span>
+              </div>
+              <label class="acf-switch" [class.acf-switch--readonly]="isCreate()">
+                <input type="checkbox" class="acf-switch__input" formControlName="isActive" />
+                <span class="acf-switch__track" aria-hidden="true"></span>
+              </label>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  }
+</div>

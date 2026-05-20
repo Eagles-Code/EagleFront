@@ -55,6 +55,11 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         labelKey: 'shell.nav.items.brands',
         viewPermission: 'Catalog.Brand.View',
       },
+      {
+        path: '/app/products/categories',
+        labelKey: 'shell.nav.items.categories',
+        viewPermission: 'Catalog.Category.View',
+      },
     ],
   },
   {

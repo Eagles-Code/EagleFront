@@ -88,6 +88,32 @@
             <dt>{{ 'journalEntryDetails.metaBranch' | translate }}</dt>
             <dd>{{ branchName(e.branchPublicId) }}</dd>
           </div>
+          @if (hasSystemReference(e)) {
+            <div class="jed-meta-grid__full">
+              <dt>{{ 'journalEntryDetails.metaReference' | translate }}</dt>
+              <dd>{{ referenceDisplay(e) }}</dd>
+            </div>
+          }
+          @if (e.reversedEntryPublicId) {
+            <div class="jed-meta-grid__full">
+              <dt>{{ 'journalEntryDetails.metaReversedEntry' | translate }}</dt>
+              <dd>
+                @if (canLinkReversedEntry(e.reversedEntryPublicId)) {
+                  <a [routerLink]="['/app/journal-entries', e.reversedEntryPublicId]">{{
+                    e.reversedEntryPublicId
+                  }}</a>
+                } @else {
+                  {{ e.reversedEntryPublicId }}
+                }
+              </dd>
+            </div>
+          }
+          @if (e.status === JournalEntryStatus.Reversed) {
+            <div class="jed-meta-grid__full">
+              <dt>{{ 'journalEntryDetails.metaReversalNote' | translate }}</dt>
+              <dd>{{ 'journalEntryDetails.reversalNoteText' | translate }}</dd>
+            </div>
+          }
         </dl>
       </section>
     </div>
@@ -101,6 +127,21 @@
               <th>{{ 'journalEntryDetails.colAccountCode' | translate }}</th>
               <th>{{ 'journalEntryDetails.colAccountName' | translate }}</th>
               <th>{{ 'journalEntryDetails.colCostCenter' | translate }}</th>
+              @if (printColumnFlags()?.currency) {
+                <th>{{ 'journalEntryDetails.colCurrency' | translate }}</th>
+              }
+              @if (printColumnFlags()?.exchangeRate) {
+                <th>{{ 'journalEntryDetails.colExchangeRate' | translate }}</th>
+              }
+              @if (printColumnFlags()?.partner) {
+                <th>{{ 'journalEntryDetails.colPartner' | translate }}</th>
+              }
+              @if (printColumnFlags()?.safe) {
+                <th>{{ 'journalEntryDetails.colSafe' | translate }}</th>
+              }
+              @if (printColumnFlags()?.bank) {
+                <th>{{ 'journalEntryDetails.colBank' | translate }}</th>
+              }
               <th>{{ 'journalEntryDetails.colDebit' | translate }}</th>
               <th>{{ 'journalEntryDetails.colCredit' | translate }}</th>
             </tr>
@@ -111,6 +152,21 @@
                 <td>{{ line.accountCode }}</td>
                 <td>{{ lineAccountName(line) }}</td>
                 <td>{{ lineCostCenter(line) }}</td>
+                @if (printColumnFlags()?.currency) {
+                  <td>{{ lineCurrency(line) }}</td>
+                }
+                @if (printColumnFlags()?.exchangeRate) {
+                  <td class="jed-num">{{ line.exchangeRate | number: '1.2-4' }}</td>
+                }
+                @if (printColumnFlags()?.partner) {
+                  <td>{{ linePartner(line) }}</td>
+                }
+                @if (printColumnFlags()?.safe) {
+                  <td>{{ lineSafe(line) }}</td>
+                }
+                @if (printColumnFlags()?.bank) {
+                  <td>{{ lineBank(line) }}</td>
+                }
                 <td class="jed-num">{{ line.debit | number: '1.2-2' }}</td>
                 <td class="jed-num">{{ line.credit | number: '1.2-2' }}</td>
               </tr>

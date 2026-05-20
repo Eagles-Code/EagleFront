@@ -11,24 +11,36 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, finalize, of } from 'rxjs';
+import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { JOURNAL_ENTRY_PERMISSIONS } from '../../../core/accounting/journal-entry-permissions';
 import { JournalEntriesService } from '../../../core/accounting/journal-entries.service';
 import { CostCentersService } from '../../../core/accounting/cost-centers.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
+import { CurrencyLookupService } from '../../../core/currencies/currency-lookup.service';
+import { PartnersForJournalService } from '../../../core/partners/partners-for-journal.service';
+import { BankAccountsLookupService } from '../../../core/treasury/bank-accounts-lookup.service';
+import { SafesLookupService } from '../../../core/treasury/safes-lookup.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
+import type { CodeLookupItem } from '../../../core/models/code-lookup.model';
 import type { CostCenterLookupDto } from '../../../core/models/cost-center.model';
+import type { DimensionOption } from '../../../core/models/ledger-dimension.model';
 import {
   JournalEntryStatus,
   type JournalEntryDetailDto,
 } from '../../../core/models/journal-entry.model';
-import { openJournalEntryPrintWindow } from '../journal-entry-print.util';
+import {
+  journalPrintColumnFlags,
+  openJournalEntryPrintWindow,
+} from '../journal-entry-print.util';
+import { buildJournalLineDimensionIndexes, isGuidLike } from '../journal-line-dimensions.util';
 import {
   branchLookupLabel,
   costCenterLookupLabel,
+  currencyPublicIdLabel,
+  dimensionOptionLabel,
   formatJournalEntryApiError,
   formatJournalEntryDate,
   journalEntryDetailsStatusKey,
@@ -48,6 +60,10 @@ export class JournalEntryDetailsComponent {
   private readonly journalApi = inject(JournalEntriesService);
   private readonly branchLookupApi = inject(BranchLookupService);
   private readonly costCentersApi = inject(CostCentersService);
+  private readonly currencyApi = inject(CurrencyLookupService);
+  private readonly partnersApi = inject(PartnersForJournalService);
+  private readonly safesApi = inject(SafesLookupService);
+  private readonly banksApi = inject(BankAccountsLookupService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -59,6 +75,10 @@ export class JournalEntryDetailsComponent {
   protected readonly entry = signal<JournalEntryDetailDto | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly costCenters = signal<CostCenterLookupDto[]>([]);
+  protected readonly currencies = signal<CodeLookupItem[]>([]);
+  protected readonly partnerOptions = signal<DimensionOption[]>([]);
+  protected readonly safeOptions = signal<DimensionOption[]>([]);
+  protected readonly bankOptions = signal<DimensionOption[]>([]);
 
   protected readonly lang = this.i18n.lang;
 
@@ -76,6 +96,11 @@ export class JournalEntryDetailsComponent {
     () => this.totalDebit() === this.totalCredit() && this.totalDebit() > 0,
   );
 
+  protected readonly printColumnFlags = computed(() => {
+    const e = this.entry();
+    return e ? journalPrintColumnFlags(e) : null;
+  });
+
   constructor() {
     this.branchLookupApi
       .getLookup()
@@ -86,6 +111,11 @@ export class JournalEntryDetailsComponent {
       .lookup()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (c) => this.costCenters.set(c), error: () => this.costCenters.set([]) });
+
+    this.currencyApi
+      .getLookup()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (c) => this.currencies.set(c), error: () => this.currencies.set([]) });
 
     afterNextRender(() => this.ensureUserThenLoad());
   }
@@ -146,11 +176,48 @@ export class JournalEntryDetailsComponent {
     return costCenterLookupLabel(cc, this.lang()) || '—';
   }
 
+  protected lineCurrency(line: JournalEntryDetailDto['lines'][number]): string {
+    return currencyPublicIdLabel(this.currencies(), line.currencyPublicId, line.currencyCode);
+  }
+
+  protected linePartner(line: JournalEntryDetailDto['lines'][number]): string {
+    return dimensionOptionLabel(this.partnerOptions(), line.partnerPublicId);
+  }
+
+  protected lineSafe(line: JournalEntryDetailDto['lines'][number]): string {
+    return dimensionOptionLabel(this.safeOptions(), line.safePublicId);
+  }
+
+  protected lineBank(line: JournalEntryDetailDto['lines'][number]): string {
+    return dimensionOptionLabel(this.bankOptions(), line.bankAccountPublicId);
+  }
+
+  protected hasSystemReference(e: JournalEntryDetailDto): boolean {
+    return !!(e.referenceEntityType?.trim() || e.referenceEntityId?.trim());
+  }
+
+  protected referenceDisplay(e: JournalEntryDetailDto): string {
+    const type = e.referenceEntityType?.trim();
+    const id = e.referenceEntityId?.trim();
+    if (type && id) {
+      return `${type} (${id})`;
+    }
+    return type || id || '—';
+  }
+
+  protected canLinkReversedEntry(publicId: string | null | undefined): boolean {
+    return isGuidLike(publicId);
+  }
+
   protected print(): void {
     const detail = this.entry();
     if (!detail) {
       return;
     }
+    const flags = journalPrintColumnFlags(detail);
+    const refLabel = this.hasSystemReference(detail)
+      ? this.i18n.translate('journalEntryDetails.metaReference')
+      : undefined;
     openJournalEntryPrintWindow(
       detail,
       {
@@ -162,11 +229,22 @@ export class JournalEntryDetailsComponent {
         entryDateValue: this.formatDate(detail.entryDate),
         branchValue: this.branchName(detail.branchPublicId),
         statusValue: this.statusLabel(detail.status),
+        referenceLabel: refLabel,
+        referenceValue: refLabel ? this.referenceDisplay(detail) : undefined,
+        reversedEntryLabel: detail.reversedEntryPublicId
+          ? this.i18n.translate('journalEntryDetails.metaReversedEntry')
+          : undefined,
+        reversedEntryValue: detail.reversedEntryPublicId ?? undefined,
         totalDebit: this.i18n.translate('journalEntryDetails.totalDebit'),
         totalCredit: this.i18n.translate('journalEntryDetails.totalCredit'),
         colAccountCode: this.i18n.translate('journalEntryDetails.colAccountCode'),
         colAccountName: this.i18n.translate('journalEntryDetails.colAccountName'),
         colCostCenter: this.i18n.translate('journalEntryDetails.colCostCenter'),
+        colCurrency: this.i18n.translate('journalEntryDetails.colCurrency'),
+        colExchangeRate: this.i18n.translate('journalEntryDetails.colExchangeRate'),
+        colPartner: this.i18n.translate('journalEntryDetails.colPartner'),
+        colSafe: this.i18n.translate('journalEntryDetails.colSafe'),
+        colBank: this.i18n.translate('journalEntryDetails.colBank'),
         colDebit: this.i18n.translate('journalEntryDetails.colDebit'),
         colCredit: this.i18n.translate('journalEntryDetails.colCredit'),
         balanced: this.i18n.translate('journalEntryDetails.balanced'),
@@ -175,9 +253,15 @@ export class JournalEntryDetailsComponent {
         accountCode: line.accountCode,
         accountName: this.lineAccountName(line),
         costCenter: this.lineCostCenter(line),
+        currency: this.lineCurrency(line),
+        exchangeRate: String(line.exchangeRate),
+        partner: this.linePartner(line),
+        safe: this.lineSafe(line),
+        bank: this.lineBank(line),
       }),
       { debit: this.totalDebit(), credit: this.totalCredit() },
       this.lang(),
+      flags,
     );
   }
 
@@ -251,6 +335,22 @@ export class JournalEntryDetailsComponent {
     });
   }
 
+  private loadDimensionLookups(branchPublicId: string): void {
+    const lang = this.lang();
+    forkJoin({
+      partners: this.partnersApi.listForJournal().pipe(catchError(() => of([]))),
+      safes: this.safesApi.lookup(branchPublicId).pipe(catchError(() => of([]))),
+      banks: this.banksApi.lookup().pipe(catchError(() => of([]))),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ partners, safes, banks }) => {
+        const indexes = buildJournalLineDimensionIndexes(partners, safes, banks, lang);
+        this.partnerOptions.set([...indexes.partnersByLedger.values()].flat());
+        this.safeOptions.set([...indexes.safesByLedger.values()].flat());
+        this.bankOptions.set([...indexes.banksByLedger.values()].flat());
+      });
+  }
+
   private loadEntry(): void {
     const publicId = this.route.snapshot.paramMap.get('publicId');
     if (!publicId || !this.hasViewPermission()) {
@@ -275,7 +375,12 @@ export class JournalEntryDetailsComponent {
         finalize(() => this.loading.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((detail) => this.entry.set(detail));
+      .subscribe((detail) => {
+        this.entry.set(detail);
+        if (detail?.branchPublicId) {
+          this.loadDimensionLookups(detail.branchPublicId);
+        }
+      });
   }
 
   private runAction(action: () => ReturnType<JournalEntriesService['post']>, onSuccess: () => void): void {

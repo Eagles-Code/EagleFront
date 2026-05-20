@@ -41,6 +41,27 @@ function numNull(o: Record<string, unknown>, camel: string, pascal: string): num
   return Number.isFinite(n) ? n : null;
 }
 
+/** Guid string, or legacy numeric id stringified for display-only references. */
+function refIdNull(
+  o: Record<string, unknown>,
+  camelKeys: string[],
+  pascalKeys: string[],
+): string | null {
+  for (let i = 0; i < camelKeys.length; i++) {
+    const guid = strNull(o, camelKeys[i], pascalKeys[i]);
+    if (guid) {
+      return guid;
+    }
+  }
+  for (let i = 0; i < camelKeys.length; i++) {
+    const n = numNull(o, camelKeys[i], pascalKeys[i]);
+    if (n !== null) {
+      return String(n);
+    }
+  }
+  return null;
+}
+
 function parseStatus(raw: unknown): JournalEntryStatus {
   if (typeof raw === 'string') {
     const named = raw.toLowerCase();
@@ -106,8 +127,12 @@ export function normalizeJournalEntryDetail(raw: unknown): JournalEntryDetailDto
     entryDate: str(o, 'entryDate', 'EntryDate'),
     status: parseStatus(o['status'] ?? o['Status']),
     referenceEntityType: strNull(o, 'referenceEntityType', 'ReferenceEntityType'),
-    referenceEntityId: numNull(o, 'referenceEntityId', 'ReferenceEntityId'),
-    reversedEntryId: numNull(o, 'reversedEntryId', 'ReversedEntryId'),
+    referenceEntityId: refIdNull(o, ['referenceEntityId'], ['ReferenceEntityId']),
+    reversedEntryPublicId: refIdNull(
+      o,
+      ['reversedEntryPublicId', 'reversedEntryId'],
+      ['ReversedEntryPublicId', 'ReversedEntryId'],
+    ),
     lines,
   };
 }

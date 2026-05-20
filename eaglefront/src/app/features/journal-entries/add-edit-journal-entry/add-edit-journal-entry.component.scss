@@ -67,11 +67,22 @@
   color: var(--color-on-primary);
 }
 
-.jef-btn--ghost,
-.jef-btn--outline {
+.jef-btn--ghost {
   background: var(--color-surface);
   border-color: var(--color-outline);
   color: var(--color-on-surface);
+}
+
+.jef-btn--link {
+  padding: var(--space-xs) var(--space-sm);
+  border: none;
+  background: transparent;
+  color: var(--color-primary);
+  font: var(--font-label-md);
+}
+
+.jef-btn--link .material-symbols-outlined {
+  font-size: 1.125rem;
 }
 
 .jef-btn:disabled {
@@ -90,14 +101,20 @@
 }
 
 .jef-section__title {
-  margin: 0 0 var(--space-md);
+  margin: 0;
   font: var(--font-title-md);
 }
 
 .jef-header-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: var(--space-md);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md) var(--space-lg);
+}
+
+@media (max-width: 40rem) {
+  .jef-header-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .jef-field {
@@ -132,6 +149,12 @@
   cursor: not-allowed;
 }
 
+.jef-field__control--readonly {
+  background: var(--color-surface-container-low);
+  color: var(--color-on-surface);
+  cursor: default;
+}
+
 .jef-lines-head {
   display: flex;
   flex-wrap: wrap;
@@ -143,6 +166,8 @@
 
 .jef-table-scroll {
   overflow-x: auto;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
 }
 
 .jef-table {
@@ -153,19 +178,36 @@
 
 .jef-table th,
 .jef-table td {
-  padding: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
   border-bottom: 1px solid var(--color-outline-variant);
   vertical-align: middle;
 }
 
-.jef-table th {
+.jef-table thead th {
   font: var(--font-label-md);
   color: var(--color-on-surface-variant);
+  background: var(--color-surface-container-low);
+}
+
+.jef-col-index {
+  width: 3rem;
+  text-align: center;
+  color: var(--color-on-surface-variant);
+}
+
+.jef-col-amount {
+  width: 8rem;
+}
+
+.jef-col-action {
+  width: 3rem;
+  text-align: center;
 }
 
 .jef-totals-row td {
   font-weight: 600;
   border-top: 2px solid var(--color-outline);
+  background: var(--color-surface-container-lowest);
 }
 
 .jef-num {
@@ -179,11 +221,13 @@
   gap: var(--space-xs);
   color: #2e7d32;
   font: var(--font-label-sm);
+  white-space: nowrap;
 }
 
 .jef-unbalanced {
   color: var(--color-error);
   font: var(--font-label-sm);
+  white-space: nowrap;
 }
 
 .jef-remove-btn {
@@ -192,6 +236,9 @@
   color: var(--color-error);
   cursor: pointer;
   padding: var(--space-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .jef-remove-btn:disabled {
@@ -209,6 +256,7 @@
   display: grid;
   grid-template-columns: minmax(12rem, 16rem) 1fr;
   gap: var(--space-lg);
+  align-items: stretch;
 }
 
 @media (max-width: 48rem) {
@@ -222,6 +270,9 @@
   border-radius: var(--radius-lg);
   background: var(--color-primary);
   color: var(--color-on-primary);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .jef-diff-card__title {
@@ -233,6 +284,7 @@
 .jef-diff-card__value {
   margin: 0 0 var(--space-md);
   font: var(--font-headline-lg);
+  font-variant-numeric: tabular-nums;
 }
 
 .jef-diff-card__status {
@@ -248,6 +300,14 @@
 .jef-verify__title {
   margin: 0 0 var(--space-md);
   font: var(--font-title-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.jef-verify__icon {
+  color: var(--color-primary);
+  font-size: 1.5rem;
 }
 
 .jef-verify__list {
@@ -261,16 +321,33 @@
 
 .jef-verify__list li {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-sm);
   font: var(--font-body-sm);
   color: var(--color-on-surface-variant);
+}
+
+.jef-verify__list .material-symbols-outlined {
+  font-size: 1.25rem;
+  flex-shrink: 0;
 }
 
 .jef-verify__ok {
   color: #2e7d32;
 }
 
+.jef-verify__ok .material-symbols-outlined {
+  color: #2e7d32;
+}
+
+.jef-verify__pending {
+  color: var(--color-on-surface-variant);
+}
+
 .jef-verify__info {
+  color: var(--color-on-surface-variant);
+}
+
+.jef-verify__info .material-symbols-outlined {
   color: var(--color-on-surface-variant);
 }

@@ -39,8 +39,7 @@
     }
 
     <form [formGroup]="headerForm" class="jef-form" (ngSubmit)="$event.preventDefault(); save()">
-      <section class="surface-card jef-section">
-        <h2 class="jef-section__title">{{ 'journalEntryForm.sectionHeader' | translate }}</h2>
+      <section class="surface-card jef-section jef-section--header">
         <div class="jef-header-grid">
           <label class="jef-field">
             <span class="jef-field__label">{{ 'journalEntryForm.fieldDocumentNo' | translate }}</span>
@@ -56,16 +55,28 @@
             <input class="jef-field__control" type="date" formControlName="entryDate" />
           </label>
           <label class="jef-field">
+            <span class="jef-field__label">{{ 'journalEntryForm.fieldBaseCurrency' | translate }}</span>
+            <select
+              class="jef-field__control"
+              formControlName="baseCurrencyPublicId"
+              (change)="onBaseCurrencyChange()"
+            >
+              @for (opt of currencyOptions(); track opt.value) {
+                <option [value]="opt.value">{{ opt.label }}</option>
+              }
+            </select>
+          </label>
+          <label class="jef-field">
             <span class="jef-field__label">{{ 'journalEntryForm.fieldBranch' | translate }}</span>
-            <input class="jef-field__control" type="text" readonly [value]="branchLabel()" />
+            <input class="jef-field__control jef-field__control--readonly" type="text" readonly [value]="branchLabel()" />
           </label>
         </div>
       </section>
 
-      <section class="surface-card jef-section">
+      <section class="surface-card jef-section jef-section--lines">
         <div class="jef-lines-head">
           <h2 class="jef-section__title">{{ 'journalEntryForm.linesTitle' | translate }}</h2>
-          <button type="button" class="jef-btn jef-btn--outline" (click)="addLine()">
+          <button type="button" class="jef-btn jef-btn--link" (click)="addLine()">
             <span class="material-symbols-outlined" translate="no">add</span>
             {{ 'journalEntryForm.addLine' | translate }}
           </button>
@@ -75,20 +86,38 @@
           <table class="jef-table">
             <thead>
               <tr>
-                <th>{{ 'journalEntryForm.colIndex' | translate }}</th>
+                <th class="jef-col-index">{{ 'journalEntryForm.colIndex' | translate }}</th>
                 <th>{{ 'journalEntryForm.colAccount' | translate }}</th>
                 <th>{{ 'journalEntryForm.colCostCenter' | translate }}</th>
-                <th>{{ 'journalEntryForm.colDebit' | translate }}</th>
-                <th>{{ 'journalEntryForm.colCredit' | translate }}</th>
-                <th></th>
+                @if (dimensionColumns().partner) {
+                  <th>{{ 'journalEntryForm.colPartner' | translate }}</th>
+                }
+                @if (dimensionColumns().safe) {
+                  <th>{{ 'journalEntryForm.colSafe' | translate }}</th>
+                }
+                @if (dimensionColumns().bank) {
+                  <th>{{ 'journalEntryForm.colBank' | translate }}</th>
+                }
+                @if (showCurrencyColumn()) {
+                  <th>{{ 'journalEntryForm.colCurrency' | translate }}</th>
+                  <th>{{ 'journalEntryForm.colExchangeRate' | translate }}</th>
+                }
+                <th class="jef-col-amount">{{ 'journalEntryForm.colDebit' | translate }}</th>
+                <th class="jef-col-amount">{{ 'journalEntryForm.colCredit' | translate }}</th>
+                <th class="jef-col-action"></th>
               </tr>
             </thead>
             <tbody>
               @for (line of linesForm.controls; track $index) {
+                @let dims = lineDimensions($index);
                 <tr [formGroup]="line">
-                  <td>{{ lineIndexLabel($index) }}</td>
+                  <td class="jef-col-index">{{ lineIndexLabel($index) }}</td>
                   <td>
-                    <select class="jef-field__control" formControlName="accountPublicId">
+                    <select
+                      class="jef-field__control"
+                      formControlName="accountPublicId"
+                      (change)="onAccountChange($index)"
+                    >
                       <option value="">{{ 'journalEntryForm.accountPlaceholder' | translate }}</option>
                       @for (opt of accountOptions(); track opt.value) {
                         <option [value]="opt.value">{{ opt.label }}</option>
@@ -102,6 +131,65 @@
                       }
                     </select>
                   </td>
+                  @if (dimensionColumns().partner) {
+                    <td>
+                      @if (dims.showPartner) {
+                        <select class="jef-field__control" formControlName="partnerPublicId">
+                          @for (opt of dimensionSelectOptions(dims.partnerOptions); track opt.value) {
+                            <option [value]="opt.value">{{ opt.label }}</option>
+                          }
+                        </select>
+                      }
+                    </td>
+                  }
+                  @if (dimensionColumns().safe) {
+                    <td>
+                      @if (dims.showSafe) {
+                        <select class="jef-field__control" formControlName="safePublicId">
+                          @for (opt of dimensionSelectOptions(dims.safeOptions); track opt.value) {
+                            <option [value]="opt.value">{{ opt.label }}</option>
+                          }
+                        </select>
+                      }
+                    </td>
+                  }
+                  @if (dimensionColumns().bank) {
+                    <td>
+                      @if (dims.showBank) {
+                        <select class="jef-field__control" formControlName="bankAccountPublicId">
+                          @for (opt of dimensionSelectOptions(dims.bankOptions); track opt.value) {
+                            <option [value]="opt.value">{{ opt.label }}</option>
+                          }
+                        </select>
+                      }
+                    </td>
+                  }
+                  @if (showCurrencyColumn()) {
+                    <td>
+                      @if (dims.showLineCurrency) {
+                        <select
+                          class="jef-field__control"
+                          formControlName="currencyPublicId"
+                          [disabled]="dims.lineCurrencyLocked"
+                        >
+                          @for (opt of currencyOptions(); track opt.value) {
+                            <option [value]="opt.value">{{ opt.label }}</option>
+                          }
+                        </select>
+                      }
+                    </td>
+                    <td>
+                      @if (dims.showLineCurrency) {
+                        <input
+                          class="jef-field__control jef-field__control--num"
+                          type="number"
+                          min="0.0001"
+                          step="0.0001"
+                          formControlName="exchangeRate"
+                        />
+                      }
+                    </td>
+                  }
                   <td>
                     <input
                       class="jef-field__control jef-field__control--num"
@@ -122,7 +210,7 @@
                       (input)="onCreditInput($index)"
                     />
                   </td>
-                  <td>
+                  <td class="jef-col-action">
                     <button
                       type="button"
                       class="jef-remove-btn"
@@ -138,10 +226,10 @@
             </tbody>
             <tfoot>
               <tr class="jef-totals-row">
-                <td colspan="3">{{ 'journalEntryForm.totalsLabel' | translate }}</td>
+                <td [attr.colspan]="lineTableLabelColspan()">{{ totalsLabel() }}</td>
                 <td class="jef-num">{{ totalDebit() | number: '1.2-2' }}</td>
                 <td class="jef-num">{{ totalCredit() | number: '1.2-2' }}</td>
-                <td>
+                <td class="jef-col-action">
                   @if (isBalanced()) {
                     <span class="jef-balanced">
                       <span class="material-symbols-outlined" translate="no">check_circle</span>
@@ -160,25 +248,44 @@
       </section>
 
       <div class="jef-bottom">
-        <section class="jef-diff-card">
+        <section class="jef-diff-card" [attr.aria-label]="'journalEntryForm.differenceTitle' | translate">
           <h3 class="jef-diff-card__title">{{ 'journalEntryForm.differenceTitle' | translate }}</h3>
           <p class="jef-diff-card__value">{{ difference() | number: '1.2-2' }}</p>
           <p class="jef-diff-card__status">{{ 'journalEntryForm.statusDraft' | translate }}</p>
         </section>
+
         <section class="surface-card jef-verify">
-          <h3 class="jef-verify__title">{{ 'journalEntryForm.verifyTitle' | translate }}</h3>
+          <h3 class="jef-verify__title">
+            <span class="material-symbols-outlined jef-verify__icon" translate="no">balance</span>
+            {{ 'journalEntryForm.verifyTitle' | translate }}
+          </h3>
           <ul class="jef-verify__list">
-            <li [class.jef-verify__ok]="isBalanced()">
-              <span class="material-symbols-outlined" translate="no">{{ isBalanced() ? 'check_circle' : 'radio_button_unchecked' }}</span>
+            <li [class.jef-verify__ok]="isBalanced()" [class.jef-verify__pending]="!isBalanced()">
+              <span class="material-symbols-outlined" translate="no">{{
+                isBalanced() ? 'check_circle' : 'radio_button_unchecked'
+              }}</span>
               {{ 'journalEntryForm.verifyBalanced' | translate }}
             </li>
-            <li [class.jef-verify__ok]="allAccountsSelected()">
-              <span class="material-symbols-outlined" translate="no">{{ allAccountsSelected() ? 'check_circle' : 'radio_button_unchecked' }}</span>
+            <li [class.jef-verify__ok]="allAccountsValid()" [class.jef-verify__pending]="!allAccountsValid()">
+              <span class="material-symbols-outlined" translate="no">{{
+                allAccountsValid() ? 'check_circle' : 'radio_button_unchecked'
+              }}</span>
               {{ 'journalEntryForm.verifyAccounts' | translate }}
             </li>
-            <li class="jef-verify__info">
-              <span class="material-symbols-outlined" translate="no">info</span>
-              {{ 'journalEntryForm.verifyCostCenter' | translate }}
+            <li
+              [class.jef-verify__ok]="costCenterCoverage() === 'all'"
+              [class.jef-verify__info]="costCenterCoverage() !== 'all'"
+            >
+              <span class="material-symbols-outlined" translate="no">{{
+                costCenterCoverage() === 'all' ? 'check_circle' : 'info'
+              }}</span>
+              {{ costCenterVerifyKey() | translate }}
+            </li>
+            <li [class.jef-verify__ok]="allLineDimensionsValid()" [class.jef-verify__pending]="!allLineDimensionsValid()">
+              <span class="material-symbols-outlined" translate="no">{{
+                allLineDimensionsValid() ? 'check_circle' : 'radio_button_unchecked'
+              }}</span>
+              {{ 'journalEntryForm.verifyDimensions' | translate }}
             </li>
           </ul>
         </section>

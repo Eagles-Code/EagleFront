@@ -161,6 +161,10 @@
   font: var(--font-headline-sm);
 }
 
+.jed-meta-grid__full {
+  grid-column: 1 / -1;
+}
+
 .jed-meta-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

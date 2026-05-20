@@ -8,6 +8,7 @@ import type { BranchLookupItem } from '../../core/models/branch-lookup.model';
 import type { AccountLookupDto } from '../../core/models/account.model';
 import type { CostCenterLookupDto } from '../../core/models/cost-center.model';
 import type { CodeLookupItem } from '../../core/models/code-lookup.model';
+import type { DimensionOption } from '../../core/models/ledger-dimension.model';
 
 export function journalEntryStatusKey(status: JournalEntryStatus): string {
   return `journalEntryManagement.status.${status}`;
@@ -50,6 +51,32 @@ export function currencyLookupLabel(currency: CodeLookupItem | undefined): strin
     return '—';
   }
   return currency.code?.trim() || currency.nameEn || currency.nameAr || '—';
+}
+
+export function dimensionOptionLabel(
+  options: DimensionOption[],
+  publicId: string | null | undefined,
+): string {
+  if (!publicId?.trim()) {
+    return '—';
+  }
+  return options.find((o) => o.publicId === publicId)?.label ?? '—';
+}
+
+export function currencyPublicIdLabel(
+  currencies: CodeLookupItem[],
+  currencyPublicId: string | null | undefined,
+  fallbackCode: string | null | undefined,
+): string {
+  if (fallbackCode?.trim()) {
+    return fallbackCode.trim();
+  }
+  const id = currencyPublicId?.trim();
+  if (!id) {
+    return '—';
+  }
+  const c = currencies.find((x) => x.publicId === id);
+  return currencyLookupLabel(c);
 }
 
 export function formatJournalEntryDate(iso: string, lang: string): string {

@@ -25,9 +25,12 @@ import { BranchLookupService } from '../../../core/branches/branch-lookup.servic
 import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
 import { CurrencyLookupService } from '../../../core/currencies/currency-lookup.service';
+import { PartnersForJournalService } from '../../../core/partners/partners-for-journal.service';
+import { BankAccountsLookupService } from '../../../core/treasury/bank-accounts-lookup.service';
+import { SafesLookupService } from '../../../core/treasury/safes-lookup.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
-import type { AccountLookupDto } from '../../../core/models/account.model';
+import type { AccountChartRowDto } from '../../../core/models/account.model';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import type { CodeLookupItem } from '../../../core/models/code-lookup.model';
 import type { CostCenterLookupDto } from '../../../core/models/cost-center.model';
@@ -38,9 +41,19 @@ import {
   type JournalEntryUpsertPayload,
 } from '../../../core/models/journal-entry.model';
 import {
-  accountLookupLabel,
+  accountChartLabel,
+  buildJournalLineDimensionIndexes,
+  hasAnyLineDimensionColumns,
+  lineDimensionsValid,
+  pruneLineDimensionsForAccount,
+  resolveLineDimensions,
+  type JournalLineDimensionIndexes,
+  type ResolvedLineDimensions,
+} from '../journal-line-dimensions.util';
+import {
   branchLookupLabel,
   costCenterLookupLabel,
+  currencyLookupLabel,
   formatJournalEntryApiError,
   roundMoney,
   todayInputDateValue,
@@ -48,10 +61,15 @@ import {
   toInputDateValue,
 } from '../journal-entry.utils';
 
+export type CostCenterCoverage = 'none' | 'partial' | 'all';
+
 function emptyLineGroup(fb: FormBuilder, currencyPublicId: string): FormGroup {
   return fb.nonNullable.group({
     accountPublicId: ['', Validators.required],
     costCenterPublicId: [''],
+    partnerPublicId: [''],
+    safePublicId: [''],
+    bankAccountPublicId: [''],
     debit: [0, [Validators.min(0)]],
     credit: [0, [Validators.min(0)]],
     currencyPublicId: [currencyPublicId, Validators.required],
@@ -79,6 +97,9 @@ export class AddEditJournalEntryComponent {
   private readonly costCentersApi = inject(CostCentersService);
   private readonly currencyApi = inject(CurrencyLookupService);
   private readonly branchLookupApi = inject(BranchLookupService);
+  private readonly partnersApi = inject(PartnersForJournalService);
+  private readonly safesApi = inject(SafesLookupService);
+  private readonly banksApi = inject(BankAccountsLookupService);
 
   protected readonly lang = this.i18n.lang;
   protected readonly loading = signal(true);
@@ -86,15 +107,21 @@ export class AddEditJournalEntryComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
-  protected readonly accounts = signal<AccountLookupDto[]>([]);
+  protected readonly postingAccounts = signal<AccountChartRowDto[]>([]);
   protected readonly costCenters = signal<CostCenterLookupDto[]>([]);
   protected readonly branches = signal<BranchLookupItem[]>([]);
-  protected readonly defaultCurrencyId = signal('');
+  protected readonly currencies = signal<CodeLookupItem[]>([]);
+  protected readonly dimensionIndexes = signal<JournalLineDimensionIndexes>({
+    partnersByLedger: new Map(),
+    safesByLedger: new Map(),
+    banksByLedger: new Map(),
+  });
 
   protected readonly headerForm = this.fb.group({
     documentNo: [{ value: '', disabled: true }],
     entryDate: ['', Validators.required],
     branchPublicId: ['', Validators.required],
+    baseCurrencyPublicId: ['', Validators.required],
   });
 
   protected readonly linesForm = this.fb.nonNullable.array<FormGroup>([]);
@@ -109,49 +136,163 @@ export class AddEditJournalEntryComponent {
 
   protected readonly formTick = signal(0);
 
-  protected totalDebit(): number {
+  private readonly accountById = computed(() => {
+    const map = new Map<string, AccountChartRowDto>();
+    for (const a of this.postingAccounts()) {
+      map.set(a.publicId, a);
+    }
+    return map;
+  });
+
+  protected readonly dimensionColumns = computed(() =>
+    hasAnyLineDimensionColumns(this.dimensionIndexes()),
+  );
+
+  protected readonly showCurrencyColumn = computed(() => {
+    this.formTick();
+    const base = this.headerForm.controls.baseCurrencyPublicId.value?.trim() ?? '';
+    const byId = this.accountById();
+    return this.linesForm.controls.some((g) => {
+      const accountId = String(g.get('accountPublicId')?.value ?? '').trim();
+      const account = byId.get(accountId);
+      const resolved = resolveLineDimensions(accountId, account, base, this.dimensionIndexes());
+      return resolved.showLineCurrency;
+    });
+  });
+
+  protected readonly totalDebit = computed(() => {
     this.formTick();
     let sum = 0;
     for (const line of this.linesForm.controls) {
       sum += Number(line.get('debit')?.value) || 0;
     }
     return roundMoney(sum);
-  }
+  });
 
-  protected totalCredit(): number {
+  protected readonly totalCredit = computed(() => {
     this.formTick();
     let sum = 0;
     for (const line of this.linesForm.controls) {
       sum += Number(line.get('credit')?.value) || 0;
     }
     return roundMoney(sum);
-  }
+  });
 
-  protected difference(): number {
-    return roundMoney(Math.abs(this.totalDebit() - this.totalCredit()));
-  }
+  protected readonly difference = computed(() =>
+    roundMoney(Math.abs(this.totalDebit() - this.totalCredit())),
+  );
 
-  protected isBalanced(): boolean {
-    return this.totalDebit() === this.totalCredit() && this.totalDebit() > 0;
-  }
+  protected readonly isBalanced = computed(
+    () => this.totalDebit() === this.totalCredit() && this.totalDebit() > 0,
+  );
 
-  protected allAccountsSelected(): boolean {
+  protected readonly allAccountsValid = computed(() => {
     this.formTick();
-    return this.linesForm.controls.every((g) => !!String(g.get('accountPublicId')?.value).trim());
-  }
+    const byId = this.accountById();
+    return this.linesForm.controls.every((g) => {
+      const id = String(g.get('accountPublicId')?.value ?? '').trim();
+      if (!id) {
+        return false;
+      }
+      const account = byId.get(id);
+      return !!account?.allowPosting;
+    });
+  });
 
-  protected canSave(): boolean {
-    return (
+  protected readonly allLinesAmountsValid = computed(() => {
+    this.formTick();
+    return this.linesForm.controls.every((g) => {
+      const debit = roundMoney(Number(g.get('debit')?.value) || 0);
+      const credit = roundMoney(Number(g.get('credit')?.value) || 0);
+      const hasDebit = debit > 0;
+      const hasCredit = credit > 0;
+      return (hasDebit || hasCredit) && !(hasDebit && hasCredit);
+    });
+  });
+
+  protected readonly allLineDimensionsValid = computed(() => {
+    this.formTick();
+    const base = this.headerForm.controls.baseCurrencyPublicId.value?.trim() ?? '';
+    const byId = this.accountById();
+    return this.linesForm.controls.every((g) => {
+      const accountId = String(g.get('accountPublicId')?.value ?? '').trim();
+      if (!accountId) {
+        return true;
+      }
+      const resolved = resolveLineDimensions(
+        accountId,
+        byId.get(accountId),
+        base,
+        this.dimensionIndexes(),
+      );
+      return lineDimensionsValid(resolved, {
+        partnerPublicId: String(g.get('partnerPublicId')?.value ?? ''),
+        safePublicId: String(g.get('safePublicId')?.value ?? ''),
+        bankAccountPublicId: String(g.get('bankAccountPublicId')?.value ?? ''),
+      });
+    });
+  });
+
+  protected readonly costCenterCoverage = computed((): CostCenterCoverage => {
+    this.formTick();
+    const lines = this.linesForm.controls;
+    if (lines.length === 0) {
+      return 'none';
+    }
+    let withCc = 0;
+    for (const g of lines) {
+      if (String(g.get('costCenterPublicId')?.value ?? '').trim()) {
+        withCc += 1;
+      }
+    }
+    if (withCc === 0) {
+      return 'none';
+    }
+    if (withCc === lines.length) {
+      return 'all';
+    }
+    return 'partial';
+  });
+
+  protected readonly costCenterVerifyKey = computed(() => {
+    const state = this.costCenterCoverage();
+    if (state === 'all') {
+      return 'journalEntryForm.verifyCostCenterAll';
+    }
+    if (state === 'partial') {
+      return 'journalEntryForm.verifyCostCenterPartial';
+    }
+    return 'journalEntryForm.verifyCostCenterNone';
+  });
+
+  protected readonly baseCurrencyCode = computed(() => {
+    this.formTick();
+    const id = this.headerForm.controls.baseCurrencyPublicId.value?.trim();
+    const currency = this.currencies().find((c) => c.publicId === id);
+    return currencyLookupLabel(currency);
+  });
+
+  protected readonly totalsLabel = computed(() => {
+    this.lang();
+    return this.i18n.translate('journalEntryForm.totalsLabelWithCurrency', {
+      currency: this.baseCurrencyCode(),
+    });
+  });
+
+  protected readonly canSave = computed(
+    () =>
       !this.saving() &&
       this.headerForm.valid &&
       this.linesForm.length >= 2 &&
       this.isBalanced() &&
-      this.allAccountsSelected() &&
-      !!(this.headerForm.getRawValue().branchPublicId?.trim())
-    );
-  }
+      this.allAccountsValid() &&
+      this.allLinesAmountsValid() &&
+      this.allLineDimensionsValid() &&
+      !!(this.headerForm.getRawValue().branchPublicId?.trim()),
+  );
 
   protected readonly branchLabel = computed(() => {
+    this.formTick();
     const id = this.headerForm.controls.branchPublicId.value;
     const branch = this.branches().find((b) => b.publicId === id);
     return branchLookupLabel(branch, this.lang());
@@ -179,28 +320,40 @@ export class AddEditJournalEntryComponent {
       .subscribe(() => this.formTick.update((n) => n + 1));
 
     forkJoin({
-      accounts: this.accountsApi.lookup(true),
+      chart: this.accountsApi.getChart(true),
       costCenters: this.costCentersApi.lookup(),
       currencies: this.currencyApi.getLookup(),
       branches: this.branchLookupApi.getLookup(),
+      partners: this.partnersApi.listForJournal().pipe(catchError(() => of([]))),
+      safes: this.safesApi.lookup(branchId).pipe(catchError(() => of([]))),
+      banks: this.banksApi.lookup().pipe(catchError(() => of([]))),
     })
       .pipe(
         catchError(() =>
           of({
-            accounts: [] as AccountLookupDto[],
+            chart: [] as AccountChartRowDto[],
             costCenters: [] as CostCenterLookupDto[],
             currencies: [] as CodeLookupItem[],
             branches: [] as BranchLookupItem[],
+            partners: [],
+            safes: [],
+            banks: [],
           }),
         ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(({ accounts, costCenters, currencies, branches }) => {
-        this.accounts.set(accounts);
+      .subscribe(({ chart, costCenters, currencies, branches, partners, safes, banks }) => {
+        this.postingAccounts.set(
+          chart.filter((a) => a.isLeaf && a.allowPosting && a.isActive),
+        );
         this.costCenters.set(costCenters);
+        this.currencies.set(currencies);
         this.branches.set(branches);
+        this.dimensionIndexes.set(
+          buildJournalLineDimensionIndexes(partners, safes, banks, this.lang()),
+        );
         const defaultCur = currencies[0]?.publicId ?? '';
-        this.defaultCurrencyId.set(defaultCur);
+        this.headerForm.patchValue({ baseCurrencyPublicId: defaultCur });
 
         if (this.isCreate()) {
           this.addLine();
@@ -261,9 +414,9 @@ export class AddEditJournalEntryComponent {
 
   protected accountOptions(): { value: string; label: string }[] {
     const lang = this.lang();
-    return this.accounts().map((a) => ({
+    return this.postingAccounts().map((a) => ({
       value: a.publicId,
-      label: accountLookupLabel(a, lang),
+      label: accountChartLabel(a, lang),
     }));
   }
 
@@ -278,12 +431,80 @@ export class AddEditJournalEntryComponent {
     ];
   }
 
+  protected currencyOptions(): { value: string; label: string }[] {
+    const lang = this.lang();
+    return this.currencies().map((c) => {
+      const name = lang === 'ar' ? c.nameAr : c.nameEn;
+      const code = c.code?.trim();
+      const label = code && name ? `${name} (${code})` : code || name || '—';
+      return { value: c.publicId, label };
+    });
+  }
+
+  protected lineDimensions(index: number): ResolvedLineDimensions {
+    this.formTick();
+    const group = this.linesForm.at(index);
+    const accountId = String(group.get('accountPublicId')?.value ?? '').trim();
+    const base = this.headerForm.controls.baseCurrencyPublicId.value?.trim() ?? '';
+    return resolveLineDimensions(
+      accountId,
+      this.accountById().get(accountId),
+      base,
+      this.dimensionIndexes(),
+    );
+  }
+
+  protected dimensionSelectOptions(
+    options: ResolvedLineDimensions['partnerOptions'],
+  ): { value: string; label: string }[] {
+    return [
+      { value: '', label: this.i18n.translate('journalEntryForm.dimensionPlaceholder') },
+      ...options.map((o) => ({ value: o.publicId, label: o.label })),
+    ];
+  }
+
   protected lineIndexLabel(index: number): string {
     return String(index + 1).padStart(2, '0');
   }
 
+  protected lineTableLabelColspan(): number {
+    let cols = 3;
+    const dim = this.dimensionColumns();
+    if (dim.partner) {
+      cols += 1;
+    }
+    if (dim.safe) {
+      cols += 1;
+    }
+    if (dim.bank) {
+      cols += 1;
+    }
+    if (this.showCurrencyColumn()) {
+      cols += 2;
+    }
+    return cols;
+  }
+
+  protected onBaseCurrencyChange(): void {
+    const currencyId = this.headerForm.controls.baseCurrencyPublicId.value?.trim() ?? '';
+    if (currencyId) {
+      for (let i = 0; i < this.linesForm.length; i++) {
+        this.applyAccountToLine(i);
+      }
+    }
+    this.formTick.update((n) => n + 1);
+  }
+
+  protected onAccountChange(index: number): void {
+    this.applyAccountToLine(index);
+    this.formTick.update((n) => n + 1);
+  }
+
   protected addLine(): void {
-    const currencyId = this.defaultCurrencyId();
+    const currencyId =
+      this.headerForm.controls.baseCurrencyPublicId.value?.trim() ||
+      this.currencies()[0]?.publicId ||
+      '';
     this.linesForm.push(emptyLineGroup(this.fb, currencyId));
     this.formTick.update((n) => n + 1);
   }
@@ -326,6 +547,9 @@ export class AddEditJournalEntryComponent {
     if (!this.canSave() || !this.hasPermission()) {
       this.headerForm.markAllAsTouched();
       this.linesForm.markAllAsTouched();
+      if (!this.allLineDimensionsValid()) {
+        this.error.set(this.i18n.translate('journalEntryForm.errorDimensionsRequired'));
+      }
       return;
     }
     const payload = this.buildPayload();
@@ -365,6 +589,37 @@ export class AddEditJournalEntryComponent {
     }
   }
 
+  private applyAccountToLine(index: number): void {
+    const group = this.linesForm.at(index);
+    const accountId = String(group.get('accountPublicId')?.value ?? '').trim();
+    const base = this.headerForm.controls.baseCurrencyPublicId.value?.trim() ?? '';
+    const resolved = resolveLineDimensions(
+      accountId,
+      this.accountById().get(accountId),
+      base,
+      this.dimensionIndexes(),
+    );
+
+    const lineCurrency =
+      resolved.accountCurrencyPublicId || base || group.get('currencyPublicId')?.value || '';
+    const pruned = pruneLineDimensionsForAccount(resolved, {
+      partnerPublicId: String(group.get('partnerPublicId')?.value ?? ''),
+      safePublicId: String(group.get('safePublicId')?.value ?? ''),
+      bankAccountPublicId: String(group.get('bankAccountPublicId')?.value ?? ''),
+    });
+
+    group.patchValue(
+      {
+        currencyPublicId: lineCurrency,
+        exchangeRate: resolved.showLineCurrency ? group.get('exchangeRate')?.value || 1 : 1,
+        partnerPublicId: pruned.partnerPublicId,
+        safePublicId: pruned.safePublicId,
+        bankAccountPublicId: pruned.bankAccountPublicId,
+      },
+      { emitEvent: false },
+    );
+  }
+
   private buildPayload(): JournalEntryUpsertPayload {
     const header = this.headerForm.getRawValue();
     const lines: JournalEntryLineInput[] = this.linesForm.controls.map((g) => {
@@ -373,8 +628,11 @@ export class AddEditJournalEntryComponent {
         accountPublicId: v.accountPublicId,
         debit: roundMoney(Number(v.debit) || 0),
         credit: roundMoney(Number(v.credit) || 0),
-        currencyPublicId: v.currencyPublicId || this.defaultCurrencyId(),
+        currencyPublicId: v.currencyPublicId || header.baseCurrencyPublicId || '',
         exchangeRate: Number(v.exchangeRate) || 1,
+        partnerPublicId: v.partnerPublicId?.trim() || null,
+        safePublicId: v.safePublicId?.trim() || null,
+        bankAccountPublicId: v.bankAccountPublicId?.trim() || null,
         costCenterPublicId: v.costCenterPublicId?.trim() || null,
       };
     });
@@ -387,16 +645,22 @@ export class AddEditJournalEntryComponent {
 
   private patchFromDetail(detail: JournalEntryDetailDto, defaultCurrencyId: string): void {
     this.setHeaderField('documentNo', detail.documentNo);
+    const firstLineCurrency = detail.lines[0]?.currencyPublicId || defaultCurrencyId;
     this.headerForm.patchValue({
       entryDate: toInputDateValue(detail.entryDate),
       branchPublicId: detail.branchPublicId,
+      baseCurrencyPublicId: firstLineCurrency,
     });
+    this.reloadDimensionLookups(detail.branchPublicId);
     this.linesForm.clear();
     for (const line of detail.lines) {
       const g = emptyLineGroup(this.fb, line.currencyPublicId || defaultCurrencyId);
       g.patchValue({
         accountPublicId: line.accountPublicId,
         costCenterPublicId: line.costCenterPublicId ?? '',
+        partnerPublicId: line.partnerPublicId ?? '',
+        safePublicId: line.safePublicId ?? '',
+        bankAccountPublicId: line.bankAccountPublicId ?? '',
         debit: line.debit,
         credit: line.credit,
         currencyPublicId: line.currencyPublicId,
@@ -409,9 +673,24 @@ export class AddEditJournalEntryComponent {
         this.addLine();
       }
     }
+    this.formTick.update((n) => n + 1);
   }
 
-  /** `patchValue` does not update disabled controls — enable briefly, set, disable again. */
+  private reloadDimensionLookups(branchPublicId: string): void {
+    forkJoin({
+      partners: this.partnersApi.listForJournal().pipe(catchError(() => of([]))),
+      safes: this.safesApi.lookup(branchPublicId).pipe(catchError(() => of([]))),
+      banks: this.banksApi.lookup().pipe(catchError(() => of([]))),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ partners, safes, banks }) => {
+        this.dimensionIndexes.set(
+          buildJournalLineDimensionIndexes(partners, safes, banks, this.lang()),
+        );
+        this.formTick.update((n) => n + 1);
+      });
+  }
+
   private setHeaderField(name: 'documentNo', value: string): void {
     const ctrl = this.headerForm.get(name);
     if (!ctrl) {

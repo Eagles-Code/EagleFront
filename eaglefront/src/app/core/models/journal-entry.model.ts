@@ -39,9 +39,12 @@ export interface JournalEntryDetailDto {
   branchPublicId: string;
   entryDate: string;
   status: JournalEntryStatus;
+  /** System-populated source document type (e.g. treasury transaction). */
   referenceEntityType: string | null;
-  referenceEntityId: number | null;
-  reversedEntryId: number | null;
+  /** System-populated source reference (PublicId or legacy id as string). */
+  referenceEntityId: string | null;
+  /** PublicId of the original entry when this row is a reversal. */
+  reversedEntryPublicId: string | null;
   lines: JournalEntryLineDetailDto[];
 }
 

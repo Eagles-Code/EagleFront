@@ -56,6 +56,11 @@ export function normalizeAccountingSettingDetail(raw: unknown): AccountingSettin
       'maintenanceInventoryAccountPublicId',
       'MaintenanceInventoryAccountPublicId',
     ),
+    openingBalancesCounterpartAccountPublicId: strNull(
+      o,
+      'openingBalancesCounterpartAccountPublicId',
+      'OpeningBalancesCounterpartAccountPublicId',
+    ),
     autoPostSalesInvoices: bool(o, 'autoPostSalesInvoices', 'AutoPostSalesInvoices', true),
   };
 }

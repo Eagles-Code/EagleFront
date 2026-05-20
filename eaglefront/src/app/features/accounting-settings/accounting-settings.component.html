@@ -167,6 +167,42 @@
             </section>
           </div>
 
+          <section class="surface-card acs-card acs-card--opening-balances">
+            <header class="acs-card__head acs-card__head--stack">
+              <span class="material-symbols-outlined" translate="no">account_balance_wallet</span>
+              <div>
+                <h2 class="acs-card__title">{{ 'accountingSettings.openingBalancesTitle' | translate }}</h2>
+                <p class="acs-card__desc">{{ 'accountingSettings.openingBalancesDesc' | translate }}</p>
+              </div>
+            </header>
+            <label class="acs-account-field acs-account-field--wide">
+              <span class="acs-account-field__label">{{
+                'accountingSettings.openingBalancesCounterpart' | translate
+              }}</span>
+              <div class="acs-account-field__box">
+                <select
+                  class="acs-account-field__select"
+                  formControlName="openingBalancesCounterpartAccountPublicId"
+                >
+                  <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                  @for (a of accounts(); track a.publicId) {
+                    <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+                  }
+                </select>
+                @if (selectedAccountLabel('openingBalancesCounterpartAccountPublicId'); as lbl) {
+                  <span class="acs-account-field__display">{{ lbl }}</span>
+                } @else {
+                  <span class="acs-account-field__placeholder">{{
+                    'accountingSettings.accountNone' | translate
+                  }}</span>
+                }
+                <span class="material-symbols-outlined acs-account-field__chevron" translate="no"
+                  >expand_more</span
+                >
+              </div>
+            </label>
+          </section>
+
           <section class="surface-card acs-card acs-card--defaults">
             <header class="acs-card__head">
               <span class="material-symbols-outlined" translate="no">list_alt</span>

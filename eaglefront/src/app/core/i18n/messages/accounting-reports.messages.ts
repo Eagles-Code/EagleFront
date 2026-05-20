@@ -174,6 +174,10 @@ export const AR_ACCOUNTING_REPORTS_MESSAGES = {
     colRevenue: 'حسابات الإيرادات',
     colExpense: 'حسابات المصاريف',
     colTax: 'حسابات الضرائب والتسويات',
+    openingBalancesTitle: 'الأرصدة الافتتاحية',
+    openingBalancesDesc:
+      'الحساب المقابل المركزي لقيود الأرصدة الافتتاحية (خزائن، بنوك، شركاء، مخزون). القيمة الافتراضية: 3010100000002 — حساب أرصدة افتتاحية.',
+    openingBalancesCounterpart: 'حساب أرصدة افتتاحية (مقابل)',
     defaultsTitle: 'الحسابات الافتراضية للعمليات',
     salesRevenue: 'حساب المبيعات النقدية',
     salesReturn: 'حساب إيرادات الخدمات',
@@ -389,6 +393,10 @@ export const EN_ACCOUNTING_REPORTS_MESSAGES = {
     colRevenue: 'Revenue accounts',
     colExpense: 'Expense accounts',
     colTax: 'Tax & adjustment accounts',
+    openingBalancesTitle: 'Opening balances',
+    openingBalancesDesc:
+      'Central counterpart account for posted opening balance entries (safes, banks, partners, inventory). Default: 3010100000002 — Opening Balance Equity.',
+    openingBalancesCounterpart: 'Opening balance equity (counterpart)',
     defaultsTitle: 'Default accounts for operations',
     salesRevenue: 'Cash sales account',
     salesReturn: 'Services revenue account',

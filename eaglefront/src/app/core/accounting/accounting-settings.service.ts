@@ -18,6 +18,7 @@ function toUpsertBody(p: AccountingSettingUpsertPayload): Record<string, unknown
     MaintenanceRevenueAccountPublicId: p.maintenanceRevenueAccountPublicId,
     MaintenanceCogsAccountPublicId: p.maintenanceCogsAccountPublicId,
     MaintenanceInventoryAccountPublicId: p.maintenanceInventoryAccountPublicId,
+    OpeningBalancesCounterpartAccountPublicId: p.openingBalancesCounterpartAccountPublicId,
     AutoPostSalesInvoices: p.autoPostSalesInvoices,
   };
 }

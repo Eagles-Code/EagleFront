@@ -8,6 +8,7 @@ export interface AccountingSettingDetailDto {
   maintenanceRevenueAccountPublicId: string | null;
   maintenanceCogsAccountPublicId: string | null;
   maintenanceInventoryAccountPublicId: string | null;
+  openingBalancesCounterpartAccountPublicId: string | null;
   autoPostSalesInvoices: boolean;
 }
 
@@ -19,5 +20,6 @@ export interface AccountingSettingUpsertPayload {
   maintenanceRevenueAccountPublicId: string | null;
   maintenanceCogsAccountPublicId: string | null;
   maintenanceInventoryAccountPublicId: string | null;
+  openingBalancesCounterpartAccountPublicId: string | null;
   autoPostSalesInvoices: boolean;
 }

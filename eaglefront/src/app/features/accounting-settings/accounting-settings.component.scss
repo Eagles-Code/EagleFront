@@ -333,6 +333,10 @@ html[dir='ltr'] .acs-row--bottom > .acs-card {
   margin-bottom: 0;
 }
 
+.acs-card--opening-balances .acs-account-field--wide {
+  max-width: 28rem;
+}
+
 .acs-account-field__label {
   display: block;
   margin-bottom: 0.35rem;

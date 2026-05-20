@@ -95,6 +95,7 @@ export class AccountingSettingsComponent {
     maintenanceRevenueAccountPublicId: [''],
     maintenanceCogsAccountPublicId: [''],
     maintenanceInventoryAccountPublicId: [''],
+    openingBalancesCounterpartAccountPublicId: [''],
     autoPostSalesInvoices: [true],
     defaultCurrencyPublicId: [''],
     currencyDecimalPlaces: [2],
@@ -242,6 +243,8 @@ export class AccountingSettingsComponent {
       maintenanceRevenueAccountPublicId: raw.maintenanceRevenueAccountPublicId || null,
       maintenanceCogsAccountPublicId: raw.maintenanceCogsAccountPublicId || null,
       maintenanceInventoryAccountPublicId: raw.maintenanceInventoryAccountPublicId || null,
+      openingBalancesCounterpartAccountPublicId:
+        raw.openingBalancesCounterpartAccountPublicId || null,
       autoPostSalesInvoices: raw.autoPostSalesInvoices,
     });
 
@@ -517,6 +520,8 @@ export class AccountingSettingsComponent {
       maintenanceRevenueAccountPublicId: dto.maintenanceRevenueAccountPublicId ?? '',
       maintenanceCogsAccountPublicId: dto.maintenanceCogsAccountPublicId ?? '',
       maintenanceInventoryAccountPublicId: dto.maintenanceInventoryAccountPublicId ?? '',
+      openingBalancesCounterpartAccountPublicId:
+        dto.openingBalancesCounterpartAccountPublicId ?? '',
       autoPostSalesInvoices: dto.autoPostSalesInvoices,
     });
   }

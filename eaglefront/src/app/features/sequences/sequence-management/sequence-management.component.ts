@@ -27,6 +27,8 @@ import { normalizeGuidString } from '../../../core/organizations/organization-dt
 import { SequencesService } from '../../../core/sequences/sequences.service';
 
 const CLIENT_FETCH_SIZE = 500;
+/** Must match `<colgroup>` / header / body cell count in the list table. */
+const SEQUENCE_TABLE_COLUMN_COUNT = 8;
 
 @Component({
   selector: 'app-sequence-management',
@@ -47,6 +49,7 @@ export class SequenceManagementComponent {
   private readonly statsRequest = new Subject<void>();
   private searchDebounceId?: ReturnType<typeof setTimeout>;
 
+  protected readonly tableColumnCount = SEQUENCE_TABLE_COLUMN_COUNT;
   protected readonly pageSize = 10;
   protected readonly searchInput = signal('');
   protected readonly searchQuery = signal('');
@@ -253,6 +256,14 @@ export class SequenceManagementComponent {
     return this.rowBusyPublicId() === row.publicId || this.loading();
   }
 
+  protected trackRow(index: number, row: SequenceListItemDto): string {
+    const pid = row.publicId?.trim();
+    if (pid) {
+      return pid;
+    }
+    return `${row.code}-${row.entityName}-${index}`;
+  }
+
   protected sequenceName(row: SequenceListItemDto): string {
     return this.i18n.lang() === 'en' ? row.nameEn : row.nameAr;
   }
@@ -269,17 +280,26 @@ export class SequenceManagementComponent {
     return this.i18n.lang() === 'en' ? e.nameEn : e.nameAr;
   }
 
-  protected branchLabel(branchPublicId: string | null): string {
-    if (!branchPublicId?.trim()) {
+  protected branchLabel(row: SequenceListItemDto): string {
+    if (!row.branchPublicId?.trim()) {
       return this.i18n.translate('sequenceManagement.globalBranch');
     }
-    const pid = normalizeGuidString(branchPublicId);
-    const b = this.branches().find((x) => normalizeGuidString(x.publicId) === pid);
-    if (!b) {
-      return branchPublicId;
+    const pid = normalizeGuidString(row.branchPublicId);
+    let b = this.branches().find((x) => normalizeGuidString(x.publicId) === pid);
+    const codeFromRow = row.branchCode?.trim();
+    if (!b && codeFromRow) {
+      const codeKey = codeFromRow.toUpperCase();
+      b = this.branches().find((x) => x.code.trim().toUpperCase() === codeKey);
     }
-    const name = this.i18n.lang() === 'en' ? b.nameEn : b.nameAr;
-    return b.code ? `${name} (${b.code})` : name;
+    if (b) {
+      const name = this.i18n.lang() === 'en' ? b.nameEn : b.nameAr;
+      const code = codeFromRow || b.code;
+      return code ? `${name} (${code})` : name;
+    }
+    if (codeFromRow) {
+      return codeFromRow;
+    }
+    return pid || row.branchPublicId;
   }
 
   protected resetPolicyLabel(policy: number): string {

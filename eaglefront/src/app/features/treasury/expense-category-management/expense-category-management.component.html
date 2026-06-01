@@ -1,0 +1,238 @@
+<div class="ecm-page">
+  @if (!hasViewPermission()) {
+    <div class="ecm-banner ecm-banner--warn" role="status">
+      {{ 'expenseCategoryManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="ecm-masthead">
+      <div class="ecm-masthead__intro">
+        <h1 class="ecm-masthead__title">{{ 'expenseCategoryManagement.pageTitle' | translate }}</h1>
+        <p class="ecm-masthead__breadcrumb">{{ 'expenseCategoryManagement.breadcrumb' | translate }}</p>
+        <p class="ecm-masthead__description">{{ 'expenseCategoryManagement.pageDescription' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="ecm-btn ecm-btn--primary"
+        [disabled]="!hasCreatePermission()"
+        (click)="openCreate()"
+        [attr.aria-label]="'expenseCategoryManagement.addCategoryAria' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'expenseCategoryManagement.addCategory' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="ecm-banner ecm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="ecm-stats" role="group" [attr.aria-label]="'expenseCategoryManagement.statsAria' | translate">
+      <div class="surface-card ecm-stat">
+        <div class="ecm-stat__icon-wrap">
+          <span class="material-symbols-outlined" translate="no">category</span>
+        </div>
+        <div class="ecm-stat__text">
+          <span class="ecm-stat__label">{{ 'expenseCategoryManagement.statTotal' | translate }}</span>
+          <span class="ecm-stat__value">{{ statCountDisplay(statTotal()) }}</span>
+        </div>
+      </div>
+      <div class="surface-card ecm-stat">
+        <div class="ecm-stat__icon-wrap ecm-stat__icon-wrap--active">
+          <span class="material-symbols-outlined" translate="no">check_circle</span>
+        </div>
+        <div class="ecm-stat__text">
+          <span class="ecm-stat__label">{{ 'expenseCategoryManagement.statActive' | translate }}</span>
+          <span class="ecm-stat__value">{{ statCountDisplay(statActive()) }}</span>
+        </div>
+      </div>
+      <div class="surface-card ecm-stat">
+        <div class="ecm-stat__icon-wrap ecm-stat__icon-wrap--inactive">
+          <span class="material-symbols-outlined" translate="no">block</span>
+        </div>
+        <div class="ecm-stat__text">
+          <span class="ecm-stat__label">{{ 'expenseCategoryManagement.statInactive' | translate }}</span>
+          <span class="ecm-stat__value">{{ statCountDisplay(statInactive()) }}</span>
+        </div>
+      </div>
+      <div class="surface-card ecm-stat">
+        <div class="ecm-stat__icon-wrap ecm-stat__icon-wrap--time">
+          <span class="material-symbols-outlined" translate="no">schedule</span>
+        </div>
+        <div class="ecm-stat__text">
+          <span class="ecm-stat__label">{{ 'expenseCategoryManagement.statLastUpdate' | translate }}</span>
+          <span class="ecm-stat__value ecm-stat__value--sm">{{ lastUpdateLabel() }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ecm-toolbar surface-card">
+      <label class="ecm-toolbar__search">
+        <span class="material-symbols-outlined ecm-toolbar__search-icon" translate="no">search</span>
+        <input
+          type="search"
+          class="ecm-toolbar__search-input"
+          [value]="searchInput()"
+          (input)="onSearchInput($any($event.target).value)"
+          [attr.placeholder]="'expenseCategoryManagement.searchPlaceholder' | translate"
+          [attr.aria-label]="'expenseCategoryManagement.searchPlaceholder' | translate"
+        />
+      </label>
+      <div class="ecm-toolbar__filters">
+        <select
+          class="ecm-select"
+          [value]="statusFilter()"
+          (change)="onStatusChange($any($event.target).value)"
+          [attr.aria-label]="'expenseCategoryManagement.filterStatus' | translate"
+        >
+          <option value="all">{{ 'expenseCategoryManagement.filterStatusAll' | translate }}</option>
+          <option value="active">{{ 'expenseCategoryManagement.filterStatusActive' | translate }}</option>
+          <option value="inactive">{{ 'expenseCategoryManagement.filterStatusInactive' | translate }}</option>
+        </select>
+        <button
+          type="button"
+          class="ecm-btn ecm-btn--outline"
+          (click)="showActionSoon()"
+          [attr.title]="'expenseCategoryManagement.export' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">download</span>
+          {{ 'expenseCategoryManagement.export' | translate }}
+        </button>
+        <button
+          type="button"
+          class="ecm-icon-btn"
+          [disabled]="loading()"
+          (click)="refresh()"
+          [attr.aria-label]="'expenseCategoryManagement.refreshAria' | translate"
+        >
+          <span class="material-symbols-outlined" [class.ecm-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="surface-card ecm-table-card" [class.ecm-table-card--busy]="loading()">
+      <div class="ecm-table-scroll">
+        <table class="ecm-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'expenseCategoryManagement.colCode' | translate }}</th>
+              <th scope="col">{{ 'expenseCategoryManagement.colName' | translate }}</th>
+              <th scope="col">{{ 'expenseCategoryManagement.colLedgerAccount' | translate }}</th>
+              <th scope="col">{{ 'expenseCategoryManagement.colStatus' | translate }}</th>
+              <th scope="col" class="ecm-table__th-actions">{{ 'expenseCategoryManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="5" class="ecm-table__empty">{{ 'expenseCategoryManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr [class.ecm-table__row-busy]="rowBusyPublicId() === row.publicId">
+                <td class="ecm-table__mono">{{ row.code }}</td>
+                <td>
+                  <button type="button" class="ecm-name-btn" (click)="openEdit(row)">
+                    <div class="ecm-name">
+                      <span class="ecm-name__avatar" aria-hidden="true">{{ categoryInitial(row) }}</span>
+                      <div class="ecm-name__text">
+                        <span class="ecm-name__primary">{{ categoryName(row) }}</span>
+                        <span class="ecm-name__secondary">{{ categoryNameSecondary(row) }}</span>
+                      </div>
+                    </div>
+                  </button>
+                </td>
+                <td>{{ ledgerAccountLabel(row) }}</td>
+                <td>
+                  @if (row.isActive) {
+                    <span class="ecm-pill ecm-pill--active">
+                      <span class="ecm-pill__dot" aria-hidden="true"></span>
+                      {{ 'expenseCategoryManagement.statusActive' | translate }}
+                    </span>
+                  } @else {
+                    <span class="ecm-pill ecm-pill--inactive">
+                      <span class="ecm-pill__dot" aria-hidden="true"></span>
+                      {{ 'expenseCategoryManagement.statusInactive' | translate }}
+                    </span>
+                  }
+                </td>
+                <td class="ecm-table__actions">
+                  <div class="ecm-actions-icons" role="group" [attr.aria-label]="'expenseCategoryManagement.colActions' | translate">
+                    <button
+                      type="button"
+                      class="ecm-icon-btn ecm-icon-btn--ghost"
+                      [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+                      (click)="openEdit(row)"
+                      [attr.title]="'expenseCategoryManagement.actionEditAria' | translate"
+                      [attr.aria-label]="'expenseCategoryManagement.actionEditAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="ecm-icon-btn ecm-icon-btn--ghost ecm-icon-btn--danger"
+                      [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
+                      (click)="confirmDelete(row)"
+                      [attr.title]="'expenseCategoryManagement.actionDeleteAria' | translate"
+                      [attr.aria-label]="'expenseCategoryManagement.actionDeleteAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="ecm-pagination">
+      <p class="ecm-pagination__summary">
+        {{
+          'expenseCategoryManagement.pagination'
+            | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+        }}
+      </p>
+      <nav class="ecm-pagination__nav" [attr.aria-label]="'expenseCategoryManagement.paginationNav' | translate">
+        <button
+          type="button"
+          class="ecm-page-btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
+          (click)="goPage(pageSlice().idx - 1)"
+          [attr.aria-label]="'expenseCategoryManagement.paginationPrev' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+        </button>
+        @for (p of pageNumbers(); track p) {
+          <button
+            type="button"
+            class="ecm-page-btn"
+            [class.ecm-page-btn--active]="p === pageSlice().idx + 1"
+            [disabled]="loading()"
+            (click)="goPage(p - 1)"
+            [attr.aria-label]="'expenseCategoryManagement.paginationPage' | translate: { page: p }"
+          >
+            {{ p }}
+          </button>
+        }
+        <button
+          type="button"
+          class="ecm-page-btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+          (click)="goPage(pageSlice().idx + 1)"
+          [attr.aria-label]="'expenseCategoryManagement.paginationNext' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_right</span>
+        </button>
+      </nav>
+    </div>
+
+    <section class="surface-card ecm-guide">
+      <h2 class="ecm-guide__title">
+        <span class="material-symbols-outlined" translate="no">info</span>
+        {{ 'expenseCategoryManagement.guideTitle' | translate }}
+      </h2>
+      <p class="ecm-guide__body">{{ 'expenseCategoryManagement.guideBody' | translate }}</p>
+    </section>
+  }
+</div>

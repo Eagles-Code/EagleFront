@@ -1,0 +1,203 @@
+<div class="aec-page" [attr.data-locale]="lang()">
+  @if (!canAccessPage()) {
+    <div class="aec-banner aec-banner--warn" role="status">
+      {{ 'expenseCategoryForm.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="aec-masthead">
+      <div class="aec-masthead__intro">
+        <p class="aec-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
+        <h1 class="aec-masthead__title">{{ 'expenseCategoryForm.pageTitle' | translate }}</h1>
+        <p class="aec-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
+      </div>
+      <div class="aec-masthead__actions">
+        <button type="button" class="aec-btn aec-btn--outline" [disabled]="saving()" (click)="cancel()">
+          {{ 'expenseCategoryForm.cancel' | translate }}
+        </button>
+        <button
+          type="button"
+          class="aec-btn aec-btn--primary"
+          [disabled]="!hasSavePermission() || saving() || catalogLoading() || detailLoading()"
+          (click)="save()"
+        >
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'expenseCategoryForm.save' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="aec-banner aec-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="aec-banner aec-banner--ok" role="status">{{ success() }}</div>
+    }
+
+    @if (catalogLoading()) {
+      <p class="aec-loading">{{ 'expenseCategoryForm.loadingCatalogs' | translate }}</p>
+    } @else {
+      <div class="aec-layout" [formGroup]="form">
+        <aside class="aec-aside">
+          <section class="surface-card aec-settings">
+            <h2 class="aec-settings__title">
+              <span class="material-symbols-outlined" translate="no">tune</span>
+              {{ 'expenseCategoryForm.sectionControl' | translate }}
+            </h2>
+
+            <div class="aec-toggle-row">
+              <div class="aec-toggle-row__text">
+                <span class="aec-toggle-row__label">{{ 'expenseCategoryForm.activityStatus' | translate }}</span>
+                <span class="aec-toggle-row__hint">{{ activityStatusHint() }}</span>
+              </div>
+              <label class="aec-switch" [class.aec-switch--readonly]="isCreate()">
+                <input type="checkbox" class="aec-switch__input" formControlName="isActive" />
+                <span class="aec-switch__track" aria-hidden="true"></span>
+              </label>
+            </div>
+          </section>
+
+          <section class="aec-security">
+            <span class="material-symbols-outlined aec-security__icon" translate="no">account_tree</span>
+            <div>
+              <h2 class="aec-security__title">{{ 'expenseCategoryForm.guideTitle' | translate }}</h2>
+              <p class="aec-security__body">{{ expenseParentHint() }}</p>
+            </div>
+          </section>
+        </aside>
+
+        <div class="aec-main">
+          @if (detailLoading()) {
+            <p class="aec-loading">{{ 'expenseCategoryForm.loadingDetail' | translate }}</p>
+          }
+
+          <section class="surface-card aec-card">
+            <h2 class="aec-card__title">
+              <span class="material-symbols-outlined" translate="no">info</span>
+              {{ 'expenseCategoryForm.sectionBasic' | translate }}
+            </h2>
+            <div class="aec-grid">
+              @if (!isCreate()) {
+                <label class="aec-field">
+                  <span class="aec-field__label">{{ 'expenseCategoryForm.categoryCode' | translate }}</span>
+                  <input type="text" class="aec-input aec-input--readonly" formControlName="code" readonly />
+                  <span class="aec-field__hint">{{ 'expenseCategoryForm.codeHint' | translate }}</span>
+                </label>
+              }
+
+              <label class="aec-field">
+                <span class="aec-field__label">{{ 'expenseCategoryForm.nameAr' | translate }} *</span>
+                <input
+                  type="text"
+                  class="aec-input"
+                  formControlName="nameAr"
+                  dir="rtl"
+                  [attr.maxlength]="250"
+                  [attr.placeholder]="'expenseCategoryForm.nameArPlaceholder' | translate"
+                />
+                <app-form-field-footer
+                  [control]="form.controls.nameAr"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'expenseCategoryForm.validation.nameArRequired',
+                    arabicOnly: 'forms.validation.arabicOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
+              </label>
+
+              <label class="aec-field">
+                <span class="aec-field__label">{{ 'expenseCategoryForm.nameEn' | translate }} *</span>
+                <input
+                  type="text"
+                  class="aec-input"
+                  formControlName="nameEn"
+                  dir="ltr"
+                  [attr.maxlength]="250"
+                  [attr.placeholder]="'expenseCategoryForm.nameEnPlaceholder' | translate"
+                />
+                <app-form-field-footer
+                  [control]="form.controls.nameEn"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'expenseCategoryForm.validation.nameEnRequired',
+                    englishOnly: 'forms.validation.englishOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
+              </label>
+            </div>
+          </section>
+
+          <section class="surface-card aec-card">
+            <h2 class="aec-card__title">
+              <span class="material-symbols-outlined" translate="no">link</span>
+              {{ 'expenseCategoryForm.sectionAccounting' | translate }}
+            </h2>
+            <p class="aec-card__subtitle">{{ 'expenseCategoryForm.accountingSubtitle' | translate }}</p>
+
+            @if (selectedAccount(); as selected) {
+              <div class="aec-selected-account">
+                <div class="aec-selected-account__badge">{{ selected.code }}</div>
+                <div class="aec-selected-account__body">
+                  <span class="aec-selected-account__name">{{ accountLabel(selected) }}</span>
+                  <span class="aec-selected-account__path">{{ accountHierarchyPath(selected.publicId) }}</span>
+                </div>
+                <button type="button" class="aec-link-btn" (click)="clearAccount()">
+                  {{ 'expenseCategoryForm.changeAccount' | translate }}
+                </button>
+              </div>
+            }
+
+            @if (accountPickerOpen()) {
+              <label class="aec-field">
+                <span class="aec-field__label">{{ 'expenseCategoryForm.accountSearch' | translate }} *</span>
+                <div class="aec-search-wrap">
+                  <span class="material-symbols-outlined aec-search-wrap__icon" translate="no">search</span>
+                  <input
+                    type="search"
+                    class="aec-input aec-search-wrap__input"
+                    [value]="accountSearch()"
+                    (input)="onAccountSearch($any($event.target).value)"
+                    [attr.placeholder]="'expenseCategoryForm.accountSearchPlaceholder' | translate"
+                  />
+                </div>
+                <span class="aec-field__hint">{{ 'expenseCategoryForm.accountSearchHint' | translate }}</span>
+                @if (
+                  shouldShowFieldError(form.controls.defaultExpenseAccountPublicId) &&
+                  form.controls.defaultExpenseAccountPublicId.hasError('required')
+                ) {
+                  <p class="app-field-error" role="alert">
+                    {{ 'expenseCategoryForm.validation.accountRequired' | translate }}
+                  </p>
+                }
+              </label>
+
+              <ul class="aec-account-list" role="listbox" [attr.aria-label]="'expenseCategoryForm.accountListAria' | translate">
+                @if (filteredAccounts().length === 0) {
+                  <li class="aec-account-list__empty">{{ 'expenseCategoryForm.accountListEmpty' | translate }}</li>
+                }
+                @for (a of filteredAccounts(); track a.publicId) {
+                  <li>
+                    <button type="button" class="aec-account-option" (click)="selectAccount(a)">
+                      <span class="aec-account-option__code">{{ a.code }}</span>
+                      <span class="aec-account-option__name">{{ accountLabel(a) }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+
+            <div class="aec-info">
+              <span class="material-symbols-outlined" translate="no">help</span>
+              <p>{{ 'expenseCategoryForm.accountingInfo' | translate }}</p>
+            </div>
+          </section>
+
+          <p class="aec-back">
+            <a routerLink="/app/treasury/expense-categories" class="aec-link">{{ 'expenseCategoryForm.backToList' | translate }}</a>
+          </p>
+        </div>
+      </div>
+    }
+  }
+</div>

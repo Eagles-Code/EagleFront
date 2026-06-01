@@ -1,0 +1,269 @@
+<div class="bm-page">
+  @if (!hasViewPermission()) {
+    <div class="bm-banner bm-banner--warn" role="status">
+      {{ 'bankManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="bm-masthead">
+      <div class="bm-masthead__intro">
+        <h1 class="bm-masthead__title">{{ 'bankManagement.pageTitle' | translate }}</h1>
+        <p class="bm-masthead__breadcrumb">{{ 'bankManagement.breadcrumb' | translate }}</p>
+        <p class="bm-masthead__description">{{ 'bankManagement.pageDescription' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="bm-btn bm-btn--primary"
+        [disabled]="!hasCreatePermission()"
+        (click)="openCreate()"
+        [attr.aria-label]="'bankManagement.addBankAccountAria' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'bankManagement.addBankAccount' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="bm-stats" role="group" [attr.aria-label]="'bankManagement.statsAria' | translate">
+      <div class="surface-card bm-stat">
+        <div class="bm-stat__icon-wrap">
+          <span class="material-symbols-outlined" translate="no">account_balance</span>
+        </div>
+        <div class="bm-stat__text">
+          <span class="bm-stat__label">{{ 'bankManagement.statTotalBalance' | translate }}</span>
+          <span class="bm-stat__value">{{ statBalanceDisplay() }}</span>
+          <span class="bm-stat__hint">{{ 'bankManagement.statTotalBalanceHint' | translate }}</span>
+        </div>
+      </div>
+      <div class="surface-card bm-stat">
+        <div class="bm-stat__icon-wrap bm-stat__icon-wrap--active">
+          <span class="material-symbols-outlined" translate="no">check_circle</span>
+        </div>
+        <div class="bm-stat__text">
+          <span class="bm-stat__label">{{ 'bankManagement.statActive' | translate }}</span>
+          <span class="bm-stat__value">{{ statCountDisplay(statActive()) }}</span>
+          <span class="bm-stat__hint">{{ activeAccountsHint() }}</span>
+        </div>
+      </div>
+      <div class="surface-card bm-stat">
+        <div class="bm-stat__icon-wrap bm-stat__icon-wrap--currency">
+          <span class="material-symbols-outlined" translate="no">currency_exchange</span>
+        </div>
+        <div class="bm-stat__text">
+          <span class="bm-stat__label">{{ 'bankManagement.statCurrencies' | translate }}</span>
+          @if (currencyPills().length) {
+            <div class="bm-stat__pills">
+              @for (code of currencyPills(); track code) {
+                <span class="bm-currency-pill">{{ code }}</span>
+              }
+            </div>
+          } @else {
+            <span class="bm-stat__value bm-stat__value--sm">{{ statCurrenciesDisplay() }}</span>
+          }
+          <span class="bm-stat__hint">{{ 'bankManagement.statCurrenciesHint' | translate }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bm-toolbar surface-card">
+      <label class="bm-toolbar__search">
+        <span class="material-symbols-outlined bm-toolbar__search-icon" translate="no">search</span>
+        <input
+          type="search"
+          class="bm-toolbar__search-input"
+          [value]="searchInput()"
+          (input)="onSearchInput($any($event.target).value)"
+          [attr.placeholder]="'bankManagement.searchPlaceholder' | translate"
+          [attr.aria-label]="'bankManagement.searchPlaceholder' | translate"
+        />
+      </label>
+      <div class="bm-toolbar__filters">
+        <select
+          class="bm-select"
+          [value]="currencyFilter()"
+          (change)="onCurrencyChange($any($event.target).value)"
+          [attr.aria-label]="'bankManagement.filterCurrency' | translate"
+        >
+          <option value="">{{ 'bankManagement.filterCurrencyAll' | translate }}</option>
+          @for (c of currencies(); track c.publicId) {
+            <option [value]="c.publicId">{{ i18n.lang() === 'en' ? c.nameEn : c.nameAr }} ({{ c.code }})</option>
+          }
+        </select>
+        <select
+          class="bm-select"
+          [value]="statusFilter()"
+          (change)="onStatusChange($any($event.target).value)"
+          [attr.aria-label]="'bankManagement.filterStatus' | translate"
+        >
+          <option value="all">{{ 'bankManagement.filterStatusAll' | translate }}</option>
+          <option value="active">{{ 'bankManagement.filterStatusActive' | translate }}</option>
+          <option value="inactive">{{ 'bankManagement.filterStatusInactive' | translate }}</option>
+        </select>
+        <button
+          type="button"
+          class="bm-icon-btn"
+          [disabled]="loading()"
+          (click)="refresh()"
+          [attr.aria-label]="'bankManagement.refreshAria' | translate"
+        >
+          <span class="material-symbols-outlined" [class.bm-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="surface-card bm-table-card" [class.bm-table-card--busy]="loading()">
+      <div class="bm-table-scroll">
+        <table class="bm-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'bankManagement.colCode' | translate }}</th>
+              <th scope="col">{{ 'bankManagement.colName' | translate }}</th>
+              <th scope="col">{{ 'bankManagement.colCurrency' | translate }}</th>
+              <th scope="col">{{ 'bankManagement.colOpeningBalance' | translate }}</th>
+              <th scope="col">{{ 'bankManagement.colCurrentBalance' | translate }}</th>
+              <th scope="col">{{ 'bankManagement.colStatus' | translate }}</th>
+              <th scope="col" class="bm-table__th-actions">{{ 'bankManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="7" class="bm-table__empty">{{ 'bankManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr [class.bm-table__row-busy]="rowBusyPublicId() === row.publicId">
+                <td class="bm-table__mono">{{ row.code }}</td>
+                <td>
+                  <button type="button" class="bm-name-btn" (click)="openEdit(row)">
+                    <div class="bm-name">
+                      <span class="bm-name__avatar" aria-hidden="true">{{ bankInitial(row) }}</span>
+                      <div class="bm-name__text">
+                        <span class="bm-name__primary">{{ bankName(row) }}</span>
+                        <span class="bm-name__secondary">{{ bankNameSecondary(row) }}</span>
+                      </div>
+                    </div>
+                  </button>
+                </td>
+                <td>{{ currencyLabel(row) }}</td>
+                <td class="bm-table__mono">{{ money(row.openingBalance) }}</td>
+                <td class="bm-table__mono bm-table__balance">{{ balanceWithCurrency(row) }}</td>
+                <td>
+                  @if (row.isActive) {
+                    <span class="bm-pill bm-pill--active">
+                      <span class="bm-pill__dot" aria-hidden="true"></span>
+                      {{ 'bankManagement.statusActive' | translate }}
+                    </span>
+                  } @else {
+                    <span class="bm-pill bm-pill--inactive">
+                      <span class="bm-pill__dot" aria-hidden="true"></span>
+                      {{ 'bankManagement.statusInactive' | translate }}
+                    </span>
+                  }
+                </td>
+                <td class="bm-table__actions">
+                  <div class="bm-actions-icons" role="group" [attr.aria-label]="'bankManagement.colActions' | translate">
+                    <button
+                      type="button"
+                      class="bm-icon-btn bm-icon-btn--ghost"
+                      [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+                      (click)="openEdit(row)"
+                      [attr.title]="'bankManagement.actionEditAria' | translate"
+                      [attr.aria-label]="'bankManagement.actionEditAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="bm-icon-btn bm-icon-btn--ghost bm-icon-btn--danger"
+                      [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
+                      (click)="confirmDelete(row)"
+                      [attr.title]="'bankManagement.actionDeleteAria' | translate"
+                      [attr.aria-label]="'bankManagement.actionDeleteAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="bm-pagination">
+      <p class="bm-pagination__summary">
+        {{
+          'bankManagement.pagination'
+            | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+        }}
+      </p>
+      <nav class="bm-pagination__nav" [attr.aria-label]="'bankManagement.paginationNav' | translate">
+        <button
+          type="button"
+          class="bm-page-btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
+          (click)="goPage(pageSlice().idx - 1)"
+          [attr.aria-label]="'bankManagement.paginationPrev' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+        </button>
+        @for (p of pageNumbers(); track p) {
+          <button
+            type="button"
+            class="bm-page-btn"
+            [class.bm-page-btn--active]="p === pageSlice().idx + 1"
+            [disabled]="loading()"
+            (click)="goPage(p - 1)"
+            [attr.aria-label]="'bankManagement.paginationPage' | translate: { page: p }"
+          >
+            {{ p }}
+          </button>
+        }
+        <button
+          type="button"
+          class="bm-page-btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+          (click)="goPage(pageSlice().idx + 1)"
+          [attr.aria-label]="'bankManagement.paginationNext' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_right</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="bm-cta-row">
+      <section class="bm-cta bm-cta--primary surface-card">
+        <h2 class="bm-cta__title">{{ 'bankManagement.ctaLinkTitle' | translate }}</h2>
+        <p class="bm-cta__body">{{ 'bankManagement.ctaLinkBody' | translate }}</p>
+        <button type="button" class="bm-btn bm-btn--on-primary" (click)="showActionSoon()">
+          {{ 'bankManagement.ctaLinkAction' | translate }}
+        </button>
+      </section>
+      <section class="bm-cta bm-cta--support surface-card">
+        <h2 class="bm-cta__title">{{ 'bankManagement.ctaSupportTitle' | translate }}</h2>
+        <p class="bm-cta__body">{{ 'bankManagement.ctaSupportBody' | translate }}</p>
+        <div class="bm-cta__actions">
+          <button type="button" class="bm-btn bm-btn--outline" (click)="showActionSoon()">
+            <span class="material-symbols-outlined" translate="no">headset_mic</span>
+            {{ 'bankManagement.ctaSupportContact' | translate }}
+          </button>
+          <button type="button" class="bm-btn bm-btn--ghost" (click)="showActionSoon()">
+            {{ 'bankManagement.ctaSupportGuide' | translate }}
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+
+  @if (formOpen()) {
+    <app-bank-account-form-modal
+      [publicId]="editPublicId()"
+      (closed)="closeForm()"
+      (saved)="onFormSaved()"
+    />
+  }
+</div>

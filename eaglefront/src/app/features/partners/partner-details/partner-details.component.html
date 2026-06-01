@@ -1,0 +1,170 @@
+<div class="pd-page" [attr.data-locale]="lang()">
+  @if (!hasViewPermission()) {
+    <div class="pd-banner pd-banner--warn" role="status">{{ 'partnerDetails.noPermission' | translate }}</div>
+  } @else {
+    @if (error()) {
+      <div class="pd-banner pd-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <header class="pd-masthead">
+      <div>
+        <p class="pd-masthead__breadcrumb">{{ 'partnerDetails.breadcrumb' | translate }}</p>
+        <h1 class="pd-masthead__title">{{ displayName() || ('partnerDetails.pageTitle' | translate) }}</h1>
+        @if (detail(); as d) {
+          <p class="pd-masthead__code">{{ d.code }}</p>
+        }
+      </div>
+      <div class="pd-masthead__actions">
+        <button type="button" class="pd-btn pd-btn--outline" (click)="back()">
+          {{ 'partnerForm.cancel' | translate }}
+        </button>
+        <button type="button" class="pd-btn pd-btn--outline" (click)="print()">
+          <span class="material-symbols-outlined" translate="no">print</span>
+          {{ 'partnerDetails.print' | translate }}
+        </button>
+        <button type="button" class="pd-btn pd-btn--primary" [disabled]="!hasEditPermission()" (click)="edit()">
+          <span class="material-symbols-outlined" translate="no">edit</span>
+          {{ 'partnerDetails.editData' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (loading()) {
+      <p class="pd-loading">{{ 'partnerDetails.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <div class="pd-cards">
+        <section class="surface-card pd-card">
+          <h2>{{ 'partnerDetails.cardAccountStatus' | translate }}</h2>
+          <dl class="pd-dl">
+            <div>
+              <dt>{{ 'partnerDetails.labelStatus' | translate }}</dt>
+              <dd>
+                @if (d.isActive) {
+                  <span class="pd-pill pd-pill--active">{{ 'partnerManagement.statusActive' | translate }}</span>
+                } @else {
+                  <span class="pd-pill">{{ 'partnerManagement.statusInactive' | translate }}</span>
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'partnerDetails.labelCode' | translate }}</dt>
+              <dd>{{ d.code }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'partnerDetails.labelType' | translate }}</dt>
+              <dd>{{ typeLabel() }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'partnerDetails.labelCountry' | translate }}</dt>
+              <dd>{{ countryLabel(d.countryPublicId) }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="surface-card pd-card">
+          <h2>{{ 'partnerDetails.cardFinancial' | translate }}</h2>
+          <dl class="pd-dl">
+            <div>
+              <dt>{{ 'partnerDetails.labelCreditLimit' | translate }}</dt>
+              <dd>{{ money(d.creditLimit) }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'partnerDetails.labelOpeningBalance' | translate }}</dt>
+              <dd>{{ balanceLabel(d) }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'partnerDetails.labelLedgerAccount' | translate }}</dt>
+              <dd>{{ d.ledgerAccountCode || '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'partnerDetails.labelCurrency' | translate }}</dt>
+              <dd>{{ currencyLabel(d.ledgerCurrencyPublicId) }}</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+
+      <nav class="pd-tabs" role="tablist">
+        <button type="button" class="pd-tab" [class.pd-tab--active]="activeTab() === 'overview'" (click)="setTab('overview')">
+          {{ 'partnerDetails.tabOverview' | translate }}
+        </button>
+        <button type="button" class="pd-tab" [class.pd-tab--active]="activeTab() === 'contacts'" (click)="setTab('contacts')">
+          {{ 'partnerDetails.tabContacts' | translate }}
+        </button>
+        <button type="button" class="pd-tab" [class.pd-tab--active]="activeTab() === 'addresses'" (click)="setTab('addresses')">
+          {{ 'partnerDetails.tabAddresses' | translate }}
+        </button>
+        <button type="button" class="pd-tab" [class.pd-tab--active]="activeTab() === 'price-lists'" (click)="setTab('price-lists')">
+          {{ 'partnerDetails.tabPriceLists' | translate }}
+        </button>
+      </nav>
+
+      <section class="surface-card pd-panel">
+        @switch (activeTab()) {
+          @case ('overview') {
+            <dl class="pd-grid">
+              <div>
+                <dt>{{ 'partnerForm.nameAr' | translate }}</dt>
+                <dd dir="rtl">{{ d.nameAr }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'partnerForm.nameEn' | translate }}</dt>
+                <dd dir="ltr">{{ d.nameEn }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'partnerForm.openingBalanceDate' | translate }}</dt>
+                <dd>{{ d.openingBalanceDate || '—' }}</dd>
+              </div>
+            </dl>
+          }
+          @case ('contacts') {
+            @if (contacts().length === 0) {
+              <p class="pd-empty">{{ 'partnerDetails.emptyContacts' | translate }}</p>
+            } @else {
+              <ul class="pd-list">
+                @for (c of contacts(); track c.publicId) {
+                  <li>
+                    <strong>{{ contactName(c) }}</strong>
+                    @if (c.isPrimary) {
+                      <span class="pd-pill pd-pill--active">{{ 'partnerForm.contactsPrimary' | translate }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          }
+          @case ('addresses') {
+            @if (addresses().length === 0) {
+              <p class="pd-empty">{{ 'partnerDetails.emptyAddresses' | translate }}</p>
+            } @else {
+              <ul class="pd-list">
+                @for (a of addresses(); track a.publicId) {
+                  <li>
+                    {{ countryLabel(a.countryPublicId) }}
+                    @if (a.isDefault) {
+                      <span class="pd-pill pd-pill--active">{{ 'partnerForm.addressesDefault' | translate }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          }
+          @case ('price-lists') {
+            @if (priceLists().length === 0) {
+              <p class="pd-empty">{{ 'partnerDetails.emptyPriceLists' | translate }}</p>
+            } @else {
+              <ul class="pd-list">
+                @for (pl of priceLists(); track pl.publicId) {
+                  <li>
+                    <strong>{{ priceListLabel(pl.priceListPublicId) }}</strong>
+                    <span>{{ pl.startDate || '—' }} — {{ pl.endDate || '—' }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        }
+      </section>
+    }
+  }
+</div>

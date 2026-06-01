@@ -1,0 +1,176 @@
+<div class="plf-page" [attr.data-locale]="lang()">
+  @if (!canAccessPage()) {
+    <div class="plf-banner plf-banner--warn" role="status">
+      {{ 'priceListForm.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="plf-masthead">
+      <div>
+        <p class="plf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
+        <h1 class="plf-masthead__title">{{ pageTitleKey() | translate }}</h1>
+        <p class="plf-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
+      </div>
+      <div class="plf-masthead__actions">
+        <button type="button" class="plf-btn plf-btn--outline" [disabled]="saving()" (click)="cancel()">
+          {{ 'priceListForm.cancel' | translate }}
+        </button>
+        <button
+          type="button"
+          class="plf-btn plf-btn--primary"
+          [disabled]="!hasSavePermission() || saving() || detailLoading()"
+          (click)="save()"
+        >
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'priceListForm.save' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="plf-banner plf-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="plf-banner plf-banner--ok" role="status">{{ success() }}</div>
+    }
+
+    <div class="plf-layout" [formGroup]="form">
+      <aside class="plf-aside">
+        <section class="surface-card plf-system">
+          <h2>
+            <span class="material-symbols-outlined" translate="no">fingerprint</span>
+            {{ 'priceListForm.sectionSystem' | translate }}
+          </h2>
+          <label class="plf-field">
+            <span class="plf-field__label">{{ 'priceListForm.code' | translate }}</span>
+            <input
+              type="text"
+              class="plf-input plf-input--readonly"
+              formControlName="code"
+              readonly
+              [attr.placeholder]="isCreate() ? ('priceListForm.codePlaceholderCreate' | translate) : ''"
+            />
+            <span class="plf-field__hint">{{ 'priceListForm.codeHint' | translate }}</span>
+          </label>
+
+          <div class="plf-toggle-row">
+            <div>
+              <span class="plf-toggle-row__label">{{ 'priceListForm.isDefault' | translate }}</span>
+              <span class="plf-toggle-row__hint">{{ defaultHint() }}</span>
+            </div>
+            <label class="plf-switch">
+              <input type="checkbox" class="plf-switch__input" formControlName="isDefault" />
+              <span class="plf-switch__track" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          @if (!isCreate()) {
+            <div class="plf-toggle-row">
+              <div>
+                <span class="plf-toggle-row__label">{{ 'priceListForm.activityStatus' | translate }}</span>
+                <span class="plf-toggle-row__hint">{{ activityStatusHint() }}</span>
+              </div>
+              <label class="plf-switch">
+                <input type="checkbox" class="plf-switch__input" formControlName="isActive" />
+                <span class="plf-switch__track" aria-hidden="true"></span>
+              </label>
+            </div>
+          }
+
+          <label class="plf-field">
+            <span class="plf-field__label">{{ 'priceListForm.startDate' | translate }}</span>
+            <input type="date" class="plf-input" formControlName="startDate" />
+          </label>
+
+          <label class="plf-field">
+            <span class="plf-field__label">{{ 'priceListForm.endDate' | translate }}</span>
+            <input type="date" class="plf-input" formControlName="endDate" />
+          </label>
+        </section>
+
+        <section class="plf-tips">
+          <h2>
+            <span class="material-symbols-outlined" translate="no">info</span>
+            {{ 'priceListForm.tipsTitle' | translate }}
+          </h2>
+          <p>{{ 'priceListForm.tipsBody' | translate }}</p>
+        </section>
+      </aside>
+
+      <main class="plf-main">
+        @if (detailLoading()) {
+          <p class="plf-loading">{{ 'priceListForm.loadingDetail' | translate }}</p>
+        }
+
+        <section class="surface-card plf-card">
+          <h2 class="plf-card__title">
+            <span class="material-symbols-outlined" translate="no">sell</span>
+            {{ 'priceListForm.sectionBasic' | translate }}
+          </h2>
+          <div class="plf-grid">
+            <label class="plf-field">
+              <span class="plf-field__label">{{ 'priceListForm.nameAr' | translate }} *</span>
+              <input
+                type="text"
+                class="plf-input"
+                formControlName="nameAr"
+                dir="rtl"
+                [attr.maxlength]="250"
+                [attr.placeholder]="'priceListForm.nameArPlaceholder' | translate"
+              />
+              <app-form-field-footer
+                [control]="form.controls.nameAr"
+                [maxLength]="250"
+                [errorKeys]="{
+                  required: 'priceListForm.validation.nameArRequired',
+                  arabicOnly: 'forms.validation.arabicOnly',
+                  maxlength: 'forms.validation.maxLength'
+                }"
+              />
+            </label>
+
+            <label class="plf-field">
+              <span class="plf-field__label">{{ 'priceListForm.nameEn' | translate }} *</span>
+              <input
+                type="text"
+                class="plf-input"
+                formControlName="nameEn"
+                dir="ltr"
+                [attr.maxlength]="250"
+                [attr.placeholder]="'priceListForm.nameEnPlaceholder' | translate"
+              />
+              <app-form-field-footer
+                [control]="form.controls.nameEn"
+                [maxLength]="250"
+                [errorKeys]="{
+                  required: 'priceListForm.validation.nameEnRequired',
+                  englishOnly: 'forms.validation.englishOnly',
+                  maxlength: 'forms.validation.maxLength'
+                }"
+              />
+            </label>
+
+            <label class="plf-field">
+              <span class="plf-field__label">{{ 'priceListForm.priceType' | translate }} *</span>
+              <select class="plf-input" formControlName="priceType">
+                @for (t of priceTypes; track t) {
+                  <option [value]="t">{{ priceTypeLabel(t) }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="plf-field">
+              <span class="plf-field__label">{{ 'priceListForm.branch' | translate }}</span>
+              <select class="plf-input" formControlName="branchPublicId">
+                <option value="">{{ 'priceListForm.branchGlobal' | translate }}</option>
+                @for (b of branches(); track b.publicId) {
+                  <option [value]="b.publicId">{{ branchDisplayName(b) }}</option>
+                }
+              </select>
+              <span class="plf-field__hint">{{ 'priceListForm.branchHint' | translate }}</span>
+            </label>
+          </div>
+        </section>
+      </main>
+    </div>
+  }
+</div>

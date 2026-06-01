@@ -54,6 +54,34 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'partners/new',
+        loadComponent: () =>
+          import('./features/partners/add-edit-partner/add-edit-partner.component').then(
+            (m) => m.AddEditPartnerComponent,
+          ),
+      },
+      {
+        path: 'partners/:publicId/edit',
+        loadComponent: () =>
+          import('./features/partners/add-edit-partner/add-edit-partner.component').then(
+            (m) => m.AddEditPartnerComponent,
+          ),
+      },
+      {
+        path: 'partners/:publicId',
+        loadComponent: () =>
+          import('./features/partners/partner-details/partner-details.component').then(
+            (m) => m.PartnerDetailsComponent,
+          ),
+      },
+      {
+        path: 'partners',
+        loadComponent: () =>
+          import('./features/partners/partner-management/partner-management.component').then(
+            (m) => m.PartnerManagementComponent,
+          ),
+      },
+      {
         path: 'tax-rates/new',
         loadComponent: () =>
           import('./features/tax-rates/add-edit-tax-rate/add-edit-tax-rate.component').then(
@@ -235,9 +263,29 @@ export const routes: Routes = [
       },
       {
         path: 'inventory-items',
+        redirectTo: 'products/products',
+        pathMatch: 'full',
+      },
+      {
+        path: 'products/products/new',
         loadComponent: () =>
-          import('./features/shell/shell-page-placeholder.component').then((m) => m.ShellPagePlaceholderComponent),
-        data: { titleKey: 'shell.nav.items.inventoryItems' },
+          import('./features/products/add-edit-product/add-edit-product.component').then(
+            (m) => m.AddEditProductComponent,
+          ),
+      },
+      {
+        path: 'products/products/:publicId/edit',
+        loadComponent: () =>
+          import('./features/products/add-edit-product/add-edit-product.component').then(
+            (m) => m.AddEditProductComponent,
+          ),
+      },
+      {
+        path: 'products/products',
+        loadComponent: () =>
+          import('./features/products/product-management/product-management.component').then(
+            (m) => m.ProductManagementComponent,
+          ),
       },
       {
         path: 'products/units/new',
@@ -290,6 +338,27 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/categories/category-management/category-management.component').then(
             (m) => m.CategoryManagementComponent,
+          ),
+      },
+      {
+        path: 'products/price-lists/new',
+        loadComponent: () =>
+          import('./features/price-lists/add-edit-price-list/add-edit-price-list.component').then(
+            (m) => m.AddEditPriceListComponent,
+          ),
+      },
+      {
+        path: 'products/price-lists/:publicId/edit',
+        loadComponent: () =>
+          import('./features/price-lists/add-edit-price-list/add-edit-price-list.component').then(
+            (m) => m.AddEditPriceListComponent,
+          ),
+      },
+      {
+        path: 'products/price-lists',
+        loadComponent: () =>
+          import('./features/price-lists/price-list-management/price-list-management.component').then(
+            (m) => m.PriceListManagementComponent,
           ),
       },
       {
@@ -346,6 +415,51 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/warehouses/warehouse-management/warehouse-management.component').then(
             (m) => m.WarehouseManagementComponent,
+          ),
+      },
+      {
+        path: 'treasury/safes/new',
+        loadComponent: () =>
+          import('./features/treasury/add-edit-safe/add-edit-safe.component').then((m) => m.AddEditSafeComponent),
+      },
+      {
+        path: 'treasury/safes/:publicId/edit',
+        loadComponent: () =>
+          import('./features/treasury/add-edit-safe/add-edit-safe.component').then((m) => m.AddEditSafeComponent),
+      },
+      {
+        path: 'treasury/safes',
+        loadComponent: () =>
+          import('./features/treasury/safe-management/safe-management.component').then(
+            (m) => m.SafeManagementComponent,
+          ),
+      },
+      {
+        path: 'treasury/bank-accounts',
+        loadComponent: () =>
+          import('./features/treasury/bank-management/bank-management.component').then(
+            (m) => m.BankManagementComponent,
+          ),
+      },
+      {
+        path: 'treasury/expense-categories/new',
+        loadComponent: () =>
+          import('./features/treasury/add-edit-expense-category/add-edit-expense-category.component').then(
+            (m) => m.AddEditExpenseCategoryComponent,
+          ),
+      },
+      {
+        path: 'treasury/expense-categories/:publicId/edit',
+        loadComponent: () =>
+          import('./features/treasury/add-edit-expense-category/add-edit-expense-category.component').then(
+            (m) => m.AddEditExpenseCategoryComponent,
+          ),
+      },
+      {
+        path: 'treasury/expense-categories',
+        loadComponent: () =>
+          import('./features/treasury/expense-category-management/expense-category-management.component').then(
+            (m) => m.ExpenseCategoryManagementComponent,
           ),
       },
       {

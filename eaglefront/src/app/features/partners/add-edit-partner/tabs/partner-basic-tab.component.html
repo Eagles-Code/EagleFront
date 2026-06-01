@@ -1,0 +1,125 @@
+<section class="pf-card">
+  <h2 class="pf-card__title">{{ 'partnerForm.sectionIdentity' | translate }}</h2>
+
+  <fieldset class="pf-fieldset" [formGroup]="form">
+    <legend class="pf-field__label">{{ 'partnerForm.partnerType' | translate }}</legend>
+    <div class="pf-radio-row">
+      <label class="pf-radio">
+        <input type="radio" formControlName="partnerType" [value]="PartnerType.Customer" />
+        <span>{{ 'partnerForm.typeCustomer' | translate }}</span>
+      </label>
+      <label class="pf-radio">
+        <input type="radio" formControlName="partnerType" [value]="PartnerType.Supplier" />
+        <span>{{ 'partnerForm.typeSupplier' | translate }}</span>
+      </label>
+      <label class="pf-radio">
+        <input type="radio" formControlName="partnerType" [value]="PartnerType.Both" />
+        <span>{{ 'partnerForm.typeBoth' | translate }}</span>
+      </label>
+    </div>
+  </fieldset>
+
+  <div class="pf-grid pf-grid--2" [formGroup]="form">
+    <div class="pf-field">
+      <label class="pf-field__label" for="partnerNameAr">{{ 'partnerForm.nameAr' | translate }}</label>
+      <input
+        id="partnerNameAr"
+        class="pf-input"
+        type="text"
+        formControlName="nameAr"
+        dir="rtl"
+        [attr.placeholder]="'partnerForm.nameArPlaceholder' | translate"
+      />
+      <app-form-field-footer [control]="form.controls.nameAr" />
+    </div>
+    <div class="pf-field">
+      <label class="pf-field__label" for="partnerNameEn">{{ 'partnerForm.nameEn' | translate }}</label>
+      <input
+        id="partnerNameEn"
+        class="pf-input"
+        type="text"
+        formControlName="nameEn"
+        dir="ltr"
+        [attr.placeholder]="'partnerForm.nameEnPlaceholder' | translate"
+      />
+      <app-form-field-footer [control]="form.controls.nameEn" />
+    </div>
+    <div class="pf-field">
+      <label class="pf-field__label" for="partnerCountry">{{ 'partnerForm.country' | translate }}</label>
+      <select id="partnerCountry" class="pf-select" formControlName="countryPublicId">
+        <option value="">{{ 'partnerForm.countryPlaceholder' | translate }}</option>
+        @for (c of countries(); track c.publicId) {
+          <option [value]="c.publicId">{{ countryOption(c) }}</option>
+        }
+      </select>
+    </div>
+    @if (!isCreate()) {
+      <div class="pf-field pf-field--switch">
+        <span class="pf-field__label">{{ 'partnerForm.isActive' | translate }}</span>
+        <label class="pf-switch">
+          <input type="checkbox" class="pf-switch__input" formControlName="isActive" />
+          <span class="pf-switch__track" aria-hidden="true"></span>
+        </label>
+      </div>
+    }
+  </div>
+</section>
+
+<section class="pf-card">
+  <h2 class="pf-card__title">{{ 'partnerForm.sectionFinancial' | translate }}</h2>
+
+  <div class="pf-grid pf-grid--2" [formGroup]="form">
+    @if (isCreate()) {
+      <div class="pf-field">
+        <label class="pf-field__label" for="partnerLedgerParent">{{ 'partnerForm.ledgerParentAccount' | translate }}</label>
+        <select id="partnerLedgerParent" class="pf-select" formControlName="ledgerParentAccountPublicId">
+          <option value="">{{ 'partnerForm.ledgerParentAccountPlaceholder' | translate }}</option>
+          @for (a of ledgerParentAccounts(); track a.publicId) {
+            <option [value]="a.publicId">{{ accountOption(a) }}</option>
+          }
+        </select>
+        <p class="pf-field__hint">{{ 'partnerForm.ledgerParentAccountHint' | translate }}</p>
+        <app-form-field-footer [control]="form.controls.ledgerParentAccountPublicId" />
+      </div>
+    } @else {
+      <div class="pf-field">
+        <span class="pf-field__label">{{ 'partnerForm.assignedLedgerAccount' | translate }}</span>
+        <p class="pf-readonly">{{ assignedLedgerAccount()?.code || '—' }}</p>
+      </div>
+    }
+    <div class="pf-field">
+      <label class="pf-field__label" for="partnerCurrency">{{ 'partnerForm.ledgerCurrency' | translate }}</label>
+      <select id="partnerCurrency" class="pf-select" formControlName="ledgerCurrencyPublicId">
+        <option value="">{{ 'partnerForm.ledgerCurrencyPlaceholder' | translate }}</option>
+        @for (c of currencies(); track c.publicId) {
+          <option [value]="c.publicId">{{ countryOption(c) }}</option>
+        }
+      </select>
+    </div>
+    <div class="pf-field">
+      <label class="pf-field__label" for="partnerCredit">{{ 'partnerForm.creditLimit' | translate }}</label>
+      <input id="partnerCredit" class="pf-input" type="number" min="0" step="0.01" formControlName="creditLimit" />
+    </div>
+    <div class="pf-field">
+      <label class="pf-field__label" for="partnerOpening">{{ 'partnerForm.openingBalance' | translate }}</label>
+      <input id="partnerOpening" class="pf-input" type="number" step="0.01" formControlName="openingBalance" />
+    </div>
+    <div class="pf-field pf-field--full">
+      <span class="pf-field__label">{{ 'partnerForm.balanceType' | translate }}</span>
+      <div class="pf-radio-row">
+        <label class="pf-radio">
+          <input type="radio" formControlName="openingBalanceType" [value]="BalanceType.Debit" />
+          <span>{{ 'partnerForm.balanceDebit' | translate }}</span>
+        </label>
+        <label class="pf-radio">
+          <input type="radio" formControlName="openingBalanceType" [value]="BalanceType.Credit" />
+          <span>{{ 'partnerForm.balanceCredit' | translate }}</span>
+        </label>
+      </div>
+    </div>
+    <div class="pf-field">
+      <label class="pf-field__label" for="partnerObDate">{{ 'partnerForm.openingBalanceDate' | translate }}</label>
+      <input id="partnerObDate" class="pf-input" type="date" formControlName="openingBalanceDate" />
+    </div>
+  </div>
+</section>

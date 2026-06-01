@@ -12,14 +12,14 @@
               <button
                 type="button"
                 class="shell-nav__group-header"
-                [class.shell-nav__group-header--open]="expandedSectionId() === section.id"
-                [attr.aria-expanded]="expandedSectionId() === section.id"
+                [class.shell-nav__group-header--open]="isSectionOpen(section.id)"
+                [attr.aria-expanded]="isSectionOpen(section.id)"
                 (click)="toggleSection(section.id)"
               >
                 <span class="shell-nav__group-title">{{ section.labelKey | translate }}</span>
                 <span class="material-symbols-outlined shell-nav__chevron" translate="no">expand_more</span>
               </button>
-              @if (expandedSectionId() === section.id) {
+              @if (isSectionOpen(section.id)) {
                 <div class="shell-nav__panel" role="region">
                   @for (item of visibleItems(section); track item.path) {
                     <a

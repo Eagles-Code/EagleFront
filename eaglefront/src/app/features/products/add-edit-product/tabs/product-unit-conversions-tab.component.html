@@ -1,0 +1,86 @@
+<section class="pf-card">
+  <h2 class="pf-card__title">{{ 'productForm.unitConversionsTitle' | translate }}</h2>
+
+  <form [formGroup]="addForm" class="pf-subform">
+    <div class="pf-grid pf-grid--3">
+      <div class="pf-field">
+        <label class="pf-field__label">{{ 'productForm.fromUnit' | translate }}</label>
+        <select class="pf-select" formControlName="fromUnitPublicId">
+          <option value="">{{ 'productForm.unitPlaceholder' | translate }}</option>
+          @for (u of units(); track u.publicId) {
+            <option [value]="u.publicId">{{ unitOption(u) }}</option>
+          }
+        </select>
+      </div>
+      <div class="pf-field">
+        <label class="pf-field__label">{{ 'productForm.toUnit' | translate }}</label>
+        <select class="pf-select" formControlName="toUnitPublicId">
+          <option value="">{{ 'productForm.unitPlaceholder' | translate }}</option>
+          @for (u of units(); track u.publicId) {
+            <option [value]="u.publicId">{{ unitOption(u) }}</option>
+          }
+        </select>
+      </div>
+      <div class="pf-field">
+        <label class="pf-field__label">{{ 'productForm.relationType' | translate }}</label>
+        <select class="pf-select" formControlName="relationType">
+          <option [value]="ProductUnitRelationType.Base">{{ 'productForm.relationBase' | translate }}</option>
+          <option [value]="ProductUnitRelationType.Larger">{{ 'productForm.relationLarger' | translate }}</option>
+          <option [value]="ProductUnitRelationType.Smaller">{{ 'productForm.relationSmaller' | translate }}</option>
+        </select>
+      </div>
+      <div class="pf-field">
+        <label class="pf-field__label">{{ 'productForm.factor' | translate }}</label>
+        <input class="pf-input" type="number" step="0.01" formControlName="factor" />
+      </div>
+    </div>
+    <div class="pf-form-actions">
+      <button type="button" class="pf-btn pf-btn--primary" [disabled]="adding() || !canSave()" (click)="addConversion()">
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'productForm.addConversion' | translate }}
+      </button>
+    </div>
+  </form>
+
+  <h3 class="pf-card__title">{{ 'productForm.registeredConversions' | translate }}</h3>
+  <div class="pf-table-scroll">
+    <table class="pf-table">
+      <thead>
+        <tr>
+          <th>{{ 'productForm.fromUnit' | translate }}</th>
+          <th></th>
+          <th>{{ 'productForm.factor' | translate }}</th>
+          <th>{{ 'productForm.toUnit' | translate }}</th>
+          <th>{{ 'productForm.relationType' | translate }}</th>
+          <th class="pf-table__actions">{{ 'productManagement.colActions' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading()) {
+          <tr>
+            <td colspan="6" class="pf-empty">{{ 'productForm.loadingDetail' | translate }}</td>
+          </tr>
+        } @else if (rows().length === 0) {
+          <tr>
+            <td colspan="6" class="pf-empty">{{ 'productManagement.empty' | translate }}</td>
+          </tr>
+        } @else {
+          @for (row of rows(); track row.publicId || $index) {
+            <tr>
+              <td>{{ unitLabel(row.fromUnitPublicId) }}</td>
+              <td><span class="material-symbols-outlined" translate="no">arrow_forward</span></td>
+              <td>{{ row.factor }}</td>
+              <td>{{ unitLabel(row.toUnitPublicId) }}</td>
+              <td><span class="pf-pill pf-pill--active">{{ relationKey(row.relationType) | translate }}</span></td>
+              <td class="pf-table__actions">
+                <button type="button" class="pf-icon-btn pf-icon-btn--danger" [disabled]="!canSave()" (click)="deleteRow(row)">
+                  <span class="material-symbols-outlined" translate="no">delete</span>
+                </button>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

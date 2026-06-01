@@ -242,8 +242,41 @@
 
 .sqm-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   font: var(--font-body-md);
+}
+
+.sqm-table__col--code {
+  width: 7rem;
+}
+
+.sqm-table__col--name {
+  width: 14rem;
+}
+
+.sqm-table__col--entity {
+  width: 11rem;
+}
+
+.sqm-table__col--branch {
+  width: 11rem;
+}
+
+.sqm-table__col--current {
+  width: 8rem;
+}
+
+.sqm-table__col--reset {
+  width: 9rem;
+}
+
+.sqm-table__col--status {
+  width: 7rem;
+}
+
+.sqm-table__col--actions {
+  width: 8rem;
 }
 
 .sqm-table th,
@@ -251,6 +284,9 @@
   padding: var(--space-md) var(--space-lg);
   text-align: start;
   border-bottom: 1px solid var(--color-outline-variant);
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sqm-table th {

@@ -17,6 +17,11 @@ function str(o: Record<string, unknown>, camel: string, pascal: string): string 
   return String(v);
 }
 
+function strNull(o: Record<string, unknown>, camel: string, pascal: string): string | null {
+  const v = str(o, camel, pascal).trim();
+  return v ? v : null;
+}
+
 function bool(o: Record<string, unknown>, camel: string, pascal: string, defaultValue = false): boolean {
   const v = o[camel] ?? o[pascal];
   if (v === null || v === undefined) {
@@ -73,16 +78,32 @@ function resetPolicy(o: Record<string, unknown>): SequenceResetPolicyValue {
   return SequenceResetPolicy.None;
 }
 
+function branchFields(o: Record<string, unknown>): { branchPublicId: string | null; branchCode: string | null } {
+  const nested = o['branch'] ?? o['Branch'];
+  if (nested && typeof nested === 'object') {
+    const b = nested as Record<string, unknown>;
+    return {
+      branchPublicId: nullableGuid(b, 'publicId', 'PublicId'),
+      branchCode: strNull(b, 'code', 'Code'),
+    };
+  }
+  return {
+    branchPublicId: nullableGuid(o, 'branchPublicId', 'BranchPublicId'),
+    branchCode: strNull(o, 'branchCode', 'BranchCode'),
+  };
+}
+
 export function normalizeSequenceListItem(raw: unknown): SequenceListItemDto {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const branch = branchFields(o);
   return {
     publicId: normalizeGuidString(str(o, 'publicId', 'PublicId')) || str(o, 'publicId', 'PublicId'),
     code: str(o, 'code', 'Code'),
     nameAr: str(o, 'nameAr', 'NameAr'),
     nameEn: str(o, 'nameEn', 'NameEn'),
     entityName: str(o, 'entityName', 'EntityName'),
-    branchPublicId: nullableGuid(o, 'branchPublicId', 'BranchPublicId'),
-    branchCode: str(o, 'branchCode', 'BranchCode') || null,
+    branchPublicId: branch.branchPublicId,
+    branchCode: branch.branchCode,
     year: nullableInt(o, 'year', 'Year'),
     month: nullableInt(o, 'month', 'Month'),
     currentValue: longNum(o, 'currentValue', 'CurrentValue', 0),

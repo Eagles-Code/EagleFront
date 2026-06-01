@@ -1,0 +1,217 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { forkJoin } from 'rxjs';
+import { finalize } from 'rxjs/operators';
+import { AuthService } from '../../../core/auth/auth.service';
+import { CountriesLookupService } from '../../../core/countries/countries-lookup.service';
+import { CurrencyLookupService } from '../../../core/currencies/currency-lookup.service';
+import { ApiBusinessError } from '../../../core/errors/api-business.error';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import type { CodeLookupItem } from '../../../core/models/code-lookup.model';
+import type {
+  PartnerAddressDetailDto,
+  PartnerContactDetailDto,
+  PartnerDetailDto,
+  PartnerPriceListDetailDto,
+} from '../../../core/models/partner.model';
+import { PartnerAddressesService } from '../../../core/partners/partner-addresses.service';
+import { PartnerContactsService } from '../../../core/partners/partner-contacts.service';
+import { PartnerPriceListsService } from '../../../core/partners/partner-price-lists.service';
+import { PARTNERS_PARTNER_PERMISSIONS } from '../../../core/partners/partners-permissions';
+import { PartnersService } from '../../../core/partners/partners.service';
+import { PriceListsService } from '../../../core/price-lists/price-lists.service';
+import type { PriceListLookupItem } from '../../../core/models/price-list.model';
+import {
+  bilingualLabel,
+  formatMoney,
+  lookupLabel,
+  partnerDisplayName,
+  partnerOpeningBalanceLabel,
+  partnerTypeLabel,
+} from '../partner.util';
+
+type DetailsTabId = 'overview' | 'contacts' | 'addresses' | 'price-lists';
+
+@Component({
+  selector: 'app-partner-details',
+  imports: [TranslatePipe],
+  templateUrl: './partner-details.component.html',
+  styleUrl: './partner-details.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class PartnerDetailsComponent {
+  protected readonly i18n = inject(I18nService);
+  private readonly auth = inject(AuthService);
+  private readonly partnersApi = inject(PartnersService);
+  private readonly contactsApi = inject(PartnerContactsService);
+  private readonly addressesApi = inject(PartnerAddressesService);
+  private readonly partnerPriceListsApi = inject(PartnerPriceListsService);
+  private readonly countriesApi = inject(CountriesLookupService);
+  private readonly currenciesApi = inject(CurrencyLookupService);
+  private readonly priceListsApi = inject(PriceListsService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly loading = signal(true);
+  protected readonly error = signal<string | null>(null);
+  protected readonly detail = signal<PartnerDetailDto | null>(null);
+  protected readonly contacts = signal<PartnerContactDetailDto[]>([]);
+  protected readonly addresses = signal<PartnerAddressDetailDto[]>([]);
+  protected readonly priceLists = signal<PartnerPriceListDetailDto[]>([]);
+  protected readonly countries = signal<CodeLookupItem[]>([]);
+  protected readonly currencies = signal<CodeLookupItem[]>([]);
+  protected readonly catalogPriceLists = signal<PriceListLookupItem[]>([]);
+  protected readonly activeTab = signal<DetailsTabId>('overview');
+
+  protected readonly lang = computed(() => this.i18n.lang());
+
+  constructor() {
+    afterNextRender(() => {
+      this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: () => this.load(),
+        error: () => this.load(),
+      });
+    });
+  }
+
+  protected hasViewPermission(): boolean {
+    return (
+      this.auth.hasPermission(PARTNERS_PARTNER_PERMISSIONS.view) ||
+      this.auth.tokenHasPermission(PARTNERS_PARTNER_PERMISSIONS.view)
+    );
+  }
+
+  protected hasEditPermission(): boolean {
+    return (
+      this.auth.hasPermission(PARTNERS_PARTNER_PERMISSIONS.edit) ||
+      this.auth.tokenHasPermission(PARTNERS_PARTNER_PERMISSIONS.edit)
+    );
+  }
+
+  protected displayName(): string {
+    const d = this.detail();
+    return d ? partnerDisplayName(d, this.lang()) : '';
+  }
+
+  protected typeLabel(): string {
+    const d = this.detail();
+    return d ? partnerTypeLabel(d.partnerType, this.i18n) : '—';
+  }
+
+  protected countryLabel(publicId: string | null): string {
+    if (!publicId) {
+      return '—';
+    }
+    const c = this.countries().find((x) => x.publicId === publicId);
+    return c ? lookupLabel(c, this.lang()) : '—';
+  }
+
+  protected currencyLabel(publicId: string | null): string {
+    if (!publicId) {
+      return '—';
+    }
+    const c = this.currencies().find((x) => x.publicId === publicId);
+    return c ? lookupLabel(c, this.lang()) : '—';
+  }
+
+  protected priceListLabel(publicId: string): string {
+    const pl = this.catalogPriceLists().find((x) => x.publicId === publicId);
+    return pl ? bilingualLabel(pl.nameAr, pl.nameEn, this.lang()) : publicId;
+  }
+
+  protected money(value: number): string {
+    return formatMoney(value, this.lang());
+  }
+
+  protected balanceLabel(d: PartnerDetailDto): string {
+    return partnerOpeningBalanceLabel(d, this.i18n, this.lang());
+  }
+
+  protected contactName(row: PartnerContactDetailDto): string {
+    return bilingualLabel(row.nameAr, row.nameEn, this.lang());
+  }
+
+  protected setTab(tab: DetailsTabId): void {
+    this.activeTab.set(tab);
+  }
+
+  protected edit(): void {
+    const pid = this.detail()?.publicId;
+    if (!pid || !this.hasEditPermission()) {
+      return;
+    }
+    void this.router.navigate(['/app/partners', pid, 'edit']);
+  }
+
+  protected print(): void {
+    globalThis.print?.();
+  }
+
+  protected back(): void {
+    void this.router.navigateByUrl('/app/partners');
+  }
+
+  private load(): void {
+    if (!this.hasViewPermission()) {
+      this.loading.set(false);
+      return;
+    }
+    const pid = this.route.snapshot.paramMap.get('publicId');
+    if (!pid) {
+      this.loading.set(false);
+      this.error.set(this.i18n.translate('login.errors.generic'));
+      return;
+    }
+
+    this.loading.set(true);
+    this.error.set(null);
+
+    forkJoin({
+      detail: this.partnersApi.getByPublicId(pid),
+      contacts: this.contactsApi.list(pid),
+      addresses: this.addressesApi.list(pid),
+      priceLists: this.partnerPriceListsApi.list(pid),
+      countries: this.countriesApi.getLookup(),
+      currencies: this.currenciesApi.getLookup(),
+      catalogPriceLists: this.priceListsApi.lookup({ includeInactive: true }),
+    })
+      .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.detail.set(result.detail);
+          this.contacts.set(result.contacts);
+          this.addresses.set(result.addresses);
+          this.priceLists.set(result.priceLists);
+          this.countries.set(result.countries);
+          this.currencies.set(result.currencies);
+          this.catalogPriceLists.set(result.catalogPriceLists);
+        },
+        error: (err) => this.error.set(this.resolveError(err)),
+      });
+  }
+
+  private resolveError(err: unknown): string {
+    if (err instanceof ApiBusinessError) {
+      return err.message;
+    }
+    if (err instanceof HttpErrorResponse) {
+      if (err.status === 403) {
+        return this.i18n.translate('partnerForm.errorForbidden');
+      }
+      return this.i18n.translate('login.errors.network');
+    }
+    return this.i18n.translate('login.errors.generic');
+  }
+}

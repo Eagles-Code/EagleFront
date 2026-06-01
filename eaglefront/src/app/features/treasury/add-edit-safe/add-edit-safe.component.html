@@ -1,0 +1,208 @@
+<div class="asf-page" [attr.data-locale]="lang()">
+  @if (!canAccessPage()) {
+    <div class="asf-banner asf-banner--warn" role="status">
+      {{ 'safeForm.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="asf-masthead">
+      <div class="asf-masthead__intro">
+        <p class="asf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
+        <h1 class="asf-masthead__title">{{ 'safeForm.pageTitle' | translate }}</h1>
+        <p class="asf-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
+      </div>
+      <div class="asf-masthead__actions">
+        <button type="button" class="asf-btn asf-btn--outline" [disabled]="saving()" (click)="cancel()">
+          {{ 'safeForm.cancel' | translate }}
+        </button>
+        <button
+          type="button"
+          class="asf-btn asf-btn--primary"
+          [disabled]="!hasSavePermission() || saving() || catalogLoading() || detailLoading()"
+          (click)="save()"
+        >
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'safeForm.save' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="asf-banner asf-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="asf-banner asf-banner--ok" role="status">{{ success() }}</div>
+    }
+
+    @if (catalogLoading()) {
+      <p class="asf-loading">{{ 'safeForm.loadingCatalogs' | translate }}</p>
+    } @else {
+      <div class="asf-layout" [formGroup]="form">
+        <aside class="asf-aside">
+          <section class="surface-card asf-settings">
+            <h2 class="asf-settings__title">
+              <span class="material-symbols-outlined" translate="no">payments</span>
+              {{ 'safeForm.sectionFinancial' | translate }}
+            </h2>
+
+            <label class="asf-field">
+              <span class="asf-field__label">{{ 'safeForm.openingBalance' | translate }}</span>
+              <div class="asf-input-suffix">
+                <input
+                  type="number"
+                  class="asf-input"
+                  formControlName="openingBalance"
+                  step="0.01"
+                  min="0"
+                />
+                @if (selectedCurrencyCode(); as code) {
+                  <span class="asf-input-suffix__tag">{{ code }}</span>
+                }
+              </div>
+              <span class="asf-field__hint">{{ 'safeForm.openingBalanceHint' | translate }}</span>
+              @if (
+                shouldShowFieldError(form.controls.openingBalance) && form.controls.openingBalance.hasError('min')
+              ) {
+                <p class="app-field-error" role="alert">{{ 'safeForm.validation.openingBalanceMin' | translate }}</p>
+              }
+            </label>
+
+            @if (!isCreate() && currentBalance() !== null) {
+              <label class="asf-field">
+                <span class="asf-field__label">{{ 'safeForm.currentBalance' | translate }}</span>
+                <input type="text" class="asf-input asf-input--readonly" [value]="currentBalanceDisplay()" readonly />
+                <span class="asf-field__hint">{{ 'safeForm.currentBalanceHint' | translate }}</span>
+              </label>
+            }
+
+            <div class="asf-toggle-row">
+              <div class="asf-toggle-row__text">
+                <span class="asf-toggle-row__label">{{ 'safeForm.isMain' | translate }}</span>
+                <span class="asf-toggle-row__hint">{{ 'safeForm.isMainHint' | translate }}</span>
+              </div>
+              <label class="asf-switch">
+                <input type="checkbox" class="asf-switch__input" formControlName="isMain" />
+                <span class="asf-switch__track" aria-hidden="true"></span>
+              </label>
+            </div>
+
+            <div class="asf-toggle-row">
+              <div class="asf-toggle-row__text">
+                <span class="asf-toggle-row__label">{{ 'safeForm.activityStatus' | translate }}</span>
+                <span class="asf-toggle-row__hint">{{ activityStatusHint() }}</span>
+              </div>
+              <label class="asf-switch" [class.asf-switch--readonly]="isCreate()">
+                <input type="checkbox" class="asf-switch__input" formControlName="isActive" />
+                <span class="asf-switch__track" aria-hidden="true"></span>
+              </label>
+            </div>
+          </section>
+
+          <section class="asf-security">
+            <span class="material-symbols-outlined asf-security__icon" translate="no">verified_user</span>
+            <div>
+              <h2 class="asf-security__title">{{ 'safeForm.securityTitle' | translate }}</h2>
+              <p class="asf-security__body">{{ 'safeForm.securityBody' | translate }}</p>
+            </div>
+          </section>
+        </aside>
+
+        <div class="asf-main">
+          @if (detailLoading()) {
+            <p class="asf-loading">{{ 'safeForm.loadingDetail' | translate }}</p>
+          }
+
+          <section class="surface-card asf-card">
+            <h2 class="asf-card__title">
+              <span class="material-symbols-outlined" translate="no">info</span>
+              {{ 'safeForm.sectionBasic' | translate }}
+            </h2>
+            <div class="asf-grid">
+              @if (!isCreate()) {
+                <label class="asf-field">
+                  <span class="asf-field__label">{{ 'safeForm.safeCode' | translate }}</span>
+                  <input type="text" class="asf-input asf-input--readonly" formControlName="code" readonly />
+                  <span class="asf-field__hint">{{ 'safeForm.codeHint' | translate }}</span>
+                </label>
+              }
+
+              <label class="asf-field">
+                <span class="asf-field__label">{{ 'safeForm.nameAr' | translate }} *</span>
+                <input
+                  type="text"
+                  class="asf-input"
+                  formControlName="nameAr"
+                  dir="rtl"
+                  [attr.maxlength]="250"
+                  [attr.placeholder]="'safeForm.nameArPlaceholder' | translate"
+                />
+                <app-form-field-footer
+                  [control]="form.controls.nameAr"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'safeForm.validation.nameArRequired',
+                    arabicOnly: 'forms.validation.arabicOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
+              </label>
+
+              <label class="asf-field">
+                <span class="asf-field__label">{{ 'safeForm.nameEn' | translate }} *</span>
+                <input
+                  type="text"
+                  class="asf-input"
+                  formControlName="nameEn"
+                  dir="ltr"
+                  [attr.maxlength]="250"
+                  [attr.placeholder]="'safeForm.nameEnPlaceholder' | translate"
+                />
+                <app-form-field-footer
+                  [control]="form.controls.nameEn"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'safeForm.validation.nameEnRequired',
+                    englishOnly: 'forms.validation.englishOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
+              </label>
+
+              <label class="asf-field">
+                <span class="asf-field__label">{{ 'safeForm.branch' | translate }} *</span>
+                <select class="asf-input" formControlName="branchPublicId">
+                  <option value="">{{ 'safeForm.branchPlaceholder' | translate }}</option>
+                  @for (b of branches(); track b.publicId) {
+                    <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+                  }
+                </select>
+                @if (shouldShowFieldError(form.controls.branchPublicId) && form.controls.branchPublicId.hasError('required')) {
+                  <p class="app-field-error" role="alert">{{ 'safeForm.validation.branchRequired' | translate }}</p>
+                }
+              </label>
+
+              <label class="asf-field">
+                <span class="asf-field__label">{{ 'safeForm.currency' | translate }} *</span>
+                <select class="asf-input" formControlName="currencyPublicId">
+                  <option value="">{{ 'safeForm.currencyPlaceholder' | translate }}</option>
+                  @for (c of currencies(); track c.publicId) {
+                    <option [value]="c.publicId">{{ currencyLabel(c) }}</option>
+                  }
+                </select>
+                @if (
+                  shouldShowFieldError(form.controls.currencyPublicId) &&
+                  form.controls.currencyPublicId.hasError('required')
+                ) {
+                  <p class="app-field-error" role="alert">{{ 'safeForm.validation.currencyRequired' | translate }}</p>
+                }
+              </label>
+            </div>
+          </section>
+
+          <p class="asf-back">
+            <a routerLink="/app/treasury/safes" class="asf-link">{{ 'safeForm.backToList' | translate }}</a>
+          </p>
+        </div>
+      </div>
+    }
+  }
+</div>

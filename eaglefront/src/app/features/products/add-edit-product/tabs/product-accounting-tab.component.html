@@ -1,0 +1,66 @@
+<form [formGroup]="form" class="pf-card">
+  <h2 class="pf-card__title">{{ 'productForm.accountingTitle' | translate }}</h2>
+  <p class="pf-card__subtitle">{{ 'productForm.accountingSubtitle' | translate }}</p>
+
+  <div class="pf-grid">
+    <div class="pf-field">
+      <label class="pf-field__label">{{ 'productForm.accountInventory' | translate }}</label>
+      <select class="pf-select" formControlName="inventoryAccountPublicId">
+        <option value="">{{ 'productForm.accountPlaceholder' | translate }}</option>
+        @for (a of accounts(); track a.publicId) {
+          <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+        }
+      </select>
+    </div>
+    <div class="pf-field">
+      <label class="pf-field__label">{{ 'productForm.accountRevenue' | translate }}</label>
+      <select class="pf-select" formControlName="revenueAccountPublicId">
+        <option value="">{{ 'productForm.accountPlaceholder' | translate }}</option>
+        @for (a of accounts(); track a.publicId) {
+          <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+        }
+      </select>
+    </div>
+    <div class="pf-field">
+      <label class="pf-field__label">{{ 'productForm.accountCogs' | translate }}</label>
+      <select class="pf-select" formControlName="cogsAccountPublicId">
+        <option value="">{{ 'productForm.accountPlaceholder' | translate }}</option>
+        @for (a of accounts(); track a.publicId) {
+          <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+        }
+      </select>
+    </div>
+    <div class="pf-field">
+      <label class="pf-field__label">{{ 'productForm.accountPurchase' | translate }}</label>
+      <select class="pf-select" formControlName="purchaseAccountPublicId">
+        <option value="">{{ 'productForm.accountPlaceholder' | translate }}</option>
+        @for (a of accounts(); track a.publicId) {
+          <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+        }
+      </select>
+    </div>
+    <div class="pf-field">
+      <label class="pf-field__label">{{ 'productForm.accountSalesReturn' | translate }}</label>
+      <select class="pf-select" formControlName="returnRevenueAccountPublicId">
+        <option value="">{{ 'productForm.accountPlaceholder' | translate }}</option>
+        @for (a of accounts(); track a.publicId) {
+          <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+        }
+      </select>
+    </div>
+    <div class="pf-field">
+      <label class="pf-field__label">{{ 'productForm.accountPurchaseReturn' | translate }}</label>
+      <select class="pf-select" formControlName="returnPurchaseAccountPublicId">
+        <option value="">{{ 'productForm.accountPlaceholder' | translate }}</option>
+        @for (a of accounts(); track a.publicId) {
+          <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <div class="pf-info" style="margin-top: var(--space-lg)">
+    <span class="material-symbols-outlined" translate="no">info</span>
+    <p>{{ 'productForm.accountingInfo' | translate }}</p>
+  </div>
+</form>

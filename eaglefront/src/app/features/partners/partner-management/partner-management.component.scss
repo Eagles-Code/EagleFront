@@ -1,0 +1,66 @@
+@use '../../brands/brand-management/brand-management.component.scss';
+
+.bm-summary--partners {
+  grid-template-columns: minmax(16rem, 22rem);
+}
+
+.bm-toolbar--partners {
+  grid-template-columns: repeat(2, minmax(12rem, 14rem)) minmax(16rem, 1fr) auto;
+}
+
+@media (max-width: 64rem) {
+  .bm-toolbar--partners {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 40rem) {
+  .bm-toolbar--partners {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pm-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.pm-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-primary) 16%, transparent);
+  color: var(--color-primary);
+  font: var(--font-label-bold);
+}
+
+.pm-type {
+  display: inline-flex;
+  min-height: 1.6rem;
+  padding-inline: var(--space-md);
+  border-radius: 999px;
+  font: var(--font-label-bold);
+}
+
+.pm-type[data-type='1'] {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
+}
+
+.pm-type[data-type='2'] {
+  background: color-mix(in srgb, #0ea5e9 14%, transparent);
+  color: #0369a1;
+}
+
+.pm-type[data-type='3'] {
+  background: var(--color-surface-container-high);
+  color: var(--color-on-surface);
+}
+
+.pm-balance {
+  font-weight: 600;
+  white-space: nowrap;
+}

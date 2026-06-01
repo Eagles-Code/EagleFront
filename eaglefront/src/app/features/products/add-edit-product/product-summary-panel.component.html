@@ -1,0 +1,81 @@
+<aside class="pf-summary">
+  <section class="surface-card pf-summary__card">
+    <h2 class="pf-summary__title">{{ 'productForm.summaryTitle' | translate }}</h2>
+
+    <div class="pf-summary__hero">
+      <div class="pf-summary__image">
+        @if (logoSrc(); as src) {
+          <img [src]="src" alt="" />
+        } @else {
+          <span class="material-symbols-outlined" translate="no">inventory_2</span>
+        }
+      </div>
+      <p class="pf-summary__name">{{ displayName() }}</p>
+      <p class="pf-summary__code">{{ detail()?.code || 'PRD-XXXX' }}</p>
+      <div class="pf-summary__status-row">
+        <span class="pf-summary__status-label">{{ 'productForm.summaryStatusLabel' | translate }}</span>
+        @if (detail(); as d) {
+          @if (d.isActive) {
+            <span class="pf-summary__badge pf-summary__badge--active">{{ 'productForm.summaryActive' | translate }}</span>
+          } @else {
+            <span class="pf-summary__badge">{{ 'productForm.summaryDraft' | translate }}</span>
+          }
+        } @else {
+          <span class="pf-summary__badge">{{ 'productForm.summaryDraft' | translate }}</span>
+        }
+      </div>
+    </div>
+
+    <dl class="pf-summary__stats">
+      <div>
+        <dt>{{ 'productForm.summaryQty' | translate }}</dt>
+        <dd>0.00</dd>
+      </div>
+      <div>
+        <dt>{{ 'productForm.summaryValue' | translate }}</dt>
+        <dd>0.00</dd>
+      </div>
+      <div>
+        <dt>{{ 'productForm.summaryWarehouses' | translate }}</dt>
+        <dd>{{ warehouseCount() }}</dd>
+      </div>
+    </dl>
+
+    <div class="pf-summary__quick">
+      <h3 class="pf-summary__quick-title">{{ 'productForm.quickSettingsTitle' | translate }}</h3>
+      <div class="pf-summary__quick-list">
+        <div class="pf-toggle-row pf-toggle-row--compact">
+          <span class="pf-toggle-row__label">{{ 'productForm.availableForSale' | translate }}</span>
+          <label class="pf-switch pf-switch--readonly">
+            <input type="checkbox" class="pf-switch__input" [checked]="saleEnabled()" disabled />
+            <span class="pf-switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <div class="pf-toggle-row pf-toggle-row--compact">
+          <span class="pf-toggle-row__label">{{ 'productForm.availableForPurchase' | translate }}</span>
+          <label class="pf-switch pf-switch--readonly">
+            <input type="checkbox" class="pf-switch__input" [checked]="purchaseEnabled()" disabled />
+            <span class="pf-switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="pf-summary__actions">
+      <button type="button" class="pf-summary__action" disabled>
+        <span class="material-symbols-outlined" translate="no">print</span>
+        {{ 'productForm.printBarcodeLabels' | translate }}
+      </button>
+      <button type="button" class="pf-summary__action" disabled>
+        <span class="material-symbols-outlined" translate="no">content_copy</span>
+        {{ 'productForm.copySettings' | translate }}
+      </button>
+    </div>
+  </section>
+
+  <section class="pf-summary__help">
+    <span class="material-symbols-outlined" translate="no">help</span>
+    <h3>{{ 'productForm.helpTitle' | translate }}</h3>
+    <p>{{ 'productForm.helpBody' | translate }}</p>
+  </section>
+</aside>

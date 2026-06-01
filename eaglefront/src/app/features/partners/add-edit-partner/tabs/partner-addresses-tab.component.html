@@ -1,0 +1,70 @@
+<section class="pf-card">
+  <h2 class="pf-card__title">{{ 'partnerForm.addressesTitle' | translate }}</h2>
+
+  <div class="pf-table-scroll">
+    <table class="pf-table">
+      <thead>
+        <tr>
+          <th>{{ 'partnerForm.addressesCountry' | translate }}</th>
+          <th>{{ 'partnerForm.addressesDefault' | translate }}</th>
+          <th class="pf-table__actions">{{ 'partnerManagement.colActions' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading()) {
+          <tr>
+            <td colspan="3" class="pf-empty">{{ 'partnerForm.loadingDetail' | translate }}</td>
+          </tr>
+        } @else if (rows().length === 0) {
+          <tr>
+            <td colspan="3" class="pf-empty">{{ 'partnerForm.addressesEmpty' | translate }}</td>
+          </tr>
+        } @else {
+          @for (row of rows(); track row.publicId) {
+            <tr>
+              <td>{{ countryLabel(row.countryPublicId) }}</td>
+              <td>
+                @if (row.isDefault) {
+                  <span class="material-symbols-outlined" translate="no">check_circle</span>
+                }
+              </td>
+              <td class="pf-table__actions">
+                <button type="button" class="pf-icon-btn pf-icon-btn--danger" [disabled]="!canSave()" (click)="deleteRow(row)">
+                  <span class="material-symbols-outlined" translate="no">delete</span>
+                </button>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pf-subform pf-subform--dashed">
+    <h3 class="pf-card__subtitle">{{ 'partnerForm.addressesFormTitle' | translate }}</h3>
+    <form [formGroup]="addForm" class="pf-grid pf-grid--2">
+      <div class="pf-field">
+        <label class="pf-field__label">{{ 'partnerForm.addressesCountry' | translate }}</label>
+        <select class="pf-select" formControlName="countryPublicId">
+          <option value="">{{ 'partnerForm.countryPlaceholder' | translate }}</option>
+          @for (c of countries(); track c.publicId) {
+            <option [value]="c.publicId">{{ countryOption(c) }}</option>
+          }
+        </select>
+      </div>
+      <div class="pf-field pf-field--switch">
+        <span class="pf-field__label">{{ 'partnerForm.addressesSetDefault' | translate }}</span>
+        <label class="pf-switch">
+          <input type="checkbox" class="pf-switch__input" formControlName="isDefault" />
+          <span class="pf-switch__track" aria-hidden="true"></span>
+        </label>
+      </div>
+    </form>
+    <div class="pf-form-actions">
+      <button type="button" class="pf-btn pf-btn--primary" [disabled]="adding() || !canSave()" (click)="addAddress()">
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'partnerForm.addressesSave' | translate }}
+      </button>
+    </div>
+  </div>
+</section>

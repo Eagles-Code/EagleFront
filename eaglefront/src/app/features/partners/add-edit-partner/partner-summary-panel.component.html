@@ -1,0 +1,43 @@
+<aside class="pf-summary">
+  <section class="surface-card pf-summary__card">
+    <h2 class="pf-summary__title">{{ 'partnerForm.summaryTitle' | translate }}</h2>
+
+    <div class="pf-summary__hero">
+      <div class="pf-summary__image">
+        <span class="material-symbols-outlined" translate="no">storefront</span>
+      </div>
+      <p class="pf-summary__name">{{ displayName() }}</p>
+      <p class="pf-summary__code">{{ detail()?.code || '—' }}</p>
+      <div class="pf-summary__status-row">
+        @if (detail(); as d) {
+          @if (d.isActive) {
+            <span class="pf-summary__badge pf-summary__badge--active">{{ 'partnerManagement.statusActive' | translate }}</span>
+          } @else {
+            <span class="pf-summary__badge">{{ 'partnerManagement.statusInactive' | translate }}</span>
+          }
+        } @else {
+          <span class="pf-summary__badge">{{ 'partnerManagement.statusActive' | translate }}</span>
+        }
+      </div>
+      @if (detail()) {
+        <p class="pf-summary__meta">{{ typeLabel() }}</p>
+      }
+    </div>
+
+    <dl class="pf-summary__stats">
+      <div>
+        <dt>{{ 'partnerForm.summarySales' | translate }}</dt>
+        <dd>{{ salesDisplay() }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'partnerForm.summaryOpeningBalance' | translate }}</dt>
+        <dd>{{ openingBalanceDisplay() }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="pf-summary__help">
+    <span class="material-symbols-outlined" translate="no">lightbulb</span>
+    <p>{{ 'partnerForm.summaryTip' | translate }}</p>
+  </section>
+</aside>

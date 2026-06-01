@@ -126,27 +126,42 @@
     <div class="surface-card sqm-table-card" [class.sqm-table-card--busy]="loading()">
       <div class="sqm-table-scroll">
         <table class="sqm-table">
+          <colgroup>
+            <col class="sqm-table__col sqm-table__col--code" />
+            <col class="sqm-table__col sqm-table__col--name" />
+            <col class="sqm-table__col sqm-table__col--entity" />
+            <col class="sqm-table__col sqm-table__col--branch" />
+            <col class="sqm-table__col sqm-table__col--current" />
+            <col class="sqm-table__col sqm-table__col--reset" />
+            <col class="sqm-table__col sqm-table__col--status" />
+            <col class="sqm-table__col sqm-table__col--actions" />
+          </colgroup>
           <thead>
             <tr>
-              <th scope="col">{{ 'sequenceManagement.colCode' | translate }}</th>
-              <th scope="col">{{ 'sequenceManagement.colName' | translate }}</th>
-              <th scope="col">{{ 'sequenceManagement.colEntity' | translate }}</th>
-              <th scope="col">{{ 'sequenceManagement.colCurrentValue' | translate }}</th>
-              <th scope="col">{{ 'sequenceManagement.colResetPolicy' | translate }}</th>
-              <th scope="col">{{ 'sequenceManagement.colStatus' | translate }}</th>
-              <th scope="col" class="sqm-table__th-actions">{{ 'sequenceManagement.colActions' | translate }}</th>
+              <th scope="col" class="sqm-table__col--code">{{ 'sequenceManagement.colCode' | translate }}</th>
+              <th scope="col" class="sqm-table__col--name">{{ 'sequenceManagement.colName' | translate }}</th>
+              <th scope="col" class="sqm-table__col--entity">{{ 'sequenceManagement.colEntity' | translate }}</th>
+              <th scope="col" class="sqm-table__col--branch">{{ 'sequenceManagement.colBranch' | translate }}</th>
+              <th scope="col" class="sqm-table__col--current">{{ 'sequenceManagement.colCurrentValue' | translate }}</th>
+              <th scope="col" class="sqm-table__col--reset">{{ 'sequenceManagement.colResetPolicy' | translate }}</th>
+              <th scope="col" class="sqm-table__col--status">{{ 'sequenceManagement.colStatus' | translate }}</th>
+              <th scope="col" class="sqm-table__col--actions sqm-table__th-actions">
+                {{ 'sequenceManagement.colActions' | translate }}
+              </th>
             </tr>
           </thead>
           <tbody>
             @if (!loading() && pageSlice().slice.length === 0) {
               <tr>
-                <td colspan="7" class="sqm-table__empty">{{ 'sequenceManagement.empty' | translate }}</td>
+                <td [attr.colspan]="tableColumnCount" class="sqm-table__empty">
+                  {{ 'sequenceManagement.empty' | translate }}
+                </td>
               </tr>
             }
-            @for (row of pageSlice().slice; track row.publicId) {
+            @for (row of pageSlice().slice; track trackRow($index, row)) {
               <tr [class.sqm-table__row-busy]="rowBusyPublicId() === row.publicId">
-                <td class="sqm-table__mono">{{ row.code }}</td>
-                <td>
+                <td class="sqm-table__col--code sqm-table__mono">{{ row.code }}</td>
+                <td class="sqm-table__col--name">
                   <button type="button" class="sqm-name-btn" (click)="openDetails(row)">
                     <div class="sqm-name">
                       <div class="sqm-name__text">
@@ -156,14 +171,15 @@
                     </div>
                   </button>
                 </td>
-                <td>{{ entityLabel(row.entityName) }}</td>
-                <td class="sqm-table__mono">{{ formatCurrentValue(row.currentValue) }}</td>
-                <td>
+                <td class="sqm-table__col--entity">{{ entityLabel(row.entityName) }}</td>
+                <td class="sqm-table__col--branch">{{ branchLabel(row) }}</td>
+                <td class="sqm-table__col--current sqm-table__mono">{{ formatCurrentValue(row.currentValue) }}</td>
+                <td class="sqm-table__col--reset">
                   <span [class]="'sqm-reset-badge ' + resetPolicyClass(row.resetPolicy)">
                     {{ resetPolicyLabel(row.resetPolicy) }}
                   </span>
                 </td>
-                <td>
+                <td class="sqm-table__col--status">
                   @if (row.isActive) {
                     <span class="sqm-pill sqm-pill--active">
                       <span class="sqm-pill__dot" aria-hidden="true"></span>
@@ -176,7 +192,7 @@
                     </span>
                   }
                 </td>
-                <td class="sqm-table__actions">
+                <td class="sqm-table__col--actions sqm-table__actions">
                   <div class="sqm-actions-icons" role="group">
                     <button
                       type="button"

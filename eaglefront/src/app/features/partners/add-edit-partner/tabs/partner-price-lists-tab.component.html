@@ -1,0 +1,86 @@
+<section class="pf-card">
+  <h2 class="pf-card__title">{{ 'partnerForm.priceListsTitle' | translate }}</h2>
+
+  <div class="pf-table-scroll">
+    <table class="pf-table">
+      <thead>
+        <tr>
+          <th>{{ 'partnerForm.priceListsColList' | translate }}</th>
+          <th>{{ 'partnerForm.priceListsColStart' | translate }}</th>
+          <th>{{ 'partnerForm.priceListsColEnd' | translate }}</th>
+          <th>{{ 'partnerForm.priceListsColStatus' | translate }}</th>
+          <th class="pf-table__actions">{{ 'partnerManagement.colActions' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading()) {
+          <tr>
+            <td colspan="5" class="pf-empty">{{ 'partnerForm.loadingDetail' | translate }}</td>
+          </tr>
+        } @else if (rows().length === 0) {
+          <tr>
+            <td colspan="5" class="pf-empty">{{ 'partnerForm.priceListsEmpty' | translate }}</td>
+          </tr>
+        } @else {
+          @for (row of rows(); track row.publicId) {
+            <tr>
+              <td>{{ priceListLabel(row.priceListPublicId) }}</td>
+              <td>{{ row.startDate || '—' }}</td>
+              <td>{{ row.endDate || '—' }}</td>
+              <td>
+                @if (row.isActive) {
+                  <span class="pf-pill pf-pill--active">{{ 'partnerManagement.statusActive' | translate }}</span>
+                } @else {
+                  <span class="pf-pill pf-pill--inactive">{{ 'partnerManagement.statusInactive' | translate }}</span>
+                }
+              </td>
+              <td class="pf-table__actions">
+                <button type="button" class="pf-icon-btn pf-icon-btn--danger" [disabled]="!canSave()" (click)="deleteRow(row)">
+                  <span class="material-symbols-outlined" translate="no">delete</span>
+                </button>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <p class="pf-hint">{{ 'partnerForm.priceListsPolicy' | translate }}</p>
+
+  <div class="pf-subform pf-subform--dashed">
+    <h3 class="pf-card__subtitle">{{ 'partnerForm.priceListsAdd' | translate }}</h3>
+    <form [formGroup]="addForm" class="pf-grid pf-grid--2">
+      <div class="pf-field">
+        <label class="pf-field__label">{{ 'partnerForm.priceListsColList' | translate }}</label>
+        <select class="pf-select" formControlName="priceListPublicId">
+          <option value="">{{ 'partnerForm.priceListsAdd' | translate }}</option>
+          @for (pl of priceLists(); track pl.publicId) {
+            <option [value]="pl.publicId">{{ priceListOption(pl) }}</option>
+          }
+        </select>
+      </div>
+      <div class="pf-field pf-field--switch">
+        <span class="pf-field__label">{{ 'partnerForm.priceListsColStatus' | translate }}</span>
+        <label class="pf-switch">
+          <input type="checkbox" class="pf-switch__input" formControlName="isActive" />
+          <span class="pf-switch__track" aria-hidden="true"></span>
+        </label>
+      </div>
+      <div class="pf-field">
+        <label class="pf-field__label">{{ 'partnerForm.priceListsColStart' | translate }}</label>
+        <input class="pf-input" type="date" formControlName="startDate" />
+      </div>
+      <div class="pf-field">
+        <label class="pf-field__label">{{ 'partnerForm.priceListsColEnd' | translate }}</label>
+        <input class="pf-input" type="date" formControlName="endDate" />
+      </div>
+    </form>
+    <div class="pf-form-actions">
+      <button type="button" class="pf-btn pf-btn--primary" [disabled]="adding() || !canSave()" (click)="addAssignment()">
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'partnerForm.priceListsAdd' | translate }}
+      </button>
+    </div>
+  </div>
+</section>

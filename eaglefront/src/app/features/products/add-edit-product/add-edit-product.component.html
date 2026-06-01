@@ -1,0 +1,147 @@
+<div class="pf-page" [attr.data-locale]="lang()">
+  @if (!canAccessPage()) {
+    <div class="pf-banner pf-banner--warn" role="status">{{ 'productForm.noPermission' | translate }}</div>
+  } @else {
+    @if (error()) {
+      <div class="pf-banner pf-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="pf-banner pf-banner--ok" role="status">{{ success() }}</div>
+    }
+    @if (!tabsEnabled()) {
+      <div class="pf-banner pf-banner--warn">{{ 'productForm.tabsDisabledHint' | translate }}</div>
+    }
+
+    <header class="pf-page__head">
+      <div class="pf-page__head-meta">
+        <p class="pf-page__breadcrumb">{{ breadcrumbKey() | translate }}</p>
+        <h1 class="pf-page__title">{{ pageSubtitleKey() | translate }}</h1>
+      </div>
+      <div class="pf-page__head-actions">
+        <button type="button" class="pf-btn pf-btn--outline" [disabled]="saving()" (click)="cancel()">
+          {{ 'productForm.cancel' | translate }}
+        </button>
+        <button
+          type="button"
+          class="pf-btn pf-btn--primary"
+          [disabled]="saving() || !hasSavePermission() || detailLoading()"
+          (click)="save()"
+        >
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ saveButtonKey() | translate }}
+        </button>
+      </div>
+    </header>
+
+    <div class="pf-layout">
+      <app-product-summary-panel
+        [detail]="detail()"
+        [previewLogoUrl]="logoPreviewUrl()"
+        [displayName]="summaryDisplayName()"
+      />
+
+      <div class="pf-workspace surface-card">
+        @if (detailLoading()) {
+          <p class="pf-workspace__loading">{{ 'productForm.loadingDetail' | translate }}</p>
+        }
+
+        <nav class="pf-tabs" role="tablist" [attr.aria-label]="'productForm.tabBasic' | translate">
+          @for (tab of tabs; track tab.id) {
+            <button
+              type="button"
+              class="pf-tab"
+              role="tab"
+              [class.pf-tab--active]="activeTab() === tab.id"
+              [class.pf-tab--locked]="tabDisabled(tab.id)"
+              [disabled]="tabDisabled(tab.id)"
+              [attr.aria-disabled]="tabDisabled(tab.id)"
+              [attr.aria-selected]="activeTab() === tab.id"
+              (click)="setTab(tab.id)"
+            >
+              <span class="material-symbols-outlined" translate="no">{{ tab.icon }}</span>
+              {{ tab.labelKey | translate }}
+            </button>
+          }
+        </nav>
+
+        <div class="pf-tab-panel">
+          @switch (activeTab()) {
+            @case ('basic') {
+              <app-product-basic-tab
+                [isCreate]="isCreate()"
+                [publicId]="publicId()"
+                [canSave]="hasSavePermission()"
+                (created)="onBasicCreated($event)"
+                (saved)="onBasicSaved()"
+                (saveFailed)="onSaveFailed($event)"
+                (detailLoaded)="onDetailLoaded($event)"
+                (logoPreviewChange)="onLogoPreview($event)"
+              />
+            }
+            @case ('warehouses') {
+              @if (publicId(); as pid) {
+                <app-product-warehouses-tab
+                  [productPublicId]="pid"
+                  [canSave]="hasSavePermission()"
+                  (saved)="onTabSaved()"
+                  (saveFailed)="onSaveFailed($event)"
+                />
+              }
+            }
+            @case ('accounting') {
+              @if (publicId(); as pid) {
+                <app-product-accounting-tab
+                  [productPublicId]="pid"
+                  [canSave]="hasSavePermission()"
+                  (saved)="onTabSaved('productForm.saveAccountsSuccess')"
+                  (saveFailed)="onSaveFailed($event)"
+                />
+              }
+            }
+            @case ('barcodes') {
+              @if (publicId(); as pid) {
+                <app-product-barcodes-tab
+                  [productPublicId]="pid"
+                  [canSave]="hasSavePermission()"
+                  (saved)="onTabSaved()"
+                  (saveFailed)="onSaveFailed($event)"
+                />
+              }
+            }
+            @case ('unit-conversions') {
+              @if (publicId(); as pid) {
+                <app-product-unit-conversions-tab
+                  [productPublicId]="pid"
+                  [canSave]="hasSavePermission()"
+                  (saved)="onTabSaved()"
+                  (saveFailed)="onSaveFailed($event)"
+                />
+              }
+            }
+            @case ('variations') {
+              @if (publicId(); as pid) {
+                <app-product-variations-tab
+                  [productPublicId]="pid"
+                  [isVariantProduct]="isVariantProduct()"
+                  [canSave]="hasSavePermission()"
+                  (saved)="onTabSaved()"
+                  (saveFailed)="onSaveFailed($event)"
+                />
+              }
+            }
+            @case ('prices') {
+              @if (publicId(); as pid) {
+                <app-product-prices-tab
+                  [productPublicId]="pid"
+                  [canSave]="hasSavePermission()"
+                  (saved)="onTabSaved()"
+                  (saveFailed)="onSaveFailed($event)"
+                />
+              }
+            }
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

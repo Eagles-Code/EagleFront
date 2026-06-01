@@ -1,0 +1,93 @@
+<section class="pf-card">
+  <h2 class="pf-card__title">{{ 'productForm.variationsTitle' | translate }}</h2>
+
+  @if (!isVariantProduct()) {
+    <p class="pf-card__subtitle">{{ 'productForm.variationsDisabled' | translate }}</p>
+  } @else {
+    <form [formGroup]="addForm" class="pf-subform">
+      <div class="pf-grid pf-grid--3">
+        <div class="pf-field">
+          <label class="pf-field__label">{{ 'productForm.variantCode' | translate }}</label>
+          <input class="pf-input" type="text" formControlName="code" />
+        </div>
+        <div class="pf-field">
+          <label class="pf-field__label">{{ 'productForm.variantNameAr' | translate }}</label>
+          <input class="pf-input" type="text" formControlName="nameAr" />
+        </div>
+        <div class="pf-field">
+          <label class="pf-field__label">{{ 'productForm.variantNameEn' | translate }}</label>
+          <input class="pf-input" type="text" formControlName="nameEn" />
+        </div>
+        <div class="pf-field">
+          <label class="pf-field__label">{{ 'productForm.variantBarcode' | translate }}</label>
+          <input class="pf-input" type="text" formControlName="barcode" />
+        </div>
+        <div class="pf-field">
+          <label class="pf-field__label">{{ 'productForm.variantSku' | translate }}</label>
+          <input class="pf-input" type="text" formControlName="sku" />
+        </div>
+        <div class="pf-field">
+          <label class="pf-field__label">{{ 'productForm.variantSize' | translate }}</label>
+          <input class="pf-input" type="text" formControlName="size" />
+        </div>
+        <div class="pf-field">
+          <label class="pf-field__label">{{ 'productForm.variantColor' | translate }}</label>
+          <input class="pf-input" type="text" formControlName="color" />
+        </div>
+      </div>
+      <div class="pf-form-actions">
+        <button type="button" class="pf-btn pf-btn--primary" [disabled]="adding() || !canSave()" (click)="addVariant()">
+          <span class="material-symbols-outlined" translate="no">add</span>
+          {{ 'productForm.addVariant' | translate }}
+        </button>
+      </div>
+    </form>
+
+    <div class="pf-table-scroll">
+      <table class="pf-table">
+        <thead>
+          <tr>
+            <th>{{ 'productForm.variantCode' | translate }}</th>
+            <th>{{ 'productManagement.colName' | translate }}</th>
+            <th>{{ 'productForm.variantBarcode' | translate }}/SKU</th>
+            <th>{{ 'productForm.colSpecs' | translate }}</th>
+            <th>{{ 'productManagement.colStatus' | translate }}</th>
+            <th class="pf-table__actions">{{ 'productManagement.colActions' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            <tr>
+              <td colspan="6" class="pf-empty">{{ 'productForm.loadingDetail' | translate }}</td>
+            </tr>
+          } @else if (rows().length === 0) {
+            <tr>
+              <td colspan="6" class="pf-empty">{{ 'productManagement.empty' | translate }}</td>
+            </tr>
+          } @else {
+            @for (row of rows(); track row.publicId) {
+              <tr>
+                <td>{{ row.code }}</td>
+                <td>{{ row.nameAr }} / {{ row.nameEn }}</td>
+                <td>{{ row.barcode || '—' }} / {{ row.sku || '—' }}</td>
+                <td>{{ specs(row) }}</td>
+                <td>
+                  @if (row.isActive) {
+                    <span class="pf-pill pf-pill--active">{{ 'productManagement.statusActive' | translate }}</span>
+                  } @else {
+                    <span class="pf-pill pf-pill--inactive">{{ 'productManagement.statusInactive' | translate }}</span>
+                  }
+                </td>
+                <td class="pf-table__actions">
+                  <button type="button" class="pf-icon-btn pf-icon-btn--danger" [disabled]="!canSave()" (click)="deleteRow(row)">
+                    <span class="material-symbols-outlined" translate="no">delete</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

@@ -1,0 +1,238 @@
+<div class="sm-page">
+  @if (!hasViewPermission()) {
+    <div class="sm-banner sm-banner--warn" role="status">
+      {{ 'safeManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="sm-masthead">
+      <div class="sm-masthead__intro">
+        <h1 class="sm-masthead__title">{{ 'safeManagement.pageTitle' | translate }}</h1>
+        <p class="sm-masthead__breadcrumb">{{ 'safeManagement.breadcrumb' | translate }}</p>
+        <p class="sm-masthead__description">{{ 'safeManagement.pageDescription' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="sm-btn sm-btn--primary"
+        [disabled]="!hasCreatePermission()"
+        (click)="addSafe()"
+        [attr.aria-label]="'safeManagement.addSafeAria' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'safeManagement.addSafe' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="sm-banner sm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="sm-stats" role="group" [attr.aria-label]="'safeManagement.statsAria' | translate">
+      <div class="surface-card sm-stat">
+        <div class="sm-stat__icon-wrap">
+          <span class="material-symbols-outlined" translate="no">savings</span>
+        </div>
+        <div class="sm-stat__text">
+          <span class="sm-stat__label">{{ 'safeManagement.statTotalBalance' | translate }}</span>
+          <span class="sm-stat__value">{{ statBalanceDisplay() }}</span>
+          <span class="sm-stat__hint">{{ 'safeManagement.statTotalBalanceHint' | translate }}</span>
+        </div>
+      </div>
+      <div class="surface-card sm-stat">
+        <div class="sm-stat__icon-wrap sm-stat__icon-wrap--active">
+          <span class="material-symbols-outlined" translate="no">account_tree</span>
+        </div>
+        <div class="sm-stat__text">
+          <span class="sm-stat__label">{{ 'safeManagement.statActive' | translate }}</span>
+          <span class="sm-stat__value">{{ statCountDisplay(statActive()) }}</span>
+          <span class="sm-stat__hint">{{ activeSafesHint() }}</span>
+        </div>
+      </div>
+      <div class="surface-card sm-stat">
+        <div class="sm-stat__icon-wrap sm-stat__icon-wrap--currency">
+          <span class="material-symbols-outlined" translate="no">currency_exchange</span>
+        </div>
+        <div class="sm-stat__text">
+          <span class="sm-stat__label">{{ 'safeManagement.statCurrencies' | translate }}</span>
+          <span class="sm-stat__value sm-stat__value--sm">{{ statCurrenciesDisplay() }}</span>
+          <span class="sm-stat__hint">{{ 'safeManagement.statCurrenciesHint' | translate }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sm-toolbar surface-card">
+      <label class="sm-toolbar__search">
+        <span class="material-symbols-outlined sm-toolbar__search-icon" translate="no">search</span>
+        <input
+          type="search"
+          class="sm-toolbar__search-input"
+          [value]="searchInput()"
+          (input)="onSearchInput($any($event.target).value)"
+          [attr.placeholder]="'safeManagement.searchPlaceholder' | translate"
+          [attr.aria-label]="'safeManagement.searchPlaceholder' | translate"
+        />
+      </label>
+      <div class="sm-toolbar__filters">
+        <select
+          class="sm-select"
+          [value]="branchFilter()"
+          (change)="onBranchChange($any($event.target).value)"
+          [attr.aria-label]="'safeManagement.filterBranch' | translate"
+        >
+          <option value="">{{ 'safeManagement.filterBranchAll' | translate }}</option>
+          @for (b of branches(); track b.publicId) {
+            <option [value]="b.publicId">{{ i18n.lang() === 'en' ? b.nameEn : b.nameAr }}</option>
+          }
+        </select>
+        <label class="sm-toggle">
+          <input
+            type="checkbox"
+            [checked]="includeInactive()"
+            (change)="onIncludeInactiveChange($any($event.target).checked)"
+          />
+          <span>{{ 'safeManagement.includeInactive' | translate }}</span>
+        </label>
+        <button
+          type="button"
+          class="sm-icon-btn"
+          [disabled]="loading()"
+          (click)="refresh()"
+          [attr.aria-label]="'safeManagement.refreshAria' | translate"
+        >
+          <span class="material-symbols-outlined" [class.sm-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="surface-card sm-table-card" [class.sm-table-card--busy]="loading()">
+      <div class="sm-table-scroll">
+        <table class="sm-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'safeManagement.colCode' | translate }}</th>
+              <th scope="col">{{ 'safeManagement.colName' | translate }}</th>
+              <th scope="col">{{ 'safeManagement.colBranch' | translate }}</th>
+              <th scope="col">{{ 'safeManagement.colCurrency' | translate }}</th>
+              <th scope="col">{{ 'safeManagement.colOpeningBalance' | translate }}</th>
+              <th scope="col">{{ 'safeManagement.colCurrentBalance' | translate }}</th>
+              <th scope="col">{{ 'safeManagement.colType' | translate }}</th>
+              <th scope="col">{{ 'safeManagement.colStatus' | translate }}</th>
+              <th scope="col" class="sm-table__th-actions">{{ 'safeManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="9" class="sm-table__empty">{{ 'safeManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr [class.sm-table__row-busy]="rowBusyPublicId() === row.publicId">
+                <td class="sm-table__mono">{{ row.code }}</td>
+                <td>
+                  <button type="button" class="sm-name-btn" (click)="openEdit(row)">
+                    <div class="sm-name">
+                      <span class="sm-name__avatar" aria-hidden="true">{{ safeInitial(row) }}</span>
+                      <div class="sm-name__text">
+                        <span class="sm-name__primary">{{ safeName(row) }}</span>
+                        <span class="sm-name__secondary">{{ safeNameSecondary(row) }}</span>
+                      </div>
+                    </div>
+                  </button>
+                </td>
+                <td>{{ branchLabel(row) }}</td>
+                <td>{{ currencyLabel(row) }}</td>
+                <td class="sm-table__mono">{{ money(row.openingBalance) }}</td>
+                <td class="sm-table__mono sm-table__balance">{{ money(row.currentBalance) }}</td>
+                <td>
+                  @if (row.isMain) {
+                    <span class="sm-type-badge sm-type-badge--main">{{ 'safeManagement.typeMain' | translate }}</span>
+                  } @else {
+                    <span class="sm-type-badge sm-type-badge--sub">{{ 'safeManagement.typeSub' | translate }}</span>
+                  }
+                </td>
+                <td>
+                  @if (row.isActive) {
+                    <span class="sm-pill sm-pill--active">
+                      <span class="sm-pill__dot" aria-hidden="true"></span>
+                      {{ 'safeManagement.statusActive' | translate }}
+                    </span>
+                  } @else {
+                    <span class="sm-pill sm-pill--inactive">
+                      <span class="sm-pill__dot" aria-hidden="true"></span>
+                      {{ 'safeManagement.statusInactive' | translate }}
+                    </span>
+                  }
+                </td>
+                <td class="sm-table__actions">
+                  <div class="sm-actions-icons" role="group" [attr.aria-label]="'safeManagement.colActions' | translate">
+                    <button
+                      type="button"
+                      class="sm-icon-btn sm-icon-btn--ghost"
+                      [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+                      (click)="openEdit(row)"
+                      [attr.title]="'safeManagement.actionEditAria' | translate"
+                      [attr.aria-label]="'safeManagement.actionEditAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="sm-icon-btn sm-icon-btn--ghost sm-icon-btn--danger"
+                      [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
+                      (click)="confirmDelete(row)"
+                      [attr.title]="'safeManagement.actionDeleteAria' | translate"
+                      [attr.aria-label]="'safeManagement.actionDeleteAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="sm-pagination">
+      <p class="sm-pagination__summary">
+        {{
+          'safeManagement.pagination'
+            | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+        }}
+      </p>
+      <nav class="sm-pagination__nav" [attr.aria-label]="'safeManagement.paginationNav' | translate">
+        <button
+          type="button"
+          class="sm-page-btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
+          (click)="goPage(pageSlice().idx - 1)"
+          [attr.aria-label]="'safeManagement.paginationPrev' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+        </button>
+        @for (p of pageNumbers(); track p) {
+          <button
+            type="button"
+            class="sm-page-btn"
+            [class.sm-page-btn--active]="p === pageSlice().idx + 1"
+            [disabled]="loading()"
+            (click)="goPage(p - 1)"
+            [attr.aria-label]="'safeManagement.paginationPage' | translate: { page: p }"
+          >
+            {{ p }}
+          </button>
+        }
+        <button
+          type="button"
+          class="sm-page-btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+          (click)="goPage(pageSlice().idx + 1)"
+          [attr.aria-label]="'safeManagement.paginationNext' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_right</span>
+        </button>
+      </nav>
+    </div>
+  }
+</div>

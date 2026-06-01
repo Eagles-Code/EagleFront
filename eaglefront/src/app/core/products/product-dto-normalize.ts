@@ -1,0 +1,430 @@
+import type { PagedResult } from '../models/api-response.model';
+import type {
+  ProductAccountsDto,
+  ProductBarcodeDetailDto,
+  ProductDetailDto,
+  ProductListItemDto,
+  ProductLookupItem,
+  ProductPriceDetailDto,
+  ProductUnitConversionDetailDto,
+  ProductVariantDetailDto,
+  ProductWarehouseLinkDto,
+  BarcodeTypeValue,
+  BarcodeValueSourceValue,
+  ProductBarcodeKindValue,
+  ProductTypeValue,
+  ProductUnitRelationTypeValue,
+} from '../models/product.model';
+import { normalizeGuidString } from '../organizations/organization-dto-normalize';
+
+function str(o: Record<string, unknown>, camel: string, pascal: string): string {
+  const v = o[camel] ?? o[pascal];
+  if (v === null || v === undefined) {
+    return '';
+  }
+  return String(v);
+}
+
+function strNull(o: Record<string, unknown>, camel: string, pascal: string): string | null {
+  const v = o[camel] ?? o[pascal];
+  if (v === null || v === undefined || v === '') {
+    return null;
+  }
+  return String(v);
+}
+
+function guid(o: Record<string, unknown>, camel: string, pascal: string): string | null {
+  const raw = strNull(o, camel, pascal);
+  if (!raw) {
+    return null;
+  }
+  return normalizeGuidString(raw) || raw;
+}
+
+function bool(o: Record<string, unknown>, camel: string, pascal: string, defaultValue = false): boolean {
+  const v = o[camel] ?? o[pascal];
+  if (v === null || v === undefined) {
+    return defaultValue;
+  }
+  if (typeof v === 'boolean') {
+    return v;
+  }
+  if (typeof v === 'string') {
+    return v.toLowerCase() === 'true';
+  }
+  return Boolean(v);
+}
+
+function num(o: Record<string, unknown>, camel: string, pascal: string, fallback: number): number {
+  const v = o[camel] ?? o[pascal];
+  if (v === null || v === undefined) {
+    return fallback;
+  }
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function intEnum<T extends number>(o: Record<string, unknown>, camel: string, pascal: string, fallback: T): T {
+  return num(o, camel, pascal, fallback) as T;
+}
+
+export function normalizeProductListItem(raw: unknown): ProductListItemDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const publicId = str(o, 'publicId', 'PublicId');
+  return {
+    publicId: normalizeGuidString(publicId) || publicId,
+    code: str(o, 'code', 'Code'),
+    logoUrl: strNull(o, 'logoUrl', 'LogoUrl'),
+    sku: strNull(o, 'sku', 'SKU') ?? strNull(o, 'sku', 'Sku'),
+    barcode: strNull(o, 'barcode', 'Barcode'),
+    nameAr: str(o, 'nameAr', 'NameAr'),
+    nameEn: str(o, 'nameEn', 'NameEn'),
+    categoryPublicId: guid(o, 'categoryPublicId', 'CategoryPublicId'),
+    categoryCode: strNull(o, 'categoryCode', 'CategoryCode'),
+    categoryNameAr: strNull(o, 'categoryNameAr', 'CategoryNameAr'),
+    categoryNameEn: strNull(o, 'categoryNameEn', 'CategoryNameEn'),
+    brandPublicId: guid(o, 'brandPublicId', 'BrandPublicId'),
+    brandCode: strNull(o, 'brandCode', 'BrandCode'),
+    brandNameAr: strNull(o, 'brandNameAr', 'BrandNameAr'),
+    brandNameEn: strNull(o, 'brandNameEn', 'BrandNameEn'),
+    baseUnitPublicId: guid(o, 'baseUnitPublicId', 'BaseUnitPublicId'),
+    baseUnitCode: strNull(o, 'baseUnitCode', 'BaseUnitCode'),
+    baseUnitNameAr: strNull(o, 'baseUnitNameAr', 'BaseUnitNameAr'),
+    baseUnitNameEn: strNull(o, 'baseUnitNameEn', 'BaseUnitNameEn'),
+    productType: intEnum<ProductTypeValue>(o, 'productType', 'ProductType', 1),
+    variantCount: num(o, 'variantCount', 'VariantCount', 0),
+    isActive: bool(o, 'isActive', 'IsActive', true),
+  };
+}
+
+export function normalizeProductDetail(raw: unknown): ProductDetailDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const publicId = str(o, 'publicId', 'PublicId');
+  const categoryPublicId = guid(o, 'categoryPublicId', 'CategoryPublicId') ?? '';
+  const baseUnitPublicId = guid(o, 'baseUnitPublicId', 'BaseUnitPublicId') ?? '';
+  return {
+    publicId: normalizeGuidString(publicId) || publicId,
+    code: str(o, 'code', 'Code'),
+    logoUrl: strNull(o, 'logoUrl', 'LogoUrl'),
+    sku: strNull(o, 'sku', 'SKU') ?? strNull(o, 'sku', 'Sku'),
+    barcode: strNull(o, 'barcode', 'Barcode'),
+    nameAr: str(o, 'nameAr', 'NameAr'),
+    nameEn: str(o, 'nameEn', 'NameEn'),
+    categoryPublicId,
+    brandPublicId: guid(o, 'brandPublicId', 'BrandPublicId'),
+    baseUnitPublicId,
+    purchaseUnitPublicId: guid(o, 'purchaseUnitPublicId', 'PurchaseUnitPublicId'),
+    salesUnitPublicId: guid(o, 'salesUnitPublicId', 'SalesUnitPublicId'),
+    taxRatePublicId: guid(o, 'taxRatePublicId', 'TaxRatePublicId'),
+    productType: intEnum<ProductTypeValue>(o, 'productType', 'ProductType', 1),
+    trackInventory: bool(o, 'trackInventory', 'TrackInventory', true),
+    allowNegativeStock: bool(o, 'allowNegativeStock', 'AllowNegativeStock', false),
+    hasExpiry: bool(o, 'hasExpiry', 'HasExpiry', false),
+    hasBatch: bool(o, 'hasBatch', 'HasBatch', false),
+    hasSerial: bool(o, 'hasSerial', 'HasSerial', false),
+    isVariantProduct: bool(o, 'isVariantProduct', 'IsVariantProduct', false),
+    barcodeBehaviorType: intEnum<ProductBarcodeKindValue>(o, 'barcodeBehaviorType', 'BarcodeBehaviorType', 1),
+    defaultBarcodeType: intEnum<BarcodeTypeValue>(o, 'defaultBarcodeType', 'DefaultBarcodeType', 2),
+    minStockQty: num(o, 'minStockQty', 'MinStockQty', 0),
+    reorderQty: num(o, 'reorderQty', 'ReorderQty', 0),
+    variantCount: num(o, 'variantCount', 'VariantCount', 0),
+    isActive: bool(o, 'isActive', 'IsActive', true),
+  };
+}
+
+export function normalizeProductLookupItem(raw: unknown): ProductLookupItem {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const publicId = str(o, 'publicId', 'PublicId');
+  return {
+    publicId: normalizeGuidString(publicId) || publicId,
+    code: str(o, 'code', 'Code'),
+    nameAr: str(o, 'nameAr', 'NameAr'),
+    nameEn: str(o, 'nameEn', 'NameEn'),
+    sku: strNull(o, 'sku', 'SKU') ?? strNull(o, 'sku', 'Sku'),
+    isActive: bool(o, 'isActive', 'IsActive', true),
+  };
+}
+
+export function normalizePagedProductResult(raw: unknown): PagedResult<ProductListItemDto> {
+  if (Array.isArray(raw)) {
+    const items = raw.map((row) => normalizeProductListItem(row));
+    return {
+      items,
+      pageNumber: 1,
+      pageSize: items.length || 10,
+      totalCount: items.length,
+      totalPages: items.length > 0 ? 1 : 0,
+    };
+  }
+
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const rawItems = o['items'] ?? o['Items'];
+  const items = Array.isArray(rawItems) ? rawItems.map((row) => normalizeProductListItem(row)) : [];
+
+  const pageSize = num(o, 'pageSize', 'PageSize', 10);
+  const totalCount = num(o, 'totalCount', 'TotalCount', items.length);
+  let totalPages = num(o, 'totalPages', 'TotalPages', 0);
+  if (totalPages <= 0 && pageSize > 0 && totalCount > 0) {
+    totalPages = Math.ceil(totalCount / pageSize);
+  }
+
+  return {
+    items,
+    pageNumber: num(o, 'pageNumber', 'PageNumber', 1),
+    pageSize,
+    totalCount,
+    totalPages,
+  };
+}
+
+export function normalizeProductLookupList(raw: unknown): ProductLookupItem[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return raw.map((row) => normalizeProductLookupItem(row));
+}
+
+export function extractCreatedPublicId(raw: unknown): string {
+  if (typeof raw === 'string' && raw.trim()) {
+    return normalizeGuidString(raw.trim()) || raw.trim();
+  }
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return String(raw);
+  }
+  if (raw && typeof raw === 'object') {
+    const o = raw as Record<string, unknown>;
+    const pid =
+      str(o, 'publicId', 'PublicId') ||
+      str(o, 'value', 'Value') ||
+      str(o, 'id', 'Id') ||
+      str(o, 'productPublicId', 'ProductPublicId');
+    if (pid) {
+      return normalizeGuidString(pid) || pid;
+    }
+    const nested = o['data'] ?? o['Data'];
+    if (nested !== undefined && nested !== raw) {
+      return extractCreatedPublicId(nested);
+    }
+  }
+  return '';
+}
+
+export function normalizeProductWarehouseLink(raw: unknown): ProductWarehouseLinkDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const publicId = str(o, 'publicId', 'PublicId');
+  const warehousePublicId =
+    guid(o, 'warehousePublicId', 'WarehousePublicId') ?? str(o, 'warehousePublicId', 'WarehousePublicId');
+  return {
+    publicId: normalizeGuidString(publicId) || publicId,
+    warehousePublicId: warehousePublicId ? normalizeGuidString(warehousePublicId) || warehousePublicId : '',
+    warehouseCode: str(o, 'warehouseCode', 'WarehouseCode') || str(o, 'code', 'Code'),
+    warehouseNameAr: str(o, 'warehouseNameAr', 'WarehouseNameAr') || str(o, 'nameAr', 'NameAr'),
+    warehouseNameEn: str(o, 'warehouseNameEn', 'WarehouseNameEn') || str(o, 'nameEn', 'NameEn'),
+    locationAr: strNull(o, 'locationAr', 'LocationAr'),
+    locationEn: strNull(o, 'locationEn', 'LocationEn'),
+    availableQty: o['availableQty'] !== undefined || o['AvailableQty'] !== undefined
+      ? num(o, 'availableQty', 'AvailableQty', 0)
+      : null,
+  };
+}
+
+export function normalizeProductWarehouseList(raw: unknown): ProductWarehouseLinkDto[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return raw.map((row) => normalizeProductWarehouseLink(row));
+}
+
+export function normalizeProductAccounts(raw: unknown): ProductAccountsDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    inventoryAccountPublicId: guid(o, 'inventoryAccountPublicId', 'InventoryAccountPublicId'),
+    revenueAccountPublicId: guid(o, 'revenueAccountPublicId', 'RevenueAccountPublicId'),
+    cogsAccountPublicId: guid(o, 'cogsAccountPublicId', 'CogsAccountPublicId'),
+    purchaseAccountPublicId: guid(o, 'purchaseAccountPublicId', 'PurchaseAccountPublicId'),
+    returnRevenueAccountPublicId: guid(o, 'returnRevenueAccountPublicId', 'ReturnRevenueAccountPublicId'),
+    returnPurchaseAccountPublicId: guid(o, 'returnPurchaseAccountPublicId', 'ReturnPurchaseAccountPublicId'),
+  };
+}
+
+export function normalizeProductVariant(raw: unknown): ProductVariantDetailDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const publicId = str(o, 'publicId', 'PublicId');
+  return {
+    publicId: normalizeGuidString(publicId) || publicId,
+    code: str(o, 'code', 'Code'),
+    nameAr: str(o, 'nameAr', 'NameAr'),
+    nameEn: str(o, 'nameEn', 'NameEn'),
+    barcode: strNull(o, 'barcode', 'Barcode'),
+    sku: strNull(o, 'sku', 'SKU') ?? strNull(o, 'sku', 'Sku'),
+    size: strNull(o, 'size', 'Size'),
+    color: strNull(o, 'color', 'Color'),
+    isActive: bool(o, 'isActive', 'IsActive', true),
+  };
+}
+
+export function normalizePagedVariants(raw: unknown): PagedResult<ProductVariantDetailDto> {
+  if (Array.isArray(raw)) {
+    const items = raw.map((row) => normalizeProductVariant(row));
+    return {
+      items,
+      pageNumber: 1,
+      pageSize: items.length || 10,
+      totalCount: items.length,
+      totalPages: items.length > 0 ? 1 : 0,
+    };
+  }
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const rawItems = o['items'] ?? o['Items'];
+  const items = Array.isArray(rawItems) ? rawItems.map((row) => normalizeProductVariant(row)) : [];
+  const pageSize = num(o, 'pageSize', 'PageSize', 10);
+  const totalCount = num(o, 'totalCount', 'TotalCount', items.length);
+  let totalPages = num(o, 'totalPages', 'TotalPages', 0);
+  if (totalPages <= 0 && pageSize > 0 && totalCount > 0) {
+    totalPages = Math.ceil(totalCount / pageSize);
+  }
+  return {
+    items,
+    pageNumber: num(o, 'pageNumber', 'PageNumber', 1),
+    pageSize,
+    totalCount,
+    totalPages,
+  };
+}
+
+export function normalizeProductBarcode(raw: unknown): ProductBarcodeDetailDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const publicId = str(o, 'publicId', 'PublicId');
+  const vs = o['valueSource'] ?? o['ValueSource'];
+  return {
+    publicId: normalizeGuidString(publicId) || publicId,
+    unitPublicId: guid(o, 'unitPublicId', 'UnitPublicId'),
+    barcode: str(o, 'barcode', 'Barcode'),
+    barcodeType: intEnum<BarcodeTypeValue>(o, 'barcodeType', 'BarcodeType', 2),
+    valueSource: vs === null || vs === undefined ? null : intEnum<BarcodeValueSourceValue>(o, 'valueSource', 'ValueSource', 1),
+    isPrimary: bool(o, 'isPrimary', 'IsPrimary', false),
+    isActive: bool(o, 'isActive', 'IsActive', true),
+  };
+}
+
+export function normalizeProductBarcodeList(raw: unknown): ProductBarcodeDetailDto[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return raw.map((row) => normalizeProductBarcode(row));
+}
+
+export function normalizeProductPrice(raw: unknown): ProductPriceDetailDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const publicId = str(o, 'publicId', 'PublicId');
+  return {
+    publicId: normalizeGuidString(publicId) || publicId,
+    priceListPublicId: guid(o, 'priceListPublicId', 'PriceListPublicId') ?? '',
+    priceListCode: strNull(o, 'priceListCode', 'PriceListCode'),
+    priceListNameAr: strNull(o, 'priceListNameAr', 'PriceListNameAr'),
+    priceListNameEn: strNull(o, 'priceListNameEn', 'PriceListNameEn'),
+    unitPublicId: guid(o, 'unitPublicId', 'UnitPublicId'),
+    unitCode: strNull(o, 'unitCode', 'UnitCode'),
+    unitNameAr: strNull(o, 'unitNameAr', 'UnitNameAr'),
+    unitNameEn: strNull(o, 'unitNameEn', 'UnitNameEn'),
+    currencyPublicId: guid(o, 'currencyPublicId', 'CurrencyPublicId') ?? '',
+    currencyCode: strNull(o, 'currencyCode', 'CurrencyCode'),
+    currencyNameAr: strNull(o, 'currencyNameAr', 'CurrencyNameAr'),
+    currencyNameEn: strNull(o, 'currencyNameEn', 'CurrencyNameEn'),
+    price: num(o, 'price', 'Price', 0),
+    minQty: num(o, 'minQty', 'MinQty', 1),
+    isActive: bool(o, 'isActive', 'IsActive', true),
+  };
+}
+
+export function normalizeProductPriceList(raw: unknown): ProductPriceDetailDto[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return raw.map((row) => normalizeProductPrice(row));
+}
+
+export function normalizePagedProductPrices(raw: unknown): PagedResult<ProductPriceDetailDto> {
+  if (Array.isArray(raw)) {
+    const items = raw.map((row) => normalizeProductPrice(row));
+    return {
+      items,
+      pageNumber: 1,
+      pageSize: items.length || 10,
+      totalCount: items.length,
+      totalPages: items.length > 0 ? 1 : 0,
+    };
+  }
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const rawItems = o['items'] ?? o['Items'];
+  const items = Array.isArray(rawItems) ? rawItems.map((row) => normalizeProductPrice(row)) : [];
+  const pageSize = num(o, 'pageSize', 'PageSize', 10);
+  const totalCount = num(o, 'totalCount', 'TotalCount', items.length);
+  let totalPages = num(o, 'totalPages', 'TotalPages', 0);
+  if (totalPages <= 0 && pageSize > 0 && totalCount > 0) {
+    totalPages = Math.ceil(totalCount / pageSize);
+  }
+  return {
+    items,
+    pageNumber: num(o, 'pageNumber', 'PageNumber', 1),
+    pageSize,
+    totalCount,
+    totalPages,
+  };
+}
+
+export function normalizeProductUnitConversion(raw: unknown): ProductUnitConversionDetailDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const publicId = str(o, 'publicId', 'PublicId');
+  return {
+    publicId: normalizeGuidString(publicId) || publicId,
+    fromUnitPublicId: guid(o, 'fromUnitPublicId', 'FromUnitPublicId') ?? '',
+    toUnitPublicId: guid(o, 'toUnitPublicId', 'ToUnitPublicId') ?? '',
+    fromUnitCode: strNull(o, 'fromUnitCode', 'FromUnitCode'),
+    fromUnitNameAr: strNull(o, 'fromUnitNameAr', 'FromUnitNameAr'),
+    fromUnitNameEn: strNull(o, 'fromUnitNameEn', 'FromUnitNameEn'),
+    toUnitCode: strNull(o, 'toUnitCode', 'ToUnitCode'),
+    toUnitNameAr: strNull(o, 'toUnitNameAr', 'ToUnitNameAr'),
+    toUnitNameEn: strNull(o, 'toUnitNameEn', 'ToUnitNameEn'),
+    factor: num(o, 'factor', 'Factor', 1),
+    relationType: intEnum<ProductUnitRelationTypeValue>(o, 'relationType', 'RelationType', 1),
+  };
+}
+
+export function normalizeProductUnitConversionList(raw: unknown): ProductUnitConversionDetailDto[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return raw.map((row) => normalizeProductUnitConversion(row));
+}
+
+export function normalizePagedProductUnitConversions(
+  raw: unknown,
+): PagedResult<ProductUnitConversionDetailDto> {
+  if (Array.isArray(raw)) {
+    const items = raw.map((row) => normalizeProductUnitConversion(row));
+    return {
+      items,
+      pageNumber: 1,
+      pageSize: items.length || 10,
+      totalCount: items.length,
+      totalPages: items.length > 0 ? 1 : 0,
+    };
+  }
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const rawItems = o['items'] ?? o['Items'];
+  const items = Array.isArray(rawItems) ? rawItems.map((row) => normalizeProductUnitConversion(row)) : [];
+  const pageSize = num(o, 'pageSize', 'PageSize', 10);
+  const totalCount = num(o, 'totalCount', 'TotalCount', items.length);
+  let totalPages = num(o, 'totalPages', 'TotalPages', 0);
+  if (totalPages <= 0 && pageSize > 0 && totalCount > 0) {
+    totalPages = Math.ceil(totalCount / pageSize);
+  }
+  return {
+    items,
+    pageNumber: num(o, 'pageNumber', 'PageNumber', 1),
+    pageSize,
+    totalCount,
+    totalPages,
+  };
+}

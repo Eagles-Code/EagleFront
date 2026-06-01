@@ -1,0 +1,116 @@
+<section class="pf-card">
+  <h2 class="pf-card__title">{{ 'productForm.pricesTitle' | translate }}</h2>
+
+  @if (priceLists().length === 0) {
+    <div class="pf-banner pf-banner--warn" role="status">{{ 'productForm.noPriceListsHint' | translate }}</div>
+  }
+
+  <form [formGroup]="addForm" class="pf-subform">
+    <div class="pf-grid pf-grid--3">
+      <div class="pf-field">
+        <label class="pf-field__label">{{ 'productForm.priceList' | translate }}</label>
+        <select class="pf-select" formControlName="priceListPublicId">
+          <option value="">{{ 'productForm.priceList' | translate }}</option>
+          @for (pl of priceLists(); track pl.publicId) {
+            <option [value]="pl.publicId">{{ optionLabel(pl.nameAr, pl.nameEn) }}</option>
+          }
+        </select>
+      </div>
+      <div class="pf-field">
+        <label class="pf-field__label">{{ 'productForm.priceUnit' | translate }}</label>
+        <select class="pf-select" formControlName="unitPublicId">
+          <option value="">{{ 'productForm.unitPlaceholder' | translate }}</option>
+          @for (u of units(); track u.publicId) {
+            <option [value]="u.publicId">{{ optionLabel(u.nameAr, u.nameEn) }}</option>
+          }
+        </select>
+      </div>
+      <div class="pf-field">
+        <label class="pf-field__label">{{ 'productForm.priceCurrency' | translate }}</label>
+        <select class="pf-select" formControlName="currencyPublicId">
+          <option value="">{{ 'productForm.priceCurrency' | translate }}</option>
+          @for (c of currencies(); track c.publicId) {
+            <option [value]="c.publicId">{{ optionLabel(c.nameAr, c.nameEn) }}</option>
+          }
+        </select>
+      </div>
+      <div class="pf-field">
+        <label class="pf-field__label">{{ 'productForm.priceAmount' | translate }}</label>
+        <input class="pf-input" type="number" step="0.01" formControlName="price" />
+      </div>
+      <div class="pf-field">
+        <label class="pf-field__label">{{ 'productForm.minQty' | translate }}</label>
+        <input class="pf-input" type="number" step="0.01" formControlName="minQty" />
+      </div>
+    </div>
+    <div class="pf-form-actions">
+      <button
+        type="button"
+        class="pf-btn pf-btn--primary"
+        [disabled]="adding() || !canSave() || priceLists().length === 0"
+        (click)="addPrice()"
+      >
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'productForm.addPriceBtn' | translate }}
+      </button>
+    </div>
+  </form>
+
+  <h3 class="pf-card__title">{{ 'productForm.registeredPrices' | translate }}</h3>
+  <div class="pf-table-scroll">
+    <table class="pf-table">
+      <thead>
+        <tr>
+          <th>{{ 'productForm.priceList' | translate }}</th>
+          <th>{{ 'productForm.priceUnit' | translate }}</th>
+          <th>{{ 'productForm.priceCurrency' | translate }}</th>
+          <th>{{ 'productForm.priceAmount' | translate }}</th>
+          <th>{{ 'productForm.minQty' | translate }}</th>
+          <th>{{ 'productManagement.colStatus' | translate }}</th>
+          <th class="pf-table__actions">{{ 'productManagement.colActions' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading()) {
+          <tr>
+            <td colspan="7" class="pf-empty">{{ 'productForm.loadingDetail' | translate }}</td>
+          </tr>
+        } @else if (rows().length === 0) {
+          <tr>
+            <td colspan="7" class="pf-empty">{{ 'productManagement.empty' | translate }}</td>
+          </tr>
+        } @else {
+          @for (row of rows(); track row.publicId || $index) {
+            <tr>
+              <td>{{ priceListLabel(row) }}</td>
+              <td>{{ unitLabel(row) }}</td>
+              <td>{{ currencyLabel(row) }}</td>
+              <td>{{ row.price }}</td>
+              <td>{{ row.minQty }}</td>
+              <td>
+                <label class="pf-switch">
+                  <input
+                    type="checkbox"
+                    class="pf-switch__input"
+                    [checked]="row.isActive"
+                    [disabled]="!canSave()"
+                    (change)="toggleActive(row)"
+                  />
+                  <span class="pf-switch__track" aria-hidden="true"></span>
+                </label>
+              </td>
+              <td class="pf-table__actions">
+                <button type="button" class="pf-icon-btn pf-icon-btn--danger" [disabled]="!canSave()" (click)="deleteRow(row)">
+                  <span class="material-symbols-outlined" translate="no">delete</span>
+                </button>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="pf-card__subtitle">
+    {{ 'productForm.pricesFooter' | translate: { count: rows().length, total: rows().length } }}
+  </p>
+</section>

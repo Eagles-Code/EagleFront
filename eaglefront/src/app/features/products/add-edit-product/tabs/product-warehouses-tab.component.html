@@ -1,0 +1,77 @@
+<section class="pf-card">
+  <h2 class="pf-card__title">{{ 'productForm.warehousesTitle' | translate }}</h2>
+
+  <form [formGroup]="linkForm" class="pf-subform">
+    <div class="pf-field">
+      <label class="pf-field__label">{{ 'productForm.linkWarehouse' | translate }}</label>
+      <select class="pf-select" formControlName="warehousePublicId">
+        <option value="">{{ 'productForm.linkWarehousePlaceholder' | translate }}</option>
+        @for (w of warehouseLookups(); track w.publicId) {
+          <option [value]="w.publicId">{{ lookupLabel(w) }}</option>
+        }
+      </select>
+    </div>
+    <div class="pf-form-actions">
+      <button type="button" class="pf-btn pf-btn--primary" [disabled]="linking() || !canSave()" (click)="linkWarehouse()">
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'productForm.linkWarehouseBtn' | translate }}
+      </button>
+    </div>
+  </form>
+
+  <h3 class="pf-card__title">{{ 'productForm.linkedWarehouses' | translate }}</h3>
+  <p class="pf-card__subtitle">{{ 'productForm.warehousesNote' | translate }}</p>
+
+  <div class="pf-table-scroll">
+    <table class="pf-table">
+      <thead>
+        <tr>
+          <th>{{ 'productForm.colWarehouseName' | translate }}</th>
+          <th>{{ 'productForm.colWarehouseCode' | translate }}</th>
+          <th>{{ 'productForm.colLocation' | translate }}</th>
+          <th>{{ 'productForm.colAvailableQty' | translate }}</th>
+          <th class="pf-table__actions">{{ 'productManagement.colActions' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading()) {
+          <tr>
+            <td colspan="5" class="pf-empty">{{ 'productForm.loadingDetail' | translate }}</td>
+          </tr>
+        } @else if (rows().length === 0) {
+          <tr>
+            <td colspan="5" class="pf-empty">{{ 'productManagement.empty' | translate }}</td>
+          </tr>
+        } @else {
+          @for (row of rows(); track row.publicId) {
+            <tr>
+              <td>{{ warehouseName(row) }}</td>
+              <td>{{ row.warehouseCode }}</td>
+              <td>{{ locationLabel(row) }}</td>
+              <td>{{ row.availableQty ?? '—' }}</td>
+              <td class="pf-table__actions">
+                <button
+                  type="button"
+                  class="pf-icon-btn pf-icon-btn--danger"
+                  [disabled]="!canSave()"
+                  (click)="unlink(row)"
+                  [attr.aria-label]="'productForm.unlinkAria' | translate"
+                >
+                  <span class="material-symbols-outlined" translate="no">link_off</span>
+                </button>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <section class="pf-card pf-card--nested">
+    <h3 class="pf-card__title">{{ 'productForm.movementLog' | translate }}</h3>
+    <div class="pf-empty pf-empty--block">
+      <span class="material-symbols-outlined" translate="no">history</span>
+      <p>{{ 'productForm.movementEmpty' | translate }}</p>
+    </div>
+  </section>
+</section>

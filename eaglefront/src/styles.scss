@@ -112,10 +112,12 @@
 :root,
 [data-theme='light'] {
   @include eagle-theme-light;
+  color-scheme: light;
 }
 
 [data-theme='dark'] {
   @include eagle-theme-dark;
+  color-scheme: dark;
 }
 
 /*
@@ -221,6 +223,56 @@ body {
 
 html[lang|='en'] body {
   font-family: var(--font-family-en);
+}
+
+/*
+  Native form controls do not inherit `color` from body — browsers default to black text.
+  Theme tokens keep typed values readable in dark mode across all feature pages.
+*/
+input:not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='hidden'],
+    [type='file'],
+    [type='image'],
+    [type='button'],
+    [type='submit'],
+    [type='reset'],
+    [type='range'],
+    [type='color']
+  ),
+textarea,
+select {
+  color: var(--color-on-surface);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-on-surface-variant);
+  opacity: 1;
+}
+
+input:disabled,
+textarea:disabled,
+select:disabled {
+  color: var(--color-disabled-fg);
+}
+
+option {
+  background: var(--color-surface-lowest);
+  color: var(--color-on-surface);
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus,
+select:-webkit-autofill,
+select:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-on-surface);
+  caret-color: var(--color-on-surface);
 }
 
 .surface-card {

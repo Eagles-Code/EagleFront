@@ -34,12 +34,16 @@ export class ShellComponent {
   protected readonly lang = this.i18n.lang;
   protected readonly theme = this.themeSvc.theme;
 
-  protected readonly expandedSectionId = signal<string | null>(SHELL_NAV_SECTIONS[0]?.id ?? null);
+  protected readonly expandedSectionIds = signal<ReadonlySet<string>>(
+    new Set(['core', 'partners']),
+  );
 
   constructor() {
     afterNextRender(() => {
-      const id = findSectionIdForUrl(this.router.url) ?? SHELL_NAV_SECTIONS[0]?.id ?? null;
-      this.expandedSectionId.set(id);
+      const id = findSectionIdForUrl(this.router.url);
+      if (id) {
+        this.expandSection(id);
+      }
     });
 
     this.router.events
@@ -50,13 +54,36 @@ export class ShellComponent {
       .subscribe((e) => {
         const id = findSectionIdForUrl(e.urlAfterRedirects);
         if (id !== null) {
-          this.expandedSectionId.set(id);
+          this.expandSection(id);
         }
       });
   }
 
+  protected isSectionOpen(id: string): boolean {
+    return this.expandedSectionIds().has(id);
+  }
+
   protected toggleSection(id: string): void {
-    this.expandedSectionId.update((cur) => (cur === id ? null : id));
+    this.expandedSectionIds.update((cur) => {
+      const next = new Set(cur);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }
+
+  private expandSection(id: string): void {
+    this.expandedSectionIds.update((cur) => {
+      if (cur.has(id)) {
+        return cur;
+      }
+      const next = new Set(cur);
+      next.add(id);
+      return next;
+    });
   }
 
   protected toggleLang(): void {
@@ -81,10 +108,13 @@ export class ShellComponent {
   }
 
   protected visibleItems(section: ShellNavSection): ShellNavItem[] {
+    // Read user signal so OnPush shell re-renders nav when permissions load.
+    void this.auth.user();
     return section.items.filter((item) => this.canShowNavItem(item));
   }
 
   protected hasVisibleItems(section: ShellNavSection): boolean {
+    void this.auth.user();
     return this.visibleItems(section).length > 0;
   }
 
@@ -93,6 +123,6 @@ export class ShellComponent {
     if (!perm) {
       return true;
     }
-    return this.auth.hasPermission(perm);
+    return this.auth.hasPermission(perm) || this.auth.tokenHasPermission(perm);
   }
 }

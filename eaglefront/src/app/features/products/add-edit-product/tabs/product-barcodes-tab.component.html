@@ -1,0 +1,100 @@
+<section class="pf-card">
+  <h2 class="pf-card__title">{{ 'productForm.barcodesTitle' | translate }}</h2>
+
+  <form [formGroup]="addForm" class="pf-subform">
+    <div class="pf-grid pf-grid--3">
+      <div class="pf-field">
+        <label class="pf-field__label">{{ 'productForm.barcodeUnit' | translate }}</label>
+        <select class="pf-select" formControlName="unitPublicId">
+          <option value="">{{ 'productForm.unitPlaceholder' | translate }}</option>
+          @for (u of units(); track u.publicId) {
+            <option [value]="u.publicId">{{ unitOption(u) }}</option>
+          }
+        </select>
+      </div>
+      <div class="pf-field">
+        <label class="pf-field__label">{{ 'productForm.barcodeCode' | translate }}</label>
+        <input class="pf-input" type="text" formControlName="barcode" />
+      </div>
+      <div class="pf-field">
+        <label class="pf-field__label">{{ 'productForm.barcodeType' | translate }}</label>
+        <select class="pf-select" formControlName="barcodeType">
+          <option [value]="BarcodeType.Local">{{ 'productForm.barcodeTypeLocal' | translate }}</option>
+          <option [value]="BarcodeType.Gs1">{{ 'productForm.barcodeTypeGs1' | translate }}</option>
+        </select>
+      </div>
+      <div class="pf-field">
+        <label class="pf-field__label">{{ 'productForm.barcodeSource' | translate }}</label>
+        <select class="pf-select" formControlName="valueSource">
+          <option [value]="BarcodeValueSource.ProductOnly">{{ 'productForm.barcodeSourceProductOnly' | translate }}</option>
+          <option [value]="BarcodeValueSource.ProductAndWeight">{{ 'productForm.barcodeSourceWeight' | translate }}</option>
+          <option [value]="BarcodeValueSource.ProductAndPrice">{{ 'productForm.barcodeSourcePrice' | translate }}</option>
+          <option [value]="BarcodeValueSource.ProductAndQuantity">{{ 'productForm.barcodeSourceQty' | translate }}</option>
+          <option [value]="BarcodeValueSource.ProductAndBatch">{{ 'productForm.barcodeSourceBatch' | translate }}</option>
+        </select>
+      </div>
+      <div class="pf-field pf-field--switch">
+        <span class="pf-field__label">{{ 'productForm.barcodePrimary' | translate }}</span>
+        <label class="pf-switch">
+          <input type="checkbox" class="pf-switch__input" formControlName="isPrimary" />
+          <span class="pf-switch__track" aria-hidden="true"></span>
+        </label>
+      </div>
+    </div>
+    <div class="pf-form-actions">
+      <button type="button" class="pf-btn pf-btn--primary" [disabled]="adding() || !canSave()" (click)="addBarcode()">
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'productForm.addBarcode' | translate }}
+      </button>
+    </div>
+  </form>
+
+  <div class="pf-table-scroll">
+    <table class="pf-table">
+      <thead>
+        <tr>
+          <th>{{ 'productForm.barcodeUnit' | translate }}</th>
+          <th>{{ 'productForm.colBarcode' | translate }}</th>
+          <th>{{ 'productForm.colType' | translate }}</th>
+          <th>{{ 'productForm.colSource' | translate }}</th>
+          <th>{{ 'productForm.colPrimary' | translate }}</th>
+          <th>{{ 'productManagement.colStatus' | translate }}</th>
+          <th class="pf-table__actions">{{ 'productManagement.colActions' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading()) {
+          <tr>
+            <td colspan="7" class="pf-empty">{{ 'productForm.loadingDetail' | translate }}</td>
+          </tr>
+        } @else if (rows().length === 0) {
+          <tr>
+            <td colspan="7" class="pf-empty">{{ 'productManagement.empty' | translate }}</td>
+          </tr>
+        } @else {
+          @for (row of rows(); track row.publicId) {
+            <tr>
+              <td>{{ unitLabel(row.unitPublicId) }}</td>
+              <td>{{ row.barcode }}</td>
+              <td>{{ row.barcodeType === BarcodeType.Gs1 ? ('productForm.barcodeTypeGs1' | translate) : ('productForm.barcodeTypeLocal' | translate) }}</td>
+              <td>{{ valueSourceLabel(row.valueSource) }}</td>
+              <td>@if (row.isPrimary) { <span class="material-symbols-outlined" translate="no">check</span> }</td>
+              <td>
+                @if (row.isActive) {
+                  <span class="pf-pill pf-pill--active">{{ 'productForm.barcodeActive' | translate }}</span>
+                } @else {
+                  <span class="pf-pill pf-pill--inactive">{{ 'productForm.barcodeInactive' | translate }}</span>
+                }
+              </td>
+              <td class="pf-table__actions">
+                <button type="button" class="pf-icon-btn pf-icon-btn--danger" [disabled]="!canSave()" (click)="deleteRow(row)">
+                  <span class="material-symbols-outlined" translate="no">delete</span>
+                </button>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

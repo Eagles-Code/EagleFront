@@ -1,0 +1,204 @@
+<div class="plm-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="plm-banner plm-banner--warn" role="status">
+      {{ 'priceListManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="plm-masthead">
+      <div>
+        <p class="plm-masthead__breadcrumb">{{ 'priceListManagement.breadcrumb' | translate }}</p>
+        <h1 class="plm-masthead__title">{{ 'priceListManagement.pageTitle' | translate }}</h1>
+        <p class="plm-masthead__subtitle">{{ 'priceListManagement.pageSubtitle' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="plm-btn plm-btn--primary"
+        [disabled]="!hasCreatePermission()"
+        (click)="addPriceList()"
+        [attr.aria-label]="'priceListManagement.addPriceListAria' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'priceListManagement.addPriceList' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="plm-banner plm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="surface-card plm-table-card" [class.plm-table-card--busy]="loading()">
+      <div class="plm-toolbar">
+        <button type="button" class="plm-btn plm-btn--outline plm-btn--filter" disabled>
+          <span class="material-symbols-outlined" translate="no">tune</span>
+          {{ 'priceListManagement.advancedFilter' | translate }}
+        </button>
+
+        <label class="plm-filter">
+          <span>{{ 'priceListManagement.filterBranch' | translate }}</span>
+          <select [value]="branchFilter()" (change)="onBranchFilterChange($any($event.target).value)">
+            <option value="">{{ 'priceListManagement.filterAllBranches' | translate }}</option>
+            @for (b of branches(); track b.publicId) {
+              <option [value]="b.publicId">{{ i18n.lang() === 'ar' ? b.nameAr || b.nameEn : b.nameEn || b.nameAr }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="plm-filter">
+          <span>{{ 'priceListManagement.filterType' | translate }}</span>
+          <select [value]="priceTypeFilter()" (change)="onPriceTypeFilterChange($any($event.target).value)">
+            <option value="">{{ 'priceListManagement.filterAllTypes' | translate }}</option>
+            @for (t of priceTypes; track t) {
+              <option [value]="t">{{ priceTypeLabel(t) }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="plm-search">
+          <span class="material-symbols-outlined" translate="no">search</span>
+          <input
+            type="search"
+            [value]="searchInput()"
+            (input)="onSearchInput($any($event.target).value)"
+            [attr.placeholder]="'priceListManagement.searchPlaceholder' | translate"
+            [attr.aria-label]="'priceListManagement.searchPlaceholder' | translate"
+          />
+        </label>
+
+        <label class="plm-filter plm-filter--compact">
+          <span>{{ 'priceListManagement.filterStatus' | translate }}</span>
+          <select
+            [value]="includeInactive() ? 'all' : 'active'"
+            (change)="onIncludeInactiveChange($any($event.target).value === 'all')"
+          >
+            <option value="all">{{ 'priceListManagement.filterAll' | translate }}</option>
+            <option value="active">{{ 'priceListManagement.filterActive' | translate }}</option>
+          </select>
+        </label>
+
+        <button
+          type="button"
+          class="plm-icon-btn"
+          [disabled]="loading()"
+          (click)="refresh()"
+          [attr.aria-label]="'priceListManagement.refreshAria' | translate"
+        >
+          <span class="material-symbols-outlined" [class.plm-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+
+      <div class="plm-table-scroll">
+        <table class="plm-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'priceListManagement.colCode' | translate }}</th>
+              <th scope="col">{{ 'priceListManagement.colNameAr' | translate }}</th>
+              <th scope="col">{{ 'priceListManagement.colType' | translate }}</th>
+              <th scope="col">{{ 'priceListManagement.colBranch' | translate }}</th>
+              <th scope="col">{{ 'priceListManagement.colDefault' | translate }}</th>
+              <th scope="col">{{ 'priceListManagement.colStartDate' | translate }}</th>
+              <th scope="col">{{ 'priceListManagement.colEndDate' | translate }}</th>
+              <th scope="col">{{ 'priceListManagement.colStatus' | translate }}</th>
+              <th scope="col" class="plm-table__th-actions">{{ 'priceListManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="9" class="plm-table__empty">{{ 'priceListManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr [class.plm-table__row-busy]="rowBusyPublicId() === row.publicId">
+                <td class="plm-table__mono">{{ row.code }}</td>
+                <td>{{ row.nameAr }}</td>
+                <td>
+                  <span [class]="priceTypeBadgeClass(row.priceType)">{{ priceTypeLabel(row.priceType) }}</span>
+                </td>
+                <td>{{ branchLabel(row) }}</td>
+                <td class="plm-table__center">
+                  @if (row.isDefault) {
+                    <span class="material-symbols-outlined plm-default-icon" translate="no" title="">check_circle</span>
+                  } @else {
+                    <span class="plm-muted">—</span>
+                  }
+                </td>
+                <td>{{ formatDate(row.startDate) }}</td>
+                <td>{{ formatDate(row.endDate) }}</td>
+                <td>
+                  @if (row.isActive) {
+                    <span class="plm-pill plm-pill--active">{{ 'priceListManagement.statusActive' | translate }}</span>
+                  } @else {
+                    <span class="plm-pill plm-pill--inactive">{{ 'priceListManagement.statusInactive' | translate }}</span>
+                  }
+                </td>
+                <td class="plm-table__actions">
+                  <button
+                    type="button"
+                    class="plm-icon-btn plm-icon-btn--ghost"
+                    [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+                    (click)="openEdit(row)"
+                    [attr.title]="'priceListManagement.actionEditAria' | translate"
+                    [attr.aria-label]="'priceListManagement.actionEditAria' | translate"
+                  >
+                    <span class="material-symbols-outlined" translate="no">edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="plm-icon-btn plm-icon-btn--ghost plm-icon-btn--danger"
+                    [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
+                    (click)="confirmDelete(row)"
+                    [attr.title]="'priceListManagement.actionDeleteAria' | translate"
+                    [attr.aria-label]="'priceListManagement.actionDeleteAria' | translate"
+                  >
+                    <span class="material-symbols-outlined" translate="no">delete</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="plm-pagination">
+        <p>
+          {{
+            'priceListManagement.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}
+        </p>
+        <nav class="plm-pagination__nav" [attr.aria-label]="'priceListManagement.paginationNav' | translate">
+          <button
+            type="button"
+            class="plm-page-btn"
+            [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
+            (click)="goPage(pageSlice().idx - 1)"
+            [attr.aria-label]="'priceListManagement.paginationPrev' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          </button>
+          @for (p of pageNumbers(); track p) {
+            <button
+              type="button"
+              class="plm-page-btn"
+              [class.plm-page-btn--active]="p === pageSlice().idx + 1"
+              [disabled]="loading()"
+              (click)="goPage(p - 1)"
+              [attr.aria-label]="'priceListManagement.paginationPage' | translate: { page: p }"
+            >
+              {{ p }}
+            </button>
+          }
+          <button
+            type="button"
+            class="plm-page-btn"
+            [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+            (click)="goPage(pageSlice().idx + 1)"
+            [attr.aria-label]="'priceListManagement.paginationNext' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">chevron_right</span>
+          </button>
+        </nav>
+      </div>
+    </section>
+  }
+</div>

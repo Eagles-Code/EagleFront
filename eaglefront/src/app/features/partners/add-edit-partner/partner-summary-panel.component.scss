@@ -1,0 +1,26 @@
+@use '../../products/add-edit-product/product-summary-panel.component.scss';
+
+.pf-summary__meta {
+  margin: var(--space-sm) 0 0;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.pf-summary__help {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: flex-start;
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  color: var(--color-on-surface);
+  font: var(--font-body-sm);
+}
+
+.pf-summary__help p {
+  margin: 0;
+}
+
+.pf-summary__help .material-symbols-outlined {
+  color: var(--color-primary);
+}

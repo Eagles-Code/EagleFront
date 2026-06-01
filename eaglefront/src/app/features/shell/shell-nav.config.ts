@@ -1,3 +1,6 @@
+import { BANK_ACCOUNT_PERMISSIONS } from '../../core/treasury/bank-accounts-permissions';
+import { EXPENSE_CATEGORY_PERMISSIONS } from '../../core/treasury/expense-categories-permissions';
+
 export interface ShellNavItem {
   path: string;
   labelKey: string;
@@ -29,6 +32,11 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     ],
   },
   {
+    id: 'partners',
+    labelKey: 'shell.nav.sections.partners',
+    items: [{ path: '/app/partners', labelKey: 'shell.nav.items.partners' }],
+  },
+  {
     id: 'settings',
     labelKey: 'shell.nav.sections.settings',
     items: [{ path: '/app/sequences', labelKey: 'shell.nav.items.sequences' }],
@@ -37,7 +45,7 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     id: 'inventory',
     labelKey: 'shell.nav.sections.inventory',
     items: [
-      { path: '/app/inventory-items', labelKey: 'shell.nav.items.inventoryItems' },
+      { path: '/app/products/products', labelKey: 'shell.nav.items.productCatalog' },
       { path: '/app/inventory-warehouses', labelKey: 'shell.nav.items.inventoryWarehouses' },
     ],
   },
@@ -45,6 +53,7 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     id: 'products',
     labelKey: 'shell.nav.sections.products',
     items: [
+      { path: '/app/products/products', labelKey: 'shell.nav.items.productCatalog' },
       {
         path: '/app/products/units',
         labelKey: 'shell.nav.items.units',
@@ -59,6 +68,11 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         path: '/app/products/categories',
         labelKey: 'shell.nav.items.categories',
         viewPermission: 'Catalog.Category.View',
+      },
+      {
+        path: '/app/products/price-lists',
+        labelKey: 'shell.nav.items.priceLists',
+        viewPermission: 'Catalog.PriceList.View',
       },
     ],
   },
@@ -95,6 +109,27 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         path: '/app/accounting-settings',
         labelKey: 'shell.nav.items.accountingSettings',
         viewPermission: 'accounting.setting.view',
+      },
+    ],
+  },
+  {
+    id: 'treasury',
+    labelKey: 'shell.nav.sections.treasury',
+    items: [
+      {
+        path: '/app/treasury/safes',
+        labelKey: 'shell.nav.items.safes',
+        viewPermission: 'Treasury.Safe.View',
+      },
+      {
+        path: '/app/treasury/bank-accounts',
+        labelKey: 'shell.nav.items.bankAccounts',
+        viewPermission: BANK_ACCOUNT_PERMISSIONS.view,
+      },
+      {
+        path: '/app/treasury/expense-categories',
+        labelKey: 'shell.nav.items.expenseCategories',
+        viewPermission: EXPENSE_CATEGORY_PERMISSIONS.view,
       },
     ],
   },

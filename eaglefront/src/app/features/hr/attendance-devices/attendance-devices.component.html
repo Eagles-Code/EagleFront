@@ -1,0 +1,149 @@
+<div class="am-page" [attr.data-locale]="i18n.lang()">
+  <header class="am-masthead">
+    <div class="am-masthead__intro am-masthead__intro--with-back">
+      <a
+        class="am-back-link"
+        routerLink="/app/hr/attendance-imports"
+        [attr.aria-label]="'attendanceImport.backToList' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+      </a>
+      <div class="am-masthead__text">
+        <h1 class="am-masthead__title">{{ 'attendanceImport.devicesTitle' | translate }}</h1>
+        <p class="am-masthead__breadcrumb">{{ 'attendanceImport.devicesBreadcrumb' | translate }}</p>
+        <p class="am-masthead__description">{{ 'attendanceImport.devicesDescription' | translate }}</p>
+      </div>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="am-banner am-banner--error" role="alert">{{ error() }}</div>
+  }
+
+  <div class="surface-card am-filters">
+    <div class="am-filters__row">
+      <label class="am-field am-field--wide">
+        <span class="am-field__label">{{ 'attendanceImport.filterBranch' | translate }}</span>
+        <select class="am-select" [value]="branchId()" (change)="onBranchChange($any($event.target).value)">
+          @for (b of branches(); track b.publicId) {
+            <option [value]="b.publicId">{{ i18n.lang() === 'en' ? b.nameEn : b.nameAr }}</option>
+          }
+        </select>
+      </label>
+      <button
+        type="button"
+        class="am-icon-btn"
+        [disabled]="loading()"
+        (click)="load()"
+        [attr.aria-label]="'attendanceManagement.refreshAria' | translate"
+      >
+        <span class="material-symbols-outlined" [class.am-spin]="loading()" translate="no">refresh</span>
+      </button>
+    </div>
+  </div>
+
+  @if (hasEditPermission()) {
+    <form class="surface-card am-filters" [formGroup]="form" (ngSubmit)="save()">
+      <p class="am-filters__section-title">
+        {{ editingId() ? ('attendanceImport.editDevice' | translate) : ('attendanceImport.addDevice' | translate) }}
+      </p>
+      <div class="am-filters__row">
+        <label class="am-field am-field--wide">
+          <span class="am-field__label">{{ 'attendanceImport.deviceName' | translate }}</span>
+          <input class="am-select" formControlName="name" />
+        </label>
+        <label class="am-field">
+          <span class="am-field__label">{{ 'attendanceImport.deviceIp' | translate }}</span>
+          <input class="am-select" formControlName="ipAddress" />
+        </label>
+        <label class="am-field">
+          <span class="am-field__label">{{ 'attendanceImport.devicePort' | translate }}</span>
+          <input type="number" class="am-select" formControlName="port" />
+        </label>
+        <label class="am-field">
+          <span class="am-field__label">{{ 'attendanceImport.deviceCommKey' | translate }}</span>
+          <input type="number" class="am-select" formControlName="commKey" />
+        </label>
+        <label class="am-field am-check">
+          <input type="checkbox" formControlName="isActive" />
+          <span class="am-field__label">{{ 'attendanceImport.deviceActive' | translate }}</span>
+        </label>
+        <button type="submit" class="am-btn am-btn--primary am-filters__apply" [disabled]="loading()">
+          {{ 'attendanceForm.save' | translate }}
+        </button>
+        @if (editingId()) {
+          <button type="button" class="am-btn am-btn--outline" (click)="cancelEdit()">
+            {{ 'attendanceForm.cancel' | translate }}
+          </button>
+        }
+      </div>
+    </form>
+  }
+
+  <div class="surface-card am-table-card" [class.am-table-card--busy]="loading()">
+    <div class="am-table-scroll">
+      <table class="am-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'attendanceImport.deviceName' | translate }}</th>
+            <th scope="col">{{ 'attendanceImport.deviceIp' | translate }}</th>
+            <th scope="col">{{ 'attendanceImport.colStatus' | translate }}</th>
+            <th scope="col">{{ 'attendanceManagement.colActions' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading() && devices().length === 0) {
+            <tr>
+              <td colspan="4" class="am-table__empty">{{ 'attendanceImport.loading' | translate }}</td>
+            </tr>
+          } @else if (devices().length === 0) {
+            <tr>
+              <td colspan="4" class="am-table__empty">{{ 'attendanceImport.noDevices' | translate }}</td>
+            </tr>
+          } @else {
+            @for (d of devices(); track d.publicId) {
+              <tr>
+                <td>
+                  <span class="am-employee__name">{{ d.name }}</span>
+                </td>
+                <td>
+                  <span class="am-employee__role">{{ d.ipAddress }}:{{ d.port }}</span>
+                  @if (d.lastError) {
+                    <span class="am-device-error">{{ d.lastError }}</span>
+                  }
+                </td>
+                <td>
+                  @if (d.isActive) {
+                    <span class="am-badge am-badge--present">{{ 'attendanceImport.deviceActive' | translate }}</span>
+                  } @else {
+                    <span class="am-badge am-badge--holiday">{{ 'attendanceImport.deviceInactive' | translate }}</span>
+                  }
+                </td>
+                <td>
+                  <div class="am-row-actions">
+                    <button type="button" class="am-btn am-btn--outline am-btn--sm" (click)="testConnection(d.publicId)">
+                      {{ 'attendanceImport.testConnection' | translate }}
+                    </button>
+                    @if (hasEditPermission()) {
+                      <button type="button" class="am-icon-btn" (click)="startEdit(d)" [attr.aria-label]="'attendanceManagement.actionEditAria' | translate">
+                        <span class="material-symbols-outlined" translate="no">edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="am-icon-btn"
+                        (click)="deleteDevice(d.publicId)"
+                        [attr.aria-label]="'departmentManagement.actionDeleteAria' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">delete</span>
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

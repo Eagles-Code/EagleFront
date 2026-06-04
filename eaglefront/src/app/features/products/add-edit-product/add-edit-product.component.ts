@@ -10,9 +10,15 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { combineLatest } from 'rxjs';
-import { finalize } from 'rxjs/operators';
+import { combineLatest, forkJoin, of } from 'rxjs';
+import { catchError, finalize } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
+import { authHasInventoryBalanceViewPermission } from '../../../core/inventory/inventory-balance-permissions';
+import { ProductInventorySnapshotService } from '../../../core/inventory/product-inventory-snapshot.service';
+import {
+  totalInventoryValue,
+  totalOnHandQty,
+} from '../../../core/inventory/product-inventory-qty.util';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { ProductDetailDto } from '../../../core/models/product.model';
@@ -22,8 +28,9 @@ import { ProductSummaryPanelComponent } from './product-summary-panel.component'
 import { ProductAccountingTabComponent } from './tabs/product-accounting-tab.component';
 import { ProductBarcodesTabComponent } from './tabs/product-barcodes-tab.component';
 import { ProductBasicTabComponent } from './tabs/product-basic-tab.component';
-import { ProductPricesTabComponent } from './tabs/product-prices-tab.component';
+import { ProductPriceMovementsTabComponent } from './tabs/product-price-movements-tab.component';
 import { ProductUnitConversionsTabComponent } from './tabs/product-unit-conversions-tab.component';
+import { ProductUnitPricesTabComponent } from './tabs/product-unit-prices-tab.component';
 import { ProductVariationsTabComponent } from './tabs/product-variations-tab.component';
 import { ProductWarehousesTabComponent } from './tabs/product-warehouses-tab.component';
 
@@ -34,7 +41,8 @@ export type ProductFormTabId =
   | 'barcodes'
   | 'unit-conversions'
   | 'variations'
-  | 'prices';
+  | 'unit-prices'
+  | 'price-movements';
 
 const TAB_IDS: ProductFormTabId[] = [
   'basic',
@@ -43,7 +51,8 @@ const TAB_IDS: ProductFormTabId[] = [
   'barcodes',
   'unit-conversions',
   'variations',
-  'prices',
+  'unit-prices',
+  'price-movements',
 ];
 
 const PRODUCT_FORM_TABS: ReadonlyArray<{
@@ -57,8 +66,19 @@ const PRODUCT_FORM_TABS: ReadonlyArray<{
   { id: 'barcodes', labelKey: 'productForm.tabBarcodes', icon: 'barcode' },
   { id: 'unit-conversions', labelKey: 'productForm.tabUnitConversions', icon: 'sync_alt' },
   { id: 'variations', labelKey: 'productForm.tabVariations', icon: 'category' },
-  { id: 'prices', labelKey: 'productForm.tabPrices', icon: 'sell' },
+  { id: 'unit-prices', labelKey: 'productForm.tabUnitPrices', icon: 'sell' },
+  { id: 'price-movements', labelKey: 'productForm.tabPriceMovements', icon: 'history' },
 ];
+
+function normalizeProductFormTab(raw: string | null): ProductFormTabId | null {
+  if (!raw) {
+    return null;
+  }
+  if (raw === 'prices') {
+    return 'unit-prices';
+  }
+  return TAB_IDS.includes(raw as ProductFormTabId) ? (raw as ProductFormTabId) : null;
+}
 
 @Component({
   selector: 'app-add-edit-product',
@@ -71,7 +91,8 @@ const PRODUCT_FORM_TABS: ReadonlyArray<{
     ProductBarcodesTabComponent,
     ProductUnitConversionsTabComponent,
     ProductVariationsTabComponent,
-    ProductPricesTabComponent,
+    ProductUnitPricesTabComponent,
+    ProductPriceMovementsTabComponent,
   ],
   templateUrl: './add-edit-product.component.html',
   styleUrls: ['./product-form.shared.scss', './add-edit-product.component.scss'],
@@ -84,11 +105,13 @@ export class AddEditProductComponent {
   @ViewChild(ProductBarcodesTabComponent) private barcodesTab?: ProductBarcodesTabComponent;
   @ViewChild(ProductUnitConversionsTabComponent) private unitConversionsTab?: ProductUnitConversionsTabComponent;
   @ViewChild(ProductVariationsTabComponent) private variationsTab?: ProductVariationsTabComponent;
-  @ViewChild(ProductPricesTabComponent) private pricesTab?: ProductPricesTabComponent;
+  @ViewChild(ProductUnitPricesTabComponent) private unitPricesTab?: ProductUnitPricesTabComponent;
+  @ViewChild(ProductPriceMovementsTabComponent) private priceMovementsTab?: ProductPriceMovementsTabComponent;
 
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly productsApi = inject(ProductsService);
+  private readonly inventorySnapshot = inject(ProductInventorySnapshotService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -102,6 +125,10 @@ export class AddEditProductComponent {
   protected readonly success = signal<string | null>(null);
   protected readonly activeTab = signal<ProductFormTabId>('basic');
   protected readonly logoPreviewUrl = signal<string | null>(null);
+  protected readonly inventoryLoading = signal(false);
+  protected readonly summaryOnHandQty = signal<number | null>(null);
+  protected readonly summaryInventoryValue = signal<number | null>(null);
+  protected readonly summaryLinkedWarehouseCount = signal<number | null>(null);
 
   protected readonly tabs = PRODUCT_FORM_TABS;
 
@@ -123,6 +150,10 @@ export class AddEditProductComponent {
 
   protected readonly isVariantProduct = computed(() => this.detail()?.isVariantProduct ?? false);
 
+  protected readonly readOnlyTab = computed(
+    () => this.activeTab() === 'price-movements',
+  );
+
   protected summaryDisplayName(): string {
     const d = this.detail();
     if (!d) {
@@ -134,8 +165,8 @@ export class AddEditProductComponent {
   }
 
   constructor() {
-    const tab = this.route.snapshot.queryParamMap.get('tab') as ProductFormTabId | null;
-    if (tab && TAB_IDS.includes(tab)) {
+    const tab = normalizeProductFormTab(this.route.snapshot.queryParamMap.get('tab'));
+    if (tab) {
       this.activeTab.set(tab);
     }
     this.ensureValidActiveTab();
@@ -149,8 +180,8 @@ export class AddEditProductComponent {
       });
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      const tab = params.get('tab') as ProductFormTabId | null;
-      if (tab && TAB_IDS.includes(tab) && !this.tabDisabled(tab)) {
+      const tab = normalizeProductFormTab(params.get('tab'));
+      if (tab && !this.tabDisabled(tab)) {
         this.activeTab.set(tab);
       } else {
         this.ensureValidActiveTab();
@@ -203,7 +234,7 @@ export class AddEditProductComponent {
   }
 
   protected save(): void {
-    if (!this.hasSavePermission()) {
+    if (!this.hasSavePermission() || this.readOnlyTab()) {
       return;
     }
     this.error.set(null);
@@ -214,7 +245,12 @@ export class AddEditProductComponent {
 
     if (tab === 'basic') {
       this.saving.set(true);
-      this.basicTab?.trySave();
+      if (!this.basicTab) {
+        done();
+        this.error.set(this.i18n.translate('productForm.loadTabFailed'));
+        return;
+      }
+      this.basicTab.trySave();
       return;
     }
 
@@ -222,22 +258,46 @@ export class AddEditProductComponent {
 
     switch (tab) {
       case 'accounting':
-        this.accountingTab?.trySave();
+        if (this.accountingTab) {
+          this.accountingTab.trySave();
+        } else {
+          done();
+        }
         break;
       case 'warehouses':
-        this.warehousesTab?.trySave();
+        if (this.warehousesTab) {
+          this.warehousesTab.trySave();
+        } else {
+          done();
+        }
         break;
       case 'barcodes':
-        this.barcodesTab?.trySave();
+        if (this.barcodesTab) {
+          this.barcodesTab.trySave();
+        } else {
+          done();
+        }
         break;
       case 'unit-conversions':
-        this.unitConversionsTab?.trySave();
+        if (this.unitConversionsTab) {
+          this.unitConversionsTab.trySave();
+        } else {
+          done();
+        }
         break;
       case 'variations':
-        this.variationsTab?.trySave();
+        if (this.variationsTab) {
+          this.variationsTab.trySave();
+        } else {
+          done();
+        }
         break;
-      case 'prices':
-        this.pricesTab?.trySave();
+      case 'unit-prices':
+        if (this.unitPricesTab) {
+          this.unitPricesTab.trySave();
+        } else {
+          done();
+        }
         break;
       default:
         done();
@@ -270,6 +330,17 @@ export class AddEditProductComponent {
   protected onTabSaved(messageKey = 'productForm.saveSuccess'): void {
     this.saving.set(false);
     this.success.set(this.i18n.translate(messageKey));
+    const pid = this.publicId();
+    if (pid) {
+      this.reloadInventorySnapshot(pid);
+    }
+  }
+
+  protected onWarehousesInventoryRefreshed(): void {
+    const pid = this.publicId();
+    if (pid) {
+      this.reloadInventorySnapshot(pid);
+    }
   }
 
   protected onSaveFailed(msg: string): void {
@@ -279,6 +350,7 @@ export class AddEditProductComponent {
 
   protected onDetailLoaded(d: ProductDetailDto): void {
     this.detail.set(d);
+    this.reloadInventorySnapshot(d.publicId);
   }
 
   protected onLogoPreview(url: string | null): void {
@@ -324,6 +396,50 @@ export class AddEditProductComponent {
     }
   }
 
+  private reloadInventorySnapshot(productPublicId: string): void {
+    const d = this.detail();
+    if (!d?.trackInventory) {
+      this.summaryOnHandQty.set(null);
+      this.summaryInventoryValue.set(null);
+      this.summaryLinkedWarehouseCount.set(null);
+      this.inventoryLoading.set(false);
+      return;
+    }
+    const pid = productPublicId.trim();
+    if (!pid) {
+      return;
+    }
+    this.inventoryLoading.set(true);
+    const canViewBalances = authHasInventoryBalanceViewPermission(this.auth);
+    forkJoin({
+      warehouses: this.productsApi.listWarehouses(pid).pipe(catchError(() => of([]))),
+      balances: canViewBalances
+        ? this.inventorySnapshot.listBalancesForProduct(pid)
+        : of([]),
+    })
+      .pipe(
+        finalize(() => this.inventoryLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: ({ warehouses, balances }) => {
+          this.summaryLinkedWarehouseCount.set(warehouses.length);
+          if (canViewBalances) {
+            this.summaryOnHandQty.set(totalOnHandQty(balances));
+            this.summaryInventoryValue.set(totalInventoryValue(balances));
+          } else {
+            this.summaryOnHandQty.set(null);
+            this.summaryInventoryValue.set(null);
+          }
+        },
+        error: () => {
+          this.summaryOnHandQty.set(null);
+          this.summaryInventoryValue.set(null);
+          this.summaryLinkedWarehouseCount.set(null);
+        },
+      });
+  }
+
   private reloadDetail(publicId: string): void {
     this.detailLoading.set(true);
     this.productsApi
@@ -333,6 +449,7 @@ export class AddEditProductComponent {
         next: (d) => {
           this.detail.set(d);
           this.basicTab?.patchFromDetail(d);
+          this.reloadInventorySnapshot(publicId);
         },
         error: (err) =>
           this.onSaveFailed(
@@ -340,5 +457,4 @@ export class AddEditProductComponent {
           ),
       });
   }
-
 }

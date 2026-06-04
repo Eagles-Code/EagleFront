@@ -1,0 +1,211 @@
+<div class="ibm-page">
+  @if (!hasViewPermission()) {
+    <div class="ibm-banner ibm-banner--warn" role="status">
+      {{ 'inventoryBatchManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="ibm-masthead surface-card">
+      <div class="ibm-masthead__intro">
+        <h1 class="ibm-title">{{ 'inventoryBatchManagement.pageTitle' | translate }}</h1>
+        <p class="ibm-subtitle">{{ 'inventoryBatchManagement.pageDescription' | translate }}</p>
+      </div>
+      @if (hasCreatePermission()) {
+        <button type="button" class="ibm-btn ibm-btn--primary ibm-btn--large" (click)="createBatch()">
+          <span class="material-symbols-outlined" translate="no">add</span>
+          {{ 'inventoryBatchManagement.addNew' | translate }}
+        </button>
+      }
+    </header>
+
+    @if (error()) {
+      <div class="ibm-banner ibm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="ibm-stats">
+      <article class="surface-card ibm-stat-card ibm-stat-card--main">
+        <div class="ibm-stat-card__icon">
+          <span class="material-symbols-outlined" translate="no">database</span>
+        </div>
+        <div>
+          <p class="ibm-stat-card__label">إجمالي التشغيلات</p>
+          <p class="ibm-stat-card__value">{{ totalCount() }}</p>
+        </div>
+      </article>
+
+      <article class="surface-card ibm-filter-card">
+        <p class="ibm-filter-card__title">الحالة</p>
+        <div class="ibm-toggle">
+          <button
+            type="button"
+            class="ibm-toggle__btn"
+            [class.ibm-toggle__btn--active]="!draftIncludeInactive()"
+            (click)="onIncludeInactiveToggle(false)"
+          >
+            نشط
+          </button>
+          <button
+            type="button"
+            class="ibm-toggle__btn"
+            [class.ibm-toggle__btn--active]="draftIncludeInactive()"
+            (click)="onIncludeInactiveToggle(true)"
+          >
+            غير نشط
+          </button>
+        </div>
+      </article>
+
+      <article class="surface-card ibm-filter-card">
+        <p class="ibm-filter-card__title">{{ 'inventoryBatchManagement.filterProduct' | translate }}</p>
+        <div class="ibm-search">
+          <span class="material-symbols-outlined" translate="no">search</span>
+          <input
+            type="search"
+            [value]="draftProductSearch()"
+            (input)="onDraftProductSearchInput($any($event.target).value)"
+            (focus)="productPickerOpen.set(true)"
+            placeholder="فلتر الصنف..."
+          />
+          @if (draftProductId()) {
+            <button type="button" (click)="clearProductFilter()">
+              <span class="material-symbols-outlined" translate="no">close</span>
+            </button>
+          }
+        </div>
+        @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
+          <ul class="ibm-suggestions" role="listbox">
+            @for (p of filteredProductSuggestions(); track p.publicId) {
+              <li>
+                <button type="button" (mousedown)="selectProduct(p)">{{ productOptionLabel(p) }}</button>
+              </li>
+            }
+          </ul>
+        }
+      </article>
+
+      <article class="surface-card ibm-filter-card">
+        <p class="ibm-filter-card__title">{{ 'inventoryBatchManagement.filterWarehouse' | translate }}</p>
+        <select [value]="draftWarehouseId()" (change)="onDraftWarehouseChange($any($event.target).value)">
+          <option value="">{{ 'inventoryBatchManagement.filterAllWarehouses' | translate }}</option>
+          @for (w of warehouses(); track w.publicId) {
+            <option [value]="w.publicId">{{ warehouseOptionLabel(w) }}</option>
+          }
+        </select>
+      </article>
+    </section>
+
+    <div class="ibm-actions-row">
+      <button type="button" class="ibm-btn ibm-btn--secondary" [disabled]="loading()" (click)="applyFilters()">
+        {{ 'inventoryBatchManagement.applyFilters' | translate }}
+      </button>
+    </div>
+
+    <div class="surface-card ibm-table-wrap">
+      <div class="ibm-table-wrap__head">
+        <h2>سجل التشغيلات الحالية</h2>
+      </div>
+      <table class="ibm-table">
+        <thead>
+          <tr>
+            <th>{{ 'inventoryBatchManagement.colBatchNo' | translate }}</th>
+            <th>{{ 'inventoryBatchManagement.colWarehouse' | translate }}</th>
+            <th>{{ 'inventoryBatchManagement.colProduct' | translate }}</th>
+            <th>{{ 'inventoryBatchManagement.colProductionDate' | translate }}</th>
+            <th>{{ 'inventoryBatchManagement.colExpiryDate' | translate }}</th>
+            <th>{{ 'inventoryBatchManagement.colCost' | translate }}</th>
+            <th>{{ 'inventoryBatchManagement.colStatus' | translate }}</th>
+            <th>{{ 'inventoryBatchManagement.colActions' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (!loading() && rows().length === 0) {
+            <tr>
+              <td colspan="8" class="ibm-empty">{{ 'inventoryBatchManagement.empty' | translate }}</td>
+            </tr>
+          }
+          @for (row of rows(); track row.publicId) {
+            <tr>
+              <td>{{ row.batchNo }}</td>
+              <td>{{ row.warehouseCode }}</td>
+              <td>
+                <strong>{{ row.productCode }}</strong>
+              </td>
+              <td>{{ formatDate(row.productionDate) }}</td>
+              <td>{{ formatDate(row.expiryDate) }}</td>
+              <td>{{ row.unitCost.toFixed(2) }} SAR</td>
+              <td>
+                <span [class.ibm-status-active]="row.isActive" [class.ibm-status-inactive]="!row.isActive">
+                  {{
+                    row.isActive
+                      ? ('inventoryBatchManagement.statusActive' | translate)
+                      : ('inventoryBatchManagement.statusInactive' | translate)
+                  }}
+                </span>
+              </td>
+              <td>
+                @if (hasEditPermission()) {
+                  <button type="button" class="ibm-icon-btn" (click)="editBatch(row)">
+                    <span class="material-symbols-outlined" translate="no">edit</span>
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ibm-pagination">
+      <p>
+        {{
+          'inventoryBatchManagement.pagination'
+            | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+        }}
+      </p>
+      <div class="ibm-pages">
+        <button type="button" [disabled]="pageSlice().idx <= 0 || loading()" (click)="goPage(pageSlice().idx - 1)">
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+        </button>
+        @for (p of pageNumbers(); track p) {
+          <button type="button" [class.ibm-page-active]="p === pageSlice().idx + 1" (click)="goPage(p - 1)">
+            {{ p }}
+          </button>
+        }
+        <button
+          type="button"
+          [disabled]="pageSlice().idx >= totalPages() - 1 || loading()"
+          (click)="goPage(pageSlice().idx + 1)"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_right</span>
+        </button>
+      </div>
+    </div>
+
+    <section class="ibm-bottom">
+      <article class="surface-card ibm-bottom-card">
+        <h3>توزيع الحالات</h3>
+        <div class="ibm-distribution">
+          <p>نشط {{ activeRatioPercent() }}%</p>
+          <div class="ibm-progress">
+            <div class="ibm-progress__active" [style.width.%]="activeRatioPercent()"></div>
+          </div>
+          <p>غير نشط {{ 100 - activeRatioPercent() }}%</p>
+        </div>
+      </article>
+      <article class="surface-card ibm-bottom-card">
+        <h3>تنبيهات الصلاحية القريبة</h3>
+        @if (upcomingExpiryRows().length === 0) {
+          <p class="ibm-muted">لا توجد تشغيلات ضمن نطاق الصلاحية القريبة.</p>
+        } @else {
+          <ul class="ibm-expiry-list">
+            @for (row of upcomingExpiryRows(); track row.publicId) {
+              <li>
+                <strong>{{ row.expiryDate }}</strong>
+                <span>{{ row.batchNo }}# تنتهي خلال 60 يوم</span>
+              </li>
+            }
+          </ul>
+        }
+      </article>
+    </section>
+  }
+</div>

@@ -27,18 +27,50 @@
     </div>
 
     <dl class="pf-summary__stats">
-      <div>
-        <dt>{{ 'productForm.summaryQty' | translate }}</dt>
-        <dd>0.00</dd>
-      </div>
-      <div>
-        <dt>{{ 'productForm.summaryValue' | translate }}</dt>
-        <dd>0.00</dd>
-      </div>
-      <div>
-        <dt>{{ 'productForm.summaryWarehouses' | translate }}</dt>
-        <dd>{{ warehouseCount() }}</dd>
-      </div>
+      @if (detail(); as d) {
+        <div>
+          <dt>{{ 'productForm.purchasePrice' | translate }}</dt>
+          <dd>{{ formatPrice(d.purchasePrice) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'productForm.salePrice' | translate }}</dt>
+          <dd>{{ formatPrice(d.salePrice) }}</dd>
+        </div>
+      }
+      @if (showInventoryStats()) {
+        <div>
+          <dt>{{ 'productForm.summaryQty' | translate }}</dt>
+          <dd>
+            @if (inventoryLoading()) {
+              …
+            } @else {
+              {{ formatQty(totalOnHandQty()) }}
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'productForm.summaryValue' | translate }}</dt>
+          <dd>
+            @if (inventoryLoading()) {
+              …
+            } @else if (totalInventoryValue() !== null) {
+              {{ formatPrice(totalInventoryValue()!) }}
+            } @else {
+              —
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'productForm.summaryWarehouses' | translate }}</dt>
+          <dd>
+            @if (inventoryLoading()) {
+              …
+            } @else {
+              {{ linkedWarehouseCount() ?? 0 }}
+            }
+          </dd>
+        </div>
+      }
     </dl>
 
     <div class="pf-summary__quick">

@@ -1,0 +1,226 @@
+<div class="itm-page">
+  @if (!hasViewPermission()) {
+    <div class="itm-banner itm-banner--warn" role="status">
+      {{ 'inventoryCountSessionManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="itm-masthead">
+      <div class="itm-masthead__intro">
+        <h1 class="itm-title">{{ 'inventoryCountSessionManagement.pageTitle' | translate }}</h1>
+        <p class="itm-subtitle">{{ 'inventoryCountSessionManagement.pageDescription' | translate }}</p>
+      </div>
+      <div class="itm-masthead__actions">
+        <button type="button" class="itm-btn itm-btn--outline" (click)="exportCsv()">
+          <span class="material-symbols-outlined" translate="no">download</span>
+          {{ 'inventoryCountSessionManagement.export' | translate }}
+        </button>
+        @if (hasCreatePermission()) {
+          <button type="button" class="itm-btn itm-btn--primary" (click)="createSession()">
+            <span class="material-symbols-outlined" translate="no">add</span>
+            {{ 'inventoryCountSessionManagement.addNew' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="itm-banner itm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="itm-stats" aria-label="ملخص الجرد">
+      <article class="itm-stat-card itm-stat-card--warehouse">
+        <div class="itm-stat-card__pin" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">warehouse</span>
+        </div>
+        <div class="itm-stat-card__body">
+          <p class="itm-stat-card__label">{{ 'inventoryCountSessionManagement.statLastWarehouse' | translate }}</p>
+          <p class="itm-stat-card__value itm-stat-card__value--name">
+            {{
+              i18n.lang() === 'en'
+                ? summary()?.lastPostedWarehouseNameEn || '—'
+                : summary()?.lastPostedWarehouseNameAr || '—'
+            }}
+          </p>
+          @if (summary()?.lastPostedAt) {
+            <p class="itm-stat-card__hint">{{ formatDate(summary()!.lastPostedAt!) }}</p>
+          }
+        </div>
+      </article>
+
+      <article class="itm-stat-card itm-stat-card--drafts">
+        <div class="itm-stat-card__icon-badge" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">percent</span>
+        </div>
+        <div>
+          <p class="itm-stat-card__label">{{ 'inventoryCountSessionManagement.statCompletion' | translate }}</p>
+          <p class="itm-stat-card__value">{{ summary()?.overallCompletionPercent ?? 0 }}%</p>
+          <div class="itm-progress" role="progressbar" [attr.aria-valuenow]="summary()?.overallCompletionPercent ?? 0">
+            <div
+              class="itm-progress__bar"
+              [style.width.%]="summary()?.overallCompletionPercent ?? 0"
+            ></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="itm-stat-card itm-stat-card--total">
+        <div class="itm-stat-card__icon-badge itm-stat-card__icon-badge--light" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">inventory</span>
+        </div>
+        <div>
+          <p class="itm-stat-card__label">{{ 'inventoryCountSessionManagement.statOpen' | translate }}</p>
+          <p class="itm-stat-card__value">{{ summary()?.openSessions ?? 0 }}</p>
+          <p class="itm-stat-card__hint">
+            {{
+              'inventoryCountSessionManagement.statOpenHint'
+                | translate: { count: summary()?.sessionsStartedToday ?? 0 }
+            }}
+          </p>
+        </div>
+      </article>
+    </section>
+
+    <section class="itm-table-panel">
+      <div class="itm-table-toolbar">
+        <div class="itm-tabs" role="tablist">
+          <button
+            type="button"
+            class="itm-tab"
+            [class.itm-tab--active]="statusTab() === 'all'"
+            (click)="setTab('all')"
+          >
+            {{ 'inventoryCountSessionManagement.tabAll' | translate }}
+          </button>
+          <button
+            type="button"
+            class="itm-tab"
+            [class.itm-tab--active]="statusTab() === 'open'"
+            (click)="setTab('open')"
+          >
+            {{ 'inventoryCountSessionManagement.tabOpen' | translate }}
+          </button>
+          <button
+            type="button"
+            class="itm-tab"
+            [class.itm-tab--active]="statusTab() === 'posted'"
+            (click)="setTab('posted')"
+          >
+            {{ 'inventoryCountSessionManagement.tabPosted' | translate }}
+          </button>
+        </div>
+      </div>
+
+      @if (loading()) {
+        <p class="itm-loading">{{ 'inventoryCountSessionManagement.loading' | translate }}</p>
+      } @else if (rows().length === 0) {
+        <p class="itm-empty">{{ 'inventoryCountSessionManagement.empty' | translate }}</p>
+      } @else {
+        <div class="itm-table-scroll">
+          <table class="itm-table">
+            <thead>
+              <tr>
+                <th>{{ 'inventoryCountSessionManagement.colSession' | translate }}</th>
+                <th>{{ 'inventoryCountSessionManagement.colWarehouse' | translate }}</th>
+                <th>{{ 'inventoryCountSessionManagement.colDate' | translate }}</th>
+                <th>{{ 'inventoryCountSessionManagement.colStatus' | translate }}</th>
+                <th>{{ 'inventoryCountSessionManagement.colProgress' | translate }}</th>
+                <th class="itm-th-actions">{{ 'inventoryCountSessionManagement.colActions' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.publicId) {
+                <tr>
+                  <td>
+                    <strong>{{ sessionTitle(row) }}</strong>
+                    <span class="itm-code-sub">#{{ row.code }}</span>
+                  </td>
+                  <td>{{ warehouseName(row) }}</td>
+                  <td>{{ formatDate(row.countDate) }}</td>
+                  <td>
+                    <span class="itm-badge" [class]="statusClass(row.status)">{{
+                      statusLabel(row.status)
+                    }}</span>
+                  </td>
+                  <td>
+                    <div class="itm-progress itm-progress--inline">
+                      <div class="itm-progress__bar" [style.width.%]="row.progressPercent"></div>
+                    </div>
+                    <span class="itm-progress-label">{{ row.progressPercent }}%</span>
+                  </td>
+                  <td class="itm-actions">
+                    <button
+                      type="button"
+                      class="itm-icon-btn"
+                      (click)="openSession(row)"
+                      [attr.title]="'inventoryCountSessionManagement.actionOpen' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">open_in_new</span>
+                    </button>
+                    @if (row.status === DocumentStatus.Draft && hasDeletePermission()) {
+                      <button
+                        type="button"
+                        class="itm-icon-btn itm-icon-btn--danger"
+                        (click)="deleteSession(row)"
+                        [attr.title]="'inventoryCountSessionManagement.actionDelete' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">delete</span>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <footer class="itm-pagination">
+          <span class="itm-pagination__text">{{
+            'inventoryCountSessionManagement.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}</span>
+          <nav class="itm-pagination__nav" aria-label="ترقيم الصفحات">
+            <button
+              type="button"
+              class="itm-page-btn"
+              [disabled]="pageSlice().idx <= 0"
+              (click)="goPage(pageSlice().idx - 1)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_right</span>
+            </button>
+            @for (p of pageNumbers(); track p) {
+              <button
+                type="button"
+                class="itm-page-btn"
+                [class.itm-page-btn--active]="p === pageSlice().idx + 1"
+                (click)="goPage(p - 1)"
+              >
+                {{ p }}
+              </button>
+            }
+            <button
+              type="button"
+              class="itm-page-btn"
+              [disabled]="pageSlice().idx >= totalPages() - 1"
+              (click)="goPage(pageSlice().idx + 1)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_left</span>
+            </button>
+          </nav>
+        </footer>
+      }
+    </section>
+
+    <section class="itm-widgets">
+      <article class="itm-widget itm-widget--tip">
+        <h3>{{ 'inventoryCountSessionManagement.widgetVarianceTitle' | translate }}</h3>
+        <p>{{ 'inventoryCountSessionManagement.widgetVarianceText' | translate }}</p>
+      </article>
+      <article class="itm-widget itm-widget--ongoing itm-widget--scanner">
+        <h3>{{ 'inventoryCountSessionManagement.widgetScannerTitle' | translate }}</h3>
+        <p>{{ 'inventoryCountSessionManagement.widgetScannerText' | translate }}</p>
+        <button type="button" class="itm-widget__cta">
+          {{ 'inventoryCountSessionManagement.widgetScannerCta' | translate }}
+        </button>
+      </article>
+    </section>
+  }
+</div>

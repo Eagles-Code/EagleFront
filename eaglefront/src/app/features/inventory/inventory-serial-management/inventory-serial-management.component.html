@@ -1,0 +1,371 @@
+<div class="ism-page">
+  @if (!hasViewPermission()) {
+    <div class="ism-banner ism-banner--warn" role="status">
+      {{ 'inventorySerialManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="ism-masthead">
+      <div class="ism-masthead__intro">
+        <h1 class="ism-masthead__title">{{ 'inventorySerialManagement.pageTitle' | translate }}</h1>
+        <p class="ism-masthead__breadcrumb">{{ 'inventorySerialManagement.breadcrumb' | translate }}</p>
+        <p class="ism-masthead__description">{{ 'inventorySerialManagement.pageDescription' | translate }}</p>
+      </div>
+      <div class="ism-masthead__actions">
+        <button
+          type="button"
+          class="ism-btn ism-btn--outline"
+          (click)="onExportClick()"
+          [attr.aria-label]="'inventorySerialManagement.exportReports' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">file_download</span>
+          {{ 'inventorySerialManagement.exportReports' | translate }}
+        </button>
+        @if (hasRegisterPermission()) {
+          <a
+            class="ism-btn ism-btn--primary"
+            routerLink="/app/inventory/opening-balances"
+            [attr.title]="'inventorySerialManagement.registerNewHint' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">add_box</span>
+            {{ 'inventorySerialManagement.registerNew' | translate }}
+          </a>
+        }
+      </div>
+    </header>
+
+    @if (exportNotice()) {
+      <div class="ism-banner ism-banner--info" role="status">
+        {{ exportNotice() }}
+        <button type="button" class="ism-banner__dismiss" (click)="dismissExportNotice()">
+          <span class="material-symbols-outlined" translate="no">close</span>
+        </button>
+      </div>
+    }
+
+    @if (error()) {
+      <div class="ism-banner ism-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="ism-kpi" role="group" [attr.aria-label]="'inventorySerialManagement.statsAria' | translate">
+      <div class="surface-card ism-kpi-card">
+        <div class="ism-kpi-card__icon ism-kpi-card__icon--primary">
+          <span class="material-symbols-outlined" translate="no">inventory_2</span>
+        </div>
+        <div class="ism-kpi-card__text">
+          <span class="ism-kpi-card__label">{{ 'inventorySerialManagement.statTotal' | translate }}</span>
+          <span class="ism-kpi-card__value">{{ statCountDisplay(statTotal()) }}</span>
+          <span class="ism-kpi-card__hint">{{ 'inventorySerialManagement.statTotalHint' | translate }}</span>
+        </div>
+      </div>
+      <div class="surface-card ism-kpi-card">
+        <div class="ism-kpi-card__icon ism-kpi-card__icon--ok">
+          <span class="material-symbols-outlined" translate="no">check_circle</span>
+        </div>
+        <div class="ism-kpi-card__text">
+          <span class="ism-kpi-card__label">{{ 'inventorySerialManagement.statInStock' | translate }}</span>
+          <span class="ism-kpi-card__value">{{ statCountDisplay(statInStock()) }}</span>
+          <span class="ism-kpi-card__hint">{{ 'inventorySerialManagement.statInStockHint' | translate }}</span>
+        </div>
+      </div>
+      <div class="surface-card ism-kpi-card">
+        <div class="ism-kpi-card__icon ism-kpi-card__icon--warn">
+          <span class="material-symbols-outlined" translate="no">report_problem</span>
+        </div>
+        <div class="ism-kpi-card__text">
+          <span class="ism-kpi-card__label">{{ 'inventorySerialManagement.statDamaged' | translate }}</span>
+          <span class="ism-kpi-card__value">{{ statCountDisplay(statDamaged()) }}</span>
+          <span class="ism-kpi-card__hint">{{ 'inventorySerialManagement.statDamagedHint' | translate }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="surface-card ism-filters">
+      <div class="ism-filters__grid">
+        <label class="ism-field ism-field--search">
+          <span class="ism-field__label">{{ 'inventorySerialManagement.filterSearchLabel' | translate }}</span>
+          <div class="ism-field__control-wrap">
+            <span class="material-symbols-outlined ism-field__icon" translate="no">search</span>
+            <input
+              type="search"
+              class="ism-field__input"
+              [value]="draftProductSearch()"
+              (input)="onDraftProductSearchInput($any($event.target).value)"
+              (focus)="productPickerOpen.set(true)"
+              (blur)="closeProductPicker()"
+              [attr.placeholder]="'inventorySerialManagement.filterSearchPlaceholder' | translate"
+              autocomplete="off"
+            />
+            @if (draftProductId()) {
+              <button
+                type="button"
+                class="ism-field__clear"
+                (mousedown)="$event.preventDefault(); clearProductFilter()"
+                [attr.aria-label]="'inventorySerialManagement.filterClearProduct' | translate"
+              >
+                <span class="material-symbols-outlined" translate="no">close</span>
+              </button>
+            }
+          </div>
+          @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
+            <ul class="ism-suggestions" role="listbox">
+              @for (p of filteredProductSuggestions(); track p.publicId) {
+                <li role="option">
+                  <button
+                    type="button"
+                    class="ism-suggestions__item"
+                    (mousedown)="$event.preventDefault(); selectProduct(p)"
+                  >
+                    {{ productOptionLabel(p) }}
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </label>
+
+        <label class="ism-field">
+          <span class="ism-field__label">{{ 'inventorySerialManagement.filterSerialLabel' | translate }}</span>
+          <input
+            type="text"
+            class="ism-select"
+            [value]="draftSerialNo()"
+            (input)="onDraftSerialNoInput($any($event.target).value)"
+            [attr.placeholder]="'inventorySerialManagement.filterSerialPlaceholder' | translate"
+          />
+        </label>
+
+        <label class="ism-field">
+          <span class="ism-field__label">{{ 'inventorySerialManagement.filterStatusLabel' | translate }}</span>
+          <select
+            class="ism-select"
+            [value]="draftStatus()"
+            (change)="onDraftStatusChange($any($event.target).value)"
+          >
+            <option value="">{{ 'inventorySerialManagement.filterStatusAll' | translate }}</option>
+            <option [value]="InventorySerialStatus.InStock">
+              {{ 'inventorySerialManagement.statusInStock' | translate }}
+            </option>
+            <option [value]="InventorySerialStatus.Sold">
+              {{ 'inventorySerialManagement.statusSold' | translate }}
+            </option>
+            <option [value]="InventorySerialStatus.ReturnedForService">
+              {{ 'inventorySerialManagement.statusReturnedForService' | translate }}
+            </option>
+            <option [value]="InventorySerialStatus.Scrapped">
+              {{ 'inventorySerialManagement.statusScrapped' | translate }}
+            </option>
+          </select>
+        </label>
+
+        <label class="ism-field">
+          <span class="ism-field__label">{{ 'inventorySerialManagement.filterWarehouseLabel' | translate }}</span>
+          <select
+            class="ism-select"
+            [value]="draftWarehouseId()"
+            (change)="onDraftWarehouseChange($any($event.target).value)"
+          >
+            <option value="">{{ 'inventorySerialManagement.filterWarehouseAll' | translate }}</option>
+            @for (w of warehouses(); track w.publicId) {
+              <option [value]="w.publicId">{{ warehouseOptionLabel(w) }}</option>
+            }
+          </select>
+        </label>
+
+        <div class="ism-filters__action">
+          <button
+            type="button"
+            class="ism-btn ism-btn--primary"
+            [disabled]="loading()"
+            (click)="applyFilters()"
+            [attr.aria-label]="'inventorySerialManagement.filterApplyAria' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">tune</span>
+            {{ 'inventorySerialManagement.filterApply' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="surface-card ism-table-card" [class.ism-table-card--busy]="loading()">
+      <div class="ism-table-scroll">
+        <table class="ism-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'inventorySerialManagement.colSerial' | translate }}</th>
+              <th scope="col">{{ 'inventorySerialManagement.colProduct' | translate }}</th>
+              <th scope="col">{{ 'inventorySerialManagement.colWarehouse' | translate }}</th>
+              <th scope="col">{{ 'inventorySerialManagement.colLastMovement' | translate }}</th>
+              <th scope="col">{{ 'inventorySerialManagement.colStatus' | translate }}</th>
+              <th scope="col" class="ism-table__th-actions">{{ 'inventorySerialManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="6" class="ism-table__empty">{{ 'inventorySerialManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track rowTrackKey(row)) {
+              <tr>
+                <td class="ism-table__mono">{{ row.serialNo }}</td>
+                <td>
+                  <span class="ism-name-primary">{{ row.productLabel }}</span>
+                  @if (row.productLabelSecondary) {
+                    <span class="ism-name-secondary">/ {{ row.productLabelSecondary }}</span>
+                  }
+                </td>
+                <td>{{ row.warehouseLabel }}</td>
+                <td>{{ formatDate(row.lastMovementAt) }}</td>
+                <td>
+                  <span class="ism-status" [class]="statusChipClassForRow(row)">
+                    {{ row.displayStatusLabelKey | translate }}
+                  </span>
+                </td>
+                <td class="ism-table__actions">
+                  <button
+                    type="button"
+                    class="ism-icon-btn"
+                    (click)="openDetail(row)"
+                    [attr.aria-label]="'inventorySerialManagement.actionViewAria' | translate"
+                  >
+                    <span class="material-symbols-outlined" translate="no">visibility</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="ism-pagination">
+      <p class="ism-pagination__summary">
+        {{
+          'inventorySerialManagement.pagination'
+            | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+        }}
+      </p>
+      <nav class="ism-pagination__nav" [attr.aria-label]="'inventorySerialManagement.paginationNav' | translate">
+        <button
+          type="button"
+          class="ism-page-btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
+          (click)="goPage(pageSlice().idx - 1)"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+        </button>
+        @for (p of pageNumbers(); track p) {
+          <button
+            type="button"
+            class="ism-page-btn"
+            [class.ism-page-btn--active]="p === pageSlice().idx + 1"
+            [disabled]="loading()"
+            (click)="goPage(p - 1)"
+          >
+            {{ p }}
+          </button>
+        }
+        <button
+          type="button"
+          class="ism-page-btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+          (click)="goPage(pageSlice().idx + 1)"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_right</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="ism-widgets">
+      <div class="surface-card ism-widget ism-widget--map">
+        <div class="ism-widget__header">
+          <h2 class="ism-widget__title">{{ 'inventorySerialManagement.mapTitle' | translate }}</h2>
+          <span class="ism-widget__meta">{{ 'inventorySerialManagement.mapUpdated' | translate }}</span>
+        </div>
+        <div class="ism-widget__map-placeholder">
+          <span class="material-symbols-outlined ism-widget__map-icon" translate="no">map</span>
+          <span class="ism-widget__map-label">{{ 'inventorySerialManagement.mapPlaceholder' | translate }}</span>
+        </div>
+      </div>
+
+      <div class="surface-card ism-widget">
+        <h2 class="ism-widget__title">{{ 'inventorySerialManagement.distributionTitle' | translate }}</h2>
+        <p class="ism-widget__hint">{{ 'inventorySerialManagement.distributionHint' | translate }}</p>
+        @if (statusDistribution().length === 0) {
+          <p class="ism-widget__empty">—</p>
+        } @else {
+          <ul class="ism-dist">
+            @for (row of statusDistribution(); track row.displayLabelKey) {
+              <li class="ism-dist__row">
+                <span class="ism-dist__stripe" [class]="row.barClass" aria-hidden="true"></span>
+                <div class="ism-dist__body">
+                  <span class="ism-dist__label">{{ row.labelKey | translate }}</span>
+                  <div class="ism-dist__track">
+                    <div
+                      class="ism-dist__bar"
+                      [class]="row.barClass"
+                      [style.width.%]="row.percent"
+                    ></div>
+                  </div>
+                </div>
+                <span class="ism-dist__percent">{{ row.percent }}%</span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+
+    <aside class="ism-info surface-card">
+      <h2 class="ism-info__title">{{ 'inventorySerialManagement.infoTitle' | translate }}</h2>
+      <p class="ism-info__text">{{ 'inventorySerialManagement.infoText' | translate }}</p>
+    </aside>
+  }
+</div>
+
+@if (detailRow(); as row) {
+  <div class="ism-modal-backdrop" role="presentation" (click)="closeDetail()"></div>
+  <div
+    class="ism-modal surface-card"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="'inventorySerialManagement.detailTitle' | translate"
+  >
+    <header class="ism-modal__header">
+      <h2 class="ism-modal__title">{{ 'inventorySerialManagement.detailTitle' | translate }}</h2>
+      <button
+        type="button"
+        class="ism-icon-btn"
+        (click)="closeDetail()"
+        [attr.aria-label]="'inventorySerialManagement.detailClose' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">close</span>
+      </button>
+    </header>
+    <dl class="ism-modal__body">
+      <dt>{{ 'inventorySerialManagement.detailSerial' | translate }}</dt>
+      <dd class="ism-table__mono">{{ row.serialNo }}</dd>
+      <dt>{{ 'inventorySerialManagement.detailProduct' | translate }}</dt>
+      <dd>{{ row.productLabel }}</dd>
+      <dt>{{ 'inventorySerialManagement.detailWarehouse' | translate }}</dt>
+      <dd>{{ row.warehouseLabel }}</dd>
+      @if (row.productVariantCode) {
+        <dt>{{ 'inventorySerialManagement.detailVariant' | translate }}</dt>
+        <dd>{{ row.productVariantCode }}</dd>
+      }
+      <dt>{{ 'inventorySerialManagement.detailStatus' | translate }}</dt>
+      <dd>
+        <span class="ism-status" [class]="statusChipClassForRow(row)">
+          {{ row.displayStatusLabelKey | translate }}
+        </span>
+      </dd>
+      <dt>{{ 'inventorySerialManagement.detailLastMovement' | translate }}</dt>
+      <dd>{{ formatDate(row.lastMovementAt) }}</dd>
+    </dl>
+    <footer class="ism-modal__footer">
+      <button type="button" class="ism-btn ism-btn--primary" (click)="closeDetail()">
+        {{ 'inventorySerialManagement.detailClose' | translate }}
+      </button>
+    </footer>
+  </div>
+}

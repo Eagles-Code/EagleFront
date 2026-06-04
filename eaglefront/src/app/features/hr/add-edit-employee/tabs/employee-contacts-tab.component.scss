@@ -1,0 +1,111 @@
+.ect__intro {
+  margin: 0 0 var(--space-lg);
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.ect__loading {
+  margin: 0 0 var(--space-md);
+  color: var(--color-on-surface-variant);
+}
+
+.ect-section {
+  padding-block: var(--space-lg);
+  border-top: 1px solid var(--color-outline-variant);
+
+  &:first-of-type {
+    border-top: none;
+    padding-top: 0;
+  }
+}
+
+.ect-section__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-md);
+  font: var(--font-title-md);
+  color: #1a3353;
+}
+
+.ect-grid {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.ect-grid--2 {
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.ect-grid--3 {
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.ect-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.ect-field--full {
+  grid-column: 1 / -1;
+}
+
+.ect-field__label {
+  font: var(--font-label-md);
+  color: var(--color-on-surface);
+}
+
+.ect-field__wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ect-field__icon {
+  position: absolute;
+  inset-inline-end: var(--space-sm);
+  color: var(--color-on-surface-variant);
+  font-size: 1.25rem;
+  pointer-events: none;
+}
+
+.ect-input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding-inline: var(--space-md);
+  padding-inline-end: 2.5rem;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container-low);
+  font: var(--font-body-md);
+}
+
+.ect-field__wrap .ect-input {
+  padding-inline-end: 2.75rem;
+}
+
+select.ect-input {
+  padding-inline-end: var(--space-md);
+}
+
+.ect-textarea {
+  min-height: 5rem;
+  padding-block: var(--space-sm);
+  resize: vertical;
+}
+
+.ect-map {
+  margin-top: var(--space-lg);
+  min-height: 10rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-outline-variant);
+  background:
+    linear-gradient(135deg, var(--color-surface-container) 25%, transparent 25%) -10px 0,
+    linear-gradient(225deg, var(--color-surface-container) 25%, transparent 25%) -10px 0,
+    linear-gradient(315deg, var(--color-surface-container) 25%, transparent 25%),
+    linear-gradient(45deg, var(--color-surface-container) 25%, transparent 25%);
+  background-size: 20px 20px;
+  background-color: var(--color-surface-container-low);
+  opacity: 0.85;
+}

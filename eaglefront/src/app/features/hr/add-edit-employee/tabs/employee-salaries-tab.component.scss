@@ -1,0 +1,120 @@
+.est-tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.est-error {
+  color: var(--color-error);
+  font: var(--font-body-md);
+}
+
+.est-toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.est-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 2.5rem;
+  padding-inline: var(--space-md);
+  border-radius: var(--radius-md);
+  font: var(--font-label-bold);
+  cursor: pointer;
+}
+
+.est-btn--primary {
+  background: #1a3353;
+  color: #fff;
+  border: none;
+}
+
+.est-btn--outline {
+  background: var(--color-surface);
+  border: 1px solid var(--color-outline-variant);
+}
+
+.est-form {
+  padding: var(--space-lg);
+}
+
+.est-form h3 {
+  margin: 0 0 var(--space-md);
+  color: #1a3353;
+}
+
+.est-form__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-md);
+}
+
+.est-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  font: var(--font-body-sm);
+}
+
+.est-field--check {
+  flex-direction: row;
+  align-items: center;
+}
+
+.est-input {
+  min-height: 2.5rem;
+  padding-inline: var(--space-sm);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-sm);
+}
+
+.est-form__actions {
+  display: flex;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+}
+
+.est-empty {
+  color: var(--color-on-surface-variant);
+}
+
+.est-subtitle {
+  margin: var(--space-lg) 0 var(--space-sm);
+  color: #1a3353;
+  font: var(--font-title-md);
+}
+
+.est-table-scroll {
+  overflow-x: auto;
+}
+
+.est-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--font-body-sm);
+}
+
+.est-table th,
+.est-table td {
+  padding: var(--space-sm);
+  border-bottom: 1px solid var(--color-outline-variant);
+  text-align: start;
+}
+
+.est-table__actions {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.est-icon-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #1a3353;
+}
+
+.est-icon-btn--danger {
+  color: var(--color-error);
+}

@@ -1,4 +1,16 @@
+import { INVENTORY_BALANCE_PERMISSIONS } from '../../core/inventory/inventory-balance-permissions';
+import { INVENTORY_BATCH_PERMISSIONS } from '../../core/inventory/inventory-batch-permissions';
+import { INVENTORY_MOVEMENT_PERMISSIONS } from '../../core/inventory/inventory-movement-permissions';
+import { INVENTORY_COUNT_NAV_PERMISSION_ALIASES } from '../../core/inventory/inventory-count-session-permissions';
+import { INVENTORY_TRANSFER_PERMISSIONS } from '../../core/inventory/inventory-transfer-permissions';
+import { INVENTORY_SERIAL_VIEW_PERMISSION_ALIASES } from '../../core/inventory/inventory-serial-permissions';
 import { BANK_ACCOUNT_PERMISSIONS } from '../../core/treasury/bank-accounts-permissions';
+import {
+  ATTENDANCE_NAV_PERMISSION_ALIASES,
+  EMPLOYEE_NAV_PERMISSION_ALIASES,
+  LEAVE_TYPE_NAV_PERMISSION_ALIASES,
+  PAYROLL_NAV_PERMISSION_ALIASES,
+} from '../../core/hr/hr-nav-permissions';
 import { EXPENSE_CATEGORY_PERMISSIONS } from '../../core/treasury/expense-categories-permissions';
 
 export interface ShellNavItem {
@@ -8,6 +20,8 @@ export interface ShellNavItem {
   exact?: boolean;
   /** When set, the link is shown only if the user has this permission. */
   viewPermission?: string;
+  /** When set, the link is shown if the user has any of these permissions (profile or JWT). */
+  viewPermissions?: readonly string[];
 }
 
 export interface ShellNavSection {
@@ -45,6 +59,37 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     id: 'inventory',
     labelKey: 'shell.nav.sections.inventory',
     items: [
+      { path: '/app/inventory/balances', labelKey: 'shell.nav.items.inventoryBalances' },
+      {
+        path: '/app/inventory/movements',
+        labelKey: 'shell.nav.items.inventoryMovements',
+        viewPermission: INVENTORY_MOVEMENT_PERMISSIONS.view,
+      },
+      {
+        path: '/app/inventory/batches',
+        labelKey: 'shell.nav.items.inventoryBatches',
+        viewPermission: INVENTORY_BATCH_PERMISSIONS.view,
+      },
+      {
+        path: '/app/inventory/opening-balances',
+        labelKey: 'shell.nav.items.inventoryOpeningBalances',
+        viewPermission: INVENTORY_BALANCE_PERMISSIONS.create,
+      },
+      {
+        path: '/app/inventory/transfers',
+        labelKey: 'shell.nav.items.inventoryTransfers',
+        viewPermission: INVENTORY_TRANSFER_PERMISSIONS.view,
+      },
+      {
+        path: '/app/inventory/count-sessions',
+        labelKey: 'shell.nav.items.inventoryCountSessions',
+        viewPermissions: INVENTORY_COUNT_NAV_PERMISSION_ALIASES,
+      },
+      {
+        path: '/app/inventory/serial-numbers',
+        labelKey: 'shell.nav.items.inventorySerialNumbers',
+        viewPermissions: INVENTORY_SERIAL_VIEW_PERMISSION_ALIASES,
+      },
       { path: '/app/products/products', labelKey: 'shell.nav.items.productCatalog' },
       { path: '/app/inventory-warehouses', labelKey: 'shell.nav.items.inventoryWarehouses' },
     ],
@@ -131,6 +176,45 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         labelKey: 'shell.nav.items.expenseCategories',
         viewPermission: EXPENSE_CATEGORY_PERMISSIONS.view,
       },
+    ],
+  },
+  {
+    id: 'hr',
+    labelKey: 'shell.nav.sections.hr',
+    items: [
+      { path: '/app/hr/departments', labelKey: 'shell.nav.items.departments' },
+      { path: '/app/hr/job-titles', labelKey: 'jobTitleManagement.navLabel' },
+      {
+        path: '/app/hr/employees',
+        labelKey: 'shell.nav.items.employees',
+        viewPermissions: EMPLOYEE_NAV_PERMISSION_ALIASES,
+      },
+      {
+        path: '/app/hr/attendance',
+        labelKey: 'shell.nav.items.hrAttendance',
+        viewPermissions: ATTENDANCE_NAV_PERMISSION_ALIASES,
+      },
+      {
+        path: '/app/hr/attendance-imports',
+        labelKey: 'shell.nav.items.hrAttendanceImports',
+        viewPermissions: ATTENDANCE_NAV_PERMISSION_ALIASES,
+      },
+      {
+        path: '/app/hr/attendance-reports',
+        labelKey: 'shell.nav.items.hrAttendanceReports',
+        viewPermissions: ATTENDANCE_NAV_PERMISSION_ALIASES,
+      },
+      {
+        path: '/app/hr/leave-types',
+        labelKey: 'shell.nav.items.leaveTypes',
+        viewPermissions: LEAVE_TYPE_NAV_PERMISSION_ALIASES,
+      },
+      {
+        path: '/app/hr/salaries',
+        labelKey: 'shell.nav.items.hrSalaries',
+        viewPermissions: PAYROLL_NAV_PERMISSION_ALIASES,
+      },
+      { path: '/app/hr/settings', labelKey: 'shell.nav.items.hrSettings' },
     ],
   },
   {

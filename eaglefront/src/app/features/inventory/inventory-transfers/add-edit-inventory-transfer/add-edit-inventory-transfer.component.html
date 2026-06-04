@@ -1,0 +1,451 @@
+<div class="itf-page">
+  @if (!canAccessPage()) {
+    <div class="itf-banner itf-banner--warn">{{ 'inventoryTransferForm.noPermission' | translate }}</div>
+  } @else {
+    <div class="itf-top-bar">
+      <nav class="itf-breadcrumb" aria-label="مسار التنقل">
+        <a routerLink="/app/inventory-warehouses">{{ 'inventoryTransferForm.breadcrumbWarehouses' | translate }}</a>
+        <span class="material-symbols-outlined itf-breadcrumb__chevron" translate="no">chevron_left</span>
+        <a routerLink="/app/inventory/transfers">{{ 'inventoryTransferForm.breadcrumbList' | translate }}</a>
+        <span class="material-symbols-outlined itf-breadcrumb__chevron" translate="no">chevron_left</span>
+        <span class="itf-breadcrumb__current">{{ 'inventoryTransferForm.breadcrumbCurrent' | translate }}</span>
+      </nav>
+      <div class="itf-top-bar__actions">
+        <button type="button" class="itf-btn itf-btn--outline" [disabled]="saving()" (click)="saveDraft()">
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'inventoryTransferForm.saveDraft' | translate }}
+        </button>
+        <button type="button" class="itf-btn itf-btn--primary" [disabled]="posting()" (click)="postTransfer()">
+          <span class="material-symbols-outlined" translate="no">send</span>
+          {{ 'inventoryTransferForm.post' | translate }}
+        </button>
+      </div>
+    </div>
+
+    <header class="itf-page-header">
+      <h1 class="itf-page-title">{{ 'inventoryTransferForm.pageTitle' | translate }}</h1>
+      <p class="itf-page-subtitle">{{ 'inventoryTransferForm.pageSubtitle' | translate }}</p>
+    </header>
+
+    @if (error()) {
+      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="itf-banner itf-banner--ok" role="status">{{ success() }}</div>
+    }
+    @if (hasUnsavedChanges() && !loading()) {
+      <div class="itf-banner itf-banner--info" role="status">{{ 'inventoryTransferForm.pendingSaveHint' | translate }}</div>
+    }
+
+    @if (loading()) {
+      <p class="itf-loading">{{ 'inventoryTransferForm.loading' | translate }}</p>
+    } @else {
+      <form [formGroup]="form" class="itf-layout">
+        <section class="itf-card itf-card--locations">
+          <header class="itf-card__head">
+            <h2 class="itf-section-title">
+              <span class="material-symbols-outlined" translate="no">warehouse</span>
+              {{ 'inventoryTransferForm.sectionLocations' | translate }}
+            </h2>
+          </header>
+          <div class="itf-locations">
+            <label class="itf-field itf-field--select">
+              <span>{{ 'inventoryTransferForm.fromWarehouse' | translate }}</span>
+              <div class="itf-select-wrap">
+                <select formControlName="fromWarehousePublicId">
+                  <option value="">{{ 'inventoryTransferForm.selectWarehouse' | translate }}</option>
+                  @for (w of warehouses(); track w.publicId) {
+                    <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
+                  }
+                </select>
+                <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
+              </div>
+              <app-form-field-footer
+                [control]="form.controls.fromWarehousePublicId"
+                [forceShow]="showFieldErrors()"
+                [errorKeys]="warehouseFieldErrorKeys"
+              />
+            </label>
+            <div class="itf-arrow" aria-hidden="true">
+              <span class="material-symbols-outlined" translate="no">trending_flat</span>
+            </div>
+            <label class="itf-field itf-field--select">
+              <span>{{ 'inventoryTransferForm.toWarehouse' | translate }}</span>
+              <div class="itf-select-wrap">
+                <select formControlName="toWarehousePublicId">
+                  <option value="">{{ 'inventoryTransferForm.selectWarehouse' | translate }}</option>
+                  @for (w of warehouses(); track w.publicId) {
+                    <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
+                  }
+                </select>
+                <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
+              </div>
+              <app-form-field-footer
+                [control]="form.controls.toWarehousePublicId"
+                [forceShow]="showFieldErrors()"
+                [errorKeys]="warehouseFieldErrorKeys"
+              />
+            </label>
+          </div>
+          <div class="itf-meta-row">
+            <label class="itf-field">
+              <span>{{ 'inventoryTransferForm.transferDate' | translate }}</span>
+              <input type="date" formControlName="transferDate" />
+              <app-form-field-footer
+                [control]="form.controls.transferDate"
+                [forceShow]="showFieldErrors()"
+                [errorKeys]="transferDateErrorKeys"
+              />
+            </label>
+            <label class="itf-field">
+              <span>{{ 'inventoryTransferForm.reference' | translate }}</span>
+              <input
+                type="text"
+                class="itf-readonly"
+                [value]="referenceCode() || ('inventoryTransferForm.referencePending' | translate)"
+                readonly
+              />
+            </label>
+            <label class="itf-field">
+              <span>{{ 'inventoryTransferForm.transportResponsible' | translate }}</span>
+              <input type="text" formControlName="transportResponsible" />
+            </label>
+          </div>
+        </section>
+
+        <section class="itf-card itf-card--lines">
+          <header class="itf-card__head itf-lines-head">
+            <h2 class="itf-section-title">
+              <span class="material-symbols-outlined" translate="no">list_alt</span>
+              {{ 'inventoryTransferForm.sectionLines' | translate }}
+            </h2>
+            <button
+              type="button"
+              class="itf-btn itf-btn--accent itf-btn--compact"
+              [disabled]="!canPickProducts() || addingLine()"
+              (click)="focusProductSearch()"
+            >
+              <span class="material-symbols-outlined" translate="no">add_circle</span>
+              {{ 'inventoryTransferForm.addLineBtn' | translate }}
+            </button>
+          </header>
+
+          @if (!canPickProducts()) {
+            <div class="itf-add-form-hint">
+              @if (warehousesPickState() === 'same') {
+                <span class="material-symbols-outlined" translate="no">warning</span>
+                {{ 'inventoryTransferForm.sameWarehouse' | translate }}
+              } @else {
+                <span class="material-symbols-outlined" translate="no">info</span>
+                {{ 'inventoryTransferForm.needWarehouses' | translate }}
+              }
+            </div>
+          } @else {
+            <div class="itf-add-form" [formGroup]="lineDraft">
+              @if (productStatusMessage(); as status) {
+                <div class="itf-add-form__status" role="status">{{ status }}</div>
+              }
+
+              <div class="itf-add-form__grid">
+                <label class="itf-field itf-field--wide itf-field--search">
+                  <span>{{ 'inventoryTransferForm.colItem' | translate }}</span>
+                  <div class="itf-field__control-wrap itf-field__control-wrap--product">
+                    <button
+                      type="button"
+                      class="itf-scan-btn"
+                      (click)="focusProductSearch()"
+                      [attr.title]="'inventoryTransferForm.scanBarcodeTitle' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">barcode_scanner</span>
+                    </button>
+                    <input
+                      #productSearchInput
+                      type="text"
+                      class="itf-field__input"
+                      [value]="productSearch()"
+                      (input)="onProductSearchInput($any($event.target).value)"
+                      (keydown)="onProductSearchKeydown($event)"
+                      (focus)="productPickerOpen.set(true)"
+                      [attr.placeholder]="'inventoryTransferForm.fieldProductPlaceholder' | translate"
+                      autocomplete="off"
+                      spellcheck="false"
+                    />
+                  </div>
+                  @if (productPickerOpen() && productSearch().trim() && filteredProductSuggestions().length === 0 && !productCatalogLoading()) {
+                    <p class="itf-suggestions-empty" role="status">
+                      {{ 'inventoryTransferForm.productSearchEmpty' | translate }}
+                    </p>
+                  }
+                  @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
+                    <ul class="itf-suggestions" role="listbox">
+                      @for (p of filteredProductSuggestions(); track p.publicId) {
+                        <li role="option">
+                          <button type="button" class="itf-suggestions__item" (mousedown)="selectProduct(p)">
+                            <span class="itf-suggestions__primary">{{ productOptionLabel(p) }}</span>
+                            @if (productSecondaryLine(p); as sub) {
+                              <span class="itf-suggestions__secondary">{{ sub }}</span>
+                            }
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                  <app-form-field-footer
+                    [control]="lineDraft.controls.productPublicId"
+                    [forceShow]="showFieldErrors()"
+                    [errorKeys]="lineDraftProductErrorKeys"
+                  />
+                </label>
+
+                @if (requiresBatchTracking()) {
+                  <label class="itf-field itf-field--wide">
+                    <span>
+                      {{ 'inventoryTransferForm.colSerial' | translate }}
+                      <span class="itf-badge">{{ 'inventoryTransferForm.badgeBatchProduct' | translate }}</span>
+                    </span>
+                    <select
+                      class="itf-select-standalone"
+                      formControlName="batchPublicId"
+                      [disabled]="batchesLoading()"
+                      (change)="onDraftBatchChange($any($event.target).value)"
+                    >
+                      <option value="">{{ 'inventoryTransferForm.batchPlaceholder' | translate }}</option>
+                      @for (b of draftBatches(); track b.publicId) {
+                        <option [value]="b.publicId">{{ b.batchNo }}</option>
+                      }
+                    </select>
+                    <app-form-field-footer
+                      [control]="lineDraft.controls.batchPublicId"
+                      [forceShow]="showFieldErrors()"
+                      [errorKeys]="lineDraftBatchErrorKeys"
+                    />
+                  </label>
+                }
+
+                @if (requiresSerialTracking()) {
+                  <label class="itf-field itf-field--wide itf-field--serial">
+                    <span>
+                      {{ 'inventoryTransferForm.colSerial' | translate }}
+                      <span class="itf-badge">{{ 'inventoryTransferForm.badgeSerialProduct' | translate }}</span>
+                    </span>
+                    <div class="itf-field__control-wrap itf-field__control-wrap--serial">
+                      <span class="material-symbols-outlined itf-field__leading-icon" translate="no">tag</span>
+                      <input
+                        type="text"
+                        class="itf-field__input itf-field__input--serial"
+                        formControlName="serialNo"
+                        (input)="onDraftSerialInput($any($event.target).value)"
+                        [attr.placeholder]="'inventoryTransferForm.serialPlaceholder' | translate"
+                        autocomplete="off"
+                        spellcheck="false"
+                      />
+                    </div>
+                    <app-form-field-footer
+                      [control]="lineDraft.controls.serialNo"
+                      [forceShow]="showFieldErrors()"
+                      [errorKeys]="lineDraftSerialErrorKeys"
+                    />
+                  </label>
+                  <label class="itf-field">
+                    <span>{{ 'inventoryTransferForm.colQty' | translate }}</span>
+                    <input type="text" class="itf-readonly" value="1" readonly tabindex="-1" />
+                  </label>
+                  <label class="itf-field">
+                    <span>{{ 'inventoryTransferForm.colUnit' | translate }}</span>
+                    <input type="text" class="itf-readonly" [value]="draftUnitLabel()" readonly tabindex="-1" />
+                  </label>
+                } @else {
+                  <label class="itf-field">
+                    <span>{{ 'inventoryTransferForm.colQty' | translate }}</span>
+                    <input
+                      type="number"
+                      class="itf-select-standalone"
+                      formControlName="qty"
+                      min="0.0001"
+                      step="any"
+                      (input)="onDraftQtyInput($any($event.target).value)"
+                    />
+                    <app-form-field-footer
+                      [control]="lineDraft.controls.qty"
+                      [forceShow]="showFieldErrors()"
+                      [errorKeys]="lineDraftQtyErrorKeys"
+                    />
+                  </label>
+                }
+
+                @if (!requiresSerialTracking()) {
+                  <label class="itf-field">
+                    <span>{{ 'inventoryTransferForm.colUnit' | translate }}</span>
+                    <select
+                      class="itf-select-standalone"
+                      formControlName="unitPublicId"
+                      (change)="onDraftUnitChange($any($event.target).value)"
+                    >
+                      <option value="">{{ 'inventoryTransferForm.selectUnit' | translate }}</option>
+                      @for (u of units(); track u.publicId) {
+                        <option [value]="normalizeUnitId(u.publicId)">
+                          {{ i18n.lang() === 'en' ? u.nameEn : u.nameAr }}
+                        </option>
+                      }
+                    </select>
+                    <app-form-field-footer
+                      [control]="lineDraft.controls.unitPublicId"
+                      [forceShow]="showFieldErrors()"
+                      [errorKeys]="lineDraftUnitErrorKeys"
+                    />
+                  </label>
+                }
+
+                <div class="itf-add-form__actions">
+                  <button
+                    type="button"
+                    class="itf-btn itf-btn--primary"
+                    [disabled]="!productId() || addingLine()"
+                    (click)="addLine()"
+                  >
+                    <span class="material-symbols-outlined" translate="no">add</span>
+                    {{ addingLine() ? ('inventoryTransferForm.addingLine' | translate) : ('inventoryTransferForm.addLine' | translate) }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+
+          <div class="itf-table-zone">
+            <table class="itf-table">
+              <thead>
+                <tr>
+                  <th class="itf-col-num">#</th>
+                  <th>{{ 'inventoryTransferForm.colItem' | translate }}</th>
+                  <th>{{ 'inventoryTransferForm.colSerial' | translate }}</th>
+                  <th class="itf-col-qty">{{ 'inventoryTransferForm.colQty' | translate }}</th>
+                  <th class="itf-col-unit">{{ 'inventoryTransferForm.colUnit' | translate }}</th>
+                  <th class="itf-col-balance">{{ 'inventoryTransferForm.colBalance' | translate }}</th>
+                  <th class="itf-col-action"></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of lines(); track line.publicId; let i = $index) {
+                  <tr class="itf-table__row">
+                    <td class="itf-col-num">{{ (i + 1) | number: '2.0-0' }}</td>
+                    <td>
+                      <span class="itf-item-name">{{ lineProductName(line) }}</span>
+                      @if (line.productCode) {
+                        <span class="itf-item-sku">{{ line.productCode }}</span>
+                      }
+                    </td>
+                    <td class="itf-table__serial-cell">
+                      @if (line.batchNo) {
+                        <span class="itf-serial-readonly">{{ line.batchNo }}</span>
+                      } @else if (lineIsSerialProduct(line)) {
+                        <span class="itf-serial-readonly">{{ lineSerialDraft(line) || line.serialNo || '—' }}</span>
+                      } @else {
+                        <input
+                          type="text"
+                          class="itf-serial-input"
+                          [value]="lineSerialDraft(line)"
+                          (input)="onLineSerialInput(line, $any($event.target).value)"
+                          (blur)="onLineSerialBlur(line, $any($event.target).value)"
+                          [attr.placeholder]="'inventoryTransferForm.serialPlaceholder' | translate"
+                        />
+                      }
+                      @if (lineFieldError(line.publicId); as errKey) {
+                        <p class="app-field-error itf-table-field-error" role="alert">{{ errKey | translate }}</p>
+                      }
+                    </td>
+                    <td class="itf-col-qty">
+                      @if (lineQtyEditable(line)) {
+                        <input
+                          type="number"
+                          class="itf-qty-input"
+                          [value]="line.expectedQty"
+                          min="0.0001"
+                          step="any"
+                          (blur)="onLineQtyBlur(line, $any($event.target).value)"
+                        />
+                      } @else {
+                        <span class="itf-qty-readonly">1</span>
+                      }
+                    </td>
+                    <td class="itf-col-unit">
+                      @if (lineUnitEditable(line)) {
+                        <select
+                          class="itf-unit-select"
+                          [value]="normalizeUnitId(line.unitPublicId)"
+                          (change)="onLineUnitChange(line, $any($event.target).value)"
+                        >
+                          @for (u of units(); track u.publicId) {
+                            <option [value]="normalizeUnitId(u.publicId)">
+                              {{ i18n.lang() === 'en' ? u.nameEn : u.nameAr }}
+                            </option>
+                          }
+                        </select>
+                      } @else {
+                        <span class="itf-unit-readonly">{{ lineUnitLabel(line) }}</span>
+                      }
+                    </td>
+                    <td class="itf-col-balance">
+                      <span class="itf-balance">{{ availableBalance(line) }}</span>
+                    </td>
+                    <td class="itf-col-action">
+                      <button type="button" class="itf-remove" (click)="removeLine(line)">
+                        <span class="material-symbols-outlined" translate="no">delete</span>
+                      </button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr class="itf-table__empty">
+                    <td colspan="7">{{ 'inventoryTransferForm.linesEmpty' | translate }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <footer class="itf-lines-footer">
+            <div class="itf-totals">
+              <div class="itf-total-stat">
+                <span class="itf-total-stat__label">{{ 'inventoryTransferForm.totalItems' | translate }}</span>
+                <span class="itf-total-stat__value">{{ totalItems() | number: '2.0-0' }}</span>
+              </div>
+              <div class="itf-total-stat">
+                <span class="itf-total-stat__label">{{ 'inventoryTransferForm.totalQty' | translate }}</span>
+                <span class="itf-total-stat__value">{{ totalQty() | number: '2.0-2' }}</span>
+              </div>
+            </div>
+            <label class="itf-field itf-notes">
+              <span>{{ 'inventoryTransferForm.notes' | translate }}</span>
+              <textarea formControlName="notes" rows="2" [attr.placeholder]="'inventoryTransferForm.notesPlaceholder' | translate"></textarea>
+            </label>
+          </footer>
+        </section>
+
+        <section class="itf-card itf-card--shipping">
+          <header class="itf-card__head">
+            <h2 class="itf-section-title">
+              <span class="material-symbols-outlined" translate="no">local_shipping</span>
+              {{ 'inventoryTransferForm.sectionShipping' | translate }}
+            </h2>
+          </header>
+          <div class="itf-shipping-rows">
+            <div class="itf-shipping-stat-row">
+              <span class="itf-shipping-stat-row__label">{{ 'inventoryTransferForm.shippingCost' | translate }}</span>
+              <div class="itf-shipping-stat-row__value">
+                <input type="number" formControlName="shippingCostEstimate" min="0" step="0.01" />
+                <span class="itf-currency">SAR</span>
+              </div>
+            </div>
+            <div class="itf-shipping-stat-row">
+              <span class="itf-shipping-stat-row__label">{{ 'inventoryTransferForm.expectedArrival' | translate }}</span>
+              <input type="date" class="itf-shipping-date" formControlName="expectedArrivalUtc" />
+            </div>
+          </div>
+          <label class="itf-check">
+            <input type="checkbox" formControlName="hasTransportInsurance" />
+            <span>{{ 'inventoryTransferForm.insurance' | translate }}</span>
+          </label>
+        </section>
+      </form>
+    }
+  }
+</div>

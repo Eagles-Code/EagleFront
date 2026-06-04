@@ -1,0 +1,183 @@
+<div class="am-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="am-banner am-banner--warn" role="status">
+      {{ 'attendanceImport.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="am-masthead">
+      <div class="am-masthead__intro">
+        <h1 class="am-masthead__title">{{ 'attendanceImport.listTitle' | translate }}</h1>
+        <p class="am-masthead__breadcrumb">{{ 'attendanceImport.listBreadcrumb' | translate }}</p>
+        <p class="am-masthead__description">{{ 'attendanceImport.listDescription' | translate }}</p>
+      </div>
+      <div class="am-masthead__actions">
+        <a routerLink="/app/hr/attendance" class="am-btn am-btn--outline">
+          <span class="material-symbols-outlined" translate="no">event_available</span>
+          {{ 'attendanceImport.backToAttendance' | translate }}
+        </a>
+        <button type="button" class="am-btn am-btn--outline" (click)="openDevices()">
+          <span class="material-symbols-outlined" translate="no">settings_remote</span>
+          {{ 'attendanceImport.manageDevices' | translate }}
+        </button>
+        @if (hasImportPermission()) {
+          <button type="button" class="am-btn am-btn--primary" (click)="openImport()">
+            <span class="material-symbols-outlined" translate="no">fingerprint</span>
+            {{ 'attendanceImport.newImport' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="am-banner am-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="surface-card am-filters">
+      <div class="am-filters__row">
+        <label class="am-field">
+          <span class="am-field__label">{{ 'attendanceImport.filterBranch' | translate }}</span>
+          <select
+            class="am-select"
+            [value]="draftBranch()"
+            (change)="draftBranch.set($any($event.target).value)"
+          >
+            <option value="">{{ 'attendanceManagement.filterBranchAll' | translate }}</option>
+            @for (b of branches(); track b.publicId) {
+              <option [value]="b.publicId">{{ i18n.lang() === 'en' ? b.nameEn : b.nameAr }}</option>
+            }
+          </select>
+        </label>
+        <label class="am-field">
+          <span class="am-field__label">{{ 'attendanceManagement.filterFrom' | translate }}</span>
+          <input
+            type="date"
+            class="am-select"
+            [value]="draftFrom()"
+            (change)="draftFrom.set($any($event.target).value)"
+          />
+        </label>
+        <label class="am-field">
+          <span class="am-field__label">{{ 'attendanceManagement.filterTo' | translate }}</span>
+          <input
+            type="date"
+            class="am-select"
+            [value]="draftTo()"
+            (change)="draftTo.set($any($event.target).value)"
+          />
+        </label>
+        <label class="am-field">
+          <span class="am-field__label">{{ 'attendanceManagement.filterStatus' | translate }}</span>
+          <select
+            class="am-select"
+            [value]="statusTab()"
+            (change)="onStatusTabChange($any($event.target).value)"
+          >
+            <option value="draft">{{ 'attendanceImport.tabDraft' | translate }}</option>
+            <option value="posted">{{ 'attendanceImport.tabPosted' | translate }}</option>
+            <option value="cancelled">{{ 'attendanceImport.tabCancelled' | translate }}</option>
+            <option value="all">{{ 'attendanceImport.tabAll' | translate }}</option>
+          </select>
+        </label>
+        <button type="button" class="am-btn am-btn--outline am-filters__apply" (click)="applyFilters()">
+          {{ 'attendanceManagement.applyFilter' | translate }}
+        </button>
+        <button
+          type="button"
+          class="am-icon-btn"
+          [disabled]="loading()"
+          (click)="refresh()"
+          [attr.aria-label]="'attendanceManagement.refreshAria' | translate"
+        >
+          <span class="material-symbols-outlined" [class.am-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="surface-card am-table-card" [class.am-table-card--busy]="loading()">
+      <div class="am-table-scroll">
+        <table class="am-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'attendanceImport.colImportedAt' | translate }}</th>
+              <th scope="col">{{ 'attendanceImport.colSource' | translate }}</th>
+              <th scope="col">{{ 'attendanceImport.colRange' | translate }}</th>
+              <th scope="col">{{ 'attendanceImport.colSummary' | translate }}</th>
+              <th scope="col">{{ 'attendanceImport.colStatus' | translate }}</th>
+              <th scope="col">{{ 'attendanceManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading() && rows().length === 0) {
+              <tr>
+                <td colspan="6" class="am-table__empty">{{ 'attendanceImport.loading' | translate }}</td>
+              </tr>
+            } @else if (rows().length === 0) {
+              <tr>
+                <td colspan="6" class="am-table__empty">{{ 'attendanceImport.empty' | translate }}</td>
+              </tr>
+            } @else {
+              @for (row of rows(); track row.publicId) {
+                <tr>
+                  <td>{{ formatDate(row.importedAt) }}</td>
+                  <td>
+                    <span class="material-symbols-outlined am-source-icon" translate="no">{{ sourceIcon(row) }}</span>
+                    {{ sourceKey(row) | translate }}
+                  </td>
+                  <td>{{ formatDate(row.fromDate) }} – {{ formatDate(row.toDate) }}</td>
+                  <td>{{ summary(row) }}</td>
+                  <td><span [class]="statusClass(row)">{{ statusKey(row) | translate }}</span></td>
+                  <td>
+                    <button type="button" class="am-btn am-btn--outline am-btn--sm" (click)="openReview(row.publicId)">
+                      <span class="material-symbols-outlined" translate="no">fact_check</span>
+                      {{ 'attendanceImport.review' | translate }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalCount() > 0) {
+        <footer class="am-pagination">
+          <p class="am-pagination__info">
+            {{
+              'attendanceManagement.pagination'
+                | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+            }}
+          </p>
+          <nav class="am-pagination__nav" [attr.aria-label]="'attendanceManagement.paginationNav' | translate">
+            <button
+              type="button"
+              class="am-pagination__btn"
+              [disabled]="pageIndex() <= 0 || loading()"
+              (click)="prevPage()"
+            >
+              {{ 'attendanceManagement.paginationPrev' | translate }}
+            </button>
+            @for (p of pageNumbers(); track p) {
+              <button
+                type="button"
+                class="am-pagination__btn"
+                [class.am-pagination__btn--active]="pageIndex() === p - 1"
+                [disabled]="loading()"
+                (click)="goPage(p - 1)"
+              >
+                {{ p }}
+              </button>
+            }
+            <button
+              type="button"
+              class="am-pagination__btn"
+              [disabled]="pageIndex() >= totalPages() - 1 || loading()"
+              (click)="nextPage()"
+            >
+              {{ 'attendanceManagement.paginationNext' | translate }}
+            </button>
+          </nav>
+        </footer>
+      }
+    </div>
+  }
+</div>

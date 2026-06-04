@@ -1,0 +1,247 @@
+<div class="aee-page" [attr.data-locale]="lang()">
+  @if (!canAccessPage()) {
+    <div class="aee-banner aee-banner--warn" role="status">{{ 'employeeForm.noPermission' | translate }}</div>
+  } @else {
+    <header class="aee-masthead">
+      <div class="aee-masthead__intro">
+        <a
+          class="aee-back-link"
+          routerLink="/app/hr/employees"
+          [attr.aria-label]="'employeeForm.backAria' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+        </a>
+        <p class="aee-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
+        <h1 class="aee-masthead__title">{{ pageTitleKey() | translate }}</h1>
+        <p class="aee-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
+      </div>
+      <div class="aee-masthead__actions">
+        <button type="button" class="aee-btn aee-btn--outline" [disabled]="saving()" (click)="cancel()">
+          {{ 'employeeForm.cancel' | translate }}
+        </button>
+        @if (activeTab() === 'general' || activeTab() === 'contacts') {
+          <button
+            type="button"
+            class="aee-btn aee-btn--primary"
+            [disabled]="!hasSavePermission() || saving() || catalogLoading() || detailLoading()"
+            (click)="save()"
+          >
+            <span class="material-symbols-outlined" translate="no">save</span>
+            {{ activeTab() === 'contacts' ? ('employeeContacts.save' | translate) : ('employeeForm.save' | translate) }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="aee-banner aee-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="aee-banner aee-banner--ok" role="status">{{ success() }}</div>
+    }
+    @if (!tabsEnabled()) {
+      <div class="aee-banner aee-banner--warn">{{ 'employeeForm.tabsDisabledHint' | translate }}</div>
+    }
+
+    <div class="surface-card aee-workspace">
+      <nav class="aee-tabs" role="tablist">
+        @for (tab of tabs; track tab.id) {
+          <button
+            type="button"
+            class="aee-tab"
+            role="tab"
+            [class.aee-tab--active]="activeTab() === tab.id"
+            [class.aee-tab--locked]="tabDisabled(tab.id)"
+            [disabled]="tabDisabled(tab.id)"
+            [attr.aria-selected]="activeTab() === tab.id"
+            (click)="setTab(tab.id)"
+          >
+            <span class="material-symbols-outlined" translate="no">{{ tab.icon }}</span>
+            {{ tab.labelKey | translate }}
+          </button>
+        }
+      </nav>
+
+      <div class="aee-tab-panel">
+        @switch (activeTab()) {
+          @case ('general') {
+            @if (catalogLoading()) {
+              <p class="aee-loading">{{ 'employeeForm.loadingCatalogs' | translate }}</p>
+            } @else {
+              @if (detailLoading()) {
+                <p class="aee-loading">{{ 'employeeForm.loadingDetail' | translate }}</p>
+              }
+              <form [formGroup]="form" class="aee-form" (ngSubmit)="$event.preventDefault(); save()">
+                <section class="aee-section">
+                  <h2 class="aee-section__title">
+                    <span class="material-symbols-outlined" translate="no">badge</span>
+                    {{ 'employeeForm.sectionPersonal' | translate }}
+                  </h2>
+                  <div class="aee-grid aee-grid--2">
+                    <label class="aee-field">
+                      <span class="aee-field__label">{{ 'employeeForm.firstNameAr' | translate }} *</span>
+                      <input class="aee-input" type="text" formControlName="firstNameAr" dir="rtl" />
+                      <app-form-field-footer [control]="form.controls.firstNameAr" />
+                    </label>
+                    <label class="aee-field">
+                      <span class="aee-field__label">{{ 'employeeForm.lastNameAr' | translate }} *</span>
+                      <input class="aee-input" type="text" formControlName="lastNameAr" dir="rtl" />
+                      <app-form-field-footer [control]="form.controls.lastNameAr" />
+                    </label>
+                    <label class="aee-field">
+                      <span class="aee-field__label">{{ 'employeeForm.firstNameEn' | translate }} *</span>
+                      <input class="aee-input" type="text" formControlName="firstNameEn" dir="ltr" />
+                      <app-form-field-footer [control]="form.controls.firstNameEn" />
+                    </label>
+                    <label class="aee-field">
+                      <span class="aee-field__label">{{ 'employeeForm.lastNameEn' | translate }} *</span>
+                      <input class="aee-input" type="text" formControlName="lastNameEn" dir="ltr" />
+                      <app-form-field-footer [control]="form.controls.lastNameEn" />
+                    </label>
+                    <label class="aee-field">
+                      <span class="aee-field__label">{{ 'employeeForm.nationalId' | translate }}</span>
+                      <input class="aee-input" type="text" formControlName="nationalId" />
+                    </label>
+                    <label class="aee-field">
+                      <span class="aee-field__label">{{ 'employeeForm.birthDate' | translate }}</span>
+                      <input class="aee-input" type="date" formControlName="birthDate" />
+                    </label>
+                    <label class="aee-field">
+                      <span class="aee-field__label">{{ 'employeeForm.gender' | translate }}</span>
+                      <select class="aee-input" formControlName="gender">
+                        <option [ngValue]="1">{{ 'employeeForm.genderMale' | translate }}</option>
+                        <option [ngValue]="2">{{ 'employeeForm.genderFemale' | translate }}</option>
+                      </select>
+                    </label>
+                    <label class="aee-field">
+                      <span class="aee-field__label">{{ 'employeeForm.maritalStatus' | translate }}</span>
+                      <select class="aee-input" formControlName="maritalStatus">
+                        <option [ngValue]="1">{{ 'employeeForm.maritalSingle' | translate }}</option>
+                        <option [ngValue]="2">{{ 'employeeForm.maritalMarried' | translate }}</option>
+                        <option [ngValue]="3">{{ 'employeeForm.maritalDivorced' | translate }}</option>
+                        <option [ngValue]="4">{{ 'employeeForm.maritalWidowed' | translate }}</option>
+                      </select>
+                    </label>
+                  </div>
+                </section>
+
+                <section class="aee-section">
+                  <h2 class="aee-section__title">
+                    <span class="material-symbols-outlined" translate="no">work</span>
+                    {{ 'employeeForm.sectionEmployment' | translate }}
+                  </h2>
+                  <div class="aee-grid aee-grid--2">
+                    @if (!isCreate()) {
+                      <label class="aee-field">
+                        <span class="aee-field__label">{{ 'employeeForm.employeeCode' | translate }}</span>
+                        <input class="aee-input aee-input--readonly" type="text" formControlName="employeeCode" readonly />
+                      </label>
+                    }
+                    <label class="aee-field">
+                      <span class="aee-field__label">{{ 'employeeForm.branch' | translate }} *</span>
+                      <select class="aee-input" formControlName="branchPublicId">
+                        <option value="">{{ 'employeeForm.branchPlaceholder' | translate }}</option>
+                        @for (b of branches(); track b.publicId) {
+                          <option [value]="b.publicId">{{ lang() === 'en' ? b.nameEn : b.nameAr }}</option>
+                        }
+                      </select>
+                      <app-form-field-footer [control]="form.controls.branchPublicId" />
+                    </label>
+                    <label class="aee-field">
+                      <span class="aee-field__label">{{ 'employeeForm.department' | translate }}</span>
+                      <select class="aee-input" formControlName="departmentPublicId">
+                        <option value="">{{ 'employeeForm.departmentPlaceholder' | translate }}</option>
+                        @for (d of departments(); track d.publicId) {
+                          <option [value]="d.publicId">{{ lang() === 'en' ? d.nameEn : d.nameAr }}</option>
+                        }
+                      </select>
+                    </label>
+                    <label class="aee-field">
+                      <span class="aee-field__label">{{ 'employeeForm.jobTitle' | translate }}</span>
+                      <select class="aee-input" formControlName="jobTitlePublicId">
+                        <option value="">{{ 'employeeForm.jobTitlePlaceholder' | translate }}</option>
+                        @for (j of jobTitles(); track j.publicId) {
+                          <option [value]="j.publicId">{{ lang() === 'en' ? j.nameEn : j.nameAr }}</option>
+                        }
+                      </select>
+                    </label>
+                    @if (canLoadUsers()) {
+                      <label class="aee-field">
+                        <span class="aee-field__label">{{ 'employeeForm.linkUser' | translate }}</span>
+                        <select class="aee-input" formControlName="userPublicId">
+                          <option value="">{{ 'employeeForm.linkUserPlaceholder' | translate }}</option>
+                          @for (u of users(); track u.publicId) {
+                            <option [value]="u.publicId">{{ userLabel(u) }}</option>
+                          }
+                        </select>
+                      </label>
+                    }
+                    <label class="aee-field">
+                      <span class="aee-field__label">{{ 'employeeForm.hireDate' | translate }} *</span>
+                      <input class="aee-input" type="date" formControlName="hireDate" />
+                      <app-form-field-footer [control]="form.controls.hireDate" />
+                    </label>
+                    <label class="aee-field">
+                      <span class="aee-field__label">{{ 'employeeForm.terminationDate' | translate }}</span>
+                      <input class="aee-input" type="date" formControlName="terminationDate" />
+                    </label>
+                  </div>
+                </section>
+
+                <section class="aee-section">
+                  <h2 class="aee-section__title">
+                    <span class="material-symbols-outlined" translate="no">account_balance_wallet</span>
+                    {{ 'employeeForm.sectionSalary' | translate }}
+                  </h2>
+                  <div class="aee-grid aee-grid--2">
+                    <label class="aee-field">
+                      <span class="aee-field__label">{{ 'employeeForm.basicSalary' | translate }} *</span>
+                      <input class="aee-input" type="number" min="0" step="0.01" formControlName="basicSalary" />
+                      <app-form-field-footer [control]="form.controls.basicSalary" />
+                    </label>
+                    <label class="aee-field">
+                      <span class="aee-field__label">{{ 'employeeForm.employmentStatus' | translate }}</span>
+                      <select class="aee-input" formControlName="employmentStatus">
+                        <option [ngValue]="1">{{ 'employeeManagement.statusActive' | translate }}</option>
+                        <option [ngValue]="2">{{ 'employeeManagement.statusOnProbation' | translate }}</option>
+                        <option [ngValue]="3">{{ 'employeeManagement.statusOnLeave' | translate }}</option>
+                        <option [ngValue]="4">{{ 'employeeManagement.statusSuspended' | translate }}</option>
+                        <option [ngValue]="5">{{ 'employeeManagement.statusTerminated' | translate }}</option>
+                        <option [ngValue]="6">{{ 'employeeManagement.statusResigned' | translate }}</option>
+                      </select>
+                    </label>
+                  </div>
+                </section>
+              </form>
+            }
+          }
+          @case ('contacts') {
+            @if (publicId(); as pid) {
+              <app-employee-contacts-tab
+                [employeePublicId]="pid"
+                [canSave]="hasSavePermission()"
+                (saved)="onContactsSaved()"
+                (saveFailed)="onContactsSaveFailed($event)"
+              />
+            }
+          }
+          @case ('salaries') {
+            @if (publicId(); as pid) {
+              <app-employee-salaries-tab [employeePublicId]="pid" />
+            }
+          }
+          @case ('documents') {
+            @if (publicId(); as pid) {
+              <app-employee-documents-tab
+                [employeePublicId]="pid"
+                [canUpload]="hasSavePermission()"
+                (uploaded)="onDocumentsUploaded()"
+                (uploadFailed)="onDocumentsUploadFailed($event)"
+              />
+            }
+          }
+        }
+      </div>
+    </div>
+  }
+</div>

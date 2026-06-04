@@ -1,6 +1,6 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   inject,
@@ -12,7 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BrandsService } from '../../../../core/brands/brands.service';
 import { CategoriesService } from '../../../../core/categories/categories.service';
-import { ApiBusinessError } from '../../../../core/errors/api-business.error';
+import { CurrencyLookupService } from '../../../../core/currencies/currency-lookup.service';
 import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
 import { arabicNameValidators, englishNameValidators } from '../../../../core/forms/locale-text.validators';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -28,12 +28,20 @@ import {
   type ProductDetailDto,
   type ProductTypeValue,
 } from '../../../../core/models/product.model';
+import type { CodeLookupItem } from '../../../../core/models/code-lookup.model';
 import type { TaxRateLookupDto } from '../../../../core/models/tax-rate.model';
 import type { UnitLookupItem } from '../../../../core/models/unit.model';
 import { ProductsService } from '../../../../core/products/products.service';
 import { TaxRatesService } from '../../../../core/tax-rates/tax-rates.service';
 import { UnitsService } from '../../../../core/units/units.service';
-import { bilingualLabel, productLogoSrc } from '../../product.util';
+import {
+  mergeProductCurrencyLookup,
+  parsePriceValue,
+  requiredNonNegativePriceValidator,
+} from '../../../../core/products/product-pricing.util';
+import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
+import { ReportCurrencyService } from '../../../accounting-reports/report-currency.service';
+import { bilingualLabel, productLogoSrc, resolveProductFormApiError } from '../../product.util';
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 
@@ -46,12 +54,15 @@ const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 })
 export class ProductBasicTabComponent {
   private readonly fb = inject(FormBuilder);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
   private readonly productsApi = inject(ProductsService);
   private readonly unitsApi = inject(UnitsService);
   private readonly brandsApi = inject(BrandsService);
   private readonly categoriesApi = inject(CategoriesService);
   private readonly taxRatesApi = inject(TaxRatesService);
+  private readonly currencyLookup = inject(CurrencyLookupService);
+  private readonly reportCurrency = inject(ReportCurrencyService);
   protected readonly i18n = inject(I18nService);
 
   readonly isCreate = input.required<boolean>();
@@ -73,11 +84,16 @@ export class ProductBasicTabComponent {
   protected readonly brands = signal<BrandLookupItem[]>([]);
   protected readonly categories = signal<CategoryLookupItem[]>([]);
   protected readonly taxRates = signal<TaxRateLookupDto[]>([]);
+  protected readonly currencies = signal<CodeLookupItem[]>([]);
   protected readonly pendingLogoFile = signal<File | null>(null);
   protected readonly logoPreviewUrl = signal<string | null>(null);
   protected readonly serverLogoUrl = signal<string | null>(null);
 
   private logoObjectUrl: string | null = null;
+  private detailCurrencyPublicId: string | null = null;
+
+  /** After failed Save, show inline errors under fields. */
+  protected readonly showFieldErrors = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({
     code: [{ value: '', disabled: true }],
@@ -103,6 +119,9 @@ export class ProductBasicTabComponent {
     hasSerial: [false],
     isVariantProduct: [false],
     isActive: [true],
+    currencyPublicId: ['', Validators.required],
+    purchasePrice: [0, [requiredNonNegativePriceValidator()]],
+    salePrice: [0, [requiredNonNegativePriceValidator()]],
   });
 
   constructor() {
@@ -112,6 +131,9 @@ export class ProductBasicTabComponent {
 
   patchFromDetail(d: ProductDetailDto): void {
     this.form.controls.isActive.enable({ emitEvent: false });
+    const currencyId = normalizeGuidString(d.currencyPublicId) || d.currencyPublicId?.trim() || '';
+    this.detailCurrencyPublicId = currencyId || null;
+    this.currencies.update((list) => mergeProductCurrencyLookup(list, currencyId));
     this.form.patchValue({
       nameAr: d.nameAr,
       nameEn: d.nameEn,
@@ -135,6 +157,9 @@ export class ProductBasicTabComponent {
       hasSerial: d.hasSerial,
       isVariantProduct: d.isVariantProduct,
       isActive: d.isActive,
+      currencyPublicId: currencyId,
+      purchasePrice: d.purchasePrice,
+      salePrice: d.salePrice,
     });
     this.form.controls.code.enable({ emitEvent: false });
     this.form.patchValue({ code: d.code });
@@ -181,13 +206,19 @@ export class ProductBasicTabComponent {
   /** Called by parent on Save */
   trySave(): void {
     if (!this.canSave()) {
+      this.saveFailed.emit(this.i18n.translate('productForm.errorForbidden'));
       return;
     }
+    this.normalizePricingControls();
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
+      this.revealFieldValidationErrors();
+      this.saveFailed.emit(this.i18n.translate('productForm.validation.fixFieldsBelow'));
       return;
     }
+    this.showFieldErrors.set(false);
     const raw = this.form.getRawValue();
+    const purchasePrice = parsePriceValue(raw.purchasePrice) ?? 0;
+    const salePrice = parsePriceValue(raw.salePrice) ?? 0;
     const payload = {
       sku: raw.sku.trim() || null,
       barcode: raw.barcode.trim() || null,
@@ -211,6 +242,9 @@ export class ProductBasicTabComponent {
       minStockQty: Number(raw.minStockQty) || 0,
       reorderQty: Number(raw.reorderQty) || 0,
       logoImage: this.pendingLogoFile(),
+      currencyPublicId: normalizeGuidString(raw.currencyPublicId) || raw.currencyPublicId,
+      purchasePrice,
+      salePrice,
     };
 
     if (this.isCreate()) {
@@ -219,13 +253,14 @@ export class ProductBasicTabComponent {
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (id) => this.created.emit(id),
-          error: (err) => this.saveFailed.emit(ProductBasicTabComponent.resolveError(err, this.i18n)),
+          error: (err) => this.saveFailed.emit(resolveProductFormApiError(err, this.i18n)),
         });
       return;
     }
 
     const pid = this.publicId();
     if (!pid) {
+      this.saveFailed.emit(this.i18n.translate('productForm.loadTabFailed'));
       return;
     }
     this.productsApi
@@ -237,21 +272,8 @@ export class ProductBasicTabComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => this.saved.emit(),
-        error: (err) => this.saveFailed.emit(ProductBasicTabComponent.resolveError(err, this.i18n)),
+        error: (err) => this.saveFailed.emit(resolveProductFormApiError(err, this.i18n)),
       });
-  }
-
-  static resolveError(err: unknown, i18n: I18nService): string {
-    if (err instanceof ApiBusinessError) {
-      return err.message;
-    }
-    if (err instanceof HttpErrorResponse) {
-      if (err.status === 403) {
-        return i18n.translate('productForm.errorForbidden');
-      }
-      return i18n.translate('login.errors.network');
-    }
-    return i18n.translate('login.errors.generic');
   }
 
   private loadLookups(): void {
@@ -267,6 +289,34 @@ export class ProductBasicTabComponent {
     this.taxRatesApi.lookup(false).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (items) => this.taxRates.set(items),
     });
+    this.reportCurrency
+      .ensureContext()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.currencyLookup.getLookup().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+            next: (items) => {
+              const merged = mergeProductCurrencyLookup(
+                items,
+                this.detailCurrencyPublicId ?? this.form.controls.currencyPublicId.value,
+              );
+              this.currencies.set(merged);
+              const current = normalizeGuidString(this.form.controls.currencyPublicId.value);
+              if (current) {
+                this.form.controls.currencyPublicId.setValue(current, { emitEvent: false });
+              } else if (this.isCreate()) {
+                const code = this.reportCurrency.defaultCurrencyCode();
+                const match = code ? merged.find((c) => c.code === code) : undefined;
+                if (match) {
+                  this.form.controls.currencyPublicId.setValue(
+                    normalizeGuidString(match.publicId) || match.publicId,
+                  );
+                }
+              }
+            },
+          });
+        },
+      });
   }
 
   private emitLogoPreview(): void {
@@ -278,5 +328,36 @@ export class ProductBasicTabComponent {
       URL.revokeObjectURL(this.logoObjectUrl);
       this.logoObjectUrl = null;
     }
+  }
+
+  /** Coerce number inputs (often `""` or string) before validation/save. */
+  private revealFieldValidationErrors(): void {
+    this.showFieldErrors.set(true);
+    this.form.markAllAsTouched();
+    for (const control of Object.values(this.form.controls)) {
+      if (control.invalid) {
+        control.markAsDirty();
+        control.updateValueAndValidity({ emitEvent: true });
+      }
+    }
+    this.cdr.markForCheck();
+  }
+
+  private normalizePricingControls(): void {
+    const purchase = parsePriceValue(this.form.controls.purchasePrice.value);
+    if (purchase !== null) {
+      this.form.controls.purchasePrice.setValue(purchase, { emitEvent: false });
+    }
+    const sale = parsePriceValue(this.form.controls.salePrice.value);
+    if (sale !== null) {
+      this.form.controls.salePrice.setValue(sale, { emitEvent: false });
+    }
+    const currency = normalizeGuidString(this.form.controls.currencyPublicId.value);
+    if (currency) {
+      this.form.controls.currencyPublicId.setValue(currency, { emitEvent: false });
+    }
+    this.form.controls.purchasePrice.updateValueAndValidity({ emitEvent: false });
+    this.form.controls.salePrice.updateValueAndValidity({ emitEvent: false });
+    this.form.controls.currencyPublicId.updateValueAndValidity({ emitEvent: false });
   }
 }

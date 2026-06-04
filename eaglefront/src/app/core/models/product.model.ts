@@ -70,6 +70,8 @@ export interface ProductListItemDto {
   productType: ProductTypeValue;
   variantCount: number;
   isActive: boolean;
+  purchasePrice: number;
+  salePrice: number;
 }
 
 /** `GET /api/products/{publicId}` */
@@ -100,6 +102,9 @@ export interface ProductDetailDto {
   reorderQty: number;
   variantCount: number;
   isActive: boolean;
+  currencyPublicId: string;
+  purchasePrice: number;
+  salePrice: number;
 }
 
 /** `GET /api/products/lookup` */
@@ -154,6 +159,9 @@ export interface ProductCreatePayload {
   minStockQty?: number;
   reorderQty?: number;
   logoImage?: File | null;
+  currencyPublicId: string;
+  purchasePrice: number;
+  salePrice: number;
 }
 
 export interface ProductUpdatePayload extends ProductCreatePayload {
@@ -247,36 +255,63 @@ export interface ProductBarcodeUpdatePayload extends ProductBarcodeCreatePayload
   isActive: boolean;
 }
 
-/** Price */
-export interface ProductPriceDetailDto {
+/** `GET /api/products/{id}/pricing` */
+export interface ProductPricingResultDto {
+  purchasePrice: number;
+  salePrice: number;
+  usesUnitOverride: boolean;
+}
+
+/** `GET /api/products/{id}/unit-prices` row */
+export interface ProductUnitPriceDetailDto {
   publicId: string;
-  priceListPublicId: string;
-  priceListCode: string | null;
-  priceListNameAr: string | null;
-  priceListNameEn: string | null;
-  unitPublicId: string | null;
+  unitPublicId: string;
   unitCode: string | null;
   unitNameAr: string | null;
   unitNameEn: string | null;
-  currencyPublicId: string;
-  currencyCode: string | null;
-  currencyNameAr: string | null;
-  currencyNameEn: string | null;
-  price: number;
-  minQty: number;
-  isActive: boolean;
+  purchasePrice: number | null;
+  salePrice: number | null;
 }
 
-export interface ProductPriceCreatePayload {
-  priceListPublicId: string;
-  unitPublicId?: string | null;
-  currencyPublicId: string;
-  price: number;
-  minQty?: number;
+export interface ProductUnitPriceUpsertPayload {
+  unitPublicId: string;
+  purchasePrice: number | null;
+  salePrice: number | null;
 }
 
-export interface ProductPriceUpdatePayload extends ProductPriceCreatePayload {
-  isActive: boolean;
+/** ProductPriceKind */
+export const ProductPriceKind = {
+  Purchase: 1,
+  Sale: 2,
+} as const;
+export type ProductPriceKindValue = (typeof ProductPriceKind)[keyof typeof ProductPriceKind];
+
+/** ProductPriceChangeSource */
+export const ProductPriceChangeSource = {
+  Manual: 1,
+  PurchaseInvoice: 2,
+  PurchaseReturn: 3,
+} as const;
+export type ProductPriceChangeSourceValue =
+  (typeof ProductPriceChangeSource)[keyof typeof ProductPriceChangeSource];
+
+/** `GET /api/products/{id}/price-movements` row */
+export interface ProductPriceMovementDto {
+  publicId: string;
+  unitPublicId: string | null;
+  unitCode: string | null;
+  priceKind: ProductPriceKindValue;
+  oldPrice: number;
+  newPrice: number;
+  changeSource: ProductPriceChangeSourceValue;
+  referenceEntityType: number;
+  referenceEntityId: number;
+  movementDate: string;
+}
+
+export interface ProductPriceMovementsQuery {
+  pageNumber: number;
+  pageSize: number;
 }
 
 /** Unit conversion */

@@ -1,0 +1,138 @@
+<div class="aib-page">
+  @if (!canAccessPage()) {
+    <div class="aib-banner aib-banner--warn" role="status">
+      {{ 'inventoryBatchForm.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="aib-masthead">
+      <div class="aib-headline">
+        <p class="aib-breadcrumb">المخزون <span>/</span> الدفعات <span>/</span> إضافة دفعة جديدة</p>
+        <h1>{{ 'inventoryBatchForm.pageTitle' | translate }}</h1>
+        <p>{{ pageSubtitleKey() | translate }}</p>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="aib-banner aib-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="aib-banner aib-banner--ok" role="status">{{ success() }}</div>
+    }
+
+    <form class="surface-card aib-form" [formGroup]="form">
+      <div class="aib-status-row">
+        <span>حالة الدفعة</span>
+        <label class="aib-switch">
+          <input type="checkbox" formControlName="isActive" />
+          <span class="aib-switch__track"></span>
+        </label>
+        <strong>{{ statusLabel() }}</strong>
+      </div>
+
+      <section class="aib-card">
+        <h2>تفاصيل الدفعة المخزنية</h2>
+
+        <div class="aib-grid aib-grid--three">
+          <label>
+            <span>{{ 'inventoryBatchForm.batchNo' | translate }} *</span>
+            <input type="text" formControlName="batchNo" />
+          </label>
+
+          <label>
+            <span>{{ 'inventoryBatchForm.product' | translate }} *</span>
+            <select formControlName="productPublicId">
+              <option value="">{{ 'inventoryBatchForm.productPlaceholder' | translate }}</option>
+              @for (p of products(); track p.publicId) {
+                <option [value]="p.publicId">{{ productOptionLabel(p) }}</option>
+              }
+            </select>
+          </label>
+
+          <label>
+            <span>{{ 'inventoryBatchForm.warehouse' | translate }} *</span>
+            <select formControlName="warehousePublicId">
+              <option value="">{{ 'inventoryBatchForm.warehousePlaceholder' | translate }}</option>
+              @for (w of warehouses(); track w.publicId) {
+                <option [value]="w.publicId">{{ warehouseOptionLabel(w) }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <div class="aib-grid aib-grid--three">
+          <label>
+            <span>{{ 'inventoryBatchForm.productionDate' | translate }}</span>
+            <input type="date" formControlName="productionDate" />
+          </label>
+          <label>
+            <span>{{ 'inventoryBatchForm.expiryDate' | translate }}</span>
+            <input type="date" formControlName="expiryDate" />
+          </label>
+          <label>
+            <span>{{ 'inventoryBatchForm.unitCost' | translate }} *</span>
+            <input type="number" step="0.0001" min="0" formControlName="unitCost" />
+          </label>
+        </div>
+
+        <div class="aib-grid aib-grid--two">
+          <label>
+            <span>الكمية الأولية *</span>
+            <input type="number" min="0" formControlName="initialQuantity" />
+          </label>
+          @if (variantCode()) {
+            <label>
+              <span>{{ 'inventoryBatchForm.variantCode' | translate }}</span>
+              <input type="text" [value]="variantCode()" readonly />
+            </label>
+          }
+        </div>
+
+        <label>
+          <span>ملاحظات إضافية</span>
+          <textarea rows="4" formControlName="notes" placeholder="اكتب أي ملاحظات تتعلق بهذه الدفعة..."></textarea>
+        </label>
+
+        <label class="aib-upload">
+          <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" (change)="onFilesSelected($any($event.target).files)" />
+          <span class="material-symbols-outlined" translate="no">upload_file</span>
+          <strong>أرفق مستندات الفحص أو الجودة</strong>
+          <small>PDF, JPG, PNG (بحد أقصى 10 ميجابايت)</small>
+        </label>
+        @if (selectedAttachmentNames().length > 0) {
+          <ul class="aib-upload-list">
+            @for (name of selectedAttachmentNames(); track name) {
+              <li>{{ name }}</li>
+            }
+          </ul>
+        }
+
+        <div class="aib-actions">
+          <button type="button" class="aib-btn aib-btn--outline" [disabled]="saving()" (click)="cancel()">
+            {{ 'inventoryBatchForm.cancel' | translate }}
+          </button>
+          <button type="button" class="aib-btn aib-btn--primary" [disabled]="saving() || loading()" (click)="save()">
+            <span class="material-symbols-outlined" translate="no">save</span>
+            {{ 'inventoryBatchForm.save' | translate }}
+          </button>
+        </div>
+      </section>
+    </form>
+
+    <section class="aib-bottom">
+      <article class="surface-card aib-bottom-card aib-bottom-card--dark">
+        <h3>تقرير المخزون</h3>
+        <p>يمكنك معاينة أثر هذه الدفعة على المخزون بعد الحفظ.</p>
+        <button type="button">معاينة</button>
+      </article>
+      <article class="surface-card aib-bottom-card">
+        <h3>آخر التحديثات</h3>
+        <p>تم الإنشاء بواسطة: —</p>
+        <p>الوقت: —</p>
+      </article>
+      <article class="surface-card aib-bottom-card">
+        <h3>لمسة ذكية</h3>
+        <p>رتّب دفعات المنتجات القابلة للتلف حسب تاريخ الانتهاء لتطبيق سياسة FEFO.</p>
+      </article>
+    </section>
+  }
+</div>

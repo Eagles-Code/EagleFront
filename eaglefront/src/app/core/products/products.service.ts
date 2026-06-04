@@ -14,10 +14,12 @@ import type {
   ProductDetailDto,
   ProductListItemDto,
   ProductLookupItem,
-  ProductPriceCreatePayload,
-  ProductPriceDetailDto,
-  ProductPriceUpdatePayload,
+  ProductPriceMovementsQuery,
+  ProductPricingResultDto,
   ProductUnitConversionCreatePayload,
+  ProductUnitPriceDetailDto,
+  ProductUnitPriceUpsertPayload,
+  ProductPriceMovementDto,
   ProductUnitConversionDetailDto,
   ProductUpdatePayload,
   ProductVariantCreatePayload,
@@ -37,11 +39,11 @@ import {
   normalizeProductBarcodeList,
   normalizeProductDetail,
   normalizeProductLookupList,
-  normalizePagedProductPrices,
+  normalizePagedProductPriceMovements,
   normalizePagedProductUnitConversions,
-  normalizeProductPrice,
-  normalizeProductPriceList,
+  normalizeProductPricingResult,
   normalizeProductUnitConversion,
+  normalizeProductUnitPriceList,
   normalizeProductUnitConversionList,
   normalizeProductVariant,
   normalizeProductWarehouseList,
@@ -111,6 +113,9 @@ function toProductCreateFormData(p: ProductCreatePayload): FormData {
   if (p.reorderQty !== undefined) {
     appendIfPresent(fd, 'ReorderQty', String(p.reorderQty));
   }
+  appendIfPresent(fd, 'CurrencyPublicId', p.currencyPublicId);
+  appendIfPresent(fd, 'PurchasePrice', String(p.purchasePrice));
+  appendIfPresent(fd, 'SalePrice', String(p.salePrice));
   if (p.logoImage) {
     fd.append('LogoImage', p.logoImage, p.logoImage.name);
   }
@@ -417,64 +422,65 @@ export class ProductsService {
       .pipe(map((res) => this.ensureSucceeded(res)));
   }
 
-  listPrices(productPublicId: string): Observable<ProductPriceDetailDto[]> {
+  getPricing(productPublicId: string, unitPublicId: string): Observable<ProductPricingResultDto> {
+    const params = new HttpParams().set('unitPublicId', unitPublicId);
     return this.http
-      .get<ApiResponse<unknown>>(`${this.productPath(productPublicId)}/prices`, {
-        params: productSubResourceListParams(),
-      })
+      .get<ApiResponse<unknown>>(`${this.productPath(productPublicId)}/pricing`, { params })
       .pipe(
         map(unwrapApiResponse),
-        map((raw) => normalizePagedProductPrices(raw).items),
+        map((raw) => normalizeProductPricingResult(raw)),
       );
   }
 
-  createPrice(productPublicId: string, body: ProductPriceCreatePayload): Observable<string> {
+  listUnitPrices(productPublicId: string): Observable<ProductUnitPriceDetailDto[]> {
     return this.http
-      .post<ApiResponse<unknown>>(`${this.productPath(productPublicId)}/prices`, {
-        PriceListPublicId: body.priceListPublicId,
-        UnitPublicId: body.unitPublicId ?? null,
-        CurrencyPublicId: body.currencyPublicId,
-        Price: body.price,
-        MinQty: body.minQty ?? 1,
+      .get<ApiResponse<unknown>>(`${this.productPath(productPublicId)}/unit-prices`)
+      .pipe(
+        map(unwrapApiResponse),
+        map((raw) => normalizeProductUnitPriceList(raw)),
+      );
+  }
+
+  upsertUnitPrice(productPublicId: string, body: ProductUnitPriceUpsertPayload): Observable<string> {
+    return this.http
+      .put<ApiResponse<unknown>>(`${this.productPath(productPublicId)}/unit-prices`, {
+        UnitPublicId: body.unitPublicId,
+        PurchasePrice: body.purchasePrice,
+        SalePrice: body.salePrice,
       })
       .pipe(
         map(unwrapApiResponse),
         map((raw) => {
           const id = extractCreatedPublicId(raw);
           if (!id) {
-            throw new ApiBusinessError('Missing price id in response', null, null);
+            throw new ApiBusinessError('Missing unit price id in response', null, null);
           }
           return id;
         }),
       );
   }
 
-  updatePrice(
-    productPublicId: string,
-    pricePublicId: string,
-    body: ProductPriceUpdatePayload,
-  ): Observable<void> {
+  deleteUnitPrice(productPublicId: string, unitPublicId: string): Observable<void> {
     return this.http
-      .put<ApiResponse<unknown>>(
-        `${this.productPath(productPublicId)}/prices/${encodeURIComponent(pricePublicId)}`,
-        {
-          PriceListPublicId: body.priceListPublicId,
-          UnitPublicId: body.unitPublicId ?? null,
-          CurrencyPublicId: body.currencyPublicId,
-          Price: body.price,
-          MinQty: body.minQty ?? 1,
-          IsActive: body.isActive,
-        },
+      .delete<ApiResponse<unknown>>(
+        `${this.productPath(productPublicId)}/unit-prices/${encodeURIComponent(unitPublicId)}`,
       )
       .pipe(map((res) => this.ensureSucceeded(res)));
   }
 
-  deletePrice(productPublicId: string, pricePublicId: string): Observable<void> {
+  listPriceMovements(
+    productPublicId: string,
+    query: ProductPriceMovementsQuery,
+  ): Observable<PagedResult<ProductPriceMovementDto>> {
+    const params = new HttpParams()
+      .set('PageNumber', String(query.pageNumber))
+      .set('PageSize', String(query.pageSize));
     return this.http
-      .delete<ApiResponse<unknown>>(
-        `${this.productPath(productPublicId)}/prices/${encodeURIComponent(pricePublicId)}`,
-      )
-      .pipe(map((res) => this.ensureSucceeded(res)));
+      .get<ApiResponse<unknown>>(`${this.productPath(productPublicId)}/price-movements`, { params })
+      .pipe(
+        map(unwrapApiResponse),
+        map((raw) => normalizePagedProductPriceMovements(raw)),
+      );
   }
 
   listUnitConversions(productPublicId: string): Observable<ProductUnitConversionDetailDto[]> {

@@ -2,11 +2,17 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { forkJoin, of, switchMap, type Observable } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { AccountingSettingsService } from '../../../../core/accounting/accounting-settings.service';
 import { AccountsService } from '../../../../core/accounting/accounts.service';
 import { ApiBusinessError } from '../../../../core/errors/api-business.error';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { AccountLookupDto } from '../../../../core/models/account.model';
+import type { AccountingSettingDetailDto } from '../../../../core/models/accounting-setting.model';
+import type { ProductAccountsDto } from '../../../../core/models/product.model';
+import { OrganizationService } from '../../../../core/organizations/organization.service';
 import { ProductsService } from '../../../../core/products/products.service';
 import { accountLookupLabel } from '../../../accounts/account-tree.util';
 import { bindProductTabLoad } from './product-tab-load.util';
@@ -23,6 +29,8 @@ export class ProductAccountingTabComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly productsApi = inject(ProductsService);
   private readonly accountsApi = inject(AccountsService);
+  private readonly settingsApi = inject(AccountingSettingsService);
+  private readonly orgApi = inject(OrganizationService);
   protected readonly i18n = inject(I18nService);
 
   readonly productPublicId = input.required<string>();
@@ -55,21 +63,65 @@ export class ProductAccountingTabComponent {
   }
 
   load(): void {
-    this.productsApi
-      .getAccounts(this.productPublicId())
+    forkJoin({
+      accounts: this.productsApi.getAccounts(this.productPublicId()),
+      settings: this.loadAccountingSettings(),
+    })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (a) =>
-          this.form.patchValue({
-            inventoryAccountPublicId: a.inventoryAccountPublicId ?? '',
-            revenueAccountPublicId: a.revenueAccountPublicId ?? '',
-            cogsAccountPublicId: a.cogsAccountPublicId ?? '',
-            purchaseAccountPublicId: a.purchaseAccountPublicId ?? '',
-            returnRevenueAccountPublicId: a.returnRevenueAccountPublicId ?? '',
-            returnPurchaseAccountPublicId: a.returnPurchaseAccountPublicId ?? '',
-          }),
+        next: ({ accounts, settings }) =>
+          this.form.patchValue(this.mergeAccountFormValues(accounts, settings)),
         error: (err) => this.saveFailed.emit(this.resolveError(err)),
       });
+  }
+
+  private loadAccountingSettings(): Observable<AccountingSettingDetailDto | null> {
+    return this.orgApi.getLookup().pipe(
+      catchError(() => of([])),
+      switchMap((orgs) => {
+        const orgId = orgs[0]?.publicId?.trim() ?? '';
+        if (!orgId) {
+          return of(null);
+        }
+        return this.settingsApi.getByOrganization(orgId).pipe(catchError(() => of(null)));
+      }),
+    );
+  }
+
+  private mergeAccountFormValues(
+    productAccounts: ProductAccountsDto,
+    settings: AccountingSettingDetailDto | null,
+  ): {
+    inventoryAccountPublicId: string;
+    revenueAccountPublicId: string;
+    cogsAccountPublicId: string;
+    purchaseAccountPublicId: string;
+    returnRevenueAccountPublicId: string;
+    returnPurchaseAccountPublicId: string;
+  } {
+    const withDefault = (productVal: string | null, defaultVal: string | null | undefined) =>
+      productVal?.trim() || defaultVal?.trim() || '';
+
+    return {
+      inventoryAccountPublicId: productAccounts.inventoryAccountPublicId?.trim() ?? '',
+      revenueAccountPublicId: withDefault(
+        productAccounts.revenueAccountPublicId,
+        settings?.defaultSalesRevenueAccountPublicId,
+      ),
+      cogsAccountPublicId: productAccounts.cogsAccountPublicId?.trim() ?? '',
+      purchaseAccountPublicId: withDefault(
+        productAccounts.purchaseAccountPublicId,
+        settings?.defaultPurchaseAccountPublicId,
+      ),
+      returnRevenueAccountPublicId: withDefault(
+        productAccounts.returnRevenueAccountPublicId,
+        settings?.defaultSalesReturnAccountPublicId,
+      ),
+      returnPurchaseAccountPublicId: withDefault(
+        productAccounts.returnPurchaseAccountPublicId,
+        settings?.defaultPurchaseReturnAccountPublicId,
+      ),
+    };
   }
 
   accountLabel(a: AccountLookupDto): string {
@@ -78,6 +130,7 @@ export class ProductAccountingTabComponent {
 
   trySave(): void {
     if (!this.canSave()) {
+      this.saveFailed.emit(this.i18n.translate('productForm.errorForbidden'));
       return;
     }
     const v = this.form.getRawValue();

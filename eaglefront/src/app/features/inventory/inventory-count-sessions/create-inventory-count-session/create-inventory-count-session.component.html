@@ -1,0 +1,78 @@
+<div class="ics-create">
+  @if (!hasPermission()) {
+    <p class="ics-create__warn">{{ 'inventoryCountSessionCreate.noPermission' | translate }}</p>
+  } @else {
+    <nav class="ics-create__breadcrumb">
+      <a routerLink="/app">{{ 'inventoryCountSession.breadcrumbHome' | translate }}</a>
+      <span>/</span>
+      <a routerLink="/app/inventory/count-sessions">{{
+        'inventoryCountSessionCreate.breadcrumbList' | translate
+      }}</a>
+      <span>/</span>
+      <span>{{ 'inventoryCountSessionCreate.pageTitle' | translate }}</span>
+    </nav>
+
+    <header class="ics-create__header">
+      <h1>{{ 'inventoryCountSessionCreate.pageTitle' | translate }}</h1>
+      <p>{{ 'inventoryCountSessionCreate.pageDescription' | translate }}</p>
+    </header>
+
+    @if (error()) {
+      <div class="ics-create__error" role="alert">{{ error() }}</div>
+    }
+
+    <form class="ics-create__form" [formGroup]="form" (ngSubmit)="submit()">
+      <label>
+        <span>{{ 'inventoryCountSessionCreate.branch' | translate }}</span>
+        <select formControlName="branchPublicId">
+          <option value=""></option>
+          @for (b of branches(); track b.publicId) {
+            <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+          }
+        </select>
+      </label>
+
+      <label>
+        <span>{{ 'inventoryCountSessionCreate.warehouse' | translate }}</span>
+        <select formControlName="warehousePublicId" [disabled]="warehouseSelectDisabled()">
+          <option value="">
+            @if (!selectedBranchPublicId()) {
+              {{ 'inventoryCountSessionCreate.selectBranchFirst' | translate }}
+            } @else if (warehousesLoading()) {
+              {{ 'inventoryCountSessionCreate.warehousesLoading' | translate }}
+            } @else if (warehousesForBranch().length === 0) {
+              {{ 'inventoryCountSessionCreate.noWarehouses' | translate }}
+            }
+          </option>
+          @for (w of warehousesForBranch(); track w.publicId) {
+            <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
+          }
+        </select>
+      </label>
+
+      <label>
+        <span>{{ 'inventoryCountSessionCreate.nameAr' | translate }}</span>
+        <input type="text" formControlName="nameAr" />
+      </label>
+
+      <label>
+        <span>{{ 'inventoryCountSessionCreate.nameEn' | translate }}</span>
+        <input type="text" formControlName="nameEn" />
+      </label>
+
+      <label>
+        <span>{{ 'inventoryCountSessionCreate.countDate' | translate }}</span>
+        <input type="date" formControlName="countDate" />
+      </label>
+
+      <div class="ics-create__actions">
+        <a routerLink="/app/inventory/count-sessions" class="ics-create__btn ics-create__btn--outline">{{
+          'inventoryCountSessionCreate.cancel' | translate
+        }}</a>
+        <button type="submit" class="ics-create__btn ics-create__btn--primary" [disabled]="saving()">
+          {{ saving() ? ('inventoryCountSessionCreate.loading' | translate) : ('inventoryCountSessionCreate.submit' | translate) }}
+        </button>
+      </div>
+    </form>
+  }
+</div>

@@ -1,0 +1,247 @@
+<div class="em-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="em-banner em-banner--warn" role="status">
+      {{ 'employeeManagement.noPermission' | translate }}
+    </div>
+  } @else if (needsReloginForView()) {
+    <div class="em-banner em-banner--warn" role="status">
+      {{ 'employeeManagement.needsRelogin' | translate }}
+    </div>
+  } @else {
+    <header class="em-masthead">
+      <div class="em-masthead__intro">
+        <h1 class="em-masthead__title">{{ 'employeeManagement.pageTitle' | translate }}</h1>
+        <p class="em-masthead__breadcrumb">{{ 'employeeManagement.breadcrumb' | translate }}</p>
+        <p class="em-masthead__description">{{ 'employeeManagement.pageDescription' | translate }}</p>
+      </div>
+      <div class="em-masthead__actions">
+        <button
+          type="button"
+          class="em-btn em-btn--outline"
+          [disabled]="loading() || filteredRows().length === 0"
+          (click)="exportCsv()"
+          [attr.aria-label]="'employeeManagement.exportAria' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">download</span>
+          {{ 'employeeManagement.exportData' | translate }}
+        </button>
+        <button
+          type="button"
+          class="em-btn em-btn--primary"
+          [disabled]="!hasCreatePermission()"
+          (click)="openCreate()"
+          [attr.aria-label]="'employeeManagement.addEmployeeAria' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">add</span>
+          {{ 'employeeManagement.addEmployee' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="em-banner em-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="surface-card em-filters">
+      <label class="em-filters__search">
+        <span class="material-symbols-outlined em-filters__search-icon" translate="no">search</span>
+        <input
+          type="search"
+          class="em-filters__search-input"
+          [value]="searchInput()"
+          (input)="onSearchInput($any($event.target).value)"
+          [attr.placeholder]="'employeeManagement.searchPlaceholder' | translate"
+          [attr.aria-label]="'employeeManagement.searchPlaceholder' | translate"
+        />
+      </label>
+      <div class="em-filters__row">
+        <select
+          class="em-select"
+          [value]="branchFilter()"
+          (change)="onBranchChange($any($event.target).value)"
+          [attr.aria-label]="'employeeManagement.filterBranch' | translate"
+        >
+          <option value="">{{ 'employeeManagement.filterBranchAll' | translate }}</option>
+          @for (b of branches(); track b.publicId) {
+            <option [value]="b.publicId">{{ i18n.lang() === 'en' ? b.nameEn : b.nameAr }}</option>
+          }
+        </select>
+        <select
+          class="em-select"
+          [value]="departmentFilter()"
+          (change)="onDepartmentChange($any($event.target).value)"
+          [attr.aria-label]="'employeeManagement.filterDepartment' | translate"
+        >
+          <option value="">{{ 'employeeManagement.filterDepartmentAll' | translate }}</option>
+          @for (d of departments(); track d.publicId) {
+            <option [value]="d.publicId">{{ i18n.lang() === 'en' ? d.nameEn : d.nameAr }}</option>
+          }
+        </select>
+        <select
+          class="em-select"
+          [value]="statusFilter()"
+          (change)="onStatusChange($any($event.target).value)"
+          [attr.aria-label]="'employeeManagement.filterStatus' | translate"
+        >
+          <option value="">{{ 'employeeManagement.filterStatusAll' | translate }}</option>
+          <option value="1">{{ 'employeeManagement.statusActive' | translate }}</option>
+          <option value="2">{{ 'employeeManagement.statusOnProbation' | translate }}</option>
+          <option value="3">{{ 'employeeManagement.statusOnLeave' | translate }}</option>
+          <option value="4">{{ 'employeeManagement.statusSuspended' | translate }}</option>
+          <option value="5">{{ 'employeeManagement.statusTerminated' | translate }}</option>
+          <option value="6">{{ 'employeeManagement.statusResigned' | translate }}</option>
+        </select>
+        @if (hasActiveFilters()) {
+          <button type="button" class="em-link-btn" (click)="clearFilters()">
+            {{ 'employeeManagement.clearFilters' | translate }}
+          </button>
+        }
+        <button
+          type="button"
+          class="em-icon-btn"
+          [disabled]="loading()"
+          (click)="refresh()"
+          [attr.aria-label]="'employeeManagement.refreshAria' | translate"
+        >
+          <span class="material-symbols-outlined" [class.em-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="surface-card em-table-card" [class.em-table-card--busy]="loading()">
+      <div class="em-table-scroll">
+        <table class="em-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'employeeManagement.colEmployee' | translate }}</th>
+              <th scope="col">{{ 'employeeManagement.colCode' | translate }}</th>
+              <th scope="col">{{ 'employeeManagement.colDepartment' | translate }}</th>
+              <th scope="col">{{ 'employeeManagement.colJobTitle' | translate }}</th>
+              <th scope="col">{{ 'employeeManagement.colHireDate' | translate }}</th>
+              <th scope="col">{{ 'employeeManagement.colStatus' | translate }}</th>
+              <th scope="col" class="em-table__th-actions">{{ 'employeeManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="7" class="em-table__empty">{{ 'employeeManagement.loading' | translate }}</td>
+              </tr>
+            }
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="7" class="em-table__empty">{{ 'employeeManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr [class.em-table__row-busy]="rowBusyPublicId() === row.publicId">
+                <td>
+                  <div class="em-employee-cell">
+                    <span class="em-avatar" aria-hidden="true">{{ initials(row) }}</span>
+                    @if (hasViewPermission()) {
+                      <button
+                        type="button"
+                        class="em-employee-cell__link"
+                        [disabled]="rowActionsBlocked(row)"
+                        (click)="openDetails(row)"
+                        [attr.aria-label]="'employeeManagement.actionViewAria' | translate"
+                      >
+                        {{ displayName(row) }}
+                      </button>
+                    } @else {
+                      <span class="em-employee-cell__name">{{ displayName(row) }}</span>
+                    }
+                  </div>
+                </td>
+                <td class="em-table__mono">{{ row.employeeCode }}</td>
+                <td>{{ departmentLabel(row) }}</td>
+                <td>{{ jobTitleLabel(row) }}</td>
+                <td>{{ formatHireDate(row.hireDate) }}</td>
+                <td>
+                  <span [class]="statusBadgeClass(row.employmentStatus)">
+                    {{ statusLabelKey(row.employmentStatus) | translate }}
+                  </span>
+                </td>
+                <td class="em-table__actions">
+                  <div class="em-actions-icons" role="group" [attr.aria-label]="'employeeManagement.colActions' | translate">
+                    <button
+                      type="button"
+                      class="em-icon-btn em-icon-btn--ghost"
+                      [disabled]="rowActionsBlocked(row) || !hasViewPermission()"
+                      (click)="openDetails(row)"
+                      [attr.title]="'employeeManagement.actionViewAria' | translate"
+                      [attr.aria-label]="'employeeManagement.actionViewAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">visibility</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="em-icon-btn em-icon-btn--ghost"
+                      [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+                      (click)="openEdit(row)"
+                      [attr.title]="'employeeManagement.actionEditAria' | translate"
+                      [attr.aria-label]="'employeeManagement.actionEditAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="em-icon-btn em-icon-btn--ghost em-icon-btn--danger"
+                      [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
+                      (click)="confirmDelete(row)"
+                      [attr.title]="'employeeManagement.actionDeleteAria' | translate"
+                      [attr.aria-label]="'employeeManagement.actionDeleteAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="em-pagination">
+        <p class="em-pagination__summary">
+          {{
+            'employeeManagement.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}
+        </p>
+        <nav class="em-pagination__nav" [attr.aria-label]="'employeeManagement.paginationNav' | translate">
+          <button
+            type="button"
+            class="em-page-btn"
+            [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
+            (click)="goPage(pageSlice().idx - 1)"
+            [attr.aria-label]="'employeeManagement.paginationPrev' | translate"
+          >
+            {{ 'employeeManagement.paginationPrev' | translate }}
+          </button>
+          @for (p of pageNumbers(); track p) {
+            <button
+              type="button"
+              class="em-page-btn"
+              [class.em-page-btn--active]="p === pageSlice().idx + 1"
+              [disabled]="loading()"
+              (click)="goPage(p - 1)"
+              [attr.aria-label]="'employeeManagement.paginationPage' | translate: { page: p }"
+            >
+              {{ p }}
+            </button>
+          }
+          <button
+            type="button"
+            class="em-page-btn"
+            [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+            (click)="goPage(pageSlice().idx + 1)"
+            [attr.aria-label]="'employeeManagement.paginationNext' | translate"
+          >
+            {{ 'employeeManagement.paginationNext' | translate }}
+          </button>
+        </nav>
+      </div>
+    </div>
+  }
+</div>

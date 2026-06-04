@@ -1,0 +1,73 @@
+<section class="pf-card">
+  <h2 class="pf-card__title">{{ 'productForm.priceMovementsTitle' | translate }}</h2>
+  <p class="pf-card__hint">{{ 'productForm.priceMovementsHint' | translate }}</p>
+
+  <div class="pf-table-scroll">
+    <table class="pf-table">
+      <thead>
+        <tr>
+          <th>{{ 'productForm.movementDate' | translate }}</th>
+          <th>{{ 'productForm.movementPriceKind' | translate }}</th>
+          <th>{{ 'productForm.priceUnit' | translate }}</th>
+          <th>{{ 'productForm.movementOldPrice' | translate }}</th>
+          <th>{{ 'productForm.movementNewPrice' | translate }}</th>
+          <th>{{ 'productForm.movementSource' | translate }}</th>
+          <th>{{ 'productForm.movementReference' | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading()) {
+          <tr>
+            <td colspan="7" class="pf-empty">{{ 'productForm.loadingDetail' | translate }}</td>
+          </tr>
+        } @else if (rows().length === 0) {
+          <tr>
+            <td colspan="7" class="pf-empty">{{ 'productForm.noPriceMovements' | translate }}</td>
+          </tr>
+        } @else {
+          @for (row of rows(); track row.publicId) {
+            <tr>
+              <td>{{ formatDate(row.movementDate) }}</td>
+              <td>{{ priceKindKey(row.priceKind) | translate }}</td>
+              <td>{{ unitLabel(row) }}</td>
+              <td>{{ formatPrice(row.oldPrice) }}</td>
+              <td>{{ formatPrice(row.newPrice) }}</td>
+              <td>{{ changeSourceKey(row.changeSource) | translate }}</td>
+              <td>{{ referenceLabel(row) }}</td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (totalCount() > 0) {
+    <div class="pf-pagination">
+      <p>
+        {{
+          'productManagement.pagination'
+            | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+        }}
+      </p>
+      <nav class="pf-pagination__nav">
+        <button
+          type="button"
+          class="pf-page-btn"
+          [disabled]="pageNumber() <= 1 || loading()"
+          (click)="goPage(pageNumber() - 1)"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+        </button>
+        <span class="pf-page-btn pf-page-btn--active">{{ pageNumber() }}</span>
+        <button
+          type="button"
+          class="pf-page-btn"
+          [disabled]="pageNumber() >= totalPages() || loading()"
+          (click)="goPage(pageNumber() + 1)"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_right</span>
+        </button>
+      </nav>
+    </div>
+  }
+</section>

@@ -1,0 +1,420 @@
+.aelt-page {
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-block-end: var(--space-xl);
+}
+
+.aelt-shell {
+  display: grid;
+  grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+  gap: var(--space-xl);
+  align-items: start;
+}
+
+.aelt-aside,
+.aelt-main,
+.aelt-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.aelt-actions {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.aelt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding-inline: var(--space-lg);
+  border-radius: var(--radius-md);
+  font: var(--font-label-bold);
+  cursor: pointer;
+}
+
+.aelt-btn--primary {
+  border: none;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.aelt-btn--outline {
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+}
+
+.aelt-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.aelt-summary {
+  padding: var(--space-xl);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  overflow: hidden;
+  position: relative;
+}
+
+.aelt-summary::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: -2rem;
+  inset-block-end: -2rem;
+  width: 8rem;
+  height: 8rem;
+  border-radius: 2rem;
+  border: 1rem solid color-mix(in srgb, var(--color-on-primary) 12%, transparent);
+}
+
+.aelt-summary__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.aelt-summary__title {
+  margin: 0;
+  font: var(--font-title-md);
+}
+
+.aelt-summary__list {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+}
+
+.aelt-summary__list div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding-block: var(--space-sm);
+  border-top: 1px solid color-mix(in srgb, var(--color-on-primary) 26%, transparent);
+}
+
+.aelt-summary__list dt,
+.aelt-summary__list dd {
+  margin: 0;
+  font: var(--font-body-sm);
+}
+
+.aelt-summary__list dd {
+  font: var(--font-label-bold);
+}
+
+.aelt-tips {
+  padding: var(--space-lg);
+  background: var(--color-surface-container-low);
+}
+
+.aelt-tips__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0 0 var(--space-md);
+  font: var(--font-title-sm);
+  color: var(--color-on-surface);
+}
+
+.aelt-tips ul {
+  margin: 0;
+  padding-inline-start: var(--space-lg);
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
+}
+
+.aelt-photo {
+  min-height: 9rem;
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(135deg, rgb(0 32 69 / 0.16), rgb(0 32 69 / 0.02)),
+    radial-gradient(circle at 25% 35%, color-mix(in srgb, var(--color-primary) 34%, transparent), transparent 35%),
+    radial-gradient(circle at 75% 70%, color-mix(in srgb, var(--color-secondary) 28%, transparent), transparent 30%),
+    var(--color-surface-container);
+}
+
+.aelt-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.aelt-breadcrumb a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.aelt-breadcrumb strong {
+  color: var(--color-on-surface);
+  font-weight: 600;
+}
+
+.aelt-header h1 {
+  margin: 0 0 var(--space-xs);
+  font: var(--font-headline-md);
+  color: var(--color-primary);
+}
+
+.aelt-header p {
+  margin: 0;
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.aelt-banner {
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-md);
+  font: var(--font-body-md);
+}
+
+.aelt-banner--warn {
+  background: var(--color-warning-container);
+  color: var(--color-on-warning-container);
+  border: 1px solid var(--color-outline-variant);
+}
+
+.aelt-banner--error {
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+  border: 1px solid var(--color-error);
+}
+
+.aelt-banner--ok {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-on-surface);
+  border: 1px solid var(--color-outline-variant);
+}
+
+.aelt-loading {
+  margin: 0;
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.aelt-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.aelt-card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: var(--space-lg);
+  border-bottom: 1px solid var(--color-outline-variant);
+  background: var(--color-surface-container-low);
+  font: var(--font-title-md);
+  color: var(--color-on-surface);
+}
+
+.aelt-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+}
+
+.aelt-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.aelt-field--full {
+  padding: var(--space-lg);
+}
+
+.aelt-field__label {
+  font: var(--font-label-bold);
+  color: var(--color-on-surface);
+}
+
+.aelt-field__hint {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.aelt-input,
+.aelt-textarea {
+  width: 100%;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  font: var(--font-body-md);
+}
+
+.aelt-input {
+  min-height: 3rem;
+  padding-inline: var(--space-md);
+}
+
+.aelt-input--readonly {
+  background: var(--color-surface-container-low);
+  color: var(--color-on-surface-variant);
+}
+
+.aelt-textarea {
+  min-height: 7rem;
+  padding: var(--space-md);
+  resize: vertical;
+}
+
+.aelt-input-affix {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.aelt-input-affix .aelt-input {
+  border: none;
+  border-radius: 0;
+}
+
+.aelt-input-affix span {
+  padding-inline: var(--space-md);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+  border-inline-start: 1px solid var(--color-outline-variant);
+}
+
+.aelt-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  min-height: 3rem;
+}
+
+.aelt-switch {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.aelt-switch__input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.aelt-switch__track {
+  width: 3rem;
+  height: 1.65rem;
+  border-radius: 999px;
+  background: var(--color-outline-variant);
+  position: relative;
+  transition: background 0.15s ease;
+}
+
+.aelt-switch__track::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0.18rem;
+  inset-inline-start: 0.2rem;
+  width: 1.28rem;
+  height: 1.28rem;
+  border-radius: 50%;
+  background: var(--color-surface);
+  transition: transform 0.15s ease;
+}
+
+.aelt-switch__input:checked + .aelt-switch__track {
+  background: var(--color-primary);
+}
+
+.aelt-switch__input:checked + .aelt-switch__track::after {
+  transform: translateX(1.3rem);
+}
+
+:host-context([dir='rtl']) .aelt-switch__input:checked + .aelt-switch__track::after,
+.aelt-page[data-locale='ar'] .aelt-switch__input:checked + .aelt-switch__track::after {
+  transform: translateX(-1.3rem);
+}
+
+.aelt-carryover {
+  display: flex;
+  gap: var(--space-md);
+  margin: var(--space-lg);
+  padding: var(--space-lg);
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-surface-container-low);
+}
+
+.aelt-carryover > .material-symbols-outlined {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  flex-shrink: 0;
+}
+
+.aelt-carryover h3,
+.aelt-carryover p {
+  margin: 0;
+}
+
+.aelt-carryover h3 {
+  font: var(--font-label-bold);
+}
+
+.aelt-carryover p {
+  margin-top: var(--space-xs);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.aelt-radio-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+  font: var(--font-body-sm);
+}
+
+.aelt-radio {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  border: 2px solid var(--color-outline-variant);
+}
+
+.aelt-radio--checked {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 0.18rem var(--color-surface), inset 0 0 0 0.45rem var(--color-primary);
+}
+
+@media (max-width: 64rem) {
+  .aelt-shell {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 42rem) {
+  .aelt-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .aelt-actions {
+    flex-direction: column;
+  }
+}

@@ -1,0 +1,276 @@
+<div class="ar-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="ar-banner ar-banner--warn" role="status">
+      {{ 'attendanceReports.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="ar-masthead">
+      <div class="ar-masthead__intro">
+        <h1 class="ar-masthead__title">{{ 'attendanceReports.pageTitle' | translate }}</h1>
+        <p class="ar-masthead__breadcrumb">{{ 'attendanceReports.breadcrumb' | translate }}</p>
+        <p class="ar-masthead__subtitle">{{ 'attendanceReports.pageSubtitle' | translate }}</p>
+      </div>
+      <div class="ar-masthead__actions">
+        <button
+          type="button"
+          class="ar-btn ar-btn--outline"
+          [disabled]="loading() || !report()"
+          (click)="exportCsv()"
+          [attr.aria-label]="'attendanceReports.exportAria' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">download</span>
+          {{ 'attendanceReports.exportData' | translate }}
+        </button>
+        <button
+          type="button"
+          class="ar-btn ar-btn--primary"
+          (click)="openManualAbsence()"
+          [attr.aria-label]="'attendanceReports.manualAbsenceAria' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">add</span>
+          {{ 'attendanceReports.manualAbsence' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="ar-banner ar-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (report()?.truncated) {
+      <div class="ar-banner ar-banner--warn" role="status">
+        {{ 'attendanceReports.warnManyRecords' | translate: { count: 5000 } }}
+      </div>
+    }
+
+    <div class="surface-card ar-filters">
+      <div class="ar-filters__row">
+        <label class="ar-field">
+          <span class="ar-field__label">{{ 'attendanceManagement.filterBranchRequired' | translate }}</span>
+          <select [value]="draftBranch()" (change)="onDraftBranchChange($any($event.target).value)" required>
+            @for (b of branches(); track b.publicId) {
+              <option [value]="b.publicId">{{ i18n.lang() === 'en' ? b.nameEn : b.nameAr }}</option>
+            }
+          </select>
+        </label>
+        <label class="ar-field">
+          <span class="ar-field__label">{{ 'attendanceReports.filterDepartment' | translate }}</span>
+          <select [value]="draftDepartment()" (change)="onDraftDepartmentChange($any($event.target).value)">
+            <option value="">{{ 'attendanceReports.filterDepartmentAll' | translate }}</option>
+            @for (d of departments(); track d.publicId) {
+              <option [value]="d.publicId">{{ i18n.lang() === 'en' ? d.nameEn : d.nameAr }}</option>
+            }
+          </select>
+        </label>
+        <label class="ar-field">
+          <span class="ar-field__label">{{ 'attendanceReports.filterPeriod' | translate }}</span>
+          <input type="month" [value]="draftMonth()" (change)="onDraftMonthChange($any($event.target).value)" />
+        </label>
+        <label class="ar-field">
+          <span class="ar-field__label">{{ 'attendanceReports.filterShiftType' | translate }}</span>
+          <select [value]="draftShift()" disabled>
+            <option value="">{{ 'attendanceReports.filterShiftAll' | translate }}</option>
+          </select>
+        </label>
+        <button type="button" class="ar-btn ar-btn--accent" [disabled]="loading()" (click)="applyFilters()">
+          {{ 'attendanceReports.applyFilter' | translate }}
+        </button>
+      </div>
+    </div>
+
+    @if (loading() && !report()) {
+      <p class="ar-loading">{{ 'attendanceReports.loading' | translate }}</p>
+    } @else if (report()) {
+      <div class="ar-kpis">
+        <div class="surface-card ar-kpi ar-kpi--rate">
+          <span class="ar-kpi__label">{{ 'attendanceReports.kpiAttendanceRate' | translate }}</span>
+          <span class="ar-kpi__value">{{ report()!.kpis.attendanceRate }}%</span>
+          <span class="ar-kpi__meta ar-kpi__meta--up">{{
+            'attendanceReports.kpiTrendUp' | translate: { value: report()!.kpis.attendanceTrend }
+          }}</span>
+        </div>
+        <div class="surface-card ar-kpi ar-kpi--delays">
+          <span class="ar-kpi__label">{{ 'attendanceReports.kpiMorningDelays' | translate }}</span>
+          <span class="ar-kpi__value">{{ report()!.kpis.morningDelays }}</span>
+          <span class="ar-kpi__meta">{{
+            'attendanceReports.kpiCases' | translate: { count: report()!.kpis.morningDelays }
+          }}</span>
+        </div>
+        <div class="surface-card ar-kpi ar-kpi--absent">
+          <span class="ar-kpi__label">{{ 'attendanceReports.kpiTotalAbsences' | translate }}</span>
+          <span class="ar-kpi__value">{{ report()!.kpis.totalAbsences }}</span>
+          <span class="ar-kpi__meta">{{ 'attendanceReports.kpiWithoutExcuse' | translate }}</span>
+        </div>
+        <div class="surface-card ar-kpi ar-kpi--overtime">
+          <span class="ar-kpi__label">{{ 'attendanceReports.kpiOvertimeHours' | translate }}</span>
+          <span class="ar-kpi__value">{{ report()!.kpis.overtimeHours }}</span>
+          <span class="ar-kpi__meta">{{ 'attendanceReports.kpiDeptCumulative' | translate }}</span>
+        </div>
+      </div>
+
+      <div class="ar-charts">
+        <div class="surface-card ar-chart-card">
+          <h3 class="ar-chart-card__title">{{ 'attendanceReports.chartDisciplineByDept' | translate }}</h3>
+          @if (report()!.departmentBars.length === 0) {
+            <p class="ar-chart-card__empty">{{ 'attendanceReports.chartEmpty' | translate }}</p>
+          } @else {
+            <ul class="ar-hbars">
+              @for (bar of report()!.departmentBars; track bar.departmentPublicId) {
+                <li class="ar-hbars__row">
+                  <span class="ar-hbars__label">{{ bar.label }}</span>
+                  <div class="ar-hbars__track">
+                    <div
+                      class="ar-hbars__fill"
+                      [class.ar-hbars__fill--warn]="bar.tone === 'warn'"
+                      [class.ar-hbars__fill--bad]="bar.tone === 'bad'"
+                      [style.width]="deptBarWidth(bar.rate)"
+                    ></div>
+                  </div>
+                  <span class="ar-hbars__pct">{{ bar.rate }}%</span>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        <div class="surface-card ar-chart-card">
+          <h3 class="ar-chart-card__title">{{ 'attendanceReports.chartWeeklyTrend' | translate }}</h3>
+          <div class="ar-chart-card__legend">
+            <span class="ar-chart-card__legend-item ar-chart-card__legend-item--actual">{{
+              'attendanceReports.chartActual' | translate
+            }}</span>
+            <span class="ar-chart-card__legend-item ar-chart-card__legend-item--target">{{
+              'attendanceReports.chartTarget' | translate
+            }}</span>
+          </div>
+          @if (report()!.weeklyTrend.length === 0) {
+            <p class="ar-chart-card__empty">{{ 'attendanceReports.chartEmpty' | translate }}</p>
+          } @else {
+            <div class="ar-vchart" role="img" [attr.aria-label]="'attendanceReports.chartWeeklyTrend' | translate">
+              @for (b of report()!.weeklyTrend; track b.labelKey) {
+                <div class="ar-vchart__group">
+                  <div class="ar-vchart__bars">
+                    <div
+                      class="ar-vchart__bar ar-vchart__bar--actual"
+                      [style.height]="weeklyBarHeight(b.actual)"
+                    ></div>
+                    <div
+                      class="ar-vchart__bar ar-vchart__bar--target"
+                      [style.height]="weeklyBarHeight(b.target)"
+                    ></div>
+                  </div>
+                  <span class="ar-vchart__label">{{ b.labelKey | translate }}</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="surface-card ar-table-card">
+        <header class="ar-table-card__head">
+          <h3 class="ar-table-card__title">{{ 'attendanceReports.tableTitle' | translate }}</h3>
+          <label class="ar-table-card__search">
+            <span class="material-symbols-outlined" translate="no">search</span>
+            <input
+              type="search"
+              [value]="tableSearch()"
+              (input)="onTableSearch($any($event.target).value)"
+              [attr.placeholder]="'attendanceReports.searchPlaceholder' | translate"
+            />
+          </label>
+        </header>
+        <div class="ar-table-scroll">
+          <table class="ar-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'attendanceReports.colEmployee' | translate }}</th>
+                <th scope="col">{{ 'attendanceReports.colDepartment' | translate }}</th>
+                <th scope="col">{{ 'attendanceReports.colWorkDays' | translate }}</th>
+                <th scope="col">{{ 'attendanceReports.colDelay' | translate }}</th>
+                <th scope="col">{{ 'attendanceReports.colExcusedAbsent' | translate }}</th>
+                <th scope="col">{{ 'attendanceReports.colUnexcusedAbsent' | translate }}</th>
+                <th scope="col">{{ 'attendanceReports.colGeneralStatus' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (tablePageRows().length === 0) {
+                <tr>
+                  <td colspan="7" class="ar-table__empty">{{ 'attendanceReports.empty' | translate }}</td>
+                </tr>
+              } @else {
+                @for (row of tablePageRows(); track row.employeePublicId) {
+                  <tr>
+                    <td>
+                      <div class="ar-employee">
+                        <span class="ar-employee__avatar" aria-hidden="true">{{ row.initials }}</span>
+                        <div>
+                          <span class="ar-employee__name">{{ row.displayName }}</span>
+                          <span class="ar-employee__code">{{ row.employeeCode }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td>{{ row.departmentLabel }}</td>
+                    <td>{{ row.workDaysPresent }}/{{ row.workDaysTotal }}</td>
+                    <td>{{ 'attendanceReports.delayMinutes' | translate: { minutes: row.delayMinutes } }}</td>
+                    <td>{{ row.excusedAbsent }}</td>
+                    <td>{{ row.unexcusedAbsent }}</td>
+                    <td>
+                      <span [class]="disciplineClass(row.discipline)">
+                        {{ disciplineLabel(row.discipline) | translate }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (filteredTableRows().length > 0) {
+          <footer class="ar-pagination">
+            <p class="ar-pagination__info">
+              {{
+                'attendanceReports.pagination'
+                  | translate
+                    : {
+                        from: tablePageSlice().from,
+                        to: tablePageSlice().to,
+                        total: filteredTableRows().length,
+                      }
+              }}
+            </p>
+            <nav class="ar-pagination__nav">
+              <button
+                type="button"
+                class="ar-pagination__btn"
+                [disabled]="tablePageIndex() <= 0"
+                (click)="goTablePage(tablePageIndex() - 1)"
+              >
+                {{ 'attendanceReports.paginationPrev' | translate }}
+              </button>
+              @for (p of tablePageNumbers(); track p) {
+                <button
+                  type="button"
+                  class="ar-pagination__btn"
+                  [class.ar-pagination__btn--active]="tablePageIndex() === p - 1"
+                  (click)="goTablePage(p - 1)"
+                >
+                  {{ p }}
+                </button>
+              }
+              <button
+                type="button"
+                class="ar-pagination__btn"
+                [disabled]="tablePageIndex() >= tableTotalPages() - 1"
+                (click)="goTablePage(tablePageIndex() + 1)"
+              >
+                {{ 'attendanceReports.paginationNext' | translate }}
+              </button>
+            </nav>
+          </footer>
+        }
+      </div>
+    } @else if (!loading()) {
+      <p class="ar-loading">{{ 'attendanceReports.empty' | translate }}</p>
+    }
+  }
+</div>

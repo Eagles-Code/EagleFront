@@ -1,0 +1,136 @@
+<div class="est-tab" [attr.data-locale]="lang()">
+  @if (error()) {
+    <p class="est-error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="est-toolbar">
+    @if (hasCreate()) {
+      <button type="button" class="est-btn est-btn--primary" (click)="openCreate()">
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'employeeContracts.addContract' | translate }}
+      </button>
+    }
+  </div>
+
+  @if (showForm()) {
+    <form class="est-form surface-card" [formGroup]="form" (ngSubmit)="saveContract()">
+      <h3>{{ (editingId() ? 'employeeContracts.editContract' : 'employeeContracts.addContract') | translate }}</h3>
+      <div class="est-form__grid">
+        <label class="est-field">
+          <span>{{ 'employeeContracts.contractType' | translate }}</span>
+          <select class="est-input" formControlName="contractType">
+            <option [ngValue]="1">{{ 'employeeContracts.typePermanent' | translate }}</option>
+            <option [ngValue]="2">{{ 'employeeContracts.typeFixedTerm' | translate }}</option>
+            <option [ngValue]="3">{{ 'employeeContracts.typeTemporary' | translate }}</option>
+            <option [ngValue]="4">{{ 'employeeContracts.typePartTime' | translate }}</option>
+            <option [ngValue]="5">{{ 'employeeContracts.typeInternship' | translate }}</option>
+          </select>
+        </label>
+        <label class="est-field">
+          <span>{{ 'employeeContracts.startDate' | translate }}</span>
+          <input class="est-input" type="date" formControlName="startDate" />
+        </label>
+        <label class="est-field">
+          <span>{{ 'employeeContracts.endDate' | translate }}</span>
+          <input class="est-input" type="date" formControlName="endDate" />
+        </label>
+        <label class="est-field">
+          <span>{{ 'employeeContracts.basicSalary' | translate }}</span>
+          <input class="est-input" type="number" min="0" step="0.01" formControlName="basicSalary" />
+        </label>
+        <label class="est-field">
+          <span>{{ 'employeeContracts.housingAllowance' | translate }}</span>
+          <input class="est-input" type="number" min="0" step="0.01" formControlName="housingAllowance" />
+        </label>
+        <label class="est-field">
+          <span>{{ 'employeeContracts.transportationAllowance' | translate }}</span>
+          <input class="est-input" type="number" min="0" step="0.01" formControlName="transportationAllowance" />
+        </label>
+        @if (editingId()) {
+          <label class="est-field est-field--check">
+            <input type="checkbox" formControlName="isActive" />
+            <span>{{ 'employeeContracts.isActive' | translate }}</span>
+          </label>
+        }
+      </div>
+      <div class="est-form__actions">
+        <button type="button" class="est-btn est-btn--outline" [disabled]="saving()" (click)="cancelForm()">
+          {{ 'employeeContracts.cancel' | translate }}
+        </button>
+        <button type="submit" class="est-btn est-btn--primary" [disabled]="saving()">
+          {{ 'employeeContracts.save' | translate }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <p>{{ 'employeeDetails.loading' | translate }}</p>
+  } @else if (contracts().length === 0) {
+    <p class="est-empty">{{ 'employeeContracts.empty' | translate }}</p>
+  } @else {
+    <div class="est-table-scroll">
+      <table class="est-table">
+        <thead>
+          <tr>
+            <th>{{ 'employeeContracts.contractNumber' | translate }}</th>
+            <th>{{ 'employeeContracts.contractType' | translate }}</th>
+            <th>{{ 'employeeContracts.startDate' | translate }}</th>
+            <th>{{ 'employeeContracts.basicSalary' | translate }}</th>
+            <th>{{ 'employeeContracts.colActions' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of contracts(); track c.publicId) {
+            <tr>
+              <td>{{ c.contractNumber }}</td>
+              <td>{{ contractTypeLabelKey(c.contractType) | translate }}</td>
+              <td>{{ formatEmployeeDate(c.startDate, lang()) }}</td>
+              <td>{{ formatEmployeeMoney(c.basicSalary, lang()) }}</td>
+              <td class="est-table__actions">
+                @if (hasEdit()) {
+                  <button type="button" class="est-icon-btn" (click)="openEdit(c)">
+                    <span class="material-symbols-outlined" translate="no">edit</span>
+                  </button>
+                }
+                @if (hasDelete()) {
+                  <button type="button" class="est-icon-btn est-icon-btn--danger" (click)="deleteContract(c)">
+                    <span class="material-symbols-outlined" translate="no">delete</span>
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <h3 class="est-subtitle">{{ 'employeeDetails.payrollTitle' | translate }}</h3>
+  @if (payrollItems().length === 0) {
+    <p class="est-empty">{{ 'employeePayrollHistory.empty' | translate }}</p>
+  } @else {
+    <div class="est-table-scroll">
+      <table class="est-table">
+        <thead>
+          <tr>
+            <th>{{ 'employeePayrollHistory.runCode' | translate }}</th>
+            <th>{{ 'employeePayrollHistory.period' | translate }}</th>
+            <th>{{ 'employeePayrollHistory.amount' | translate }}</th>
+            <th>{{ 'employeePayrollHistory.runStatus' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of payrollItems(); track p.publicId) {
+            <tr>
+              <td>{{ p.runCode }}</td>
+              <td>{{ formatEmployeeDate(p.periodStart, lang()) }} – {{ formatEmployeeDate(p.periodEnd, lang()) }}</td>
+              <td>{{ formatEmployeeMoney(p.amount, lang()) }}</td>
+              <td>{{ payrollRunStatusLabelKey(p.runStatus) | translate }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

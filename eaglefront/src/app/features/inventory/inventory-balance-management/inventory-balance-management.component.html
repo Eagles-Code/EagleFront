@@ -1,0 +1,289 @@
+<div class="ibm-page">
+  @if (!hasViewPermission()) {
+    <div class="ibm-banner ibm-banner--warn" role="status">
+      {{ 'inventoryBalanceManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="ibm-masthead">
+      <div class="ibm-masthead__intro">
+        <h1 class="ibm-masthead__title">{{ 'inventoryBalanceManagement.pageTitle' | translate }}</h1>
+        <p class="ibm-masthead__breadcrumb">{{ 'inventoryBalanceManagement.breadcrumb' | translate }}</p>
+        <p class="ibm-masthead__description">{{ 'inventoryBalanceManagement.pageDescription' | translate }}</p>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="ibm-banner ibm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="surface-card ibm-filters">
+      <div class="ibm-filters__grid">
+        <label class="ibm-field ibm-field--search">
+          <span class="ibm-field__label">{{ 'inventoryBalanceManagement.filterSearchLabel' | translate }}</span>
+          <div class="ibm-field__control-wrap">
+            <span class="material-symbols-outlined ibm-field__icon" translate="no">search</span>
+            <input
+              type="search"
+              class="ibm-field__input"
+              [value]="draftProductSearch()"
+              (input)="onDraftProductSearchInput($any($event.target).value)"
+              (focus)="productPickerOpen.set(true)"
+              [attr.placeholder]="'inventoryBalanceManagement.filterSearchPlaceholder' | translate"
+              [attr.aria-label]="'inventoryBalanceManagement.filterSearchPlaceholder' | translate"
+              autocomplete="off"
+            />
+            @if (draftProductId()) {
+              <button
+                type="button"
+                class="ibm-field__clear"
+                (click)="clearProductFilter()"
+                [attr.aria-label]="'inventoryBalanceManagement.filterClearProduct' | translate"
+              >
+                <span class="material-symbols-outlined" translate="no">close</span>
+              </button>
+            }
+          </div>
+          @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
+            <ul
+              class="ibm-suggestions"
+              role="listbox"
+              [attr.aria-label]="'inventoryBalanceManagement.productSuggestionsAria' | translate"
+            >
+              @for (p of filteredProductSuggestions(); track p.publicId) {
+                <li role="option">
+                  <button type="button" class="ibm-suggestions__item" (mousedown)="selectProduct(p)">
+                    {{ productOptionLabel(p) }}
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </label>
+
+        <label class="ibm-field">
+          <span class="ibm-field__label">{{ 'inventoryBalanceManagement.filterWarehouseLabel' | translate }}</span>
+          <select
+            class="ibm-select"
+            [value]="draftWarehouseId()"
+            (change)="onDraftWarehouseChange($any($event.target).value)"
+            [attr.aria-label]="'inventoryBalanceManagement.filterWarehouseLabel' | translate"
+          >
+            <option value="">{{ 'inventoryBalanceManagement.filterWarehouseAll' | translate }}</option>
+            @for (w of warehouses(); track w.publicId) {
+              <option [value]="w.publicId">{{ warehouseOptionLabel(w) }}</option>
+            }
+          </select>
+        </label>
+
+        <div class="ibm-filters__action">
+          <button
+            type="button"
+            class="ibm-btn ibm-btn--primary"
+            [disabled]="loading()"
+            (click)="applyFilters()"
+            [attr.aria-label]="'inventoryBalanceManagement.filterApplyAria' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">tune</span>
+            {{ 'inventoryBalanceManagement.filterApply' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="surface-card ibm-table-card" [class.ibm-table-card--busy]="loading()">
+      <div class="ibm-table-scroll">
+        <table class="ibm-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'inventoryBalanceManagement.colCode' | translate }}</th>
+              <th scope="col">{{ 'inventoryBalanceManagement.colName' | translate }}</th>
+              <th scope="col">{{ 'inventoryBalanceManagement.colWarehouse' | translate }}</th>
+              <th scope="col">{{ 'inventoryBalanceManagement.colOnHand' | translate }}</th>
+              <th scope="col">{{ 'inventoryBalanceManagement.colReserved' | translate }}</th>
+              <th scope="col">{{ 'inventoryBalanceManagement.colAvgCost' | translate }}</th>
+              <th scope="col">{{ 'inventoryBalanceManagement.colLastMovement' | translate }}</th>
+              <th scope="col" class="ibm-table__th-actions">{{ 'inventoryBalanceManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="8" class="ibm-table__empty">{{ 'inventoryBalanceManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track rowTrackKey(row)) {
+              <tr>
+                <td class="ibm-table__mono">{{ row.productCode }}</td>
+                <td>
+                  <span class="ibm-name-primary">{{ row.productLabel }}</span>
+                  @if (row.productLabelSecondary) {
+                    <span class="ibm-name-secondary">/ {{ row.productLabelSecondary }}</span>
+                  }
+                </td>
+                <td>{{ row.warehouseLabel }}</td>
+                <td class="ibm-table__num">
+                  {{ formatQty(row.onHandQty) }}
+                  {{ 'inventoryBalanceManagement.qtyUnit' | translate }}
+                </td>
+                <td class="ibm-table__num">
+                  {{ formatQty(row.reservedQty) }}
+                  {{ 'inventoryBalanceManagement.qtyUnit' | translate }}
+                </td>
+                <td class="ibm-table__num">{{ formatMoney(row.averageCost) }}</td>
+                <td>{{ formatDate(row.lastMovementAt) }}</td>
+                <td class="ibm-table__actions">
+                  <button
+                    type="button"
+                    class="ibm-icon-btn"
+                    (click)="openDetail(row)"
+                    [attr.title]="'inventoryBalanceManagement.actionViewAria' | translate"
+                    [attr.aria-label]="'inventoryBalanceManagement.actionViewAria' | translate"
+                  >
+                    <span class="material-symbols-outlined" translate="no">visibility</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="ibm-pagination">
+      <p class="ibm-pagination__summary">
+        {{
+          'inventoryBalanceManagement.pagination'
+            | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+        }}
+      </p>
+      <nav class="ibm-pagination__nav" [attr.aria-label]="'inventoryBalanceManagement.paginationNav' | translate">
+        <button
+          type="button"
+          class="ibm-page-btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
+          (click)="goPage(pageSlice().idx - 1)"
+          [attr.aria-label]="'inventoryBalanceManagement.paginationPrev' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+        </button>
+        @for (p of pageNumbers(); track p) {
+          <button
+            type="button"
+            class="ibm-page-btn"
+            [class.ibm-page-btn--active]="p === pageSlice().idx + 1"
+            [disabled]="loading()"
+            (click)="goPage(p - 1)"
+            [attr.aria-label]="'inventoryBalanceManagement.paginationPage' | translate: { page: p }"
+          >
+            {{ p }}
+          </button>
+        }
+        <button
+          type="button"
+          class="ibm-page-btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+          (click)="goPage(pageSlice().idx + 1)"
+          [attr.aria-label]="'inventoryBalanceManagement.paginationNext' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_right</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="ibm-stats" role="group" [attr.aria-label]="'inventoryBalanceManagement.statsAria' | translate">
+      <div class="surface-card ibm-stat ibm-stat--primary">
+        <div class="ibm-stat__icon-wrap">
+          <span class="material-symbols-outlined" translate="no">account_balance_wallet</span>
+        </div>
+        <div class="ibm-stat__text">
+          <span class="ibm-stat__label">{{ 'inventoryBalanceManagement.statTotalValue' | translate }}</span>
+          <span class="ibm-stat__value">{{ statValueDisplay(statTotalValue()) }}</span>
+          <span class="ibm-stat__hint">{{ 'inventoryBalanceManagement.statTotalValueHint' | translate }}</span>
+        </div>
+      </div>
+      <div class="surface-card ibm-stat">
+        <div class="ibm-stat__icon-wrap ibm-stat__icon-wrap--warn">
+          <span class="material-symbols-outlined" translate="no">warning</span>
+        </div>
+        <div class="ibm-stat__text">
+          <span class="ibm-stat__label">{{ 'inventoryBalanceManagement.statBelowMinimum' | translate }}</span>
+          <span class="ibm-stat__value">{{ statUnavailableDisplay() }}</span>
+          <span class="ibm-stat__hint">{{ 'inventoryBalanceManagement.statBelowMinimumHint' | translate }}</span>
+        </div>
+      </div>
+      <div class="surface-card ibm-stat">
+        <div class="ibm-stat__icon-wrap ibm-stat__icon-wrap--info">
+          <span class="material-symbols-outlined" translate="no">swap_horiz</span>
+        </div>
+        <div class="ibm-stat__text">
+          <span class="ibm-stat__label">{{ 'inventoryBalanceManagement.statTurnover' | translate }}</span>
+          <span class="ibm-stat__value">{{ statUnavailableDisplay() }}</span>
+          <span class="ibm-stat__hint">{{ 'inventoryBalanceManagement.statTurnoverHint' | translate }}</span>
+        </div>
+      </div>
+    </div>
+
+    <aside class="ibm-promo" [attr.aria-label]="'inventoryBalanceManagement.promoTitle' | translate">
+      <h2 class="ibm-promo__title">{{ 'inventoryBalanceManagement.promoTitle' | translate }}</h2>
+      <p class="ibm-promo__text">{{ 'inventoryBalanceManagement.promoText' | translate }}</p>
+    </aside>
+  }
+</div>
+
+@if (detailRow(); as row) {
+  <div class="ibm-modal-backdrop" role="presentation" (click)="closeDetail()"></div>
+  <div
+    class="ibm-modal surface-card"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="'inventoryBalanceManagement.detailTitle' | translate"
+  >
+    <header class="ibm-modal__header">
+      <h2 class="ibm-modal__title">{{ 'inventoryBalanceManagement.detailTitle' | translate }}</h2>
+      <button
+        type="button"
+        class="ibm-icon-btn"
+        (click)="closeDetail()"
+        [attr.aria-label]="'inventoryBalanceManagement.detailClose' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">close</span>
+      </button>
+    </header>
+    <dl class="ibm-modal__body">
+      <dt>{{ 'inventoryBalanceManagement.colCode' | translate }}</dt>
+      <dd class="ibm-table__mono">{{ row.productCode }}</dd>
+      <dt>{{ 'inventoryBalanceManagement.detailProduct' | translate }}</dt>
+      <dd>{{ row.productLabel }}</dd>
+      <dt>{{ 'inventoryBalanceManagement.detailWarehouse' | translate }}</dt>
+      <dd>{{ row.warehouseLabel }}</dd>
+      @if (row.productVariantCode) {
+        <dt>{{ 'inventoryBalanceManagement.detailVariant' | translate }}</dt>
+        <dd>{{ row.productVariantCode }}</dd>
+      }
+      <dt>{{ 'inventoryBalanceManagement.detailOnHand' | translate }}</dt>
+      <dd>
+        {{ formatQty(row.onHandQty) }} {{ 'inventoryBalanceManagement.qtyUnit' | translate }}
+      </dd>
+      <dt>{{ 'inventoryBalanceManagement.detailReserved' | translate }}</dt>
+      <dd>
+        {{ formatQty(row.reservedQty) }} {{ 'inventoryBalanceManagement.qtyUnit' | translate }}
+      </dd>
+      <dt>{{ 'inventoryBalanceManagement.detailAvgCost' | translate }}</dt>
+      <dd>{{ formatMoney(row.averageCost) }}</dd>
+      <dt>{{ 'inventoryBalanceManagement.detailLastCost' | translate }}</dt>
+      <dd>{{ formatMoney(row.lastCost) }}</dd>
+      <dt>{{ 'inventoryBalanceManagement.detailLastMovement' | translate }}</dt>
+      <dd>{{ formatDate(row.lastMovementAt) }}</dd>
+    </dl>
+    <footer class="ibm-modal__footer">
+      @if (hasProductViewPermission()) {
+        <button type="button" class="ibm-btn ibm-btn--secondary" (click)="viewProduct(row)">
+          {{ 'inventoryBalanceManagement.viewProduct' | translate }}
+        </button>
+      }
+      <button type="button" class="ibm-btn ibm-btn--primary" (click)="closeDetail()">
+        {{ 'inventoryBalanceManagement.detailClose' | translate }}
+      </button>
+    </footer>
+  </div>
+}

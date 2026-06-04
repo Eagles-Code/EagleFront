@@ -48,7 +48,7 @@
               <td>{{ warehouseName(row) }}</td>
               <td>{{ row.warehouseCode }}</td>
               <td>{{ locationLabel(row) }}</td>
-              <td>{{ row.availableQty ?? '—' }}</td>
+              <td>{{ formatAvailableQty(row) }}</td>
               <td class="pf-table__actions">
                 <button
                   type="button"

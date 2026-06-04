@@ -1,0 +1,85 @@
+// Shared visual tokens for inventory transfer screens (008–010 designs)
+$tr-navy: #002045;
+$tr-navy-mid: #0b2a59;
+$tr-navy-soft: #1a365d;
+$tr-border: #e2e8f0;
+$tr-muted: #64748b;
+$tr-surface: #f7fafc;
+$tr-card-shadow: 0 1px 3px rgb(0 32 69 / 0.06), 0 4px 12px rgb(0 32 69 / 0.04);
+
+@mixin tr-card {
+  background: var(--color-surface-lowest, #fff);
+  border: 1px solid var(--color-outline-variant, #{$tr-border});
+  border-radius: var(--radius-lg, 0.5rem);
+  box-shadow: $tr-card-shadow;
+}
+
+@mixin tr-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs, 0.35rem);
+  padding: 0.6rem 1.15rem;
+  border: none;
+  border-radius: var(--radius-md, 0.375rem);
+  background: $tr-navy;
+  color: #fff;
+  font: var(--font-label-bold, 600 0.875rem/1rem sans-serif);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+@mixin tr-btn-outline {
+  @include tr-btn-primary;
+  background: var(--color-surface-lowest, #fff);
+  color: $tr-navy;
+  border: 1px solid $tr-border;
+}
+
+@mixin tr-section-title {
+  margin: 0 0 var(--space-md, 1rem);
+  font: var(--font-title-sm, 600 1.125rem/1.5rem sans-serif);
+  color: $tr-navy;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm, 0.5rem);
+}
+
+@mixin tr-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs, 0.35rem);
+
+  > span {
+    font: var(--font-label-bold, 600 0.875rem/1rem sans-serif);
+    color: $tr-muted;
+  }
+
+  input,
+  select,
+  textarea {
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border: 1px solid $tr-border;
+    border-radius: var(--radius-md, 0.375rem);
+    background: #f1f4f6;
+    font: var(--font-body-sm, 400 0.875rem/1.25rem sans-serif);
+    color: var(--color-on-surface, #181c1e);
+
+    &:focus {
+      outline: 2px solid rgb(0 32 69 / 0.15);
+      border-color: $tr-navy-soft;
+      background: var(--color-surface-lowest, #fff);
+    }
+  }
+
+  textarea {
+    min-height: 5rem;
+    padding: 0.65rem 0.75rem;
+    resize: vertical;
+  }
+}

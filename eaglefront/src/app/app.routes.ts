@@ -411,6 +411,104 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'inventory/balances',
+        loadComponent: () =>
+          import(
+            './features/inventory/inventory-balance-management/inventory-balance-management.component'
+          ).then((m) => m.InventoryBalanceManagementComponent),
+      },
+      {
+        path: 'inventory/movements',
+        loadComponent: () =>
+          import(
+            './features/inventory/inventory-movement-management/inventory-movement-management.component'
+          ).then((m) => m.InventoryMovementManagementComponent),
+      },
+      {
+        path: 'inventory/batches/new',
+        loadComponent: () =>
+          import('./features/inventory/add-edit-inventory-batch/add-edit-inventory-batch.component').then(
+            (m) => m.AddEditInventoryBatchComponent,
+          ),
+      },
+      {
+        path: 'inventory/batches/:publicId/edit',
+        loadComponent: () =>
+          import('./features/inventory/add-edit-inventory-batch/add-edit-inventory-batch.component').then(
+            (m) => m.AddEditInventoryBatchComponent,
+          ),
+      },
+      {
+        path: 'inventory/batches',
+        loadComponent: () =>
+          import('./features/inventory/inventory-batch-management/inventory-batch-management.component').then(
+            (m) => m.InventoryBatchManagementComponent,
+          ),
+      },
+      {
+        path: 'inventory/opening-balances',
+        loadComponent: () =>
+          import('./features/inventory/inventory-opening-balance/inventory-opening-balance.component').then(
+            (m) => m.InventoryOpeningBalanceComponent,
+          ),
+      },
+      {
+        path: 'inventory/transfers/new',
+        loadComponent: () =>
+          import(
+            './features/inventory/inventory-transfers/add-edit-inventory-transfer/add-edit-inventory-transfer.component'
+          ).then((m) => m.AddEditInventoryTransferComponent),
+      },
+      {
+        path: 'inventory/transfers/:publicId/edit',
+        loadComponent: () =>
+          import(
+            './features/inventory/inventory-transfers/add-edit-inventory-transfer/add-edit-inventory-transfer.component'
+          ).then((m) => m.AddEditInventoryTransferComponent),
+      },
+      {
+        path: 'inventory/transfers/:publicId/receive',
+        loadComponent: () =>
+          import(
+            './features/inventory/inventory-transfers/inventory-transfer-receive/inventory-transfer-receive.component'
+          ).then((m) => m.InventoryTransferReceiveComponent),
+      },
+      {
+        path: 'inventory/transfers',
+        loadComponent: () =>
+          import(
+            './features/inventory/inventory-transfers/inventory-transfer-management/inventory-transfer-management.component'
+          ).then((m) => m.InventoryTransferManagementComponent),
+      },
+      {
+        path: 'inventory/count-sessions/new',
+        loadComponent: () =>
+          import(
+            './features/inventory/inventory-count-sessions/create-inventory-count-session/create-inventory-count-session.component'
+          ).then((m) => m.CreateInventoryCountSessionComponent),
+      },
+      {
+        path: 'inventory/count-sessions/:publicId',
+        loadComponent: () =>
+          import(
+            './features/inventory/inventory-count-sessions/inventory-count-session-execute/inventory-count-session-execute.component'
+          ).then((m) => m.InventoryCountSessionExecuteComponent),
+      },
+      {
+        path: 'inventory/count-sessions',
+        loadComponent: () =>
+          import(
+            './features/inventory/inventory-count-sessions/inventory-count-session-management/inventory-count-session-management.component'
+          ).then((m) => m.InventoryCountSessionManagementComponent),
+      },
+      {
+        path: 'inventory/serial-numbers',
+        loadComponent: () =>
+          import(
+            './features/inventory/inventory-serial-management/inventory-serial-management.component'
+          ).then((m) => m.InventorySerialManagementComponent),
+      },
+      {
         path: 'inventory-warehouses',
         loadComponent: () =>
           import('./features/warehouses/warehouse-management/warehouse-management.component').then(
@@ -461,6 +559,170 @@ export const routes: Routes = [
           import('./features/treasury/expense-category-management/expense-category-management.component').then(
             (m) => m.ExpenseCategoryManagementComponent,
           ),
+      },
+      {
+        path: 'hr/job-titles/new',
+        loadComponent: () =>
+          import('./features/hr/add-edit-job-title/add-edit-job-title.component').then(
+            (m) => m.AddEditJobTitleComponent,
+          ),
+      },
+      {
+        path: 'hr/job-titles/:publicId/edit',
+        loadComponent: () =>
+          import('./features/hr/add-edit-job-title/add-edit-job-title.component').then(
+            (m) => m.AddEditJobTitleComponent,
+          ),
+      },
+      {
+        path: 'hr/job-titles',
+        loadComponent: () =>
+          import('./features/hr/job-title-management/job-title-management.component').then(
+            (m) => m.JobTitleManagementComponent,
+          ),
+      },
+      {
+        path: 'hr/departments/new',
+        loadComponent: () =>
+          import('./features/hr/add-edit-department/add-edit-department.component').then(
+            (m) => m.AddEditDepartmentComponent,
+          ),
+      },
+      {
+        path: 'hr/departments/:publicId/edit',
+        loadComponent: () =>
+          import('./features/hr/add-edit-department/add-edit-department.component').then(
+            (m) => m.AddEditDepartmentComponent,
+          ),
+      },
+      {
+        path: 'hr/departments',
+        loadComponent: () =>
+          import('./features/hr/department-management/department-management.component').then(
+            (m) => m.DepartmentManagementComponent,
+          ),
+      },
+      {
+        path: 'hr/employees/new',
+        loadComponent: () =>
+          import('./features/hr/add-edit-employee/add-edit-employee.component').then(
+            (m) => m.AddEditEmployeeComponent,
+          ),
+      },
+      {
+        path: 'hr/employees/:publicId/edit',
+        loadComponent: () =>
+          import('./features/hr/add-edit-employee/add-edit-employee.component').then(
+            (m) => m.AddEditEmployeeComponent,
+          ),
+      },
+      {
+        path: 'hr/employees/:publicId',
+        loadComponent: () =>
+          import('./features/hr/employee-details/employee-details.component').then(
+            (m) => m.EmployeeDetailsComponent,
+          ),
+      },
+      {
+        path: 'hr/employees',
+        loadComponent: () =>
+          import('./features/hr/employee-management/employee-management.component').then(
+            (m) => m.EmployeeManagementComponent,
+          ),
+      },
+      {
+        path: 'hr/attendance/new',
+        loadComponent: () =>
+          import('./features/hr/add-edit-attendance/add-edit-attendance.component').then(
+            (m) => m.AddEditAttendanceComponent,
+          ),
+      },
+      {
+        path: 'hr/attendance/:publicId/edit',
+        loadComponent: () =>
+          import('./features/hr/add-edit-attendance/add-edit-attendance.component').then(
+            (m) => m.AddEditAttendanceComponent,
+          ),
+      },
+      {
+        path: 'hr/attendance-reports',
+        loadComponent: () =>
+          import('./features/hr/attendance-reports/attendance-reports.component').then(
+            (m) => m.AttendanceReportsComponent,
+          ),
+      },
+      {
+        path: 'hr/attendance-devices',
+        loadComponent: () =>
+          import('./features/hr/attendance-devices/attendance-devices.component').then(
+            (m) => m.AttendanceDevicesComponent,
+          ),
+      },
+      {
+        path: 'hr/attendance-imports/import',
+        loadComponent: () =>
+          import('./features/hr/attendance-import-wizard/attendance-import-wizard.component').then(
+            (m) => m.AttendanceImportWizardComponent,
+          ),
+      },
+      {
+        path: 'hr/attendance-imports/:publicId',
+        loadComponent: () =>
+          import('./features/hr/attendance-import-review/attendance-import-review.component').then(
+            (m) => m.AttendanceImportReviewComponent,
+          ),
+      },
+      {
+        path: 'hr/attendance-imports',
+        loadComponent: () =>
+          import('./features/hr/attendance-import-management/attendance-import-management.component').then(
+            (m) => m.AttendanceImportManagementComponent,
+          ),
+      },
+      {
+        path: 'hr/attendance',
+        loadComponent: () =>
+          import('./features/hr/attendance-management/attendance-management.component').then(
+            (m) => m.AttendanceManagementComponent,
+          ),
+      },
+      {
+        path: 'hr/leave-types/new',
+        loadComponent: () =>
+          import('./features/hr/add-edit-leave-type/add-edit-leave-type.component').then(
+            (m) => m.AddEditLeaveTypeComponent,
+          ),
+      },
+      {
+        path: 'hr/leave-types/:publicId/edit',
+        loadComponent: () =>
+          import('./features/hr/add-edit-leave-type/add-edit-leave-type.component').then(
+            (m) => m.AddEditLeaveTypeComponent,
+          ),
+      },
+      {
+        path: 'hr/leave-types',
+        loadComponent: () =>
+          import('./features/hr/leave-type-management/leave-type-management.component').then(
+            (m) => m.LeaveTypeManagementComponent,
+          ),
+      },
+      {
+        path: 'hr/salaries',
+        loadComponent: () =>
+          import('./features/shell/shell-page-placeholder.component').then((m) => m.ShellPagePlaceholderComponent),
+        data: { titleKey: 'shell.nav.items.hrSalaries' },
+      },
+      {
+        path: 'hr/settings',
+        loadComponent: () =>
+          import('./features/shell/shell-page-placeholder.component').then((m) => m.ShellPagePlaceholderComponent),
+        data: { titleKey: 'shell.nav.items.hrSettings' },
+      },
+      {
+        path: 'hr',
+        pathMatch: 'full',
+        redirectTo: 'hr/departments',
       },
       {
         path: 'finance-invoices',

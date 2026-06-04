@@ -1,0 +1,166 @@
+<div class="am-page" [attr.data-locale]="i18n.lang()">
+  <header class="am-masthead">
+    <div class="am-masthead__intro am-masthead__intro--with-back">
+      <a
+        class="am-back-link"
+        routerLink="/app/hr/attendance-imports"
+        [attr.aria-label]="'attendanceImport.backToList' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+      </a>
+      <div class="am-masthead__text">
+        <h1 class="am-masthead__title">{{ 'attendanceImport.reviewTitle' | translate }}</h1>
+        <p class="am-masthead__breadcrumb">{{ 'attendanceImport.reviewBreadcrumb' | translate }}</p>
+        <p class="am-masthead__description">{{ 'attendanceImport.reviewDescription' | translate }}</p>
+      </div>
+    </div>
+    @if (batch(); as b) {
+      @if (isDraft() && hasApprovePermission()) {
+        <div class="am-masthead__actions">
+          <button type="button" class="am-btn am-btn--outline" [disabled]="acting()" (click)="cancelBatch()">
+            {{ 'attendanceImport.cancelBatch' | translate }}
+          </button>
+          <button type="button" class="am-btn am-btn--primary" [disabled]="acting()" (click)="requestPost()">
+            <span class="material-symbols-outlined" translate="no">check_circle</span>
+            {{ 'attendanceImport.approvePost' | translate }}
+          </button>
+        </div>
+      }
+    }
+  </header>
+
+  @if (error()) {
+    <div class="am-banner am-banner--error" role="alert">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="am-banner am-banner--ok" role="status">{{ success() }}</div>
+  }
+
+  @if (confirmPost()) {
+    <div class="am-banner am-banner--warn" role="alertdialog">
+      <p class="am-banner__note">{{ 'attendanceImport.confirmPostBody' | translate }}</p>
+      <div class="am-masthead__actions">
+        <button type="button" class="am-btn am-btn--outline" (click)="cancelPostConfirm()">
+          {{ 'attendanceImport.confirmCancel' | translate }}
+        </button>
+        <button type="button" class="am-btn am-btn--primary" [disabled]="acting()" (click)="postBatch()">
+          {{ 'attendanceImport.confirmYes' | translate }}
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="surface-card am-table-card">
+      <p class="am-table__empty">{{ 'attendanceImport.loading' | translate }}</p>
+    </div>
+  } @else if (batch(); as b) {
+    <div class="surface-card am-filters">
+      <div class="am-filters__row">
+        <label class="am-field">
+          <span class="am-field__label">{{ 'attendanceImport.colStatus' | translate }}</span>
+          <span [class]="statusClass()">{{ statusKey() | translate }}</span>
+        </label>
+        <label class="am-field">
+          <span class="am-field__label">{{ 'attendanceImport.colSource' | translate }}</span>
+          <span>{{ sourceKey() | translate }}</span>
+        </label>
+        <label class="am-field">
+          <span class="am-field__label">{{ 'attendanceImport.colRange' | translate }}</span>
+          <span>{{ formatDate(b.fromDate) }} – {{ formatDate(b.toDate) }}</span>
+        </label>
+        <label class="am-field am-field--wide">
+          <span class="am-field__label">{{ 'attendanceImport.colSummary' | translate }}</span>
+          <span>{{ summaryText() }}</span>
+        </label>
+        @if (b.sourceFileName) {
+          <label class="am-field">
+            <span class="am-field__label">{{ 'attendanceImport.excelFile' | translate }}</span>
+            <span>{{ b.sourceFileName }}</span>
+          </label>
+        }
+        @if (b.deviceName) {
+          <label class="am-field">
+            <span class="am-field__label">{{ 'attendanceImport.selectDevice' | translate }}</span>
+            <span>{{ b.deviceName }}</span>
+          </label>
+        }
+      </div>
+    </div>
+
+    <div class="surface-card am-table-card" [class.am-table-card--busy]="acting()">
+      <div class="am-table-scroll">
+        <table class="am-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'attendanceImport.colEmployee' | translate }}</th>
+              <th scope="col">{{ 'attendanceManagement.colDate' | translate }}</th>
+              <th scope="col">{{ 'attendanceManagement.colCheckIn' | translate }}</th>
+              <th scope="col">{{ 'attendanceManagement.colCheckOut' | translate }}</th>
+              <th scope="col">{{ 'attendanceManagement.colStatus' | translate }}</th>
+              <th scope="col">{{ 'attendanceImport.colLineStatus' | translate }}</th>
+              @if (isDraft() && hasEditPermission()) {
+                <th scope="col">{{ 'attendanceManagement.colActions' | translate }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of b.lines; track line.publicId) {
+              <tr>
+                <td>
+                  <div class="am-employee">
+                    <span class="am-employee__avatar" aria-hidden="true">{{ employeeInitials(line) }}</span>
+                    <div>
+                      <span class="am-employee__name">{{ employeeLabel(line) }}</span>
+                      <span class="am-employee__role">{{ line.deviceUserId }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td>{{ formatDate(line.workDate) }}</td>
+                <td>{{ formatTime(line.checkInAt) }}</td>
+                <td>{{ formatTime(line.checkOutAt) }}</td>
+                <td>{{ proposedStatusKey(line.proposedStatus) | translate }}</td>
+                <td><span [class]="lineStatusClass(line)">{{ lineStatusKey(line) | translate }}</span></td>
+                @if (isDraft() && hasEditPermission()) {
+                  <td>
+                    <div class="am-table__actions">
+                      @if (line.lineStatus === 2) {
+                        <select
+                          class="am-select"
+                          (change)="mapEmployee(line.publicId, $any($event.target).value)"
+                        >
+                          <option value="">{{ 'attendanceImport.mapEmployee' | translate }}</option>
+                          @for (e of employees(); track e.publicId) {
+                            <option [value]="e.publicId">{{ e.employeeCode }} — {{ employeeOptionName(e) }}</option>
+                          }
+                        </select>
+                      }
+                      @if (line.lineStatus === 3) {
+                        <button
+                          type="button"
+                          class="am-btn am-btn--outline am-btn--sm"
+                          [disabled]="acting()"
+                          (click)="overwriteLine(line.publicId)"
+                        >
+                          {{ 'attendanceImport.overwrite' | translate }}
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="am-btn am-btn--outline am-btn--sm"
+                        [disabled]="acting()"
+                        (click)="skipLine(line.publicId)"
+                      >
+                        {{ 'attendanceImport.skipLine' | translate }}
+                      </button>
+                    </div>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

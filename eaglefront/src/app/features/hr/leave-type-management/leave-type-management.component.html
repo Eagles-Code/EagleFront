@@ -1,0 +1,175 @@
+<div class="ltm-page">
+  @if (!hasViewPermission()) {
+    <div class="ltm-banner ltm-banner--warn" role="status">
+      {{ 'leaveTypeManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="ltm-header">
+      <div class="ltm-header__intro">
+        <h1 class="ltm-header__title">{{ 'leaveTypeManagement.pageTitle' | translate }}</h1>
+        <p class="ltm-header__description">{{ 'leaveTypeManagement.pageDescription' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="ltm-btn ltm-btn--primary"
+        [disabled]="!hasCreatePermission()"
+        (click)="openCreate()"
+        [attr.aria-label]="'leaveTypeManagement.addLeaveTypeAria' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'leaveTypeManagement.addLeaveType' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="ltm-banner ltm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="surface-card ltm-toolbar">
+      <label class="ltm-search">
+        <span class="material-symbols-outlined ltm-search__icon" translate="no">search</span>
+        <input
+          type="search"
+          class="ltm-search__input"
+          [value]="searchInput()"
+          (input)="onSearchInput($any($event.target).value)"
+          [attr.placeholder]="'leaveTypeManagement.searchPlaceholder' | translate"
+          [attr.aria-label]="'leaveTypeManagement.searchPlaceholder' | translate"
+        />
+      </label>
+
+      <div class="ltm-toolbar__actions">
+        <label class="ltm-filter">
+          <span class="material-symbols-outlined" translate="no">filter_list</span>
+          <select
+            class="ltm-select"
+            [value]="paidFilter()"
+            (change)="onPaidFilterChange($any($event.target).value)"
+            [attr.aria-label]="'leaveTypeManagement.filterPayment' | translate"
+          >
+            <option value="all">{{ 'leaveTypeManagement.filterAll' | translate }}</option>
+            <option value="paid">{{ 'leaveTypeManagement.filterPaid' | translate }}</option>
+            <option value="unpaid">{{ 'leaveTypeManagement.filterUnpaid' | translate }}</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          class="ltm-icon-btn"
+          [disabled]="loading()"
+          (click)="refresh()"
+          [attr.aria-label]="'leaveTypeManagement.refreshAria' | translate"
+        >
+          <span class="material-symbols-outlined" [class.ltm-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="surface-card ltm-table-card" [class.ltm-table-card--busy]="loading()">
+      <div class="ltm-table-scroll">
+        <table class="ltm-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'leaveTypeManagement.colName' | translate }}</th>
+              <th scope="col">{{ 'leaveTypeManagement.colBalance' | translate }}</th>
+              <th scope="col">{{ 'leaveTypeManagement.colPayment' | translate }}</th>
+              <th scope="col" class="ltm-table__th-actions">{{ 'leaveTypeManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="4" class="ltm-table__empty">{{ 'leaveTypeManagement.loading' | translate }}</td>
+              </tr>
+            }
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="4" class="ltm-table__empty">{{ 'leaveTypeManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr [class.ltm-table__row-busy]="rowBusyPublicId() === row.publicId">
+                <td>
+                  <div class="ltm-name">
+                    <strong>{{ row.nameAr }}</strong>
+                    <span>{{ row.nameEn }}</span>
+                  </div>
+                </td>
+                <td class="ltm-table__count">{{ balanceLabel(row) }}</td>
+                <td>
+                  <span class="ltm-status" [class.ltm-status--unpaid]="!row.isPaid">
+                    {{ paymentLabel(row) }}
+                  </span>
+                </td>
+                <td class="ltm-table__actions">
+                  <div class="ltm-actions-icons" role="group" [attr.aria-label]="'leaveTypeManagement.colActions' | translate">
+                    <button
+                      type="button"
+                      class="ltm-icon-btn ltm-icon-btn--ghost"
+                      [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+                      (click)="openEdit(row)"
+                      [attr.title]="'leaveTypeManagement.actionEditAria' | translate"
+                      [attr.aria-label]="'leaveTypeManagement.actionEditAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="ltm-icon-btn ltm-icon-btn--ghost ltm-icon-btn--danger"
+                      [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
+                      (click)="confirmDelete(row)"
+                      [attr.title]="'leaveTypeManagement.actionDeleteAria' | translate"
+                      [attr.aria-label]="'leaveTypeManagement.actionDeleteAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ltm-pagination">
+        <p class="ltm-pagination__summary">
+          {{
+            'leaveTypeManagement.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}
+        </p>
+        <nav class="ltm-pagination__nav" [attr.aria-label]="'leaveTypeManagement.paginationNav' | translate">
+          <button
+            type="button"
+            class="ltm-page-btn"
+            [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
+            (click)="goPage(pageSlice().idx - 1)"
+            [attr.aria-label]="'leaveTypeManagement.paginationPrev' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          </button>
+          @for (p of pageNumbers(); track p) {
+            <button
+              type="button"
+              class="ltm-page-btn"
+              [class.ltm-page-btn--active]="p === pageSlice().idx + 1"
+              [disabled]="loading()"
+              (click)="goPage(p - 1)"
+              [attr.aria-label]="'leaveTypeManagement.paginationPage' | translate: { page: p }"
+            >
+              {{ p }}
+            </button>
+          }
+          <button
+            type="button"
+            class="ltm-page-btn"
+            [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+            (click)="goPage(pageSlice().idx + 1)"
+            [attr.aria-label]="'leaveTypeManagement.paginationNext' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">chevron_right</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  }
+</div>

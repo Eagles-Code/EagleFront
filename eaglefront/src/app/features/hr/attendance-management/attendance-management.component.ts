@@ -1,0 +1,500 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
+import { EMPTY, Subject, of } from 'rxjs';
+import { catchError, finalize, switchMap } from 'rxjs/operators';
+import { AuthService } from '../../../core/auth/auth.service';
+import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
+import {
+  ATTENDANCE_PERMISSIONS,
+  authHasAttendancePermission,
+} from '../../../core/hr/attendance-permissions';
+import { AttendanceRecordsService } from '../../../core/hr/attendance-records.service';
+import { DepartmentsService } from '../../../core/hr/departments.service';
+import { EmployeesService } from '../../../core/hr/employees.service';
+import { JobTitlesService } from '../../../core/hr/job-titles.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import type { AttendanceListItemDto, AttendanceStatus } from '../../../core/models/attendance.model';
+import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
+import type { DepartmentLookupItemDto } from '../../../core/models/department.model';
+import type { EmployeeLookupItemDto } from '../../../core/models/employee.model';
+import type { JobTitleLookupItemDto } from '../../../core/models/job-title.model';
+import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
+import {
+  attendanceEmployeeName,
+  attendanceInitials,
+  attendanceStatusBadgeClass,
+  attendanceStatusLabelKey,
+  defaultAttendanceDateRange,
+  formatAttendanceDate,
+  formatAttendanceTime,
+  pickDefaultBranchPublicId,
+  resolveAttendanceListError,
+} from '../attendance.util';
+
+@Component({
+  selector: 'app-attendance-management',
+  imports: [TranslatePipe, RouterLink],
+  templateUrl: './attendance-management.component.html',
+  styleUrl: './attendance-management.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AttendanceManagementComponent {
+  protected readonly i18n = inject(I18nService);
+  private readonly auth = inject(AuthService);
+  private readonly api = inject(AttendanceRecordsService);
+  private readonly employeesApi = inject(EmployeesService);
+  private readonly departmentsApi = inject(DepartmentsService);
+  private readonly jobTitlesApi = inject(JobTitlesService);
+  private readonly branchLookup = inject(BranchLookupService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly listRequest = new Subject<void>();
+  private readonly defaultRange = defaultAttendanceDateRange();
+
+  protected readonly pageSize = 10;
+  protected readonly maxClientRecords = 5000;
+
+  protected readonly draftBranch = signal('');
+  protected readonly draftFrom = signal(this.defaultRange.from);
+  protected readonly draftTo = signal(this.defaultRange.to);
+  protected readonly draftStatus = signal('');
+
+  protected readonly appliedBranch = signal('');
+  protected readonly appliedFrom = signal(this.defaultRange.from);
+  protected readonly appliedTo = signal(this.defaultRange.to);
+  protected readonly appliedStatus = signal('');
+
+  protected readonly pageIndex = signal(0);
+  protected readonly loading = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly warnTruncated = signal(false);
+
+  protected readonly serverRows = signal<AttendanceListItemDto[]>([]);
+  protected readonly clientAllRows = signal<AttendanceListItemDto[] | null>(null);
+  protected readonly totalCount = signal(0);
+  protected readonly totalPages = signal(0);
+
+  protected readonly branches = signal<BranchLookupItem[]>([]);
+  protected readonly departments = signal<DepartmentLookupItemDto[]>([]);
+  protected readonly jobTitles = signal<JobTitleLookupItemDto[]>([]);
+  protected readonly employeeLookup = signal<EmployeeLookupItemDto[]>([]);
+
+  protected readonly useClientPagination = computed(() => !!this.appliedStatus().trim());
+
+  protected readonly filteredAllRows = computed(() => {
+    const all = this.clientAllRows();
+    if (!all) {
+      return this.serverRows();
+    }
+    const status = this.appliedStatus().trim();
+    if (!status) {
+      return all;
+    }
+    return all.filter((r) => String(r.status) === status);
+  });
+
+  protected readonly displayRows = computed(() => {
+    const rows = this.useClientPagination() ? this.filteredAllRows() : this.serverRows();
+    if (!this.useClientPagination()) {
+      const status = this.appliedStatus().trim();
+      if (!status) {
+        return rows;
+      }
+      return rows.filter((r) => String(r.status) === status);
+    }
+    const idx = this.pageIndex();
+    const ps = this.pageSize;
+    return rows.slice(idx * ps, idx * ps + ps);
+  });
+
+  protected readonly effectiveTotalCount = computed(() =>
+    this.useClientPagination() ? this.filteredAllRows().length : this.totalCount(),
+  );
+
+  protected readonly effectiveTotalPages = computed(() => {
+    if (this.useClientPagination()) {
+      const n = this.filteredAllRows().length;
+      return n > 0 ? Math.ceil(n / this.pageSize) : 0;
+    }
+    return this.totalPages();
+  });
+
+  protected readonly pageSlice = computed(() => {
+    const total = this.effectiveTotalCount();
+    const idx = this.pageIndex();
+    const ps = this.pageSize;
+    const slice = this.displayRows();
+    if (total === 0 || slice.length === 0) {
+      return { from: 0, to: 0, idx, slice };
+    }
+    const from = idx * ps + 1;
+    const to = Math.min(total, (idx + 1) * ps);
+    return { from, to, idx, slice };
+  });
+
+  protected readonly pageNumbers = computed(() => {
+    const n = this.effectiveTotalPages();
+    if (n <= 0) {
+      return [];
+    }
+    return Array.from({ length: n }, (_, i) => i + 1);
+  });
+
+  constructor() {
+    this.listRequest
+      .pipe(
+        switchMap(() => {
+          if (!this.hasViewPermission()) {
+            return EMPTY;
+          }
+          const branchId = this.appliedBranch().trim();
+          if (!branchId) {
+            this.serverRows.set([]);
+            this.clientAllRows.set(null);
+            this.totalCount.set(0);
+            this.totalPages.set(0);
+            this.error.set(this.i18n.translate('attendanceManagement.branchRequired'));
+            return EMPTY;
+          }
+          this.loading.set(true);
+          this.error.set(null);
+          this.warnTruncated.set(false);
+
+          if (this.useClientPagination()) {
+            return this.api
+              .fetchAllInRange(
+                this.appliedBranch().trim() || null,
+                this.appliedFrom(),
+                this.appliedTo(),
+                200,
+                this.maxClientRecords,
+              )
+              .pipe(
+                finalize(() => this.loading.set(false)),
+                switchMap((items) => {
+                  this.clientAllRows.set(items);
+                  this.serverRows.set([]);
+                  this.totalCount.set(items.length);
+                  this.totalPages.set(
+                    items.length > 0 ? Math.ceil(items.length / this.pageSize) : 0,
+                  );
+                  if (items.length >= this.maxClientRecords) {
+                    this.warnTruncated.set(true);
+                  }
+                  return EMPTY;
+                }),
+              );
+          }
+
+          this.clientAllRows.set(null);
+          return this.api
+            .listPaged({
+              pageNumber: this.pageIndex() + 1,
+              pageSize: this.pageSize,
+              branchPublicId: this.appliedBranch().trim() || null,
+              fromDate: this.appliedFrom(),
+              toDate: this.appliedTo(),
+            })
+            .pipe(finalize(() => this.loading.set(false)));
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (pr) => {
+          if (!pr) {
+            return;
+          }
+          this.serverRows.set(pr.items ?? []);
+          this.totalCount.set(pr.totalCount ?? 0);
+          this.totalPages.set(pr.totalPages ?? 0);
+        },
+        error: (err: unknown) => {
+          this.serverRows.set([]);
+          this.clientAllRows.set(null);
+          this.totalCount.set(0);
+          this.totalPages.set(0);
+          this.error.set(resolveAttendanceListError(err, this.i18n));
+        },
+      });
+
+    afterNextRender(() => this.ensureUserThenLoad());
+  }
+
+  protected hasViewPermission(): boolean {
+    return authHasAttendancePermission(this.auth, ATTENDANCE_PERMISSIONS.view);
+  }
+
+  protected hasCreatePermission(): boolean {
+    return authHasAttendancePermission(this.auth, ATTENDANCE_PERMISSIONS.create);
+  }
+
+  protected hasImportPermission(): boolean {
+    return authHasAttendancePermission(this.auth, ATTENDANCE_PERMISSIONS.import);
+  }
+
+  protected hasEditPermission(): boolean {
+    return authHasAttendancePermission(this.auth, ATTENDANCE_PERMISSIONS.edit);
+  }
+
+  protected displayName(row: AttendanceListItemDto): string {
+    const lookup = this.employeeLookup().find(
+      (e) => (normalizeGuidString(e.publicId) || e.publicId) === row.employeePublicId,
+    );
+    const fallback = lookup
+      ? this.i18n.lang() === 'en'
+        ? lookup.displayNameEn
+        : lookup.displayNameAr
+      : undefined;
+    return attendanceEmployeeName(row, this.i18n.lang(), fallback);
+  }
+
+  protected initials(row: AttendanceListItemDto): string {
+    return attendanceInitials(this.displayName(row));
+  }
+
+  protected jobTitleLabel(row: AttendanceListItemDto): string {
+    const pid = row.jobTitlePublicId?.trim();
+    if (!pid) {
+      return '—';
+    }
+    const key = normalizeGuidString(pid) || pid;
+    const j = this.jobTitles().find((x) => (normalizeGuidString(x.publicId) || x.publicId) === key);
+    if (!j) {
+      return '—';
+    }
+    return this.i18n.lang() === 'en' ? j.nameEn : j.nameAr;
+  }
+
+  protected statusLabelKey(status: AttendanceStatus): string {
+    return attendanceStatusLabelKey(status);
+  }
+
+  protected statusBadgeClass(status: AttendanceStatus): string {
+    return attendanceStatusBadgeClass(status);
+  }
+
+  protected formatDate(iso: string): string {
+    return formatAttendanceDate(iso, this.i18n.lang());
+  }
+
+  protected formatTime(iso: string | null): string {
+    return formatAttendanceTime(iso, this.i18n.lang());
+  }
+
+  protected overtimeLabel(hours: number | null): string {
+    if (hours === null || hours === undefined || hours <= 0) {
+      return this.i18n.translate('attendanceManagement.noOvertime');
+    }
+    return this.i18n.translate('attendanceManagement.overtimeHours', { hours: String(hours) });
+  }
+
+  protected applyFilters(): void {
+    const branch = this.draftBranch().trim() || pickDefaultBranchPublicId(this.branches());
+    if (!branch) {
+      this.error.set(this.i18n.translate('attendanceManagement.branchRequired'));
+      return;
+    }
+    this.draftBranch.set(branch);
+    this.appliedBranch.set(branch);
+    this.appliedFrom.set(this.draftFrom());
+    this.appliedTo.set(this.draftTo());
+    this.appliedStatus.set(this.draftStatus());
+    this.pageIndex.set(0);
+    this.requestListLoad();
+  }
+
+  protected onDraftBranchChange(value: string): void {
+    this.draftBranch.set(value);
+  }
+
+  protected onDraftFromChange(value: string): void {
+    this.draftFrom.set(value);
+  }
+
+  protected onDraftToChange(value: string): void {
+    this.draftTo.set(value);
+  }
+
+  protected onDraftStatusChange(value: string): void {
+    this.draftStatus.set(value);
+  }
+
+  protected refresh(): void {
+    const range = defaultAttendanceDateRange();
+    this.draftBranch.set('');
+    this.draftFrom.set(range.from);
+    this.draftTo.set(range.to);
+    this.draftStatus.set('');
+    this.appliedBranch.set('');
+    this.appliedFrom.set(range.from);
+    this.appliedTo.set(range.to);
+    this.appliedStatus.set('');
+    this.pageIndex.set(0);
+    this.refreshData();
+  }
+
+  protected openCreate(): void {
+    if (!this.hasCreatePermission()) {
+      return;
+    }
+    void this.router.navigateByUrl('/app/hr/attendance/new');
+  }
+
+  protected openEdit(row: AttendanceListItemDto): void {
+    if (!this.hasEditPermission()) {
+      return;
+    }
+    void this.router.navigate(['/app/hr/attendance', row.publicId, 'edit'], {
+      queryParams: this.appliedBranch().trim() ? { branch: this.appliedBranch() } : undefined,
+    });
+  }
+
+  protected exportCsv(): void {
+    const rows = this.useClientPagination() ? this.filteredAllRows() : this.displayRows();
+    if (rows.length === 0) {
+      return;
+    }
+    const headers = [
+      this.i18n.translate('attendanceManagement.colEmployee'),
+      this.i18n.translate('attendanceManagement.colDate'),
+      this.i18n.translate('attendanceManagement.colCheckIn'),
+      this.i18n.translate('attendanceManagement.colCheckOut'),
+      this.i18n.translate('attendanceManagement.colStatus'),
+      this.i18n.translate('attendanceManagement.colOvertime'),
+      this.i18n.translate('attendanceManagement.colNotes'),
+    ];
+    const lines = [
+      headers.join(','),
+      ...rows.map((r) =>
+        [
+          `"${this.displayName(r).replaceAll('"', '""')}"`,
+          r.workDate,
+          this.formatTime(r.checkInAt),
+          this.formatTime(r.checkOutAt),
+          this.i18n.translate(this.statusLabelKey(r.status)),
+          r.overtimeHours ?? '',
+          `"${(r.notes ?? '').replaceAll('"', '""')}"`,
+        ].join(','),
+      ),
+    ];
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'attendance.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  protected goPage(p: number): void {
+    const max = Math.max(0, this.effectiveTotalPages() - 1);
+    this.pageIndex.set(Math.max(0, Math.min(max, p)));
+    if (!this.useClientPagination()) {
+      this.requestListLoad();
+    }
+  }
+
+  private ensureUserThenLoad(): void {
+    this.departmentsApi
+      .lookup()
+      .pipe(catchError(() => of([] as DepartmentLookupItemDto[])))
+      .subscribe((items) => this.departments.set(items));
+
+    this.jobTitlesApi
+      .lookup()
+      .pipe(catchError(() => of([] as JobTitleLookupItemDto[])))
+      .subscribe((items) => this.jobTitles.set(items));
+
+    const startList = () => {
+      if (!this.hasViewPermission()) {
+        return;
+      }
+      this.ensureDefaultBranchSelected();
+      this.loadEmployeeLookups();
+      if (this.appliedBranch().trim()) {
+        this.applyFilters();
+      } else {
+        this.error.set(this.i18n.translate('attendanceManagement.branchRequired'));
+      }
+    };
+
+    const runWithAuth = () => {
+      const u = this.auth.user();
+      if (u?.permissions?.length) {
+        startList();
+        return;
+      }
+      this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: startList,
+        error: startList,
+      });
+    };
+
+    this.branchLookup
+      .getLookup()
+      .pipe(catchError(() => of([] as BranchLookupItem[])))
+      .subscribe((items) => {
+        this.branches.set(items);
+        this.ensureDefaultBranchSelected();
+        runWithAuth();
+      });
+  }
+
+  private loadEmployeeLookups(): void {
+    const branchId = this.appliedBranch().trim();
+    if (!branchId) {
+      this.employeeLookup.set([]);
+      return;
+    }
+    this.employeesApi
+      .lookup(branchId)
+      .pipe(catchError(() => of([] as EmployeeLookupItemDto[])))
+      .subscribe((items) => this.employeeLookup.set(items));
+  }
+
+  private refreshData(): void {
+    if (!this.hasViewPermission()) {
+      return;
+    }
+    this.loadEmployeeLookups();
+    this.requestListLoad();
+  }
+
+  private requestListLoad(): void {
+    if (!this.hasViewPermission()) {
+      return;
+    }
+    if (!this.appliedBranch().trim()) {
+      this.error.set(this.i18n.translate('attendanceManagement.branchRequired'));
+      return;
+    }
+    this.listRequest.next();
+  }
+
+  private ensureDefaultBranchSelected(): void {
+    if (this.draftBranch().trim() && this.appliedBranch().trim()) {
+      return;
+    }
+    const defaultId = pickDefaultBranchPublicId(this.branches());
+    if (!defaultId) {
+      return;
+    }
+    if (!this.draftBranch().trim()) {
+      this.draftBranch.set(defaultId);
+    }
+    if (!this.appliedBranch().trim()) {
+      this.appliedBranch.set(defaultId);
+    }
+  }
+}

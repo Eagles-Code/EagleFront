@@ -128,6 +128,11 @@
               <th scope="col">{{ 'productManagement.colCategory' | translate }}</th>
               <th scope="col">{{ 'productManagement.colBrand' | translate }}</th>
               <th scope="col">{{ 'productManagement.colUnit' | translate }}</th>
+              <th scope="col">{{ 'productManagement.colPurchasePrice' | translate }}</th>
+              <th scope="col">{{ 'productManagement.colSalePrice' | translate }}</th>
+              @if (showOnHandColumn()) {
+                <th scope="col">{{ 'productManagement.colOnHandQty' | translate }}</th>
+              }
               <th scope="col">{{ 'productManagement.colStatus' | translate }}</th>
               <th scope="col" class="pm-table__th-actions">{{ 'productManagement.colActions' | translate }}</th>
             </tr>
@@ -135,7 +140,7 @@
           <tbody>
             @if (!loading() && pageSlice().slice.length === 0) {
               <tr>
-                <td colspan="9" class="pm-table__empty">{{ 'productManagement.empty' | translate }}</td>
+                <td [attr.colspan]="showOnHandColumn() ? 12 : 11" class="pm-table__empty">{{ 'productManagement.empty' | translate }}</td>
               </tr>
             }
             @for (row of pageSlice().slice; track row.publicId) {
@@ -160,6 +165,11 @@
                 <td>{{ categoryLabel(row) }}</td>
                 <td>{{ brandLabel(row) }}</td>
                 <td>{{ unitLabel(row) }}</td>
+                <td class="pm-table__mono">{{ formatPrice(row.purchasePrice) }}</td>
+                <td class="pm-table__mono">{{ formatPrice(row.salePrice) }}</td>
+                @if (showOnHandColumn()) {
+                  <td class="pm-table__mono">{{ onHandQty(row) }}</td>
+                }
                 <td>
                   @if (row.isActive) {
                     <span class="pm-pill pm-pill--active">{{ 'productManagement.statusActive' | translate }}</span>

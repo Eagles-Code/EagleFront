@@ -24,7 +24,7 @@
         <button
           type="button"
           class="pf-btn pf-btn--primary"
-          [disabled]="saving() || !hasSavePermission() || detailLoading()"
+          [disabled]="saving() || !hasSavePermission() || detailLoading() || readOnlyTab()"
           (click)="save()"
         >
           <span class="material-symbols-outlined" translate="no">save</span>
@@ -38,6 +38,10 @@
         [detail]="detail()"
         [previewLogoUrl]="logoPreviewUrl()"
         [displayName]="summaryDisplayName()"
+        [linkedWarehouseCount]="summaryLinkedWarehouseCount()"
+        [totalOnHandQty]="summaryOnHandQty()"
+        [totalInventoryValue]="summaryInventoryValue()"
+        [inventoryLoading]="inventoryLoading()"
       />
 
       <div class="pf-workspace surface-card">
@@ -84,6 +88,7 @@
                   [productPublicId]="pid"
                   [canSave]="hasSavePermission()"
                   (saved)="onTabSaved()"
+                  (inventoryRefreshed)="onWarehousesInventoryRefreshed()"
                   (saveFailed)="onSaveFailed($event)"
                 />
               }
@@ -129,14 +134,20 @@
                 />
               }
             }
-            @case ('prices') {
+            @case ('unit-prices') {
               @if (publicId(); as pid) {
-                <app-product-prices-tab
+                <app-product-unit-prices-tab
                   [productPublicId]="pid"
+                  [baseUnitPublicId]="detail()?.baseUnitPublicId ?? null"
                   [canSave]="hasSavePermission()"
                   (saved)="onTabSaved()"
                   (saveFailed)="onSaveFailed($event)"
                 />
+              }
+            }
+            @case ('price-movements') {
+              @if (publicId(); as pid) {
+                <app-product-price-movements-tab [productPublicId]="pid" />
               }
             }
           }

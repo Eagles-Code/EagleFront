@@ -1,0 +1,265 @@
+<div class="ice-page">
+  @if (loading()) {
+    <p class="ice-loading">{{ 'inventoryCountSession.loading' | translate }}</p>
+  } @else if (detail(); as d) {
+    <nav class="ice-breadcrumb">
+      <a routerLink="/app">{{ 'inventoryCountSession.breadcrumbHome' | translate }}</a>
+      <span>/</span>
+      <a routerLink="/app/inventory/count-sessions">{{ 'inventoryCountSession.breadcrumbList' | translate }}</a>
+      <span>/</span>
+      <span>#{{ d.code }}</span>
+    </nav>
+
+    <header class="ice-masthead">
+      <div class="ice-masthead__intro">
+        <div class="ice-title-row">
+          <h1>{{ sessionTitle(d) }}</h1>
+          <span class="ice-badge">{{
+            isReadOnly()
+              ? ('inventoryCountSession.statusPosted' | translate)
+              : ('inventoryCountSession.statusInProgress' | translate)
+          }}</span>
+        </div>
+        <p class="ice-reference">{{ d.code }}</p>
+      </div>
+      @if (!isReadOnly() && hasEditPermission()) {
+        <div class="ice-masthead__actions">
+          <button type="button" class="ice-btn ice-btn--outline" [disabled]="saving()" (click)="saveDraft()">
+            <span class="material-symbols-outlined" translate="no">save</span>
+            {{ 'inventoryCountSession.saveDraft' | translate }}
+          </button>
+          <button type="button" class="ice-btn ice-btn--primary" [disabled]="saving()" (click)="openApproveModal()">
+            <span class="material-symbols-outlined" translate="no">upload</span>
+            {{ 'inventoryCountSession.approve' | translate }}
+          </button>
+        </div>
+      }
+    </header>
+
+    @if (error()) {
+      <div class="ice-banner ice-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="ice-banner ice-banner--ok" role="status">{{ success() }}</div>
+    }
+    @if (!isReadOnly() && hasLocalDraft()) {
+      <div class="ice-banner ice-banner--info" role="status">
+        {{ 'inventoryCountSession.unsavedLocalHint' | translate }}
+      </div>
+    }
+
+    <section class="ice-info-cards">
+      <article>
+        <span class="material-symbols-outlined" translate="no">warehouse</span>
+        <div>
+          <p>{{ 'inventoryCountSession.warehouse' | translate }}</p>
+          <strong>{{ warehouseName(d) }}</strong>
+        </div>
+      </article>
+      <article>
+        <span class="material-symbols-outlined" translate="no">calendar_today</span>
+        <div>
+          <p>{{ 'inventoryCountSession.sessionDate' | translate }}</p>
+          <strong>{{ formatDate(d.countDate) }}</strong>
+        </div>
+      </article>
+      <article>
+        <span class="material-symbols-outlined" translate="no">person</span>
+        <div>
+          <p>{{ 'inventoryCountSession.responsible' | translate }}</p>
+          <strong>{{ d.responsibleUserName || '—' }}</strong>
+        </div>
+      </article>
+    </section>
+
+    <section class="ice-stats">
+      <article>
+        <p>{{ 'inventoryCountSession.statTotal' | translate }}</p>
+        <strong>{{ stats().total }}</strong>
+      </article>
+      <article>
+        <p>{{ 'inventoryCountSession.statCompleted' | translate }}</p>
+        <strong>{{ stats().completed }} / {{ stats().total }}</strong>
+        <div class="ice-progress">
+          <div
+            class="ice-progress__bar"
+            [style.width.%]="stats().total ? (100 * stats().completed) / stats().total : 0"
+          ></div>
+        </div>
+      </article>
+      <article class="ice-stats--deficit">
+        <p>{{ 'inventoryCountSession.statDeficit' | translate }}</p>
+        <strong>{{ stats().deficit }}</strong>
+      </article>
+      <article class="ice-stats--surplus">
+        <p>{{ 'inventoryCountSession.statSurplus' | translate }}</p>
+        <strong>{{ stats().surplus }}</strong>
+      </article>
+    </section>
+
+    <section class="ice-table-panel">
+      <div class="ice-table-toolbar">
+        @if (!isReadOnly() && hasEditPermission()) {
+          <button type="button" class="ice-btn ice-btn--outline" (click)="scanBarcode()">
+            <span class="material-symbols-outlined" translate="no">barcode_scanner</span>
+            {{ 'inventoryCountSession.scanBarcode' | translate }}
+          </button>
+          <button type="button" class="ice-btn ice-btn--primary" (click)="openAddProduct()">
+            <span class="material-symbols-outlined" translate="no">add</span>
+            {{ 'inventoryCountSession.addManual' | translate }}
+          </button>
+        }
+      </div>
+
+      <div class="ice-table-scroll">
+        <table class="ice-table">
+          <thead>
+            <tr>
+              <th>{{ 'inventoryCountSession.colIndex' | translate }}</th>
+              <th>{{ 'inventoryCountSession.colCode' | translate }}</th>
+              <th>{{ 'inventoryCountSession.colName' | translate }}</th>
+              <th>{{ 'inventoryCountSession.colUnit' | translate }}</th>
+              <th>{{ 'inventoryCountSession.colBook' | translate }}</th>
+              <th>{{ 'inventoryCountSession.colActual' | translate }}</th>
+              <th>{{ 'inventoryCountSession.colDiff' | translate }}</th>
+              <th>{{ 'inventoryCountSession.colStatus' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of pagedLines(); track line.publicId; let i = $index) {
+              @let st = lineStatus(line);
+              <tr>
+                <td>{{ lineRowIndex(i) }}</td>
+                <td>{{ line.productCode }}</td>
+                <td>{{ productName(line) }}</td>
+                <td>{{ unitName(line) }}</td>
+                <td>{{ line.systemQty | number: '1.2-2' }}</td>
+                <td>
+                  @if (isReadOnly()) {
+                    {{ line.countedQty == null ? '—' : (line.countedQty | number: '1.2-2') }}
+                  } @else {
+                    <input
+                      type="number"
+                      class="ice-qty-input"
+                      [class.ice-qty-input--deficit]="st === 'deficit'"
+                      [class.ice-qty-input--surplus]="st === 'surplus'"
+                      [value]="displayCounted(line)"
+                      [placeholder]="'inventoryCountSession.enterQty' | translate"
+                      (input)="onCountedInput(line, $any($event.target).value)"
+                    />
+                  }
+                </td>
+                <td [class.ice-diff--neg]="line.differenceQty < 0" [class.ice-diff--pos]="line.differenceQty > 0">
+                  {{ line.countedQty == null ? '—' : (line.differenceQty | number: '1.2-2') }}
+                </td>
+                <td>
+                  <span class="ice-line-badge" [class]="lineStatusClass(st)">{{
+                    lineStatusLabel(st)
+                  }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (mergedLines().length > linePageSize) {
+        <footer class="ice-pagination">
+          <button type="button" [disabled]="linePageIndex() <= 0" (click)="goLinePage(linePageIndex() - 1)">
+            ‹
+          </button>
+          <span>{{ linePageIndex() + 1 }} / {{ lineTotalPages() }}</span>
+          <button
+            type="button"
+            [disabled]="linePageIndex() >= lineTotalPages() - 1"
+            (click)="goLinePage(linePageIndex() + 1)"
+          >
+            ›
+          </button>
+        </footer>
+      }
+    </section>
+
+    <section class="ice-bottom">
+      <article class="ice-changelog">
+        <h3>{{ 'inventoryCountSession.changeLog' | translate }}</h3>
+        <ul>
+          @for (entry of changeLog(); track entry.at) {
+            <li>
+              <span class="ice-changelog__dot"></span>
+              <div>
+                <p>{{ entry.message }}</p>
+                <time>{{ formatLogTime(entry.at) }}</time>
+              </div>
+            </li>
+          } @empty {
+            <li class="ice-changelog__empty">{{ 'inventoryCountSession.changeLogEmpty' | translate }}</li>
+          }
+        </ul>
+      </article>
+      <article class="ice-notes">
+        <h3>{{ 'inventoryCountSession.notes' | translate }}</h3>
+        <textarea
+          rows="6"
+          [value]="notes()"
+          [readOnly]="isReadOnly()"
+          [placeholder]="'inventoryCountSession.notesPlaceholder' | translate"
+          (input)="onNotesInput($any($event.target).value)"
+        ></textarea>
+      </article>
+    </section>
+  }
+</div>
+
+@if (showConfirm()) {
+  <div class="ice-modal-backdrop" role="presentation" (click)="closeConfirm()"></div>
+  <div class="ice-modal" role="dialog" aria-modal="true">
+    <header class="ice-modal__header">
+      <span class="material-symbols-outlined ice-modal__icon" translate="no">info</span>
+      <h2>{{ 'inventoryCountSession.confirmTitle' | translate }}</h2>
+    </header>
+    <p class="ice-modal__warn">{{ 'inventoryCountSession.confirmWarning' | translate }}</p>
+    <ul class="ice-modal__summary">
+      <li>{{ 'inventoryCountSession.confirmMatch' | translate }}: <strong>{{ stats().match }}</strong></li>
+      <li>{{ 'inventoryCountSession.confirmDeficit' | translate }}: <strong>{{ stats().deficit }}</strong></li>
+      <li>{{ 'inventoryCountSession.confirmSurplus' | translate }}: <strong>{{ stats().surplus }}</strong></li>
+    </ul>
+    <footer class="ice-modal__actions">
+      <button type="button" class="ice-btn ice-btn--outline" (click)="closeConfirm()">
+        {{ 'inventoryCountSession.confirmCancel' | translate }}
+      </button>
+      <button type="button" class="ice-btn ice-btn--primary" [disabled]="saving()" (click)="confirmApprove()">
+        {{ 'inventoryCountSession.confirmYes' | translate }}
+      </button>
+    </footer>
+  </div>
+}
+
+@if (showAddProduct()) {
+  <div class="ice-modal-backdrop" role="presentation" (click)="closeAddProduct()"></div>
+  <div class="ice-modal ice-modal--wide" role="dialog" aria-modal="true">
+    <header class="ice-modal__header">
+      <h2>{{ 'inventoryCountSession.addProductTitle' | translate }}</h2>
+      <button type="button" class="ice-modal__close" (click)="closeAddProduct()">
+        <span class="material-symbols-outlined" translate="no">close</span>
+      </button>
+    </header>
+    <input
+      type="search"
+      class="ice-search"
+      [value]="productSearch()"
+      [placeholder]="'inventoryCountSession.productSearch' | translate"
+      (input)="onProductSearchInput($any($event.target).value)"
+    />
+    <ul class="ice-product-list">
+      @for (p of productResults(); track p.publicId) {
+        <li>
+          <button type="button" (click)="addProduct(p)">
+            <strong>{{ p.code }}</strong>
+            <span>{{ i18n.lang() === 'en' ? p.nameEn : p.nameAr }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  </div>
+}

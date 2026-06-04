@@ -1,0 +1,80 @@
+<section class="ect" [formGroup]="form">
+  <p class="ect__intro">{{ 'employeeContacts.pageIntro' | translate }}</p>
+
+  @if (loading()) {
+    <p class="ect__loading">{{ 'employeeContacts.loading' | translate }}</p>
+  }
+
+  <div class="ect-section">
+    <h2 class="ect-section__title">
+      <span class="material-symbols-outlined" translate="no">call</span>
+      {{ 'employeeContacts.sectionContact' | translate }}
+    </h2>
+    <div class="ect-grid ect-grid--2">
+      <label class="ect-field">
+        <span class="ect-field__label">{{ 'employeeContacts.personalMobile' | translate }}</span>
+        <span class="ect-field__wrap">
+          <span class="material-symbols-outlined ect-field__icon" translate="no">smartphone</span>
+          <input class="ect-input" type="tel" formControlName="personalMobile" placeholder="+966 5X XXX XXXX" />
+        </span>
+      </label>
+      <label class="ect-field">
+        <span class="ect-field__label">{{ 'employeeContacts.personalEmail' | translate }}</span>
+        <span class="ect-field__wrap">
+          <span class="material-symbols-outlined ect-field__icon" translate="no">mail</span>
+          <input class="ect-input" type="email" formControlName="personalEmail" placeholder="example@domain.com" dir="ltr" />
+        </span>
+      </label>
+    </div>
+  </div>
+
+  <div class="ect-section">
+    <h2 class="ect-section__title">
+      <span class="material-symbols-outlined" translate="no">contact_emergency</span>
+      {{ 'employeeContacts.sectionEmergency' | translate }}
+    </h2>
+    <div class="ect-grid ect-grid--3">
+      <label class="ect-field">
+        <span class="ect-field__label">{{ 'employeeContacts.emergencyName' | translate }}</span>
+        <input class="ect-input" type="text" formControlName="emergencyContactName" />
+      </label>
+      <label class="ect-field">
+        <span class="ect-field__label">{{ 'employeeContacts.emergencyRelationship' | translate }}</span>
+        <select class="ect-input" formControlName="emergencyRelationship">
+          <option value="">{{ 'employeeContacts.emergencyRelationshipPlaceholder' | translate }}</option>
+          <option value="spouse">{{ 'employeeContacts.relSpouse' | translate }}</option>
+          <option value="parent">{{ 'employeeContacts.relParent' | translate }}</option>
+          <option value="sibling">{{ 'employeeContacts.relSibling' | translate }}</option>
+          <option value="child">{{ 'employeeContacts.relChild' | translate }}</option>
+          <option value="other">{{ 'employeeContacts.relOther' | translate }}</option>
+        </select>
+      </label>
+      <label class="ect-field">
+        <span class="ect-field__label">{{ 'employeeContacts.emergencyPhone' | translate }}</span>
+        <input class="ect-input" type="tel" formControlName="emergencyPhone" placeholder="+966 5X XXX XXXX" />
+      </label>
+    </div>
+  </div>
+
+  <div class="ect-section">
+    <h2 class="ect-section__title">
+      <span class="material-symbols-outlined" translate="no">location_on</span>
+      {{ 'employeeContacts.sectionAddress' | translate }}
+    </h2>
+    <div class="ect-grid ect-grid--2">
+      <label class="ect-field">
+        <span class="ect-field__label">{{ 'employeeContacts.city' | translate }}</span>
+        <input class="ect-input" type="text" formControlName="city" />
+      </label>
+      <label class="ect-field">
+        <span class="ect-field__label">{{ 'employeeContacts.district' | translate }}</span>
+        <input class="ect-input" type="text" formControlName="district" />
+      </label>
+      <label class="ect-field ect-field--full">
+        <span class="ect-field__label">{{ 'employeeContacts.addressDetails' | translate }}</span>
+        <textarea class="ect-input ect-textarea" rows="3" formControlName="addressDetails"></textarea>
+      </label>
+    </div>
+    <div class="ect-map" aria-hidden="true"></div>
+  </div>
+</section>

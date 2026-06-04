@@ -13,6 +13,9 @@ import { Router } from '@angular/router';
 import { EMPTY, Subject, forkJoin } from 'rxjs';
 import { finalize, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
+import { authHasInventoryBalanceViewPermission } from '../../../core/inventory/inventory-balance-permissions';
+import { ProductInventorySnapshotService } from '../../../core/inventory/product-inventory-snapshot.service';
+import { formatInventoryQty } from '../../../core/inventory/product-inventory-qty.util';
 import { BrandsService } from '../../../core/brands/brands.service';
 import { CategoriesService } from '../../../core/categories/categories.service';
 import { UnitsService } from '../../../core/units/units.service';
@@ -25,6 +28,7 @@ import type { UnitLookupItem } from '../../../core/models/unit.model';
 import { ProductType, type ProductListItemDto, type ProductTypeValue } from '../../../core/models/product.model';
 import { CATALOG_PRODUCT_PERMISSIONS } from '../../../core/products/catalog-product-permissions';
 import { ProductsService } from '../../../core/products/products.service';
+import { formatPriceForInput } from '../../../core/products/product-pricing.util';
 import { bilingualLabel, localizedPair, productDisplayName, productLogoSrc } from '../product.util';
 
 @Component({
@@ -38,6 +42,7 @@ export class ProductManagementComponent {
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly productsApi = inject(ProductsService);
+  private readonly inventorySnapshot = inject(ProductInventorySnapshotService);
   private readonly brandsApi = inject(BrandsService);
   private readonly categoriesApi = inject(CategoriesService);
   private readonly unitsApi = inject(UnitsService);
@@ -65,6 +70,8 @@ export class ProductManagementComponent {
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly onHandByProductId = signal<Map<string, number>>(new Map());
+  protected readonly onHandLoading = signal(false);
 
   protected readonly statTotal = signal<number | null>(null);
   protected readonly statCategories = signal<number | null>(null);
@@ -148,9 +155,11 @@ export class ProductManagementComponent {
       )
       .subscribe({
         next: (result) => {
-          this.rows.set(result.items ?? []);
+          const items = result.items ?? [];
+          this.rows.set(items);
           this.totalCount.set(result.totalCount ?? 0);
           this.totalPages.set(result.totalPages ?? 0);
+          this.loadOnHandForRows(items);
         },
         error: (err: unknown) => {
           this.rows.set([]);
@@ -220,6 +229,39 @@ export class ProductManagementComponent {
 
   protected logoSrc(row: ProductListItemDto): string | null {
     return productLogoSrc(row.logoUrl);
+  }
+
+  protected formatPrice(value: number): string {
+    return formatPriceForInput(value);
+  }
+
+  protected showOnHandColumn(): boolean {
+    return authHasInventoryBalanceViewPermission(this.auth);
+  }
+
+  protected onHandQty(row: ProductListItemDto): string {
+    const total = this.onHandByProductId().get(row.publicId);
+    if (total === undefined) {
+      return this.onHandLoading() ? '…' : '—';
+    }
+    const lang = this.lang() === 'ar' ? 'ar' : 'en';
+    return formatInventoryQty(total, lang);
+  }
+
+  private loadOnHandForRows(rows: readonly ProductListItemDto[]): void {
+    if (!this.showOnHandColumn() || rows.length === 0) {
+      this.onHandByProductId.set(new Map());
+      this.onHandLoading.set(false);
+      return;
+    }
+    this.onHandLoading.set(true);
+    this.inventorySnapshot
+      .loadOnHandTotalsByProductIds(rows.map((r) => r.publicId))
+      .pipe(finalize(() => this.onHandLoading.set(false)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (map) => this.onHandByProductId.set(map),
+        error: () => this.onHandByProductId.set(new Map()),
+      });
   }
 
   protected rowName(row: ProductListItemDto): string {

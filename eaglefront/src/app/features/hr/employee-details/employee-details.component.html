@@ -1,0 +1,210 @@
+<div class="ed-page" [attr.data-locale]="lang()">
+  @if (!hasViewPermission()) {
+    <div class="ed-banner ed-banner--warn" role="status">{{ 'employeeDetails.noPermission' | translate }}</div>
+  } @else {
+    @if (error()) {
+      <div class="ed-banner ed-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <header class="ed-masthead">
+      <div class="ed-masthead__identity">
+        @if (detail(); as d) {
+          <span class="ed-avatar" aria-hidden="true">{{ initials() }}</span>
+        }
+        <div>
+          <p class="ed-masthead__breadcrumb">{{ 'employeeDetails.breadcrumb' | translate }}</p>
+          <h1 class="ed-masthead__title">{{ displayName() || ('employeeDetails.pageTitle' | translate) }}</h1>
+          @if (detail(); as d) {
+            <p class="ed-masthead__code">{{ d.employeeCode }}</p>
+            <span [class]="employmentStatusBadgeClass(d.employmentStatus)">
+              {{ employmentStatusLabelKey(d.employmentStatus) | translate }}
+            </span>
+          }
+        </div>
+      </div>
+      <div class="ed-masthead__actions">
+        <button type="button" class="ed-btn ed-btn--outline" (click)="back()">
+          {{ 'employeeDetails.back' | translate }}
+        </button>
+        <button type="button" class="ed-btn ed-btn--primary" [disabled]="!hasEditPermission()" (click)="edit()">
+          <span class="material-symbols-outlined" translate="no">edit</span>
+          {{ 'employeeDetails.edit' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (loading()) {
+      <p class="ed-loading">{{ 'employeeDetails.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <nav class="ed-tabs" role="tablist">
+        <button type="button" class="ed-tab" [class.ed-tab--active]="activeTab() === 'overview'" (click)="setTab('overview')">
+          {{ 'employeeDetails.tabOverview' | translate }}
+        </button>
+        <button type="button" class="ed-tab" [class.ed-tab--active]="activeTab() === 'contacts'" (click)="setTab('contacts')">
+          {{ 'employeeDetails.tabContacts' | translate }}
+        </button>
+        <button type="button" class="ed-tab" [class.ed-tab--active]="activeTab() === 'salaries'" (click)="setTab('salaries')">
+          {{ 'employeeDetails.tabSalaries' | translate }}
+        </button>
+        <button type="button" class="ed-tab" [class.ed-tab--active]="activeTab() === 'documents'" (click)="setTab('documents')">
+          {{ 'employeeDetails.tabDocuments' | translate }}
+        </button>
+      </nav>
+
+      <div class="ed-panel surface-card">
+        @switch (activeTab()) {
+          @case ('overview') {
+            <section class="ed-section">
+              <h2>{{ 'employeeDetails.sectionPersonal' | translate }}</h2>
+              <dl class="ed-dl">
+                <div><dt>{{ 'employeeForm.firstNameAr' | translate }}</dt><dd>{{ d.firstNameAr }}</dd></div>
+                <div><dt>{{ 'employeeForm.firstNameEn' | translate }}</dt><dd>{{ d.firstNameEn }}</dd></div>
+                <div><dt>{{ 'employeeForm.lastNameAr' | translate }}</dt><dd>{{ d.lastNameAr }}</dd></div>
+                <div><dt>{{ 'employeeForm.lastNameEn' | translate }}</dt><dd>{{ d.lastNameEn }}</dd></div>
+                <div><dt>{{ 'employeeDetails.labelNationalId' | translate }}</dt><dd>{{ d.nationalId || '—' }}</dd></div>
+                <div><dt>{{ 'employeeDetails.labelBirthDate' | translate }}</dt><dd>{{ formatEmployeeDate(d.birthDate, lang()) }}</dd></div>
+                <div><dt>{{ 'employeeDetails.labelGender' | translate }}</dt><dd>{{ genderLabel(d.gender) }}</dd></div>
+                <div><dt>{{ 'employeeDetails.labelMarital' | translate }}</dt><dd>{{ maritalLabel(d.maritalStatus) }}</dd></div>
+              </dl>
+            </section>
+            <section class="ed-section">
+              <h2>{{ 'employeeDetails.sectionEmployment' | translate }}</h2>
+              <dl class="ed-dl">
+                <div><dt>{{ 'employeeDetails.labelCode' | translate }}</dt><dd>{{ d.employeeCode }}</dd></div>
+                <div><dt>{{ 'employeeDetails.labelBranch' | translate }}</dt><dd>{{ branchLabel(d.branchPublicId) }}</dd></div>
+                <div><dt>{{ 'employeeDetails.labelDepartment' | translate }}</dt><dd>{{ departmentLabel(d.departmentPublicId) }}</dd></div>
+                <div><dt>{{ 'employeeDetails.labelJobTitle' | translate }}</dt><dd>{{ jobTitleLabel(d.jobTitlePublicId) }}</dd></div>
+                <div><dt>{{ 'employeeDetails.labelHireDate' | translate }}</dt><dd>{{ formatEmployeeDate(d.hireDate, lang()) }}</dd></div>
+                <div><dt>{{ 'employeeDetails.labelTermination' | translate }}</dt><dd>{{ formatEmployeeDate(d.terminationDate, lang()) }}</dd></div>
+              </dl>
+            </section>
+            <section class="ed-section">
+              <h2>{{ 'employeeDetails.sectionSalary' | translate }}</h2>
+              <dl class="ed-dl">
+                <div><dt>{{ 'employeeDetails.basicSalaryCurrent' | translate }}</dt><dd>{{ formatEmployeeMoney(d.basicSalary, lang()) }}</dd></div>
+                <div><dt>{{ 'employeeDetails.labelStatus' | translate }}</dt>
+                  <dd><span [class]="employmentStatusBadgeClass(d.employmentStatus)">{{ employmentStatusLabelKey(d.employmentStatus) | translate }}</span></dd>
+                </div>
+              </dl>
+            </section>
+          }
+          @case ('contacts') {
+            @if (contact(); as c) {
+              @if (hasContactData(c)) {
+                <dl class="ed-dl">
+                  <div><dt>{{ 'employeeContacts.personalMobile' | translate }}</dt><dd>{{ c.personalMobile || '—' }}</dd></div>
+                  <div><dt>{{ 'employeeContacts.personalEmail' | translate }}</dt><dd>{{ c.personalEmail || '—' }}</dd></div>
+                  <div><dt>{{ 'employeeContacts.emergencyName' | translate }}</dt><dd>{{ c.emergencyContactName || '—' }}</dd></div>
+                  <div><dt>{{ 'employeeContacts.emergencyRelationship' | translate }}</dt><dd>{{ c.emergencyRelationship || '—' }}</dd></div>
+                  <div><dt>{{ 'employeeContacts.emergencyPhone' | translate }}</dt><dd>{{ c.emergencyPhone || '—' }}</dd></div>
+                  <div><dt>{{ 'employeeContacts.city' | translate }}</dt><dd>{{ c.city || '—' }}</dd></div>
+                  <div><dt>{{ 'employeeContacts.district' | translate }}</dt><dd>{{ c.district || '—' }}</dd></div>
+                  <div><dt>{{ 'employeeContacts.addressDetails' | translate }}</dt><dd>{{ c.addressDetails || '—' }}</dd></div>
+                </dl>
+              } @else {
+                <p class="ed-empty">{{ 'employeeDetails.contactsEmpty' | translate }}</p>
+              }
+            } @else {
+              <p class="ed-empty">{{ 'employeeDetails.contactsEmpty' | translate }}</p>
+            }
+          }
+          @case ('salaries') {
+            <p class="ed-salary-highlight">
+              <strong>{{ 'employeeDetails.basicSalaryCurrent' | translate }}:</strong>
+              {{ formatEmployeeMoney(d.basicSalary, lang()) }}
+            </p>
+            <h3 class="ed-subtitle">{{ 'employeeDetails.contractsTitle' | translate }}</h3>
+            @if (contracts().length === 0) {
+              <p class="ed-empty">{{ 'employeeContracts.empty' | translate }}</p>
+            } @else {
+              <div class="ed-table-scroll">
+                <table class="ed-table">
+                  <thead>
+                    <tr>
+                      <th>{{ 'employeeContracts.contractNumber' | translate }}</th>
+                      <th>{{ 'employeeContracts.contractType' | translate }}</th>
+                      <th>{{ 'employeeContracts.startDate' | translate }}</th>
+                      <th>{{ 'employeeContracts.endDate' | translate }}</th>
+                      <th>{{ 'employeeContracts.basicSalary' | translate }}</th>
+                      <th>{{ 'employeeContracts.isActive' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (c of contracts(); track c.publicId) {
+                      <tr>
+                        <td>{{ c.contractNumber }}</td>
+                        <td>{{ contractTypeLabelKey(c.contractType) | translate }}</td>
+                        <td>{{ formatEmployeeDate(c.startDate, lang()) }}</td>
+                        <td>{{ formatEmployeeDate(c.endDate, lang()) }}</td>
+                        <td>{{ formatEmployeeMoney(c.basicSalary, lang()) }}</td>
+                        <td>{{ c.isActive ? ('employeeContracts.isActive' | translate) : '—' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+            <h3 class="ed-subtitle">{{ 'employeeDetails.payrollTitle' | translate }}</h3>
+            @if (payrollItems().length === 0) {
+              <p class="ed-empty">{{ 'employeePayrollHistory.empty' | translate }}</p>
+            } @else {
+              <div class="ed-table-scroll">
+                <table class="ed-table">
+                  <thead>
+                    <tr>
+                      <th>{{ 'employeePayrollHistory.runCode' | translate }}</th>
+                      <th>{{ 'employeePayrollHistory.period' | translate }}</th>
+                      <th>{{ 'employeePayrollHistory.itemType' | translate }}</th>
+                      <th>{{ 'employeePayrollHistory.amount' | translate }}</th>
+                      <th>{{ 'employeePayrollHistory.isEarning' | translate }}</th>
+                      <th>{{ 'employeePayrollHistory.runStatus' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (p of payrollItems(); track p.publicId) {
+                      <tr>
+                        <td>{{ p.runCode }}</td>
+                        <td>{{ formatEmployeeDate(p.periodStart, lang()) }} – {{ formatEmployeeDate(p.periodEnd, lang()) }}</td>
+                        <td>{{ payrollItemTypeLabelKey(p.itemType) | translate }}</td>
+                        <td>{{ formatEmployeeMoney(p.amount, lang()) }}</td>
+                        <td>{{ p.isEarning ? ('employeePayrollHistory.earningYes' | translate) : ('employeePayrollHistory.earningNo' | translate) }}</td>
+                        <td>{{ payrollRunStatusLabelKey(p.runStatus) | translate }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
+          @case ('documents') {
+            @if (attachments().length === 0) {
+              <p class="ed-empty">{{ 'employeeDetails.documentsEmpty' | translate }}</p>
+            } @else {
+              <div class="ed-docs-grid">
+                @for (att of attachments(); track att.publicId) {
+                  <article class="ed-doc-card">
+                    <span class="material-symbols-outlined ed-doc-card__icon" translate="no">description</span>
+                    <div class="ed-doc-card__body">
+                      <p class="ed-doc-card__name">{{ att.fileName }}</p>
+                      <p class="ed-doc-card__meta">
+                        {{ formatFileSize(att.fileSize) }} · {{ formatEmployeeDate(att.uploadedAt, lang()) }}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      class="ed-btn ed-btn--outline ed-btn--sm"
+                      [disabled]="downloadBusyId() === att.publicId"
+                      (click)="downloadAttachment(att)"
+                    >
+                      {{ 'employeeDetails.download' | translate }}
+                    </button>
+                  </article>
+                }
+              </div>
+            }
+          }
+        }
+      </div>
+    }
+  }
+</div>

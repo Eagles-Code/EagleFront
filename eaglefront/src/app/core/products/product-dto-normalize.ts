@@ -5,8 +5,12 @@ import type {
   ProductDetailDto,
   ProductListItemDto,
   ProductLookupItem,
-  ProductPriceDetailDto,
+  ProductPriceMovementDto,
+  ProductPricingResultDto,
   ProductUnitConversionDetailDto,
+  ProductUnitPriceDetailDto,
+  ProductPriceKindValue,
+  ProductPriceChangeSourceValue,
   ProductVariantDetailDto,
   ProductWarehouseLinkDto,
   BarcodeTypeValue,
@@ -94,6 +98,8 @@ export function normalizeProductListItem(raw: unknown): ProductListItemDto {
     productType: intEnum<ProductTypeValue>(o, 'productType', 'ProductType', 1),
     variantCount: num(o, 'variantCount', 'VariantCount', 0),
     isActive: bool(o, 'isActive', 'IsActive', true),
+    purchasePrice: num(o, 'purchasePrice', 'PurchasePrice', 0),
+    salePrice: num(o, 'salePrice', 'SalePrice', 0),
   };
 }
 
@@ -129,6 +135,9 @@ export function normalizeProductDetail(raw: unknown): ProductDetailDto {
     reorderQty: num(o, 'reorderQty', 'ReorderQty', 0),
     variantCount: num(o, 'variantCount', 'VariantCount', 0),
     isActive: bool(o, 'isActive', 'IsActive', true),
+    currencyPublicId: guid(o, 'currencyPublicId', 'CurrencyPublicId') ?? '',
+    purchasePrice: num(o, 'purchasePrice', 'PurchasePrice', 0),
+    salePrice: num(o, 'salePrice', 'SalePrice', 0),
   };
 }
 
@@ -314,39 +323,67 @@ export function normalizeProductBarcodeList(raw: unknown): ProductBarcodeDetailD
   return raw.map((row) => normalizeProductBarcode(row));
 }
 
-export function normalizeProductPrice(raw: unknown): ProductPriceDetailDto {
+function numNull(o: Record<string, unknown>, camel: string, pascal: string): number | null {
+  const v = o[camel] ?? o[pascal];
+  if (v === null || v === undefined) {
+    return null;
+  }
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+export function normalizeProductPricingResult(raw: unknown): ProductPricingResultDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    purchasePrice: num(o, 'purchasePrice', 'PurchasePrice', 0),
+    salePrice: num(o, 'salePrice', 'SalePrice', 0),
+    usesUnitOverride: bool(o, 'usesUnitOverride', 'UsesUnitOverride', false),
+  };
+}
+
+export function normalizeProductUnitPrice(raw: unknown): ProductUnitPriceDetailDto {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const publicId = str(o, 'publicId', 'PublicId');
   return {
     publicId: normalizeGuidString(publicId) || publicId,
-    priceListPublicId: guid(o, 'priceListPublicId', 'PriceListPublicId') ?? '',
-    priceListCode: strNull(o, 'priceListCode', 'PriceListCode'),
-    priceListNameAr: strNull(o, 'priceListNameAr', 'PriceListNameAr'),
-    priceListNameEn: strNull(o, 'priceListNameEn', 'PriceListNameEn'),
-    unitPublicId: guid(o, 'unitPublicId', 'UnitPublicId'),
+    unitPublicId: guid(o, 'unitPublicId', 'UnitPublicId') ?? '',
     unitCode: strNull(o, 'unitCode', 'UnitCode'),
     unitNameAr: strNull(o, 'unitNameAr', 'UnitNameAr'),
     unitNameEn: strNull(o, 'unitNameEn', 'UnitNameEn'),
-    currencyPublicId: guid(o, 'currencyPublicId', 'CurrencyPublicId') ?? '',
-    currencyCode: strNull(o, 'currencyCode', 'CurrencyCode'),
-    currencyNameAr: strNull(o, 'currencyNameAr', 'CurrencyNameAr'),
-    currencyNameEn: strNull(o, 'currencyNameEn', 'CurrencyNameEn'),
-    price: num(o, 'price', 'Price', 0),
-    minQty: num(o, 'minQty', 'MinQty', 1),
-    isActive: bool(o, 'isActive', 'IsActive', true),
+    purchasePrice: numNull(o, 'purchasePrice', 'PurchasePrice'),
+    salePrice: numNull(o, 'salePrice', 'SalePrice'),
   };
 }
 
-export function normalizeProductPriceList(raw: unknown): ProductPriceDetailDto[] {
+export function normalizeProductUnitPriceList(raw: unknown): ProductUnitPriceDetailDto[] {
   if (!Array.isArray(raw)) {
     return [];
   }
-  return raw.map((row) => normalizeProductPrice(row));
+  return raw.map((row) => normalizeProductUnitPrice(row));
 }
 
-export function normalizePagedProductPrices(raw: unknown): PagedResult<ProductPriceDetailDto> {
+export function normalizeProductPriceMovement(raw: unknown): ProductPriceMovementDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const publicId = str(o, 'publicId', 'PublicId');
+  return {
+    publicId: normalizeGuidString(publicId) || publicId,
+    unitPublicId: guid(o, 'unitPublicId', 'UnitPublicId'),
+    unitCode: strNull(o, 'unitCode', 'UnitCode'),
+    priceKind: intEnum<ProductPriceKindValue>(o, 'priceKind', 'PriceKind', 1),
+    oldPrice: num(o, 'oldPrice', 'OldPrice', 0),
+    newPrice: num(o, 'newPrice', 'NewPrice', 0),
+    changeSource: intEnum<ProductPriceChangeSourceValue>(o, 'changeSource', 'ChangeSource', 1),
+    referenceEntityType: num(o, 'referenceEntityType', 'ReferenceEntityType', 0),
+    referenceEntityId: num(o, 'referenceEntityId', 'ReferenceEntityId', 0),
+    movementDate: str(o, 'movementDate', 'MovementDate'),
+  };
+}
+
+export function normalizePagedProductPriceMovements(
+  raw: unknown,
+): PagedResult<ProductPriceMovementDto> {
   if (Array.isArray(raw)) {
-    const items = raw.map((row) => normalizeProductPrice(row));
+    const items = raw.map((row) => normalizeProductPriceMovement(row));
     return {
       items,
       pageNumber: 1,
@@ -357,7 +394,7 @@ export function normalizePagedProductPrices(raw: unknown): PagedResult<ProductPr
   }
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const rawItems = o['items'] ?? o['Items'];
-  const items = Array.isArray(rawItems) ? rawItems.map((row) => normalizeProductPrice(row)) : [];
+  const items = Array.isArray(rawItems) ? rawItems.map((row) => normalizeProductPriceMovement(row)) : [];
   const pageSize = num(o, 'pageSize', 'PageSize', 10);
   const totalCount = num(o, 'totalCount', 'TotalCount', items.length);
   let totalPages = num(o, 'totalPages', 'TotalPages', 0);

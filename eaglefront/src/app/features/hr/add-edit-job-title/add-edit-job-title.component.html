@@ -1,0 +1,108 @@
+<div class="ajt-page" [attr.data-locale]="lang()">
+  @if (!canAccessPage()) {
+    <div class="ajt-banner ajt-banner--warn" role="status">
+      {{ 'jobTitleForm.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="ajt-masthead">
+      <div class="ajt-masthead__intro">
+        <a
+          class="ajt-back-link"
+          routerLink="/app/hr/job-titles"
+          [attr.aria-label]="'jobTitleForm.backAria' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+        </a>
+        <p class="ajt-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
+        <h1 class="ajt-masthead__title">{{ pageTitleKey() | translate }}</h1>
+        <p class="ajt-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="ajt-banner ajt-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="ajt-banner ajt-banner--ok" role="status">{{ success() }}</div>
+    }
+
+    @if (catalogLoading()) {
+      <p class="ajt-loading">{{ 'jobTitleForm.loadingCatalogs' | translate }}</p>
+    } @else {
+      <div class="ajt-form-wrap">
+        @if (detailLoading()) {
+          <p class="ajt-loading">{{ 'jobTitleForm.loadingDetail' | translate }}</p>
+        }
+
+        <section class="surface-card ajt-card" [formGroup]="form">
+          <label class="ajt-field ajt-field--full">
+            <span class="ajt-field__label">{{ 'jobTitleForm.department' | translate }}</span>
+            <select class="ajt-input ajt-select" formControlName="departmentPublicId">
+              <option value="">{{ 'jobTitleForm.departmentPlaceholder' | translate }}</option>
+              @for (dept of departments(); track dept.publicId) {
+                <option [value]="dept.publicId">{{ departmentOptionLabel(dept) }}</option>
+              }
+            </select>
+            <app-form-field-footer
+              [control]="form.controls.departmentPublicId"
+              [errorKeys]="{ required: 'jobTitleForm.validation.departmentRequired' }"
+            />
+          </label>
+
+          <div class="ajt-row">
+            <label class="ajt-field">
+              <span class="ajt-field__label">{{ 'jobTitleForm.nameAr' | translate }}</span>
+              <input
+                type="text"
+                class="ajt-input"
+                formControlName="nameAr"
+                [attr.placeholder]="'jobTitleForm.nameArPlaceholder' | translate"
+              />
+              <app-form-field-footer
+                [control]="form.controls.nameAr"
+                [maxLength]="250"
+                [errorKeys]="{ required: 'jobTitleForm.validation.nameArRequired' }"
+              />
+            </label>
+            <label class="ajt-field">
+              <span class="ajt-field__label">{{ 'jobTitleForm.nameEn' | translate }}</span>
+              <input
+                type="text"
+                class="ajt-input"
+                formControlName="nameEn"
+                [attr.placeholder]="'jobTitleForm.nameEnPlaceholder' | translate"
+              />
+              <app-form-field-footer
+                [control]="form.controls.nameEn"
+                [maxLength]="250"
+                [errorKeys]="{ required: 'jobTitleForm.validation.nameEnRequired' }"
+              />
+            </label>
+          </div>
+
+          @if (!isCreate()) {
+            <label class="ajt-field ajt-field--full">
+              <span class="ajt-field__label">{{ 'jobTitleForm.jobCode' | translate }}</span>
+              <input type="text" class="ajt-input ajt-input--readonly" formControlName="code" readonly />
+              <span class="ajt-field__hint">{{ 'jobTitleForm.codeHint' | translate }}</span>
+            </label>
+          }
+
+          <div class="ajt-actions">
+            <button type="button" class="ajt-btn ajt-btn--primary" [disabled]="!hasSavePermission() || saving() || detailLoading()" (click)="save()">
+              <span class="material-symbols-outlined" translate="no">save</span>
+              {{ 'jobTitleForm.save' | translate }}
+            </button>
+            <button type="button" class="ajt-btn ajt-btn--text" [disabled]="saving()" (click)="cancel()">
+              {{ 'jobTitleForm.cancel' | translate }}
+            </button>
+          </div>
+        </section>
+
+        <p class="ajt-footer-link">
+          <a class="ajt-link" routerLink="/app/hr/job-titles">{{ 'jobTitleForm.backToList' | translate }}</a>
+        </p>
+      </div>
+    }
+  }
+</div>

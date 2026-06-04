@@ -2,8 +2,17 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
+import { catchError, finalize } from 'rxjs/operators';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { ApiBusinessError } from '../../../../core/errors/api-business.error';
+import { authHasInventoryBalanceViewPermission } from '../../../../core/inventory/inventory-balance-permissions';
+import { ProductInventorySnapshotService } from '../../../../core/inventory/product-inventory-snapshot.service';
+import {
+  aggregateOnHandQtyByWarehouse,
+  enrichProductWarehouseLinks,
+  formatInventoryQty,
+} from '../../../../core/inventory/product-inventory-qty.util';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { ProductWarehouseLinkDto } from '../../../../core/models/product.model';
@@ -23,8 +32,10 @@ import { bindProductTabLoad } from './product-tab-load.util';
 export class ProductWarehousesTabComponent {
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(AuthService);
   private readonly productsApi = inject(ProductsService);
   private readonly warehousesApi = inject(WarehousesService);
+  private readonly inventorySnapshot = inject(ProductInventorySnapshotService);
   protected readonly i18n = inject(I18nService);
 
   readonly productPublicId = input.required<string>();
@@ -32,6 +43,8 @@ export class ProductWarehousesTabComponent {
 
   readonly saved = output<void>();
   readonly saveFailed = output<string>();
+  /** Emitted when warehouse links or inventory balances were reloaded. */
+  readonly inventoryRefreshed = output<void>();
 
   protected readonly rows = signal<ProductWarehouseLinkDto[]>([]);
   protected readonly warehouseLookups = signal<WarehouseLookupItem[]>([]);
@@ -50,15 +63,40 @@ export class ProductWarehousesTabComponent {
     });
   }
 
+  protected canViewInventoryBalances(): boolean {
+    return authHasInventoryBalanceViewPermission(this.auth);
+  }
+
   load(): void {
+    const pid = this.productPublicId().trim();
+    if (!pid) {
+      this.rows.set([]);
+      return;
+    }
     this.loading.set(true);
-    this.productsApi
-      .listWarehouses(this.productPublicId())
+    const useBalances = this.canViewInventoryBalances();
+    forkJoin({
+      links: this.productsApi.listWarehouses(pid),
+      balances: useBalances ? this.inventorySnapshot.listBalancesForProduct(pid) : of([]),
+    })
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (items) => this.rows.set(items),
-        error: () => this.rows.set([]),
+        next: ({ links, balances }) => {
+          const byWarehouse = aggregateOnHandQtyByWarehouse(balances);
+          this.rows.set(enrichProductWarehouseLinks(links, byWarehouse, useBalances));
+          this.inventoryRefreshed.emit();
+        },
+        error: () => {
+          this.rows.set([]);
+        },
       });
+  }
+
+  protected formatAvailableQty(row: ProductWarehouseLinkDto): string {
+    if (row.availableQty === null || row.availableQty === undefined) {
+      return '—';
+    }
+    return formatInventoryQty(row.availableQty, this.lang());
   }
 
   warehouseName(row: ProductWarehouseLinkDto): string {

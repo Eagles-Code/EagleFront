@@ -1,0 +1,114 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { unwrapApiResponse } from '../api/unwrap-api-response';
+import type { ApiResponse, PagedResult } from '../models/api-response.model';
+import { extractCreatedPublicId } from '../warehouses/warehouse-dto-normalize';
+import type {
+  InventoryBatchCreatePayload,
+  InventoryBatchListItemDto,
+  InventoryBatchesListQuery,
+  InventoryBatchUpdatePayload,
+} from './inventory-batch.model';
+import { normalizeInventoryBatchListItem, normalizePagedInventoryBatchResult } from './inventory-batch-dto-normalize';
+
+function toBatchCreateBody(p: InventoryBatchCreatePayload): Record<string, unknown> {
+  const warehousePublicId = p.warehousePublicId;
+  const productPublicId = p.productPublicId;
+  const batchNo = p.batchNo;
+  const unitCost = p.unitCost;
+  const productionDate = p.productionDate ?? null;
+  const expiryDate = p.expiryDate ?? null;
+  const body: Record<string, unknown> = {
+    warehousePublicId,
+    productPublicId,
+    batchNo,
+    unitCost,
+    productionDate,
+    expiryDate,
+    WarehousePublicId: warehousePublicId,
+    ProductPublicId: productPublicId,
+    BatchNo: batchNo,
+    UnitCost: unitCost,
+    ProductionDate: productionDate,
+    ExpiryDate: expiryDate,
+  };
+  const variant = p.productVariantPublicId?.trim();
+  if (variant) {
+    body['productVariantPublicId'] = variant;
+    body['ProductVariantPublicId'] = variant;
+  }
+  return body;
+}
+
+function toBatchUpdateBody(p: InventoryBatchUpdatePayload): Record<string, unknown> {
+  const batchNo = p.batchNo;
+  const unitCost = p.unitCost;
+  const productionDate = p.productionDate ?? null;
+  const expiryDate = p.expiryDate ?? null;
+  const isActive = p.isActive;
+  return {
+    batchNo,
+    unitCost,
+    productionDate,
+    expiryDate,
+    isActive,
+    BatchNo: batchNo,
+    UnitCost: unitCost,
+    ProductionDate: productionDate,
+    ExpiryDate: expiryDate,
+    IsActive: isActive,
+  };
+}
+
+@Injectable({ providedIn: 'root' })
+export class InventoryBatchesService {
+  private readonly http = inject(HttpClient);
+
+  listPaged(query: InventoryBatchesListQuery): Observable<PagedResult<InventoryBatchListItemDto>> {
+    let params = new HttpParams()
+      .set('PageNumber', String(query.pageNumber))
+      .set('PageSize', String(query.pageSize));
+    const wh = query.warehousePublicId?.trim();
+    if (wh) {
+      params = params.set('WarehousePublicId', wh);
+    }
+    const prod = query.productPublicId?.trim();
+    if (prod) {
+      params = params.set('ProductPublicId', prod);
+    }
+    if (query.includeInactive !== undefined) {
+      params = params.set('IncludeInactive', String(query.includeInactive));
+    }
+    return this.http.get<ApiResponse<unknown>>('inventory/batches', { params }).pipe(
+      map(unwrapApiResponse),
+      map((raw) => normalizePagedInventoryBatchResult(raw)),
+    );
+  }
+
+  getByPublicId(publicId: string): Observable<InventoryBatchListItemDto> {
+    return this.http
+      .get<ApiResponse<unknown>>(`inventory/batches/${encodeURIComponent(publicId)}`)
+      .pipe(
+        map(unwrapApiResponse),
+        map((raw) => normalizeInventoryBatchListItem(raw)),
+      );
+  }
+
+  /** `POST /api/inventory/batches` */
+  create(payload: InventoryBatchCreatePayload): Observable<string> {
+    return this.http
+      .post<ApiResponse<unknown>>('inventory/batches', toBatchCreateBody(payload))
+      .pipe(map((res) => extractCreatedPublicId(unwrapApiResponse(res))));
+  }
+
+  /** `PUT /api/inventory/batches/{publicId}` */
+  update(publicId: string, payload: InventoryBatchUpdatePayload): Observable<void> {
+    return this.http
+      .put<ApiResponse<unknown>>(
+        `inventory/batches/${encodeURIComponent(publicId)}`,
+        toBatchUpdateBody(payload),
+      )
+      .pipe(map(() => undefined));
+  }
+}

@@ -1,0 +1,196 @@
+<div class="itr-page">
+  @if (!hasPermission()) {
+    <div class="itr-banner itr-banner--warn">{{ 'inventoryTransferReceive.noPermission' | translate }}</div>
+  } @else if (loading()) {
+    <p class="itr-loading">{{ 'inventoryTransferReceive.loading' | translate }}</p>
+  } @else if (detail(); as d) {
+    <nav class="itr-breadcrumb" aria-label="مسار التنقل">
+      <a routerLink="/app">{{ 'inventoryTransferReceive.breadcrumbHome' | translate }}</a>
+      <span>/</span>
+      <a routerLink="/app/inventory/transfers">{{ 'inventoryTransferReceive.breadcrumbTransfers' | translate }}</a>
+      <span>/</span>
+      <span>{{ 'inventoryTransferReceive.pageTitle' | translate }}</span>
+    </nav>
+
+    <header class="itr-masthead">
+      <div class="itr-masthead__intro">
+        <div class="itr-title-row">
+          <h1>{{ 'inventoryTransferReceive.pageTitle' | translate }}</h1>
+          <span class="itr-badge">{{ 'inventoryTransferReceive.statusWaiting' | translate }}</span>
+        </div>
+        <p class="itr-reference">
+          {{ 'inventoryTransferReceive.reference' | translate }}:
+          <strong>{{ d.code }}</strong>
+        </p>
+      </div>
+      <div class="itr-masthead__actions">
+        <button
+          type="button"
+          class="itr-btn itr-btn--warn"
+          [disabled]="saving()"
+          (click)="confirmReceive(true)"
+        >
+          <span class="material-symbols-outlined" translate="no">warning</span>
+          {{ 'inventoryTransferReceive.reportDiscrepancies' | translate }}
+        </button>
+        <button
+          type="button"
+          class="itr-btn itr-btn--primary"
+          [disabled]="saving() || !canReceive()"
+          (click)="confirmReceive(false)"
+        >
+          <span class="material-symbols-outlined" translate="no">check_circle</span>
+          {{ 'inventoryTransferReceive.confirm' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="itr-banner itr-banner--error">{{ error() }}</div>
+    }
+
+    <section class="itr-summary-card" aria-label="ملخص التحويل">
+      <div class="itr-summary-col">
+        <span class="itr-summary-icon" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">warehouse</span>
+        </span>
+        <div>
+          <p>{{ 'inventoryTransferReceive.source' | translate }}</p>
+          <strong>{{ warehouseName('from') }}</strong>
+        </div>
+      </div>
+      <div class="itr-summary-col">
+        <span class="itr-summary-icon" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">location_on</span>
+        </span>
+        <div>
+          <p>{{ 'inventoryTransferReceive.destination' | translate }}</p>
+          <strong>{{ warehouseName('to') }}</strong>
+        </div>
+      </div>
+      <div class="itr-summary-col">
+        <span class="itr-summary-icon" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">calendar_month</span>
+        </span>
+        <div>
+          <p>{{ 'inventoryTransferReceive.transferDate' | translate }}</p>
+          <strong>{{ formatTransferDate(d.transferDate) }}</strong>
+        </div>
+      </div>
+      <div class="itr-summary-col">
+        <span class="itr-summary-icon" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">person</span>
+        </span>
+        <div>
+          <p>{{ 'inventoryTransferReceive.sender' | translate }}</p>
+          <strong>{{ d.postedByName || '—' }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="itr-table-panel">
+      <div class="itr-table-head">
+        <h2>{{ 'inventoryTransferReceive.linesTitle' | translate }}</h2>
+        <label class="itr-search">
+          <span class="material-symbols-outlined" translate="no">search</span>
+          <input
+            type="search"
+            [value]="lineSearch()"
+            (input)="lineSearch.set($any($event.target).value)"
+            [placeholder]="'inventoryTransferReceive.searchPlaceholder' | translate"
+          />
+        </label>
+      </div>
+      <div class="itr-table-scroll">
+        <table class="itr-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>{{ 'inventoryTransferReceive.colItem' | translate }}</th>
+              <th>{{ 'inventoryTransferReceive.colUnit' | translate }}</th>
+              <th>{{ 'inventoryTransferReceive.colExpected' | translate }}</th>
+              <th>{{ 'inventoryTransferReceive.colReceived' | translate }}</th>
+              <th>{{ 'inventoryTransferReceive.colNote' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (state of filteredLineStates(); track state.line.publicId; let i = $index) {
+              <tr [class.itr-row--warn]="hasDiscrepancy(state)">
+                <td>{{ i + 1 }}</td>
+                <td>
+                  <span class="itr-item-name">{{ lineProductLabel(state.line) }}</span>
+                </td>
+                <td>{{ i18n.lang() === 'en' ? state.line.unitNameEn : state.line.unitNameAr }}</td>
+                <td class="itr-qty-muted">{{ state.line.expectedQty }}</td>
+                <td>
+                  <input
+                    type="number"
+                    class="itr-qty-input"
+                    [class.itr-qty-input--warn]="hasDiscrepancy(state)"
+                    [value]="state.receivedQty"
+                    (input)="onReceivedQtyChange(state, $any($event.target).value)"
+                  />
+                </td>
+                <td>
+                  @if (hasDiscrepancy(state) && state.lineNote.trim()) {
+                    <span class="itr-discrepancy-note">
+                      <span class="material-symbols-outlined" translate="no">warning</span>
+                      {{ state.lineNote }}
+                    </span>
+                  }
+                  <input
+                    type="text"
+                    class="itr-note-input"
+                    [class.itr-note-input--warn]="hasDiscrepancy(state)"
+                    [value]="state.lineNote"
+                    [placeholder]="'inventoryTransferReceive.notePlaceholder' | translate"
+                    (input)="onLineNoteChange(state, $any($event.target).value)"
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="itr-bottom" [formGroup]="form">
+      <article class="itr-card itr-card--notes">
+        <h2>{{ 'inventoryTransferReceive.receiptNotes' | translate }}</h2>
+        <textarea
+          formControlName="receiptNotes"
+          rows="5"
+          [placeholder]="'inventoryTransferReceive.receiptNotesPlaceholder' | translate"
+        ></textarea>
+      </article>
+      <article class="itr-card itr-card--doc">
+        <h2>{{ 'inventoryTransferReceive.docTitle' | translate }}</h2>
+        <label class="itr-field">
+          <span>{{ 'inventoryTransferReceive.receivedAt' | translate }}</span>
+          <input type="datetime-local" formControlName="receivedAtUtc" />
+        </label>
+        <label class="itr-field itr-field--receiver">
+          <span>{{ 'inventoryTransferReceive.receiver' | translate }}</span>
+          <div class="itr-receiver">
+            <span class="material-symbols-outlined" translate="no">person</span>
+            <input type="text" [value]="receiverName()" readonly />
+          </div>
+        </label>
+        <p class="itr-hint">
+          <span class="material-symbols-outlined" translate="no">info</span>
+          {{ 'inventoryTransferReceive.docHint' | translate }}
+        </p>
+      </article>
+    </section>
+
+    <footer class="itr-footer">
+      <button type="button" class="itr-btn itr-btn--primary" [disabled]="saving()" (click)="confirmReceive(false)">
+        <span class="material-symbols-outlined" translate="no">save</span>
+        {{ 'inventoryTransferReceive.finalConfirm' | translate }}
+      </button>
+      <button type="button" class="itr-link" (click)="cancel()">
+        {{ 'inventoryTransferReceive.cancel' | translate }}
+      </button>
+    </footer>
+  }
+</div>

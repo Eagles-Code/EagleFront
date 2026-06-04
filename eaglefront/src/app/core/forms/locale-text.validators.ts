@@ -1,11 +1,11 @@
 import type { ValidatorFn } from '@angular/forms';
 import { Validators } from '@angular/forms';
 
-/** Arabic script blocks + whitespace only. */
-const ARABIC_LETTERS_SPACES = /^[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\s]*$/;
+/** Arabic script blocks + digits + whitespace. */
+const ARABIC_LETTERS_SPACES = /^[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF0-9\s]*$/;
 
-/** Latin letters + whitespace only. */
-const ENGLISH_LETTERS_SPACES = /^[A-Za-z\s]*$/;
+/** Latin letters + digits + whitespace. */
+const ENGLISH_LETTERS_SPACES = /^[A-Za-z0-9\s]*$/;
 
 export const LOCALE_NAME_MAX_LENGTH = 250;
 export const LOCALE_DESCRIPTION_MAX_LENGTH = 500;

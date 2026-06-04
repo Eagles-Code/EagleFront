@@ -1,0 +1,177 @@
+<div class="ade-page" [attr.data-locale]="lang()">
+  @if (!canAccessPage()) {
+    <div class="ade-banner ade-banner--warn" role="status">
+      {{ 'departmentForm.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="ade-masthead">
+      <div class="ade-masthead__intro">
+        <a
+          class="ade-back-link"
+          routerLink="/app/hr/departments"
+          [attr.aria-label]="'departmentForm.backAria' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+        </a>
+        <p class="ade-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
+        <h1 class="ade-masthead__title">{{ pageTitleKey() | translate }}</h1>
+        <p class="ade-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
+      </div>
+      <div class="ade-masthead__actions">
+        <button type="button" class="ade-btn ade-btn--outline" [disabled]="saving()" (click)="cancel()">
+          {{ 'departmentForm.cancel' | translate }}
+        </button>
+        <button
+          type="button"
+          class="ade-btn ade-btn--primary"
+          [disabled]="!hasSavePermission() || saving() || catalogLoading() || detailLoading()"
+          (click)="save()"
+        >
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'departmentForm.save' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="ade-banner ade-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="ade-banner ade-banner--ok" role="status">{{ success() }}</div>
+    }
+
+    @if (catalogLoading()) {
+      <p class="ade-loading">{{ 'departmentForm.loadingCatalogs' | translate }}</p>
+    } @else {
+      <div class="ade-layout" [formGroup]="form">
+        <aside class="ade-aside">
+          <section class="ade-promo surface-card">
+            <div class="ade-promo__visual" aria-hidden="true"></div>
+            <div class="ade-promo__overlay">
+              <h2 class="ade-promo__title">{{ 'departmentForm.promoTitle' | translate }}</h2>
+            </div>
+            <p class="ade-promo__body">{{ 'departmentForm.promoBody' | translate }}</p>
+          </section>
+
+          <section class="surface-card ade-settings">
+            <h2 class="ade-settings__title">{{ 'departmentForm.sectionStatus' | translate }}</h2>
+            @if (isCreate()) {
+              <span class="ade-status-badge">{{ 'departmentForm.statusActiveOnSave' | translate }}</span>
+            } @else {
+              <div class="ade-toggle-row">
+                <div class="ade-toggle-row__text">
+                  <span class="ade-toggle-row__label">{{ 'departmentForm.activityStatus' | translate }}</span>
+                  <span class="ade-toggle-row__hint">{{ activityStatusHint() }}</span>
+                </div>
+                <label class="ade-switch">
+                  <input type="checkbox" class="ade-switch__input" formControlName="isActive" />
+                  <span class="ade-switch__track" aria-hidden="true"></span>
+                </label>
+              </div>
+            }
+          </section>
+
+          <section class="surface-card ade-branch-stats">
+            <h2 class="ade-branch-stats__title">{{ 'departmentForm.branchStatsTitle' | translate }}</h2>
+            <ul class="ade-branch-stats__list">
+              @for (stat of branchStats(); track stat.branchPublicId) {
+                <li class="ade-branch-stats__row">
+                  <span class="ade-branch-stats__name">{{ branchStatLabel(stat) }}</span>
+                  <span class="ade-branch-stats__count">{{ branchStatCountLabel(stat.count) }}</span>
+                </li>
+              }
+            </ul>
+          </section>
+        </aside>
+
+        <div class="ade-main">
+          @if (detailLoading()) {
+            <p class="ade-loading">{{ 'departmentForm.loadingDetail' | translate }}</p>
+          }
+
+          <section class="surface-card ade-card">
+            <h2 class="ade-card__title">{{ 'departmentForm.sectionBasic' | translate }}</h2>
+            <p class="ade-card__subtitle">{{ 'departmentForm.sectionBasicSubtitle' | translate }}</p>
+            <div class="ade-grid">
+              @if (!isCreate()) {
+                <label class="ade-field">
+                  <span class="ade-field__label">{{ 'departmentForm.departmentCode' | translate }}</span>
+                  <input type="text" class="ade-input ade-input--readonly" formControlName="code" readonly />
+                  <span class="ade-field__hint">{{ 'departmentForm.codeHint' | translate }}</span>
+                </label>
+              }
+
+              <label class="ade-field">
+                <span class="ade-field__label">{{ 'departmentForm.branch' | translate }} *</span>
+                <select class="ade-input" formControlName="branchPublicId">
+                  <option value="">{{ 'departmentForm.branchPlaceholder' | translate }}</option>
+                  @for (b of branches(); track b.publicId) {
+                    <option [value]="b.publicId">{{ i18n.lang() === 'en' ? b.nameEn : b.nameAr }}</option>
+                  }
+                </select>
+                <app-form-field-footer
+                  [control]="form.controls.branchPublicId"
+                  [errorKeys]="{ required: 'departmentForm.validation.branchRequired' }"
+                />
+              </label>
+
+              <label class="ade-field">
+                <span class="ade-field__label">{{ 'departmentForm.nameAr' | translate }} *</span>
+                <input
+                  type="text"
+                  class="ade-input"
+                  formControlName="nameAr"
+                  dir="rtl"
+                  [attr.maxlength]="250"
+                  [attr.placeholder]="'departmentForm.nameArPlaceholder' | translate"
+                />
+                <app-form-field-footer
+                  [control]="form.controls.nameAr"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'departmentForm.validation.nameArRequired',
+                    arabicOnly: 'forms.validation.arabicOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
+              </label>
+
+              <label class="ade-field">
+                <span class="ade-field__label">{{ 'departmentForm.nameEn' | translate }} *</span>
+                <input
+                  type="text"
+                  class="ade-input"
+                  formControlName="nameEn"
+                  dir="ltr"
+                  [attr.maxlength]="250"
+                  [attr.placeholder]="'departmentForm.nameEnPlaceholder' | translate"
+                />
+                <app-form-field-footer
+                  [control]="form.controls.nameEn"
+                  [maxLength]="250"
+                  [errorKeys]="{
+                    required: 'departmentForm.validation.nameEnRequired',
+                    englishOnly: 'forms.validation.englishOnly',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
+                />
+              </label>
+            </div>
+
+            <div class="ade-tip">
+              <span class="material-symbols-outlined ade-tip__icon" translate="no">lightbulb</span>
+              <div>
+                <h3 class="ade-tip__title">{{ 'departmentForm.tipTitle' | translate }}</h3>
+                <p class="ade-tip__body">{{ 'departmentForm.tipBody' | translate }}</p>
+              </div>
+            </div>
+          </section>
+
+          <p class="ade-back">
+            <a class="ade-link" routerLink="/app/hr/departments">{{ 'departmentForm.backToList' | translate }}</a>
+          </p>
+        </div>
+      </div>
+    }
+  }
+</div>

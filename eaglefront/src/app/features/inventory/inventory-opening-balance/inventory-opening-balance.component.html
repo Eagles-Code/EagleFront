@@ -1,0 +1,450 @@
+<div class="iob-page">
+  @if (!hasCreatePermission()) {
+    <div class="iob-banner iob-banner--warn" role="status">
+      {{ 'inventoryOpeningBalance.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="iob-masthead">
+      <div class="iob-masthead__intro">
+        <p class="iob-masthead__breadcrumb">{{ 'inventoryOpeningBalance.breadcrumb' | translate }}</p>
+        <h1 class="iob-masthead__title">{{ 'inventoryOpeningBalance.pageTitle' | translate }}</h1>
+        <p class="iob-masthead__description">{{ 'inventoryOpeningBalance.pageDescription' | translate }}</p>
+      </div>
+      <div class="iob-masthead__actions">
+        @if (hasMovementViewPermission()) {
+          <a
+            class="iob-btn iob-btn--outline"
+            routerLink="/app/inventory/movements"
+            [queryParams]="movementsQueryParams()"
+          >
+            {{ 'inventoryOpeningBalance.viewMovements' | translate }}
+          </a>
+        }
+        <button
+          type="button"
+          class="iob-btn iob-btn--primary"
+          [disabled]="saving() || draftLines().length === 0"
+          (click)="saveAll()"
+        >
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'inventoryOpeningBalance.saveAll' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="iob-banner iob-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="iob-banner iob-banner--success" role="status">{{ success() }}</div>
+    }
+
+    <div class="iob-layout">
+      <aside class="iob-aside">
+        <div class="iob-total-card">
+          <span class="iob-total-card__label">{{ 'inventoryOpeningBalance.totalValueLabel' | translate }}</span>
+          <span class="iob-total-card__value">{{ formatMoney(totalOpeningBalanceValue()) }}</span>
+          <span class="iob-total-card__currency">{{ currencyDisplayLabel() }}</span>
+        </div>
+
+        <div class="surface-card iob-info-card">
+          <h2 class="iob-info-card__title">{{ 'inventoryOpeningBalance.instructionsTitle' | translate }}</h2>
+          <ul class="iob-info-card__list">
+            <li>
+              <span class="material-symbols-outlined" translate="no">info</span>
+              {{ 'inventoryOpeningBalance.instructionQty' | translate }}
+            </li>
+            <li>
+              <span class="material-symbols-outlined" translate="no">warning</span>
+              {{ 'inventoryOpeningBalance.instructionLock' | translate }}
+            </li>
+            <li>
+              <span class="material-symbols-outlined" translate="no">tag</span>
+              {{ 'inventoryOpeningBalance.instructionSerial' | translate }}
+            </li>
+            <li>
+              <span class="material-symbols-outlined" translate="no">account_balance</span>
+              {{ 'inventoryOpeningBalance.instructionAccounting' | translate }}
+              <a class="iob-inline-link" routerLink="/app/accounting/settings">
+                {{ 'inventoryOpeningBalance.linkAccountingSettings' | translate }}
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        @if (selectedWarehouse(); as wh) {
+          <div class="surface-card iob-info-card">
+            <h2 class="iob-info-card__title">{{ 'inventoryOpeningBalance.warehouseStatusTitle' | translate }}</h2>
+            <p class="iob-info-card__status">
+              <span class="iob-status-dot"></span>
+              {{ 'inventoryOpeningBalance.warehouseActive' | translate }}
+            </p>
+            <p class="iob-info-card__name">{{ warehouseOptionLabel(wh) }}</p>
+          </div>
+        }
+      </aside>
+
+      <div class="iob-main">
+        <section class="surface-card iob-form-card">
+          <h2 class="iob-form-card__title">
+            <span class="material-symbols-outlined" translate="no">edit_note</span>
+            {{ 'inventoryOpeningBalance.formTitle' | translate }}
+          </h2>
+
+          @if (productStatusMessage(); as status) {
+            <div
+              class="iob-banner"
+              [class.iob-banner--warn]="productBlocksEntry()"
+              [class.iob-banner--info]="!productBlocksEntry()"
+              role="status"
+            >
+              {{ status }}
+              @if (selectedProductEditLink(); as editLink) {
+                <a class="iob-inline-link" [routerLink]="editLink">
+                  {{ 'inventoryOpeningBalance.linkProductAccounting' | translate }}
+                </a>
+              }
+            </div>
+          }
+
+          <div class="iob-form-grid">
+            <label class="iob-field">
+              <span class="iob-field__label">{{ 'inventoryOpeningBalance.fieldWarehouse' | translate }}</span>
+              <select
+                class="iob-select"
+                [value]="warehouseId()"
+                (change)="onWarehouseChange($any($event.target).value)"
+              >
+                <option value="">{{ 'inventoryOpeningBalance.fieldWarehousePlaceholder' | translate }}</option>
+                @for (w of warehouses(); track w.publicId) {
+                  <option [value]="w.publicId">{{ warehouseOptionLabel(w) }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="iob-field">
+              <span class="iob-field__label">{{ 'inventoryOpeningBalance.fieldDate' | translate }}</span>
+              <input
+                type="date"
+                class="iob-select"
+                [value]="movementDate()"
+                (change)="onMovementDateChange($any($event.target).value)"
+              />
+            </label>
+
+            <label class="iob-field iob-field--wide iob-field--search">
+              <span class="iob-field__label">{{ 'inventoryOpeningBalance.fieldProduct' | translate }}</span>
+              <div class="iob-field__control-wrap iob-field__control-wrap--product">
+                <button
+                  type="button"
+                  class="iob-scan-btn"
+                  (click)="focusProductSearch()"
+                  [attr.title]="'inventoryOpeningBalance.scanBarcodeTitle' | translate"
+                  [attr.aria-label]="'inventoryOpeningBalance.scanBarcodeAria' | translate"
+                >
+                  <span class="material-symbols-outlined" translate="no">barcode_scanner</span>
+                </button>
+                <input
+                  #productSearchInput
+                  type="text"
+                  class="iob-field__input"
+                  [value]="productSearch()"
+                  (input)="onProductSearchInput($any($event.target).value)"
+                  (keydown)="onProductSearchKeydown($event)"
+                  (focus)="productPickerOpen.set(true)"
+                  [attr.placeholder]="'inventoryOpeningBalance.fieldProductPlaceholder' | translate"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </div>
+              @if (productPickerOpen() && productSearch().trim() && filteredProductSuggestions().length === 0 && !productCatalogLoading()) {
+                <p class="iob-suggestions-empty" role="status">
+                  {{ 'inventoryOpeningBalance.productSearchEmpty' | translate }}
+                </p>
+              }
+              @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
+                <ul
+                  class="iob-suggestions"
+                  role="listbox"
+                  [attr.aria-label]="'inventoryOpeningBalance.productSuggestionsAria' | translate"
+                >
+                  @for (p of filteredProductSuggestions(); track p.publicId) {
+                    <li role="option">
+                      <button type="button" class="iob-suggestions__item" (mousedown)="selectProduct(p)">
+                        <span class="iob-suggestions__primary">{{ productOptionLabel(p) }}</span>
+                        @if (productSecondaryLine(p); as sub) {
+                          <span class="iob-suggestions__secondary">{{ sub }}</span>
+                        }
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </label>
+
+            @if (requiresVariantTracking()) {
+              <label class="iob-field iob-field--wide">
+                <span class="iob-field__label">{{ 'inventoryOpeningBalance.fieldVariant' | translate }}</span>
+                <select
+                  class="iob-select"
+                  [value]="variantId()"
+                  [disabled]="variantsLoading()"
+                  (change)="onVariantChange($any($event.target).value)"
+                >
+                  <option value="">{{ 'inventoryOpeningBalance.fieldVariantPlaceholder' | translate }}</option>
+                  @for (v of variants(); track v.publicId) {
+                    <option [value]="v.publicId">{{ variantOptionLabel(v) }}</option>
+                  }
+                </select>
+              </label>
+            }
+
+            @if (requiresBatchTracking()) {
+              <div class="iob-field iob-field--wide iob-batch-block">
+                <span class="iob-field__label">
+                  {{ 'inventoryOpeningBalance.fieldBatch' | translate }}
+                  <span class="iob-badge-serial">{{ 'inventoryOpeningBalance.badgeBatchProduct' | translate }}</span>
+                </span>
+                <div class="iob-batch-mode">
+                  <label class="iob-batch-mode__option">
+                    <input
+                      type="radio"
+                      name="batchMode"
+                      value="existing"
+                      [checked]="batchMode() === 'existing'"
+                      [disabled]="existingBatches().length === 0"
+                      (change)="onBatchModeChange('existing')"
+                    />
+                    {{ 'inventoryOpeningBalance.batchModeExisting' | translate }}
+                  </label>
+                  <label class="iob-batch-mode__option">
+                    <input
+                      type="radio"
+                      name="batchMode"
+                      value="new"
+                      [checked]="batchMode() === 'new'"
+                      (change)="onBatchModeChange('new')"
+                    />
+                    {{ 'inventoryOpeningBalance.batchModeNew' | translate }}
+                  </label>
+                </div>
+                @if (batchMode() === 'existing') {
+                  <select
+                    class="iob-select"
+                    [value]="batchPublicId()"
+                    [disabled]="batchesLoading()"
+                    (change)="onBatchSelect($any($event.target).value)"
+                  >
+                    <option value="">{{ 'inventoryOpeningBalance.fieldBatchSelect' | translate }}</option>
+                    @for (b of existingBatches(); track b.publicId) {
+                      <option [value]="b.publicId">{{ batchOptionLabel(b) }}</option>
+                    }
+                  </select>
+                } @else {
+                  <input
+                    type="text"
+                    class="iob-field__input iob-field__input--standalone"
+                    [value]="newBatchNo()"
+                    (input)="onNewBatchNoInput($any($event.target).value)"
+                    [attr.placeholder]="'inventoryOpeningBalance.fieldBatchNoPlaceholder' | translate"
+                  />
+                  <div class="iob-form-grid iob-form-grid--batch-dates">
+                    <label class="iob-field">
+                      <span class="iob-field__label">{{ 'inventoryOpeningBalance.fieldProductionDate' | translate }}</span>
+                      <input
+                        type="date"
+                        class="iob-select"
+                        [value]="batchProductionDate()"
+                        (change)="onBatchProductionDateChange($any($event.target).value)"
+                      />
+                    </label>
+                    <label class="iob-field">
+                      <span class="iob-field__label">{{ 'inventoryOpeningBalance.fieldExpiryDate' | translate }}</span>
+                      <input
+                        type="date"
+                        class="iob-select"
+                        [value]="batchExpiryDate()"
+                        (change)="onBatchExpiryDateChange($any($event.target).value)"
+                      />
+                    </label>
+                  </div>
+                }
+              </div>
+            }
+
+            @if (requiresSerialTracking()) {
+              <label class="iob-field iob-field--wide iob-field--serial">
+                <span class="iob-field__label">
+                  {{ 'inventoryOpeningBalance.fieldSerialNumber' | translate }}
+                  <span class="iob-badge-serial">{{ 'inventoryOpeningBalance.badgeSerialProduct' | translate }}</span>
+                </span>
+                <div class="iob-field__control-wrap iob-field__control-wrap--serial">
+                  <span class="material-symbols-outlined iob-field__leading-icon" translate="no">tag</span>
+                  <input
+                    type="text"
+                    class="iob-field__input iob-field__input--serial"
+                    [value]="serialNumber()"
+                    (input)="onSerialNumberInput($any($event.target).value)"
+                    [attr.placeholder]="'inventoryOpeningBalance.fieldSerialNumberPlaceholder' | translate"
+                    [attr.aria-label]="'inventoryOpeningBalance.fieldSerialNumber' | translate"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                </div>
+                <p class="iob-field-hint">{{ 'inventoryOpeningBalance.serialQtyLockedHint' | translate }}</p>
+                <p class="iob-field-hint">{{ 'inventoryOpeningBalance.serialPasteHint' | translate }}</p>
+              </label>
+
+              <label class="iob-field">
+                <span class="iob-field__label">{{ 'inventoryOpeningBalance.fieldQuantity' | translate }}</span>
+                <div class="iob-split-input iob-split-input--locked">
+                  <span class="iob-split-input__affix">{{ unitDisplayLabel() }}</span>
+                  <input
+                    type="text"
+                    class="iob-split-input__value"
+                    readonly
+                    disabled
+                    value="1"
+                    [attr.aria-label]="'inventoryOpeningBalance.fieldQuantity' | translate"
+                  />
+                </div>
+              </label>
+            } @else {
+              <label class="iob-field">
+                <span class="iob-field__label">{{ 'inventoryOpeningBalance.fieldQuantity' | translate }}</span>
+                <div class="iob-split-input">
+                  <span class="iob-split-input__affix">{{ unitDisplayLabel() }}</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    class="iob-split-input__value"
+                    [value]="quantity()"
+                    (keydown)="blockNonNumericKey($event)"
+                    (input)="onQuantityInput($any($event.target).value)"
+                    [attr.aria-label]="'inventoryOpeningBalance.fieldQuantity' | translate"
+                  />
+                </div>
+              </label>
+            }
+
+            <label class="iob-field">
+              <span class="iob-field__label">{{ 'inventoryOpeningBalance.fieldUnitCost' | translate }}</span>
+              <div class="iob-split-input">
+                <span class="iob-split-input__affix">{{ currencyDisplayLabel() }}</span>
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  class="iob-split-input__value"
+                  [value]="unitCost()"
+                  [readOnly]="productPricingLoading()"
+                  [attr.placeholder]="'inventoryOpeningBalance.fieldUnitCostPlaceholder' | translate"
+                  (keydown)="blockNonNumericKey($event)"
+                  (input)="onUnitCostInput($any($event.target).value)"
+                  [attr.aria-label]="'inventoryOpeningBalance.fieldUnitCost' | translate"
+                />
+              </div>
+            </label>
+
+            <label class="iob-field iob-field--wide">
+              <span class="iob-field__label">{{ 'inventoryOpeningBalance.fieldNotes' | translate }}</span>
+              <textarea
+                class="iob-textarea"
+                rows="3"
+                [value]="notes()"
+                (input)="onNotesInput($any($event.target).value)"
+                [attr.placeholder]="'inventoryOpeningBalance.fieldNotesPlaceholder' | translate"
+              ></textarea>
+            </label>
+          </div>
+
+          <div class="iob-form-actions">
+            <button
+              type="button"
+              class="iob-btn iob-btn--primary"
+              [disabled]="productBlocksEntry() || productPricingLoading()"
+              (click)="addToDraft()"
+            >
+              <span class="material-symbols-outlined" translate="no">add</span>
+              {{ 'inventoryOpeningBalance.addToDraft' | translate }}
+            </button>
+          </div>
+        </section>
+
+        <section class="surface-card iob-draft-card">
+          <div class="iob-draft-card__head">
+            <div>
+              <h2 class="iob-draft-card__title">{{ 'inventoryOpeningBalance.draftTitle' | translate }}</h2>
+              <p class="iob-draft-card__subtitle">
+                {{
+                  'inventoryOpeningBalance.draftCount'
+                    | translate: { count: draftLines().length }
+                }}
+              </p>
+            </div>
+          </div>
+
+          <div class="iob-table-scroll">
+            <table class="iob-table">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'inventoryOpeningBalance.colProduct' | translate }}</th>
+                  <th scope="col">{{ 'inventoryOpeningBalance.colDetails' | translate }}</th>
+                  <th scope="col">{{ 'inventoryOpeningBalance.colQty' | translate }}</th>
+                  <th scope="col">{{ 'inventoryOpeningBalance.colCost' | translate }}</th>
+                  <th scope="col">{{ 'inventoryOpeningBalance.colTotal' | translate }}</th>
+                  <th scope="col" class="iob-table__th-actions">{{ 'inventoryOpeningBalance.colActions' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @if (draftLines().length === 0) {
+                  <tr>
+                    <td colspan="6" class="iob-table__empty">{{ 'inventoryOpeningBalance.draftEmpty' | translate }}</td>
+                  </tr>
+                }
+                @for (line of draftLines(); track line.id) {
+                  <tr>
+                    <td>
+                      <span class="iob-name-primary">{{ line.productLabel }}</span>
+                      @if (line.productCode) {
+                        <span class="iob-name-secondary">{{ line.productCode }}</span>
+                      }
+                    </td>
+                    <td class="iob-table__details">
+                      @if (variantSummary(line); as variant) {
+                        <span class="iob-name-secondary">{{ variant }}</span>
+                      }
+                      @if (batchSummary(line); as batch) {
+                        <span class="iob-name-secondary">{{ batch }}</span>
+                      }
+                      @if (serialSummary(line); as serials) {
+                        <span class="iob-name-secondary">{{ serials }}</span>
+                      }
+                    </td>
+                    <td class="iob-table__num">
+                      {{ formatQty(line.quantityBase) }}
+                      @if (line.unitLabel) {
+                        <span class="iob-table__unit">{{ line.unitLabel }}</span>
+                      }
+                    </td>
+                    <td class="iob-table__num">{{ formatMoney(line.unitCost) }}</td>
+                    <td class="iob-table__num">{{ formatMoney(lineTotal(line)) }}</td>
+                    <td class="iob-table__actions">
+                      <button
+                        type="button"
+                        class="iob-icon-btn iob-icon-btn--danger"
+                        (click)="removeDraftLine(line.id)"
+                        [attr.aria-label]="'inventoryOpeningBalance.removeLine' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">delete</span>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  }
+</div>

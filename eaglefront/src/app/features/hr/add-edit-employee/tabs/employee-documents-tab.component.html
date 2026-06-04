@@ -1,0 +1,63 @@
+<div class="edt-tab" [attr.data-locale]="lang()">
+  @if (canUpload()) {
+    <section class="edt-upload surface-card">
+      <h3>{{ 'employeeDocuments.upload' | translate }}</h3>
+      <p class="edt-hint">{{ 'employeeDocuments.uploadHint' | translate }}</p>
+      <label class="edt-field">
+        <span>{{ 'employeeDocuments.displayName' | translate }}</span>
+        <input
+          type="text"
+          class="edt-input"
+          [value]="displayName()"
+          (input)="displayName.set($any($event.target).value)"
+        />
+      </label>
+      <label class="edt-file-btn">
+        <input type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" (change)="onFileSelected($event)" />
+        <span class="material-symbols-outlined" translate="no">upload_file</span>
+        {{ 'employeeDocuments.chooseFile' | translate }}
+      </label>
+      @if (uploading()) {
+        <p>{{ 'employeeDetails.loading' | translate }}</p>
+      }
+    </section>
+  }
+
+  @if (loading()) {
+    <p>{{ 'employeeDetails.loading' | translate }}</p>
+  } @else if (items().length === 0) {
+    <p class="edt-empty">{{ 'employeeDocuments.empty' | translate }}</p>
+  } @else {
+    <div class="edt-table-scroll">
+      <table class="edt-table">
+        <thead>
+          <tr>
+            <th>{{ 'employeeDocuments.colName' | translate }}</th>
+            <th>{{ 'employeeDocuments.colSize' | translate }}</th>
+            <th>{{ 'employeeDocuments.colDate' | translate }}</th>
+            <th>{{ 'employeeDocuments.colActions' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (att of items(); track att.publicId) {
+            <tr>
+              <td>{{ att.fileName }}</td>
+              <td>{{ formatFileSize(att.fileSize) }}</td>
+              <td>{{ formatEmployeeDate(att.uploadedAt, lang()) }}</td>
+              <td class="edt-table__actions">
+                <button type="button" class="edt-link" [disabled]="busyId() === att.publicId" (click)="download(att)">
+                  {{ 'employeeDocuments.download' | translate }}
+                </button>
+                @if (canDelete()) {
+                  <button type="button" class="edt-link edt-link--danger" [disabled]="busyId() === att.publicId" (click)="remove(att)">
+                    {{ 'employeeDocuments.delete' | translate }}
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

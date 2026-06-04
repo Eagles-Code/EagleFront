@@ -1,4 +1,12 @@
-import { afterNextRender, ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  PLATFORM_ID,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs/operators';
@@ -28,17 +36,20 @@ export class ShellComponent {
   private readonly router = inject(Router);
   private readonly i18n = inject(I18nService);
   private readonly themeSvc = inject(ThemeService);
+  private readonly platformId = inject(PLATFORM_ID);
 
   protected readonly sections = SHELL_NAV_SECTIONS;
   protected readonly user = this.auth.user;
   protected readonly lang = this.i18n.lang;
   protected readonly theme = this.themeSvc.theme;
 
-  protected readonly expandedSectionIds = signal<ReadonlySet<string>>(
-    new Set(['core', 'partners']),
-  );
+  protected readonly expandedSectionIds = signal<ReadonlySet<string>>(new Set());
 
   constructor() {
+    if (isPlatformBrowser(this.platformId) && this.auth.hasAccessToken()) {
+      this.auth.loadCurrentUser().pipe(takeUntilDestroyed()).subscribe();
+    }
+
     afterNextRender(() => {
       const id = findSectionIdForUrl(this.router.url);
       if (id) {
@@ -65,25 +76,15 @@ export class ShellComponent {
 
   protected toggleSection(id: string): void {
     this.expandedSectionIds.update((cur) => {
-      const next = new Set(cur);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
+      if (cur.has(id)) {
+        return new Set();
       }
-      return next;
+      return new Set([id]);
     });
   }
 
   private expandSection(id: string): void {
-    this.expandedSectionIds.update((cur) => {
-      if (cur.has(id)) {
-        return cur;
-      }
-      const next = new Set(cur);
-      next.add(id);
-      return next;
-    });
+    this.expandedSectionIds.set(new Set([id]));
   }
 
   protected toggleLang(): void {
@@ -119,6 +120,10 @@ export class ShellComponent {
   }
 
   private canShowNavItem(item: ShellNavItem): boolean {
+    const aliases = item.viewPermissions?.filter((p) => p.trim().length > 0);
+    if (aliases?.length) {
+      return aliases.some((p) => this.auth.hasPermission(p) || this.auth.tokenHasPermission(p));
+    }
     const perm = item.viewPermission?.trim();
     if (!perm) {
       return true;

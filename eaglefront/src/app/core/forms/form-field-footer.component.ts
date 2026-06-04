@@ -35,6 +35,8 @@ export class FormFieldFooterComponent {
   readonly control = input.required<AbstractControl | null>();
   readonly maxLength = input<number | null>(null);
   readonly errorKeys = input<Record<string, string>>({});
+  /** When true (e.g. after Save), show errors even if the field is not yet dirty. */
+  readonly forceShow = input(false);
 
   private readonly controlChanges = toSignal(
     toObservable(this.control).pipe(
@@ -63,11 +65,15 @@ export class FormFieldFooterComponent {
 
   protected readonly visibleErrorKey = computed(() => {
     this.controlChanges();
+    this.forceShow();
     const c = this.control();
-    if (!shouldShowFieldError(c)) {
+    if (!c?.invalid) {
       return null;
     }
-    return getVisibleFieldErrorKey(c);
+    if (this.forceShow() || shouldShowFieldError(c)) {
+      return getVisibleFieldErrorKey(c);
+    }
+    return null;
   });
 
   protected errorMessageKey(key: string): string | null {

@@ -1,0 +1,109 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { finalize } from 'rxjs/operators';
+import { EmployeeContactInfoService } from '../../../../core/hr/employee-contact-info.service';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { resolveEmployeeContactsError } from '../../employee.util';
+
+@Component({
+  selector: 'app-employee-contacts-tab',
+  imports: [TranslatePipe, ReactiveFormsModule],
+  templateUrl: './employee-contacts-tab.component.html',
+  styleUrl: './employee-contacts-tab.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class EmployeeContactsTabComponent {
+  readonly employeePublicId = input.required<string>();
+  readonly canSave = input(false);
+
+  readonly saved = output<void>();
+  readonly saveFailed = output<string>();
+
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(FormBuilder);
+  private readonly api = inject(EmployeeContactInfoService);
+  protected readonly i18n = inject(I18nService);
+
+  protected readonly loading = signal(false);
+  protected readonly saving = signal(false);
+
+  protected readonly form = this.fb.nonNullable.group({
+    personalMobile: [''],
+    personalEmail: [''],
+    emergencyContactName: [''],
+    emergencyRelationship: [''],
+    emergencyPhone: [''],
+    city: [''],
+    district: [''],
+    addressDetails: [''],
+  });
+
+  constructor() {
+    effect(() => {
+      const pid = this.employeePublicId();
+      if (pid) {
+        this.load(pid);
+      }
+    });
+  }
+
+  trySave(): void {
+    if (!this.canSave()) {
+      return;
+    }
+    const pid = this.employeePublicId();
+    const raw = this.form.getRawValue();
+    this.saving.set(true);
+    this.api
+      .upsert(pid, {
+        personalMobile: raw.personalMobile.trim() || null,
+        personalEmail: raw.personalEmail.trim() || null,
+        emergencyContactName: raw.emergencyContactName.trim() || null,
+        emergencyRelationship: raw.emergencyRelationship.trim() || null,
+        emergencyPhone: raw.emergencyPhone.trim() || null,
+        city: raw.city.trim() || null,
+        district: raw.district.trim() || null,
+        addressDetails: raw.addressDetails.trim() || null,
+      })
+      .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.saved.emit(),
+        error: (err: unknown) => this.saveFailed.emit(resolveEmployeeContactsError(err, this.i18n)),
+      });
+  }
+
+  private load(employeePublicId: string): void {
+    this.loading.set(true);
+    this.api
+      .get(employeePublicId)
+      .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (d) => {
+          this.form.patchValue({
+            personalMobile: d.personalMobile ?? '',
+            personalEmail: d.personalEmail ?? '',
+            emergencyContactName: d.emergencyContactName ?? '',
+            emergencyRelationship: d.emergencyRelationship ?? '',
+            emergencyPhone: d.emergencyPhone ?? '',
+            city: d.city ?? '',
+            district: d.district ?? '',
+            addressDetails: d.addressDetails ?? '',
+          });
+        },
+        error: () => {
+          /* empty profile is valid */
+        },
+      });
+  }
+}

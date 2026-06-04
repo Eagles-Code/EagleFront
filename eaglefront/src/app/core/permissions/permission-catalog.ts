@@ -141,6 +141,12 @@ export const PERMISSION_RESOURCE_CATALOG: readonly ResourcePermissionDefinition[
     nameEn: 'Inventory balances',
   },
   {
+    resourceCode: 'inventory.serial',
+    moduleKey: 'Inventory',
+    nameAr: 'الأرقام التسلسلية',
+    nameEn: 'Inventory serials',
+  },
+  {
     resourceCode: 'accounting.account',
     moduleKey: 'Accounting',
     nameAr: 'دليل الحسابات',

@@ -1,9 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import type { FormGroup } from '@angular/forms';
 import { environment } from '../../../environments/environment';
 import { ApiBusinessError } from '../../core/errors/api-business.error';
+import { getVisibleFieldErrorKey } from '../../core/forms/field-error.util';
 import type { I18nService } from '../../core/i18n/i18n.service';
 import type { ApiResponse } from '../../core/models/api-response.model';
 import type { ProductListItemDto } from '../../core/models/product.model';
+import { parsePriceValue } from '../../core/products/product-pricing.util';
 
 export function productLogoSrc(logoUrl: string | null | undefined): string | null {
   const url = logoUrl?.trim();
@@ -76,4 +79,45 @@ export function resolveProductFormApiError(err: unknown, i18n: I18nService): str
   const key = `productForm.apiErrors.${code.replace(/\./g, '_')}`;
   const translated = i18n.translate(key);
   return translated !== key ? translated : code;
+}
+
+const BASIC_FIELD_ERROR_KEYS: Record<string, Record<string, string>> = {
+  nameAr: { required: 'productForm.validation.nameArRequired', arabicOnly: 'forms.validation.arabicOnly' },
+  nameEn: { required: 'productForm.validation.nameEnRequired', englishOnly: 'forms.validation.englishOnly' },
+  categoryPublicId: { required: 'productForm.validation.categoryRequired' },
+  baseUnitPublicId: { required: 'productForm.validation.baseUnitRequired' },
+  currencyPublicId: { required: 'productForm.validation.currencyRequired' },
+  purchasePrice: {
+    required: 'productForm.validation.purchasePriceRequired',
+    min: 'productForm.validation.priceMinZero',
+  },
+  salePrice: {
+    required: 'productForm.validation.salePriceRequired',
+    min: 'productForm.validation.priceMinZero',
+  },
+};
+
+/** Lists first validation problem per invalid control (for save feedback). */
+export function buildProductBasicFormValidationMessage(
+  form: FormGroup,
+  i18n: I18nService,
+): string | null {
+  const messages: string[] = [];
+
+  for (const [name, errorKeys] of Object.entries(BASIC_FIELD_ERROR_KEYS)) {
+    const control = form.get(name);
+    if (!control?.invalid) {
+      continue;
+    }
+    const errKey = getVisibleFieldErrorKey(control) ?? 'required';
+    const msgKey = errorKeys[errKey] ?? errorKeys['required'];
+    if (msgKey) {
+      messages.push(i18n.translate(msgKey));
+    }
+  }
+
+  if (messages.length === 0) {
+    return null;
+  }
+  return messages.join(' · ');
 }

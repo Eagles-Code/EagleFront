@@ -14,7 +14,7 @@
           <span class="pf-required" aria-hidden="true">*</span>
         </label>
         <input id="pf-nameAr" class="pf-input" type="text" formControlName="nameAr" [placeholder]="'productForm.nameArPlaceholder' | translate" />
-        <app-form-field-footer [control]="form.controls.nameAr" [errorKeys]="{ required: 'productForm.validation.nameArRequired', arabicOnly: 'forms.validation.arabicOnly' }" />
+        <app-form-field-footer [control]="form.controls.nameAr" [forceShow]="showFieldErrors()" [errorKeys]="{ required: 'productForm.validation.nameArRequired', arabicOnly: 'forms.validation.arabicOnly' }" />
       </div>
       <div class="pf-field">
         <label class="pf-field__label" for="pf-nameEn">
@@ -22,7 +22,7 @@
           <span class="pf-required" aria-hidden="true">*</span>
         </label>
         <input id="pf-nameEn" class="pf-input" type="text" formControlName="nameEn" [placeholder]="'productForm.nameEnPlaceholder' | translate" />
-        <app-form-field-footer [control]="form.controls.nameEn" [errorKeys]="{ required: 'productForm.validation.nameEnRequired', englishOnly: 'forms.validation.englishOnly' }" />
+        <app-form-field-footer [control]="form.controls.nameEn" [forceShow]="showFieldErrors()" [errorKeys]="{ required: 'productForm.validation.nameEnRequired', englishOnly: 'forms.validation.englishOnly' }" />
       </div>
     </div>
 
@@ -49,7 +49,7 @@
             <option [value]="c.publicId">{{ optionLabel(c.nameAr, c.nameEn) }}</option>
           }
         </select>
-        <app-form-field-footer [control]="form.controls.categoryPublicId" [errorKeys]="{ required: 'productForm.validation.categoryRequired' }" />
+        <app-form-field-footer [control]="form.controls.categoryPublicId" [forceShow]="showFieldErrors()" [errorKeys]="{ required: 'productForm.validation.categoryRequired' }" />
       </div>
       <div class="pf-field">
         <label class="pf-field__label" for="pf-brand">{{ 'productForm.brand' | translate }}</label>
@@ -81,6 +81,38 @@
         </div>
       </div>
     }
+
+    <div class="pf-grid pf-grid--3">
+      <div class="pf-field">
+        <label class="pf-field__label" for="pf-currency">
+          {{ 'productForm.currency' | translate }}
+          <span class="pf-required" aria-hidden="true">*</span>
+        </label>
+        <select id="pf-currency" class="pf-select" formControlName="currencyPublicId">
+          <option value="">{{ 'productForm.currencyPlaceholder' | translate }}</option>
+          @for (c of currencies(); track c.publicId) {
+            <option [value]="c.publicId">{{ optionLabel(c.nameAr, c.nameEn) }} ({{ c.code }})</option>
+          }
+        </select>
+        <app-form-field-footer [control]="form.controls.currencyPublicId" [forceShow]="showFieldErrors()" [errorKeys]="{ required: 'productForm.validation.currencyRequired' }" />
+      </div>
+      <div class="pf-field">
+        <label class="pf-field__label" for="pf-purchasePrice">
+          {{ 'productForm.purchasePrice' | translate }}
+          <span class="pf-required" aria-hidden="true">*</span>
+        </label>
+        <input id="pf-purchasePrice" class="pf-input" type="number" step="0.0001" min="0" formControlName="purchasePrice" />
+        <app-form-field-footer [control]="form.controls.purchasePrice" [forceShow]="showFieldErrors()" [errorKeys]="{ required: 'productForm.validation.purchasePriceRequired', min: 'productForm.validation.priceMinZero' }" />
+      </div>
+      <div class="pf-field">
+        <label class="pf-field__label" for="pf-salePrice">
+          {{ 'productForm.salePrice' | translate }}
+          <span class="pf-required" aria-hidden="true">*</span>
+        </label>
+        <input id="pf-salePrice" class="pf-input" type="number" step="0.0001" min="0" formControlName="salePrice" />
+        <app-form-field-footer [control]="form.controls.salePrice" [forceShow]="showFieldErrors()" [errorKeys]="{ required: 'productForm.validation.salePriceRequired', min: 'productForm.validation.priceMinZero' }" />
+      </div>
+    </div>
 
     <div class="pf-upload-block">
       <label class="pf-field__label" for="pf-logo">{{ 'productForm.productImage' | translate }}</label>
@@ -117,7 +149,7 @@
             <option [value]="u.publicId">{{ optionLabel(u.nameAr, u.nameEn) }}</option>
           }
         </select>
-        <app-form-field-footer [control]="form.controls.baseUnitPublicId" [errorKeys]="{ required: 'productForm.validation.baseUnitRequired' }" />
+        <app-form-field-footer [control]="form.controls.baseUnitPublicId" [forceShow]="showFieldErrors()" [errorKeys]="{ required: 'productForm.validation.baseUnitRequired' }" />
       </div>
       <div class="pf-field">
         <label class="pf-field__label" for="pf-purchaseUnit">{{ 'productForm.purchaseUnit' | translate }}</label>

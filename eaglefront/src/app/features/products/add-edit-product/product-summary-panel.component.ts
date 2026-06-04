@@ -1,6 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { formatInventoryQty } from '../../../core/inventory/product-inventory-qty.util';
 import type { ProductDetailDto } from '../../../core/models/product.model';
+import { formatPriceForInput } from '../../../core/products/product-pricing.util';
 import { productLogoSrc } from '../product.util';
 
 @Component({
@@ -11,15 +14,36 @@ import { productLogoSrc } from '../product.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductSummaryPanelComponent {
+  private readonly i18n = inject(I18nService);
+
   readonly detail = input<ProductDetailDto | null>(null);
   readonly previewLogoUrl = input<string | null>(null);
   readonly displayName = input('');
-
-  protected readonly warehouseCount = computed(() => 0);
+  readonly linkedWarehouseCount = input<number | null>(null);
+  readonly totalOnHandQty = input<number | null>(null);
+  readonly totalInventoryValue = input<number | null>(null);
+  readonly inventoryLoading = input(false);
 
   protected readonly saleEnabled = computed(() => this.detail()?.isActive ?? false);
 
   protected readonly purchaseEnabled = computed(() => this.detail()?.isActive ?? false);
+
+  protected readonly showInventoryStats = computed(() => {
+    const d = this.detail();
+    return d != null && d.trackInventory;
+  });
+
+  protected formatPrice(value: number): string {
+    return formatPriceForInput(value);
+  }
+
+  protected formatQty(value: number | null): string {
+    if (value === null) {
+      return '—';
+    }
+    const lang = this.i18n.lang() === 'ar' ? 'ar' : 'en';
+    return formatInventoryQty(value, lang);
+  }
 
   protected logoSrc(): string | null {
     const preview = this.previewLogoUrl();

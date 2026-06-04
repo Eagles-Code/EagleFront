@@ -1,0 +1,87 @@
+.edt-tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.edt-upload {
+  padding: var(--space-lg);
+}
+
+.edt-upload h3 {
+  margin: 0 0 var(--space-sm);
+  color: #1a3353;
+}
+
+.edt-hint {
+  margin: 0 0 var(--space-md);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.edt-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-md);
+  font: var(--font-body-sm);
+}
+
+.edt-input {
+  min-height: 2.5rem;
+  padding-inline: var(--space-sm);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-sm);
+}
+
+.edt-file-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  background: #1a3353;
+  color: #fff;
+  border-radius: var(--radius-md);
+  font: var(--font-label-bold);
+  cursor: pointer;
+  width: fit-content;
+}
+
+.edt-empty {
+  color: var(--color-on-surface-variant);
+}
+
+.edt-table-scroll {
+  overflow-x: auto;
+}
+
+.edt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--font-body-sm);
+}
+
+.edt-table th,
+.edt-table td {
+  padding: var(--space-sm);
+  border-bottom: 1px solid var(--color-outline-variant);
+  text-align: start;
+}
+
+.edt-table__actions {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.edt-link {
+  border: none;
+  background: none;
+  color: #1a3353;
+  font: var(--font-label-bold);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.edt-link--danger {
+  color: var(--color-error);
+}

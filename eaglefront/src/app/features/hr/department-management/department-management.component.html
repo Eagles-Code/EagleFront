@@ -1,0 +1,258 @@
+<div class="dm-page">
+  @if (!hasViewPermission()) {
+    <div class="dm-banner dm-banner--warn" role="status">
+      {{ 'departmentManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="dm-masthead">
+      <div class="dm-masthead__intro">
+        <h1 class="dm-masthead__title">{{ 'departmentManagement.pageTitle' | translate }}</h1>
+        <p class="dm-masthead__breadcrumb">{{ 'departmentManagement.breadcrumb' | translate }}</p>
+        <p class="dm-masthead__description">{{ 'departmentManagement.pageDescription' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="dm-btn dm-btn--primary"
+        [disabled]="!hasCreatePermission()"
+        (click)="openCreate()"
+        [attr.aria-label]="'departmentManagement.addDepartmentAria' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'departmentManagement.addDepartment' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="dm-banner dm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="dm-stats" role="group" [attr.aria-label]="'departmentManagement.statsAria' | translate">
+      <div class="surface-card dm-stat">
+        <div class="dm-stat__icon-wrap">
+          <span class="material-symbols-outlined" translate="no">corporate_fare</span>
+        </div>
+        <div class="dm-stat__text">
+          <span class="dm-stat__label">{{ 'departmentManagement.statTotal' | translate }}</span>
+          <span class="dm-stat__value">{{ statCountDisplay(statTotal()) }}</span>
+        </div>
+      </div>
+      <div class="surface-card dm-stat">
+        <div class="dm-stat__icon-wrap dm-stat__icon-wrap--growth">
+          <span class="material-symbols-outlined" translate="no">group_add</span>
+        </div>
+        <div class="dm-stat__text">
+          <span class="dm-stat__label">{{ 'departmentManagement.statEmployeeGrowth' | translate }}</span>
+          <span class="dm-stat__value">{{ statUnavailable() }}</span>
+        </div>
+      </div>
+      <div class="surface-card dm-stat">
+        <div class="dm-stat__icon-wrap dm-stat__icon-wrap--branches">
+          <span class="material-symbols-outlined" translate="no">flag</span>
+        </div>
+        <div class="dm-stat__text">
+          <span class="dm-stat__label">{{ 'departmentManagement.statActiveBranches' | translate }}</span>
+          <span class="dm-stat__value">{{ statCountDisplay(statActiveBranches()) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="dm-toolbar surface-card">
+      <label class="dm-toolbar__search">
+        <span class="material-symbols-outlined dm-toolbar__search-icon" translate="no">search</span>
+        <input
+          type="search"
+          class="dm-toolbar__search-input"
+          [value]="searchInput()"
+          (input)="onSearchInput($any($event.target).value)"
+          [attr.placeholder]="'departmentManagement.searchPlaceholder' | translate"
+          [attr.aria-label]="'departmentManagement.searchPlaceholder' | translate"
+        />
+      </label>
+      <div class="dm-toolbar__filters">
+        <select
+          class="dm-select"
+          [value]="branchFilter()"
+          (change)="onBranchChange($any($event.target).value)"
+          [attr.aria-label]="'departmentManagement.filterBranch' | translate"
+        >
+          <option value="">{{ 'departmentManagement.filterBranchAll' | translate }}</option>
+          @for (b of branches(); track b.publicId) {
+            <option [value]="b.publicId">{{ i18n.lang() === 'en' ? b.nameEn : b.nameAr }}</option>
+          }
+        </select>
+        <button
+          type="button"
+          class="dm-btn dm-btn--outline"
+          (click)="toggleAdvancedFilter()"
+          [attr.aria-expanded]="showAdvancedFilter()"
+          [attr.aria-label]="'departmentManagement.advancedFilterAria' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">tune</span>
+          {{ 'departmentManagement.advancedFilter' | translate }}
+        </button>
+        <button
+          type="button"
+          class="dm-icon-btn"
+          [disabled]="loading()"
+          (click)="refresh()"
+          [attr.aria-label]="'departmentManagement.refreshAria' | translate"
+        >
+          <span class="material-symbols-outlined" [class.dm-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+      @if (showAdvancedFilter()) {
+        <div class="dm-toolbar__advanced">
+          <select
+            class="dm-select"
+            [value]="statusFilter()"
+            (change)="onStatusChange($any($event.target).value)"
+            [attr.aria-label]="'departmentManagement.filterStatus' | translate"
+          >
+            <option value="all">{{ 'departmentManagement.filterStatusAll' | translate }}</option>
+            <option value="active">{{ 'departmentManagement.filterStatusActive' | translate }}</option>
+            <option value="inactive">{{ 'departmentManagement.filterStatusInactive' | translate }}</option>
+          </select>
+        </div>
+      }
+      @if (hasActiveFilters()) {
+        <div class="dm-filter-chips">
+          @if (branchFilter() && activeBranchChipName()) {
+            <span class="dm-chip">
+              {{ 'departmentManagement.chipBranch' | translate: { name: activeBranchChipName() } }}
+              <button
+                type="button"
+                class="dm-chip__remove"
+                (click)="removeBranchFilter()"
+                [attr.aria-label]="'departmentManagement.clearAllFilters' | translate"
+              >
+                <span class="material-symbols-outlined" translate="no">close</span>
+              </button>
+            </span>
+          }
+          @if (statusFilter() === 'active') {
+            <span class="dm-chip">
+              {{ 'departmentManagement.chipActive' | translate }}
+              <button type="button" class="dm-chip__remove" (click)="removeStatusFilter()">
+                <span class="material-symbols-outlined" translate="no">close</span>
+              </button>
+            </span>
+          }
+          @if (statusFilter() === 'inactive') {
+            <span class="dm-chip">
+              {{ 'departmentManagement.chipInactive' | translate }}
+              <button type="button" class="dm-chip__remove" (click)="removeStatusFilter()">
+                <span class="material-symbols-outlined" translate="no">close</span>
+              </button>
+            </span>
+          }
+          <button type="button" class="dm-chip-clear" (click)="clearAllFilters()">
+            {{ 'departmentManagement.clearAllFilters' | translate }}
+          </button>
+        </div>
+      }
+    </div>
+
+    <div class="surface-card dm-table-card" [class.dm-table-card--busy]="loading()">
+      <div class="dm-table-scroll">
+        <table class="dm-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'departmentManagement.colCode' | translate }}</th>
+              <th scope="col">{{ 'departmentManagement.colNameAr' | translate }}</th>
+              <th scope="col">{{ 'departmentManagement.colNameEn' | translate }}</th>
+              <th scope="col">{{ 'departmentManagement.colBranch' | translate }}</th>
+              <th scope="col">{{ 'departmentManagement.colEmployeeCount' | translate }}</th>
+              <th scope="col" class="dm-table__th-actions">{{ 'departmentManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="6" class="dm-table__empty">{{ 'departmentManagement.loading' | translate }}</td>
+              </tr>
+            }
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="6" class="dm-table__empty">{{ 'departmentManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr [class.dm-table__row-busy]="rowBusyPublicId() === row.publicId">
+                <td class="dm-table__mono">{{ row.code }}</td>
+                <td>{{ row.nameAr }}</td>
+                <td>{{ row.nameEn }}</td>
+                <td>{{ branchLabel(row) }}</td>
+                <td class="dm-table__count">{{ employeeCountDisplay(row) }}</td>
+                <td class="dm-table__actions">
+                  <div class="dm-actions-icons" role="group" [attr.aria-label]="'departmentManagement.colActions' | translate">
+                    <button
+                      type="button"
+                      class="dm-icon-btn dm-icon-btn--ghost"
+                      [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+                      (click)="openEdit(row)"
+                      [attr.title]="'departmentManagement.actionEditAria' | translate"
+                      [attr.aria-label]="'departmentManagement.actionEditAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="dm-icon-btn dm-icon-btn--ghost dm-icon-btn--danger"
+                      [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
+                      (click)="confirmDelete(row)"
+                      [attr.title]="'departmentManagement.actionDeleteAria' | translate"
+                      [attr.aria-label]="'departmentManagement.actionDeleteAria' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="dm-pagination">
+      <p class="dm-pagination__summary">
+        {{
+          'departmentManagement.pagination'
+            | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+        }}
+      </p>
+      <nav class="dm-pagination__nav" [attr.aria-label]="'departmentManagement.paginationNav' | translate">
+        <button
+          type="button"
+          class="dm-page-btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
+          (click)="goPage(pageSlice().idx - 1)"
+          [attr.aria-label]="'departmentManagement.paginationPrev' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+        </button>
+        @for (p of pageNumbers(); track p) {
+          <button
+            type="button"
+            class="dm-page-btn"
+            [class.dm-page-btn--active]="p === pageSlice().idx + 1"
+            [disabled]="loading()"
+            (click)="goPage(p - 1)"
+            [attr.aria-label]="'departmentManagement.paginationPage' | translate: { page: p }"
+          >
+            {{ p }}
+          </button>
+        }
+        <button
+          type="button"
+          class="dm-page-btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+          (click)="goPage(pageSlice().idx + 1)"
+          [attr.aria-label]="'departmentManagement.paginationNext' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_right</span>
+        </button>
+      </nav>
+    </div>
+  }
+</div>

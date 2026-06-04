@@ -8,6 +8,7 @@ import { BANK_ACCOUNT_PERMISSIONS } from '../../core/treasury/bank-accounts-perm
 import {
   ATTENDANCE_NAV_PERMISSION_ALIASES,
   EMPLOYEE_NAV_PERMISSION_ALIASES,
+  LEAVE_REQUEST_NAV_PERMISSION_ALIASES_FOR_HR,
   LEAVE_TYPE_NAV_PERMISSION_ALIASES,
   PAYROLL_NAV_PERMISSION_ALIASES,
 } from '../../core/hr/hr-nav-permissions';
@@ -203,6 +204,11 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         path: '/app/hr/attendance-reports',
         labelKey: 'shell.nav.items.hrAttendanceReports',
         viewPermissions: ATTENDANCE_NAV_PERMISSION_ALIASES,
+      },
+      {
+        path: '/app/hr/leave-requests',
+        labelKey: 'shell.nav.items.leaveRequests',
+        viewPermissions: LEAVE_REQUEST_NAV_PERMISSION_ALIASES_FOR_HR,
       },
       {
         path: '/app/hr/leave-types',

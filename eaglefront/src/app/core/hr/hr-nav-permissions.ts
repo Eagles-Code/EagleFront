@@ -3,6 +3,7 @@ import {
   DEPARTMENT_PERMISSIONS,
 } from './department-permissions';
 import { JOB_TITLE_API_PERMISSION_ALIASES } from './job-title-permissions';
+import { LEAVE_REQUEST_NAV_PERMISSION_ALIASES } from './leave-request-permissions';
 import { LEAVE_TYPE_API_PERMISSION_ALIASES } from './leave-type-permissions';
 
 /** Sidebar: show Departments when the user has any department access. */
@@ -47,6 +48,9 @@ export const ATTENDANCE_NAV_PERMISSION_ALIASES: readonly string[] = [
 /** Sidebar: show leave types when the user has any leave-type access. */
 export const LEAVE_TYPE_NAV_PERMISSION_ALIASES: readonly string[] = LEAVE_TYPE_API_PERMISSION_ALIASES;
 
+/** Sidebar: show leave requests when the user has any leave-request access. */
+export const LEAVE_REQUEST_NAV_PERMISSION_ALIASES_FOR_HR: readonly string[] = LEAVE_REQUEST_NAV_PERMISSION_ALIASES;
+
 /** Any HR module permission — used to show the HR section when at least one link is available. */
 export const HR_SECTION_NAV_PERMISSION_ALIASES: readonly string[] = [
   ...DEPARTMENT_NAV_PERMISSION_ALIASES,
@@ -54,5 +58,6 @@ export const HR_SECTION_NAV_PERMISSION_ALIASES: readonly string[] = [
   ...EMPLOYEE_NAV_PERMISSION_ALIASES,
   ...PAYROLL_NAV_PERMISSION_ALIASES,
   ...ATTENDANCE_NAV_PERMISSION_ALIASES,
+  ...LEAVE_REQUEST_NAV_PERMISSION_ALIASES_FOR_HR,
   ...LEAVE_TYPE_NAV_PERMISSION_ALIASES,
 ] as const;

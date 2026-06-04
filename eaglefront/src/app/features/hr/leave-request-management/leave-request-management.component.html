@@ -1,0 +1,166 @@
+<div class="lrm-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="lrm-banner lrm-banner--warn" role="status">{{ 'leaveRequests.noPermission' | translate }}</div>
+  } @else {
+    <header class="lrm-header surface-card">
+      <div>
+        <p class="lrm-kicker">{{ 'leaveRequests.moduleTitle' | translate }}</p>
+        <h1>{{ 'leaveRequests.pageTitle' | translate }}</h1>
+        <p>{{ 'leaveRequests.pageDescription' | translate }}</p>
+      </div>
+      <button type="button" class="lrm-btn lrm-btn--primary" [disabled]="!hasCreatePermission()" (click)="openCreate()">
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'leaveRequests.newRequest' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="lrm-banner lrm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <nav class="lrm-tabs" role="tablist">
+      <button type="button" class="lrm-tab" [class.lrm-tab--active]="activeTab() === 'all'" (click)="setTab('all')">
+        {{ 'leaveRequests.tabAll' | translate }}
+      </button>
+      <button type="button" class="lrm-tab" [class.lrm-tab--active]="activeTab() === 'mine'" (click)="setTab('mine')">
+        {{ 'leaveRequests.tabMine' | translate }}
+      </button>
+      <button type="button" class="lrm-tab" [class.lrm-tab--active]="activeTab() === 'pending'" (click)="setTab('pending')">
+        {{ 'leaveRequests.tabNeedsApproval' | translate }}
+        @if (pendingCount() > 0) {
+          <span class="lrm-tab__badge">{{ pendingCount() }}</span>
+        }
+      </button>
+      <button type="button" class="lrm-tab" [class.lrm-tab--active]="activeTab() === 'archive'" (click)="setTab('archive')">
+        {{ 'leaveRequests.tabArchive' | translate }}
+      </button>
+    </nav>
+
+    <section class="surface-card lrm-filters">
+      <label>
+        <span>{{ 'leaveRequests.filterStatus' | translate }}</span>
+        <select [value]="statusFilter()" (change)="onStatusChange($any($event.target).value)">
+          <option value="">{{ 'leaveRequests.filterAll' | translate }}</option>
+          <option value="1">{{ 'leaveRequests.statusPending' | translate }}</option>
+          <option value="2">{{ 'leaveRequests.statusApproved' | translate }}</option>
+          <option value="3">{{ 'leaveRequests.statusRejected' | translate }}</option>
+          <option value="4">{{ 'leaveRequests.statusCancelled' | translate }}</option>
+        </select>
+      </label>
+      <label>
+        <span>{{ 'leaveRequests.filterLeaveType' | translate }}</span>
+        <select [value]="leaveTypeFilter()" (change)="onLeaveTypeChange($any($event.target).value)">
+          <option value="">{{ 'leaveRequests.filterAllTypes' | translate }}</option>
+          @for (lt of leaveTypes(); track lt.publicId) {
+            <option [value]="lt.publicId">{{ i18n.lang() === 'en' ? lt.nameEn : lt.nameAr }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>{{ 'leaveRequests.fromDate' | translate }}</span>
+        <input type="date" [value]="fromDate()" (input)="onDateChange('from', $any($event.target).value)" />
+      </label>
+      <label>
+        <span>{{ 'leaveRequests.toDate' | translate }}</span>
+        <input type="date" [value]="toDate()" (input)="onDateChange('to', $any($event.target).value)" />
+      </label>
+      <div class="lrm-filters__actions">
+        <button type="button" class="lrm-btn lrm-btn--secondary" [disabled]="loading()" (click)="applyFilters()">
+          {{ 'leaveRequests.applyFilters' | translate }}
+        </button>
+        <button type="button" class="lrm-link-btn" [disabled]="loading()" (click)="clearFilters()">
+          {{ 'leaveRequests.clearFilters' | translate }}
+        </button>
+      </div>
+    </section>
+
+    <section class="surface-card lrm-table-card" [class.lrm-table-card--busy]="loading()">
+      <div class="lrm-table-scroll">
+        <table class="lrm-table">
+          <thead>
+            <tr>
+              <th>{{ 'leaveRequests.colEmployee' | translate }}</th>
+              <th>{{ 'leaveRequests.colLeaveType' | translate }}</th>
+              <th>{{ 'leaveRequests.colFrom' | translate }}</th>
+              <th>{{ 'leaveRequests.colTo' | translate }}</th>
+              <th>{{ 'leaveRequests.colDays' | translate }}</th>
+              <th>{{ 'leaveRequests.colStatus' | translate }}</th>
+              <th class="lrm-table__th-actions">{{ 'leaveRequests.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="7" class="lrm-empty">{{ 'leaveRequests.loading' | translate }}</td>
+              </tr>
+            }
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="7" class="lrm-empty">{{ 'leaveRequests.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr [class.lrm-row--busy]="rowBusyPublicId() === row.publicId">
+                <td>
+                  <div class="lrm-employee">
+                    <span class="lrm-avatar">{{ initials(row) }}</span>
+                    <button type="button" class="lrm-name-btn" [disabled]="rowActionsBlocked(row)" (click)="openDetails(row)">
+                      <strong>{{ displayName(row) }}</strong>
+                      <span>{{ departmentLabel(row) }}</span>
+                    </button>
+                  </div>
+                </td>
+                <td>{{ leaveTypeLabel(row) }}</td>
+                <td class="lrm-mono">{{ formatDate(row.fromDate, i18n.lang()) }}</td>
+                <td class="lrm-mono">{{ formatDate(row.toDate, i18n.lang()) }}</td>
+                <td class="lrm-days">{{ row.requestedDays }}</td>
+                <td><span [class]="statusBadgeClass(row.status)">{{ statusLabelKey(row.status) | translate }}</span></td>
+                <td class="lrm-table__actions">
+                  <button type="button" class="lrm-icon-btn" [disabled]="rowActionsBlocked(row)" (click)="openDetails(row)" [attr.aria-label]="'leaveRequests.view' | translate">
+                    <span class="material-symbols-outlined" translate="no">visibility</span>
+                  </button>
+                  <button type="button" class="lrm-icon-btn lrm-icon-btn--success" [disabled]="rowActionsBlocked(row) || !hasEditPermission() || row.status !== 1" (click)="approve(row)" [attr.aria-label]="'leaveRequests.approve' | translate">
+                    <span class="material-symbols-outlined" translate="no">check_circle</span>
+                  </button>
+                  <button type="button" class="lrm-icon-btn lrm-icon-btn--danger" [disabled]="rowActionsBlocked(row) || !hasEditPermission() || row.status !== 1" (click)="reject(row)" [attr.aria-label]="'leaveRequests.reject' | translate">
+                    <span class="material-symbols-outlined" translate="no">cancel</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="lrm-pagination">
+        <p>{{ 'leaveRequests.pagination' | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() } }}</p>
+        <nav>
+          <button type="button" class="lrm-page-btn" [disabled]="pageSlice().idx <= 0 || loading()" (click)="goPage(pageSlice().idx - 1)">
+            <span class="material-symbols-outlined" translate="no">chevron_right</span>
+          </button>
+          @for (p of pageNumbers(); track p) {
+            <button type="button" class="lrm-page-btn" [class.lrm-page-btn--active]="p === pageSlice().idx + 1" [disabled]="loading()" (click)="goPage(p - 1)">
+              {{ p }}
+            </button>
+          }
+          <button type="button" class="lrm-page-btn" [disabled]="pageSlice().idx >= totalPages() - 1 || loading()" (click)="goPage(pageSlice().idx + 1)">
+            <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          </button>
+        </nav>
+      </footer>
+    </section>
+
+    <section class="lrm-stats">
+      <article class="surface-card">
+        <span class="material-symbols-outlined" translate="no">pending_actions</span>
+        <p>{{ 'leaveRequests.pendingRequests' | translate }}</p>
+        <strong>{{ pendingCount() }}</strong>
+      </article>
+      <article class="surface-card">
+        <span class="material-symbols-outlined" translate="no">event_available</span>
+        <p>{{ 'leaveRequests.visibleRequests' | translate }}</p>
+        <strong>{{ filteredRows().length }}</strong>
+      </article>
+    </section>
+  }
+</div>

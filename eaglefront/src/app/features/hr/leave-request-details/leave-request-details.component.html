@@ -1,0 +1,122 @@
+<div class="lrd-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="lrd-banner lrd-banner--warn">{{ 'leaveRequests.noPermission' | translate }}</div>
+  } @else {
+    <header class="surface-card lrd-topbar">
+      <div>
+        <button type="button" class="lrd-back" (click)="back()">
+          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+          {{ 'leaveRequests.backToList' | translate }}
+        </button>
+        <h1>{{ 'leaveRequestDetails.pageTitle' | translate }} @if (detail(); as d) { <span>#{{ d.publicId.slice(0, 8) }}</span> }</h1>
+      </div>
+      <button type="button" class="lrd-print" (click)="print()">
+        <span class="material-symbols-outlined" translate="no">print</span>
+        {{ 'leaveRequestDetails.print' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="lrd-banner lrd-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="lrd-loading">{{ 'leaveRequests.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <main class="lrd-grid">
+        <section class="lrd-main">
+          <article class="surface-card lrd-employee-card">
+            <div class="lrd-identity">
+              <span class="lrd-avatar">{{ initials() }}</span>
+              <div>
+                <h2>{{ displayName() }}</h2>
+                <p>{{ departmentJobLabel(d) }}</p>
+                <small>{{ 'leaveRequestDetails.employeeCode' | translate }}: {{ d.employeeCode }}</small>
+              </div>
+              <span [class]="statusBadgeClass(d.status)">{{ statusLabelKey(d.status) | translate }}</span>
+            </div>
+            <dl class="lrd-summary">
+              <div><dt>{{ 'leaveRequests.colLeaveType' | translate }}</dt><dd>{{ leaveTypeLabel(d) }}</dd></div>
+              <div><dt>{{ 'leaveRequests.colDays' | translate }}</dt><dd>{{ 'leaveRequests.daysCount' | translate: { count: d.requestedDays } }}</dd></div>
+              <div><dt>{{ 'leaveRequests.fromDate' | translate }}</dt><dd>{{ formatDate(d.fromDate, i18n.lang()) }}</dd></div>
+              <div><dt>{{ 'leaveRequests.toDate' | translate }}</dt><dd>{{ formatDate(d.toDate, i18n.lang()) }}</dd></div>
+            </dl>
+          </article>
+
+          <article class="surface-card lrd-details">
+            <h2>{{ 'leaveRequestDetails.extraDetails' | translate }}</h2>
+            <p>{{ d.reason || ('leaveRequestDetails.noReason' | translate) }}</p>
+            <h3>{{ 'leaveRequestDetails.attachments' | translate: { count: attachments().length } }}</h3>
+            @if (attachments().length === 0) {
+              <p class="lrd-muted">{{ 'leaveRequestDetails.noAttachments' | translate }}</p>
+            } @else {
+              <div class="lrd-files">
+                @for (att of attachments(); track att.publicId) {
+                  <div class="lrd-file">
+                    <span class="material-symbols-outlined" translate="no">description</span>
+                    <div>
+                      <strong>{{ att.fileName }}</strong>
+                      <small>{{ formatFileSize(att.fileSize) }}</small>
+                    </div>
+                    <button type="button" [disabled]="downloadBusyId() === att.publicId" (click)="download(att)" [attr.aria-label]="'leaveRequests.download' | translate">
+                      <span class="material-symbols-outlined" translate="no">download</span>
+                    </button>
+                    <button type="button" class="lrd-danger" [disabled]="downloadBusyId() === att.publicId || !hasDeletePermission()" (click)="deleteAttachment(att)" [attr.aria-label]="'leaveRequests.delete' | translate">
+                      <span class="material-symbols-outlined" translate="no">delete</span>
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </article>
+
+          <article class="surface-card lrd-timeline">
+            <h2>{{ 'leaveRequestDetails.timelineTitle' | translate }}</h2>
+            <div class="lrd-step">
+              <span></span>
+              <div>
+                <strong>{{ 'leaveRequestDetails.createdStep' | translate }}</strong>
+                <p>{{ formatDateTime(d.createdAt, i18n.lang()) }}</p>
+              </div>
+            </div>
+            <div class="lrd-step" [class.lrd-step--muted]="d.status === 1">
+              <span></span>
+              <div>
+                <strong>{{ statusLabelKey(d.status) | translate }}</strong>
+                <p>{{ d.approvedAt ? formatDateTime(d.approvedAt, i18n.lang()) : ('leaveRequestDetails.pendingStep' | translate) }}</p>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <aside class="lrd-side">
+          <section class="surface-card lrd-balance">
+            <h2>{{ 'leaveRequestForm.balanceTitle' | translate }}</h2>
+            @if (d.balanceSummary; as b) {
+              <div><span>{{ 'leaveRequestForm.annualBalance' | translate }}</span><strong>{{ b.annualBalanceDays }}</strong></div>
+              <div><span>{{ 'leaveRequestForm.usedBalance' | translate }}</span><strong>{{ b.usedDays }}</strong></div>
+              <div><span>{{ 'leaveRequestForm.availableBalance' | translate }}</span><strong>{{ b.availableDays }}</strong></div>
+              <div><span>{{ 'leaveRequestForm.remainingBalance' | translate }}</span><strong>{{ b.remainingAfterRequestDays }}</strong></div>
+            }
+          </section>
+
+          <section class="surface-card lrd-actions">
+            <h2>{{ 'leaveRequestDetails.actionsTitle' | translate }}</h2>
+            <button type="button" class="lrd-action lrd-action--primary" [disabled]="!canAct()" (click)="approve()">
+              <span class="material-symbols-outlined" translate="no">check_circle</span>
+              {{ 'leaveRequests.approve' | translate }}
+            </button>
+            <button type="button" class="lrd-action lrd-action--danger" [disabled]="!canAct()" (click)="reject()">
+              <span class="material-symbols-outlined" translate="no">cancel</span>
+              {{ 'leaveRequests.reject' | translate }}
+            </button>
+            <button type="button" class="lrd-action" [disabled]="!canAct()" (click)="cancel()">
+              <span class="material-symbols-outlined" translate="no">block</span>
+              {{ 'leaveRequests.cancelRequest' | translate }}
+            </button>
+          </section>
+        </aside>
+      </main>
+    }
+  }
+</div>

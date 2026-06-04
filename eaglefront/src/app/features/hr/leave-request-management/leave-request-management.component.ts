@@ -1,0 +1,314 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { EMPTY, Subject, forkJoin, of } from 'rxjs';
+import { catchError, finalize, switchMap } from 'rxjs/operators';
+import { AuthService } from '../../../core/auth/auth.service';
+import {
+  LEAVE_REQUEST_PENDING,
+  type LeaveRequestListItemDto,
+  type LeaveRequestStatus,
+} from '../../../core/models/leave-request.model';
+import { LEAVE_REQUEST_PERMISSIONS, authHasLeaveRequestPermission } from '../../../core/hr/leave-request-permissions';
+import { LeaveRequestsService } from '../../../core/hr/leave-requests.service';
+import { LeaveTypesService } from '../../../core/hr/leave-types.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import type { LeaveTypeLookupItemDto } from '../../../core/models/leave-type.model';
+import {
+  formatLeaveRequestDate,
+  leaveRequestStatusBadgeClass,
+  leaveRequestStatusLabelKey,
+  resolveLeaveRequestError,
+} from '../leave-request.util';
+
+type LeaveRequestTab = 'all' | 'mine' | 'pending' | 'archive';
+
+@Component({
+  selector: 'app-leave-request-management',
+  imports: [TranslatePipe],
+  templateUrl: './leave-request-management.component.html',
+  styleUrl: './leave-request-management.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class LeaveRequestManagementComponent {
+  protected readonly i18n = inject(I18nService);
+  private readonly auth = inject(AuthService);
+  private readonly api = inject(LeaveRequestsService);
+  private readonly leaveTypesApi = inject(LeaveTypesService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly listRequest = new Subject<void>();
+
+  protected readonly pageSize = 10;
+  protected readonly activeTab = signal<LeaveRequestTab>('pending');
+  protected readonly statusFilter = signal('');
+  protected readonly leaveTypeFilter = signal('');
+  protected readonly fromDate = signal('');
+  protected readonly toDate = signal('');
+  protected readonly pageIndex = signal(0);
+
+  protected readonly loading = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly rows = signal<LeaveRequestListItemDto[]>([]);
+  protected readonly totalCount = signal(0);
+  protected readonly totalPages = signal(0);
+  protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly leaveTypes = signal<LeaveTypeLookupItemDto[]>([]);
+  protected readonly branchPublicId = signal<string | null>(null);
+
+  protected readonly formatDate = formatLeaveRequestDate;
+  protected readonly statusLabelKey = leaveRequestStatusLabelKey;
+  protected readonly statusBadgeClass = leaveRequestStatusBadgeClass;
+
+  protected readonly filteredRows = computed(() => {
+    const leaveType = this.leaveTypeFilter().trim();
+    const tab = this.activeTab();
+    return this.rows().filter((row) => {
+      if (leaveType && row.leaveTypePublicId !== leaveType) {
+        return false;
+      }
+      if (tab === 'archive') {
+        return row.status !== LEAVE_REQUEST_PENDING;
+      }
+      return true;
+    });
+  });
+
+  protected readonly pageSlice = computed(() => {
+    const slice = this.filteredRows();
+    const total = this.totalCount();
+    const idx = this.pageIndex();
+    if (total === 0 || slice.length === 0) {
+      return { from: 0, to: 0, idx, slice };
+    }
+    return {
+      from: idx * this.pageSize + 1,
+      to: Math.min(total, idx * this.pageSize + slice.length),
+      idx,
+      slice,
+    };
+  });
+
+  protected readonly pageNumbers = computed(() => {
+    const n = this.totalPages();
+    return n > 0 ? Array.from({ length: n }, (_, i) => i + 1) : [];
+  });
+
+  protected readonly pendingCount = computed(() => this.rows().filter((row) => row.status === LEAVE_REQUEST_PENDING).length);
+
+  constructor() {
+    this.listRequest
+      .pipe(
+        switchMap(() => {
+          const branchPublicId = this.branchPublicId();
+          if (!this.hasViewPermission() || !branchPublicId) {
+            return EMPTY;
+          }
+          this.loading.set(true);
+          this.error.set(null);
+          return this.api
+            .listPaged({
+              pageNumber: this.pageIndex() + 1,
+              pageSize: this.pageSize,
+              branchPublicId,
+              status: this.effectiveStatus(),
+              fromDate: this.fromDate() || null,
+              toDate: this.toDate() || null,
+            })
+            .pipe(finalize(() => this.loading.set(false)));
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (pr) => {
+          this.rows.set(pr.items ?? []);
+          this.totalCount.set(pr.totalCount ?? 0);
+          this.totalPages.set(pr.totalPages ?? 0);
+        },
+        error: (err: unknown) => {
+          this.rows.set([]);
+          this.totalCount.set(0);
+          this.totalPages.set(0);
+          this.error.set(resolveLeaveRequestError(err, this.i18n));
+        },
+      });
+
+    afterNextRender(() => this.ensureUserThenLoad());
+  }
+
+  protected hasViewPermission(): boolean {
+    return authHasLeaveRequestPermission(this.auth, LEAVE_REQUEST_PERMISSIONS.view);
+  }
+
+  protected hasCreatePermission(): boolean {
+    return authHasLeaveRequestPermission(this.auth, LEAVE_REQUEST_PERMISSIONS.create);
+  }
+
+  protected hasEditPermission(): boolean {
+    return authHasLeaveRequestPermission(this.auth, LEAVE_REQUEST_PERMISSIONS.edit);
+  }
+
+  protected rowActionsBlocked(row: LeaveRequestListItemDto): boolean {
+    return this.rowBusyPublicId() === row.publicId || this.loading();
+  }
+
+  protected displayName(row: LeaveRequestListItemDto): string {
+    return this.i18n.lang() === 'en'
+      ? row.employeeNameEn || row.employeeNameAr || row.employeeCode
+      : row.employeeNameAr || row.employeeNameEn || row.employeeCode;
+  }
+
+  protected departmentLabel(row: LeaveRequestListItemDto): string {
+    const name = this.i18n.lang() === 'en' ? row.departmentNameEn : row.departmentNameAr;
+    return name || '—';
+  }
+
+  protected leaveTypeLabel(row: LeaveRequestListItemDto): string {
+    return this.i18n.lang() === 'en' ? row.leaveTypeNameEn || row.leaveTypeNameAr : row.leaveTypeNameAr || row.leaveTypeNameEn;
+  }
+
+  protected initials(row: LeaveRequestListItemDto): string {
+    const parts = this.displayName(row).split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    }
+    return this.displayName(row).slice(0, 2).toUpperCase() || '?';
+  }
+
+  protected setTab(tab: LeaveRequestTab): void {
+    this.activeTab.set(tab);
+    this.statusFilter.set(tab === 'pending' ? String(LEAVE_REQUEST_PENDING) : '');
+    this.pageIndex.set(0);
+    this.refreshData();
+  }
+
+  protected onStatusChange(value: string): void {
+    this.statusFilter.set(value);
+    this.activeTab.set(value === String(LEAVE_REQUEST_PENDING) ? 'pending' : 'all');
+    this.pageIndex.set(0);
+    this.refreshData();
+  }
+
+  protected onLeaveTypeChange(value: string): void {
+    this.leaveTypeFilter.set(value);
+    this.pageIndex.set(0);
+  }
+
+  protected onDateChange(kind: 'from' | 'to', value: string): void {
+    if (kind === 'from') {
+      this.fromDate.set(value);
+    } else {
+      this.toDate.set(value);
+    }
+  }
+
+  protected applyFilters(): void {
+    this.pageIndex.set(0);
+    this.refreshData();
+  }
+
+  protected clearFilters(): void {
+    this.statusFilter.set('');
+    this.leaveTypeFilter.set('');
+    this.fromDate.set('');
+    this.toDate.set('');
+    this.activeTab.set('all');
+    this.pageIndex.set(0);
+    this.refreshData();
+  }
+
+  protected openCreate(): void {
+    if (this.hasCreatePermission()) {
+      void this.router.navigateByUrl('/app/hr/leave-requests/new');
+    }
+  }
+
+  protected openDetails(row: LeaveRequestListItemDto): void {
+    void this.router.navigate(['/app/hr/leave-requests', row.publicId]);
+  }
+
+  protected approve(row: LeaveRequestListItemDto): void {
+    if (!this.hasEditPermission() || row.status !== LEAVE_REQUEST_PENDING) {
+      return;
+    }
+    this.rowBusyPublicId.set(row.publicId);
+    this.api
+      .approve(row.publicId)
+      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.refreshData(),
+        error: (err: unknown) => this.error.set(resolveLeaveRequestError(err, this.i18n)),
+      });
+  }
+
+  protected reject(row: LeaveRequestListItemDto): void {
+    if (!this.hasEditPermission() || row.status !== LEAVE_REQUEST_PENDING) {
+      return;
+    }
+    this.rowBusyPublicId.set(row.publicId);
+    this.api
+      .reject(row.publicId)
+      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.refreshData(),
+        error: (err: unknown) => this.error.set(resolveLeaveRequestError(err, this.i18n)),
+      });
+  }
+
+  protected goPage(p: number): void {
+    const max = Math.max(0, this.totalPages() - 1);
+    this.pageIndex.set(Math.max(0, Math.min(max, p)));
+    this.refreshData();
+  }
+
+  private ensureUserThenLoad(): void {
+    const load = () => this.bootstrap();
+    const u = this.auth.user();
+    if (u?.permissions?.length) {
+      load();
+      return;
+    }
+    this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: load,
+      error: load,
+    });
+  }
+
+  private bootstrap(): void {
+    this.branchPublicId.set(this.auth.getSessionBranchPublicId());
+    if (!this.branchPublicId()) {
+      this.error.set(this.i18n.translate('leaveRequests.errorBranchRequired'));
+      return;
+    }
+    forkJoin({
+      leaveTypes: this.leaveTypesApi.lookup().pipe(catchError(() => of([]))),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ leaveTypes }) => {
+          this.leaveTypes.set(leaveTypes);
+          this.refreshData();
+        },
+        error: (err: unknown) => this.error.set(resolveLeaveRequestError(err, this.i18n)),
+      });
+  }
+
+  private refreshData(): void {
+    this.listRequest.next();
+  }
+
+  private effectiveStatus(): LeaveRequestStatus | null {
+    const value = Number(this.statusFilter());
+    return value === 1 || value === 2 || value === 3 || value === 4 ? (value as LeaveRequestStatus) : null;
+  }
+}

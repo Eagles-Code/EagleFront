@@ -687,6 +687,27 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'hr/leave-requests/new',
+        loadComponent: () =>
+          import('./features/hr/add-edit-leave-request/add-edit-leave-request.component').then(
+            (m) => m.AddEditLeaveRequestComponent,
+          ),
+      },
+      {
+        path: 'hr/leave-requests/:publicId',
+        loadComponent: () =>
+          import('./features/hr/leave-request-details/leave-request-details.component').then(
+            (m) => m.LeaveRequestDetailsComponent,
+          ),
+      },
+      {
+        path: 'hr/leave-requests',
+        loadComponent: () =>
+          import('./features/hr/leave-request-management/leave-request-management.component').then(
+            (m) => m.LeaveRequestManagementComponent,
+          ),
+      },
+      {
         path: 'hr/leave-types/new',
         loadComponent: () =>
           import('./features/hr/add-edit-leave-type/add-edit-leave-type.component').then(

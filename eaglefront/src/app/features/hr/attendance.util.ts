@@ -246,6 +246,23 @@ export function defaultAttendanceDateRange(): { from: string; to: string } {
   return { from: toDateInputValue(from), to: toDateInputValue(to) };
 }
 
+/** Daily attendance log: include past month + rest of current month and next (planned leave/holiday). */
+export function defaultAttendanceListDateRange(): { from: string; to: string } {
+  const now = new Date();
+  const from = new Date(now.getFullYear(), now.getMonth(), 1);
+  const to = new Date(now.getFullYear(), now.getMonth() + 2, 0);
+  return { from: toDateInputValue(from), to: toDateInputValue(to) };
+}
+
+export function isDateRangeValid(from: string, to: string): boolean {
+  const f = from.trim();
+  const t = to.trim();
+  if (!f || !t) {
+    return true;
+  }
+  return f <= t;
+}
+
 export function toDatetimeLocalValue(iso: string | null | undefined): string {
   const parts = parseAttendanceDateTime(iso);
   if (!parts) {

@@ -1,10 +1,19 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
-import { finalize } from 'rxjs/operators';
+import { of } from 'rxjs';
+import { catchError, finalize } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
-import { LEAVE_REQUEST_PENDING, type LeaveRequestAttachmentDto, type LeaveRequestDetailDto } from '../../../core/models/leave-request.model';
+import { EmployeesService } from '../../../core/hr/employees.service';
+import { LeaveTypesService } from '../../../core/hr/leave-types.service';
+import {
+  LEAVE_REQUEST_APPROVED,
+  LEAVE_REQUEST_PENDING,
+  type LeaveRequestAttachmentDto,
+  type LeaveRequestDetailDto,
+} from '../../../core/models/leave-request.model';
+import type { EmployeeDetailDto } from '../../../core/models/employee.model';
+import type { LeaveTypeLookupItemDto } from '../../../core/models/leave-type.model';
 import { LEAVE_REQUEST_PERMISSIONS, authHasLeaveRequestPermission } from '../../../core/hr/leave-request-permissions';
 import { LeaveRequestsService } from '../../../core/hr/leave-requests.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
@@ -29,6 +38,8 @@ export class LeaveRequestDetailsComponent {
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(LeaveRequestsService);
+  private readonly employeesApi = inject(EmployeesService);
+  private readonly leaveTypesApi = inject(LeaveTypesService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -38,6 +49,8 @@ export class LeaveRequestDetailsComponent {
   protected readonly downloadBusyId = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly detail = signal<LeaveRequestDetailDto | null>(null);
+  protected readonly employeeDetail = signal<EmployeeDetailDto | null>(null);
+  protected readonly leaveTypes = signal<LeaveTypeLookupItemDto[]>([]);
   protected readonly attachments = signal<LeaveRequestAttachmentDto[]>([]);
 
   protected readonly formatDate = formatLeaveRequestDate;
@@ -45,13 +58,19 @@ export class LeaveRequestDetailsComponent {
   protected readonly formatFileSize = formatLeaveRequestFileSize;
   protected readonly statusLabelKey = leaveRequestStatusLabelKey;
   protected readonly statusBadgeClass = leaveRequestStatusBadgeClass;
+  protected readonly LEAVE_REQUEST_APPROVED = LEAVE_REQUEST_APPROVED;
 
   protected readonly displayName = computed(() => {
     const d = this.detail();
     if (!d) {
       return '';
     }
-    return this.i18n.lang() === 'en' ? d.employeeNameEn || d.employeeNameAr : d.employeeNameAr || d.employeeNameEn;
+    const employee = this.employeeDetail();
+    const employeeNameAr = employee ? `${employee.firstNameAr} ${employee.lastNameAr}`.trim() : '';
+    const employeeNameEn = employee ? `${employee.firstNameEn} ${employee.lastNameEn}`.trim() : '';
+    const ar = d.employeeNameAr || employeeNameAr;
+    const en = d.employeeNameEn || employeeNameEn;
+    return this.i18n.lang() === 'en' ? en || ar || d.employeeCode : ar || en || d.employeeCode;
   });
 
   protected readonly initials = computed(() => {
@@ -81,7 +100,10 @@ export class LeaveRequestDetailsComponent {
   }
 
   protected leaveTypeLabel(d: LeaveRequestDetailDto): string {
-    return this.i18n.lang() === 'en' ? d.leaveTypeNameEn || d.leaveTypeNameAr : d.leaveTypeNameAr || d.leaveTypeNameEn;
+    const lookup = this.leaveTypes().find((leaveType) => leaveType.publicId === d.leaveTypePublicId);
+    const ar = d.leaveTypeNameAr || lookup?.nameAr || '';
+    const en = d.leaveTypeNameEn || lookup?.nameEn || '';
+    return this.i18n.lang() === 'en' ? en || ar || '—' : ar || en || '—';
   }
 
   protected departmentJobLabel(d: LeaveRequestDetailDto): string {
@@ -108,6 +130,30 @@ export class LeaveRequestDetailsComponent {
 
   protected cancel(): void {
     this.runAction('cancel');
+  }
+
+  protected canSyncAttendance(): boolean {
+    return (
+      this.hasEditPermission() &&
+      this.detail()?.status === LEAVE_REQUEST_APPROVED &&
+      !this.actionBusy()
+    );
+  }
+
+  protected syncAttendance(): void {
+    const d = this.detail();
+    if (!d || !this.canSyncAttendance()) {
+      return;
+    }
+    this.actionBusy.set(true);
+    this.error.set(null);
+    this.api
+      .syncAttendance(d.publicId)
+      .pipe(finalize(() => this.actionBusy.set(false)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.load(),
+        error: (err: unknown) => this.error.set(resolveLeaveRequestError(err, this.i18n)),
+      });
   }
 
   protected download(att: LeaveRequestAttachmentDto): void {
@@ -150,12 +196,19 @@ export class LeaveRequestDetailsComponent {
   private ensureUserThenLoad(): void {
     const u = this.auth.user();
     if (u?.permissions?.length) {
+      this.loadLeaveTypes();
       this.load();
       return;
     }
     this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => this.load(),
-      error: () => this.load(),
+      next: () => {
+        this.loadLeaveTypes();
+        this.load();
+      },
+      error: () => {
+        this.loadLeaveTypes();
+        this.load();
+      },
     });
   }
 
@@ -167,18 +220,46 @@ export class LeaveRequestDetailsComponent {
     }
     this.loading.set(true);
     this.error.set(null);
-    forkJoin({
-      detail: this.api.getByPublicId(publicId),
-      attachments: this.api.listAttachments(publicId),
-    })
+    this.api
+      .getByPublicId(publicId)
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ detail, attachments }) => {
+        next: (detail) => {
           this.detail.set(detail);
-          this.attachments.set(attachments);
+          if (!detail.employeeNameAr && !detail.employeeNameEn) {
+            this.loadEmployee(detail.employeePublicId);
+          } else {
+            this.employeeDetail.set(null);
+          }
+          if (detail.attachmentCount > 0) {
+            this.loadAttachments(detail.publicId);
+          } else {
+            this.attachments.set([]);
+          }
         },
         error: (err: unknown) => this.error.set(resolveLeaveRequestError(err, this.i18n)),
       });
+  }
+
+  private loadAttachments(publicId: string): void {
+    this.api
+      .listAttachments(publicId)
+      .pipe(catchError(() => of([])), takeUntilDestroyed(this.destroyRef))
+      .subscribe((attachments) => this.attachments.set(attachments));
+  }
+
+  private loadEmployee(publicId: string): void {
+    this.employeesApi
+      .getByPublicId(publicId)
+      .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
+      .subscribe((employee) => this.employeeDetail.set(employee));
+  }
+
+  private loadLeaveTypes(): void {
+    this.leaveTypesApi
+      .lookup()
+      .pipe(catchError(() => of([])), takeUntilDestroyed(this.destroyRef))
+      .subscribe((leaveTypes) => this.leaveTypes.set(leaveTypes));
   }
 
   private runAction(action: 'approve' | 'reject' | 'cancel'): void {

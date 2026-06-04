@@ -5,15 +5,19 @@
 .lrm-page {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.95rem;
+  max-width: 1100px;
+  margin: 0 auto;
   color: #181c1e;
+  font: var(--font-body-md);
+  line-height: 1.45;
 }
 
 .surface-card {
   background: #fff;
-  border: 1px solid #dfe5ec;
-  border-radius: 1rem;
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.04);
+  border: 1px solid #e3e7ed;
+  border-radius: 0.35rem;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.035);
 }
 
 .lrm-header {
@@ -21,23 +25,28 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.25rem;
+  padding: 1.05rem 1.25rem;
+  min-height: 5.75rem;
 
   h1 {
     margin: 0;
     color: #002045;
-    font-size: clamp(1.8rem, 3vw, 2.5rem);
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
   }
 
   p {
-    margin: 0.25rem 0 0;
+    margin: 0.2rem 0 0;
     color: #586e8d;
+    font-size: 12px;
   }
 }
 
 .lrm-kicker {
   color: #455f88;
   font-weight: 700;
+  font-size: 12px;
 }
 
 .lrm-btn,
@@ -54,10 +63,11 @@
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  min-height: 2.75rem;
+  min-height: 2.55rem;
   border: 0;
   border-radius: 0.7rem;
-  padding: 0 1.1rem;
+  padding: 0 1rem;
+  font-size: 14px;
   font-weight: 800;
   cursor: pointer;
 
@@ -70,6 +80,7 @@
 .lrm-btn--primary {
   background: #002045;
   color: #fff;
+  min-width: 8rem;
 }
 
 .lrm-btn--secondary {
@@ -79,9 +90,10 @@
 
 .lrm-tabs {
   display: flex;
-  gap: 1.5rem;
+  justify-content: flex-end;
+  gap: 2rem;
   border-bottom: 1px solid #d3dae4;
-  padding-inline: 0.5rem;
+  padding-inline: 1rem;
   overflow-x: auto;
 }
 
@@ -95,7 +107,8 @@
   color: #586e8d;
   cursor: pointer;
   font-weight: 800;
-  padding: 1rem 0.25rem;
+  font-size: 13px;
+  padding: 0.9rem 0.15rem 0.85rem;
   white-space: nowrap;
 }
 
@@ -115,9 +128,9 @@
 
 .lrm-filters {
   display: grid;
-  grid-template-columns: repeat(4, minmax(160px, 1fr)) auto;
-  gap: 1rem;
-  padding: 1rem;
+  grid-template-columns: 1fr 1fr 1fr 1fr auto;
+  gap: 0.85rem;
+  padding: 0.95rem 1rem;
 
   label {
     display: flex;
@@ -125,16 +138,18 @@
     gap: 0.35rem;
     font-weight: 800;
     color: #43474e;
+    font-size: 12px;
   }
 
   select,
   input {
     min-height: 2.75rem;
     border: 1px solid #d3dae4;
-    border-radius: 0.7rem;
+    border-radius: 0.35rem;
     background: #f7fafc;
     color: #181c1e;
     padding: 0 0.85rem;
+    font-size: 13px;
   }
 }
 
@@ -170,6 +185,7 @@
 
 .lrm-table-card {
   overflow: hidden;
+  border-radius: 0.45rem;
 }
 
 .lrm-table-card--busy {
@@ -183,19 +199,21 @@
 .lrm-table {
   width: 100%;
   border-collapse: collapse;
+  font-size: 14px;
 
   th,
   td {
-    padding: 1rem;
+    padding: 1rem 1.1rem;
     border-bottom: 1px solid #edf0f4;
     text-align: start;
     vertical-align: middle;
   }
 
   th {
-    background: #f1f4f6;
+    background: #eef3f7;
     color: #181c1e;
     font-weight: 900;
+    font-size: 14px;
     white-space: nowrap;
   }
 }
@@ -215,12 +233,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: 999px;
   background: #d6e3ff;
   color: #002045;
   font-weight: 900;
+  font-size: 13px;
 }
 
 .lrm-name-btn {
@@ -236,27 +255,33 @@
 
   span {
     color: #586e8d;
-    font-size: 0.8rem;
+    font-size: 12px;
+  }
+
+  strong {
+    font-size: 14px;
   }
 }
 
 .lrm-mono {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   color: #43474e;
+  font-size: 14px;
 }
 
 .lrm-days {
   font-weight: 900;
   text-align: center;
+  font-size: 14px;
 }
 
 .lr-status {
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: 13px;
   font-weight: 900;
-  padding: 0.35rem 0.7rem;
+  padding: 0.35rem 0.75rem;
 }
 
 .lr-status--pending {
@@ -283,11 +308,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.3rem;
-  height: 2.3rem;
+  width: 2.25rem;
+  height: 2.25rem;
   margin-inline: 0.15rem;
   border: 0;
-  border-radius: 0.55rem;
+  border-radius: 0.25rem;
   background: #f1f4f6;
   color: #002045;
   cursor: pointer;
@@ -317,11 +342,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1rem;
+  padding: 0.85rem 1rem;
 
   p {
     color: #586e8d;
     margin: 0;
+    font-size: 13px;
   }
 
   nav {
@@ -331,14 +357,15 @@
 }
 
 .lrm-page-btn {
-  min-width: 2.2rem;
-  height: 2.2rem;
+  min-width: 2.15rem;
+  height: 2.15rem;
   border: 1px solid #d3dae4;
   border-radius: 0.45rem;
   background: #fff;
   color: #002045;
   cursor: pointer;
   font-weight: 900;
+  font-size: 13px;
 }
 
 .lrm-page-btn--active {
@@ -348,27 +375,52 @@
 
 .lrm-stats {
   display: grid;
-  grid-template-columns: repeat(2, minmax(180px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(180px, 1fr));
+  gap: 1.4rem;
+  margin-top: 1.1rem;
 
   article {
     display: grid;
     grid-template-columns: auto 1fr auto;
     align-items: center;
     gap: 0.85rem;
-    padding: 1rem;
+    min-height: 5.1rem;
+    padding: 0.9rem 1.1rem;
+  }
+
+  .material-symbols-outlined {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.65rem;
+    background: #d6e3ff;
+    color: #455f88;
   }
 
   p {
     margin: 0;
     color: #43474e;
     font-weight: 700;
+    font-size: 12px;
   }
 
   strong {
     color: #002045;
-    font-size: 1.7rem;
+    font-size: 24px;
+    line-height: 1;
   }
+}
+
+.lrm-page :is(h1, h2, h3, p, span, strong, small, label, input, select, textarea, button, table, th, td, dt, dd, li, div):not(.material-symbols-outlined) {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.lrm-table-card .lrm-table,
+.lrm-table-card .lrm-table :is(th, td, button, span, strong, small):not(.material-symbols-outlined) {
+  font: var(--font-label-sm);
 }
 
 @media (max-width: 920px) {
@@ -379,6 +431,10 @@
   }
 
   .lrm-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .lrm-stats {
     grid-template-columns: 1fr;
   }
 

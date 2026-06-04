@@ -52,6 +52,11 @@
         {{ 'attendanceManagement.warnManyRecords' | translate: { count: maxClientRecords } }}
       </div>
     }
+    @if (leaveMergeCount() > 0) {
+      <div class="am-banner am-banner--info" role="status">
+        {{ 'attendanceManagement.leaveMergeHint' | translate: { count: leaveMergeCount() } }}
+      </div>
+    }
 
     <div class="surface-card am-filters">
       <div class="am-filters__row">
@@ -108,6 +113,19 @@
         <button type="button" class="am-btn am-btn--outline am-filters__apply" (click)="applyFilters()">
           {{ 'attendanceManagement.applyFilter' | translate }}
         </button>
+        @if (appliedBranch() && appliedFrom() && appliedTo()) {
+          <p class="am-filters__hint">
+            {{
+              'attendanceManagement.activeRangeHint'
+                | translate
+                  : {
+                      from: formatDate(appliedFrom()),
+                      to: formatDate(appliedTo()),
+                      count: effectiveTotalCount(),
+                    }
+            }}
+          </p>
+        }
         <button
           type="button"
           class="am-icon-btn"
@@ -170,7 +188,8 @@
                     <button
                       type="button"
                       class="am-icon-btn"
-                      [disabled]="!hasEditPermission()"
+                      [disabled]="!hasEditPermission() || isLeaveSyncedRow(row)"
+                      [title]="isLeaveSyncedRow(row) ? ('attendanceManagement.leaveSyncEditDisabled' | translate) : ''"
                       (click)="openEdit(row)"
                       [attr.aria-label]="'attendanceManagement.actionEditAria' | translate"
                     >

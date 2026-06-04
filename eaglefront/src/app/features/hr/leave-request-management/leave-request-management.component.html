@@ -161,6 +161,11 @@
         <p>{{ 'leaveRequests.visibleRequests' | translate }}</p>
         <strong>{{ filteredRows().length }}</strong>
       </article>
+      <article class="surface-card">
+        <span class="material-symbols-outlined" translate="no">event_repeat</span>
+        <p>{{ 'leaveRequests.totalRequestedDays' | translate }}</p>
+        <strong>{{ totalRequestedDays() }}</strong>
+      </article>
     </section>
   }
 </div>

@@ -107,7 +107,9 @@ export class AddEditLeaveRequestComponent {
       })
       .pipe(
         switchMap((publicId) => {
-          const uploads = this.files().map((file) => this.api.uploadAttachment(publicId, file, file.name));
+          const uploads = this.files().map((file) =>
+            this.api.uploadAttachment(publicId, file, file.name).pipe(catchError(() => of(null))),
+          );
           if (uploads.length === 0) {
             return of(publicId);
           }
@@ -177,11 +179,11 @@ export class AddEditLeaveRequestComponent {
   private refreshBalance(): void {
     const employeePublicId = this.employeePublicId();
     const leaveTypePublicId = this.leaveTypePublicId();
-    const requestedDays = this.requestedDays();
-    if (!employeePublicId || !leaveTypePublicId || requestedDays <= 0) {
+    if (!employeePublicId || !leaveTypePublicId) {
       this.balance.set(null);
       return;
     }
+    const requestedDays = Math.max(0, this.requestedDays());
     this.api
       .getBalanceSummary(employeePublicId, leaveTypePublicId, requestedDays)
       .pipe(takeUntilDestroyed(this.destroyRef))

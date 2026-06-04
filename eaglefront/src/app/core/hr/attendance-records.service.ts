@@ -51,6 +51,12 @@ export class AttendanceRecordsService {
     if (to) {
       params = params.set('ToDate', to);
     }
+    if (query.sortBy?.trim()) {
+      params = params.set('SortBy', query.sortBy.trim());
+    }
+    if (query.descending) {
+      params = params.set('Descending', 'true');
+    }
     return this.http.get<ApiResponse<unknown>>(this.base, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizePagedAttendanceResult(raw)),
@@ -120,11 +126,13 @@ export class AttendanceRecordsService {
           branchPublicId,
           fromDate,
           toDate,
+          sortBy: 'workDate',
+          descending: true,
         }).subscribe({
           next: (result) => {
             all.push(...result.items);
             if (all.length >= maxRecords) {
-              subscriber.next(all.slice(0, maxRecords));
+              subscriber.next(all.slice(-maxRecords));
               subscriber.complete();
               return;
             }

@@ -18,6 +18,7 @@ import {
   ATTENDANCE_PERMISSIONS,
   authHasAttendancePermission,
 } from '../../../core/hr/attendance-permissions';
+import { normalizeDateOnlyField } from '../../../core/hr/attendance-dto-normalize';
 import { AttendanceRecordsService } from '../../../core/hr/attendance-records.service';
 import { EmployeesService } from '../../../core/hr/employees.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
@@ -31,6 +32,7 @@ import type { BranchLookupItem } from '../../../core/models/branch-lookup.model'
 import type { EmployeeLookupItemDto } from '../../../core/models/employee.model';
 import {
   datetimeLocalToApiDateTime,
+  defaultAttendanceListDateRange,
   resolveAttendanceFormError,
   toDateInputValue,
   toDatetimeLocalValue,
@@ -108,8 +110,15 @@ export class AddEditAttendanceComponent {
     }
 
     const branchParam = this.route.snapshot.queryParamMap.get('branch')?.trim();
-    if (branchParam && !isNew) {
+    if (branchParam) {
       this.form.controls.branchPublicId.setValue(branchParam, { emitEvent: false });
+    }
+
+    const workDateParam = normalizeDateOnlyField(
+      this.route.snapshot.queryParamMap.get('workDate') ?? '',
+    );
+    if (workDateParam && isNew) {
+      this.form.controls.workDate.setValue(workDateParam);
     }
 
     this.form.controls.branchPublicId.valueChanges
@@ -167,7 +176,21 @@ export class AddEditAttendanceComponent {
 
     const onSuccess = () => {
       this.success.set(this.i18n.translate('attendanceForm.saveSuccess'));
-      setTimeout(() => void this.router.navigateByUrl('/app/hr/attendance'), 600);
+      const branch = v.branchPublicId.trim();
+      const listRange = defaultAttendanceListDateRange();
+      setTimeout(
+        () =>
+          void this.router.navigate(['/app/hr/attendance'], {
+            queryParams: branch
+              ? {
+                  branch,
+                  from: listRange.from,
+                  to: listRange.to,
+                }
+              : undefined,
+          }),
+        600,
+      );
     };
     const onError = (err: unknown) => this.error.set(resolveAttendanceFormError(err, this.i18n));
 
@@ -269,7 +292,7 @@ export class AddEditAttendanceComponent {
           }
           this.form.patchValue({
             employeePublicId: d.employeePublicId,
-            workDate: d.workDate,
+            workDate: normalizeDateOnlyField(d.workDate),
             checkInAt: toDatetimeLocalValue(d.checkInAt),
             checkOutAt: toDatetimeLocalValue(d.checkOutAt),
             status: d.status,

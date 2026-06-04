@@ -98,11 +98,25 @@ export function normalizeEmployeeDetail(raw: unknown): EmployeeDetailDto {
 
 export function normalizeEmployeeLookupItem(raw: unknown): EmployeeLookupItemDto {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const firstNameAr = str(o, 'firstNameAr', 'FirstNameAr');
+  const lastNameAr = str(o, 'lastNameAr', 'LastNameAr');
+  const firstNameEn = str(o, 'firstNameEn', 'FirstNameEn');
+  const lastNameEn = str(o, 'lastNameEn', 'LastNameEn');
+  const displayNameAr =
+    str(o, 'displayNameAr', 'DisplayNameAr') ||
+    str(o, 'nameAr', 'NameAr') ||
+    str(o, 'fullNameAr', 'FullNameAr') ||
+    `${firstNameAr} ${lastNameAr}`.trim();
+  const displayNameEn =
+    str(o, 'displayNameEn', 'DisplayNameEn') ||
+    str(o, 'nameEn', 'NameEn') ||
+    str(o, 'fullNameEn', 'FullNameEn') ||
+    `${firstNameEn} ${lastNameEn}`.trim();
   return {
     publicId: normalizeGuidString(str(o, 'publicId', 'PublicId')) || str(o, 'publicId', 'PublicId'),
     employeeCode: str(o, 'employeeCode', 'EmployeeCode'),
-    displayNameAr: str(o, 'displayNameAr', 'DisplayNameAr'),
-    displayNameEn: str(o, 'displayNameEn', 'DisplayNameEn'),
+    displayNameAr,
+    displayNameEn,
   };
 }
 

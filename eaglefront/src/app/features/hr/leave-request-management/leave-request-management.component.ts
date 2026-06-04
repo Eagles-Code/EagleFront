@@ -12,6 +12,7 @@ import { Router } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
+import { EmployeesService } from '../../../core/hr/employees.service';
 import {
   LEAVE_REQUEST_PENDING,
   type LeaveRequestListItemDto,
@@ -23,6 +24,7 @@ import { LeaveTypesService } from '../../../core/hr/leave-types.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { LeaveTypeLookupItemDto } from '../../../core/models/leave-type.model';
+import type { EmployeeLookupItemDto } from '../../../core/models/employee.model';
 import {
   formatLeaveRequestDate,
   leaveRequestStatusBadgeClass,
@@ -43,6 +45,7 @@ export class LeaveRequestManagementComponent {
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(LeaveRequestsService);
+  private readonly employeesApi = inject(EmployeesService);
   private readonly leaveTypesApi = inject(LeaveTypesService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -63,6 +66,7 @@ export class LeaveRequestManagementComponent {
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly employees = signal<EmployeeLookupItemDto[]>([]);
   protected readonly leaveTypes = signal<LeaveTypeLookupItemDto[]>([]);
   protected readonly branchPublicId = signal<string | null>(null);
 
@@ -105,6 +109,9 @@ export class LeaveRequestManagementComponent {
   });
 
   protected readonly pendingCount = computed(() => this.rows().filter((row) => row.status === LEAVE_REQUEST_PENDING).length);
+  protected readonly totalRequestedDays = computed(() =>
+    this.filteredRows().reduce((sum, row) => sum + row.requestedDays, 0),
+  );
 
   constructor() {
     this.listRequest
@@ -163,9 +170,10 @@ export class LeaveRequestManagementComponent {
   }
 
   protected displayName(row: LeaveRequestListItemDto): string {
-    return this.i18n.lang() === 'en'
-      ? row.employeeNameEn || row.employeeNameAr || row.employeeCode
-      : row.employeeNameAr || row.employeeNameEn || row.employeeCode;
+    const lookup = this.employees().find((employee) => employee.publicId === row.employeePublicId);
+    const ar = row.employeeNameAr || lookup?.displayNameAr || '';
+    const en = row.employeeNameEn || lookup?.displayNameEn || '';
+    return this.i18n.lang() === 'en' ? en || ar || row.employeeCode : ar || en || row.employeeCode;
   }
 
   protected departmentLabel(row: LeaveRequestListItemDto): string {
@@ -174,7 +182,10 @@ export class LeaveRequestManagementComponent {
   }
 
   protected leaveTypeLabel(row: LeaveRequestListItemDto): string {
-    return this.i18n.lang() === 'en' ? row.leaveTypeNameEn || row.leaveTypeNameAr : row.leaveTypeNameAr || row.leaveTypeNameEn;
+    const lookup = this.leaveTypes().find((leaveType) => leaveType.publicId === row.leaveTypePublicId);
+    const ar = row.leaveTypeNameAr || lookup?.nameAr || '';
+    const en = row.leaveTypeNameEn || lookup?.nameEn || '';
+    return this.i18n.lang() === 'en' ? en || ar || '—' : ar || en || '—';
   }
 
   protected initials(row: LeaveRequestListItemDto): string {
@@ -285,17 +296,20 @@ export class LeaveRequestManagementComponent {
   }
 
   private bootstrap(): void {
-    this.branchPublicId.set(this.auth.getSessionBranchPublicId());
-    if (!this.branchPublicId()) {
+    const branchPublicId = this.auth.getSessionBranchPublicId();
+    this.branchPublicId.set(branchPublicId);
+    if (!branchPublicId) {
       this.error.set(this.i18n.translate('leaveRequests.errorBranchRequired'));
       return;
     }
     forkJoin({
+      employees: this.employeesApi.lookup(branchPublicId).pipe(catchError(() => of([]))),
       leaveTypes: this.leaveTypesApi.lookup().pipe(catchError(() => of([]))),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ leaveTypes }) => {
+        next: ({ employees, leaveTypes }) => {
+          this.employees.set(employees);
           this.leaveTypes.set(leaveTypes);
           this.refreshData();
         },

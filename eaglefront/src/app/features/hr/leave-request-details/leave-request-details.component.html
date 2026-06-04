@@ -41,6 +41,9 @@
               <div><dt>{{ 'leaveRequests.fromDate' | translate }}</dt><dd>{{ formatDate(d.fromDate, i18n.lang()) }}</dd></div>
               <div><dt>{{ 'leaveRequests.toDate' | translate }}</dt><dd>{{ formatDate(d.toDate, i18n.lang()) }}</dd></div>
             </dl>
+            @if (d.status === LEAVE_REQUEST_APPROVED) {
+              <p class="lrd-attendance-hint">{{ 'leaveRequestDetails.attendanceImpact' | translate }}</p>
+            }
           </article>
 
           <article class="surface-card lrd-details">
@@ -114,6 +117,19 @@
               <span class="material-symbols-outlined" translate="no">block</span>
               {{ 'leaveRequests.cancelRequest' | translate }}
             </button>
+            @if (d.status === LEAVE_REQUEST_APPROVED) {
+              <button type="button" class="lrd-action" [disabled]="!canSyncAttendance()" (click)="syncAttendance()">
+                <span class="material-symbols-outlined" translate="no">sync</span>
+                {{ 'leaveRequestDetails.syncAttendance' | translate }}
+              </button>
+            }
+          </section>
+
+          <section class="surface-card lrd-employee-stats">
+            <h2>{{ 'leaveRequestDetails.employeeStatsTitle' | translate }}</h2>
+            <div><span>{{ 'leaveRequestDetails.employeeCode' | translate }}</span><strong>{{ d.employeeCode }}</strong></div>
+            <div><span>{{ 'leaveRequestDetails.attachmentsShort' | translate }}</span><strong>{{ attachments().length }}</strong></div>
+            <div><span>{{ 'leaveRequests.colDays' | translate }}</span><strong>{{ d.requestedDays }}</strong></div>
           </section>
         </aside>
       </main>

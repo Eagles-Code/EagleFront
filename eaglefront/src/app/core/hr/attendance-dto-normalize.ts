@@ -6,6 +6,15 @@ import type {
 } from '../models/attendance.model';
 import { normalizeGuidString } from '../organizations/organization-dto-normalize';
 
+/** API may return DateOnly as `yyyy-MM-dd` or `yyyy-MM-ddTHH:mm:ss`. */
+export function normalizeDateOnlyField(value: string | null | undefined): string {
+  if (!value?.trim()) {
+    return '';
+  }
+  const m = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : value.trim();
+}
+
 function str(o: Record<string, unknown>, camel: string, pascal: string): string {
   const v = o[camel] ?? o[pascal];
   if (v === null || v === undefined) {
@@ -41,7 +50,31 @@ function numNull(o: Record<string, unknown>, camel: string, pascal: string): num
   return Number.isFinite(n) ? n : null;
 }
 
+const ATTENDANCE_STATUS_BY_NAME: Record<string, AttendanceStatus> = {
+  present: 1,
+  absent: 2,
+  late: 3,
+  excused: 4,
+  remote: 5,
+  holiday: 6,
+};
+
 function statusNum(o: Record<string, unknown>): AttendanceStatus {
+  const raw = o['status'] ?? o['Status'];
+  if (typeof raw === 'number' && raw >= 1 && raw <= 6) {
+    return raw as AttendanceStatus;
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    const asNum = Number(trimmed);
+    if (Number.isFinite(asNum) && asNum >= 1 && asNum <= 6) {
+      return asNum as AttendanceStatus;
+    }
+    const byName = ATTENDANCE_STATUS_BY_NAME[trimmed.toLowerCase()];
+    if (byName) {
+      return byName;
+    }
+  }
   const n = num(o, 'status', 'Status', 1);
   if (n >= 1 && n <= 6) {
     return n as AttendanceStatus;
@@ -90,7 +123,7 @@ function employeeFields(o: Record<string, unknown>): Partial<AttendanceListItemD
 export function normalizeAttendanceListItem(raw: unknown): AttendanceListItemDto {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const emp = employeeFields(o);
-  const workDate = str(o, 'workDate', 'WorkDate');
+  const workDate = normalizeDateOnlyField(str(o, 'workDate', 'WorkDate'));
   return {
     publicId: normalizeGuidString(str(o, 'publicId', 'PublicId')) || str(o, 'publicId', 'PublicId'),
     employeePublicId: emp.employeePublicId ?? '',

@@ -46,6 +46,8 @@ export interface AttendanceRecordsListQuery {
   branchPublicId?: string | null;
   fromDate?: string | null;
   toDate?: string | null;
+  sortBy?: string | null;
+  descending?: boolean;
 }
 
 export interface AttendanceCreatePayload {

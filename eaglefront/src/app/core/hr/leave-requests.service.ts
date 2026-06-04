@@ -75,6 +75,50 @@ export class LeaveRequestsService {
     );
   }
 
+  /** Approved leave requests in a date range (for attendance merge). */
+  fetchAllApprovedInRange(
+    branchPublicId: string,
+    fromDate: string,
+    toDate: string,
+    pageSize = 200,
+    maxRecords = 5000,
+  ): Observable<LeaveRequestListItemDto[]> {
+    return new Observable((subscriber) => {
+      const all: LeaveRequestListItemDto[] = [];
+      let page = 1;
+
+      const loadNext = () => {
+        this.listPaged({
+          pageNumber: page,
+          pageSize,
+          branchPublicId,
+          status: 2,
+          fromDate,
+          toDate,
+        }).subscribe({
+          next: (result) => {
+            all.push(...result.items);
+            if (all.length >= maxRecords) {
+              subscriber.next(all.slice(0, maxRecords));
+              subscriber.complete();
+              return;
+            }
+            if (page < result.totalPages) {
+              page += 1;
+              loadNext();
+            } else {
+              subscriber.next(all);
+              subscriber.complete();
+            }
+          },
+          error: (err) => subscriber.error(err),
+        });
+      };
+
+      loadNext();
+    });
+  }
+
   getByPublicId(publicId: string): Observable<LeaveRequestDetailDto> {
     return this.http
       .get<ApiResponse<unknown>>(`${this.base}/${encodeURIComponent(publicId)}`)
@@ -118,6 +162,13 @@ export class LeaveRequestsService {
   approve(publicId: string): Observable<void> {
     return this.http
       .post<ApiResponse<unknown>>(`${this.base}/${encodeURIComponent(publicId)}/approve`, {})
+      .pipe(map(ensureVoid));
+  }
+
+  /** Backfill attendance rows for an already-approved leave request. */
+  syncAttendance(publicId: string): Observable<void> {
+    return this.http
+      .post<ApiResponse<unknown>>(`${this.base}/${encodeURIComponent(publicId)}/sync-attendance`, {})
       .pipe(map(ensureVoid));
   }
 

@@ -17,7 +17,9 @@ import {
   ATTENDANCE_PERMISSIONS,
   authHasAttendancePermission,
 } from '../../../core/hr/attendance-permissions';
+import { mergeApprovedLeaveIntoAttendanceRecords } from '../../../core/hr/attendance-leave-merge.util';
 import { AttendanceRecordsService } from '../../../core/hr/attendance-records.service';
+import { LeaveRequestsService } from '../../../core/hr/leave-requests.service';
 import { DepartmentsService } from '../../../core/hr/departments.service';
 import { EmployeesService } from '../../../core/hr/employees.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
@@ -26,6 +28,7 @@ import type { AttendanceListItemDto } from '../../../core/models/attendance.mode
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import type { DepartmentLookupItemDto } from '../../../core/models/department.model';
 import type { EmployeeListItemDto } from '../../../core/models/employee.model';
+import type { LeaveRequestListItemDto } from '../../../core/models/leave-request.model';
 import {
   defaultAttendanceDateRange,
   monthRangeFromInput,
@@ -51,6 +54,7 @@ export class AttendanceReportsComponent {
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly attendanceApi = inject(AttendanceRecordsService);
+  private readonly leaveApi = inject(LeaveRequestsService);
   private readonly employeesApi = inject(EmployeesService);
   private readonly departmentsApi = inject(DepartmentsService);
   private readonly branchLookup = inject(BranchLookupService);
@@ -316,6 +320,9 @@ export class AttendanceReportsComponent {
       records: this.attendanceApi
         .fetchAllInRange(branchId, from, to, 200, this.maxRecords)
         .pipe(catchError(() => of([] as AttendanceListItemDto[]))),
+      leaves: this.leaveApi
+        .fetchAllApprovedInRange(branchId, from, to, 200, this.maxRecords)
+        .pipe(catchError(() => of([] as LeaveRequestListItemDto[]))),
       employees: this.employeesApi
         .listPaged({
           pageNumber: 1,
@@ -328,10 +335,25 @@ export class AttendanceReportsComponent {
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: ({ records, employees, departments }) => {
+        next: ({ records, leaves, employees, departments }) => {
           const truncated = records.length >= this.maxRecords;
+          const merged = mergeApprovedLeaveIntoAttendanceRecords(records, leaves, {
+            rangeFrom: from,
+            rangeTo: to,
+            noteForLeave: (leave) => {
+              const typeName =
+                this.i18n.lang() === 'en'
+                  ? leave.leaveTypeNameEn || leave.leaveTypeNameAr
+                  : leave.leaveTypeNameAr || leave.leaveTypeNameEn;
+              return this.i18n.translate('attendanceManagement.leaveSyncNote', {
+                leaveType: typeName,
+                from: leave.fromDate,
+                to: leave.toDate,
+              });
+            },
+          });
           const result = computeAttendanceReport({
-            records,
+            records: merged,
             employees: employees.items ?? [],
             departments,
             departmentFilter: this.appliedDepartment(),

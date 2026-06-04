@@ -8,16 +8,22 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
-import { EMPTY, Subject, of } from 'rxjs';
-import { catchError, finalize, switchMap } from 'rxjs/operators';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
+import { EMPTY, Subject, forkJoin, of } from 'rxjs';
+import { catchError, filter, finalize, map, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import {
   ATTENDANCE_PERMISSIONS,
   authHasAttendancePermission,
 } from '../../../core/hr/attendance-permissions';
+import {
+  countSyntheticLeaveRows,
+  isSyntheticLeaveAttendanceRecord,
+  mergeApprovedLeaveIntoAttendanceRecords,
+} from '../../../core/hr/attendance-leave-merge.util';
 import { AttendanceRecordsService } from '../../../core/hr/attendance-records.service';
+import { LeaveRequestsService } from '../../../core/hr/leave-requests.service';
 import { DepartmentsService } from '../../../core/hr/departments.service';
 import { EmployeesService } from '../../../core/hr/employees.service';
 import { JobTitlesService } from '../../../core/hr/job-titles.service';
@@ -28,13 +34,16 @@ import type { BranchLookupItem } from '../../../core/models/branch-lookup.model'
 import type { DepartmentLookupItemDto } from '../../../core/models/department.model';
 import type { EmployeeLookupItemDto } from '../../../core/models/employee.model';
 import type { JobTitleLookupItemDto } from '../../../core/models/job-title.model';
+import type { LeaveRequestListItemDto } from '../../../core/models/leave-request.model';
+import { normalizeDateOnlyField } from '../../../core/hr/attendance-dto-normalize';
 import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
 import {
   attendanceEmployeeName,
   attendanceInitials,
   attendanceStatusBadgeClass,
   attendanceStatusLabelKey,
-  defaultAttendanceDateRange,
+  defaultAttendanceListDateRange,
+  isDateRangeValid,
   formatAttendanceDate,
   formatAttendanceTime,
   pickDefaultBranchPublicId,
@@ -52,15 +61,17 @@ export class AttendanceManagementComponent {
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(AttendanceRecordsService);
+  private readonly leaveApi = inject(LeaveRequestsService);
   private readonly employeesApi = inject(EmployeesService);
   private readonly departmentsApi = inject(DepartmentsService);
   private readonly jobTitlesApi = inject(JobTitlesService);
   private readonly branchLookup = inject(BranchLookupService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly listRequest = new Subject<void>();
-  private readonly defaultRange = defaultAttendanceDateRange();
+  private readonly defaultRange = defaultAttendanceListDateRange();
 
   protected readonly pageSize = 10;
   protected readonly maxClientRecords = 5000;
@@ -79,9 +90,9 @@ export class AttendanceManagementComponent {
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly warnTruncated = signal(false);
+  protected readonly leaveMergeCount = signal(0);
 
-  protected readonly serverRows = signal<AttendanceListItemDto[]>([]);
-  protected readonly clientAllRows = signal<AttendanceListItemDto[] | null>(null);
+  protected readonly clientAllRows = signal<AttendanceListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
 
@@ -90,44 +101,27 @@ export class AttendanceManagementComponent {
   protected readonly jobTitles = signal<JobTitleLookupItemDto[]>([]);
   protected readonly employeeLookup = signal<EmployeeLookupItemDto[]>([]);
 
-  protected readonly useClientPagination = computed(() => !!this.appliedStatus().trim());
-
   protected readonly filteredAllRows = computed(() => {
     const all = this.clientAllRows();
-    if (!all) {
-      return this.serverRows();
-    }
     const status = this.appliedStatus().trim();
     if (!status) {
       return all;
     }
-    return all.filter((r) => String(r.status) === status);
+    const wanted = Number(status);
+    return all.filter((r) => Number(r.status) === wanted);
   });
 
   protected readonly displayRows = computed(() => {
-    const rows = this.useClientPagination() ? this.filteredAllRows() : this.serverRows();
-    if (!this.useClientPagination()) {
-      const status = this.appliedStatus().trim();
-      if (!status) {
-        return rows;
-      }
-      return rows.filter((r) => String(r.status) === status);
-    }
     const idx = this.pageIndex();
     const ps = this.pageSize;
-    return rows.slice(idx * ps, idx * ps + ps);
+    return this.filteredAllRows().slice(idx * ps, idx * ps + ps);
   });
 
-  protected readonly effectiveTotalCount = computed(() =>
-    this.useClientPagination() ? this.filteredAllRows().length : this.totalCount(),
-  );
+  protected readonly effectiveTotalCount = computed(() => this.filteredAllRows().length);
 
   protected readonly effectiveTotalPages = computed(() => {
-    if (this.useClientPagination()) {
-      const n = this.filteredAllRows().length;
-      return n > 0 ? Math.ceil(n / this.pageSize) : 0;
-    }
-    return this.totalPages();
+    const n = this.filteredAllRows().length;
+    return n > 0 ? Math.ceil(n / this.pageSize) : 0;
   });
 
   protected readonly pageSlice = computed(() => {
@@ -160,72 +154,74 @@ export class AttendanceManagementComponent {
           }
           const branchId = this.appliedBranch().trim();
           if (!branchId) {
-            this.serverRows.set([]);
-            this.clientAllRows.set(null);
+            this.clientAllRows.set([]);
             this.totalCount.set(0);
             this.totalPages.set(0);
+            this.leaveMergeCount.set(0);
             this.error.set(this.i18n.translate('attendanceManagement.branchRequired'));
             return EMPTY;
           }
           this.loading.set(true);
           this.error.set(null);
           this.warnTruncated.set(false);
+          this.leaveMergeCount.set(0);
 
-          if (this.useClientPagination()) {
-            return this.api
-              .fetchAllInRange(
-                this.appliedBranch().trim() || null,
-                this.appliedFrom(),
-                this.appliedTo(),
-                200,
-                this.maxClientRecords,
-              )
-              .pipe(
-                finalize(() => this.loading.set(false)),
-                switchMap((items) => {
-                  this.clientAllRows.set(items);
-                  this.serverRows.set([]);
-                  this.totalCount.set(items.length);
-                  this.totalPages.set(
-                    items.length > 0 ? Math.ceil(items.length / this.pageSize) : 0,
-                  );
-                  if (items.length >= this.maxClientRecords) {
-                    this.warnTruncated.set(true);
-                  }
-                  return EMPTY;
-                }),
-              );
-          }
-
-          this.clientAllRows.set(null);
-          return this.api
-            .listPaged({
-              pageNumber: this.pageIndex() + 1,
-              pageSize: this.pageSize,
-              branchPublicId: this.appliedBranch().trim() || null,
-              fromDate: this.appliedFrom(),
-              toDate: this.appliedTo(),
-            })
-            .pipe(finalize(() => this.loading.set(false)));
+          const from = this.appliedFrom();
+          const to = this.appliedTo();
+          return forkJoin({
+            records: this.api.fetchAllInRange(branchId, from, to, 200, this.maxClientRecords),
+            leaves: this.leaveApi
+              .fetchAllApprovedInRange(branchId, from, to, 200, this.maxClientRecords)
+              .pipe(catchError(() => of([] as LeaveRequestListItemDto[]))),
+          }).pipe(
+            map(({ records, leaves }) =>
+              mergeApprovedLeaveIntoAttendanceRecords(records, leaves, {
+                rangeFrom: from,
+                rangeTo: to,
+                noteForLeave: (leave) => this.leaveSyncNote(leave),
+              }),
+            ),
+            finalize(() => this.loading.set(false)),
+          );
         }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (pr) => {
-          if (!pr) {
+        next: (items) => {
+          if (!items) {
             return;
           }
-          this.serverRows.set(pr.items ?? []);
-          this.totalCount.set(pr.totalCount ?? 0);
-          this.totalPages.set(pr.totalPages ?? 0);
+          this.clientAllRows.set(items);
+          this.totalCount.set(items.length);
+          this.totalPages.set(items.length > 0 ? Math.ceil(items.length / this.pageSize) : 0);
+          this.leaveMergeCount.set(countSyntheticLeaveRows(items));
+          if (items.length >= this.maxClientRecords) {
+            this.warnTruncated.set(true);
+          }
         },
         error: (err: unknown) => {
-          this.serverRows.set([]);
-          this.clientAllRows.set(null);
+          this.clientAllRows.set([]);
           this.totalCount.set(0);
           this.totalPages.set(0);
+          this.leaveMergeCount.set(0);
           this.error.set(resolveAttendanceListError(err, this.i18n));
         },
+      });
+
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        filter((e) => {
+          const url = e.urlAfterRedirects;
+          return url.includes('/hr/attendance') && !url.includes('/attendance-reports') && !url.includes('/attendance/new') && !/attendance\/[^/]+\/edit/.test(url);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        this.applyQueryParamsToFilters();
+        if (this.appliedBranch().trim()) {
+          this.requestListLoad();
+        }
       });
 
     afterNextRender(() => this.ensureUserThenLoad());
@@ -305,12 +301,21 @@ export class AttendanceManagementComponent {
       this.error.set(this.i18n.translate('attendanceManagement.branchRequired'));
       return;
     }
+    const from = normalizeDateOnlyField(this.draftFrom());
+    const to = normalizeDateOnlyField(this.draftTo());
+    if (!isDateRangeValid(from, to)) {
+      this.error.set(this.i18n.translate('attendanceManagement.errorDateRange'));
+      return;
+    }
     this.draftBranch.set(branch);
     this.appliedBranch.set(branch);
-    this.appliedFrom.set(this.draftFrom());
-    this.appliedTo.set(this.draftTo());
+    this.draftFrom.set(from);
+    this.draftTo.set(to);
+    this.appliedFrom.set(from);
+    this.appliedTo.set(to);
     this.appliedStatus.set(this.draftStatus());
     this.pageIndex.set(0);
+    this.loadEmployeeLookups();
     this.requestListLoad();
   }
 
@@ -328,18 +333,11 @@ export class AttendanceManagementComponent {
 
   protected onDraftStatusChange(value: string): void {
     this.draftStatus.set(value);
+    this.appliedStatus.set(value);
+    this.pageIndex.set(0);
   }
 
   protected refresh(): void {
-    const range = defaultAttendanceDateRange();
-    this.draftBranch.set('');
-    this.draftFrom.set(range.from);
-    this.draftTo.set(range.to);
-    this.draftStatus.set('');
-    this.appliedBranch.set('');
-    this.appliedFrom.set(range.from);
-    this.appliedTo.set(range.to);
-    this.appliedStatus.set('');
     this.pageIndex.set(0);
     this.refreshData();
   }
@@ -348,11 +346,23 @@ export class AttendanceManagementComponent {
     if (!this.hasCreatePermission()) {
       return;
     }
-    void this.router.navigateByUrl('/app/hr/attendance/new');
+    const branch = this.appliedBranch().trim() || this.draftBranch().trim();
+    void this.router.navigate(['/app/hr/attendance/new'], {
+      queryParams: branch
+        ? {
+            branch,
+            workDate: this.appliedTo() || this.draftTo(),
+          }
+        : undefined,
+    });
+  }
+
+  protected isLeaveSyncedRow(row: AttendanceListItemDto): boolean {
+    return isSyntheticLeaveAttendanceRecord(row.publicId);
   }
 
   protected openEdit(row: AttendanceListItemDto): void {
-    if (!this.hasEditPermission()) {
+    if (!this.hasEditPermission() || this.isLeaveSyncedRow(row)) {
       return;
     }
     void this.router.navigate(['/app/hr/attendance', row.publicId, 'edit'], {
@@ -361,7 +371,7 @@ export class AttendanceManagementComponent {
   }
 
   protected exportCsv(): void {
-    const rows = this.useClientPagination() ? this.filteredAllRows() : this.displayRows();
+    const rows = this.filteredAllRows();
     if (rows.length === 0) {
       return;
     }
@@ -400,9 +410,18 @@ export class AttendanceManagementComponent {
   protected goPage(p: number): void {
     const max = Math.max(0, this.effectiveTotalPages() - 1);
     this.pageIndex.set(Math.max(0, Math.min(max, p)));
-    if (!this.useClientPagination()) {
-      this.requestListLoad();
-    }
+  }
+
+  private leaveSyncNote(leave: LeaveRequestListItemDto): string {
+    const typeName =
+      this.i18n.lang() === 'en'
+        ? leave.leaveTypeNameEn || leave.leaveTypeNameAr
+        : leave.leaveTypeNameAr || leave.leaveTypeNameEn;
+    return this.i18n.translate('attendanceManagement.leaveSyncNote', {
+      leaveType: typeName,
+      from: leave.fromDate,
+      to: leave.toDate,
+    });
   }
 
   private ensureUserThenLoad(): void {
@@ -420,10 +439,11 @@ export class AttendanceManagementComponent {
       if (!this.hasViewPermission()) {
         return;
       }
+      this.applyQueryParamsToFilters();
       this.ensureDefaultBranchSelected();
       this.loadEmployeeLookups();
       if (this.appliedBranch().trim()) {
-        this.applyFilters();
+        this.requestListLoad();
       } else {
         this.error.set(this.i18n.translate('attendanceManagement.branchRequired'));
       }
@@ -480,6 +500,34 @@ export class AttendanceManagementComponent {
       return;
     }
     this.listRequest.next();
+  }
+
+  private applyQueryParamsToFilters(): void {
+    const qp = this.route.snapshot.queryParamMap;
+    const branch = qp.get('branch')?.trim();
+    const from = normalizeDateOnlyField(qp.get('from') ?? '');
+    const to = normalizeDateOnlyField(qp.get('to') ?? '');
+    const status = qp.get('status')?.trim() ?? '';
+
+    if (branch) {
+      this.draftBranch.set(branch);
+      this.appliedBranch.set(branch);
+    }
+    if (from) {
+      this.draftFrom.set(from);
+      this.appliedFrom.set(from);
+    }
+    if (to) {
+      this.draftTo.set(to);
+      this.appliedTo.set(to);
+    }
+    if (status) {
+      this.draftStatus.set(status);
+      this.appliedStatus.set(status);
+    } else if (branch || from || to) {
+      this.draftStatus.set('');
+      this.appliedStatus.set('');
+    }
   }
 
   private ensureDefaultBranchSelected(): void {

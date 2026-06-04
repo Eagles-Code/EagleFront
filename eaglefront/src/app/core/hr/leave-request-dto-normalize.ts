@@ -6,6 +6,7 @@ import type {
   LeaveRequestListItemDto,
   LeaveRequestStatus,
 } from '../models/leave-request.model';
+import { normalizeDateOnlyField } from './attendance-dto-normalize';
 import { normalizeGuidString } from '../organizations/organization-dto-normalize';
 
 function str(o: Record<string, unknown>, camel: string, pascal: string): string {
@@ -51,6 +52,16 @@ function object(raw: unknown): Record<string, unknown> {
 
 export function normalizeLeaveRequestListItem(raw: unknown): LeaveRequestListItemDto {
   const o = object(raw);
+  const leaveTypeNameAr =
+    str(o, 'leaveTypeNameAr', 'LeaveTypeNameAr') ||
+    str(o, 'leaveTypeAr', 'LeaveTypeAr') ||
+    str(o, 'leaveTypeName', 'LeaveTypeName') ||
+    str(o, 'nameAr', 'NameAr');
+  const leaveTypeNameEn =
+    str(o, 'leaveTypeNameEn', 'LeaveTypeNameEn') ||
+    str(o, 'leaveTypeEn', 'LeaveTypeEn') ||
+    str(o, 'leaveTypeName', 'LeaveTypeName') ||
+    str(o, 'nameEn', 'NameEn');
   return {
     publicId: guid(o, 'publicId', 'PublicId'),
     employeePublicId: guid(o, 'employeePublicId', 'EmployeePublicId'),
@@ -61,10 +72,10 @@ export function normalizeLeaveRequestListItem(raw: unknown): LeaveRequestListIte
     departmentNameAr: nullableStr(o, 'departmentNameAr', 'DepartmentNameAr'),
     departmentNameEn: nullableStr(o, 'departmentNameEn', 'DepartmentNameEn'),
     leaveTypePublicId: guid(o, 'leaveTypePublicId', 'LeaveTypePublicId'),
-    leaveTypeNameAr: str(o, 'leaveTypeNameAr', 'LeaveTypeNameAr'),
-    leaveTypeNameEn: str(o, 'leaveTypeNameEn', 'LeaveTypeNameEn'),
-    fromDate: str(o, 'fromDate', 'FromDate'),
-    toDate: str(o, 'toDate', 'ToDate'),
+    leaveTypeNameAr,
+    leaveTypeNameEn,
+    fromDate: normalizeDateOnlyField(str(o, 'fromDate', 'FromDate')),
+    toDate: normalizeDateOnlyField(str(o, 'toDate', 'ToDate')),
     requestedDays: num(o, 'requestedDays', 'RequestedDays'),
     status: status(o),
     attachmentCount: num(o, 'attachmentCount', 'AttachmentCount'),

@@ -1,0 +1,33 @@
+.hr-recurring-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 1rem;
+  padding: 1.25rem;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  input,
+  select {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--hr-outline-variant);
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+  }
+}
+
+.hr-recurring-form__check {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.5rem !important;
+  grid-column: 1 / -1;
+}
+
+.hr-recurring-form__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 0.5rem;
+}

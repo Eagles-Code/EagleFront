@@ -6,6 +6,8 @@ export interface LeaveTypeListItemDto {
   nameEn: string;
   isPaid: boolean;
   annualBalanceDays: number;
+  description: string | null;
+  allowBalanceCarryover: boolean;
   isActive: boolean;
 }
 
@@ -33,6 +35,8 @@ export interface LeaveTypeCreatePayload {
   nameEn: string;
   isPaid: boolean;
   annualBalanceDays: number;
+  description?: string | null;
+  allowBalanceCarryover: boolean;
 }
 
 export interface LeaveTypeUpdatePayload extends LeaveTypeCreatePayload {

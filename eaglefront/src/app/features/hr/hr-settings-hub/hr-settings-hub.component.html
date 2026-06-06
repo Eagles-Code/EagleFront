@@ -1,0 +1,84 @@
+<div class="hsh-page hr-enterprise-page">
+  <div class="hr-page-head">
+    <div>
+      <h1 class="hr-page-head__title">{{ 'hrSettingsHub.pageTitle' | translate }}</h1>
+      <p style="margin: 0.35rem 0 0; color: var(--hr-on-surface-variant); font-size: 1rem">{{ 'hrSettingsHub.pageDescription' | translate }}</p>
+    </div>
+  </div>
+
+  <nav class="hsh-tabs" role="tablist">
+    <button type="button" class="hsh-tabs__btn" [class.hsh-tabs__btn--active]="activeTab() === 'leave'" (click)="setTab('leave')">{{ 'hrSettingsHub.tabLeave' | translate }}</button>
+    <button type="button" class="hsh-tabs__btn" [class.hsh-tabs__btn--active]="activeTab() === 'attendance'" (click)="setTab('attendance')">{{ 'hrSettingsHub.tabAttendance' | translate }}</button>
+    <button type="button" class="hsh-tabs__btn" [class.hsh-tabs__btn--active]="activeTab() === 'overtime'" (click)="setTab('overtime')">{{ 'hrSettingsHub.tabOvertime' | translate }}</button>
+    <button type="button" class="hsh-tabs__btn" [class.hsh-tabs__btn--active]="activeTab() === 'payroll'" (click)="setTab('payroll')">{{ 'hrSettingsHub.tabPayroll' | translate }}</button>
+  </nav>
+
+  @if (activeTab() === 'leave') {
+    <div class="hsh-grid">
+      @if (canLeaveTypes()) {
+        <a class="hsh-card hr-table-card" routerLink="/app/hr/leave-types">
+          <div class="hsh-card__body">
+            <span class="material-symbols-outlined hsh-card__icon" translate="no">event_available</span>
+            <h2>{{ 'hrSettingsHub.leaveTypesTitle' | translate }}</h2>
+            <p>{{ 'hrSettingsHub.leaveTypesHint' | translate }}</p>
+            <span class="hsh-card__link">{{ 'hrSettingsHub.open' | translate }} <span class="material-symbols-outlined" translate="no">arrow_forward</span></span>
+          </div>
+        </a>
+      }
+    </div>
+  }
+
+  @if (activeTab() === 'attendance' || activeTab() === 'overtime') {
+    <div class="hr-table-card hsh-policy-card">
+      <div class="hr-table-card__header">
+        <h2>{{ activeTab() === 'attendance' ? ('hrSettingsHub.tabAttendance' | translate) : ('hrSettingsHub.tabOvertime' | translate) }}</h2>
+      </div>
+      <form class="hsh-policy-form" [formGroup]="policyForm" (ngSubmit)="savePolicies()">
+        @if (policyError()) {
+          <div class="prm-banner prm-banner--error">{{ policyError() }}</div>
+        }
+        @if (policySaved()) {
+          <div class="prm-banner prm-banner--ok">{{ 'hrSettingsHub.policySaved' | translate }}</div>
+        }
+        @if (activeTab() === 'attendance') {
+          <label class="hsh-field">
+            <span class="hr-filter-panel__label">{{ 'hrSettingsHub.graceLate' | translate }}</span>
+            <input type="number" class="prm-input" formControlName="graceMinutesLate" />
+          </label>
+          <label class="hsh-field">
+            <span class="hr-filter-panel__label">{{ 'hrSettingsHub.graceEarly' | translate }}</span>
+            <input type="number" class="prm-input" formControlName="graceMinutesEarlyLeave" />
+          </label>
+          <label class="hsh-field hsh-field--row">
+            <input type="checkbox" formControlName="requireCheckOut" />
+            <span>{{ 'hrSettingsHub.requireCheckOut' | translate }}</span>
+          </label>
+        }
+        @if (activeTab() === 'overtime') {
+          <label class="hsh-field">
+            <span class="hr-filter-panel__label">{{ 'hrSettingsHub.overtimeMultiplier' | translate }}</span>
+            <input type="number" step="0.1" class="prm-input" formControlName="overtimeMultiplier" />
+          </label>
+          <label class="hsh-field">
+            <span class="hr-filter-panel__label">{{ 'hrSettingsHub.missionAllowance' | translate }}</span>
+            <input type="number" class="prm-input" formControlName="missionDailyAllowance" />
+          </label>
+        }
+        <button type="submit" class="hr-btn hr-btn--secondary">{{ 'payrollForm.save' | translate }}</button>
+      </form>
+    </div>
+  }
+
+  @if (activeTab() === 'payroll') {
+    <div class="hsh-grid">
+      <a class="hsh-card hr-table-card" routerLink="/app/accounting-settings">
+        <div class="hsh-card__body">
+          <span class="material-symbols-outlined hsh-card__icon" translate="no">account_balance</span>
+          <h2>{{ 'hrSettingsHub.payrollAccountingTitle' | translate }}</h2>
+          <p>{{ 'hrSettingsHub.payrollAccountingHint' | translate }}</p>
+          <span class="hsh-card__link">{{ 'hrSettingsHub.open' | translate }} <span class="material-symbols-outlined" translate="no">arrow_forward</span></span>
+        </div>
+      </a>
+    </div>
+  }
+</div>

@@ -39,6 +39,10 @@ import {
 } from '../../core/organizations/organization-dto-normalize';
 import { OrganizationService } from '../../core/organizations/organization.service';
 import { WarehousesService } from '../../core/warehouses/warehouses.service';
+import {
+  PAYROLL_SYSTEM_SETTING_KEYS,
+  SystemSettingsService,
+} from '../../core/system-settings/system-settings.service';
 import { formatReportMoney } from '../accounting-reports/report-currency.util';
 import { accountDisplayName } from '../accounts/account-tree.util';
 import { formatReportError } from '../accounting-reports/report-errors.util';
@@ -62,6 +66,7 @@ export class AccountingSettingsComponent {
   private readonly currenciesApi = inject(CurrenciesService);
   private readonly fiscalYearsApi = inject(FiscalYearsService);
   private readonly warehousesApi = inject(WarehousesService);
+  private readonly systemSettingsApi = inject(SystemSettingsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
 
@@ -86,6 +91,8 @@ export class AccountingSettingsComponent {
   private initialDecimalPlaces = 2;
   private initialFiscalStart = '';
   private initialCostingMethod: WarehouseCostingMethodValue = WarehouseCostingMethod.WeightedAverage;
+  private initialAutoPostPayroll = true;
+  private initialPayrollExpenseAccountPublicId = '';
 
   protected readonly form = this.fb.nonNullable.group({
     defaultSalesRevenueAccountPublicId: [''],
@@ -97,6 +104,8 @@ export class AccountingSettingsComponent {
     maintenanceInventoryAccountPublicId: [''],
     openingBalancesCounterpartAccountPublicId: [''],
     autoPostSalesInvoices: [true],
+    autoPostPayroll: [true],
+    payrollExpenseAccountPublicId: [''],
     defaultCurrencyPublicId: [''],
     currencyDecimalPlaces: [2],
     fiscalYearStartDate: [''],
@@ -304,10 +313,34 @@ export class AccountingSettingsComponent {
           })
         : of(undefined);
 
+    const payrollAuto$ =
+      raw.autoPostPayroll !== this.initialAutoPostPayroll
+        ? this.systemSettingsApi.updateByKey(
+            PAYROLL_SYSTEM_SETTING_KEYS.autoPostToAccounting,
+            raw.autoPostPayroll ? 'true' : 'false',
+          )
+        : of(undefined);
+
+    const payrollAccount$ =
+      raw.payrollExpenseAccountPublicId !== this.initialPayrollExpenseAccountPublicId
+        ? this.systemSettingsApi.updateByKey(
+            PAYROLL_SYSTEM_SETTING_KEYS.payrollExpenseAccountPublicId,
+            raw.payrollExpenseAccountPublicId.trim() || null,
+          )
+        : of(undefined);
+
     settings$
       .pipe(
         switchMap((dto) =>
-          forkJoin({ dto: of(dto), org: org$, currency: currency$, fiscal: fiscal$, warehouse: warehouse$ }),
+          forkJoin({
+            dto: of(dto),
+            org: org$,
+            currency: currency$,
+            fiscal: fiscal$,
+            warehouse: warehouse$,
+            payrollAuto: payrollAuto$,
+            payrollAccount: payrollAccount$,
+          }),
         ),
         switchMap(() => this.reloadAfterSave(orgId)),
         tap((currency) => {
@@ -368,6 +401,7 @@ export class AccountingSettingsComponent {
     this.loading.set(true);
     forkJoin({
       settings: this.settingsApi.getByOrganization(orgId).pipe(catchError(() => of(null))),
+      systemSettings: this.systemSettingsApi.lookup().pipe(catchError(() => of([]))),
       accounts: this.accountsApi.lookup(true, true).pipe(catchError(() => of([]))),
       orgDetail: this.orgApi.getDetail(orgId).pipe(catchError(() => of(null))),
       currencies: this.currencyLookupApi.getLookup().pipe(catchError(() => of([]))),
@@ -384,7 +418,7 @@ export class AccountingSettingsComponent {
         .pipe(catchError(() => of({ items: [] }))),
     })
       .pipe(
-        switchMap(({ settings, accounts, orgDetail, currencies, fiscalYear, warehouses }) => {
+        switchMap(({ settings, systemSettings, accounts, orgDetail, currencies, fiscalYear, warehouses }) => {
           this.accounts.set(accounts);
           this.orgDetail.set(orgDetail);
           const merged = orgDetail
@@ -395,6 +429,7 @@ export class AccountingSettingsComponent {
           if (settings) {
             this.patchSettingsForm(settings);
           }
+          this.patchPayrollSystemSettings(systemSettings);
           this.patchCurrencyRulesForm(orgDetail, fiscalYear, warehouses.items);
           const currencyId = normalizeGuidString(orgDetail?.defaultCurrencyPublicId ?? '');
           return currencyId
@@ -509,6 +544,29 @@ export class AccountingSettingsComponent {
       this.defaultWarehouse.set(null);
       this.initialCostingMethod = WarehouseCostingMethod.WeightedAverage;
     }
+  }
+
+  private patchPayrollSystemSettings(
+    items: { key: string; value: string | null }[],
+  ): void {
+    const autoRow = items.find((i) => i.key === PAYROLL_SYSTEM_SETTING_KEYS.autoPostToAccounting);
+    const accountRow = items.find(
+      (i) => i.key === PAYROLL_SYSTEM_SETTING_KEYS.payrollExpenseAccountPublicId,
+    );
+    const autoPost =
+      autoRow?.value === null || autoRow?.value === undefined
+        ? true
+        : autoRow.value.toLowerCase() !== 'false';
+    const accountId = normalizeGuidString(accountRow?.value ?? '') || accountRow?.value || '';
+    this.initialAutoPostPayroll = autoPost;
+    this.initialPayrollExpenseAccountPublicId = accountId;
+    this.form.patchValue(
+      {
+        autoPostPayroll: autoPost,
+        payrollExpenseAccountPublicId: accountId,
+      },
+      { emitEvent: false },
+    );
   }
 
   private patchSettingsForm(dto: AccountingSettingDetailDto): void {

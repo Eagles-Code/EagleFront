@@ -1,0 +1,47 @@
+<div class="hr-advanced-page hr-enterprise-page">
+  <div class="hr-page-head">
+    <div>
+      <h1 class="hr-page-head__title">{{ 'disciplinary.title' | translate }}</h1>
+      <p style="margin: 0.35rem 0 0; color: var(--hr-on-surface-variant)">{{ 'disciplinary.description' | translate }}</p>
+    </div>
+  </div>
+  <div class="hr-table-card">
+    <div class="hr-table-card__header"><h2>{{ 'disciplinary.tableTitle' | translate }}</h2></div>
+    <div class="hr-table-wrap">
+      <table class="hr-table">
+        <thead>
+          <tr>
+            <th>{{ 'disciplinary.colEmployee' | translate }}</th>
+            <th>{{ 'disciplinary.colDate' | translate }}</th>
+            <th>{{ 'disciplinary.colReason' | translate }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (rows().length === 0) {
+            <tr><td colspan="4">{{ 'disciplinary.empty' | translate }}</td></tr>
+          } @else {
+            @for (row of rows(); track row.publicId) {
+              <tr>
+                <td>
+                  <div class="hr-employee-cell">
+                    <span class="hr-employee-avatar">{{ initials(row) }}</span>
+                    <div>
+                      <div class="hr-employee-cell__name">{{ name(row) }}</div>
+                      <div class="hr-employee-cell__meta hr-mono">{{ row.employeeCode }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="hr-mono">{{ row.actionDate }}</td>
+                <td>{{ row.reason }}</td>
+                <td>
+                  <button type="button" class="hr-icon-action hr-icon-action--danger" (click)="remove(row)"><span class="material-symbols-outlined" translate="no">delete</span></button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

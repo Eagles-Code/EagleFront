@@ -1,29 +1,43 @@
-/* Eagle design tokens — فاتح / داكن حسب `data-theme` على `<html>` (اختيار المستخدم فقط). */
-/* Primary palette from Design/.../DESIGN.md (Material-style roles). */
+/* Eagle design tokens — Design/01-Auth-Identity/professional_enterprise_logic/DESIGN.md */
 
 @mixin eagle-theme-light {
   --color-primary: #002045;
   --color-on-primary: #ffffff;
   --color-primary-container: #1a365d;
   --color-on-primary-container: #86a0cd;
+  --color-primary-fixed: #d6e3ff;
+  --color-primary-fixed-dim: #adc7f7;
+  --color-on-primary-fixed: #001b3c;
+  --color-inverse-primary: #adc7f7;
 
   --color-secondary: #555f71;
   --color-on-secondary: #ffffff;
   --color-secondary-container: #d6e0f6;
   --color-on-secondary-container: #596376;
+  --color-secondary-fixed: #d9e3f9;
+
+  --color-tertiary: #00213e;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #003762;
+  --color-on-tertiary-container: #58a2f0;
 
   --color-background: #f7fafc;
   --color-on-background: #181c1e;
   --color-surface: #f7fafc;
   --color-on-surface: #181c1e;
   --color-on-surface-variant: #43474e;
+  --color-surface-variant: #e0e3e5;
   --color-surface-lowest: #ffffff;
   --color-surface-container-low: #f1f4f6;
   --color-surface-container: #ebeef0;
   --color-surface-container-high: #e5e9eb;
   --color-surface-container-highest: #e0e3e5;
+  --color-surface-tint: #455f88;
+  --color-inverse-surface: #2d3133;
+  --color-inverse-on-surface: #eef1f3;
   --color-outline: #74777f;
   --color-outline-variant: #c4c6cf;
+  --color-card-border: #edf2f7;
 
   --color-error: #ba1a1a;
   --color-on-error: #ffffff;
@@ -53,6 +67,43 @@
 
   --color-disabled-bg: #e0e3e5;
   --color-disabled-fg: #74777f;
+
+  @include hr-enterprise-vars;
+}
+
+@mixin hr-enterprise-vars {
+  --hr-surface: var(--color-surface);
+  --hr-surface-container-lowest: var(--color-surface-lowest);
+  --hr-on-surface: var(--color-on-surface);
+  --hr-on-surface-variant: var(--color-on-surface-variant);
+  --hr-primary: var(--color-primary);
+  --hr-on-primary: var(--color-on-primary);
+  --hr-primary-container: var(--color-primary-container);
+  --hr-on-primary-container: var(--color-on-primary-container);
+  --hr-primary-fixed: var(--color-primary-fixed);
+  --hr-secondary: var(--color-secondary);
+  --hr-secondary-container: var(--color-secondary-container);
+  --hr-on-secondary-container: var(--color-on-secondary-container);
+  --hr-tertiary-container: var(--color-tertiary-container);
+  --hr-surface-container-low: var(--color-surface-container-low);
+  --hr-surface-container: var(--color-surface-container);
+  --hr-surface-container-highest: var(--color-surface-container-highest);
+  --hr-outline: var(--color-outline);
+  --hr-outline-variant: var(--color-outline-variant);
+  --hr-card-border: var(--color-card-border);
+  --hr-error: var(--color-error);
+  --hr-error-container: var(--color-error-container);
+  --hr-on-error-container: var(--color-on-error-container);
+  --hr-inverse-surface: var(--color-inverse-surface);
+  --hr-inverse-on-surface: var(--color-inverse-on-surface);
+  --hr-radius-input: var(--radius-default);
+  --hr-radius-card: var(--radius-card);
+  --hr-font-display: var(--font-display-lg);
+  --hr-font-headline: var(--font-headline-md);
+  --hr-font-title: var(--font-title-sm);
+  --hr-font-body: var(--font-body-md);
+  --hr-font-label: var(--font-label-md);
+  --hr-shadow-card: var(--shadow-elev-1);
 }
 
 @mixin eagle-theme-dark {
@@ -60,24 +111,39 @@
   --color-on-primary: #001b3c;
   --color-primary-container: #2d476f;
   --color-on-primary-container: #d6e3ff;
+  --color-primary-fixed: #d6e3ff;
+  --color-primary-fixed-dim: #adc7f7;
+  --color-on-primary-fixed: #001b3c;
+  --color-inverse-primary: #adc7f7;
 
   --color-secondary: #bdc7dc;
   --color-on-secondary: #121c2c;
   --color-secondary-container: #3d4759;
   --color-on-secondary-container: #d9e3f9;
+  --color-secondary-fixed: #d9e3f9;
+
+  --color-tertiary: #9fcaff;
+  --color-on-tertiary: #001d37;
+  --color-tertiary-container: #00497e;
+  --color-on-tertiary-container: #d2e4ff;
 
   --color-background: #121418;
   --color-on-background: #eef1f3;
   --color-surface: #121418;
   --color-on-surface: #eef1f3;
   --color-on-surface-variant: #c4c6cf;
+  --color-surface-variant: #353a40;
   --color-surface-lowest: #1a1e22;
   --color-surface-container-low: #1f2328;
   --color-surface-container: #252a2f;
   --color-surface-container-high: #2d3136;
   --color-surface-container-highest: #353a40;
+  --color-surface-tint: #86a0cd;
+  --color-inverse-surface: #eef1f3;
+  --color-inverse-on-surface: #2d3133;
   --color-outline: #8e9199;
   --color-outline-variant: #43474e;
+  --color-card-border: #43474e;
 
   --color-error: #ffb4ab;
   --color-on-error: #690005;
@@ -106,6 +172,8 @@
 
   --color-disabled-bg: #353a40;
   --color-disabled-fg: #8e9199;
+
+  @include hr-enterprise-vars;
 }
 
 /* Explicit user theme only (no prefers-color-scheme). */
@@ -130,18 +198,29 @@
   --font-family-en: 'Inter', 'Noto Sans Arabic', system-ui, sans-serif;
   --font-family-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
+  --font-family: var(--font-family-en);
   --font-display-lg: 700 2rem/2.5rem var(--font-family-en);
   --font-headline-md: 600 1.5rem/2rem var(--font-family-en);
+  --font-headline-sm: 600 1.125rem/1.5rem var(--font-family-en);
   --font-title-sm: 600 1.125rem/1.5rem var(--font-family-en);
+  --font-title-lg: 600 1.5rem/2rem var(--font-family-en);
   --font-body-md: 400 1rem/1.5rem var(--font-family-en);
   --font-body-sm: 400 0.875rem/1.25rem var(--font-family-en);
   --font-label-bold: 600 0.875rem/1rem var(--font-family-en);
+  --font-label-md: 600 0.875rem/1rem var(--font-family-en);
+  --font-label-lg: 600 1rem/1.25rem var(--font-family-en);
   --font-data-mono: 400 0.8125rem/1.125rem var(--font-family-mono);
 
   --radius-sm: 0.125rem;
+  --radius-default: 0.25rem;
   --radius-md: 0.375rem;
   --radius-lg: 0.5rem;
   --radius-xl: 0.75rem;
+  --radius-card: 0.5rem;
+  --radius-full: 9999px;
+
+  --shadow-elev-1: 0 1px 3px rgb(0 32 69 / 0.08);
+  --shadow-elev-2: 0 4px 12px rgb(0 32 69 / 0.12);
 
   /* Spacing scale (4px base, aligned with Design spacing.unit) */
   --space-xs: 0.25rem;
@@ -167,21 +246,31 @@
 
 html[lang='ar'],
 html[lang|='ar'] {
+  --font-family: var(--font-family-ar);
   --font-display-lg: 700 2rem/2.5rem var(--font-family-ar);
   --font-headline-md: 600 1.5rem/2rem var(--font-family-ar);
+  --font-headline-sm: 600 1.125rem/1.5rem var(--font-family-ar);
   --font-title-sm: 600 1.125rem/1.5rem var(--font-family-ar);
+  --font-title-lg: 600 1.5rem/2rem var(--font-family-ar);
   --font-body-md: 400 1rem/1.5rem var(--font-family-ar);
   --font-body-sm: 400 0.875rem/1.25rem var(--font-family-ar);
   --font-label-bold: 600 0.875rem/1rem var(--font-family-ar);
+  --font-label-md: 600 0.875rem/1rem var(--font-family-ar);
+  --font-label-lg: 600 1rem/1.25rem var(--font-family-ar);
 }
 
 html[lang|='en'] {
+  --font-family: var(--font-family-en);
   --font-display-lg: 700 2rem/2.5rem var(--font-family-en);
   --font-headline-md: 600 1.5rem/2rem var(--font-family-en);
+  --font-headline-sm: 600 1.125rem/1.5rem var(--font-family-en);
   --font-title-sm: 600 1.125rem/1.5rem var(--font-family-en);
+  --font-title-lg: 600 1.5rem/2rem var(--font-family-en);
   --font-body-md: 400 1rem/1.5rem var(--font-family-en);
   --font-body-sm: 400 0.875rem/1.25rem var(--font-family-en);
   --font-label-bold: 600 0.875rem/1rem var(--font-family-en);
+  --font-label-md: 600 0.875rem/1rem var(--font-family-en);
+  --font-label-lg: 600 1rem/1.25rem var(--font-family-en);
 }
 
 .material-symbols-outlined {
@@ -244,6 +333,15 @@ input:not(
 textarea,
 select {
   color: var(--color-on-surface);
+  border-radius: var(--radius-default);
+}
+
+input:not([type='checkbox'], [type='radio'], [type='hidden'], [type='file'], [type='image'], [type='button'], [type='submit'], [type='reset'], [type='range'], [type='color']):focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
 }
 
 input::placeholder,
@@ -277,13 +375,14 @@ select:-webkit-autofill:focus {
 
 .surface-card {
   background: var(--color-surface-lowest);
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-elev-1);
 }
 
 [data-theme='dark'] .surface-card {
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  border-color: var(--color-outline-variant);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
 }
 
 .app-field-error {
@@ -301,3 +400,48 @@ select:-webkit-autofill:focus {
 .app-field-hint--warn {
   color: var(--color-warning);
 }
+
+.app-btn,
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 2.5rem;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-default);
+  border: 1px solid transparent;
+  font: var(--font-label-bold);
+  cursor: pointer;
+}
+
+.app-btn--primary,
+.btn-primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: var(--shadow-elev-1);
+}
+
+.app-btn--outline,
+.btn-outline {
+  background: transparent;
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.app-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-full);
+  font: var(--font-label-bold);
+  font-size: 0.75rem;
+}
+
+.app-chip--draft { background: var(--color-surface-container); color: var(--color-on-surface-variant); }
+.app-chip--pending { background: var(--color-warning-container); color: var(--color-on-warning-container); }
+.app-chip--success { background: var(--color-success-container); color: var(--color-on-success-container); }
+.app-chip--error { background: var(--color-error-container); color: var(--color-on-error-container); }
+
+/* Enterprise UI primitives (HR + app-wide) */
+@import './app/features/hr/design/hr-design-shared.scss';

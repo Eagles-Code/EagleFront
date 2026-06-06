@@ -1,0 +1,151 @@
+<div class="hrq-page hr-enterprise-page">
+  @if (!hasViewPermission()) {
+    <div class="hrq-banner hrq-banner--warn">{{ 'hrRequests.noPermission' | translate }}</div>
+  } @else {
+    <div class="hr-page-head">
+      <div>
+        <h1 class="hr-page-head__title">{{ 'hrRequests.pageTitle' | translate }}</h1>
+        <p style="margin: 0.35rem 0 0; color: var(--hr-on-surface-variant); font-size: 1rem">{{ 'hrRequests.pageDescription' | translate }}</p>
+      </div>
+      <div class="hr-page-head__actions">
+        <button type="button" class="hr-btn hr-btn--outline" disabled>
+          <span class="material-symbols-outlined" translate="no">download</span>
+          {{ 'hrRequests.export' | translate }}
+        </button>
+        <button type="button" class="hr-btn hr-btn--primary" [disabled]="!hasCreatePermission()" (click)="openCreate()">
+          <span class="material-symbols-outlined" translate="no">add</span>
+          {{ 'hrRequests.newRequest' | translate }}
+        </button>
+      </div>
+    </div>
+
+    @if (error()) {
+      <div class="hrq-banner hrq-banner--error">{{ error() }}</div>
+    }
+
+    <div class="hr-bento hr-bento--4">
+      <app-hr-bento-card [label]="'hrRequests.kpiLoan' | translate" [value]="loanCount()" icon="payments" variant="enterprise-loan" />
+      <app-hr-bento-card [label]="'hrRequests.kpiMission' | translate" [value]="missionCount()" icon="flight_takeoff" variant="enterprise-mission" />
+      <app-hr-bento-card [label]="'hrRequests.kpiOvertime' | translate" [value]="overtimeCount()" icon="more_time" variant="enterprise-overtime" />
+      <app-hr-bento-card [label]="'hrRequests.kpiPermission' | translate" [value]="permissionCount()" icon="logout" variant="enterprise-permission" />
+    </div>
+
+    <section class="hrq-quick-actions">
+      <button type="button" (click)="openCreate(HR_REQUEST_TYPE.loan)" [disabled]="!hasCreatePermission()">
+        <span class="material-symbols-outlined" translate="no">payments</span>
+        {{ typeLabel(HR_REQUEST_TYPE.loan) }}
+      </button>
+      <button type="button" (click)="openCreate(HR_REQUEST_TYPE.mission)" [disabled]="!hasCreatePermission()">
+        <span class="material-symbols-outlined" translate="no">flight_takeoff</span>
+        {{ typeLabel(HR_REQUEST_TYPE.mission) }}
+      </button>
+      <button type="button" (click)="openCreate(HR_REQUEST_TYPE.overtime)" [disabled]="!hasCreatePermission()">
+        <span class="material-symbols-outlined" translate="no">more_time</span>
+        {{ typeLabel(HR_REQUEST_TYPE.overtime) }}
+      </button>
+      <button type="button" (click)="openCreate(HR_REQUEST_TYPE.permission)" [disabled]="!hasCreatePermission()">
+        <span class="material-symbols-outlined" translate="no">logout</span>
+        {{ typeLabel(HR_REQUEST_TYPE.permission) }}
+      </button>
+    </section>
+
+    <div class="hr-table-card">
+      <div class="hr-table-card__header">
+        <h2>{{ 'hrRequests.tableTitle' | translate }}</h2>
+        <div class="hr-filter-panel" style="margin: 0; padding: 0; border: none; background: transparent">
+          <label>
+            <input
+              [value]="search()"
+              (input)="search.set($any($event.target).value)"
+              (keyup.enter)="applyFilters()"
+              [placeholder]="'hrRequests.searchPlaceholder' | translate"
+            />
+          </label>
+          <label>
+            <select [value]="typeFilter()" (change)="typeFilter.set($any($event.target).value); applyFilters()">
+              <option value="">{{ 'hrRequests.allTypes' | translate }}</option>
+              @for (type of requestTypes; track type) {
+                <option [value]="type">{{ typeLabel(type) }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            <select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value); applyFilters()">
+              <option value="">{{ 'hrRequests.allStatuses' | translate }}</option>
+              @for (status of statuses; track status) {
+                <option [value]="status">{{ statusLabel(status) }}</option>
+              }
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="hr-table-wrap">
+        <table class="hr-table">
+          <thead>
+            <tr>
+              <th>{{ 'hrRequests.colRequestNo' | translate }}</th>
+              <th>{{ 'hrRequests.colType' | translate }}</th>
+              <th>{{ 'hrRequests.colEmployee' | translate }}</th>
+              <th class="text-center">{{ 'hrRequests.colDate' | translate }}</th>
+              <th class="text-center">{{ 'hrRequests.colAmount' | translate }}</th>
+              <th class="text-center">{{ 'hrRequests.colStatus' | translate }}</th>
+              <th>{{ 'hrRequests.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading() && rows().length === 0) {
+              <tr><td colspan="7">{{ 'hrRequests.loading' | translate }}</td></tr>
+            } @else if (rows().length === 0) {
+              <tr><td colspan="7">{{ 'hrRequests.empty' | translate }}</td></tr>
+            } @else {
+              @for (row of rows(); track row.publicId) {
+                <tr>
+                  <td class="hr-mono">{{ row.requestNo || '—' }}</td>
+                  <td>
+                    <div [class]="requestTypeCellClass(row.requestType)">
+                      <span class="material-symbols-outlined" translate="no">{{ requestTypeIcon(row.requestType) }}</span>
+                      {{ typeLabel(row.requestType) }}
+                    </div>
+                  </td>
+                  <td>
+                    <div class="hr-employee-cell">
+                      <span class="hr-employee-avatar">{{ initials(row) }}</span>
+                      <div>
+                        <div class="hr-employee-cell__name">{{ displayName(row) }}</div>
+                        <div class="hr-employee-cell__meta">{{ row.employeeCode }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="hr-mono text-center">{{ formatDate(row.createdAt) }}</td>
+                  <td class="hr-mono text-center" style="font-weight: 700">{{ row.amount ?? '—' }}</td>
+                  <td class="text-center"><span [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span></td>
+                  <td>
+                    <div style="display: flex; gap: 0.35rem">
+                      <button type="button" class="hr-btn hr-btn--primary" style="padding: 0.25rem 0.75rem; font-size: 0.75rem" (click)="approve(row)" [disabled]="!canAct(row) || busyId() === row.publicId">{{ 'hrRequests.approve' | translate }}</button>
+                      <button type="button" class="hr-icon-action hr-icon-action--danger" (click)="reject(row)" [disabled]="!canAct(row) || busyId() === row.publicId">
+                        <span class="material-symbols-outlined" translate="no">close</span>
+                      </button>
+                      <button type="button" class="hr-icon-action" (click)="openDetails(row)">
+                        <span class="material-symbols-outlined" translate="no">visibility</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+      <footer class="hrq-pagination" style="padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center">
+        <p style="margin: 0; font-size: 0.875rem">{{ pageSlice().from }} - {{ pageSlice().to }} / {{ totalCount() }}</p>
+        <nav style="display: flex; gap: 0.25rem">
+          <button type="button" class="hr-btn hr-btn--outline" [disabled]="pageIndex() <= 0 || loading()" (click)="goPage(pageIndex() - 1)">‹</button>
+          @for (p of pageNumbers(); track p) {
+            <button type="button" class="hr-btn hr-btn--outline" [style.font-weight]="p === pageIndex() + 1 ? '700' : '400'" [disabled]="loading()" (click)="goPage(p - 1)">{{ p }}</button>
+          }
+          <button type="button" class="hr-btn hr-btn--outline" [disabled]="pageIndex() >= totalPages() - 1 || loading()" (click)="goPage(pageIndex() + 1)">›</button>
+        </nav>
+      </footer>
+    </div>
+  }
+</div>

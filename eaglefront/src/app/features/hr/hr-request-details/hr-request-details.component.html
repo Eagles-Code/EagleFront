@@ -1,0 +1,85 @@
+<div class="hrd-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="hrd-banner hrd-banner--warn">{{ i18n.lang() === 'en' ? 'You do not have permission to view HR requests.' : 'ليس لديك صلاحية عرض طلبات الموارد البشرية.' }}</div>
+  } @else {
+    <header class="surface-card hrd-topbar">
+      <div>
+        <button type="button" class="hrd-back" (click)="back()">
+          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+          {{ i18n.lang() === 'en' ? 'Back to requests' : 'رجوع للطلبات' }}
+        </button>
+        <h1>{{ i18n.lang() === 'en' ? 'HR request details' : 'تفاصيل طلب الموارد البشرية' }} @if (detail(); as d) { <span>#{{ d.publicId.slice(0, 8) }}</span> }</h1>
+      </div>
+      <button type="button" class="hrd-print" [disabled]="!detail()" (click)="edit()">
+        <span class="material-symbols-outlined" translate="no">edit</span>
+        {{ i18n.lang() === 'en' ? 'Edit' : 'تعديل' }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="hrd-banner hrd-banner--error">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="hrd-loading">{{ i18n.lang() === 'en' ? 'Loading...' : 'جاري التحميل...' }}</p>
+    } @else if (detail(); as d) {
+      <main class="hrd-grid">
+        <section class="hrd-main">
+          <article class="surface-card hrd-employee-card">
+            <div class="hrd-identity">
+              <span class="hrd-avatar">{{ initials() }}</span>
+              <div>
+                <h2>{{ displayName() }}</h2>
+                <p>{{ d.employeeCode }}</p>
+                <small>{{ typeLabel(d) }}</small>
+              </div>
+              <span [class]="statusClass(d)">{{ statusLabel(d) }}</span>
+            </div>
+            <dl class="hrd-summary">
+              <div><dt>{{ i18n.lang() === 'en' ? 'Title' : 'العنوان' }}</dt><dd>{{ d.title || '—' }}</dd></div>
+              <div><dt>{{ i18n.lang() === 'en' ? 'Amount' : 'المبلغ' }}</dt><dd>{{ d.amount ?? '—' }}</dd></div>
+              <div><dt>{{ i18n.lang() === 'en' ? 'Quantity' : 'الكمية' }}</dt><dd>{{ d.quantity ?? '—' }}</dd></div>
+              <div><dt>{{ i18n.lang() === 'en' ? 'Created' : 'تاريخ الإنشاء' }}</dt><dd>{{ formatDate(d.createdAt) }}</dd></div>
+            </dl>
+          </article>
+
+          <article class="surface-card hrd-details">
+            <h2>{{ i18n.lang() === 'en' ? 'Request details' : 'بيانات الطلب' }}</h2>
+            <p>{{ d.reason || (i18n.lang() === 'en' ? 'No reason provided.' : 'لا يوجد سبب مسجل.') }}</p>
+            <dl class="hrd-meta">
+              <div><dt>{{ i18n.lang() === 'en' ? 'From date' : 'من تاريخ' }}</dt><dd>{{ formatDate(d.fromDate) }}</dd></div>
+              <div><dt>{{ i18n.lang() === 'en' ? 'To date' : 'إلى تاريخ' }}</dt><dd>{{ formatDate(d.toDate) }}</dd></div>
+              <div><dt>{{ i18n.lang() === 'en' ? 'Start time' : 'وقت البداية' }}</dt><dd>{{ formatDate(d.fromDateTime) }}</dd></div>
+              <div><dt>{{ i18n.lang() === 'en' ? 'End time' : 'وقت النهاية' }}</dt><dd>{{ formatDate(d.toDateTime) }}</dd></div>
+              <div><dt>{{ i18n.lang() === 'en' ? 'Repayment months' : 'أشهر السداد' }}</dt><dd>{{ d.repaymentMonths ?? '—' }}</dd></div>
+              <div><dt>{{ i18n.lang() === 'en' ? 'Deduction start' : 'بداية الخصم' }}</dt><dd>{{ formatDate(d.deductionStartMonth) }}</dd></div>
+            </dl>
+          </article>
+
+          <article class="surface-card hrd-timeline">
+            <h2>{{ i18n.lang() === 'en' ? 'Workflow timeline' : 'مسار الطلب' }}</h2>
+            <div class="hrd-step"><span></span><div><strong>{{ i18n.lang() === 'en' ? 'Submitted' : 'تم التقديم' }}</strong><p>{{ formatDate(d.createdAt) }}</p></div></div>
+            <div class="hrd-step" [class.hrd-step--muted]="d.status === 2"><span></span><div><strong>{{ statusLabel(d) }}</strong><p>{{ formatDate(d.approvedAt || d.rejectedAt) }}</p></div></div>
+          </article>
+        </section>
+
+        <aside class="hrd-side">
+          <section class="surface-card hrd-actions">
+            <h2>{{ i18n.lang() === 'en' ? 'Actions' : 'الإجراءات' }}</h2>
+            <button type="button" class="hrd-action hrd-action--primary" [disabled]="!canAct()" (click)="approve()"><span class="material-symbols-outlined" translate="no">check_circle</span>{{ i18n.lang() === 'en' ? 'Approve' : 'موافقة' }}</button>
+            <button type="button" class="hrd-action hrd-action--danger" [disabled]="!canAct()" (click)="reject()"><span class="material-symbols-outlined" translate="no">cancel</span>{{ i18n.lang() === 'en' ? 'Reject' : 'رفض' }}</button>
+            <button type="button" class="hrd-action" [disabled]="!canAct()" (click)="cancel()"><span class="material-symbols-outlined" translate="no">block</span>{{ i18n.lang() === 'en' ? 'Cancel request' : 'إلغاء الطلب' }}</button>
+          </section>
+          <section class="surface-card hrd-json">
+            <h2>{{ i18n.lang() === 'en' ? 'Decision details' : 'بيانات القرار' }}</h2>
+            <dl>
+              <div><dt>{{ i18n.lang() === 'en' ? 'Approved at' : 'تاريخ الموافقة' }}</dt><dd>{{ formatDate(d.approvedAt) }}</dd></div>
+              <div><dt>{{ i18n.lang() === 'en' ? 'Rejected at' : 'تاريخ الرفض' }}</dt><dd>{{ formatDate(d.rejectedAt) }}</dd></div>
+              <div><dt>{{ i18n.lang() === 'en' ? 'Rejection reason' : 'سبب الرفض' }}</dt><dd>{{ d.rejectionReason || '—' }}</dd></div>
+            </dl>
+          </section>
+        </aside>
+      </main>
+    }
+  }
+</div>

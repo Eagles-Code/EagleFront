@@ -1,0 +1,177 @@
+<div class="prm-page ess-page">
+  @if (loading()) {
+    <p class="ess-state">{{ 'ess.loading' | translate }}</p>
+  } @else if (loadError()) {
+    <p class="ess-state ess-state--error">{{ 'ess.errorLoad' | translate }}</p>
+    <p class="ess-state">{{ 'ess.noEmployee' | translate }}</p>
+  } @else if (dash(); as d) {
+    <div class="ess-greeting">
+      <h1 class="ess-greeting__title">
+        {{ 'ess.greeting' | translate }}, {{ employeeName(d) || ('ess.guest' | translate) }}
+      </h1>
+      <p class="ess-greeting__sub">
+        {{ greetingSubKey(d) | translate: { count: d.todayUpdatesCount } }}
+      </p>
+    </div>
+
+    <div class="ess-layout">
+      <div class="ess-layout__main">
+        <div class="ess-row-2">
+          <article class="ess-metric-card">
+            <div class="ess-metric-card__head">
+              <span>{{ 'ess.leaveBalance' | translate }}</span>
+              <span class="ess-metric-card__badge ess-metric-card__badge--leave">
+                <span class="material-symbols-outlined" translate="no">event_available</span>
+              </span>
+            </div>
+            <div class="ess-metric-card__value">
+              {{ d.primaryLeaveBalance?.availableDays ?? '—' }}
+              <span class="ess-metric-card__unit">{{ 'ess.days' | translate }}</span>
+            </div>
+            <div class="ess-progress">
+              <div
+                class="ess-progress__bar"
+                [style.width.%]="d.primaryLeaveBalance?.progressPercent ?? 0"
+              ></div>
+            </div>
+            <div class="ess-metric-card__meta">
+              <span>{{ 'ess.usedDays' | translate: { count: d.primaryLeaveBalance?.usedDays ?? 0 } }}</span>
+              <span>{{ 'ess.totalDays' | translate: { count: d.primaryLeaveBalance?.totalDays ?? 0 } }}</span>
+            </div>
+          </article>
+
+          <article class="ess-metric-card">
+            <div class="ess-metric-card__head">
+              <span>{{ 'ess.attendanceMonth' | translate }}</span>
+              <span class="ess-metric-card__badge ess-metric-card__badge--attendance">
+                <span class="material-symbols-outlined" translate="no">schedule</span>
+              </span>
+            </div>
+            <div class="ess-metric-card__value-row">
+              <div class="ess-metric-card__value ess-metric-card__value--secondary">
+                {{ d.attendanceMonth.percentage }}%
+              </div>
+              @if (d.attendanceMonth.percentageChange != null) {
+                <span
+                  class="ess-trend"
+                  [class.ess-trend--up]="d.attendanceMonth.percentageChange >= 0"
+                  [class.ess-trend--down]="d.attendanceMonth.percentageChange < 0"
+                >
+                  <span class="material-symbols-outlined" translate="no">trending_up</span>
+                  {{ d.attendanceMonth.percentageChange }}%
+                </span>
+              }
+            </div>
+            <div class="ess-metric-card__stats">
+              <div>
+                <span class="ess-metric-card__stat-label">{{ 'ess.presentDays' | translate }}</span>
+                <strong>{{ d.attendanceMonth.presentDays }} {{ 'ess.days' | translate }}</strong>
+              </div>
+              <div class="ess-metric-card__divider"></div>
+              <div>
+                <span class="ess-metric-card__stat-label">{{ 'ess.lateDays' | translate }}</span>
+                <strong class="ess-metric-card__stat-late">{{ d.attendanceMonth.lateDays }} {{ 'ess.days' | translate }}</strong>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="hr-table-card ess-requests-card">
+          <div class="hr-table-card__header">
+            <h2>{{ 'ess.recentRequests' | translate }}</h2>
+            <a routerLink="/app/hr/requests" class="ess-link">{{ 'ess.viewAll' | translate }}</a>
+          </div>
+          @if (d.recentRequests.length === 0) {
+            <p class="ess-empty">{{ 'ess.noRequests' | translate }}</p>
+          } @else {
+            <div class="hr-table-wrap">
+              <table class="hr-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'ess.colRequestType' | translate }}</th>
+                    <th>{{ 'ess.colSubmittedAt' | translate }}</th>
+                    <th>{{ 'ess.colStatus' | translate }}</th>
+                    <th>{{ 'ess.colAction' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of d.recentRequests; track row.publicId) {
+                    <tr>
+                      <td>{{ requestTypeLabel(row) }}</td>
+                      <td class="hr-mono">{{ formatDate(row.submittedAt) }}</td>
+                      <td>
+                        <span [class]="requestStatusClass(row)">{{ requestStatusLabel(row) }}</span>
+                      </td>
+                      <td>
+                        <a
+                          class="hr-icon-action"
+                          [routerLink]="requestDetailLink(row)"
+                          [attr.aria-label]="'ess.viewAll' | translate"
+                        >
+                          <span class="material-symbols-outlined" translate="no">visibility</span>
+                        </a>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </div>
+
+      <aside class="ess-side">
+        <section class="ess-quick-panel ess-quick-panel--light">
+          <h3>
+            <span class="material-symbols-outlined" translate="no">rocket_launch</span>
+            {{ 'ess.quickLinks' | translate }}
+          </h3>
+          <div class="ess-quick-grid">
+            @for (link of quickLinks; track link.key) {
+              <a
+                class="ess-quick-tile"
+                [routerLink]="link.path"
+                [queryParams]="link.queryParams"
+              >
+                <span class="material-symbols-outlined" translate="no">{{ link.icon }}</span>
+                <span>{{ link.key | translate }}</span>
+              </a>
+            }
+          </div>
+        </section>
+
+        <section class="ess-updates-panel">
+          <div class="ess-updates-panel__header">
+            <span class="material-symbols-outlined" translate="no">campaign</span>
+            <h3>{{ 'ess.hrUpdates' | translate }}</h3>
+          </div>
+          <div class="ess-updates-panel__body">
+            @if (d.announcements.length === 0) {
+              <p class="ess-empty">{{ 'ess.noAnnouncements' | translate }}</p>
+            } @else {
+              @for (item of d.announcements; track item.publicId) {
+                <article class="ess-announcement" [class]="announcementAccentClass(item.accent)">
+                  <div class="ess-announcement__head">
+                    <strong>{{ announcementTitle(item) }}</strong>
+                    <span class="ess-announcement__time">{{ formatRelativeTime(item.publishedAt) }}</span>
+                  </div>
+                  <p>{{ announcementBody(item) }}</p>
+                </article>
+              }
+            }
+          </div>
+          <div class="ess-updates-panel__footer">
+            <a routerLink="/app/hr/dashboard" class="ess-link">{{ 'ess.viewAllAlerts' | translate }}</a>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <div class="ess-actions">
+      <a routerLink="/app/hr/requests/new" class="ess-add-btn">
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'ess.addRequest' | translate }}
+      </a>
+    </div>
+  }
+</div>

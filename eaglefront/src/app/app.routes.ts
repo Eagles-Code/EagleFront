@@ -729,16 +729,246 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'hr/salaries',
+        path: 'hr/dashboard',
         loadComponent: () =>
-          import('./features/shell/shell-page-placeholder.component').then((m) => m.ShellPagePlaceholderComponent),
-        data: { titleKey: 'shell.nav.items.hrSalaries' },
+          import('./features/hr/hr-dashboard/hr-dashboard.component').then((m) => m.HrDashboardComponent),
+      },
+      {
+        path: 'hr/reports',
+        loadChildren: () =>
+          import('./features/hr-reports/hr-reports.routes').then((m) => m.HR_REPORTS_ROUTES),
+      },
+      {
+        path: 'hr/payroll',
+        loadChildren: () => import('./features/hr/payroll.routes').then((m) => m.HR_PAYROLL_ROUTES),
+      },
+      {
+        path: 'hr/requests/new',
+        loadComponent: () =>
+          import('./features/hr/add-edit-hr-request/add-edit-hr-request.component').then(
+            (m) => m.AddEditHrRequestComponent,
+          ),
+      },
+      {
+        path: 'hr/requests/:publicId/edit',
+        loadComponent: () =>
+          import('./features/hr/add-edit-hr-request/add-edit-hr-request.component').then(
+            (m) => m.AddEditHrRequestComponent,
+          ),
+      },
+      {
+        path: 'hr/requests/:publicId',
+        loadComponent: () =>
+          import('./features/hr/hr-request-details/hr-request-details.component').then(
+            (m) => m.HrRequestDetailsComponent,
+          ),
+      },
+      {
+        path: 'hr/requests',
+        loadComponent: () =>
+          import('./features/hr/hr-request-management/hr-request-management.component').then(
+            (m) => m.HrRequestManagementComponent,
+          ),
+      },
+      {
+        path: 'hr/approvals',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: {
+          titleAr: 'موافقات الموارد البشرية',
+          titleEn: 'HR approvals',
+          descriptionAr: 'لوحة لمتابعة طلبات الموارد البشرية التي تحتاج موافقة وإجراءات اعتماد.',
+          descriptionEn: 'A workspace for HR requests that need approval and approval decisions.',
+          icon: 'approval_delegation',
+          basePath: '/app/hr/approvals',
+        },
+      },
+      {
+        path: 'hr/public-holidays/new',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: {
+          titleAr: 'الإجازات الرسمية',
+          titleEn: 'Public holidays',
+          descriptionAr: 'تعريف التقويم السنوي للإجازات الرسمية حسب الفرع أو على مستوى الشركة.',
+          descriptionEn: 'Define annual public holiday calendars by branch or company-wide.',
+          icon: 'event_available',
+          basePath: '/app/hr/public-holidays',
+          mode: 'create',
+        },
+      },
+      {
+        path: 'hr/public-holidays/:publicId/edit',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: {
+          titleAr: 'الإجازات الرسمية',
+          titleEn: 'Public holidays',
+          descriptionAr: 'تعديل بيانات إجازة رسمية.',
+          descriptionEn: 'Edit public holiday details.',
+          icon: 'event_available',
+          basePath: '/app/hr/public-holidays',
+          mode: 'edit',
+        },
+      },
+      {
+        path: 'hr/public-holidays/:publicId',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: {
+          titleAr: 'الإجازات الرسمية',
+          titleEn: 'Public holidays',
+          descriptionAr: 'تفاصيل الإجازة الرسمية وتأثيرها على الحضور والرواتب.',
+          descriptionEn: 'Public holiday details and attendance/payroll impact.',
+          icon: 'event_available',
+          basePath: '/app/hr/public-holidays',
+          mode: 'details',
+        },
+      },
+      {
+        path: 'hr/public-holidays',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: {
+          titleAr: 'الإجازات الرسمية',
+          titleEn: 'Public holidays',
+          descriptionAr: 'إدارة التقويم السنوي للإجازات الرسمية.',
+          descriptionEn: 'Manage annual public holiday calendars.',
+          icon: 'event_available',
+          basePath: '/app/hr/public-holidays',
+        },
+      },
+      {
+        path: 'hr/leave-balances/new',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: { titleAr: 'أرصدة الإجازات', titleEn: 'Leave balances', descriptionAr: 'إضافة رصيد إجازات لموظف ونوع إجازة وسنة.', descriptionEn: 'Add leave balance for an employee, leave type, and year.', icon: 'event_repeat', basePath: '/app/hr/leave-balances', mode: 'create' },
+      },
+      {
+        path: 'hr/leave-balances/:publicId/edit',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: { titleAr: 'أرصدة الإجازات', titleEn: 'Leave balances', descriptionAr: 'تعديل رصيد الإجازات.', descriptionEn: 'Edit leave balance.', icon: 'event_repeat', basePath: '/app/hr/leave-balances', mode: 'edit' },
+      },
+      {
+        path: 'hr/leave-balances/:publicId',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: { titleAr: 'أرصدة الإجازات', titleEn: 'Leave balances', descriptionAr: 'تفاصيل رصيد الإجازات وحركة الاستخدام والترحيل.', descriptionEn: 'Leave balance details, usage, and carry-over.', icon: 'event_repeat', basePath: '/app/hr/leave-balances', mode: 'details' },
+      },
+      {
+        path: 'hr/leave-balances',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: { titleAr: 'أرصدة الإجازات', titleEn: 'Leave balances', descriptionAr: 'إدارة أرصدة الإجازات لكل موظف.', descriptionEn: 'Manage employee leave balances.', icon: 'event_repeat', basePath: '/app/hr/leave-balances' },
+      },
+      {
+        path: 'hr/performance/new',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: { titleAr: 'تقييم الأداء', titleEn: 'Performance management', descriptionAr: 'إضافة دورة أو تقييم أداء.', descriptionEn: 'Create a performance cycle or review.', icon: 'monitoring', basePath: '/app/hr/performance', mode: 'create' },
+      },
+      {
+        path: 'hr/performance/:publicId/edit',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: { titleAr: 'تقييم الأداء', titleEn: 'Performance management', descriptionAr: 'تعديل تقييم الأداء.', descriptionEn: 'Edit performance review.', icon: 'monitoring', basePath: '/app/hr/performance', mode: 'edit' },
+      },
+      {
+        path: 'hr/performance/:publicId',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: { titleAr: 'تقييم الأداء', titleEn: 'Performance management', descriptionAr: 'تفاصيل التقييم والأهداف والنتيجة.', descriptionEn: 'Review details, goals, and score.', icon: 'monitoring', basePath: '/app/hr/performance', mode: 'details' },
+      },
+      {
+        path: 'hr/performance',
+        loadComponent: () =>
+          import('./features/hr/hr-performance-management/hr-performance-management.component').then(
+            (m) => m.HrPerformanceManagementComponent,
+          ),
+      },
+      {
+        path: 'hr/training/new',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: { titleAr: 'التدريب والتطوير', titleEn: 'Training & development', descriptionAr: 'إضافة خطة أو سجل تدريب.', descriptionEn: 'Create a training plan or record.', icon: 'school', basePath: '/app/hr/training', mode: 'create' },
+      },
+      {
+        path: 'hr/training/:publicId/edit',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: { titleAr: 'التدريب والتطوير', titleEn: 'Training & development', descriptionAr: 'تعديل بيانات التدريب.', descriptionEn: 'Edit training data.', icon: 'school', basePath: '/app/hr/training', mode: 'edit' },
+      },
+      {
+        path: 'hr/training/:publicId',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: { titleAr: 'التدريب والتطوير', titleEn: 'Training & development', descriptionAr: 'تفاصيل التدريب والشهادات والتكلفة.', descriptionEn: 'Training details, certificates, and cost.', icon: 'school', basePath: '/app/hr/training', mode: 'details' },
+      },
+      {
+        path: 'hr/training',
+        loadComponent: () =>
+          import('./features/hr/hr-training-management/hr-training-management.component').then(
+            (m) => m.HrTrainingManagementComponent,
+          ),
+      },
+      {
+        path: 'hr/disciplinary/new',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: { titleAr: 'الشؤون التأديبية', titleEn: 'Disciplinary actions', descriptionAr: 'إضافة مخالفة أو جزاء.', descriptionEn: 'Create a violation or disciplinary action.', icon: 'gavel', basePath: '/app/hr/disciplinary', mode: 'create' },
+      },
+      {
+        path: 'hr/disciplinary/:publicId/edit',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: { titleAr: 'الشؤون التأديبية', titleEn: 'Disciplinary actions', descriptionAr: 'تعديل إجراء تأديبي.', descriptionEn: 'Edit disciplinary action.', icon: 'gavel', basePath: '/app/hr/disciplinary', mode: 'edit' },
+      },
+      {
+        path: 'hr/disciplinary/:publicId',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: { titleAr: 'الشؤون التأديبية', titleEn: 'Disciplinary actions', descriptionAr: 'تفاصيل المخالفة أو الجزاء.', descriptionEn: 'Violation or penalty details.', icon: 'gavel', basePath: '/app/hr/disciplinary', mode: 'details' },
+      },
+      {
+        path: 'hr/disciplinary',
+        loadComponent: () =>
+          import('./features/hr/hr-disciplinary-management/hr-disciplinary-management.component').then(
+            (m) => m.HrDisciplinaryManagementComponent,
+          ),
+      },
+      {
+        path: 'hr/org-chart/new',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: { titleAr: 'الهيكل التنظيمي', titleEn: 'Organization chart', descriptionAr: 'إضافة علاقة إدارية أو مسار تقارير.', descriptionEn: 'Create a reporting line or org relation.', icon: 'account_tree', basePath: '/app/hr/org-chart', mode: 'create' },
+      },
+      {
+        path: 'hr/org-chart/:publicId/edit',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: { titleAr: 'الهيكل التنظيمي', titleEn: 'Organization chart', descriptionAr: 'تعديل علاقة إدارية.', descriptionEn: 'Edit reporting line.', icon: 'account_tree', basePath: '/app/hr/org-chart', mode: 'edit' },
+      },
+      {
+        path: 'hr/org-chart/:publicId',
+        loadComponent: () =>
+          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
+        data: { titleAr: 'الهيكل التنظيمي', titleEn: 'Organization chart', descriptionAr: 'تفاصيل العلاقة الإدارية.', descriptionEn: 'Reporting line details.', icon: 'account_tree', basePath: '/app/hr/org-chart', mode: 'details' },
+      },
+      {
+        path: 'hr/org-chart',
+        loadComponent: () =>
+          import('./features/hr/hr-org-chart/hr-org-chart.component').then((m) => m.HrOrgChartComponent),
+      },
+      {
+        path: 'hr/salaries',
+        pathMatch: 'full',
+        redirectTo: 'hr/payroll',
       },
       {
         path: 'hr/settings',
         loadComponent: () =>
-          import('./features/shell/shell-page-placeholder.component').then((m) => m.ShellPagePlaceholderComponent),
-        data: { titleKey: 'shell.nav.items.hrSettings' },
+          import('./features/hr/hr-settings-hub/hr-settings-hub.component').then((m) => m.HrSettingsHubComponent),
       },
       {
         path: 'hr',

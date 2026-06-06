@@ -1,0 +1,106 @@
+.hsh-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--hr-outline-variant);
+}
+
+.hsh-tabs__btn {
+  padding: 0.65rem 1.25rem;
+  border: none;
+  border-radius: 0.5rem 0.5rem 0 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--hr-on-surface-variant);
+  transition: color 0.15s, background 0.15s;
+}
+
+.hsh-tabs__btn--active {
+  color: var(--hr-primary);
+  background: var(--hr-surface-container-lowest, #fff);
+  box-shadow: inset 0 -2px 0 var(--hr-secondary, #0058be);
+}
+
+.hsh-policy-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1rem;
+  padding: 1.25rem;
+  max-width: 40rem;
+}
+
+.hsh-policy-card .hsh-policy-form {
+  max-width: none;
+}
+
+.hsh-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.hsh-field--row {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  grid-column: 1 / -1;
+}
+
+.hsh-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 1.25rem;
+}
+
+.hsh-card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  transition: box-shadow 0.15s ease, transform 0.1s;
+
+  &:hover {
+    box-shadow: 0 4px 12px rgb(0 32 69 / 0.08);
+    transform: translateY(-1px);
+  }
+}
+
+.hsh-card__body {
+  padding: 1.5rem;
+}
+
+.hsh-card__icon {
+  font-size: 2.25rem;
+  color: var(--hr-secondary, #0058be);
+  margin-bottom: 0.75rem;
+}
+
+.hsh-card h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--hr-primary);
+}
+
+.hsh-card p {
+  margin: 0 0 1rem;
+  color: var(--hr-on-surface-variant);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.hsh-card__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--hr-secondary);
+
+  .material-symbols-outlined {
+    font-size: 1.125rem;
+  }
+}

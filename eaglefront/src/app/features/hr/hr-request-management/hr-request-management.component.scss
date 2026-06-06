@@ -1,0 +1,80 @@
+:host {
+  display: block;
+}
+
+.hr-enterprise-page {
+  max-width: 75rem;
+  margin: 0 auto;
+}
+
+.hrq-banner {
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+}
+
+.hrq-banner--warn {
+  background: var(--hr-error-container, #ffdad6);
+  color: var(--hr-on-error-container, #93000a);
+}
+
+.hrq-banner--error {
+  background: var(--hr-error-container);
+  color: var(--hr-error);
+}
+
+.text-center {
+  text-align: center;
+}
+
+.hrq-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    border: 1px solid var(--hr-card-border, #edf2f7);
+    border-radius: var(--hr-radius-card, 0.5rem);
+    background: var(--hr-surface-container-lowest, #fff);
+    color: var(--hr-primary);
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.875rem;
+    cursor: pointer;
+    box-shadow: var(--hr-shadow-card);
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    &:hover:not(:disabled) {
+      border-color: var(--hr-primary);
+      background: var(--hr-surface-container-low, #f1f4f6);
+    }
+  }
+}
+
+.hr-filter-panel input,
+.hr-filter-panel select {
+  min-height: 2.5rem;
+  border: 1px solid var(--hr-outline-variant);
+  border-radius: var(--hr-radius-input, 0.25rem);
+  background: var(--hr-surface-container-lowest, #fff);
+  color: var(--hr-on-surface);
+  padding: 0.55rem 0.8rem;
+  font: inherit;
+}
+
+@media (max-width: 900px) {
+  .hrq-quick-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

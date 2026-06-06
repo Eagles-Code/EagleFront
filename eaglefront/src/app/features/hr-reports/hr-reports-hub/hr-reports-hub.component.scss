@@ -1,0 +1,26 @@
+.rep-hub-list {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-lg) 0 0;
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.rep-hub-link {
+  display: block;
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container);
+  color: var(--color-primary);
+  text-decoration: none;
+  font: var(--font-label-lg);
+}
+
+.rep-note {
+  padding: var(--space-md);
+  margin-top: var(--space-md);
+}
+
+.rep-note a {
+  color: var(--color-primary);
+}

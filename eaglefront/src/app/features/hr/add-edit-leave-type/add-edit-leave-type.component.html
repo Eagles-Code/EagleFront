@@ -186,17 +186,14 @@
               <span class="material-symbols-outlined" translate="no">settings</span>
               {{ 'leaveTypeForm.sectionAdditional' | translate }}
             </h2>
-            <div class="aelt-carryover">
-              <span class="material-symbols-outlined" translate="no">info</span>
-              <div>
-                <h3>{{ 'leaveTypeForm.carryoverTitle' | translate }}</h3>
-                <p>{{ 'leaveTypeForm.carryoverQuestion' | translate }}</p>
-                <div class="aelt-radio-row" aria-hidden="true">
-                  <span class="aelt-radio"></span>
-                  <span>{{ 'leaveTypeForm.carryoverYes' | translate }}</span>
-                  <span class="aelt-radio aelt-radio--checked"></span>
-                  <span>{{ 'leaveTypeForm.carryoverNo' | translate }}</span>
-                </div>
+            <div class="aelt-field">
+              <span class="aelt-field__label">{{ 'leaveTypeForm.carryoverTitle' | translate }}</span>
+              <div class="aelt-toggle-row">
+                <span>{{ 'leaveTypeForm.carryoverQuestion' | translate }}</span>
+                <label class="aelt-switch">
+                  <input type="checkbox" class="aelt-switch__input" formControlName="allowBalanceCarryover" />
+                  <span class="aelt-switch__track" aria-hidden="true"></span>
+                </label>
               </div>
             </div>
 
@@ -207,7 +204,6 @@
                 formControlName="description"
                 [attr.placeholder]="'leaveTypeForm.descriptionPlaceholder' | translate"
               ></textarea>
-              <span class="aelt-field__hint">{{ 'leaveTypeForm.descriptionApiHint' | translate }}</span>
             </label>
           </section>
         </div>

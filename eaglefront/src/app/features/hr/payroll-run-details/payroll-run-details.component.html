@@ -1,0 +1,209 @@
+<div class="prm-page">
+  @if (!hasViewPermission()) {
+    <div class="prm-banner prm-banner--warn">{{ 'payrollDetails.noPermission' | translate }}</div>
+  } @else {
+    <nav class="prm-breadcrumb">
+      <a routerLink="/app">{{ 'payrollForm.breadcrumbHome' | translate }}</a>
+      <span>/</span>
+      <a [routerLink]="hrPayrollAppPath('runs')">{{ 'payrollForm.breadcrumbList' | translate }}</a>
+      <span>/</span>
+      <strong>{{ detail()?.runCode ?? '…' }}</strong>
+    </nav>
+
+    @if (error()) {
+      <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="prm-banner prm-banner--ok" role="status">{{ success() }}</div>
+    }
+
+    @if (loading()) {
+      <p>{{ 'payrollDetails.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <div class="hr-page-head">
+        <div>
+          <div class="hr-page-head__crumb" style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.875rem">
+            <span class="material-symbols-outlined" style="font-size: 1rem" translate="no">calendar_month</span>
+            {{ formatPayrollDate(d.periodStart, lang()) }} – {{ formatPayrollDate(d.periodEnd, lang()) }}
+            <span>·</span>
+            <span class="hr-mono">ID: {{ d.publicId }}</span>
+          </div>
+          <h1 class="hr-page-head__title">{{ 'payrollDetails.pageTitle' | translate }}</h1>
+          <p style="margin: 0.25rem 0 0">
+            <span [class]="payrollRunStatusBadgeClass(d.status)">{{ payrollRunStatusLabelKey(d.status) | translate }}</span>
+            @if (d.notes) { — {{ d.notes }} }
+          </p>
+        </div>
+        <div class="hr-page-head__actions">
+          <button type="button" class="hr-btn hr-btn--outline" disabled>
+            <span class="material-symbols-outlined" translate="no">account_balance</span>
+            {{ 'payrollDetails.bankFile' | translate }}
+          </button>
+          <button type="button" class="hr-btn hr-btn--outline" (click)="back()">{{ 'payrollDetails.back' | translate }}</button>
+        </div>
+      </div>
+
+      <div class="hr-bento hr-bento--4">
+        <app-hr-bento-card [label]="'payrollDetails.basicSalary' | translate" [value]="formatPayrollMoney(totals().earnings, lang())" icon="payments" variant="payroll-primary" [suffix]="'payrollDetails.currency' | translate" />
+        <app-hr-bento-card [label]="'payrollDetails.allowances' | translate" [value]="'—'" icon="add_circle" variant="payroll-pending" [suffix]="'payrollDetails.currency' | translate" />
+        <app-hr-bento-card [label]="'payrollDetails.totalDeductions' | translate" [value]="formatPayrollMoney(totals().deductions, lang())" icon="remove_circle" variant="payroll-done" [suffix]="'payrollDetails.currency' | translate" />
+        <app-hr-bento-card [label]="'payrollDetails.netPay' | translate" [value]="formatPayrollMoney(totals().net, lang())" icon="savings" variant="net-highlight" [suffix]="'payrollDetails.currency' | translate" />
+      </div>
+
+      <div class="prm-actions">
+        @if (isDraft() && hasEditPermission()) {
+          @if (!editDraft()) {
+            <button type="button" class="prm-btn prm-btn--outline" (click)="startEditDraft()">{{ 'payrollDetails.editRun' | translate }}</button>
+          }
+        }
+        @if (canEditItems()) {
+          <button type="button" class="prm-btn prm-btn--primary" (click)="openAddItem()">{{ 'payrollDetails.addItem' | translate }}</button>
+          <button type="button" class="prm-btn prm-btn--outline" (click)="generateFromEmployees()">{{ 'payrollDetails.generateEmployees' | translate }}</button>
+          <button type="button" class="prm-btn prm-btn--outline" (click)="generateFromContracts()">{{ 'payrollDetails.generateContracts' | translate }}</button>
+        }
+        @if (canComplete()) {
+          <button type="button" class="prm-btn prm-btn--primary" (click)="completeRun()">{{ 'payrollDetails.complete' | translate }}</button>
+        }
+        @if (canPay()) {
+          <button type="button" class="prm-btn prm-btn--primary" (click)="openPayModal()">{{ 'payrollDetails.pay' | translate }}</button>
+        }
+        @if (canCancel()) {
+          <button type="button" class="prm-btn prm-btn--outline" (click)="cancelRun()">{{ 'payrollDetails.cancelRun' | translate }}</button>
+        }
+        @if (canDeleteRun()) {
+          <button type="button" class="prm-btn prm-btn--danger" (click)="deleteRun()">{{ 'payrollDetails.deleteRun' | translate }}</button>
+        }
+      </div>
+
+      @if (editDraft()) {
+        <form class="surface-card prm-form" [formGroup]="draftForm" (ngSubmit)="saveDraft()">
+          <label class="prm-field">
+            <span class="prm-field__label">{{ 'payrollForm.periodStart' | translate }}</span>
+            <input type="date" class="prm-input" formControlName="periodStart" />
+          </label>
+          <label class="prm-field">
+            <span class="prm-field__label">{{ 'payrollForm.periodEnd' | translate }}</span>
+            <input type="date" class="prm-input" formControlName="periodEnd" />
+          </label>
+          <label class="prm-field">
+            <span class="prm-field__label">{{ 'payrollForm.notes' | translate }}</span>
+            <textarea class="prm-input" formControlName="notes" rows="2"></textarea>
+          </label>
+          <div class="prm-actions">
+            <button type="submit" class="prm-btn prm-btn--primary" [disabled]="actionBusy()">{{ 'payrollForm.save' | translate }}</button>
+            <button type="button" class="prm-btn prm-btn--outline" (click)="cancelEditDraft()">{{ 'payrollForm.cancel' | translate }}</button>
+          </div>
+        </form>
+      }
+
+      @if (byEmployee().length > 0) {
+        <div class="hr-table-card">
+          <div class="hr-table-card__header">
+            <h2>{{ 'payrollDetails.byEmployee' | translate }} ({{ employeeCount() }})</h2>
+          </div>
+          <div class="hr-table-wrap">
+            <table class="hr-table">
+              <thead>
+                <tr>
+                  <th>{{ 'payrollDetails.colCode' | translate }}</th>
+                  <th>{{ 'payrollDetails.colEmployee' | translate }}</th>
+                  <th style="text-align: end">{{ 'payrollDetails.totalEarnings' | translate }}</th>
+                  <th style="text-align: end">{{ 'payrollDetails.totalDeductions' | translate }}</th>
+                  <th style="text-align: end">{{ 'payrollDetails.netPay' | translate }}</th>
+                  <th class="text-center">{{ 'payrollManagement.colActions' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of byEmployee(); track row.employeePublicId) {
+                  <tr>
+                    <td class="hr-mono" style="color: var(--hr-on-surface-variant)">{{ row.employeeCode }}</td>
+                    <td>
+                      <div class="hr-employee-cell">
+                        <span class="hr-employee-avatar">{{ employeeInitials(row) }}</span>
+                        <div>
+                          <div class="hr-employee-cell__name">{{ employeeDisplayName(row) }}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="hr-mono" style="text-align: end">{{ formatPayrollMoney(row.totalEarnings, lang()) }}</td>
+                    <td class="hr-mono" style="text-align: end; color: var(--hr-error, #ba1a1a)">{{ formatPayrollMoney(row.totalDeductions, lang()) }}</td>
+                    <td class="hr-mono" style="text-align: end; font-weight: 700">{{ formatPayrollMoney(row.netPay, lang()) }}</td>
+                    <td style="text-align: center">
+                      <button type="button" class="hr-icon-action" (click)="openPayslip(row.employeePublicId)" [attr.title]="'payslip.view' | translate">
+                        <span class="material-symbols-outlined" translate="no">visibility</span>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+
+      <h2 class="prm-header__title" style="font-size: 1.125rem">{{ 'payrollDetails.lineItems' | translate }}</h2>
+      <div class="surface-card prm-table-card hr-card">
+        <div class="hr-table-wrap">
+          <table class="hr-table prm-table">
+            <thead>
+              <tr>
+                <th>{{ 'payrollDetails.colEmployee' | translate }}</th>
+                <th>{{ 'employeePayrollHistory.itemType' | translate }}</th>
+                <th>{{ 'employeePayrollHistory.amount' | translate }}</th>
+                <th>{{ 'employeePayrollHistory.isEarning' | translate }}</th>
+                @if (canEditItems()) {
+                  <th class="prm-table__th-actions">{{ 'payrollManagement.colActions' | translate }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @if (items().length === 0) {
+                <tr>
+                  <td [attr.colspan]="canEditItems() ? 5 : 4">{{ 'payrollDetails.itemsEmpty' | translate }}</td>
+                </tr>
+              } @else {
+                @for (row of items(); track row.publicId) {
+                  <tr>
+                    <td>{{ row.employeeCode }}</td>
+                    <td>{{ payrollItemTypeLabelKey(row.itemType) | translate }}</td>
+                    <td>{{ formatPayrollMoney(row.amount, lang()) }}</td>
+                    <td>{{ (row.isEarning ? 'employeePayrollHistory.earningYes' : 'employeePayrollHistory.earningNo') | translate }}</td>
+                    @if (canEditItems()) {
+                      <td class="prm-table__actions">
+                        <button type="button" class="prm-icon-btn" (click)="openEditItem(row)">
+                          <span class="material-symbols-outlined" translate="no">edit</span>
+                        </button>
+                        <button type="button" class="prm-icon-btn prm-icon-btn--danger" (click)="deleteItem(row)">
+                          <span class="material-symbols-outlined" translate="no">delete</span>
+                        </button>
+                      </td>
+                    }
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  }
+</div>
+
+@if (showItemModal() && detail(); as d) {
+  <app-payroll-item-form-modal
+    [runPublicId]="d.publicId"
+    [branchPublicId]="d.branchPublicId"
+    [editItem]="editItem()"
+    (closed)="closeItemModal()"
+    (saved)="onItemSaved()"
+  />
+}
+
+@if (showPayModal() && detail(); as d) {
+  <app-payroll-pay-modal
+    [runPublicId]="d.publicId"
+    [branchPublicId]="d.branchPublicId"
+    (closed)="closePayModal()"
+    (paid)="onPaid()"
+  />
+}

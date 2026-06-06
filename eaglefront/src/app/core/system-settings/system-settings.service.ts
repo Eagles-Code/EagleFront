@@ -1,0 +1,71 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map, switchMap } from 'rxjs';
+import { unwrapApiResponse } from '../api/unwrap-api-response';
+import { ApiBusinessError } from '../errors/api-business.error';
+import type { ApiResponse } from '../models/api-response.model';
+import { normalizeGuidString } from '../organizations/organization-dto-normalize';
+
+export interface SystemSettingLookupItem {
+  publicId: string;
+  key: string;
+  value: string | null;
+}
+
+/** Keys used for HR payroll accounting (SystemSettings table). */
+export const PAYROLL_SYSTEM_SETTING_KEYS = {
+  autoPostToAccounting: 'Core.Hr.Payroll.AutoPostToAccounting',
+  payrollExpenseAccountPublicId: 'Accounting.PayrollExpenseAccountPublicId',
+} as const;
+
+function normalizeLookupItem(raw: unknown): SystemSettingLookupItem {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const key = String(o['key'] ?? o['Key'] ?? '');
+  const valueRaw = o['value'] ?? o['Value'];
+  return {
+    publicId: normalizeGuidString(String(o['publicId'] ?? o['PublicId'] ?? '')) || String(o['publicId'] ?? ''),
+    key,
+    value: valueRaw === null || valueRaw === undefined ? null : String(valueRaw),
+  };
+}
+
+@Injectable({ providedIn: 'root' })
+export class SystemSettingsService {
+  private readonly http = inject(HttpClient);
+  private readonly base = 'system-settings';
+
+  lookup(): Observable<SystemSettingLookupItem[]> {
+    return this.http.get<ApiResponse<unknown>>(`${this.base}/lookup`).pipe(
+      map(unwrapApiResponse),
+      map((raw) => (Array.isArray(raw) ? raw : []).map((row) => normalizeLookupItem(row))),
+    );
+  }
+
+  updateValue(publicId: string, key: string, value: string | null): Observable<void> {
+    return this.http
+      .put<ApiResponse<unknown>>(`${this.base}/${encodeURIComponent(publicId)}`, {
+        Key: key,
+        Value: value,
+      })
+      .pipe(
+        map((res) => {
+          if (res.succeeded) {
+            return;
+          }
+          throw new ApiBusinessError(res.message ?? 'Request failed', res.validationErrors, res.errors);
+        }),
+      );
+  }
+
+  updateByKey(key: string, value: string | null): Observable<void> {
+    return this.lookup().pipe(
+      switchMap((items) => {
+        const row = items.find((i) => i.key === key);
+        if (!row?.publicId) {
+          throw new ApiBusinessError(`System setting not found: ${key}`, null, null);
+        }
+        return this.updateValue(row.publicId, key, value);
+      }),
+    );
+  }
+}

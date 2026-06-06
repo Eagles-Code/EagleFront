@@ -1,0 +1,38 @@
+<div class="hr-advanced-page hr-enterprise-page">
+  <div class="hr-page-head">
+    <div>
+      <h1 class="hr-page-head__title">{{ 'orgChart.title' | translate }}</h1>
+      <p style="margin: 0.35rem 0 0; color: var(--hr-on-surface-variant)">{{ 'orgChart.description' | translate }}</p>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="prm-banner prm-banner--warn">{{ error() }}</div>
+  }
+
+  <div class="hr-table-card">
+    <div class="hr-table-card__header">
+      <h2>{{ 'orgChart.listTitle' | translate }}</h2>
+      <span class="hr-mono" style="font-size: 0.8125rem; color: var(--hr-on-surface-variant)">{{ nodes().length }} {{ 'orgChart.members' | translate }}</span>
+    </div>
+    <ul class="org-tree">
+      @if (!error() && nodes().length === 0) {
+        <li class="org-tree__empty">{{ 'orgChart.empty' | translate }}</li>
+      }
+      @for (n of nodes(); track n.employeePublicId) {
+        <li class="org-tree__node">
+          <div class="hr-employee-cell">
+            <span class="hr-employee-avatar">{{ initials(n) }}</span>
+            <div>
+              <div class="hr-employee-cell__name">{{ displayName(n) }}</div>
+              <div class="hr-employee-cell__meta hr-mono">{{ n.employeeCode }}</div>
+              @if (managerName(n); as m) {
+                <div class="org-tree__mgr">{{ 'orgChart.reportsTo' | translate }}: {{ m }}</div>
+              }
+            </div>
+          </div>
+        </li>
+      }
+    </ul>
+  </div>
+</div>

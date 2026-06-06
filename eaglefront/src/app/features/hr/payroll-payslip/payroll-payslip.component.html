@@ -1,0 +1,61 @@
+<div class="prm-page hr-payroll-payslip">
+  @if (error()) {
+    <div class="prm-banner prm-banner--error">{{ error() }}</div>
+  }
+  @if (loading()) {
+    <p>{{ 'payslip.loading' | translate }}</p>
+  } @else if (slip(); as s) {
+    <nav class="hr-page-head__crumb" style="margin-bottom: 1rem">
+      <a [routerLink]="hrPayrollAppPath('runs')">{{ 'payrollForm.breadcrumbList' | translate }}</a>
+      <span>/</span>
+      <a [routerLink]="hrPayrollAppPath('runs/' + s.run.publicId)">{{ s.run.runCode }}</a>
+      <span>/</span>
+      <strong>{{ 'payslip.title' | translate }}</strong>
+    </nav>
+
+    <div class="hr-table-card" style="margin-bottom: 1.5rem">
+      <div style="padding: 1.5rem">
+        <h1 class="hr-page-head__title" style="font-size: 1.5rem">{{ employeeName(s) }}</h1>
+        <p style="color: var(--hr-on-surface-variant); margin: 0.25rem 0">
+          {{ s.employee.employeeCode }}
+          @if (deptName(s)) { · {{ deptName(s) }} }
+        </p>
+        <p class="hr-mono" style="font-size: 0.875rem; color: var(--hr-on-surface-variant)">
+          {{ formatPayrollDate(s.run.periodStart, lang()) }} – {{ formatPayrollDate(s.run.periodEnd, lang()) }}
+        </p>
+      </div>
+    </div>
+
+    <div class="hr-bento hr-bento--4" style="grid-template-columns: repeat(3, 1fr)">
+      <app-hr-bento-card [label]="'payrollDetails.totalEarnings' | translate" [value]="formatPayrollMoney(s.totalEarnings, lang())" icon="trending_up" variant="payroll-primary" />
+      <app-hr-bento-card [label]="'payrollDetails.totalDeductions' | translate" [value]="formatPayrollMoney(s.totalDeductions, lang())" icon="remove_circle" variant="payroll-done" />
+      <app-hr-bento-card [label]="'payrollDetails.netPay' | translate" [value]="formatPayrollMoney(s.netPay, lang())" icon="savings" variant="net-highlight" />
+    </div>
+
+    <div class="hr-table-card">
+      <div class="hr-table-card__header">
+        <h2>{{ 'payslip.linesTitle' | translate }}</h2>
+      </div>
+      <div class="hr-table-wrap">
+        <table class="hr-table">
+          <thead>
+            <tr>
+              <th>{{ 'payslip.colType' | translate }}</th>
+              <th style="text-align: end">{{ 'payslip.colAmount' | translate }}</th>
+              <th>{{ 'payslip.colEarning' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of s.lines; track line.publicId) {
+              <tr>
+                <td>{{ payrollItemTypeLabelKey(line.itemType) | translate }}</td>
+                <td class="hr-mono" style="text-align: end">{{ formatPayrollMoney(line.amount, lang()) }}</td>
+                <td>{{ line.isEarning ? ('payslip.earning' | translate) : ('payslip.deduction' | translate) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>

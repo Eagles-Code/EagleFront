@@ -83,7 +83,18 @@
             }
             @if (!loading() && pageSlice().slice.length === 0) {
               <tr>
-                <td colspan="4" class="ltm-table__empty">{{ 'leaveTypeManagement.empty' | translate }}</td>
+                <td colspan="4" class="ltm-table__empty">
+                  @if (apiHasNoLeaveTypes() && !searchQuery()) {
+                    <p>{{ 'leaveTypeManagement.emptyNoData' | translate }}</p>
+                    @if (hasCreatePermission()) {
+                      <button type="button" class="ltm-btn ltm-btn--primary" (click)="openCreate()">
+                        {{ 'leaveTypeManagement.addLeaveType' | translate }}
+                      </button>
+                    }
+                  } @else {
+                    {{ 'leaveTypeManagement.empty' | translate }}
+                  }
+                </td>
               </tr>
             }
             @for (row of pageSlice().slice; track row.publicId) {

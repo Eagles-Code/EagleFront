@@ -64,17 +64,24 @@
                     <span class="acs-switch__track" aria-hidden="true"></span>
                   </label>
                 </div>
-                <div class="acs-toggle-row acs-toggle-row--disabled">
+                <div class="acs-toggle-row">
                   <span class="acs-toggle-row__label">{{ 'accountingSettings.autoPostPayroll' | translate }}</span>
-                  <label
-                    class="acs-switch acs-switch--readonly"
-                    [attr.title]="'accountingSettings.autoPostSoon' | translate"
-                  >
-                    <input type="checkbox" disabled />
+                  <label class="acs-switch">
+                    <input type="checkbox" formControlName="autoPostPayroll" />
                     <span class="acs-switch__track" aria-hidden="true"></span>
                   </label>
                 </div>
               </div>
+              <p class="acs-card__desc">{{ 'accountingSettings.payrollPostHint' | translate }}</p>
+              <label class="acs-editable-field">
+                <span class="acs-editable-field__label">{{ 'accountingSettings.payrollExpenseAccount' | translate }}</span>
+                <select class="acs-select" formControlName="payrollExpenseAccountPublicId">
+                  <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                  @for (a of accounts(); track a.publicId) {
+                    <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+                  }
+                </select>
+              </label>
             </section>
 
             <section class="surface-card acs-card acs-card--currency">

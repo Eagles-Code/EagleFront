@@ -46,6 +46,11 @@ export function normalizeLeaveTypeListItem(raw: unknown): LeaveTypeListItemDto {
     nameEn: str(o, 'nameEn', 'NameEn'),
     isPaid: bool(o, 'isPaid', 'IsPaid', true),
     annualBalanceDays: num(o, 'annualBalanceDays', 'AnnualBalanceDays', 0),
+    description: (() => {
+      const v = o['description'] ?? o['Description'];
+      return v === null || v === undefined ? null : String(v);
+    })(),
+    allowBalanceCarryover: bool(o, 'allowBalanceCarryover', 'AllowBalanceCarryover', false),
     isActive: bool(o, 'isActive', 'IsActive', true),
   };
 }

@@ -1,0 +1,345 @@
+:host {
+  display: block;
+}
+
+.ehr-page {
+  max-width: 1120px;
+  margin: 0 auto;
+  color: var(--hr-on-surface, #181c1e);
+  font: var(--hr-font-body);
+}
+
+.ehr-page__subtitle {
+  margin: 0.35rem 0 0;
+  color: var(--hr-on-surface-variant);
+  font-size: 1rem;
+}
+
+.ehr-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 1rem;
+}
+
+.ehr-layout--request {
+  grid-template-columns: minmax(0, 1fr) 280px;
+}
+
+.ehr-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: none;
+  box-shadow: none;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  input,
+  select,
+  textarea {
+    min-height: 2.75rem;
+    border: 1px solid var(--hr-outline-variant);
+    border-radius: var(--hr-radius-input, 0.25rem);
+    background: var(--hr-surface-container-lowest, #fff);
+    color: var(--hr-on-surface);
+    padding: 0.65rem 0.75rem;
+    font: inherit;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &:focus {
+      outline: none;
+      border-color: var(--hr-primary);
+      box-shadow: 0 0 0 1px var(--hr-primary);
+    }
+  }
+
+  textarea {
+    min-height: 6rem;
+    resize: vertical;
+  }
+}
+
+.ehr-field--invalid input,
+.ehr-field--invalid select,
+.ehr-field--invalid textarea {
+  border-color: var(--hr-error);
+}
+
+.ehr-form__header {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  border-bottom: 1px solid var(--hr-card-border, #edf2f7);
+  padding-bottom: 1rem;
+
+  > .material-symbols-outlined {
+    display: inline-grid;
+    width: 3rem;
+    height: 3rem;
+    place-items: center;
+    border-radius: var(--hr-radius-card, 0.5rem);
+    background: var(--hr-primary-fixed, #d6e3ff);
+    color: var(--hr-primary);
+  }
+
+  h2 {
+    margin: 0;
+    color: var(--hr-primary);
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0.25rem 0 0;
+    color: var(--hr-on-surface-variant);
+    font-size: 0.875rem;
+  }
+}
+
+.ehr-type-switch {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+
+  button {
+    min-height: 2.5rem;
+    border: 1px solid var(--hr-outline-variant);
+    border-radius: var(--hr-radius-input, 0.25rem);
+    background: var(--hr-surface-container-low, #f1f4f6);
+    color: var(--hr-on-surface);
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+
+  .is-active {
+    border-color: var(--hr-primary);
+    background: var(--hr-primary);
+    color: var(--hr-on-primary);
+  }
+}
+
+.ehr-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  border: 1px solid var(--hr-card-border, #edf2f7);
+  border-radius: var(--hr-radius-card, 0.5rem);
+  background: var(--hr-surface-container-lowest, #fff);
+  padding: 1rem;
+
+  h3 {
+    margin: 0;
+    padding-bottom: 0.55rem;
+    border-bottom: 1px solid var(--hr-card-border, #edf2f7);
+    color: var(--hr-primary);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+}
+
+.ehr-toggle-wrap {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border: 1px solid var(--hr-outline-variant);
+  border-radius: var(--hr-radius-input, 0.25rem);
+  background: var(--hr-surface-container-lowest, #fff);
+  padding: 0.35rem 0.75rem;
+}
+
+.ehr-calc-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 2.75rem;
+  border: 1px solid var(--hr-card-border, #edf2f7);
+  border-radius: var(--hr-radius-input, 0.25rem);
+  background: var(--hr-surface-container-low, #f1f4f6);
+  padding: 0.7rem 0.85rem;
+
+  span {
+    color: var(--hr-on-surface-variant);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  strong {
+    color: var(--hr-primary);
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.ehr-calc-card--wide {
+  min-height: 3.3rem;
+}
+
+.ehr-upload {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  min-height: 7rem;
+  border: 1px dashed var(--hr-outline-variant);
+  border-radius: var(--hr-radius-card, 0.5rem);
+  background: var(--hr-surface, #f7fafc);
+  color: var(--hr-on-surface-variant);
+  text-align: center;
+  cursor: pointer;
+
+  .material-symbols-outlined {
+    color: var(--hr-on-surface-variant);
+    font-size: 2rem;
+  }
+
+  strong {
+    color: var(--hr-on-surface);
+    font-size: 0.875rem;
+  }
+
+  small {
+    color: var(--hr-on-surface-variant);
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+
+.ehr-file-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border: 1px solid var(--hr-card-border, #edf2f7);
+    border-radius: 999px;
+    background: var(--hr-surface-container-lowest, #fff);
+    color: var(--hr-on-surface);
+    padding: 0.35rem 0.7rem;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+}
+
+.ehr-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.ehr-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--hr-card-border, #edf2f7);
+}
+
+.ehr-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ehr-tip__body {
+  padding: 1.25rem;
+
+  h2 {
+    margin: 0 0 0.5rem;
+    color: var(--hr-primary);
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+    color: var(--hr-on-surface-variant);
+    line-height: 1.7;
+    font-size: 0.875rem;
+  }
+}
+
+.ehr-hero {
+  border-radius: var(--hr-radius-card, 0.5rem);
+  background: linear-gradient(135deg, var(--hr-primary), var(--hr-primary-container));
+  color: var(--hr-on-primary, #fff);
+  padding: 1.25rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.ehr-banner {
+  border-radius: var(--hr-radius-card, 0.5rem);
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.ehr-banner--warn {
+  background: #fff7d6;
+  color: #6c4a00;
+}
+
+.ehr-banner--error {
+  background: var(--hr-error-container);
+  color: var(--hr-on-error-container);
+}
+
+.ehr-empty,
+.ehr-empty-state {
+  color: var(--hr-on-surface-variant);
+  font-weight: 600;
+  text-align: center;
+}
+
+.ehr-empty-state {
+  padding: 2rem;
+
+  .material-symbols-outlined {
+    color: var(--hr-on-primary-container);
+    font-size: 42px;
+  }
+
+  h2 {
+    color: var(--hr-primary);
+    margin: 0.6rem 0;
+  }
+}
+
+@media (max-width: 920px) {
+  .ehr-layout,
+  .ehr-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ehr-type-switch {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hr-page-head__actions {
+    width: 100%;
+    justify-content: stretch;
+
+    .hr-btn {
+      flex: 1;
+      justify-content: center;
+    }
+  }
+}

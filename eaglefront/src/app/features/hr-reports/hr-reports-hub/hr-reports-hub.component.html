@@ -1,0 +1,23 @@
+<div class="rep-page">
+  @if (!hasViewPermission()) {
+    <div class="rep-banner rep-banner--warn">{{ 'hrReports.noPermission' | translate }}</div>
+  } @else {
+    <header class="rep-header">
+      <h1>{{ 'hrReports.hubTitle' | translate }}</h1>
+      <p>{{ 'hrReports.hubIntro' | translate }}</p>
+    </header>
+
+    <section class="surface-card rep-note">
+      <p>{{ 'hrReports.localAttendanceNote' | translate }}</p>
+      <a [routerLink]="attendanceLocalPath">{{ 'hrReports.localAttendanceLink' | translate }}</a>
+    </section>
+
+    <ul class="rep-hub-list">
+      @for (r of reports; track r.path) {
+        <li>
+          <a class="rep-hub-link" [routerLink]="r.path">{{ r.key | translate }}</a>
+        </li>
+      }
+    </ul>
+  }
+</div>

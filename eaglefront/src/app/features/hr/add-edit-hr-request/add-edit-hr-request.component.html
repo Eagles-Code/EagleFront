@@ -1,0 +1,267 @@
+<div class="ehr-page hr-enterprise-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasCreatePermission()) {
+    <div class="ehr-banner ehr-banner--warn">{{ 'hrRequestForm.noPermission' | translate }}</div>
+  } @else {
+    <div class="hr-page-head">
+      <div>
+        <nav class="hr-page-head__crumb">
+          <a routerLink="/app/hr/requests">{{ 'hrRequestForm.breadcrumbHr' | translate }}</a>
+          <span>/</span>
+          <strong>{{ 'hrRequestForm.pageTitleNew' | translate }}</strong>
+        </nav>
+        <h1 class="hr-page-head__title">{{ pageTitle() }}</h1>
+        <p class="ehr-page__subtitle">{{ 'hrRequestForm.pageSubtitle' | translate }}</p>
+      </div>
+      @if (!isEditMode() && !loading()) {
+        <div class="hr-page-head__actions">
+          <button type="button" class="hr-btn hr-btn--outline" [disabled]="isBusy()" (click)="saveDraft()">
+            <span class="material-symbols-outlined" translate="no">save</span>
+            {{ savingDraft() ? ('hrRequestForm.saving' | translate) : ('hrRequestForm.saveDraft' | translate) }}
+          </button>
+          <button type="button" class="hr-btn hr-btn--primary" [disabled]="isBusy()" (click)="submit()">
+            <span class="material-symbols-outlined" translate="no">send</span>
+            {{ submitting() ? ('hrRequestForm.saving' | translate) : ('hrRequestForm.submitConfirm' | translate) }}
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (error()) {
+      <div class="ehr-banner ehr-banner--error">{{ error() }}</div>
+    }
+    @if (validationHint()) {
+      <div class="ehr-banner ehr-banner--warn" role="alert">{{ validationHint() }}</div>
+    }
+
+    <main class="ehr-layout" [class.ehr-layout--request]="!isLoan()">
+      <section class="hr-table-card ehr-form">
+        @if (loading()) {
+          <p class="ehr-empty">{{ 'hrRequestForm.loading' | translate }}</p>
+        } @else if (isEditMode()) {
+          <div class="ehr-empty-state">
+            <span class="material-symbols-outlined" translate="no">edit_note</span>
+            <h2>{{ 'hrRequestForm.editReadyTitle' | translate }}</h2>
+            <p>{{ 'hrRequestForm.editReadyHint' | translate }}</p>
+          </div>
+        } @else {
+          <header class="ehr-form__header">
+            <span class="material-symbols-outlined" translate="no">
+              {{ isLoan() ? 'payments' : isMission() ? 'flight_takeoff' : isOvertime() ? 'more_time' : 'logout' }}
+            </span>
+            <div>
+              <h2>{{ pageTitle() }}</h2>
+              <p>{{ t('املأ بيانات الطلب وسيتم إرساله لمسار الموافقة.', 'Complete the request and submit it for approval.') }}</p>
+            </div>
+          </header>
+
+          <div class="ehr-type-switch">
+            @for (type of [1, 2, 3, 4]; track type) {
+              <button
+                type="button"
+                [class.is-active]="requestType() === type"
+                [disabled]="!hasCreatePermissionForType($any(type))"
+                (click)="onRequestTypeChange('' + type)"
+              >
+                {{ typeLabel($any(type)) }}
+              </button>
+            }
+          </div>
+
+          <section class="ehr-section">
+            <h3>{{ t('معلومات الموظف', 'Employee information') }}</h3>
+            <div class="ehr-grid">
+              <label [class.ehr-field--invalid]="touched() && !employeePublicId()">
+                <span class="hr-filter-panel__label">{{ 'hrRequestForm.employee' | translate }}</span>
+                <select [value]="employeePublicId()" (change)="employeePublicId.set($any($event.target).value)">
+                  <option value="">{{ 'hrRequestForm.selectEmployee' | translate }}</option>
+                  @for (employee of employees(); track employee.publicId) {
+                    <option [value]="employee.publicId">{{ employeeLabel(employee) }} - {{ employee.employeeCode }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                <span class="hr-filter-panel__label">{{ 'hrRequestForm.title' | translate }}</span>
+                <input [value]="title()" (input)="title.set($any($event.target).value)" />
+              </label>
+            </div>
+          </section>
+
+          @if (isLoan()) {
+            <section class="ehr-section">
+              <h3>{{ t('تفاصيل السلفة', 'Loan details') }}</h3>
+              <div class="ehr-grid">
+                <label [class.ehr-field--invalid]="touched() && !amount()">
+                  <span class="hr-filter-panel__label">{{ t('المبلغ الإجمالي', 'Total amount') }}</span>
+                  <input type="number" min="0" step="0.01" placeholder="0.00" [value]="amount()" (input)="amount.set($any($event.target).value)" />
+                </label>
+                <label [class.ehr-field--invalid]="touched() && !repaymentMonths()">
+                  <span class="hr-filter-panel__label">{{ 'hrRequestForm.repaymentMonths' | translate }}</span>
+                  <input type="number" min="1" placeholder="12" [value]="repaymentMonths()" (input)="repaymentMonths.set($any($event.target).value)" />
+                </label>
+                <label [class.ehr-field--invalid]="touched() && !deductionStartMonth()">
+                  <span class="hr-filter-panel__label">{{ 'hrRequestForm.deductionStart' | translate }}</span>
+                  <input type="date" [value]="deductionStartMonth()" (input)="deductionStartMonth.set($any($event.target).value)" />
+                </label>
+                <div class="ehr-calc-card">
+                  <span>{{ t('القسط الشهري المقدر', 'Estimated monthly installment') }}</span>
+                  <strong>{{ loanMonthlyInstallment() ?? '0.00' }}</strong>
+                </div>
+              </div>
+            </section>
+          }
+
+          @if (isMission()) {
+            <section class="ehr-section">
+              <h3>{{ t('معلومات الوجهة والغرض', 'Destination and purpose') }}</h3>
+              <div class="ehr-grid">
+                <label [class.ehr-field--invalid]="touched() && !destination().trim()">
+                  <span class="hr-filter-panel__label">{{ t('الوجهة', 'Destination') }}</span>
+                  <input [value]="destination()" (input)="destination.set($any($event.target).value)" [placeholder]="t('أدخل مدينة أو بلد الوجهة', 'Enter destination city or country')" />
+                </label>
+                <label>
+                  <span class="hr-filter-panel__label">{{ t('نوع المهمة', 'Mission type') }}</span>
+                  <input [value]="missionType()" (input)="missionType.set($any($event.target).value)" [placeholder]="t('مهمة تدريبية', 'Training mission')" />
+                </label>
+                <label [class.ehr-field--invalid]="touched() && !fromDate()">
+                  <span class="hr-filter-panel__label">{{ 'hrRequestForm.fromDate' | translate }}</span>
+                  <input type="date" [value]="fromDate()" (input)="fromDate.set($any($event.target).value)" />
+                </label>
+                <label [class.ehr-field--invalid]="touched() && !toDate()">
+                  <span class="hr-filter-panel__label">{{ 'hrRequestForm.toDate' | translate }}</span>
+                  <input type="date" [value]="toDate()" (input)="toDate.set($any($event.target).value)" />
+                </label>
+              </div>
+            </section>
+            <section class="ehr-section">
+              <h3>{{ t('التكاليف والمصروفات', 'Costs and expenses') }}</h3>
+              <div class="ehr-grid">
+                <label>
+                  <span class="hr-filter-panel__label">{{ t('الميزانية التقديرية', 'Estimated expenses') }}</span>
+                  <input type="number" min="0" step="0.01" [value]="estimatedExpenses()" (input)="estimatedExpenses.set($any($event.target).value)" />
+                </label>
+                <div class="ehr-toggle-wrap">
+                  <div class="hr-toggle-row">
+                    <div class="hr-toggle-row__text">
+                      <span class="hr-toggle-row__label">{{ t('أرغب في استحقاق بدل', 'Request allowance') }}</span>
+                      <span class="hr-toggle-row__hint">{{ t('تفعيل بدل الانتداب لهذه المهمة', 'Enable mission allowance for this trip') }}</span>
+                    </div>
+                    <label class="hr-switch">
+                      <input
+                        class="hr-switch__input"
+                        type="checkbox"
+                        [checked]="allowanceRequested()"
+                        (change)="allowanceRequested.set($any($event.target).checked)"
+                      />
+                      <span class="hr-switch__track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
+                <label>
+                  <span class="hr-filter-panel__label">{{ t('تذاكر الطيران', 'Tickets') }}</span>
+                  <input type="number" min="0" step="0.01" [value]="ticketAmount()" (input)="ticketAmount.set($any($event.target).value)" />
+                </label>
+                <label>
+                  <span class="hr-filter-panel__label">{{ t('الإقامة والفنادق', 'Accommodation') }}</span>
+                  <input type="number" min="0" step="0.01" [value]="accommodationAmount()" (input)="accommodationAmount.set($any($event.target).value)" />
+                </label>
+              </div>
+            </section>
+          }
+
+          @if (isPermission()) {
+            <section class="ehr-section">
+              <h3>{{ t('طلب إذن انصراف مبكر', 'Early leave permission') }}</h3>
+              <div class="ehr-grid">
+                <label [class.ehr-field--invalid]="touched() && !requestedDate()">
+                  <span class="hr-filter-panel__label">{{ t('تاريخ الإذن', 'Permission date') }}</span>
+                  <input type="date" [value]="requestedDate()" (input)="requestedDate.set($any($event.target).value)" />
+                </label>
+                <label [class.ehr-field--invalid]="touched() && !requestedTime()">
+                  <span class="hr-filter-panel__label">{{ t('وقت الانصراف المطلوب', 'Requested leave time') }}</span>
+                  <input type="time" [value]="requestedTime()" (input)="requestedTime.set($any($event.target).value)" />
+                </label>
+              </div>
+              <div class="ehr-calc-card ehr-calc-card--wide">
+                <span>{{ t('مدة الاستئذان المقدرة', 'Estimated permission duration') }}</span>
+                <strong>{{ formatMinutes(permissionDuration()) }}</strong>
+              </div>
+            </section>
+          }
+
+          @if (isOvertime()) {
+            <section class="ehr-section">
+              <h3>{{ t('نموذج طلب عمل إضافي', 'Overtime request form') }}</h3>
+              <div class="ehr-grid">
+                <label [class.ehr-field--invalid]="touched() && !overtimeDate()">
+                  <span class="hr-filter-panel__label">{{ t('تاريخ العمل المطلوب', 'Overtime date') }}</span>
+                  <input type="date" [value]="overtimeDate()" (input)="overtimeDate.set($any($event.target).value)" />
+                </label>
+                <label [class.ehr-field--invalid]="touched() && !fromDateTime()">
+                  <span class="hr-filter-panel__label">{{ 'hrRequestForm.startTime' | translate }}</span>
+                  <input type="time" [value]="fromDateTime()" (input)="fromDateTime.set($any($event.target).value)" />
+                </label>
+                <label [class.ehr-field--invalid]="touched() && !toDateTime()">
+                  <span class="hr-filter-panel__label">{{ 'hrRequestForm.endTime' | translate }}</span>
+                  <input type="time" [value]="toDateTime()" (input)="toDateTime.set($any($event.target).value)" />
+                </label>
+                <div class="ehr-calc-card">
+                  <span>{{ t('إجمالي الساعات المتوقع', 'Expected total hours') }}</span>
+                  <strong>{{ overtimeHours() }}</strong>
+                </div>
+              </div>
+            </section>
+          }
+
+          <section class="ehr-section">
+            <h3>{{ t('سبب الطلب والمرفقات', 'Reason and attachments') }}</h3>
+            <label [class.ehr-field--invalid]="touched() && !reason().trim()">
+              <span class="hr-filter-panel__label">{{ 'hrRequestForm.reason' | translate }}</span>
+              <textarea [value]="reason()" (input)="reason.set($any($event.target).value)" [placeholder]="t('يرجى توضيح سبب الطلب بالتفصيل...', 'Please explain the reason in detail...')"></textarea>
+            </label>
+            <label class="ehr-upload">
+              <span class="material-symbols-outlined" translate="no">cloud_upload</span>
+              <strong>{{ t('قم بسحب وإفلات الملفات هنا أو اضغط للاختيار', 'Drop files here or click to choose') }}</strong>
+              <small>PDF, JPG, PNG, DOCX</small>
+              <input type="file" multiple (change)="onFilesSelected($any($event.target).files)" />
+            </label>
+            @if (files().length) {
+              <div class="ehr-file-list">
+                @for (file of files(); track file.name; let i = $index) {
+                  <button type="button" (click)="removeFile(i)">
+                    <span class="material-symbols-outlined" translate="no">attach_file</span>
+                    {{ file.name }}
+                    <span class="material-symbols-outlined" translate="no">close</span>
+                  </button>
+                }
+              </div>
+            }
+          </section>
+
+          <div class="ehr-actions">
+            <button type="button" class="hr-btn hr-btn--outline" [disabled]="isBusy()" (click)="cancel()">{{ 'hrRequestForm.cancel' | translate }}</button>
+            <button type="button" class="hr-btn hr-btn--outline" [disabled]="isBusy()" (click)="saveDraft()">
+              <span class="material-symbols-outlined" translate="no">save</span>
+              {{ savingDraft() ? ('hrRequestForm.saving' | translate) : ('hrRequestForm.saveDraft' | translate) }}
+            </button>
+            <button type="button" class="hr-btn hr-btn--primary" [disabled]="isBusy()" (click)="submit()">
+              <span class="material-symbols-outlined" translate="no">send</span>
+              {{ submitting() ? ('hrRequestForm.saving' | translate) : ('hrRequestForm.submit' | translate) }}
+            </button>
+          </div>
+        }
+      </section>
+
+      <aside class="ehr-side">
+        <section class="hr-table-card ehr-tip">
+          <div class="ehr-tip__body">
+            <h2>{{ 'hrRequestForm.tipTitle' | translate }}</h2>
+            <p>{{ 'hrRequestForm.tipBody' | translate }}</p>
+          </div>
+        </section>
+        <section class="ehr-hero">
+          <p>{{ 'hrRequestForm.heroNote' | translate }}</p>
+        </section>
+      </aside>
+    </main>
+  }
+</div>

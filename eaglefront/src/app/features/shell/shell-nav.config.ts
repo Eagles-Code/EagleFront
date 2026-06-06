@@ -9,9 +9,16 @@ import {
   ATTENDANCE_NAV_PERMISSION_ALIASES,
   EMPLOYEE_NAV_PERMISSION_ALIASES,
   LEAVE_REQUEST_NAV_PERMISSION_ALIASES_FOR_HR,
+  DEPARTMENT_NAV_PERMISSION_ALIASES,
+  JOB_TITLE_NAV_PERMISSION_ALIASES,
   LEAVE_TYPE_NAV_PERMISSION_ALIASES,
   PAYROLL_NAV_PERMISSION_ALIASES,
+  HR_REQUEST_NAV_PERMISSION_ALIASES,
+  HR_APPROVAL_NAV_PERMISSION_ALIASES,
+  HR_SETTINGS_NAV_PERMISSION_ALIASES,
+  HR_PUBLIC_HOLIDAY_NAV_PERMISSION_ALIASES,
 } from '../../core/hr/hr-nav-permissions';
+import { HR_REPORT_NAV_PERMISSION_ALIASES } from '../../core/reports/hr-report-permissions';
 import { EXPENSE_CATEGORY_PERMISSIONS } from '../../core/treasury/expense-categories-permissions';
 
 export interface ShellNavItem {
@@ -183,8 +190,17 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     id: 'hr',
     labelKey: 'shell.nav.sections.hr',
     items: [
-      { path: '/app/hr/departments', labelKey: 'shell.nav.items.departments' },
-      { path: '/app/hr/job-titles', labelKey: 'jobTitleManagement.navLabel' },
+      { path: '/app/hr/dashboard', labelKey: 'shell.nav.items.hrDashboard' },
+      {
+        path: '/app/hr/departments',
+        labelKey: 'shell.nav.items.departments',
+        viewPermissions: DEPARTMENT_NAV_PERMISSION_ALIASES,
+      },
+      {
+        path: '/app/hr/job-titles',
+        labelKey: 'jobTitleManagement.navLabel',
+        viewPermissions: JOB_TITLE_NAV_PERMISSION_ALIASES,
+      },
       {
         path: '/app/hr/employees',
         labelKey: 'shell.nav.items.employees',
@@ -206,6 +222,11 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         viewPermissions: ATTENDANCE_NAV_PERMISSION_ALIASES,
       },
       {
+        path: '/app/hr/reports',
+        labelKey: 'shell.nav.items.hrReports',
+        viewPermissions: HR_REPORT_NAV_PERMISSION_ALIASES,
+      },
+      {
         path: '/app/hr/leave-requests',
         labelKey: 'shell.nav.items.leaveRequests',
         viewPermissions: LEAVE_REQUEST_NAV_PERMISSION_ALIASES_FOR_HR,
@@ -216,11 +237,55 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         viewPermissions: LEAVE_TYPE_NAV_PERMISSION_ALIASES,
       },
       {
-        path: '/app/hr/salaries',
+        path: '/app/hr/requests',
+        labelKey: 'shell.nav.items.hrRequests',
+        viewPermissions: HR_REQUEST_NAV_PERMISSION_ALIASES,
+      },
+      {
+        path: '/app/hr/approvals',
+        labelKey: 'shell.nav.items.hrApprovals',
+        viewPermissions: HR_APPROVAL_NAV_PERMISSION_ALIASES,
+      },
+      {
+        path: '/app/hr/public-holidays',
+        labelKey: 'shell.nav.items.publicHolidays',
+        viewPermissions: HR_PUBLIC_HOLIDAY_NAV_PERMISSION_ALIASES,
+      },
+      {
+        path: '/app/hr/leave-balances',
+        labelKey: 'shell.nav.items.leaveBalances',
+        viewPermissions: LEAVE_REQUEST_NAV_PERMISSION_ALIASES_FOR_HR,
+      },
+      {
+        path: '/app/hr/payroll',
         labelKey: 'shell.nav.items.hrSalaries',
         viewPermissions: PAYROLL_NAV_PERMISSION_ALIASES,
       },
-      { path: '/app/hr/settings', labelKey: 'shell.nav.items.hrSettings' },
+      {
+        path: '/app/hr/performance',
+        labelKey: 'shell.nav.items.hrPerformance',
+        viewPermission: 'hr.performance.view',
+      },
+      {
+        path: '/app/hr/training',
+        labelKey: 'shell.nav.items.hrTraining',
+        viewPermission: 'hr.training.view',
+      },
+      {
+        path: '/app/hr/disciplinary',
+        labelKey: 'shell.nav.items.hrDisciplinary',
+        viewPermission: 'hr.disciplinary.view',
+      },
+      {
+        path: '/app/hr/org-chart',
+        labelKey: 'shell.nav.items.hrOrgChart',
+        viewPermission: 'hr.org-chart.view',
+      },
+      {
+        path: '/app/hr/settings',
+        labelKey: 'shell.nav.items.hrSettings',
+        viewPermissions: HR_SETTINGS_NAV_PERMISSION_ALIASES,
+      },
     ],
   },
   {

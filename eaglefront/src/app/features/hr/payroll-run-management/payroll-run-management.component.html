@@ -1,0 +1,149 @@
+<div class="prm-page hr-payroll-list">
+  @if (!hasViewPermission()) {
+    <div class="prm-banner prm-banner--warn" role="status">{{ 'payrollManagement.noPermission' | translate }}</div>
+  } @else {
+    <div class="hr-page-head">
+      <div>
+        <nav class="hr-page-head__crumb">
+          <a routerLink="/app">{{ 'payrollForm.breadcrumbHome' | translate }}</a>
+          <span>/</span>
+          <span>{{ 'payrollShell.breadcrumbRuns' | translate }}</span>
+        </nav>
+        <h1 class="hr-page-head__title">{{ 'payrollManagement.pageTitle' | translate }}</h1>
+      </div>
+      <div class="hr-page-head__actions">
+        <button type="button" class="hr-btn hr-btn--outline" disabled>
+          <span class="material-symbols-outlined" translate="no">download</span>
+          {{ 'payrollManagement.exportReport' | translate }}
+        </button>
+        <button type="button" class="hr-btn hr-btn--primary" [disabled]="!hasCreatePermission()" (click)="openCreate()">
+          <span class="material-symbols-outlined" translate="no">add_task</span>
+          {{ 'payrollManagement.addRun' | translate }}
+        </button>
+      </div>
+    </div>
+
+    @if (error()) {
+      <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (needsBranchSelection()) {
+      <div class="prm-banner prm-banner--warn" role="status">{{ 'payrollManagement.branchRequired' | translate }}</div>
+    }
+
+    <div class="hr-bento">
+      <app-hr-bento-card
+        [label]="'payrollManagement.kpiTotal' | translate"
+        [value]="kpiTotal()"
+        icon="account_balance"
+        variant="payroll-primary"
+        [suffix]="'payrollManagement.kpiRunsUnit' | translate"
+        [subtitle]="'payrollManagement.kpiTotalHint' | translate"
+      />
+      <app-hr-bento-card
+        [label]="'payrollManagement.kpiDraft' | translate"
+        [value]="kpiDraft()"
+        icon="hourglass_empty"
+        variant="payroll-pending"
+        [suffix]="'payrollManagement.kpiRunsUnit' | translate"
+        [subtitle]="'payrollManagement.kpiDraftHint' | translate"
+      />
+      <app-hr-bento-card
+        [label]="'payrollManagement.kpiCompleted' | translate"
+        [value]="kpiCompleted()"
+        icon="done_all"
+        variant="payroll-done"
+        [suffix]="'payrollManagement.kpiRunsUnit' | translate"
+        [subtitle]="'payrollManagement.kpiCompletedHint' | translate"
+      />
+    </div>
+
+    <div class="hr-filter-panel">
+      <div class="hr-filter-panel__search">
+        <span class="hr-filter-panel__label">{{ 'payrollManagement.quickSearch' | translate }}</span>
+        <span class="material-symbols-outlined" translate="no">search</span>
+        <input type="search" [placeholder]="'payrollManagement.searchPlaceholder' | translate" disabled />
+      </div>
+      <label>
+        <span class="hr-filter-panel__label">{{ 'payrollManagement.filterBranch' | translate }}</span>
+        <select [value]="branchFilter()" (change)="onBranchChange($any($event.target).value)">
+          <option value="">{{ 'payrollManagement.selectBranch' | translate }}</option>
+          @for (b of branches(); track b.publicId) {
+            <option [value]="b.publicId">{{ branchLabel(b.publicId) }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span class="hr-filter-panel__label">{{ 'payrollManagement.filterStatus' | translate }}</span>
+        <select [value]="statusFilter()" (change)="onStatusFilterChange($any($event.target).value)">
+          <option value="all">{{ 'payrollManagement.filterAll' | translate }}</option>
+          <option value="1">{{ 'employeePayrollHistory.statusDraft' | translate }}</option>
+          <option value="2">{{ 'employeePayrollHistory.statusProcessing' | translate }}</option>
+          <option value="3">{{ 'employeePayrollHistory.statusCompleted' | translate }}</option>
+          <option value="4">{{ 'employeePayrollHistory.statusCancelled' | translate }}</option>
+        </select>
+      </label>
+      <button type="button" class="hr-icon-action" [disabled]="loading()" (click)="refresh()" [attr.title]="'payrollManagement.refresh' | translate">
+        <span class="material-symbols-outlined" [class.prm-spin]="loading()" translate="no">refresh</span>
+      </button>
+    </div>
+
+    <div class="hr-table-card" [class.prm-table-card--busy]="loading()">
+      <div class="hr-table-wrap">
+        <table class="hr-table">
+          <thead>
+            <tr>
+              <th>{{ 'payrollManagement.colRunCode' | translate }}</th>
+              <th>{{ 'payrollManagement.colPeriod' | translate }}</th>
+              <th>{{ 'payrollManagement.colStatus' | translate }}</th>
+              <th>{{ 'payrollManagement.colProcessed' | translate }}</th>
+              <th class="text-center">{{ 'payrollManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading() && pageSlice().slice.length === 0) {
+              <tr><td colspan="5">{{ 'payrollManagement.loading' | translate }}</td></tr>
+            } @else if (hasBranchNoRows()) {
+              <tr>
+                <td colspan="5" class="prm-table__empty-cell">
+                  <p>{{ 'payrollManagement.emptyForBranch' | translate }}</p>
+                  @if (hasCreatePermission()) {
+                    <button type="button" class="hr-btn hr-btn--primary" (click)="openCreate()">{{ 'payrollManagement.addRun' | translate }}</button>
+                  }
+                </td>
+              </tr>
+            } @else if (needsBranchSelection()) {
+              <tr><td colspan="5">{{ 'payrollManagement.branchRequired' | translate }}</td></tr>
+            } @else {
+              @for (row of pageSlice().slice; track row.publicId) {
+                <tr>
+                  <td><span class="hr-mono hr-run-code">{{ row.runCode }}</span></td>
+                  <td>{{ formatPayrollDate(row.periodStart, lang()) }} – {{ formatPayrollDate(row.periodEnd, lang()) }}</td>
+                  <td>
+                    <span [class]="payrollRunStatusChipClass(row.status)">
+                      {{ payrollRunStatusLabelKey(row.status) | translate }}
+                    </span>
+                  </td>
+                  <td class="hr-mono">{{ formatPayrollDate(row.processedAt, lang()) }}</td>
+                  <td>
+                    <div class="flex justify-center gap-1" style="display: flex; justify-content: center; gap: 0.35rem">
+                      <button type="button" class="hr-icon-action" (click)="openDetails(row)" [attr.title]="'payrollManagement.view' | translate">
+                        <span class="material-symbols-outlined" translate="no">visibility</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (totalPages() > 1) {
+        <nav class="prm-pagination" style="padding: 1rem" aria-label="pagination">
+          @for (p of pageNumbers(); track p) {
+            <button type="button" class="hr-btn hr-btn--outline" [disabled]="p - 1 === pageIndex()" (click)="goToPage(p)">{{ p }}</button>
+          }
+        </nav>
+      }
+    </div>
+  }
+</div>

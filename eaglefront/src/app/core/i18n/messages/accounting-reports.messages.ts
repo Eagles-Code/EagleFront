@@ -154,6 +154,9 @@ export const AR_ACCOUNTING_REPORTS_MESSAGES = {
     autoPostSales: 'قيود المبيعات',
     autoPostPurchase: 'قيود المشتريات',
     autoPostPayroll: 'قيود الرواتب',
+    payrollPostHint:
+      'عند الدفع من مسير الرواتب: يُنشأ قيد مدين على حساب مصروف الرواتب ودائن على الخزنة أو البنك. يتطلب تفعيل الترحيل التلقائي.',
+    payrollExpenseAccount: 'حساب مصروف الرواتب (GL)',
     autoPostSoon: 'قريباً',
     currencyTitle: 'قواعد العملة والهوية المالية',
     currencyReadonly: 'تُدار من ملف المؤسسة',
@@ -372,6 +375,9 @@ export const EN_ACCOUNTING_REPORTS_MESSAGES = {
     autoPostSales: 'Sales entries',
     autoPostPurchase: 'Purchase entries',
     autoPostPayroll: 'Payroll entries',
+    payrollPostHint:
+      'When paying a payroll run: debit payroll expense and credit safe or bank. Requires auto-post to be enabled.',
+    payrollExpenseAccount: 'Payroll expense account (GL)',
     autoPostSoon: 'Coming soon',
     currencyTitle: 'Currency rules & financial identity',
     currencyReadonly: 'Managed in organization profile',

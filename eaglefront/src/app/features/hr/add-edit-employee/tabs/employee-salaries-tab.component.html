@@ -123,7 +123,13 @@
         <tbody>
           @for (p of payrollItems(); track p.publicId) {
             <tr>
-              <td>{{ p.runCode }}</td>
+              <td>
+                @if (p.payrollRunPublicId) {
+                  <a class="est-link" [routerLink]="['/app/hr/payroll/runs', p.payrollRunPublicId]">{{ p.runCode }}</a>
+                } @else {
+                  {{ p.runCode }}
+                }
+              </td>
               <td>{{ formatEmployeeDate(p.periodStart, lang()) }} – {{ formatEmployeeDate(p.periodEnd, lang()) }}</td>
               <td>{{ formatEmployeeMoney(p.amount, lang()) }}</td>
               <td>{{ payrollRunStatusLabelKey(p.runStatus) | translate }}</td>

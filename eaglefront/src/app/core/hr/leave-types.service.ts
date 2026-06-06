@@ -25,6 +25,8 @@ function toCreateBody(p: LeaveTypeCreatePayload): Record<string, unknown> {
     NameEn: p.nameEn,
     IsPaid: p.isPaid,
     AnnualBalanceDays: p.annualBalanceDays,
+    Description: p.description ?? null,
+    AllowBalanceCarryover: p.allowBalanceCarryover,
   };
 }
 

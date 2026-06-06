@@ -53,6 +53,9 @@ export class LeaveTypeManagementComponent {
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly listLoaded = signal(false);
+  /** API returned zero rows (before client paid filter). */
+  protected readonly apiHasNoLeaveTypes = signal(false);
 
   protected readonly pageSlice = computed(() => {
     const total = this.totalCount();
@@ -99,6 +102,9 @@ export class LeaveTypeManagementComponent {
       )
       .subscribe({
         next: (pr) => {
+          this.listLoaded.set(true);
+          const apiTotal = pr.totalCount ?? 0;
+          this.apiHasNoLeaveTypes.set(apiTotal === 0);
           let items = pr.items ?? [];
           const paid = this.paidFilter();
           if (paid === 'paid') {
@@ -111,6 +117,8 @@ export class LeaveTypeManagementComponent {
           this.totalPages.set(pr.totalPages ?? 0);
         },
         error: (err: unknown) => {
+          this.listLoaded.set(true);
+          this.apiHasNoLeaveTypes.set(false);
           this.rows.set([]);
           this.totalCount.set(0);
           this.totalPages.set(0);

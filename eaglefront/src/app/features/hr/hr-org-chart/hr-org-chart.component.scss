@@ -1,0 +1,26 @@
+.org-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem 0;
+}
+
+.org-tree__node {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--hr-outline-variant);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.org-tree__empty {
+  padding: 2rem 1.25rem;
+  text-align: center;
+  color: var(--hr-on-surface-variant);
+}
+
+.org-tree__mgr {
+  font-size: 0.75rem;
+  color: var(--hr-on-surface-variant);
+  margin-top: 0.25rem;
+}

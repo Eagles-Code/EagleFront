@@ -1,0 +1,17 @@
+.prm-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-md);
+}
+
+.prm-breadcrumb a {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.prm-form {
+  padding: var(--space-lg);
+  margin-bottom: var(--space-md);
+  max-width: 36rem;
+}

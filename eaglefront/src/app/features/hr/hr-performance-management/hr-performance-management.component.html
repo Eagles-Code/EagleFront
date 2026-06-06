@@ -1,0 +1,49 @@
+<div class="hr-advanced-page hr-enterprise-page">
+  <div class="hr-page-head">
+    <div>
+      <h1 class="hr-page-head__title">{{ 'performance.title' | translate }}</h1>
+      <p style="margin: 0.35rem 0 0; color: var(--hr-on-surface-variant)">{{ 'performance.description' | translate }}</p>
+    </div>
+  </div>
+  <div class="hr-table-card" [class.prm-table-card--busy]="loading()">
+    <div class="hr-table-card__header"><h2>{{ 'performance.tableTitle' | translate }}</h2></div>
+    <div class="hr-table-wrap">
+      <table class="hr-table">
+        <thead>
+          <tr>
+            <th>{{ 'performance.colEmployee' | translate }}</th>
+            <th>{{ 'performance.colYear' | translate }}</th>
+            <th style="text-align: center">{{ 'performance.colScore' | translate }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading() && rows().length === 0) {
+            <tr><td colspan="4">{{ 'hrRequests.loading' | translate }}</td></tr>
+          } @else if (rows().length === 0) {
+            <tr><td colspan="4">{{ 'performance.empty' | translate }}</td></tr>
+          } @else {
+            @for (row of rows(); track row.publicId) {
+              <tr>
+                <td>
+                  <div class="hr-employee-cell">
+                    <span class="hr-employee-avatar">{{ initials(row) }}</span>
+                    <div>
+                      <div class="hr-employee-cell__name">{{ name(row) }}</div>
+                      <div class="hr-employee-cell__meta hr-mono">{{ row.employeeCode }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="hr-mono">{{ row.year }}</td>
+                <td style="text-align: center"><strong>{{ row.score ?? '—' }}</strong></td>
+                <td>
+                  <button type="button" class="hr-icon-action hr-icon-action--danger" (click)="remove(row)"><span class="material-symbols-outlined" translate="no">delete</span></button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

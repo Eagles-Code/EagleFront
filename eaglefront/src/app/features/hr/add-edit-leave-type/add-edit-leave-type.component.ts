@@ -50,6 +50,7 @@ export class AddEditLeaveTypeComponent {
     isPaid: [true],
     isActive: [true],
     description: [''],
+    allowBalanceCarryover: [false],
   });
   private readonly formValue = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
 
@@ -81,7 +82,11 @@ export class AddEditLeaveTypeComponent {
       : this.i18n.translate('leaveTypeForm.unpaid'),
   );
 
-  protected readonly summaryCarryover = computed(() => this.i18n.translate('leaveTypeForm.carryoverOff'));
+  protected readonly summaryCarryover = computed(() =>
+    this.formValue().allowBalanceCarryover
+      ? this.i18n.translate('leaveTypeForm.carryoverOn')
+      : this.i18n.translate('leaveTypeForm.carryoverOff'),
+  );
 
   constructor() {
     const pid = this.route.snapshot.paramMap.get('publicId');
@@ -147,6 +152,8 @@ export class AddEditLeaveTypeComponent {
       nameEn: raw.nameEn.trim(),
       isPaid: raw.isPaid,
       annualBalanceDays: Number(raw.annualBalanceDays),
+      description: raw.description.trim() || null,
+      allowBalanceCarryover: raw.allowBalanceCarryover,
     };
 
     this.saving.set(true);
@@ -205,6 +212,8 @@ export class AddEditLeaveTypeComponent {
       annualBalanceDays: d.annualBalanceDays,
       isPaid: d.isPaid,
       isActive: d.isActive,
+      description: d.description ?? '',
+      allowBalanceCarryover: d.allowBalanceCarryover,
     });
     this.form.controls.code.enable({ emitEvent: false });
     this.form.patchValue({ code: d.code });

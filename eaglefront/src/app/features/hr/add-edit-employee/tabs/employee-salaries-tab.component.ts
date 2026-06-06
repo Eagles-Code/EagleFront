@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
 import {
@@ -33,7 +34,7 @@ import {
 
 @Component({
   selector: 'app-employee-salaries-tab',
-  imports: [TranslatePipe, ReactiveFormsModule],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule],
   templateUrl: './employee-salaries-tab.component.html',
   styleUrl: './employee-salaries-tab.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

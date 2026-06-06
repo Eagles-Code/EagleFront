@@ -1,0 +1,137 @@
+<div class="hmp-page" [attr.data-locale]="i18n.lang()">
+  <header class="surface-card hmp-header">
+    <div class="hmp-icon"><span class="material-symbols-outlined" translate="no">{{ data.icon }}</span></div>
+    <div>
+      <p>{{ i18n.lang() === 'en' ? 'Human resources' : 'الموارد البشرية' }}</p>
+      <h1>{{ modeTitle() }}</h1>
+      <span>{{ description() }}</span>
+    </div>
+    @if (mode === 'list') {
+      <a class="hmp-btn hmp-btn--primary" [routerLink]="data.basePath + '/new'">
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ i18n.lang() === 'en' ? 'New' : 'إضافة' }}
+      </a>
+    } @else {
+      <a class="hmp-btn hmp-btn--ghost" [routerLink]="data.basePath">
+        {{ i18n.lang() === 'en' ? 'Back to list' : 'رجوع للقائمة' }}
+      </a>
+    }
+  </header>
+
+  @if (savedMessage()) {
+    <div class="hmp-banner">{{ savedMessage() }}</div>
+  }
+
+  @if (mode === 'list') {
+    <section class="surface-card hmp-filters">
+      <label>
+        <span>{{ i18n.lang() === 'en' ? 'Search' : 'بحث' }}</span>
+        <input [value]="search()" (input)="search.set($any($event.target).value)" [placeholder]="i18n.lang() === 'en' ? 'Search by code, employee, or title' : 'بحث بالكود أو الموظف أو العنوان'" />
+      </label>
+      <label>
+        <span>{{ i18n.lang() === 'en' ? 'Status' : 'الحالة' }}</span>
+        <select [value]="status()" (change)="status.set($any($event.target).value)">
+          <option value="all">{{ i18n.lang() === 'en' ? 'All' : 'الكل' }}</option>
+          <option value="active">{{ i18n.lang() === 'en' ? 'Active' : 'نشط' }}</option>
+          <option value="pending">{{ i18n.lang() === 'en' ? 'Pending' : 'قيد المراجعة' }}</option>
+          <option value="closed">{{ i18n.lang() === 'en' ? 'Closed' : 'مغلق' }}</option>
+        </select>
+      </label>
+      <button type="button" class="hmp-btn hmp-btn--secondary" (click)="applyFilters()">{{ i18n.lang() === 'en' ? 'Apply' : 'تطبيق' }}</button>
+    </section>
+
+    <section class="surface-card hmp-table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ i18n.lang() === 'en' ? 'Code' : 'الكود' }}</th>
+            <th>{{ i18n.lang() === 'en' ? 'Name / Title' : 'الاسم / العنوان' }}</th>
+            <th>{{ i18n.lang() === 'en' ? 'Status' : 'الحالة' }}</th>
+            <th>{{ i18n.lang() === 'en' ? 'Updated' : 'آخر تحديث' }}</th>
+            <th>{{ i18n.lang() === 'en' ? 'Actions' : 'الإجراءات' }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="hmp-mono">{{ sampleCode() }}</td>
+            <td>
+              <strong>{{ sampleTitle() }}</strong>
+              <small>{{ i18n.lang() === 'en' ? 'Preview row until API data is connected' : 'صف تجريبي لحين توصيل بيانات الـ API' }}</small>
+            </td>
+            <td><span class="hmp-status">{{ i18n.lang() === 'en' ? 'Active' : 'نشط' }}</span></td>
+            <td class="hmp-mono">{{ i18n.lang() === 'en' ? 'Today' : 'اليوم' }}</td>
+            <td class="hmp-row-actions">
+              <a class="hmp-icon-btn" [routerLink]="data.basePath + '/sample-preview'"><span class="material-symbols-outlined" translate="no">visibility</span></a>
+              <a class="hmp-icon-btn" [routerLink]="data.basePath + '/sample-preview/edit'"><span class="material-symbols-outlined" translate="no">edit</span></a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  } @else if (mode === 'details') {
+    <main class="hmp-grid">
+      <section class="surface-card hmp-details-card">
+        <h2>{{ i18n.lang() === 'en' ? 'Summary' : 'ملخص' }}</h2>
+        <dl>
+          <div><dt>{{ i18n.lang() === 'en' ? 'Reference' : 'المرجع' }}</dt><dd>{{ publicId || '—' }}</dd></div>
+          <div><dt>{{ i18n.lang() === 'en' ? 'Status' : 'الحالة' }}</dt><dd>{{ i18n.lang() === 'en' ? 'Draft' : 'مسودة' }}</dd></div>
+          <div><dt>{{ i18n.lang() === 'en' ? 'Owner' : 'المسؤول' }}</dt><dd>HR</dd></div>
+        </dl>
+        <div class="hmp-info-list">
+          <p><strong>{{ primaryFieldLabel() }}:</strong> {{ sampleTitle() }}</p>
+          <p><strong>{{ employeeFieldLabel() }}:</strong> {{ i18n.lang() === 'en' ? 'Selected employee / scope' : 'الموظف أو النطاق المحدد' }}</p>
+          <p><strong>{{ i18n.lang() === 'en' ? 'Notes' : 'ملاحظات' }}:</strong> {{ i18n.lang() === 'en' ? 'Details will be loaded from the connected API.' : 'سيتم تحميل التفاصيل من الـ API عند توصيله.' }}</p>
+        </div>
+      </section>
+      <aside class="surface-card hmp-actions">
+        <h2>{{ i18n.lang() === 'en' ? 'Actions' : 'الإجراءات' }}</h2>
+        <a class="hmp-btn hmp-btn--primary" [routerLink]="data.basePath + '/' + (publicId || 'new') + '/edit'">{{ i18n.lang() === 'en' ? 'Edit' : 'تعديل' }}</a>
+      </aside>
+    </main>
+  } @else {
+    <main class="hmp-grid">
+      <section class="surface-card hmp-form">
+        <label>
+          <span>{{ primaryFieldLabel() }}</span>
+          <input [value]="titleValue()" (input)="titleValue.set($any($event.target).value)" />
+        </label>
+        <label>
+          <span>{{ employeeFieldLabel() }}</span>
+          <input [value]="employeeValue()" (input)="employeeValue.set($any($event.target).value)" [placeholder]="i18n.lang() === 'en' ? 'Employee, branch, department, or scope' : 'موظف أو فرع أو قسم أو نطاق'" />
+        </label>
+        <div class="hmp-form-grid">
+          <label>
+            <span>{{ i18n.lang() === 'en' ? 'Start date' : 'تاريخ البداية' }}</span>
+            <input type="date" [value]="dateValue()" (input)="dateValue.set($any($event.target).value)" />
+          </label>
+          <label>
+            <span>{{ i18n.lang() === 'en' ? 'End date' : 'تاريخ النهاية' }}</span>
+            <input type="date" [value]="endDateValue()" (input)="endDateValue.set($any($event.target).value)" />
+          </label>
+        </div>
+        @if (showAmountField()) {
+          <label>
+            <span>{{ amountFieldLabel() }}</span>
+            <input type="number" min="0" step="0.01" [value]="amountValue()" (input)="amountValue.set($any($event.target).value)" />
+          </label>
+        }
+        <label>
+          <span>{{ i18n.lang() === 'en' ? 'Notes' : 'ملاحظات' }}</span>
+          <textarea [value]="notesValue()" (input)="notesValue.set($any($event.target).value)"></textarea>
+        </label>
+        <div class="hmp-form__actions">
+          <a class="hmp-btn hmp-btn--ghost" [routerLink]="data.basePath">{{ i18n.lang() === 'en' ? 'Cancel' : 'إلغاء' }}</a>
+          <button type="button" class="hmp-btn hmp-btn--primary" (click)="save()">{{ i18n.lang() === 'en' ? 'Save' : 'حفظ' }}</button>
+        </div>
+      </section>
+      <aside class="surface-card hmp-actions">
+        <h2>{{ i18n.lang() === 'en' ? 'Screen scope' : 'نطاق الشاشة' }}</h2>
+        <ul>
+          @for (feature of features(); track feature) {
+            <li>{{ feature }}</li>
+          }
+        </ul>
+      </aside>
+    </main>
+  }
+</div>

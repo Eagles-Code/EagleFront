@@ -1,0 +1,46 @@
+<div class="prm-modal-backdrop" role="dialog" aria-modal="true" (click)="close()" (keydown.escape)="close()">
+  <div class="prm-modal surface-card" (click)="$event.stopPropagation()">
+    <h2 class="prm-modal__title">{{ 'payrollDetails.payTitle' | translate }}</h2>
+    @if (error()) {
+      <div class="prm-banner prm-banner--error">{{ error() }}</div>
+    }
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <label class="prm-field">
+        <span class="prm-field__label">{{ 'payrollDetails.payDate' | translate }} *</span>
+        <input type="date" class="prm-input" formControlName="paymentDate" style="width: 100%" />
+      </label>
+      <label class="prm-field">
+        <span class="prm-field__label">{{ 'payrollDetails.payMethod' | translate }} *</span>
+        <select class="prm-select" formControlName="paymentMethod" style="width: 100%">
+          <option [value]="1">{{ 'payrollDetails.payMethodCash' | translate }}</option>
+          <option [value]="2">{{ 'payrollDetails.payMethodBank' | translate }}</option>
+        </select>
+      </label>
+      @if (useSafe()) {
+        <label class="prm-field">
+          <span class="prm-field__label">{{ 'payrollDetails.paySafe' | translate }} *</span>
+          <select class="prm-select" formControlName="safePublicId" style="width: 100%">
+            <option value="">{{ 'payrollDetails.paySelectSafe' | translate }}</option>
+            @for (s of safes(); track s.publicId) {
+              <option [value]="s.publicId">{{ instrumentLabel(s) }}</option>
+            }
+          </select>
+        </label>
+      } @else {
+        <label class="prm-field">
+          <span class="prm-field__label">{{ 'payrollDetails.payBank' | translate }} *</span>
+          <select class="prm-select" formControlName="bankAccountPublicId" style="width: 100%">
+            <option value="">{{ 'payrollDetails.paySelectBank' | translate }}</option>
+            @for (b of banks(); track b.publicId) {
+              <option [value]="b.publicId">{{ instrumentLabel(b) }}</option>
+            }
+          </select>
+        </label>
+      }
+      <div class="prm-actions">
+        <button type="submit" class="prm-btn prm-btn--primary" [disabled]="saving()">{{ 'payrollDetails.confirmPay' | translate }}</button>
+        <button type="button" class="prm-btn prm-btn--outline" (click)="close()">{{ 'payrollForm.cancel' | translate }}</button>
+      </div>
+    </form>
+  </div>
+</div>

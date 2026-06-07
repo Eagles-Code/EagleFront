@@ -3,6 +3,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   inject,
   PLATFORM_ID,
   signal,
@@ -17,6 +18,8 @@ import { ThemeService } from '../../core/theme/theme.service';
 import { userDisplayName, userInitials } from '../../core/identity/user-display';
 import type { CurrentUser } from '../../core/models/identity.model';
 import type { ThemeId } from '../../core/theme/theme.constants';
+import { NotificationHubService } from '../../core/notifications/notification-hub.service';
+import { NotificationsService } from '../../core/notifications/notifications.service';
 import {
   SHELL_NAV_SECTIONS,
   findSectionIdForUrl,
@@ -37,6 +40,12 @@ export class ShellComponent {
   private readonly i18n = inject(I18nService);
   private readonly themeSvc = inject(ThemeService);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly notificationHub = inject(NotificationHubService);
+  private readonly notifications = inject(NotificationsService);
+
+  protected readonly unreadNotifications = this.notifications.unreadCount;
+  protected readonly showNotifications = signal(false);
 
   protected readonly sections = SHELL_NAV_SECTIONS;
   protected readonly user = this.auth.user;
@@ -51,6 +60,7 @@ export class ShellComponent {
     }
 
     afterNextRender(() => {
+      this.notificationHub.connect();
       const id = findSectionIdForUrl(this.router.url);
       if (id) {
         this.expandSection(id);
@@ -103,7 +113,15 @@ export class ShellComponent {
     return userInitials(u, this.i18n.lang());
   }
 
+  protected toggleNotifications(): void {
+    this.showNotifications.update((v) => !v);
+    if (this.showNotifications()) {
+      this.notifications.refreshUnreadCount().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    }
+  }
+
   protected logout(): void {
+    this.notificationHub.disconnect();
     this.auth.clearSession();
     void this.router.navigateByUrl('/login');
   }

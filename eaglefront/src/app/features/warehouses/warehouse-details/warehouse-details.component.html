@@ -127,6 +127,77 @@
           {{ costingLabel(r.costingMethod) }}
         </p>
       </section>
+
+      <section class="surface-card wd-card wd-card--full">
+        <h2 class="wd-card__title">
+          <span class="material-symbols-outlined" translate="no">group</span>
+          {{ 'warehouseDetails.sectionResponsibilities' | translate }}
+        </h2>
+        <p class="wd-card__lead">{{ 'warehouseDetails.responsibilitiesLead' | translate }}</p>
+
+        @if (!canViewResponsibilities()) {
+          <div class="wd-banner wd-banner--warn" role="status">
+            {{ 'warehouseDetails.noResponsibilityPermission' | translate }}
+          </div>
+        } @else {
+          @if (responsibilityMessage()) {
+            <div class="wd-banner wd-banner--info" role="status">{{ responsibilityMessage() }}</div>
+          }
+
+          @if (responsibilities().length === 0) {
+            <p class="wd-empty">{{ 'warehouseDetails.noResponsibilities' | translate }}</p>
+          } @else {
+            <ul class="wd-resp-list">
+              @for (resp of responsibilities(); track resp.publicId) {
+                <li class="wd-resp-item">
+                  <div>
+                    <strong>{{ responsibleDisplayName(resp) }}</strong>
+                    <span class="wd-resp-badge">{{ responsibilityLabel(resp) }}</span>
+                  </div>
+                  @if (canRemoveResponsibility() && resp.isActive) {
+                    <button type="button" class="wd-btn wd-btn--outline wd-btn--sm" (click)="removeResponsibility(resp)">
+                      {{ 'warehouseDetails.removeResponsibility' | translate }}
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          }
+
+          @if (canAssignResponsibility()) {
+            <div class="wd-resp-assign">
+              <label class="wd-resp-field">
+                <span>{{ 'warehouseDetails.assignUser' | translate }}</span>
+                <select
+                  [value]="selectedUserPublicId()"
+                  (change)="onUserSelected($any($event.target).value)"
+                >
+                  <option value="">—</option>
+                  @for (u of users(); track u.publicId) {
+                    <option [value]="u.publicId">{{ userLabel(u) }}</option>
+                  }
+                </select>
+              </label>
+              <button
+                type="button"
+                class="wd-btn wd-btn--primary"
+                [disabled]="assigning() || !selectedUserPublicId()"
+                (click)="assign(1)"
+              >
+                {{ 'warehouseDetails.assignPrimary' | translate }}
+              </button>
+              <button
+                type="button"
+                class="wd-btn wd-btn--outline"
+                [disabled]="assigning() || !selectedUserPublicId()"
+                (click)="assign(2)"
+              >
+                {{ 'warehouseDetails.assignSecondary' | translate }}
+              </button>
+            </div>
+          }
+        }
+      </section>
     </div>
   }
 </div>

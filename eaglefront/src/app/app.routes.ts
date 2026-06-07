@@ -488,6 +488,41 @@ export const routes: Routes = [
           ).then((m) => m.InventoryTransferManagementComponent),
       },
       {
+        path: 'inventory/stock-requests/new',
+        loadComponent: () =>
+          import('./features/inventory/stock-requests/stock-request-create.component').then(
+            (m) => m.StockRequestCreateComponent,
+          ),
+      },
+      {
+        path: 'inventory/stock-requests/:publicId',
+        loadComponent: () =>
+          import('./features/inventory/stock-requests/stock-request-detail/stock-request-detail.component').then(
+            (m) => m.StockRequestDetailComponent,
+          ),
+      },
+      {
+        path: 'inventory/stock-requests',
+        loadComponent: () =>
+          import(
+            './features/inventory/stock-requests/stock-request-management/stock-request-management.component'
+          ).then((m) => m.StockRequestManagementComponent),
+      },
+      {
+        path: 'inventory/discrepancies',
+        loadComponent: () =>
+          import(
+            './features/inventory/discrepancies/inventory-discrepancy-management.component'
+          ).then((m) => m.InventoryDiscrepancyManagementComponent),
+      },
+      {
+        path: 'notifications',
+        loadComponent: () =>
+          import('./features/notifications/notifications-center.component').then(
+            (m) => m.NotificationsCenterComponent,
+          ),
+      },
+      {
         path: 'inventory/count-sessions/new',
         loadComponent: () =>
           import(

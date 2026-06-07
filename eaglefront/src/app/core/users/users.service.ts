@@ -12,6 +12,7 @@ import type {
   UsersListQuery,
   UsersSummaryDto,
 } from '../models/users.model';
+import { normalizePagedUserListResult, normalizeUserListItem } from './users-dto-normalize';
 
 @Injectable({ providedIn: 'root' })
 export class UsersService {
@@ -45,7 +46,10 @@ export class UsersService {
     }
     return this.http
       .get<ApiResponse<PagedResult<UserListItemDto>>>('users', { params })
-      .pipe(map(unwrapApiResponse));
+      .pipe(
+        map(unwrapApiResponse),
+        map((raw) => normalizePagedUserListResult(raw)),
+      );
   }
 
   /** `GET /api/users/summary` — requires `Core.User.View`. */
@@ -59,7 +63,7 @@ export class UsersService {
   getByPublicId(publicId: string): Observable<UserListItemDto> {
     return this.http
       .get<ApiResponse<UserListItemDto>>(`users/${encodeURIComponent(publicId)}`)
-      .pipe(map(unwrapApiResponse));
+      .pipe(map(unwrapApiResponse), map((raw) => normalizeUserListItem(raw)));
   }
 
   /** `POST /api/users` — create user; requires elevated permission (often Core.User.Edit). */

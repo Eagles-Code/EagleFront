@@ -92,12 +92,17 @@
           <button
             type="button"
             class="shell-toolbar__icon-btn"
-            disabled
-            [attr.title]="'shell.profile.actionSoon' | translate"
+            (click)="toggleNotifications()"
             [attr.aria-label]="'shell.toolbar.notificationsAria' | translate"
           >
             <span class="material-symbols-outlined" translate="no">notifications</span>
+            @if (unreadNotifications() > 0) {
+              <span class="shell-toolbar__badge">{{ unreadNotifications() }}</span>
+            }
           </button>
+          @if (showNotifications()) {
+            <a class="shell-toolbar__notif-link" routerLink="/app/notifications">{{ 'shell.toolbar.notificationsViewAll' | translate }}</a>
+          }
           <button
             type="button"
             class="shell-toolbar__icon-btn"

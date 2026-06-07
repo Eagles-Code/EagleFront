@@ -1,0 +1,162 @@
+<div class="srf-page">
+  @if (!canCreate()) {
+    <div class="srf-banner srf-banner--warn" role="status">
+      {{ 'stockRequestForm.noPermission' | translate }}
+    </div>
+  } @else {
+    <div class="srf-top-bar">
+      <nav class="srf-breadcrumb" aria-label="Breadcrumb">
+        <a routerLink="/app/inventory/stock-requests">{{ 'stockRequestForm.breadcrumbList' | translate }}</a>
+        <span class="material-symbols-outlined srf-breadcrumb__chevron" translate="no">chevron_left</span>
+        <span class="srf-breadcrumb__current">{{ 'stockRequestForm.breadcrumbCurrent' | translate }}</span>
+      </nav>
+      <div class="srf-top-bar__actions">
+        <button type="button" class="srf-btn srf-btn--outline" [disabled]="saving()" (click)="saveDraft(false)">
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'stockRequestForm.saveDraft' | translate }}
+        </button>
+        <button type="button" class="srf-btn srf-btn--primary" [disabled]="saving()" (click)="saveDraft(true)">
+          <span class="material-symbols-outlined" translate="no">send</span>
+          {{ 'stockRequestForm.saveAndSubmit' | translate }}
+        </button>
+      </div>
+    </div>
+
+    <header class="srf-page-header">
+      <h1 class="srf-page-title">{{ 'stockRequestForm.pageTitle' | translate }}</h1>
+      <p class="srf-page-subtitle">{{ 'stockRequestForm.pageSubtitle' | translate }}</p>
+    </header>
+
+    @if (error()) {
+      <div class="srf-banner srf-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="srf-loading">{{ 'stockRequestForm.loading' | translate }}</p>
+    } @else {
+      <form [formGroup]="form" class="srf-layout">
+        <section class="srf-card">
+          <header class="srf-card__head">
+            <h2 class="srf-section-title">
+              <span class="material-symbols-outlined" translate="no">warehouse</span>
+              {{ 'stockRequestForm.sectionWarehouses' | translate }}
+            </h2>
+          </header>
+          <div class="srf-locations">
+            <label class="srf-field srf-field--select">
+              <span>{{ 'stockRequestForm.requestingWarehouse' | translate }}</span>
+              <div class="srf-select-wrap">
+                <select formControlName="requestingWarehousePublicId">
+                  <option value="">{{ 'stockRequestForm.selectWarehouse' | translate }}</option>
+                  @for (w of warehouses(); track w.publicId) {
+                    <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
+                  }
+                </select>
+                <span class="material-symbols-outlined srf-select-wrap__icon" translate="no">expand_more</span>
+              </div>
+            </label>
+            <div class="srf-arrow" aria-hidden="true">
+              <span class="material-symbols-outlined" translate="no">trending_flat</span>
+            </div>
+            <label class="srf-field srf-field--select">
+              <span>{{ 'stockRequestForm.supplyingWarehouse' | translate }}</span>
+              <div class="srf-select-wrap">
+                <select formControlName="supplyingWarehousePublicId">
+                  <option value="">{{ 'stockRequestForm.selectWarehouse' | translate }}</option>
+                  @for (w of warehouses(); track w.publicId) {
+                    <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
+                  }
+                </select>
+                <span class="material-symbols-outlined srf-select-wrap__icon" translate="no">expand_more</span>
+              </div>
+            </label>
+          </div>
+        </section>
+
+        <section class="srf-card srf-card--lines">
+          <header class="srf-card__head srf-card__head--split">
+            <h2 class="srf-section-title">
+              <span class="material-symbols-outlined" translate="no">inventory_2</span>
+              {{ 'stockRequestForm.sectionLines' | translate }}
+            </h2>
+            <button type="button" class="srf-btn srf-btn--outline srf-btn--compact" (click)="addLine()">
+              <span class="material-symbols-outlined" translate="no">add</span>
+              {{ 'stockRequestForm.addLine' | translate }}
+            </button>
+          </header>
+
+          <label class="srf-field">
+            <span>{{ 'stockRequestForm.searchProduct' | translate }}</span>
+            <input
+              type="search"
+              [value]="productSearch()"
+              (input)="onProductSearch($any($event.target).value)"
+              [attr.placeholder]="'stockRequestForm.searchProductPlaceholder' | translate"
+            />
+          </label>
+
+          @if (lines().length === 0) {
+            <p class="srf-empty">{{ 'stockRequestForm.noLines' | translate }}</p>
+          } @else {
+            <div class="srf-lines-scroll">
+              <table class="srf-lines-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'stockRequestForm.colProduct' | translate }}</th>
+                    <th>{{ 'stockRequestForm.colQty' | translate }}</th>
+                    <th>{{ 'stockRequestForm.colNotes' | translate }}</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of lines(); track line.id) {
+                    <tr>
+                      <td>
+                        <select
+                          [value]="line.productPublicId"
+                          (change)="updateLineProduct(line.id, $any($event.target).value)"
+                        >
+                          <option value="">{{ 'stockRequestForm.selectProduct' | translate }}</option>
+                          @for (p of filteredProducts(); track p.publicId) {
+                            <option [value]="p.publicId">{{ productLabel(p) }}</option>
+                          }
+                        </select>
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          min="0.0001"
+                          step="any"
+                          [value]="line.requestedQty"
+                          (change)="updateLineQty(line.id, $any($event.target).value)"
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          [value]="line.notes"
+                          (input)="updateLineNotes(line.id, $any($event.target).value)"
+                          [attr.placeholder]="'stockRequestForm.notesPlaceholder' | translate"
+                        />
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          class="srf-icon-btn"
+                          (click)="removeLine(line.id)"
+                          [attr.title]="'stockRequestForm.removeLine' | translate"
+                        >
+                          <span class="material-symbols-outlined" translate="no">delete</span>
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      </form>
+    }
+  }
+</div>

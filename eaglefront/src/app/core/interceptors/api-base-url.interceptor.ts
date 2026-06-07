@@ -9,5 +9,6 @@ export const apiBaseUrlInterceptor: HttpInterceptorFn = (req, next) => {
   }
   const base = environment.apiBaseUrl.replace(/\/$/, '');
   const path = req.url.replace(/^\//, '');
-  return next(req.clone({ url: `${base}/api/${path}` }));
+  const url = base ? `${base}/api/${path}` : `/api/${path}`;
+  return next(req.clone({ url }));
 };

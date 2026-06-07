@@ -3,6 +3,8 @@ import { INVENTORY_BATCH_PERMISSIONS } from '../../core/inventory/inventory-batc
 import { INVENTORY_MOVEMENT_PERMISSIONS } from '../../core/inventory/inventory-movement-permissions';
 import { INVENTORY_COUNT_NAV_PERMISSION_ALIASES } from '../../core/inventory/inventory-count-session-permissions';
 import { INVENTORY_TRANSFER_PERMISSIONS } from '../../core/inventory/inventory-transfer-permissions';
+import { STOCK_REQUEST_PERMISSIONS } from '../../core/inventory/stock-request-permissions';
+import { INVENTORY_DISCREPANCY_PERMISSIONS } from '../../core/inventory/inventory-discrepancy-permissions';
 import { INVENTORY_SERIAL_VIEW_PERMISSION_ALIASES } from '../../core/inventory/inventory-serial-permissions';
 import { BANK_ACCOUNT_PERMISSIONS } from '../../core/treasury/bank-accounts-permissions';
 import {
@@ -93,6 +95,16 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         path: '/app/inventory/transfers',
         labelKey: 'shell.nav.items.inventoryTransfers',
         viewPermission: INVENTORY_TRANSFER_PERMISSIONS.view,
+      },
+      {
+        path: '/app/inventory/stock-requests',
+        labelKey: 'shell.nav.items.stockRequests',
+        viewPermission: STOCK_REQUEST_PERMISSIONS.view,
+      },
+      {
+        path: '/app/inventory/discrepancies',
+        labelKey: 'shell.nav.items.discrepancies',
+        viewPermission: INVENTORY_DISCREPANCY_PERMISSIONS.view,
       },
       {
         path: '/app/inventory/count-sessions',

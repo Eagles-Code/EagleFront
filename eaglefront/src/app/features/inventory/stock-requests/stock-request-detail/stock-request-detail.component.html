@@ -1,0 +1,126 @@
+<div class="srd-page">
+  <nav class="srd-breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/app/inventory/stock-requests">{{ 'stockRequestDetail.breadcrumbList' | translate }}</a>
+    <span class="material-symbols-outlined srd-breadcrumb__chevron" translate="no">chevron_left</span>
+    <span class="srd-breadcrumb__current">{{ 'stockRequestDetail.breadcrumbCurrent' | translate }}</span>
+  </nav>
+
+  @if (!hasViewPermission()) {
+    <div class="srd-banner srd-banner--warn" role="status">
+      {{ 'stockRequestDetail.noPermission' | translate }}
+    </div>
+  } @else if (loading()) {
+    <p class="srd-loading">{{ 'stockRequestDetail.loading' | translate }}</p>
+  } @else if (error()) {
+    <div class="srd-banner srd-banner--error" role="alert">{{ error() }}</div>
+  } @else if (row(); as r) {
+    <header class="srd-masthead">
+      <div>
+        <p class="srd-masthead__eyebrow">{{ 'stockRequestDetail.pageTitle' | translate }}</p>
+        <h1 class="srd-masthead__title">#{{ r.code }}</h1>
+        <span class="srd-badge" [class]="statusClass(r.status)">{{ statusLabel(r.status) }}</span>
+      </div>
+      <div class="srd-masthead__actions">
+        @if (canSubmit()) {
+          <button type="button" class="srd-btn srd-btn--primary" [disabled]="submitting()" (click)="submitRequest()">
+            <span class="material-symbols-outlined" translate="no">send</span>
+            {{ 'stockRequestDetail.submit' | translate }}
+          </button>
+        }
+        @if (r.inventoryTransferPublicId) {
+          <a
+            class="srd-btn srd-btn--outline"
+            [routerLink]="['/app/inventory/transfers', r.inventoryTransferPublicId, 'receive']"
+          >
+            <span class="material-symbols-outlined" translate="no">local_shipping</span>
+            {{ 'stockRequestDetail.viewTransfer' | translate }}
+          </a>
+        }
+      </div>
+    </header>
+
+    @if (message()) {
+      <div class="srd-banner srd-banner--info" role="status">{{ message() }}</div>
+    }
+
+    <div class="srd-grid">
+      <section class="srd-card">
+        <h2 class="srd-card__title">
+          <span class="material-symbols-outlined" translate="no">info</span>
+          {{ 'stockRequestDetail.sectionInfo' | translate }}
+        </h2>
+        <dl class="srd-dl">
+          <div class="srd-dl__row">
+            <dt>{{ 'stockRequestDetail.requestingWarehouse' | translate }}</dt>
+            <dd>{{ warehouseName('requesting') }}</dd>
+          </div>
+          <div class="srd-dl__row">
+            <dt>{{ 'stockRequestDetail.supplyingWarehouse' | translate }}</dt>
+            <dd>{{ warehouseName('supplying') }}</dd>
+          </div>
+          <div class="srd-dl__row">
+            <dt>{{ 'stockRequestDetail.requestedBy' | translate }}</dt>
+            <dd>{{ r.requestedByName }}</dd>
+          </div>
+          <div class="srd-dl__row">
+            <dt>{{ 'stockRequestDetail.requestedAt' | translate }}</dt>
+            <dd>{{ formatDate(r.requestedAt) }}</dd>
+          </div>
+          @if (r.submittedAt) {
+            <div class="srd-dl__row">
+              <dt>{{ 'stockRequestDetail.submittedAt' | translate }}</dt>
+              <dd>{{ formatDate(r.submittedAt) }}</dd>
+            </div>
+          }
+          @if (r.reviewedAt) {
+            <div class="srd-dl__row">
+              <dt>{{ 'stockRequestDetail.reviewedAt' | translate }}</dt>
+              <dd>{{ formatDate(r.reviewedAt) }}</dd>
+            </div>
+          }
+          @if (r.reviewNotes) {
+            <div class="srd-dl__row">
+              <dt>{{ 'stockRequestDetail.reviewNotes' | translate }}</dt>
+              <dd>{{ r.reviewNotes }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+
+      <section class="srd-card srd-card--full">
+        <h2 class="srd-card__title">
+          <span class="material-symbols-outlined" translate="no">inventory_2</span>
+          {{ 'stockRequestDetail.sectionLines' | translate }}
+        </h2>
+        @if (r.lines.length === 0) {
+          <p class="srd-empty">{{ 'stockRequestDetail.noLines' | translate }}</p>
+        } @else {
+          <div class="srd-table-scroll">
+            <table class="srd-table">
+              <thead>
+                <tr>
+                  <th>{{ 'stockRequestDetail.colProduct' | translate }}</th>
+                  <th>{{ 'stockRequestDetail.colCode' | translate }}</th>
+                  <th>{{ 'stockRequestDetail.colRequestedQty' | translate }}</th>
+                  <th>{{ 'stockRequestDetail.colApprovedQty' | translate }}</th>
+                  <th>{{ 'stockRequestDetail.colNotes' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of r.lines; track line.publicId) {
+                  <tr>
+                    <td>{{ productName(line) }}</td>
+                    <td class="srd-mono">{{ line.productCode }}</td>
+                    <td>{{ line.requestedQty }}</td>
+                    <td>{{ line.approvedQty > 0 ? line.approvedQty : '—' }}</td>
+                    <td>{{ line.notes || '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    </div>
+  }
+</div>

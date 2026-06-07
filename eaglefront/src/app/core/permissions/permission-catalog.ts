@@ -29,6 +29,12 @@ export const PERMISSION_RESOURCE_CATALOG: readonly ResourcePermissionDefinition[
   { resourceCode: 'core.organization', moduleKey: 'Core', nameAr: 'المنشآت', nameEn: 'Organizations' },
   { resourceCode: 'core.branch', moduleKey: 'Core', nameAr: 'الفروع', nameEn: 'Branches' },
   { resourceCode: 'core.warehouse', moduleKey: 'Core', nameAr: 'المخازن', nameEn: 'Warehouses' },
+  {
+    resourceCode: 'core.warehouse-responsibility',
+    moduleKey: 'Core',
+    nameAr: 'مسؤوليات المخازن',
+    nameEn: 'Warehouse responsibilities',
+  },
   { resourceCode: 'core.user', moduleKey: 'Core', nameAr: 'المستخدمون', nameEn: 'Users' },
   { resourceCode: 'core.role', moduleKey: 'Core', nameAr: 'الأدوار والصلاحيات', nameEn: 'Roles & permissions' },
   {
@@ -139,6 +145,24 @@ export const PERMISSION_RESOURCE_CATALOG: readonly ResourcePermissionDefinition[
     moduleKey: 'Inventory',
     nameAr: 'أرصدة المخزون',
     nameEn: 'Inventory balances',
+  },
+  {
+    resourceCode: 'inventory.stock-request',
+    moduleKey: 'Inventory',
+    nameAr: 'طلبات المخزون',
+    nameEn: 'Stock requests',
+  },
+  {
+    resourceCode: 'inventory.discrepancy',
+    moduleKey: 'Inventory',
+    nameAr: 'فروقات التحويل',
+    nameEn: 'Transfer discrepancies',
+  },
+  {
+    resourceCode: 'inventory.in-transit',
+    moduleKey: 'Inventory',
+    nameAr: 'مخزون في الطريق',
+    nameEn: 'Inventory in transit',
   },
   {
     resourceCode: 'inventory.serial',

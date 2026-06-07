@@ -96,7 +96,7 @@ export class AttendanceDevicesComponent {
       name: d.name,
       ipAddress: d.ipAddress,
       port: d.port,
-      commKey: 0,
+      commKey: d.commKey,
       isActive: d.isActive,
     });
   }

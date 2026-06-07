@@ -27,6 +27,8 @@ export interface InventoryMovementListItemDto {
   warehouseCode: string;
   productPublicId: string;
   productCode: string;
+  productNameAr: string;
+  productNameEn: string;
   productVariantPublicId: string | null;
   productVariantCode: string | null;
   batchPublicId: string | null;
@@ -34,6 +36,8 @@ export interface InventoryMovementListItemDto {
   qty: number;
   baseQty: number;
   unitCost: number;
+  referenceDocumentNo: string | null;
+  referencePublicId: string | null;
 }
 
 export interface InventoryMovementsListQuery {
@@ -43,6 +47,22 @@ export interface InventoryMovementsListQuery {
   productPublicId: string;
   fromUtc?: string | null;
   toUtc?: string | null;
+  descending?: boolean;
+}
+
+/** Ledger row with running balance for item card screen. */
+export interface InventoryLedgerRow extends InventoryMovementListItemDto {
+  incomingQty: number;
+  outgoingQty: number;
+  runningBalance: number;
+  referenceLabel: string;
+}
+
+export interface InventoryLedgerTotals {
+  opening: number;
+  totalIncoming: number;
+  totalOutgoing: number;
+  closing: number;
 }
 
 /** Row enriched with lookup labels for display. */

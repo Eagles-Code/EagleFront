@@ -29,9 +29,10 @@ import {
 import { PayrollItemFormModalComponent } from '../payroll-item-form-modal/payroll-item-form-modal.component';
 import { PayrollPayModalComponent } from '../payroll-pay-modal/payroll-pay-modal.component';
 import {
-  computePayrollTotals,
+  computePayrollRunSummary,
   formatPayrollDate,
   formatPayrollMoney,
+  payrollItemDescriptionKey,
   payrollItemTypeLabelKey,
   payrollRunStatusBadgeClass,
   payrollRunStatusLabelKey,
@@ -77,11 +78,11 @@ export class PayrollRunDetailsComponent {
 
   protected readonly payrollRunStatusLabelKey = payrollRunStatusLabelKey;
   protected readonly payrollRunStatusBadgeClass = payrollRunStatusBadgeClass;
+  protected readonly payrollItemDescriptionKey = payrollItemDescriptionKey;
   protected readonly payrollItemTypeLabelKey = payrollItemTypeLabelKey;
   protected readonly formatPayrollDate = formatPayrollDate;
   protected readonly formatPayrollMoney = formatPayrollMoney;
-
-  protected readonly totals = computed(() => computePayrollTotals(this.items()));
+  protected readonly totals = computed(() => computePayrollRunSummary(this.items()));
   protected readonly employeeCount = computed(() => this.byEmployee().length);
 
   protected readonly draftForm = this.fb.nonNullable.group({

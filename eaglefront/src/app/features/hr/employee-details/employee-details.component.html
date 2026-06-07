@@ -82,6 +82,7 @@
               <h2>{{ 'employeeDetails.sectionSalary' | translate }}</h2>
               <dl class="ed-dl">
                 <div><dt>{{ 'employeeDetails.basicSalaryCurrent' | translate }}</dt><dd>{{ formatEmployeeMoney(d.basicSalary, lang()) }}</dd></div>
+                <div><dt>{{ 'employeeInsurance.insurableSalary' | translate }}</dt><dd>{{ d.insurableSalary ? formatEmployeeMoney(d.insurableSalary, lang()) : '—' }}</dd></div>
                 <div><dt>{{ 'employeeDetails.labelStatus' | translate }}</dt>
                   <dd><span [class]="employmentStatusBadgeClass(d.employmentStatus)">{{ employmentStatusLabelKey(d.employmentStatus) | translate }}</span></dd>
                 </div>
@@ -113,6 +114,22 @@
               <strong>{{ 'employeeDetails.basicSalaryCurrent' | translate }}:</strong>
               {{ formatEmployeeMoney(d.basicSalary, lang()) }}
             </p>
+            @if (salaryPreview(); as p) {
+              <div class="ed-preview-card">
+                <h3 class="ed-subtitle">{{ 'employeeInsurance.previewTitle' | translate }}</h3>
+                <dl class="ed-dl">
+                  <div><dt>{{ 'employeeInsurance.previewBasic' | translate }}</dt><dd>{{ formatEmployeeMoney(p.basicSalary, lang()) }}</dd></div>
+                  <div><dt>{{ 'employeeInsurance.previewHousing' | translate }}</dt><dd>{{ formatEmployeeMoney(p.housingAllowance, lang()) }}</dd></div>
+                  <div><dt>{{ 'employeeInsurance.previewTransport' | translate }}</dt><dd>{{ formatEmployeeMoney(p.transportationAllowance, lang()) }}</dd></div>
+                  <div><dt>{{ 'employeeInsurance.previewGross' | translate }}</dt><dd>{{ formatEmployeeMoney(p.grossSalary, lang()) }}</dd></div>
+                  <div><dt>{{ 'employeeInsurance.insurableSalary' | translate }}</dt><dd>{{ p.insurableSalary ? formatEmployeeMoney(p.insurableSalary, lang()) : '—' }}</dd></div>
+                  <div><dt>{{ 'employeeInsurance.previewInsurableBase' | translate }}</dt><dd>{{ formatEmployeeMoney(p.insurableBase, lang()) }}</dd></div>
+                  <div><dt>{{ 'employeeInsurance.previewSocial' | translate }}</dt><dd>{{ formatEmployeeMoney(p.socialInsuranceDeduction, lang()) }}</dd></div>
+                  <div><dt>{{ 'employeeInsurance.previewHealth' | translate }}</dt><dd>{{ formatEmployeeMoney(p.healthInsuranceDeduction, lang()) }}</dd></div>
+                  <div><dt>{{ 'employeeInsurance.previewNet' | translate }}</dt><dd><strong>{{ formatEmployeeMoney(p.netSalary, lang()) }}</strong></dd></div>
+                </dl>
+              </div>
+            }
             <h3 class="ed-subtitle">{{ 'employeeDetails.contractsTitle' | translate }}</h3>
             @if (contracts().length === 0) {
               <p class="ed-empty">{{ 'employeeContracts.empty' | translate }}</p>
@@ -126,6 +143,8 @@
                       <th>{{ 'employeeContracts.startDate' | translate }}</th>
                       <th>{{ 'employeeContracts.endDate' | translate }}</th>
                       <th>{{ 'employeeContracts.basicSalary' | translate }}</th>
+                      <th>{{ 'employeeContracts.housingAllowance' | translate }}</th>
+                      <th>{{ 'employeeContracts.transportationAllowance' | translate }}</th>
                       <th>{{ 'employeeContracts.isActive' | translate }}</th>
                     </tr>
                   </thead>
@@ -137,6 +156,8 @@
                         <td>{{ formatEmployeeDate(c.startDate, lang()) }}</td>
                         <td>{{ formatEmployeeDate(c.endDate, lang()) }}</td>
                         <td>{{ formatEmployeeMoney(c.basicSalary, lang()) }}</td>
+                        <td>{{ formatEmployeeMoney(c.housingAllowance ?? 0, lang()) }}</td>
+                        <td>{{ formatEmployeeMoney(c.transportationAllowance ?? 0, lang()) }}</td>
                         <td>{{ c.isActive ? ('employeeContracts.isActive' | translate) : '—' }}</td>
                       </tr>
                     }
@@ -154,7 +175,7 @@
                     <tr>
                       <th>{{ 'employeePayrollHistory.runCode' | translate }}</th>
                       <th>{{ 'employeePayrollHistory.period' | translate }}</th>
-                      <th>{{ 'employeePayrollHistory.itemType' | translate }}</th>
+                      <th>{{ 'payslip.colDescription' | translate }}</th>
                       <th>{{ 'employeePayrollHistory.amount' | translate }}</th>
                       <th>{{ 'employeePayrollHistory.isEarning' | translate }}</th>
                       <th>{{ 'employeePayrollHistory.runStatus' | translate }}</th>
@@ -165,7 +186,7 @@
                       <tr>
                         <td>{{ p.runCode }}</td>
                         <td>{{ formatEmployeeDate(p.periodStart, lang()) }} – {{ formatEmployeeDate(p.periodEnd, lang()) }}</td>
-                        <td>{{ payrollItemTypeLabelKey(p.itemType) | translate }}</td>
+                        <td>{{ payrollItemDescriptionKey(p) | translate }}</td>
                         <td>{{ formatEmployeeMoney(p.amount, lang()) }}</td>
                         <td>{{ p.isEarning ? ('employeePayrollHistory.earningYes' | translate) : ('employeePayrollHistory.earningNo' | translate) }}</td>
                         <td>{{ payrollRunStatusLabelKey(p.runStatus) | translate }}</td>

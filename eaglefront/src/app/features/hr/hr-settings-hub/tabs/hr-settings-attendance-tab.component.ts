@@ -1,0 +1,282 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { HrAttendanceDeductionRulesService } from '../../../../core/hr/hr-attendance-deduction-rules.service';
+import { HrAttendancePoliciesService } from '../../../../core/hr/hr-attendance-policies.service';
+import {
+  authHasDeductionRulePermission,
+  authHasHrSettingsEdit,
+  authHasHrSettingsView,
+} from '../../../../core/hr/hr-settings-permissions';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import {
+  AttendanceDeductionActionType,
+  AttendanceDeductionOccurrence,
+  AttendanceDeductionReason,
+  type AttendanceDeductionRuleDto,
+  type AttendanceDeductionRulePayload,
+  type HrAttendancePoliciesDto,
+} from '../../../../core/models/hr-settings.model';
+
+const WEEK_DAYS: readonly { day: number; key: string }[] = [
+  { day: 0, key: 'sun' },
+  { day: 1, key: 'mon' },
+  { day: 2, key: 'tue' },
+  { day: 3, key: 'wed' },
+  { day: 4, key: 'thu' },
+  { day: 5, key: 'fri' },
+  { day: 6, key: 'sat' },
+];
+
+@Component({
+  selector: 'app-hr-settings-attendance-tab',
+  imports: [ReactiveFormsModule, TranslatePipe],
+  templateUrl: './hr-settings-attendance-tab.component.html',
+  styleUrls: ['./hr-settings-attendance-tab.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class HrSettingsAttendanceTabComponent {
+  private readonly fb = inject(FormBuilder);
+  private readonly policies = inject(HrAttendancePoliciesService);
+  private readonly rules = inject(HrAttendanceDeductionRulesService);
+  private readonly auth = inject(AuthService);
+  private readonly i18n = inject(I18nService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly weekDays = WEEK_DAYS;
+  protected readonly loading = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly saved = signal(false);
+  protected readonly ruleRows = signal<AttendanceDeductionRuleDto[]>([]);
+  protected readonly weekendDays = signal<Set<number>>(new Set([5, 6]));
+  protected readonly showRuleDialog = signal(false);
+  protected readonly editingRule = signal<AttendanceDeductionRuleDto | null>(null);
+
+  protected readonly form = this.fb.group({
+    graceMinutes: [15],
+    autoCheckoutEnabled: [true],
+    autoCheckoutMode: ['shift_end'],
+    autoCheckoutNotifyEmployee: [false],
+  });
+
+  protected readonly ruleForm = this.fb.nonNullable.group({
+    reason: [AttendanceDeductionReason.Late15To30],
+    occurrence: [AttendanceDeductionOccurrence.First],
+    actionType: [AttendanceDeductionActionType.OralWarning],
+    actionValue: [null as number | null],
+    isActive: [true],
+    sortOrder: [0],
+  });
+
+  private policySnap: HrAttendancePoliciesDto | null = null;
+
+  constructor() {
+    if (!authHasHrSettingsView(this.auth)) {
+      this.loading.set(false);
+      this.error.set(this.i18n.translate('hrSettingsHub.noPermission'));
+      return;
+    }
+
+    this.policies
+      .get()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (p) => {
+          this.policySnap = p;
+          this.form.patchValue({
+            graceMinutes: p.graceMinutes,
+            autoCheckoutEnabled: p.autoCheckoutEnabled,
+            autoCheckoutMode: p.autoCheckoutMode,
+            autoCheckoutNotifyEmployee: p.autoCheckoutNotifyEmployee,
+          });
+          const weekends = new Set<number>();
+          for (const d of WEEK_DAYS) {
+            if (!p.workingDays.includes(d.day)) weekends.add(d.day);
+          }
+          this.weekendDays.set(weekends);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.error.set(this.i18n.translate('hrSettingsHub.policyLoadError'));
+          this.loading.set(false);
+        },
+      });
+
+    if (authHasDeductionRulePermission(this.auth, 'view')) {
+      this.reloadRules();
+    }
+  }
+
+  protected canEdit(): boolean {
+    return authHasHrSettingsEdit(this.auth);
+  }
+
+  protected canRule(action: 'view' | 'create' | 'edit' | 'delete'): boolean {
+    return authHasDeductionRulePermission(this.auth, action);
+  }
+
+  protected isWeekend(day: number): boolean {
+    return this.weekendDays().has(day);
+  }
+
+  protected toggleWeekend(day: number): void {
+    if (!this.canEdit()) return;
+    const next = new Set(this.weekendDays());
+    if (next.has(day)) next.delete(day);
+    else next.add(day);
+    this.weekendDays.set(next);
+  }
+
+  protected reasonLabel(reason: AttendanceDeductionReason): string {
+    return reason === AttendanceDeductionReason.AbsenceWithoutExcuse
+      ? this.i18n.translate('hrSettingsAttendance.reasonAbsence')
+      : this.i18n.translate('hrSettingsAttendance.reasonLate');
+  }
+
+  protected occurrenceLabel(o: AttendanceDeductionOccurrence): string {
+    const map: Record<number, string> = {
+      [AttendanceDeductionOccurrence.First]: 'hrSettingsAttendance.occFirst',
+      [AttendanceDeductionOccurrence.Second]: 'hrSettingsAttendance.occSecond',
+      [AttendanceDeductionOccurrence.Third]: 'hrSettingsAttendance.occThird',
+    };
+    return this.i18n.translate(map[o] ?? 'hrSettingsAttendance.occFirst');
+  }
+
+  protected actionLabel(row: AttendanceDeductionRuleDto): string {
+    if (row.actionType === AttendanceDeductionActionType.OralWarning) {
+      return this.i18n.translate('hrSettingsAttendance.actionOral');
+    }
+    if (row.actionType === AttendanceDeductionActionType.FullDayDeduction) {
+      return this.i18n.translate('hrSettingsAttendance.actionFullDay');
+    }
+    return this.i18n.translate('hrSettingsAttendance.actionPercent', { pct: row.actionValue ?? 0 });
+  }
+
+  protected openAddRule(): void {
+    this.editingRule.set(null);
+    this.ruleForm.reset({
+      reason: AttendanceDeductionReason.Late15To30,
+      occurrence: AttendanceDeductionOccurrence.First,
+      actionType: AttendanceDeductionActionType.OralWarning,
+      actionValue: null,
+      isActive: true,
+      sortOrder: this.ruleRows().length + 1,
+    });
+    this.showRuleDialog.set(true);
+  }
+
+  protected openEditRule(row: AttendanceDeductionRuleDto): void {
+    this.editingRule.set(row);
+    this.ruleForm.patchValue({
+      reason: row.reason,
+      occurrence: row.occurrence,
+      actionType: row.actionType,
+      actionValue: row.actionValue,
+      isActive: row.isActive,
+      sortOrder: row.sortOrder,
+    });
+    this.showRuleDialog.set(true);
+  }
+
+  protected closeRuleDialog(): void {
+    this.showRuleDialog.set(false);
+  }
+
+  protected saveRule(): void {
+    const raw = this.ruleForm.getRawValue();
+    const payload: AttendanceDeductionRulePayload = {
+      reason: Number(raw.reason) as AttendanceDeductionReason,
+      occurrence: Number(raw.occurrence) as AttendanceDeductionOccurrence,
+      actionType: Number(raw.actionType) as AttendanceDeductionActionType,
+      actionValue: raw.actionValue,
+      isActive: raw.isActive,
+      sortOrder: raw.sortOrder,
+    };
+    const edit = this.editingRule();
+    const onOk = () => {
+      this.reloadRules();
+      this.closeRuleDialog();
+    };
+    const onErr = () => this.error.set(this.i18n.translate('hrSettingsHub.policySaveError'));
+
+    if (edit) {
+      this.rules
+        .update(edit.publicId, payload)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ next: onOk, error: onErr });
+    } else {
+      this.rules
+        .create(payload)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ next: onOk, error: onErr });
+    }
+  }
+
+  protected deleteRule(row: AttendanceDeductionRuleDto): void {
+    if (!this.canRule('delete')) return;
+    this.rules
+      .delete(row.publicId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.reloadRules(),
+        error: () => this.error.set(this.i18n.translate('hrSettingsHub.policySaveError')),
+      });
+  }
+
+  protected save(): void {
+    if (!this.canEdit()) return;
+    const raw = this.form.getRawValue();
+    const weekends = this.weekendDays();
+    const workingDays = WEEK_DAYS.filter((d) => !weekends.has(d.day)).map((d) => d.day);
+
+    this.saving.set(true);
+    this.policies
+      .save({
+        graceMinutes: raw.graceMinutes ?? 15,
+        workingDays,
+        autoCheckoutEnabled: raw.autoCheckoutEnabled ?? true,
+        autoCheckoutMode: (raw.autoCheckoutMode ?? 'shift_end') as HrAttendancePoliciesDto['autoCheckoutMode'],
+        autoCheckoutNotifyEmployee: raw.autoCheckoutNotifyEmployee ?? false,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.saved.set(true);
+          this.error.set(null);
+          this.saving.set(false);
+        },
+        error: () => {
+          this.error.set(this.i18n.translate('hrSettingsHub.policySaveError'));
+          this.saving.set(false);
+        },
+      });
+  }
+
+  protected cancel(): void {
+    const snap = this.policySnap;
+    if (!snap) return;
+    this.form.patchValue({
+      graceMinutes: snap.graceMinutes,
+      autoCheckoutEnabled: snap.autoCheckoutEnabled,
+      autoCheckoutMode: snap.autoCheckoutMode,
+      autoCheckoutNotifyEmployee: snap.autoCheckoutNotifyEmployee,
+    });
+    const weekends = new Set<number>();
+    for (const d of WEEK_DAYS) {
+      if (!snap.workingDays.includes(d.day)) weekends.add(d.day);
+    }
+    this.weekendDays.set(weekends);
+    this.saved.set(false);
+    this.error.set(null);
+  }
+
+  private reloadRules(): void {
+    this.rules
+      .list()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (rows) => this.ruleRows.set(rows) });
+  }
+}

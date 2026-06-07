@@ -18,6 +18,7 @@ import {
   HR_SETTINGS_NAV_PERMISSION_ALIASES,
   HR_PUBLIC_HOLIDAY_NAV_PERMISSION_ALIASES,
 } from '../../core/hr/hr-nav-permissions';
+import { LEGAL_RECORDS_NAV_PERMISSION_ALIASES } from '../../core/hr/legal-records-permissions';
 import { HR_REPORT_NAV_PERMISSION_ALIASES } from '../../core/reports/hr-report-permissions';
 import { EXPENSE_CATEGORY_PERMISSIONS } from '../../core/treasury/expense-categories-permissions';
 
@@ -71,6 +72,11 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
       {
         path: '/app/inventory/movements',
         labelKey: 'shell.nav.items.inventoryMovements',
+        viewPermission: INVENTORY_MOVEMENT_PERMISSIONS.view,
+      },
+      {
+        path: '/app/inventory/item-ledger',
+        labelKey: 'shell.nav.items.inventoryItemLedger',
         viewPermission: INVENTORY_MOVEMENT_PERMISSIONS.view,
       },
       {
@@ -272,9 +278,9 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         viewPermission: 'hr.training.view',
       },
       {
-        path: '/app/hr/disciplinary',
-        labelKey: 'shell.nav.items.hrDisciplinary',
-        viewPermission: 'hr.disciplinary.view',
+        path: '/app/hr/legal',
+        labelKey: 'shell.nav.items.hrLegal',
+        viewPermissions: LEGAL_RECORDS_NAV_PERMISSION_ALIASES,
       },
       {
         path: '/app/hr/org-chart',

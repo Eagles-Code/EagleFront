@@ -50,6 +50,17 @@
               <td>{{ locationLabel(row) }}</td>
               <td>{{ formatAvailableQty(row) }}</td>
               <td class="pf-table__actions">
+                @if (canViewInventoryMovements()) {
+                  <a
+                    class="pf-btn pf-btn--ghost pf-btn--sm"
+                    routerLink="/app/inventory/item-ledger"
+                    [queryParams]="itemLedgerQueryParams(row.warehousePublicId)"
+                    [attr.aria-label]="'inventoryItemLedger.viewMovementsForRow' | translate"
+                  >
+                    <span class="material-symbols-outlined" translate="no">history</span>
+                    {{ 'inventoryItemLedger.viewMovementsForRow' | translate }}
+                  </a>
+                }
                 <button
                   type="button"
                   class="pf-icon-btn pf-icon-btn--danger"
@@ -66,12 +77,4 @@
       </tbody>
     </table>
   </div>
-
-  <section class="pf-card pf-card--nested">
-    <h3 class="pf-card__title">{{ 'productForm.movementLog' | translate }}</h3>
-    <div class="pf-empty pf-empty--block">
-      <span class="material-symbols-outlined" translate="no">history</span>
-      <p>{{ 'productForm.movementEmpty' | translate }}</p>
-    </div>
-  </section>
 </section>

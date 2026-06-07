@@ -55,6 +55,11 @@ export function payrollRunStatusChipClass(status: PayrollRunStatus | number): st
   }
 }
 
+export interface PayrollItemDescriptionSource {
+  itemType: number;
+  notes?: string | null;
+}
+
 export function payrollItemTypeLabelKey(type: number): string {
   switch (type) {
     case 2:
@@ -71,9 +76,24 @@ export function payrollItemTypeLabelKey(type: number): string {
       return 'employeePayrollHistory.typeTax';
     case 8:
       return 'employeePayrollHistory.typeInsurance';
+    case 9:
+      return 'employeePayrollHistory.typeSocialInsurance';
+    case 10:
+      return 'employeePayrollHistory.typeHealthInsurance';
     default:
       return 'employeePayrollHistory.typeBasicSalary';
   }
+}
+
+export function payrollItemDescriptionKey(item: PayrollItemDescriptionSource): string {
+  const notes = item.notes?.trim().toLowerCase();
+  if (item.itemType === 2 && notes === 'housing') {
+    return 'employeePayrollHistory.typeHousingAllowance';
+  }
+  if (item.itemType === 2 && notes === 'transportation') {
+    return 'employeePayrollHistory.typeTransportAllowance';
+  }
+  return payrollItemTypeLabelKey(item.itemType);
 }
 
 export function computePayrollTotals(items: readonly PayrollItemListItemDto[]): {
@@ -91,6 +111,86 @@ export function computePayrollTotals(items: readonly PayrollItemListItemDto[]): 
     }
   }
   return { earnings, deductions, net: earnings - deductions };
+}
+
+export function computePayrollRunSummary(items: readonly PayrollItemListItemDto[]): {
+  earnings: number;
+  deductions: number;
+  net: number;
+  basicSalary: number;
+  allowances: number;
+} {
+  const totals = computePayrollTotals(items);
+  let basicSalary = 0;
+  let allowances = 0;
+  for (const row of items) {
+    if (!row.isEarning) {
+      continue;
+    }
+    if (row.itemType === 1) {
+      basicSalary += row.amount;
+    } else if (row.itemType === 2 || row.itemType === 3 || row.itemType === 4) {
+      allowances += row.amount;
+    }
+  }
+  return { ...totals, basicSalary, allowances };
+}
+
+export interface EmployeePayrollBreakdown {
+  basicSalary: number;
+  housingAllowance: number;
+  transportationAllowance: number;
+  socialInsurance: number;
+  healthInsurance: number;
+  totalEarnings: number;
+  totalDeductions: number;
+  netPay: number;
+}
+
+export function computeEmployeePayrollBreakdown(
+  employeePublicId: string,
+  items: readonly PayrollItemListItemDto[],
+): EmployeePayrollBreakdown {
+  const lines = items.filter((i) => i.employeePublicId === employeePublicId);
+  let basicSalary = 0;
+  let housingAllowance = 0;
+  let transportationAllowance = 0;
+  let socialInsurance = 0;
+  let healthInsurance = 0;
+  let totalEarnings = 0;
+  let totalDeductions = 0;
+
+  for (const line of lines) {
+    const notes = line.notes?.trim().toLowerCase();
+    if (line.isEarning) {
+      totalEarnings += line.amount;
+      if (line.itemType === 1) {
+        basicSalary += line.amount;
+      } else if (line.itemType === 2 && notes === 'housing') {
+        housingAllowance += line.amount;
+      } else if (line.itemType === 2 && notes === 'transportation') {
+        transportationAllowance += line.amount;
+      }
+    } else {
+      totalDeductions += line.amount;
+      if (line.itemType === 9) {
+        socialInsurance += line.amount;
+      } else if (line.itemType === 10) {
+        healthInsurance += line.amount;
+      }
+    }
+  }
+
+  return {
+    basicSalary,
+    housingAllowance,
+    transportationAllowance,
+    socialInsurance,
+    healthInsurance,
+    totalEarnings,
+    totalDeductions,
+    netPay: totalEarnings - totalDeductions,
+  };
 }
 
 export function formatPayrollDate(iso: string | null | undefined, lang: string): string {

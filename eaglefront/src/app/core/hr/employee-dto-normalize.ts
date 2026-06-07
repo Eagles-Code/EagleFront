@@ -41,6 +41,15 @@ function bool(o: Record<string, unknown>, camel: string, pascal: string, default
   return Boolean(v);
 }
 
+function numNull(o: Record<string, unknown>, camel: string, pascal: string): number | null {
+  const v = o[camel] ?? o[pascal];
+  if (v === null || v === undefined || v === '') {
+    return null;
+  }
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
 function num(o: Record<string, unknown>, camel: string, pascal: string, fallback: number): number {
   const v = o[camel] ?? o[pascal];
   if (v === null || v === undefined) {
@@ -93,6 +102,12 @@ export function normalizeEmployeeDetail(raw: unknown): EmployeeDetailDto {
     birthDate: dateStr(o, 'birthDate', 'BirthDate'),
     terminationDate: dateStr(o, 'terminationDate', 'TerminationDate'),
     basicSalary: num(o, 'basicSalary', 'BasicSalary', 0),
+    insurableSalary: numNull(o, 'insurableSalary', 'InsurableSalary'),
+    isSocialInsuranceEnrolled: bool(o, 'isSocialInsuranceEnrolled', 'IsSocialInsuranceEnrolled', true),
+    socialInsuranceOverridePct: numNull(o, 'socialInsuranceOverridePct', 'SocialInsuranceOverridePct'),
+    isHealthInsuranceEnrolled: bool(o, 'isHealthInsuranceEnrolled', 'IsHealthInsuranceEnrolled', true),
+    healthInsuranceOverrideAmount: numNull(o, 'healthInsuranceOverrideAmount', 'HealthInsuranceOverrideAmount'),
+    healthInsuranceOverridePct: numNull(o, 'healthInsuranceOverridePct', 'HealthInsuranceOverridePct'),
   };
 }
 

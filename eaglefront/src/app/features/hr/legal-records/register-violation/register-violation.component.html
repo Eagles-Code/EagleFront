@@ -1,0 +1,84 @@
+<div class="legal-page hr-enterprise-page">
+  <app-hr-page-header
+    [title]="'legal.violation.title' | translate"
+    [description]="'legal.violation.description' | translate"
+    [breadcrumb]="'legal.violation.breadcrumb' | translate"
+  />
+
+  @if (recordNo()) {
+    <span class="legal-record-no">{{ 'legal.recordNo' | translate }}: {{ recordNo() }}</span>
+  }
+
+  @if (error()) {
+    <div class="hr-banner hr-banner--error">{{ error() }}</div>
+  }
+
+  <form class="legal-form-card" [formGroup]="form" (ngSubmit)="submit()">
+    <div class="legal-form-grid">
+      <div class="legal-field legal-form-grid__full">
+        <label>{{ 'legal.violation.employee' | translate }}</label>
+        <select formControlName="employeePublicId">
+          <option value="">{{ 'legal.selectEmployee' | translate }}</option>
+          @for (e of employees(); track e.publicId) {
+            <option [value]="e.publicId">{{ e.employeeCode }} — {{ i18n.lang() === 'en' ? e.displayNameEn : e.displayNameAr }}</option>
+          }
+        </select>
+      </div>
+      <div class="legal-field">
+        <label>{{ 'legal.violation.type' | translate }}</label>
+        <select formControlName="violationType">
+          @for (t of violationTypes; track t) {
+            <option [value]="t">{{ violationTypeLabelKey(t) | translate }}</option>
+          }
+        </select>
+      </div>
+      <div class="legal-field">
+        <label>{{ 'legal.violation.date' | translate }}</label>
+        <input type="date" formControlName="actionDate" />
+      </div>
+      <div class="legal-field">
+        <label>{{ 'legal.violation.time' | translate }}</label>
+        <input type="time" formControlName="incidentTime" />
+      </div>
+      <div class="legal-field legal-form-grid__full">
+        <label>{{ 'legal.violation.reason' | translate }}</label>
+        <input formControlName="reason" />
+      </div>
+      <div class="legal-field legal-form-grid__full">
+        <label>{{ 'legal.violation.details' | translate }}</label>
+        <textarea formControlName="description"></textarea>
+      </div>
+      <div class="legal-field legal-form-grid__full">
+        <label>{{ 'legal.violation.witnesses' | translate }}</label>
+        <div style="display:flex;gap:0.5rem">
+          <input [value]="witnessInput()" (input)="witnessInput.set($any($event.target).value)" />
+          <button type="button" class="hr-btn hr-btn--secondary" (click)="addWitness()">+</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-top:0.5rem">
+          @for (w of witnesses(); track $index) {
+            <span class="legal-tag">{{ w }} <button type="button" (click)="removeWitness($index)">×</button></span>
+          }
+        </div>
+      </div>
+      <div class="legal-field legal-form-grid__full">
+        <label>{{ 'legal.violation.attachments' | translate }}</label>
+        <label class="legal-upload">
+          <input type="file" hidden (change)="onFilesSelected($event)" [disabled]="!editPublicId()" />
+          {{ 'legal.violation.uploadHint' | translate }}
+        </label>
+        @for (f of attachments(); track f.publicId) {
+          <div>{{ f.fileName }}</div>
+        }
+      </div>
+    </div>
+    <div class="legal-form-actions">
+      <button type="button" class="hr-btn hr-btn--primary" [disabled]="saving()" (click)="submit()">
+        {{ 'legal.violation.submitInvestigation' | translate }}
+      </button>
+      <button type="button" class="hr-btn hr-btn--secondary" [disabled]="saving()" (click)="saveDraft()">
+        {{ 'legal.saveDraft' | translate }}
+      </button>
+      <a routerLink="/app/hr/legal" class="hr-btn hr-btn--outline">{{ 'legal.cancel' | translate }}</a>
+    </div>
+  </form>
+</div>

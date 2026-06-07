@@ -36,7 +36,7 @@ export class PayrollItemFormModalComponent {
 
   protected readonly payrollItemTypeLabelKey = payrollItemTypeLabelKey;
 
-  protected readonly itemTypes: PayrollItemType[] = [1, 2, 3, 4, 5, 6, 7, 8];
+  protected readonly itemTypes: PayrollItemType[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
   protected readonly form = this.fb.nonNullable.group({
     employeePublicId: ['', Validators.required],
@@ -84,7 +84,7 @@ export class PayrollItemFormModalComponent {
     });
 
     this.form.controls.itemType.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((type) => {
-      const isDeduction = type === 5 || type === 6 || type === 7 || type === 8;
+      const isDeduction = type === 5 || type === 6 || type === 7 || type === 8 || type === 9 || type === 10;
       this.form.controls.isEarning.setValue(!isDeduction, { emitEvent: false });
     });
   }

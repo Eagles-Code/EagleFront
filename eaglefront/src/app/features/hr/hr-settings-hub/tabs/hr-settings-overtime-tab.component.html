@@ -1,0 +1,197 @@
+@if (loading()) {
+  <p class="hsh-muted">{{ 'hrSettingsHub.loading' | translate }}</p>
+} @else {
+  @if (error()) {
+    <div class="prm-banner prm-banner--error">{{ error() }}</div>
+  }
+  @if (saved()) {
+    <div class="prm-banner prm-banner--ok">{{ 'hrSettingsHub.policySaved' | translate }}</div>
+  }
+
+  <form [formGroup]="form">
+    <section class="hsh-settings-card">
+      <div class="hsh-settings-card__head">
+        <h2>{{ 'hrSettingsOvertime.factorsTitle' | translate }}</h2>
+      </div>
+      <div class="hsh-settings-card__body hsh-rate-cards">
+        <div class="hsh-rate-card">
+          <span class="material-symbols-outlined" translate="no">schedule</span>
+          <h4>{{ 'hrSettingsOvertime.weekday' | translate }}</h4>
+          <input type="number" step="0.1" class="hsh-input-num" formControlName="rateWeekday" [readonly]="!canEdit()" />
+          <span class="hsh-unit">×</span>
+        </div>
+        <div class="hsh-rate-card">
+          <span class="material-symbols-outlined" translate="no">calendar_add_on</span>
+          <h4>{{ 'hrSettingsOvertime.weekend' | translate }}</h4>
+          <input type="number" step="0.1" class="hsh-input-num" formControlName="rateWeekend" [readonly]="!canEdit()" />
+          <span class="hsh-unit">×</span>
+        </div>
+        <div class="hsh-rate-card">
+          <span class="material-symbols-outlined" translate="no">sunny</span>
+          <h4>{{ 'hrSettingsOvertime.holiday' | translate }}</h4>
+          <input type="number" step="0.1" class="hsh-input-num" formControlName="ratePublicHoliday" [readonly]="!canEdit()" />
+          <span class="hsh-unit">×</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="hsh-settings-card">
+      <div class="hsh-settings-card__head">
+        <h2>{{ 'hrSettingsOvertime.limitsTitle' | translate }}</h2>
+      </div>
+      <div class="hsh-settings-card__body hsh-settings-grid">
+        <div class="hsh-field-stack">
+          <span class="hsh-field-stack__label">{{ 'hrSettingsOvertime.dailyLimit' | translate }}</span>
+          <input type="number" class="hsh-input" formControlName="maxHoursPerDay" [readonly]="!canEdit()" />
+        </div>
+        <div class="hsh-field-stack">
+          <span class="hsh-field-stack__label">{{ 'hrSettingsOvertime.monthlyLimit' | translate }}</span>
+          <input type="number" class="hsh-input" formControlName="maxHoursPerMonth" [readonly]="!canEdit()" />
+        </div>
+      </div>
+    </section>
+
+    @if (canTier('view')) {
+      <section class="hsh-settings-card hr-table-card">
+        <div class="hr-table-card__header">
+          <h2>{{ 'hrSettingsOvertime.missionTitle' | translate }}</h2>
+          @if (canTier('create')) {
+            <button type="button" class="hr-btn hr-btn--primary" (click)="openAddTier()">
+              <span class="material-symbols-outlined" translate="no">add</span>
+              {{ 'hrSettingsOvertime.addTier' | translate }}
+            </button>
+          }
+        </div>
+        <div class="hr-table-wrap">
+          <table class="hr-table">
+            <thead>
+              <tr>
+                <th>{{ 'hrSettingsOvertime.colGrade' | translate }}</th>
+                <th>{{ 'hrSettingsOvertime.colLocation' | translate }}</th>
+                <th>{{ 'hrSettingsOvertime.colAllowance' | translate }}</th>
+                <th>{{ 'hrSettingsOvertime.colAccommodation' | translate }}</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of tierRows(); track row.publicId) {
+                <tr>
+                  <td>{{ tierLabel(row) }}</td>
+                  <td>{{ locationLabel(row.locationType) }}</td>
+                  <td class="hr-mono">{{ row.dailyAllowanceAmount | number:'1.0-0' }}</td>
+                  <td><span class="hsh-tag-chip">{{ accLabel(row) }}</span></td>
+                  <td class="hsh-actions">
+                    @if (canTier('edit')) {
+                      <button type="button" class="hr-btn hr-btn--outline" (click)="openEditTier(row)">
+                        <span class="material-symbols-outlined" translate="no">edit</span>
+                      </button>
+                    }
+                    @if (canTier('delete')) {
+                      <button type="button" class="hr-btn hr-btn--outline" (click)="deleteTier(row)">
+                        <span class="material-symbols-outlined" translate="no">delete</span>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    <section class="hsh-settings-card">
+      <div class="hsh-settings-card__head">
+        <h2>{{ 'hrSettingsOvertime.loanTitle' | translate }}</h2>
+      </div>
+      <div class="hsh-settings-card__body hsh-settings-grid">
+        <div class="hsh-loan-card">
+          <span class="material-symbols-outlined" translate="no">verified_user</span>
+          <span class="hsh-field-row__label">{{ 'hrSettingsOvertime.minService' | translate }}</span>
+          <div class="hsh-field-row__control">
+            <input type="number" class="hsh-input-num" formControlName="minServiceMonths" [readonly]="!canEdit()" />
+            <span class="hsh-unit">{{ 'hrSettingsOvertime.months' | translate }}</span>
+          </div>
+        </div>
+        <div class="hsh-loan-card">
+          <span class="material-symbols-outlined" translate="no">payments</span>
+          <span class="hsh-field-row__label">{{ 'hrSettingsOvertime.maxMultiplier' | translate }}</span>
+          <div class="hsh-field-row__control">
+            <input type="number" step="0.1" class="hsh-input-num" formControlName="maxMultiplier" [readonly]="!canEdit()" />
+            <span class="hsh-unit">×</span>
+          </div>
+        </div>
+        <div class="hsh-loan-toggle">
+          <div>
+            <strong>{{ 'hrSettingsOvertime.multipleLoans' | translate }}</strong>
+            <p class="hsh-muted">{{ 'hrSettingsOvertime.multipleLoansHint' | translate }}</p>
+          </div>
+          <label class="hr-switch">
+            <input type="checkbox" class="hr-switch__input" formControlName="allowMultipleActiveLoans" [disabled]="!canEdit()" />
+            <span class="hr-switch__track"></span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <div class="hsh-banner">
+      <span class="material-symbols-outlined" translate="no">menu_book</span>
+      <div>
+        <h4>{{ 'hrSettingsOvertime.bannerTitle' | translate }}</h4>
+        <p>{{ 'hrSettingsOvertime.bannerText' | translate }}</p>
+      </div>
+    </div>
+
+    @if (canEdit()) {
+      <div class="hsh-footer-actions">
+        <button type="button" class="hr-btn hr-btn--primary" [disabled]="saving()" (click)="save()">
+          {{ 'hrSettingsOvertime.save' | translate }}
+        </button>
+        <button type="button" class="hr-btn hr-btn--outline" (click)="cancel()">
+          {{ 'hrSettingsOvertime.cancel' | translate }}
+        </button>
+      </div>
+    }
+  </form>
+}
+
+@if (showTierDialog()) {
+  <div class="hsh-dialog-backdrop" (click)="closeTierDialog()">
+    <div class="hsh-dialog" (click)="$event.stopPropagation()" [formGroup]="tierForm">
+      <h3>{{ editingTier() ? ('hrSettingsOvertime.editTier' | translate) : ('hrSettingsOvertime.addTier' | translate) }}</h3>
+      <div class="hsh-dialog__fields">
+        <div class="hsh-dialog__field">
+          <label>{{ 'hrSettingsOvertime.gradeAr' | translate }}</label>
+          <input formControlName="jobGradeLabelAr" />
+        </div>
+        <div class="hsh-dialog__field">
+          <label>{{ 'hrSettingsOvertime.gradeEn' | translate }}</label>
+          <input formControlName="jobGradeLabelEn" />
+        </div>
+        <div class="hsh-dialog__field">
+          <label>{{ 'hrSettingsOvertime.colLocation' | translate }}</label>
+          <select formControlName="locationType">
+            <option [value]="1">{{ 'hrSettingsOvertime.locationLocal' | translate }}</option>
+            <option [value]="2">{{ 'hrSettingsOvertime.locationIntl' | translate }}</option>
+          </select>
+        </div>
+        <div class="hsh-dialog__field">
+          <label>{{ 'hrSettingsOvertime.colAllowance' | translate }}</label>
+          <input type="number" formControlName="dailyAllowanceAmount" />
+        </div>
+        <div class="hsh-dialog__field">
+          <label>{{ 'hrSettingsOvertime.accAr' | translate }}</label>
+          <input formControlName="accommodationTierAr" />
+        </div>
+        <div class="hsh-dialog__field">
+          <label>{{ 'hrSettingsOvertime.accEn' | translate }}</label>
+          <input formControlName="accommodationTierEn" />
+        </div>
+      </div>
+      <div class="hsh-dialog__actions">
+        <button type="button" class="hr-btn hr-btn--outline" (click)="closeTierDialog()">{{ 'hrSettingsOvertime.cancel' | translate }}</button>
+        <button type="button" class="hr-btn hr-btn--primary" (click)="saveTier()">{{ 'hrSettingsOvertime.save' | translate }}</button>
+      </div>
+    </div>
+  </div>
+}

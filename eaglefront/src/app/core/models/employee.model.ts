@@ -58,6 +58,12 @@ export interface EmployeeDetailDto {
   terminationDate: string | null;
   employmentStatus: EmploymentStatusType;
   basicSalary: number;
+  insurableSalary: number | null;
+  isSocialInsuranceEnrolled: boolean;
+  socialInsuranceOverridePct: number | null;
+  isHealthInsuranceEnrolled: boolean;
+  healthInsuranceOverrideAmount: number | null;
+  healthInsuranceOverridePct: number | null;
   isDeleted: boolean;
 }
 
@@ -94,6 +100,12 @@ export interface EmployeeCreatePayload {
   terminationDate: string | null;
   employmentStatus: EmploymentStatusType;
   basicSalary: number;
+  insurableSalary?: number | null;
+  isSocialInsuranceEnrolled?: boolean;
+  socialInsuranceOverridePct?: number | null;
+  isHealthInsuranceEnrolled?: boolean;
+  healthInsuranceOverrideAmount?: number | null;
+  healthInsuranceOverridePct?: number | null;
 }
 
 export type EmployeeUpdatePayload = EmployeeCreatePayload;

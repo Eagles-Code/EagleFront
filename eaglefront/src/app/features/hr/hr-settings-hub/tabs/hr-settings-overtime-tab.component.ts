@@ -1,0 +1,266 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DecimalPipe } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { forkJoin, of } from 'rxjs';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { HrLoanPoliciesService } from '../../../../core/hr/hr-loan-policies.service';
+import { HrMissionAllowanceTiersService } from '../../../../core/hr/hr-mission-allowance-tiers.service';
+import { HrOvertimePoliciesService } from '../../../../core/hr/hr-overtime-policies.service';
+import {
+  authHasHrSettingsEdit,
+  authHasHrSettingsView,
+  authHasMissionTierPermission,
+} from '../../../../core/hr/hr-settings-permissions';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import {
+  MissionLocationType,
+  type HrLoanPoliciesDto,
+  type HrOvertimePoliciesDto,
+  type MissionAllowanceTierDto,
+  type MissionAllowanceTierPayload,
+} from '../../../../core/models/hr-settings.model';
+
+@Component({
+  selector: 'app-hr-settings-overtime-tab',
+  imports: [DecimalPipe, ReactiveFormsModule, TranslatePipe],
+  templateUrl: './hr-settings-overtime-tab.component.html',
+  styleUrls: ['./hr-settings-overtime-tab.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class HrSettingsOvertimeTabComponent {
+  private readonly fb = inject(FormBuilder);
+  private readonly overtime = inject(HrOvertimePoliciesService);
+  private readonly loan = inject(HrLoanPoliciesService);
+  private readonly tiers = inject(HrMissionAllowanceTiersService);
+  private readonly auth = inject(AuthService);
+  private readonly i18n = inject(I18nService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly loading = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly saved = signal(false);
+  protected readonly tierRows = signal<MissionAllowanceTierDto[]>([]);
+  protected readonly showTierDialog = signal(false);
+  protected readonly editingTier = signal<MissionAllowanceTierDto | null>(null);
+
+  protected readonly form = this.fb.nonNullable.group({
+    rateWeekday: [1.5],
+    rateWeekend: [2],
+    ratePublicHoliday: [2.5],
+    maxHoursPerDay: [4],
+    maxHoursPerMonth: [60],
+    minServiceMonths: [12],
+    maxMultiplier: [3],
+    allowMultipleActiveLoans: [false],
+  });
+
+  protected readonly tierForm = this.fb.nonNullable.group({
+    jobGradeLabelAr: [''],
+    jobGradeLabelEn: [''],
+    locationType: [MissionLocationType.Local],
+    dailyAllowanceAmount: [0],
+    accommodationTierAr: [''],
+    accommodationTierEn: [''],
+    isActive: [true],
+    sortOrder: [0],
+  });
+
+  private otSnap: HrOvertimePoliciesDto | null = null;
+  private loanSnap: HrLoanPoliciesDto | null = null;
+
+  constructor() {
+    if (!authHasHrSettingsView(this.auth)) {
+      this.loading.set(false);
+      this.error.set(this.i18n.translate('hrSettingsHub.noPermission'));
+      return;
+    }
+
+    const tierLoad$ = authHasMissionTierPermission(this.auth, 'view')
+      ? this.tiers.list()
+      : undefined;
+
+    forkJoin({
+      ot: this.overtime.get(),
+      loan: this.loan.get(),
+      tiers: tierLoad$ ?? of([] as MissionAllowanceTierDto[]),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ ot, loan: ln, tiers }) => {
+          this.otSnap = ot;
+          this.loanSnap = ln;
+          this.form.patchValue({
+            rateWeekday: ot.rateWeekday,
+            rateWeekend: ot.rateWeekend,
+            ratePublicHoliday: ot.ratePublicHoliday,
+            maxHoursPerDay: ot.maxHoursPerDay,
+            maxHoursPerMonth: ot.maxHoursPerMonth,
+            minServiceMonths: ln.minServiceMonths,
+            maxMultiplier: ln.maxMultiplier,
+            allowMultipleActiveLoans: ln.allowMultipleActiveLoans,
+          });
+          if (tierLoad$) {
+            this.tierRows.set(tiers);
+          }
+          this.loading.set(false);
+        },
+        error: () => {
+          this.error.set(this.i18n.translate('hrSettingsHub.policyLoadError'));
+          this.loading.set(false);
+        },
+      });
+  }
+
+  protected canEdit(): boolean {
+    return authHasHrSettingsEdit(this.auth);
+  }
+
+  protected canTier(action: 'view' | 'create' | 'edit' | 'delete'): boolean {
+    return authHasMissionTierPermission(this.auth, action);
+  }
+
+  protected tierLabel(row: MissionAllowanceTierDto): string {
+    return this.i18n.lang() === 'ar' ? row.jobGradeLabelAr : row.jobGradeLabelEn;
+  }
+
+  protected accLabel(row: MissionAllowanceTierDto): string {
+    return this.i18n.lang() === 'ar' ? row.accommodationTierAr : row.accommodationTierEn;
+  }
+
+  protected locationLabel(type: MissionLocationType): string {
+    return type === MissionLocationType.International
+      ? this.i18n.translate('hrSettingsOvertime.locationIntl')
+      : this.i18n.translate('hrSettingsOvertime.locationLocal');
+  }
+
+  protected openAddTier(): void {
+    this.editingTier.set(null);
+    this.tierForm.reset({
+      jobGradeLabelAr: '',
+      jobGradeLabelEn: '',
+      locationType: MissionLocationType.Local,
+      dailyAllowanceAmount: 0,
+      accommodationTierAr: '',
+      accommodationTierEn: '',
+      isActive: true,
+      sortOrder: this.tierRows().length + 1,
+    });
+    this.showTierDialog.set(true);
+  }
+
+  protected openEditTier(row: MissionAllowanceTierDto): void {
+    this.editingTier.set(row);
+    this.tierForm.patchValue({
+      jobGradeLabelAr: row.jobGradeLabelAr,
+      jobGradeLabelEn: row.jobGradeLabelEn,
+      locationType: row.locationType,
+      dailyAllowanceAmount: row.dailyAllowanceAmount,
+      accommodationTierAr: row.accommodationTierAr,
+      accommodationTierEn: row.accommodationTierEn,
+      isActive: row.isActive,
+      sortOrder: row.sortOrder,
+    });
+    this.showTierDialog.set(true);
+  }
+
+  protected closeTierDialog(): void {
+    this.showTierDialog.set(false);
+  }
+
+  protected saveTier(): void {
+    const raw = this.tierForm.getRawValue();
+    const payload: MissionAllowanceTierPayload = {
+      ...raw,
+      locationType: Number(raw.locationType) as MissionLocationType,
+    };
+    const edit = this.editingTier();
+    const onOk = () => {
+      this.reloadTiers();
+      this.closeTierDialog();
+    };
+    const onErr = () => this.error.set(this.i18n.translate('hrSettingsHub.policySaveError'));
+
+    if (edit) {
+      this.tiers
+        .update(edit.publicId, payload)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ next: onOk, error: onErr });
+    } else {
+      this.tiers
+        .create(payload)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ next: onOk, error: onErr });
+    }
+  }
+
+  protected deleteTier(row: MissionAllowanceTierDto): void {
+    if (!this.canTier('delete')) return;
+    this.tiers
+      .delete(row.publicId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.reloadTiers(),
+        error: () => this.error.set(this.i18n.translate('hrSettingsHub.policySaveError')),
+      });
+  }
+
+  protected save(): void {
+    if (!this.canEdit()) return;
+    const raw = this.form.getRawValue();
+    this.saving.set(true);
+
+    forkJoin([
+      this.overtime.save({
+        rateWeekday: raw.rateWeekday,
+        rateWeekend: raw.rateWeekend,
+        ratePublicHoliday: raw.ratePublicHoliday,
+        maxHoursPerDay: raw.maxHoursPerDay,
+        maxHoursPerMonth: raw.maxHoursPerMonth,
+      }),
+      this.loan.save({
+        minServiceMonths: raw.minServiceMonths,
+        maxMultiplier: raw.maxMultiplier,
+        allowMultipleActiveLoans: raw.allowMultipleActiveLoans,
+      }),
+    ])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.saved.set(true);
+          this.error.set(null);
+          this.saving.set(false);
+        },
+        error: () => {
+          this.error.set(this.i18n.translate('hrSettingsHub.policySaveError'));
+          this.saving.set(false);
+        },
+      });
+  }
+
+  protected cancel(): void {
+    if (this.otSnap && this.loanSnap) {
+      this.form.patchValue({
+        rateWeekday: this.otSnap.rateWeekday,
+        rateWeekend: this.otSnap.rateWeekend,
+        ratePublicHoliday: this.otSnap.ratePublicHoliday,
+        maxHoursPerDay: this.otSnap.maxHoursPerDay,
+        maxHoursPerMonth: this.otSnap.maxHoursPerMonth,
+        minServiceMonths: this.loanSnap.minServiceMonths,
+        maxMultiplier: this.loanSnap.maxMultiplier,
+        allowMultipleActiveLoans: this.loanSnap.allowMultipleActiveLoans,
+      });
+    }
+    this.saved.set(false);
+    this.error.set(null);
+  }
+
+  private reloadTiers(): void {
+    this.tiers
+      .list()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (rows) => this.tierRows.set(rows) });
+  }
+}

@@ -118,6 +118,7 @@ export class InventoryMovementsAggregator {
         productPublicId,
         fromUtc,
         toUtc,
+        descending: false,
       })
       .pipe(
         switchMap((first) => {
@@ -133,6 +134,7 @@ export class InventoryMovementsAggregator {
               productPublicId,
               fromUtc,
               toUtc,
+              descending: false,
             }),
           );
           return forkJoin(rest).pipe(
@@ -147,8 +149,8 @@ function sortMovements(items: InventoryMovementListItemDto[]): InventoryMovement
   return [...items].sort((a, b) => {
     const da = new Date(a.movementDate).getTime();
     const db = new Date(b.movementDate).getTime();
-    if (db !== da) {
-      return db - da;
+    if (da !== db) {
+      return da - db;
     }
     return a.publicId.localeCompare(b.publicId);
   });

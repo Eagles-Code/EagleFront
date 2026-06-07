@@ -1,0 +1,174 @@
+<div class="legal-page hr-enterprise-page">
+  <app-hr-page-header
+    class="legal-page-head"
+    [title]="'legal.hub.title' | translate"
+    [description]="'legal.hub.description' | translate"
+  />
+
+  @if (error()) {
+    <div class="hr-banner hr-banner--error" role="alert">{{ error() }}</div>
+  }
+
+  <section class="legal-stats">
+    <article class="legal-stat-card">
+      <div class="legal-stat-card__top">
+        <div class="legal-stat-card__icon-wrap legal-stat-card__icon-wrap--danger">
+          <span class="material-symbols-outlined" translate="no">report</span>
+        </div>
+      </div>
+      <div>
+        <p class="legal-stat-card__label">{{ 'legal.hub.statViolations' | translate }}</p>
+        <p class="legal-stat-card__value">{{ totalViolations() }}</p>
+      </div>
+    </article>
+    <article class="legal-stat-card">
+      <div class="legal-stat-card__top">
+        <div class="legal-stat-card__icon-wrap legal-stat-card__icon-wrap--info">
+          <span class="material-symbols-outlined" translate="no">search_insights</span>
+        </div>
+      </div>
+      <div>
+        <p class="legal-stat-card__label">{{ 'legal.hub.statInvestigations' | translate }}</p>
+        <p class="legal-stat-card__value">{{ ongoingInvestigations() }}</p>
+      </div>
+    </article>
+    <article class="legal-stat-card">
+      <div class="legal-stat-card__top">
+        <div class="legal-stat-card__icon-wrap legal-stat-card__icon-wrap--primary">
+          <span class="material-symbols-outlined" translate="no">warning</span>
+        </div>
+      </div>
+      <div>
+        <p class="legal-stat-card__label">{{ 'legal.hub.statWarnings' | translate }}</p>
+        <p class="legal-stat-card__value">{{ activeWarnings() }}</p>
+      </div>
+    </article>
+  </section>
+
+  @if (hasCreate()) {
+    <section class="legal-actions">
+      <a routerLink="/app/hr/legal/violations/new" class="legal-action-card">
+        <div class="legal-action-card__icon-wrap">
+          <span class="material-symbols-outlined" translate="no">add_circle</span>
+        </div>
+        <div>
+          <p class="legal-action-card__title">{{ 'legal.hub.actionViolation' | translate }}</p>
+          <p class="legal-action-card__desc">{{ 'legal.hub.actionViolationDesc' | translate }}</p>
+        </div>
+      </a>
+      <a routerLink="/app/hr/legal/warnings/new" class="legal-action-card">
+        <div class="legal-action-card__icon-wrap">
+          <span class="material-symbols-outlined" translate="no">mail</span>
+        </div>
+        <div>
+          <p class="legal-action-card__title">{{ 'legal.hub.actionWarning' | translate }}</p>
+          <p class="legal-action-card__desc">{{ 'legal.hub.actionWarningDesc' | translate }}</p>
+        </div>
+      </a>
+      <a routerLink="/app/hr/legal/penalties/new" class="legal-action-card">
+        <div class="legal-action-card__icon-wrap">
+          <span class="material-symbols-outlined" translate="no">gavel</span>
+        </div>
+        <div>
+          <p class="legal-action-card__title">{{ 'legal.hub.actionPenalty' | translate }}</p>
+          <p class="legal-action-card__desc">{{ 'legal.hub.actionPenaltyDesc' | translate }}</p>
+        </div>
+      </a>
+      <a routerLink="/app/hr/legal/end-of-service/new" class="legal-action-card">
+        <div class="legal-action-card__icon-wrap">
+          <span class="material-symbols-outlined" translate="no">account_balance_wallet</span>
+        </div>
+        <div>
+          <p class="legal-action-card__title">{{ 'legal.hub.actionEos' | translate }}</p>
+          <p class="legal-action-card__desc">{{ 'legal.hub.actionEosDesc' | translate }}</p>
+        </div>
+      </a>
+    </section>
+  }
+
+  <div class="legal-tabs-wrap">
+    <nav class="legal-tabs" role="tablist">
+      <button type="button" class="legal-tab" [class.legal-tab--active]="activeTab() === 'all'" (click)="setTab('all')">{{ 'legal.hub.tabAll' | translate }}</button>
+      <button type="button" class="legal-tab" [class.legal-tab--active]="activeTab() === 'violations'" (click)="setTab('violations')">{{ 'legal.hub.tabViolations' | translate }}</button>
+      <button type="button" class="legal-tab" [class.legal-tab--active]="activeTab() === 'warnings'" (click)="setTab('warnings')">{{ 'legal.hub.tabWarnings' | translate }}</button>
+      <button type="button" class="legal-tab" [class.legal-tab--active]="activeTab() === 'penalties'" (click)="setTab('penalties')">{{ 'legal.hub.tabPenalties' | translate }}</button>
+      <button type="button" class="legal-tab" [class.legal-tab--active]="activeTab() === 'eos'" (click)="setTab('eos')">{{ 'legal.hub.tabEos' | translate }}</button>
+    </nav>
+  </div>
+
+  <div class="legal-bottom-grid">
+    <section class="hr-table-card">
+      <div class="hr-table-card__header">
+        <h2>{{ 'legal.hub.recentRecords' | translate }}</h2>
+        <label class="legal-table-search">
+          <span class="material-symbols-outlined" translate="no">search</span>
+          <input type="search" [placeholder]="'legal.hub.search' | translate" (input)="onSearch($any($event.target).value)" />
+        </label>
+      </div>
+      <div class="hr-table-wrap">
+        <table class="hr-table">
+          <thead>
+            <tr>
+              <th>{{ 'legal.colEmployee' | translate }}</th>
+              <th>{{ 'legal.colViolationType' | translate }}</th>
+              <th>{{ 'legal.colDate' | translate }}</th>
+              <th>{{ 'legal.colStatus' | translate }}</th>
+              <th>{{ 'legal.colPenalty' | translate }}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading()) {
+              <tr><td colspan="6">{{ 'orgChart.loading' | translate }}</td></tr>
+            } @else if (rows().length === 0) {
+              <tr><td colspan="6">{{ 'legal.hub.empty' | translate }}</td></tr>
+            } @else {
+              @for (row of rows(); track row.publicId) {
+                <tr>
+                  <td>
+                    <div class="hr-employee-cell">
+                      <span class="hr-employee-avatar">{{ initials(row) }}</span>
+                      <div>
+                        <div class="hr-employee-cell__name">{{ employeeName(row) }}</div>
+                        <div class="hr-employee-cell__meta">{{ employeeMeta(row) }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{{ categoryLabelKey(row.category) | translate }}</td>
+                  <td class="hr-mono">{{ formatDate(row.actionDate) }}</td>
+                  <td><span [class]="statusBadgeClass(row.status)">{{ statusLabelKey(row.status) | translate }}</span></td>
+                  <td>{{ row.decidedPenaltySummary || '—' }}</td>
+                  <td><button type="button" class="hr-link-btn" (click)="manage(row)">{{ 'legal.manage' | translate }}</button></td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="hr-table-card__footer">
+        <span>{{ 'legal.hub.showing' | translate:{ shown: rows().length, total: totalCount() } }}</span>
+        <div class="hr-pagination">
+          <button type="button" class="hr-icon-action" [disabled]="pageIndex() === 0" (click)="prevPage()"><span class="material-symbols-outlined" translate="no">chevron_right</span></button>
+          <button type="button" class="hr-icon-action" [disabled]="pageIndex() + 1 >= totalPages()" (click)="nextPage()"><span class="material-symbols-outlined" translate="no">chevron_left</span></button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="legal-sidebar-card">
+      <h3>{{ 'legal.hub.activityTitle' | translate }}</h3>
+      @if (activities().length === 0) {
+        <p>{{ 'legal.hub.activityEmpty' | translate }}</p>
+      } @else {
+        @for (item of activities(); track item.recordNo) {
+          <div class="legal-timeline__item">
+            <span class="legal-timeline__dot legal-timeline__dot--done"></span>
+            <div>
+              <strong>{{ item.recordNo }}</strong>
+              <p>{{ item.summary }}</p>
+            </div>
+          </div>
+        }
+      }
+    </aside>
+  </div>
+</div>

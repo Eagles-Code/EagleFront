@@ -196,6 +196,10 @@ export function payrollItemTypeLabelKey(type: number): string {
       return 'employeePayrollHistory.typeTax';
     case 8:
       return 'employeePayrollHistory.typeInsurance';
+    case 9:
+      return 'employeePayrollHistory.typeSocialInsurance';
+    case 10:
+      return 'employeePayrollHistory.typeHealthInsurance';
     default:
       return 'employeePayrollHistory.typeBasicSalary';
   }

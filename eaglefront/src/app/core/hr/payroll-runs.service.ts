@@ -17,6 +17,7 @@ import type {
   PayrollRunUpdatePayload,
   PayrollRunsListQuery,
 } from '../models/payroll-run.model';
+import { normalizeGuidString } from '../organizations/organization-dto-normalize';
 import {
   extractCreatedPayrollRunPublicId,
   normalizePagedPayrollItemResult,
@@ -202,9 +203,28 @@ export interface PayrollItemsByEmployeeDto {
   employeeNameAr: string;
   employeeNameEn: string;
   lineCount: number;
+  basicSalary: number;
+  housingAllowance: number;
+  transportationAllowance: number;
+  insurableSalary: number | null;
+  insurableBase: number;
+  socialInsuranceDeduction: number;
+  healthInsuranceDeduction: number;
   totalEarnings: number;
   totalDeductions: number;
   netPay: number;
+}
+
+export interface EmployeePayslipSalarySummaryDto {
+  basicSalary: number;
+  housingAllowance: number;
+  transportationAllowance: number;
+  grossSalary: number;
+  insurableSalary: number | null;
+  insurableBase: number;
+  socialInsuranceDeduction: number;
+  healthInsuranceDeduction: number;
+  netSalary: number;
 }
 
 export interface EmployeePayslipDto {
@@ -226,6 +246,7 @@ export interface EmployeePayslipDto {
   totalEarnings: number;
   totalDeductions: number;
   netPay: number;
+  salarySummary: EmployeePayslipSalarySummaryDto;
 }
 
 function num(raw: unknown, ...keys: string[]): number {
@@ -249,16 +270,49 @@ function str(raw: unknown, ...keys: string[]): string {
 
 function normalizePayrollItemsByEmployee(raw: unknown): PayrollItemsByEmployeeDto[] {
   const list = Array.isArray(raw) ? raw : Array.isArray((raw as { items?: unknown })?.items) ? (raw as { items: unknown[] }).items : [];
-  return list.map((row) => ({
-    employeePublicId: str(row, 'employeePublicId', 'EmployeePublicId'),
-    employeeCode: str(row, 'employeeCode', 'EmployeeCode'),
-    employeeNameAr: str(row, 'employeeNameAr', 'EmployeeNameAr'),
-    employeeNameEn: str(row, 'employeeNameEn', 'EmployeeNameEn'),
-    lineCount: num(row, 'lineCount', 'LineCount'),
-    totalEarnings: num(row, 'totalEarnings', 'TotalEarnings'),
-    totalDeductions: num(row, 'totalDeductions', 'TotalDeductions'),
-    netPay: num(row, 'netPay', 'NetPay'),
-  }));
+  return list.map((row) => {
+    const pid = str(row, 'employeePublicId', 'EmployeePublicId');
+    const insurableRaw = (row as Record<string, unknown>)['insurableSalary'] ?? (row as Record<string, unknown>)['InsurableSalary'];
+    return {
+      employeePublicId: normalizeGuidString(pid) || pid,
+      employeeCode: str(row, 'employeeCode', 'EmployeeCode'),
+      employeeNameAr: str(row, 'employeeNameAr', 'EmployeeNameAr'),
+      employeeNameEn: str(row, 'employeeNameEn', 'EmployeeNameEn'),
+      lineCount: num(row, 'lineCount', 'LineCount'),
+      basicSalary: num(row, 'basicSalary', 'BasicSalary'),
+      housingAllowance: num(row, 'housingAllowance', 'HousingAllowance'),
+      transportationAllowance: num(row, 'transportationAllowance', 'TransportationAllowance'),
+      insurableSalary:
+        insurableRaw === null || insurableRaw === undefined || insurableRaw === ''
+          ? null
+          : num(row, 'insurableSalary', 'InsurableSalary'),
+      insurableBase: num(row, 'insurableBase', 'InsurableBase'),
+      socialInsuranceDeduction: num(row, 'socialInsuranceDeduction', 'SocialInsuranceDeduction'),
+      healthInsuranceDeduction: num(row, 'healthInsuranceDeduction', 'HealthInsuranceDeduction'),
+      totalEarnings: num(row, 'totalEarnings', 'TotalEarnings'),
+      totalDeductions: num(row, 'totalDeductions', 'TotalDeductions'),
+      netPay: num(row, 'netPay', 'NetPay'),
+    };
+  });
+}
+
+function normalizeSalarySummary(raw: unknown): EmployeePayslipSalarySummaryDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const insurableRaw = o['insurableSalary'] ?? o['InsurableSalary'];
+  return {
+    basicSalary: num(o, 'basicSalary', 'BasicSalary'),
+    housingAllowance: num(o, 'housingAllowance', 'HousingAllowance'),
+    transportationAllowance: num(o, 'transportationAllowance', 'TransportationAllowance'),
+    grossSalary: num(o, 'grossSalary', 'GrossSalary'),
+    insurableSalary:
+      insurableRaw === null || insurableRaw === undefined || insurableRaw === ''
+        ? null
+        : num(o, 'insurableSalary', 'InsurableSalary'),
+    insurableBase: num(o, 'insurableBase', 'InsurableBase'),
+    socialInsuranceDeduction: num(o, 'socialInsuranceDeduction', 'SocialInsuranceDeduction'),
+    healthInsuranceDeduction: num(o, 'healthInsuranceDeduction', 'HealthInsuranceDeduction'),
+    netSalary: num(o, 'netSalary', 'NetSalary'),
+  };
 }
 
 function normalizeEmployeePayslip(raw: unknown): EmployeePayslipDto {
@@ -292,5 +346,6 @@ function normalizeEmployeePayslip(raw: unknown): EmployeePayslipDto {
     totalEarnings: num(o, 'totalEarnings', 'TotalEarnings'),
     totalDeductions: num(o, 'totalDeductions', 'TotalDeductions'),
     netPay: num(o, 'netPay', 'NetPay'),
+    salarySummary: normalizeSalarySummary(o['salarySummary'] ?? o['SalarySummary'] ?? {}),
   };
 }

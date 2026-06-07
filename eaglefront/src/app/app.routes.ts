@@ -425,6 +425,13 @@ export const routes: Routes = [
           ).then((m) => m.InventoryMovementManagementComponent),
       },
       {
+        path: 'inventory/item-ledger',
+        loadComponent: () =>
+          import('./features/inventory/inventory-item-ledger/inventory-item-ledger.component').then(
+            (m) => m.InventoryItemLedgerComponent,
+          ),
+      },
+      {
         path: 'inventory/batches/new',
         loadComponent: () =>
           import('./features/inventory/add-edit-inventory-batch/add-edit-inventory-batch.component').then(
@@ -913,28 +920,67 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'hr/disciplinary/new',
-        loadComponent: () =>
-          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
-        data: { titleAr: 'الشؤون التأديبية', titleEn: 'Disciplinary actions', descriptionAr: 'إضافة مخالفة أو جزاء.', descriptionEn: 'Create a violation or disciplinary action.', icon: 'gavel', basePath: '/app/hr/disciplinary', mode: 'create' },
-      },
-      {
-        path: 'hr/disciplinary/:publicId/edit',
-        loadComponent: () =>
-          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
-        data: { titleAr: 'الشؤون التأديبية', titleEn: 'Disciplinary actions', descriptionAr: 'تعديل إجراء تأديبي.', descriptionEn: 'Edit disciplinary action.', icon: 'gavel', basePath: '/app/hr/disciplinary', mode: 'edit' },
-      },
-      {
-        path: 'hr/disciplinary/:publicId',
-        loadComponent: () =>
-          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
-        data: { titleAr: 'الشؤون التأديبية', titleEn: 'Disciplinary actions', descriptionAr: 'تفاصيل المخالفة أو الجزاء.', descriptionEn: 'Violation or penalty details.', icon: 'gavel', basePath: '/app/hr/disciplinary', mode: 'details' },
-      },
-      {
         path: 'hr/disciplinary',
+        redirectTo: 'hr/legal',
+        pathMatch: 'full',
+      },
+      {
+        path: 'hr/legal/violations/new',
         loadComponent: () =>
-          import('./features/hr/hr-disciplinary-management/hr-disciplinary-management.component').then(
-            (m) => m.HrDisciplinaryManagementComponent,
+          import('./features/hr/legal-records/register-violation/register-violation.component').then(
+            (m) => m.RegisterViolationComponent,
+          ),
+      },
+      {
+        path: 'hr/legal/violations/:publicId/edit',
+        loadComponent: () =>
+          import('./features/hr/legal-records/register-violation/register-violation.component').then(
+            (m) => m.RegisterViolationComponent,
+          ),
+      },
+      {
+        path: 'hr/legal/warnings/new',
+        loadComponent: () =>
+          import('./features/hr/legal-records/issue-warning/issue-warning.component').then((m) => m.IssueWarningComponent),
+      },
+      {
+        path: 'hr/legal/warnings/:publicId/edit',
+        loadComponent: () =>
+          import('./features/hr/legal-records/issue-warning/issue-warning.component').then((m) => m.IssueWarningComponent),
+      },
+      {
+        path: 'hr/legal/penalties/new',
+        loadComponent: () =>
+          import('./features/hr/legal-records/penalty-decision/penalty-decision.component').then(
+            (m) => m.PenaltyDecisionComponent,
+          ),
+      },
+      {
+        path: 'hr/legal/penalties/:publicId/edit',
+        loadComponent: () =>
+          import('./features/hr/legal-records/penalty-decision/penalty-decision.component').then(
+            (m) => m.PenaltyDecisionComponent,
+          ),
+      },
+      {
+        path: 'hr/legal/end-of-service/new',
+        loadComponent: () =>
+          import('./features/hr/legal-records/end-of-service-settlement/end-of-service-settlement.component').then(
+            (m) => m.EndOfServiceSettlementComponent,
+          ),
+      },
+      {
+        path: 'hr/legal/end-of-service/:publicId',
+        loadComponent: () =>
+          import('./features/hr/legal-records/end-of-service-settlement/end-of-service-settlement.component').then(
+            (m) => m.EndOfServiceSettlementComponent,
+          ),
+      },
+      {
+        path: 'hr/legal',
+        loadComponent: () =>
+          import('./features/hr/legal-records/legal-records-hub/legal-records-hub.component').then(
+            (m) => m.LegalRecordsHubComponent,
           ),
       },
       {

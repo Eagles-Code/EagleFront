@@ -1,0 +1,110 @@
+@if (loading()) {
+  <p class="hsh-muted">{{ 'hrSettingsHub.loading' | translate }}</p>
+} @else {
+  @if (error()) {
+    <div class="prm-banner prm-banner--error">{{ error() }}</div>
+  }
+  @if (saved()) {
+    <div class="prm-banner prm-banner--ok">{{ 'hrSettingsHub.policySaved' | translate }}</div>
+  }
+
+  <div class="hsh-tab-head">
+    <div>
+      <h2>{{ 'hrSettingsPayroll.title' | translate }}</h2>
+      <p>{{ 'hrSettingsPayroll.subtitle' | translate }}</p>
+    </div>
+    @if (canEdit()) {
+      <button type="button" class="hr-btn hr-btn--primary" [disabled]="saving()" (click)="save()">
+        {{ 'hrSettingsPayroll.save' | translate }}
+      </button>
+    }
+  </div>
+
+  <form [formGroup]="form">
+    <div class="hsh-settings-grid">
+      <section class="hsh-settings-card">
+        <div class="hsh-settings-card__head">
+          <span class="material-symbols-outlined" translate="no">health_and_safety</span>
+          <h2>{{ 'hrSettingsPayroll.socialTitle' | translate }}</h2>
+        </div>
+        <div class="hsh-settings-card__body">
+          <div class="hsh-field-row">
+            <span class="hsh-field-row__label">{{ 'hrSettingsPayroll.socialEmployeePct' | translate }}</span>
+            <div class="hsh-field-row__control">
+              <input type="number" class="hsh-input-num" min="0" step="0.01" formControlName="socialInsurancePercentageEmployee" [readonly]="!canEdit()" />
+              <span class="hsh-unit">%</span>
+            </div>
+          </div>
+          <div class="hsh-field-row">
+            <span class="hsh-field-row__label">{{ 'hrSettingsPayroll.socialCompanyPct' | translate }}</span>
+            <div class="hsh-field-row__control">
+              <input type="number" class="hsh-input-num" min="0" step="0.01" formControlName="socialInsurancePercentageCompany" [readonly]="!canEdit()" />
+              <span class="hsh-unit">%</span>
+            </div>
+          </div>
+          <p class="hsh-muted">{{ 'hrSettingsPayroll.socialCompanyHint' | translate }}</p>
+          <div class="hsh-field-row">
+            <span class="hsh-field-row__label">{{ 'hrSettingsPayroll.insurableBase' | translate }}</span>
+            <select class="hsh-select" formControlName="insurableSalaryBase" [disabled]="!canEdit()">
+              <option [ngValue]="1">{{ 'hrSettingsPayroll.baseBasic' | translate }}</option>
+              <option [ngValue]="2">{{ 'hrSettingsPayroll.baseBasicHousing' | translate }}</option>
+              <option [ngValue]="3">{{ 'hrSettingsPayroll.baseBasicHousingTransport' | translate }}</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="hsh-settings-card">
+        <div class="hsh-settings-card__head">
+          <span class="material-symbols-outlined" translate="no">medical_services</span>
+          <h2>{{ 'hrSettingsPayroll.healthTitle' | translate }}</h2>
+        </div>
+        <div class="hsh-settings-card__body">
+          <div class="hsh-field-row">
+            <span class="hsh-field-row__label">{{ 'hrSettingsPayroll.healthMode' | translate }}</span>
+            <div class="hsh-radio-group">
+              <label class="hsh-radio">
+                <input type="radio" formControlName="healthInsuranceMode" [value]="1" [disabled]="!canEdit()" />
+                <span>{{ 'hrSettingsPayroll.healthModePercentage' | translate }}</span>
+              </label>
+              <label class="hsh-radio">
+                <input type="radio" formControlName="healthInsuranceMode" [value]="2" [disabled]="!canEdit()" />
+                <span>{{ 'hrSettingsPayroll.healthModeFixed' | translate }}</span>
+              </label>
+            </div>
+          </div>
+          @if (isHealthPercentageMode()) {
+            <div class="hsh-field-row">
+              <span class="hsh-field-row__label">{{ 'hrSettingsPayroll.healthPct' | translate }}</span>
+              <div class="hsh-field-row__control">
+                <input type="number" class="hsh-input-num" min="0" step="0.01" formControlName="healthInsurancePercentageEmployee" [readonly]="!canEdit()" />
+                <span class="hsh-unit">%</span>
+              </div>
+            </div>
+          } @else {
+            <div class="hsh-field-row">
+              <span class="hsh-field-row__label">{{ 'hrSettingsPayroll.healthFixed' | translate }}</span>
+              <div class="hsh-field-row__control">
+                <input type="number" class="hsh-input-num" min="0" step="0.01" formControlName="healthInsuranceFixedAmount" [readonly]="!canEdit()" />
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="hsh-settings-card">
+        <div class="hsh-settings-card__head">
+          <span class="material-symbols-outlined" translate="no">account_balance</span>
+          <h2>{{ 'hrSettingsPayroll.accountingTitle' | translate }}</h2>
+        </div>
+        <div class="hsh-settings-card__body">
+          <p class="hsh-muted">{{ 'hrSettingsPayroll.accountingHint' | translate }}</p>
+          <a class="hsh-card-link" routerLink="/app/accounting-settings">
+            {{ 'hrSettingsPayroll.openAccounting' | translate }}
+            <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+          </a>
+        </div>
+      </section>
+    </div>
+  </form>
+}

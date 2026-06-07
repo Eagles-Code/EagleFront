@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
@@ -23,6 +23,11 @@ import {
 import type { InventoryMovementDisplayRow } from '../../../core/inventory/inventory-movement.model';
 import type { InventoryMovementListItemDto } from '../../../core/inventory/inventory-movement.model';
 import { authHasInventoryMovementViewPermission } from '../../../core/inventory/inventory-movement-permissions';
+import {
+  buildInventoryMovementReferenceI18n,
+  inventoryMovementReferenceLabel,
+  inventoryMovementReferenceLink,
+} from '../../../core/inventory/inventory-movement-reference.util';
 import {
   movementBadgeTone,
   movementTypeI18nKey,
@@ -42,7 +47,7 @@ interface ChartDayBucket {
 
 @Component({
   selector: 'app-inventory-movement-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, RouterLink],
   templateUrl: './inventory-movement-management.component.html',
   styleUrl: './inventory-movement-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -123,10 +128,7 @@ export class InventoryMovementManagementComponent {
           ? prod.nameAr
           : prod.nameEn || row.productCode
         : row.productCode;
-      const referenceLabel =
-        row.referenceEntityType > 0 || row.referenceEntityId > 0
-          ? `${row.referenceEntityType}-${row.referenceEntityId}`
-          : '—';
+      const referenceLabel = inventoryMovementReferenceLabel(row, this.movementReferenceI18n());
       return {
         ...row,
         warehouseLabel,
@@ -281,6 +283,18 @@ export class InventoryMovementManagementComponent {
 
   protected movementTypeLabel(type: number): string {
     return this.i18n.translate(movementTypeI18nKey(type as never));
+  }
+
+  private movementReferenceI18n() {
+    return buildInventoryMovementReferenceI18n((key) => this.i18n.translate(key));
+  }
+
+  protected referenceRoute(row: InventoryMovementDisplayRow): string[] | null {
+    return inventoryMovementReferenceLink(
+      row.referenceEntityType,
+      row.referenceDocumentNo,
+      row.referencePublicId,
+    ).route;
   }
 
   protected badgeTone(type: number): string {

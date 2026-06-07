@@ -534,6 +534,10 @@ export class InventoryOpeningBalanceComponent {
     return params;
   }
 
+  protected itemLedgerQueryParams(): Record<string, string> {
+    return this.movementsQueryParams();
+  }
+
   protected productOptionLabel(p: OpeningBalanceProductOption): string {
     const name = this.i18n.lang() === 'en' ? p.nameEn : p.nameAr;
     return p.code ? `${name} (${p.code})` : name;

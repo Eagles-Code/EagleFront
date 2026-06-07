@@ -63,6 +63,11 @@
   align-items: center;
 }
 
+.est-field--highlight {
+  grid-column: 1 / -1;
+  max-width: 20rem;
+}
+
 .est-input {
   min-height: 2.5rem;
   padding-inline: var(--space-sm);
@@ -117,4 +122,73 @@
 
 .est-icon-btn--danger {
   color: var(--color-error);
+}
+
+.est-success {
+  color: var(--color-success, #1a7f37);
+  font: var(--font-body-md);
+}
+
+.est-salary-components,
+.est-insurance {
+  padding: var(--space-lg);
+  margin-bottom: var(--space-md);
+}
+
+.est-salary-components h3 {
+  margin: 0 0 var(--space-md);
+  color: #1a3353;
+}
+
+.est-insurance h3,
+.est-preview h4 {
+  margin: 0 0 var(--space-md);
+  color: #1a3353;
+}
+
+.est-hint {
+  color: var(--color-on-surface-variant);
+  font-size: 0.75rem;
+}
+
+.est-preview {
+  margin-top: var(--space-lg);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-outline-variant);
+}
+
+.est-preview__table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--font-body-sm);
+}
+
+.est-preview__table th,
+.est-preview__table td {
+  padding: var(--space-sm);
+  border-bottom: 1px solid var(--color-outline-variant);
+}
+
+.est-preview__table th {
+  text-align: start;
+  font-weight: 600;
+}
+
+.est-preview__table td {
+  text-align: end;
+}
+
+.est-mono {
+  font-family: 'IBM Plex Sans', monospace;
+}
+
+.est-preview__deduction {
+  color: var(--color-error);
+}
+
+.est-preview__net th,
+.est-preview__net td {
+  font-weight: 700;
+  color: #1a3353;
+  background: #f1f4f6;
 }

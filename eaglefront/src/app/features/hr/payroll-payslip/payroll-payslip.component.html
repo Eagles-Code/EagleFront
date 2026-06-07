@@ -13,7 +13,7 @@
       <strong>{{ 'payslip.title' | translate }}</strong>
     </nav>
 
-    <div class="hr-table-card" style="margin-bottom: 1.5rem">
+    <div class="hr-table-card payslip-head" style="margin-bottom: 1.5rem">
       <div style="padding: 1.5rem">
         <h1 class="hr-page-head__title" style="font-size: 1.5rem">{{ employeeName(s) }}</h1>
         <p style="color: var(--hr-on-surface-variant); margin: 0.25rem 0">
@@ -26,36 +26,113 @@
       </div>
     </div>
 
-    <div class="hr-bento hr-bento--4" style="grid-template-columns: repeat(3, 1fr)">
-      <app-hr-bento-card [label]="'payrollDetails.totalEarnings' | translate" [value]="formatPayrollMoney(s.totalEarnings, lang())" icon="trending_up" variant="payroll-primary" />
-      <app-hr-bento-card [label]="'payrollDetails.totalDeductions' | translate" [value]="formatPayrollMoney(s.totalDeductions, lang())" icon="remove_circle" variant="payroll-done" />
-      <app-hr-bento-card [label]="'payrollDetails.netPay' | translate" [value]="formatPayrollMoney(s.netPay, lang())" icon="savings" variant="net-highlight" />
+    <div class="payslip-summary surface-card">
+      <h2 class="payslip-summary__title">{{ 'employeeInsurance.salaryComponentsTitle' | translate }}</h2>
+      <table class="payslip-summary__table">
+        <tbody>
+          <tr>
+            <th>{{ 'employeeInsurance.previewBasic' | translate }}</th>
+            <td class="hr-mono">{{ formatPayrollMoney(s.salarySummary.basicSalary, lang()) }}</td>
+          </tr>
+          <tr>
+            <th>{{ 'employeeInsurance.previewHousing' | translate }}</th>
+            <td class="hr-mono">{{ formatPayrollMoney(s.salarySummary.housingAllowance, lang()) }}</td>
+          </tr>
+          <tr>
+            <th>{{ 'employeeInsurance.previewTransport' | translate }}</th>
+            <td class="hr-mono">{{ formatPayrollMoney(s.salarySummary.transportationAllowance, lang()) }}</td>
+          </tr>
+          <tr class="payslip-summary__highlight">
+            <th>{{ 'employeeInsurance.previewGross' | translate }}</th>
+            <td class="hr-mono">{{ formatPayrollMoney(s.salarySummary.grossSalary, lang()) }}</td>
+          </tr>
+          <tr>
+            <th>{{ 'employeeInsurance.insurableSalary' | translate }}</th>
+            <td class="hr-mono">{{ s.salarySummary.insurableSalary ? formatPayrollMoney(s.salarySummary.insurableSalary, lang()) : '—' }}</td>
+          </tr>
+          <tr>
+            <th>{{ 'employeeInsurance.previewInsurableBase' | translate }}</th>
+            <td class="hr-mono">{{ formatPayrollMoney(s.salarySummary.insurableBase, lang()) }}</td>
+          </tr>
+          <tr>
+            <th>{{ 'employeeInsurance.previewSocial' | translate }}</th>
+            <td class="hr-mono payslip-summary__deduction">{{ formatPayrollMoney(s.salarySummary.socialInsuranceDeduction, lang()) }}</td>
+          </tr>
+          <tr>
+            <th>{{ 'employeeInsurance.previewHealth' | translate }}</th>
+            <td class="hr-mono payslip-summary__deduction">{{ formatPayrollMoney(s.salarySummary.healthInsuranceDeduction, lang()) }}</td>
+          </tr>
+          <tr class="payslip-summary__net">
+            <th>{{ 'employeeInsurance.previewNet' | translate }}</th>
+            <td class="hr-mono">{{ formatPayrollMoney(s.salarySummary.netSalary, lang()) }}</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
-    <div class="hr-table-card">
-      <div class="hr-table-card__header">
-        <h2>{{ 'payslip.linesTitle' | translate }}</h2>
-      </div>
-      <div class="hr-table-wrap">
-        <table class="hr-table">
-          <thead>
-            <tr>
-              <th>{{ 'payslip.colType' | translate }}</th>
-              <th style="text-align: end">{{ 'payslip.colAmount' | translate }}</th>
-              <th>{{ 'payslip.colEarning' | translate }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (line of s.lines; track line.publicId) {
+    <div class="payslip-columns">
+      <div class="payslip-column">
+        <div class="payslip-column__head payslip-column__head--earnings">
+          <span>{{ 'payslip.earningsTitle' | translate }}</span>
+          <span class="material-symbols-outlined" translate="no">payments</span>
+        </div>
+        <div class="hr-table-wrap">
+          <table class="hr-table payslip-table">
+            <thead>
               <tr>
-                <td>{{ payrollItemTypeLabelKey(line.itemType) | translate }}</td>
-                <td class="hr-mono" style="text-align: end">{{ formatPayrollMoney(line.amount, lang()) }}</td>
-                <td>{{ line.isEarning ? ('payslip.earning' | translate) : ('payslip.deduction' | translate) }}</td>
+                <th>{{ 'payslip.colDescription' | translate }}</th>
+                <th>{{ 'payslip.colAmount' | translate }}</th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (line of earningsLines(); track line.publicId) {
+                <tr>
+                  <td>{{ payrollItemDescriptionKey(line) | translate }}</td>
+                  <td class="hr-mono payslip-amount">{{ formatPayrollMoney(line.amount, lang()) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="payslip-column__foot payslip-column__foot--earnings">
+          <span>{{ 'payslip.totalEarnings' | translate }}</span>
+          <span class="hr-mono">{{ formatPayrollMoney(s.totalEarnings, lang()) }}</span>
+        </div>
       </div>
+
+      <div class="payslip-column">
+        <div class="payslip-column__head payslip-column__head--deductions">
+          <span>{{ 'payslip.deductionsTitle' | translate }}</span>
+          <span class="material-symbols-outlined" translate="no">money_off</span>
+        </div>
+        <div class="hr-table-wrap">
+          <table class="hr-table payslip-table">
+            <thead>
+              <tr>
+                <th>{{ 'payslip.colDescription' | translate }}</th>
+                <th>{{ 'payslip.colAmount' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of deductionLines(); track line.publicId) {
+                <tr>
+                  <td>{{ payrollItemDescriptionKey(line) | translate }}</td>
+                  <td class="hr-mono payslip-amount">{{ formatPayrollMoney(line.amount, lang()) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="payslip-column__foot payslip-column__foot--deductions">
+          <span>{{ 'payslip.totalDeductions' | translate }}</span>
+          <span class="hr-mono">{{ formatPayrollMoney(s.totalDeductions, lang()) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="payslip-net">
+      <span>{{ 'payslip.netPayLabel' | translate }}</span>
+      <strong class="hr-mono">{{ formatPayrollMoney(s.netPay, lang()) }}</strong>
     </div>
   }
 </div>

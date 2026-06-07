@@ -31,6 +31,7 @@ function toWriteBody(p: EmployeeCreatePayload | EmployeeUpdatePayload): Record<s
     HireDate: p.hireDate,
     EmploymentStatus: p.employmentStatus,
     BasicSalary: p.basicSalary,
+    InsurableSalary: p.insurableSalary ?? null,
   };
   const userId = p.userPublicId?.trim();
   body['UserPublicId'] = userId || null;
@@ -42,6 +43,11 @@ function toWriteBody(p: EmployeeCreatePayload | EmployeeUpdatePayload): Record<s
   body['NationalId'] = nationalId || null;
   body['BirthDate'] = p.birthDate || null;
   body['TerminationDate'] = p.terminationDate || null;
+  body['IsSocialInsuranceEnrolled'] = p.isSocialInsuranceEnrolled ?? true;
+  body['SocialInsuranceOverridePct'] = p.socialInsuranceOverridePct ?? null;
+  body['IsHealthInsuranceEnrolled'] = p.isHealthInsuranceEnrolled ?? true;
+  body['HealthInsuranceOverrideAmount'] = p.healthInsuranceOverrideAmount ?? null;
+  body['HealthInsuranceOverridePct'] = p.healthInsuranceOverridePct ?? null;
   return body;
 }
 

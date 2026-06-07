@@ -80,6 +80,7 @@ export interface AttendanceDeviceListItemDto {
   name: string;
   ipAddress: string;
   port: number;
+  commKey: number;
   isActive: boolean;
   lastSyncAt: string | null;
   lastError: string | null;

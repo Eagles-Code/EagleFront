@@ -200,6 +200,11 @@
                       <app-form-field-footer [control]="form.controls.basicSalary" />
                     </label>
                     <label class="aee-field">
+                      <span class="aee-field__label">{{ 'employeeInsurance.insurableSalary' | translate }}</span>
+                      <input class="aee-input" type="number" min="0" step="0.01" formControlName="insurableSalary" />
+                      <small class="aee-field__hint">{{ 'employeeInsurance.insurableSalaryHint' | translate }}</small>
+                    </label>
+                    <label class="aee-field">
                       <span class="aee-field__label">{{ 'employeeForm.employmentStatus' | translate }}</span>
                       <select class="aee-input" formControlName="employmentStatus">
                         <option [ngValue]="1">{{ 'employeeManagement.statusActive' | translate }}</option>

@@ -1,0 +1,178 @@
+@if (loading()) {
+  <p class="hsh-muted">{{ 'hrSettingsHub.loading' | translate }}</p>
+} @else {
+  @if (error()) {
+    <div class="prm-banner prm-banner--error">{{ error() }}</div>
+  }
+  @if (saved()) {
+    <div class="prm-banner prm-banner--ok">{{ 'hrSettingsHub.policySaved' | translate }}</div>
+  }
+
+  <div class="hsh-tab-head">
+    <div>
+      <h2>{{ 'hrSettingsLeave.title' | translate }}</h2>
+      <p>{{ 'hrSettingsLeave.subtitle' | translate }}</p>
+    </div>
+    @if (canEdit()) {
+      <button type="button" class="hr-btn hr-btn--primary" [disabled]="saving()" (click)="save()">
+        {{ 'hrSettingsLeave.save' | translate }}
+      </button>
+    }
+  </div>
+
+  <form [formGroup]="form">
+    <div class="hsh-settings-grid">
+      <section class="hsh-settings-card">
+        <div class="hsh-settings-card__head">
+          <span class="material-symbols-outlined" translate="no">calendar_month</span>
+          <h2>{{ 'hrSettingsLeave.annualBalance' | translate }}</h2>
+        </div>
+        <div class="hsh-settings-card__body">
+          <div class="hsh-field-row">
+            <span class="hsh-field-row__label">{{ 'hrSettingsLeave.annualDays' | translate }}</span>
+            <div class="hsh-field-row__control">
+              <input type="number" class="hsh-input-num" formControlName="annualBalanceDays" [readonly]="!canEdit()" />
+              <span class="hsh-unit">{{ 'hrSettingsLeave.day' | translate }}</span>
+            </div>
+          </div>
+          <div class="hsh-field-row">
+            <span class="hsh-field-row__label">{{ 'hrSettingsLeave.carryoverLimit' | translate }}</span>
+            <div class="hsh-field-row__control">
+              <input type="number" class="hsh-input-num" formControlName="maxCarryOverDays" [readonly]="!canEdit()" />
+              <span class="hsh-unit">{{ 'hrSettingsLeave.day' | translate }}</span>
+            </div>
+          </div>
+          <div class="hsh-field-row">
+            <span class="hsh-field-row__label">{{ 'hrSettingsLeave.renewalDate' | translate }}</span>
+            <select class="hsh-select" formControlName="balanceRenewalMode" [disabled]="!canEdit()">
+              <option value="jan1">{{ 'hrSettingsLeave.renewalJan1' | translate }}</option>
+              <option value="hiredate">{{ 'hrSettingsLeave.renewalHire' | translate }}</option>
+              <option value="fiscal">{{ 'hrSettingsLeave.renewalFiscal' | translate }}</option>
+            </select>
+          </div>
+          <div class="hsh-field-row">
+            <span class="hsh-field-row__label">{{ 'hrSettingsLeave.probationAccrual' | translate }}</span>
+            <label class="hr-switch">
+              <input type="checkbox" class="hr-switch__input" formControlName="accrualDuringProbation" [disabled]="!canEdit()" />
+              <span class="hr-switch__track"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section class="hsh-settings-card">
+        <div class="hsh-settings-card__head">
+          <span class="material-symbols-outlined" translate="no">rule</span>
+          <h2>{{ 'hrSettingsLeave.requestRules' | translate }}</h2>
+        </div>
+        <div class="hsh-settings-card__body">
+          <div class="hsh-field-row">
+            <span class="hsh-field-row__label">{{ 'hrSettingsLeave.minNotice' | translate }}</span>
+            <div class="hsh-field-row__control">
+              <input type="number" class="hsh-input-num" formControlName="minAdvanceNoticeDays" [readonly]="!canEdit()" />
+              <span class="hsh-unit">{{ 'hrSettingsLeave.days' | translate }}</span>
+            </div>
+          </div>
+          <div class="hsh-field-row">
+            <span class="hsh-field-row__label">{{ 'hrSettingsLeave.maxConsecutive' | translate }}</span>
+            <div class="hsh-field-row__control">
+              <input type="number" class="hsh-input-num" formControlName="maxConsecutiveDays" [readonly]="!canEdit()" />
+              <span class="hsh-unit">{{ 'hrSettingsLeave.day' | translate }}</span>
+            </div>
+          </div>
+          <div class="hsh-field-row">
+            <span class="hsh-field-row__label">{{ 'hrSettingsLeave.colleagueOverlap' | translate }}</span>
+            <select class="hsh-select" formControlName="colleagueOverlapMode" [disabled]="!canEdit()">
+              <option value="limited">{{ 'hrSettingsLeave.overlapLimited' | translate }}</option>
+              <option value="forbidden">{{ 'hrSettingsLeave.overlapForbidden' | translate }}</option>
+              <option value="manager">{{ 'hrSettingsLeave.overlapManager' | translate }}</option>
+            </select>
+          </div>
+          <div class="hsh-field-row">
+            <span class="hsh-field-row__label">{{ 'hrSettingsLeave.deductWeekends' | translate }}</span>
+            <label class="hr-switch">
+              <input type="checkbox" class="hr-switch__input" formControlName="deductWeekends" [disabled]="!canEdit()" />
+              <span class="hr-switch__track"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section class="hsh-settings-card hsh-settings-card--wide">
+        <div class="hsh-settings-card__head">
+          <span class="material-symbols-outlined" translate="no">medical_services</span>
+          <h2>{{ 'hrSettingsLeave.sickPolicy' | translate }}</h2>
+        </div>
+        <div class="hsh-settings-card__body">
+          <div class="hsh-sick-tier-grid">
+            <div class="hsh-sick-tier">
+              <p>{{ 'hrSettingsLeave.tier1' | translate }}</p>
+              <div class="hsh-field-row__control">
+                <input type="number" class="hsh-input-num" formControlName="tier1Days" [readonly]="!canEdit()" />
+                <span class="hsh-unit">{{ 'hrSettingsLeave.day' | translate }}</span>
+              </div>
+              <small>{{ 'hrSettingsLeave.tier1Hint' | translate }}</small>
+            </div>
+            <div class="hsh-sick-tier">
+              <p>{{ 'hrSettingsLeave.tier2' | translate }}</p>
+              <div class="hsh-field-row__control">
+                <input type="number" class="hsh-input-num" formControlName="tier2Days" [readonly]="!canEdit()" />
+                <span class="hsh-unit">{{ 'hrSettingsLeave.day' | translate }}</span>
+              </div>
+              <small>{{ 'hrSettingsLeave.tier2Hint' | translate }}</small>
+            </div>
+            <div class="hsh-sick-tier">
+              <p>{{ 'hrSettingsLeave.tier3' | translate }}</p>
+              <div class="hsh-field-row__control">
+                <input type="number" class="hsh-input-num" formControlName="tier3Days" [readonly]="!canEdit()" />
+                <span class="hsh-unit">{{ 'hrSettingsLeave.day' | translate }}</span>
+              </div>
+              <small>{{ 'hrSettingsLeave.tier3Hint' | translate }}</small>
+            </div>
+          </div>
+          <div class="hsh-warning-box">
+            <span class="material-symbols-outlined" translate="no">info</span>
+            <p>{{ 'hrSettingsLeave.medicalHint' | translate }}</p>
+            <div class="hsh-field-row hsh-field-row--flush">
+              <span class="hsh-field-row__label">{{ 'hrSettingsLeave.medicalRequired' | translate }}</span>
+              <label class="hr-switch">
+                <input type="checkbox" class="hr-switch__input" formControlName="medicalReportRequired" [disabled]="!canEdit()" />
+                <span class="hr-switch__track"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </form>
+
+  @if (canLeaveTypes()) {
+    <section class="hsh-extra-types">
+      <h3>
+        <span class="material-symbols-outlined" translate="no">add_circle</span>
+        {{ 'hrSettingsLeave.extraTypes' | translate }}
+      </h3>
+      <div class="hsh-leave-chips">
+        @for (lt of leaveTypeChips(); track lt.publicId) {
+          <a class="hsh-leave-chip" [routerLink]="['/app/hr/leave-types', lt.publicId, 'edit']">
+            <span class="material-symbols-outlined" translate="no">event_available</span>
+            {{ leaveLabel(lt) }}
+            <span class="material-symbols-outlined" translate="no">edit</span>
+          </a>
+        }
+        <a class="hsh-add-chip" routerLink="/app/hr/leave-types/new">
+          <span class="material-symbols-outlined" translate="no">add</span>
+          {{ 'hrSettingsLeave.addType' | translate }}
+        </a>
+      </div>
+    </section>
+  }
+
+  <div class="hsh-banner">
+    <span class="material-symbols-outlined" translate="no">assignment_turned_in</span>
+    <div>
+      <h4>{{ 'hrSettingsLeave.bannerTitle' | translate }}</h4>
+      <p>{{ 'hrSettingsLeave.bannerText' | translate }}</p>
+    </div>
+  </div>
+}

@@ -16,6 +16,8 @@ export interface EmployeeContractListItemDto {
   startDate: string;
   endDate: string | null;
   basicSalary: number;
+  housingAllowance: number | null;
+  transportationAllowance: number | null;
   isActive: boolean;
 }
 

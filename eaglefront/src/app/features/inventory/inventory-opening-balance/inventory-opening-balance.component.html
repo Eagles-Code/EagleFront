@@ -14,6 +14,13 @@
         @if (hasMovementViewPermission()) {
           <a
             class="iob-btn iob-btn--outline"
+            routerLink="/app/inventory/item-ledger"
+            [queryParams]="itemLedgerQueryParams()"
+          >
+            {{ 'inventoryItemLedger.viewItemLedger' | translate }}
+          </a>
+          <a
+            class="iob-btn iob-btn--outline"
             routerLink="/app/inventory/movements"
             [queryParams]="movementsQueryParams()"
           >

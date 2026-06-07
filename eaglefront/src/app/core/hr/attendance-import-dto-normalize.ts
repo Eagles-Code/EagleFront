@@ -103,6 +103,7 @@ export function normalizeAttendanceDevice(raw: unknown): AttendanceDeviceListIte
     name: str(o, 'name', 'Name'),
     ipAddress: str(o, 'ipAddress', 'IpAddress'),
     port: num(o, 'port', 'Port', 4370),
+    commKey: num(o, 'commKey', 'CommKey', 0),
     isActive: o['isActive'] === true || o['IsActive'] === true,
     lastSyncAt: strNull(o, 'lastSyncAt', 'LastSyncAt'),
     lastError: strNull(o, 'lastError', 'LastError'),

@@ -1,0 +1,88 @@
+<div class="legal-page hr-enterprise-page">
+  <app-hr-page-header [title]="'legal.warning.title' | translate" [description]="'legal.warning.description' | translate" />
+
+  @if (recordNo()) {
+    <span class="legal-record-no">{{ 'legal.recordNo' | translate }}: {{ recordNo() }}</span>
+  }
+  @if (error()) {
+    <div class="hr-banner hr-banner--error">{{ error() }}</div>
+  }
+
+  <div class="legal-grid-2">
+    <form class="legal-form-card" [formGroup]="form">
+      <div class="legal-form-grid">
+        <div class="legal-field legal-form-grid__full">
+          <label>{{ 'legal.warning.employee' | translate }}</label>
+          <select formControlName="employeePublicId">
+            <option value="">{{ 'legal.selectEmployee' | translate }}</option>
+            @for (e of employees(); track e.publicId) {
+              <option [value]="e.publicId">{{ e.employeeCode }} — {{ i18n.lang() === 'en' ? e.displayNameEn : e.displayNameAr }}</option>
+            }
+          </select>
+        </div>
+        <div class="legal-field legal-form-grid__full">
+          <label>{{ 'legal.warning.linkedIncident' | translate }}</label>
+          <select formControlName="linkedRecordPublicId">
+            <option value="">{{ 'legal.warning.noLink' | translate }}</option>
+            @for (inc of incidents(); track inc.publicId) {
+              <option [value]="inc.publicId">{{ inc.reason }} ({{ inc.recordNo }})</option>
+            }
+          </select>
+        </div>
+        <div class="legal-field legal-form-grid__full">
+          <label>{{ 'legal.warning.level' | translate }}</label>
+          <div class="legal-chip-group">
+            @for (lvl of warningLevels; track lvl) {
+              <button type="button" class="legal-chip" [class.legal-chip--active]="selectedLevel() === lvl" (click)="selectLevel(lvl)">
+                {{ warningLevelLabelKey(lvl) | translate }}
+              </button>
+            }
+          </div>
+        </div>
+        <div class="legal-field">
+          <label>{{ 'legal.warning.date' | translate }}</label>
+          <input type="date" formControlName="actionDate" />
+        </div>
+        <div class="legal-field legal-form-grid__full">
+          <label>{{ 'legal.warning.reason' | translate }}</label>
+          <input formControlName="reason" />
+        </div>
+        <div class="legal-field legal-form-grid__full">
+          <label>{{ 'legal.warning.letter' | translate }}</label>
+          <textarea formControlName="letterText"></textarea>
+        </div>
+        <div class="legal-field legal-form-grid__full">
+          <label>{{ 'legal.warning.notify' | translate }}</label>
+          <label><input type="checkbox" [checked]="notifyEmail()" (change)="notifyEmail.set($any($event.target).checked)" /> {{ 'legal.warning.notifyEmail' | translate }}</label>
+          <label><input type="checkbox" [checked]="notifyHand()" (change)="notifyHand.set($any($event.target).checked)" /> {{ 'legal.warning.notifyHand' | translate }}</label>
+          <label><input type="checkbox" [checked]="notifySms()" (change)="notifySms.set($any($event.target).checked)" /> {{ 'legal.warning.notifySms' | translate }}</label>
+        </div>
+      </div>
+      <div class="legal-form-actions">
+        <button type="button" class="hr-btn hr-btn--primary" [disabled]="saving()" (click)="save(true)">{{ 'legal.warning.approve' | translate }}</button>
+        <button type="button" class="hr-btn hr-btn--secondary" [disabled]="saving()" (click)="save(false)">{{ 'legal.saveDraft' | translate }}</button>
+        <a routerLink="/app/hr/legal" class="hr-btn hr-btn--outline">{{ 'legal.cancel' | translate }}</a>
+      </div>
+    </form>
+
+    <aside class="legal-sidebar-card">
+      <h3>{{ 'legal.warning.sidebarTitle' | translate }}</h3>
+      @if (context(); as ctx) {
+        <p><strong>{{ employeeName() }}</strong></p>
+        <p>{{ 'legal.warning.totalWarnings' | translate }}: <strong>{{ ctx.totalWarnings }}</strong></p>
+        <p>{{ 'legal.warning.absenceDays' | translate }}: {{ ctx.absenceDays }}</p>
+        @for (w of ctx.previousWarnings; track w.publicId) {
+          <div>
+            <small>{{ w.actionDate }}</small>
+            <p style="margin:0">{{ w.summary }}</p>
+          </div>
+        }
+        @if (ctx.totalWarnings >= 2) {
+          <div class="legal-alert">{{ 'legal.warning.dangerAlert' | translate }}</div>
+        }
+      } @else {
+        <p>{{ 'legal.warning.selectEmployeeHint' | translate }}</p>
+      }
+    </aside>
+  </div>
+</div>

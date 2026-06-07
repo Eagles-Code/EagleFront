@@ -55,6 +55,8 @@ export function normalizeInventoryMovementListItem(raw: unknown): InventoryMovem
     warehouseCode: str(o, 'warehouseCode', 'WarehouseCode'),
     productPublicId: normalizeGuidString(productPublicId) || productPublicId,
     productCode: str(o, 'productCode', 'ProductCode'),
+    productNameAr: str(o, 'productNameAr', 'ProductNameAr'),
+    productNameEn: str(o, 'productNameEn', 'ProductNameEn'),
     productVariantPublicId: variantPid ? normalizeGuidString(variantPid) || variantPid : null,
     productVariantCode: strNull(o, 'productVariantCode', 'ProductVariantCode'),
     batchPublicId: batchPid ? normalizeGuidString(batchPid) || batchPid : null,
@@ -62,6 +64,11 @@ export function normalizeInventoryMovementListItem(raw: unknown): InventoryMovem
     qty: num(o, 'qty', 'Qty', 0),
     baseQty: num(o, 'baseQty', 'BaseQty', 0),
     unitCost: num(o, 'unitCost', 'UnitCost', 0),
+    referenceDocumentNo: strNull(o, 'referenceDocumentNo', 'ReferenceDocumentNo'),
+    referencePublicId: (() => {
+      const refPid = strNull(o, 'referencePublicId', 'ReferencePublicId');
+      return refPid ? normalizeGuidString(refPid) || refPid : null;
+    })(),
   };
 }
 

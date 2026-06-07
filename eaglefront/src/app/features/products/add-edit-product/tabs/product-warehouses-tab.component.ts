@@ -2,11 +2,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ApiBusinessError } from '../../../../core/errors/api-business.error';
 import { authHasInventoryBalanceViewPermission } from '../../../../core/inventory/inventory-balance-permissions';
+import { authHasInventoryMovementViewPermission } from '../../../../core/inventory/inventory-movement-permissions';
 import { ProductInventorySnapshotService } from '../../../../core/inventory/product-inventory-snapshot.service';
 import {
   aggregateOnHandQtyByWarehouse,
@@ -24,7 +26,7 @@ import { bindProductTabLoad } from './product-tab-load.util';
 
 @Component({
   selector: 'app-product-warehouses-tab',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, RouterLink],
   templateUrl: './product-warehouses-tab.component.html',
   styleUrls: ['../product-form.shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,6 +67,17 @@ export class ProductWarehousesTabComponent {
 
   protected canViewInventoryBalances(): boolean {
     return authHasInventoryBalanceViewPermission(this.auth);
+  }
+
+  protected canViewInventoryMovements(): boolean {
+    return authHasInventoryMovementViewPermission(this.auth);
+  }
+
+  protected itemLedgerQueryParams(warehousePublicId: string): Record<string, string> {
+    return {
+      productPublicId: this.productPublicId().trim(),
+      warehousePublicId: warehousePublicId.trim(),
+    };
   }
 
   load(): void {

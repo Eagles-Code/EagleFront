@@ -73,6 +73,8 @@ export function normalizeEmployeeContractListItem(raw: unknown): EmployeeContrac
     startDate: dateStr(o, 'startDate', 'StartDate') ?? '',
     endDate: dateStr(o, 'endDate', 'EndDate'),
     basicSalary: num(o, 'basicSalary', 'BasicSalary', 0),
+    housingAllowance: numNull(o, 'housingAllowance', 'HousingAllowance'),
+    transportationAllowance: numNull(o, 'transportationAllowance', 'TransportationAllowance'),
     isActive: bool(o, 'isActive', 'IsActive', true),
   };
 }

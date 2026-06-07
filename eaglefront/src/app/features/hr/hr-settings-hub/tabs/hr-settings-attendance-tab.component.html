@@ -1,0 +1,204 @@
+@if (loading()) {
+  <p class="hsh-muted">{{ 'hrSettingsHub.loading' | translate }}</p>
+} @else {
+  @if (error()) {
+    <div class="prm-banner prm-banner--error">{{ error() }}</div>
+  }
+  @if (saved()) {
+    <div class="prm-banner prm-banner--ok">{{ 'hrSettingsHub.policySaved' | translate }}</div>
+  }
+
+  <form [formGroup]="form">
+    <div class="hsh-settings-grid--12">
+      <div class="hsh-col-5 hsh-side-stack">
+        <section class="hsh-settings-card">
+          <div class="hsh-settings-card__head">
+            <span class="material-symbols-outlined" translate="no">schedule</span>
+            <h3>{{ 'hrSettingsAttendance.graceTitle' | translate }}</h3>
+          </div>
+          <div class="hsh-settings-card__body">
+            <div class="hsh-field-stack">
+              <span class="hsh-field-stack__label">{{ 'hrSettingsAttendance.graceMinutes' | translate }}</span>
+              <input type="number" class="hsh-input" formControlName="graceMinutes" [readonly]="!canEdit()" />
+            </div>
+            <div class="hsh-info-box">
+              <span class="material-symbols-outlined" translate="no">info</span>
+              <span>{{ 'hrSettingsAttendance.graceHint' | translate }}</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="hsh-settings-card">
+          <div class="hsh-settings-card__head">
+            <span class="material-symbols-outlined" translate="no">calendar_month</span>
+            <h3>{{ 'hrSettingsAttendance.weekendTitle' | translate }}</h3>
+          </div>
+          <div class="hsh-settings-card__body hsh-weekend-grid">
+            @for (d of weekDays; track d.day) {
+              <label
+                class="hsh-weekend-item"
+                [class.hsh-weekend-item--active]="isWeekend(d.day)"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="isWeekend(d.day)"
+                  [disabled]="!canEdit()"
+                  (change)="toggleWeekend(d.day)"
+                />
+                <span>{{ ('hrSettingsAttendance.day' + d.key) | translate }}</span>
+              </label>
+            }
+          </div>
+        </section>
+      </div>
+
+      @if (canRule('view')) {
+        <section class="hsh-settings-card hsh-col-7">
+          <div class="hsh-settings-card__head hsh-settings-card__head--split hsh-settings-card__head--error">
+            <div>
+              <div class="hsh-settings-card__head-main">
+                <span class="material-symbols-outlined" translate="no">account_balance_wallet</span>
+                <h3>{{ 'hrSettingsAttendance.rulesTitle' | translate }}</h3>
+              </div>
+              <p class="hsh-muted">{{ 'hrSettingsAttendance.rulesSubtitle' | translate }}</p>
+            </div>
+            @if (canRule('create')) {
+              <button type="button" class="hr-btn hr-btn--primary" (click)="openAddRule()">
+                <span class="material-symbols-outlined" translate="no">add</span>
+                {{ 'hrSettingsAttendance.addRule' | translate }}
+              </button>
+            }
+          </div>
+          <div class="hr-table-wrap">
+            <table class="hr-table">
+              <thead>
+                <tr>
+                  <th>{{ 'hrSettingsAttendance.colReason' | translate }}</th>
+                  <th>{{ 'hrSettingsAttendance.colOccurrence' | translate }}</th>
+                  <th>{{ 'hrSettingsAttendance.colAction' | translate }}</th>
+                  <th>{{ 'hrSettingsAttendance.colStatus' | translate }}</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of ruleRows(); track row.publicId) {
+                  <tr>
+                    <td>{{ reasonLabel(row.reason) }}</td>
+                    <td>{{ occurrenceLabel(row.occurrence) }}</td>
+                    <td [class.hsh-action-danger]="row.actionType === 3">{{ actionLabel(row) }}</td>
+                    <td>
+                      @if (row.isActive) {
+                        <span class="hsh-status-chip">{{ 'hrSettingsAttendance.active' | translate }}</span>
+                      }
+                    </td>
+                    <td class="hsh-actions">
+                      @if (canRule('edit')) {
+                        <button type="button" class="hr-btn hr-btn--outline" (click)="openEditRule(row)">
+                          <span class="material-symbols-outlined" translate="no">edit</span>
+                        </button>
+                      }
+                      @if (canRule('delete')) {
+                        <button type="button" class="hr-btn hr-btn--outline" (click)="deleteRule(row)">
+                          <span class="material-symbols-outlined" translate="no">delete</span>
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      <section class="hsh-settings-card hsh-col-12">
+        <div class="hsh-settings-card__head hsh-settings-card__head--split">
+          <div class="hsh-settings-card__head-title-row">
+            <span class="material-symbols-outlined" translate="no">logout</span>
+            <div>
+              <h3>{{ 'hrSettingsAttendance.autoCheckoutTitle' | translate }}</h3>
+              <p class="hsh-muted">{{ 'hrSettingsAttendance.autoCheckoutSubtitle' | translate }}</p>
+            </div>
+          </div>
+          <label class="hr-switch">
+            <input type="checkbox" class="hr-switch__input" formControlName="autoCheckoutEnabled" [disabled]="!canEdit()" />
+            <span class="hr-switch__track"></span>
+          </label>
+        </div>
+        <div class="hsh-settings-card__body hsh-settings-grid">
+          <div class="hsh-field-stack">
+            <span class="hsh-field-stack__label">{{ 'hrSettingsAttendance.defaultCheckout' | translate }}</span>
+            <select class="hsh-select hsh-input" formControlName="autoCheckoutMode" [disabled]="!canEdit()">
+              <option value="shift_end">{{ 'hrSettingsAttendance.modeShiftEnd' | translate }}</option>
+              <option value="shift_plus_1h">{{ 'hrSettingsAttendance.modeShiftPlus' | translate }}</option>
+              <option value="midnight">{{ 'hrSettingsAttendance.modeMidnight' | translate }}</option>
+            </select>
+          </div>
+          <div class="hsh-warning-box">
+            <span class="material-symbols-outlined" translate="no">priority_high</span>
+            <div>
+              <strong>{{ 'hrSettingsAttendance.autoWarningTitle' | translate }}</strong>
+              <p class="hsh-muted">{{ 'hrSettingsAttendance.autoWarningText' | translate }}</p>
+              <label class="hsh-checkbox-row">
+                <input type="checkbox" formControlName="autoCheckoutNotifyEmployee" [disabled]="!canEdit()" />
+                <span>{{ 'hrSettingsAttendance.notifyEmployee' | translate }}</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    @if (canEdit()) {
+      <div class="hsh-footer-actions">
+        <button type="button" class="hr-btn hr-btn--primary" [disabled]="saving()" (click)="save()">
+          {{ 'hrSettingsAttendance.saveAll' | translate }}
+        </button>
+        <button type="button" class="hr-btn hr-btn--outline" (click)="cancel()">
+          {{ 'hrSettingsAttendance.cancel' | translate }}
+        </button>
+      </div>
+    }
+  </form>
+}
+
+@if (showRuleDialog()) {
+  <div class="hsh-dialog-backdrop" (click)="closeRuleDialog()">
+    <div class="hsh-dialog" (click)="$event.stopPropagation()" [formGroup]="ruleForm">
+      <h3>{{ editingRule() ? ('hrSettingsAttendance.editRule' | translate) : ('hrSettingsAttendance.addRule' | translate) }}</h3>
+      <div class="hsh-dialog__fields">
+        <div class="hsh-dialog__field">
+          <label>{{ 'hrSettingsAttendance.colReason' | translate }}</label>
+          <select formControlName="reason">
+            <option [value]="1">{{ 'hrSettingsAttendance.reasonLate' | translate }}</option>
+            <option [value]="2">{{ 'hrSettingsAttendance.reasonAbsence' | translate }}</option>
+          </select>
+        </div>
+        <div class="hsh-dialog__field">
+          <label>{{ 'hrSettingsAttendance.colOccurrence' | translate }}</label>
+          <select formControlName="occurrence">
+            <option [value]="1">{{ 'hrSettingsAttendance.occFirst' | translate }}</option>
+            <option [value]="2">{{ 'hrSettingsAttendance.occSecond' | translate }}</option>
+            <option [value]="3">{{ 'hrSettingsAttendance.occThird' | translate }}</option>
+          </select>
+        </div>
+        <div class="hsh-dialog__field">
+          <label>{{ 'hrSettingsAttendance.colAction' | translate }}</label>
+          <select formControlName="actionType">
+            <option [value]="1">{{ 'hrSettingsAttendance.actionOral' | translate }}</option>
+            <option [value]="2">{{ 'hrSettingsAttendance.actionPercentLabel' | translate }}</option>
+            <option [value]="3">{{ 'hrSettingsAttendance.actionFullDay' | translate }}</option>
+          </select>
+        </div>
+        <div class="hsh-dialog__field">
+          <label>{{ 'hrSettingsAttendance.actionPercent' | translate }}</label>
+          <input type="number" formControlName="actionValue" />
+        </div>
+      </div>
+      <div class="hsh-dialog__actions">
+        <button type="button" class="hr-btn hr-btn--outline" (click)="closeRuleDialog()">{{ 'hrSettingsAttendance.cancel' | translate }}</button>
+        <button type="button" class="hr-btn hr-btn--primary" (click)="saveRule()">{{ 'hrSettingsAttendance.saveRule' | translate }}</button>
+      </div>
+    </div>
+  </div>
+}

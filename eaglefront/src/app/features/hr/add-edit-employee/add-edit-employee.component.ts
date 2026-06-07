@@ -102,6 +102,7 @@ export class AddEditEmployeeComponent {
   protected readonly jobTitles = signal<JobTitleLookupItemDto[]>([]);
   protected readonly users = signal<UserListItemDto[]>([]);
   protected readonly canLoadUsers = signal(false);
+  private readonly detailSnapshot = signal<EmployeeDetailDto | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
     employeeCode: [{ value: '', disabled: true }],
@@ -120,6 +121,7 @@ export class AddEditEmployeeComponent {
     hireDate: ['', Validators.required],
     terminationDate: [''],
     basicSalary: [0, [Validators.required, Validators.min(0)]],
+    insurableSalary: [null as number | null, Validators.min(0)],
     employmentStatus: [EMPLOYMENT_ACTIVE, Validators.required],
   });
 
@@ -257,6 +259,7 @@ export class AddEditEmployeeComponent {
       return;
     }
     const raw = this.form.getRawValue();
+    const snap = this.detailSnapshot();
     const payload = {
       branchPublicId: raw.branchPublicId.trim(),
       userPublicId: raw.userPublicId.trim() || null,
@@ -274,6 +277,12 @@ export class AddEditEmployeeComponent {
       terminationDate: raw.terminationDate.trim() || null,
       employmentStatus: raw.employmentStatus,
       basicSalary: Number(raw.basicSalary),
+      insurableSalary: raw.insurableSalary ?? null,
+      isSocialInsuranceEnrolled: snap?.isSocialInsuranceEnrolled ?? true,
+      socialInsuranceOverridePct: snap?.socialInsuranceOverridePct ?? null,
+      isHealthInsuranceEnrolled: snap?.isHealthInsuranceEnrolled ?? true,
+      healthInsuranceOverrideAmount: snap?.healthInsuranceOverrideAmount ?? null,
+      healthInsuranceOverridePct: snap?.healthInsuranceOverridePct ?? null,
     };
 
     this.saving.set(true);
@@ -359,6 +368,7 @@ export class AddEditEmployeeComponent {
   }
 
   private patchFromDetail(d: EmployeeDetailDto): void {
+    this.detailSnapshot.set(d);
     this.form.patchValue({
       firstNameAr: d.firstNameAr,
       firstNameEn: d.firstNameEn,
@@ -375,6 +385,7 @@ export class AddEditEmployeeComponent {
       hireDate: d.hireDate,
       terminationDate: d.terminationDate ?? '',
       basicSalary: d.basicSalary,
+      insurableSalary: d.insurableSalary,
       employmentStatus: d.employmentStatus,
     });
     this.form.controls.employeeCode.enable({ emitEvent: false });

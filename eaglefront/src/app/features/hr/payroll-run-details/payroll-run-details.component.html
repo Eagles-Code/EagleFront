@@ -44,8 +44,8 @@
       </div>
 
       <div class="hr-bento hr-bento--4">
-        <app-hr-bento-card [label]="'payrollDetails.basicSalary' | translate" [value]="formatPayrollMoney(totals().earnings, lang())" icon="payments" variant="payroll-primary" [suffix]="'payrollDetails.currency' | translate" />
-        <app-hr-bento-card [label]="'payrollDetails.allowances' | translate" [value]="'—'" icon="add_circle" variant="payroll-pending" [suffix]="'payrollDetails.currency' | translate" />
+        <app-hr-bento-card [label]="'payrollDetails.basicSalary' | translate" [value]="formatPayrollMoney(totals().basicSalary, lang())" icon="payments" variant="payroll-primary" [suffix]="'payrollDetails.currency' | translate" />
+        <app-hr-bento-card [label]="'payrollDetails.allowances' | translate" [value]="formatPayrollMoney(totals().allowances, lang())" icon="add_circle" variant="payroll-pending" [suffix]="'payrollDetails.currency' | translate" />
         <app-hr-bento-card [label]="'payrollDetails.totalDeductions' | translate" [value]="formatPayrollMoney(totals().deductions, lang())" icon="remove_circle" variant="payroll-done" [suffix]="'payrollDetails.currency' | translate" />
         <app-hr-bento-card [label]="'payrollDetails.netPay' | translate" [value]="formatPayrollMoney(totals().net, lang())" icon="savings" variant="net-highlight" [suffix]="'payrollDetails.currency' | translate" />
       </div>
@@ -107,6 +107,13 @@
                 <tr>
                   <th>{{ 'payrollDetails.colCode' | translate }}</th>
                   <th>{{ 'payrollDetails.colEmployee' | translate }}</th>
+                  <th style="text-align: end">{{ 'employeeInsurance.previewBasic' | translate }}</th>
+                  <th style="text-align: end">{{ 'employeeInsurance.previewHousing' | translate }}</th>
+                  <th style="text-align: end">{{ 'employeeInsurance.previewTransport' | translate }}</th>
+                  <th style="text-align: end">{{ 'employeeInsurance.insurableSalary' | translate }}</th>
+                  <th style="text-align: end">{{ 'employeeInsurance.previewInsurableBase' | translate }}</th>
+                  <th style="text-align: end">{{ 'employeePayrollHistory.typeSocialInsurance' | translate }}</th>
+                  <th style="text-align: end">{{ 'employeePayrollHistory.typeHealthInsurance' | translate }}</th>
                   <th style="text-align: end">{{ 'payrollDetails.totalEarnings' | translate }}</th>
                   <th style="text-align: end">{{ 'payrollDetails.totalDeductions' | translate }}</th>
                   <th style="text-align: end">{{ 'payrollDetails.netPay' | translate }}</th>
@@ -125,6 +132,13 @@
                         </div>
                       </div>
                     </td>
+                    <td class="hr-mono" style="text-align: end">{{ formatPayrollMoney(row.basicSalary, lang()) }}</td>
+                    <td class="hr-mono" style="text-align: end">{{ formatPayrollMoney(row.housingAllowance, lang()) }}</td>
+                    <td class="hr-mono" style="text-align: end">{{ formatPayrollMoney(row.transportationAllowance, lang()) }}</td>
+                    <td class="hr-mono" style="text-align: end">{{ row.insurableSalary ? formatPayrollMoney(row.insurableSalary, lang()) : '—' }}</td>
+                    <td class="hr-mono" style="text-align: end">{{ formatPayrollMoney(row.insurableBase, lang()) }}</td>
+                    <td class="hr-mono" style="text-align: end; color: var(--hr-error, #ba1a1a)">{{ formatPayrollMoney(row.socialInsuranceDeduction, lang()) }}</td>
+                    <td class="hr-mono" style="text-align: end; color: var(--hr-error, #ba1a1a)">{{ formatPayrollMoney(row.healthInsuranceDeduction, lang()) }}</td>
                     <td class="hr-mono" style="text-align: end">{{ formatPayrollMoney(row.totalEarnings, lang()) }}</td>
                     <td class="hr-mono" style="text-align: end; color: var(--hr-error, #ba1a1a)">{{ formatPayrollMoney(row.totalDeductions, lang()) }}</td>
                     <td class="hr-mono" style="text-align: end; font-weight: 700">{{ formatPayrollMoney(row.netPay, lang()) }}</td>
@@ -148,6 +162,7 @@
             <thead>
               <tr>
                 <th>{{ 'payrollDetails.colEmployee' | translate }}</th>
+                <th>{{ 'payslip.colDescription' | translate }}</th>
                 <th>{{ 'employeePayrollHistory.itemType' | translate }}</th>
                 <th>{{ 'employeePayrollHistory.amount' | translate }}</th>
                 <th>{{ 'employeePayrollHistory.isEarning' | translate }}</th>
@@ -159,12 +174,13 @@
             <tbody>
               @if (items().length === 0) {
                 <tr>
-                  <td [attr.colspan]="canEditItems() ? 5 : 4">{{ 'payrollDetails.itemsEmpty' | translate }}</td>
+                  <td [attr.colspan]="canEditItems() ? 6 : 5">{{ 'payrollDetails.itemsEmpty' | translate }}</td>
                 </tr>
               } @else {
                 @for (row of items(); track row.publicId) {
                   <tr>
                     <td>{{ row.employeeCode }}</td>
+                    <td>{{ payrollItemDescriptionKey(row) | translate }}</td>
                     <td>{{ payrollItemTypeLabelKey(row.itemType) | translate }}</td>
                     <td>{{ formatPayrollMoney(row.amount, lang()) }}</td>
                     <td>{{ (row.isEarning ? 'employeePayrollHistory.earningYes' : 'employeePayrollHistory.earningNo') | translate }}</td>

@@ -1,17 +1,16 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { PayrollRunsService, type EmployeePayslipDto } from '../../../core/hr/payroll-runs.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
-import { HrBentoCardComponent } from '../design/hr-bento-card/hr-bento-card.component';
 import { hrPayrollAppPath } from '../payroll.routes';
-import { formatPayrollDate, formatPayrollMoney, payrollItemTypeLabelKey, resolvePayrollError } from '../payroll.util';
+import { formatPayrollDate, formatPayrollMoney, payrollItemDescriptionKey, resolvePayrollError } from '../payroll.util';
 
 @Component({
   selector: 'app-payroll-payslip',
-  imports: [RouterLink, TranslatePipe, HrBentoCardComponent],
+  imports: [RouterLink, TranslatePipe],
   templateUrl: './payroll-payslip.component.html',
   styleUrls: ['../payroll-shared.scss', './payroll-payslip.component.scss'],
   host: { class: 'hr-theme--payroll' },
@@ -26,7 +25,9 @@ export class PayrollPayslipComponent {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly slip = signal<EmployeePayslipDto | null>(null);
-  protected readonly payrollItemTypeLabelKey = payrollItemTypeLabelKey;
+  protected readonly earningsLines = computed(() => (this.slip()?.lines ?? []).filter((l) => l.isEarning));
+  protected readonly deductionLines = computed(() => (this.slip()?.lines ?? []).filter((l) => !l.isEarning));
+  protected readonly payrollItemDescriptionKey = payrollItemDescriptionKey;
   protected readonly formatPayrollDate = formatPayrollDate;
   protected readonly formatPayrollMoney = formatPayrollMoney;
   protected readonly hrPayrollAppPath = hrPayrollAppPath;

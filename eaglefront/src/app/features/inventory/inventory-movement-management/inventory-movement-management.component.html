@@ -197,7 +197,13 @@
                     {{ movementTypeLabel(row.movementType) }}
                   </span>
                 </td>
-                <td class="imm-table__mono">{{ row.referenceLabel }}</td>
+                <td class="imm-table__mono">
+                  @if (referenceRoute(row); as route) {
+                    <a class="imm-link" [routerLink]="route">{{ row.referenceLabel }}</a>
+                  } @else {
+                    {{ row.referenceLabel }}
+                  }
+                </td>
                 <td>{{ row.warehouseLabel }}</td>
                 <td>
                   <span class="imm-name-primary">{{ row.productLabel }}</span>

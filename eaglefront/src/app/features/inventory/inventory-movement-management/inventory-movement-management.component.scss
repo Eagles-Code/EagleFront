@@ -315,6 +315,12 @@
   font: var(--font-label-md);
 }
 
+.imm-link {
+  color: var(--color-primary);
+  text-decoration: underline;
+  font-weight: 600;
+}
+
 .imm-badge--incoming {
   background: color-mix(in srgb, #2e7d32 18%, transparent);
   color: #1b5e20;

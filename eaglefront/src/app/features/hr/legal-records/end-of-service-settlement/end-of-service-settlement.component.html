@@ -1,0 +1,81 @@
+<div class="legal-page hr-enterprise-page">
+  <app-hr-page-header [title]="'legal.eos.title' | translate" [description]="'legal.eos.description' | translate" />
+
+  @if (recordNo()) {
+    <span class="legal-record-no">{{ 'legal.recordNo' | translate }}: {{ recordNo() }}</span>
+  }
+  @if (error()) {
+    <div class="hr-banner hr-banner--error">{{ error() }}</div>
+  }
+
+  <div class="legal-form-actions" style="margin-bottom:0.5rem">
+    <button type="button" class="hr-btn hr-btn--secondary" (click)="print()">{{ 'legal.eos.print' | translate }}</button>
+    <button type="button" class="hr-btn hr-btn--primary" [disabled]="saving()" (click)="approve()">{{ 'legal.eos.approve' | translate }}</button>
+  </div>
+
+  <div class="legal-grid-2">
+    <aside>
+      <div class="legal-sidebar-card legal-sidebar-card--primary">
+        <h3>{{ 'legal.eos.netDue' | translate }}</h3>
+        <p class="legal-net-value">{{ (preview()?.netAmount ?? 0) | number:'1.2-2' }} SAR</p>
+        <p>{{ 'legal.eos.totalEntitlements' | translate }}: {{ (preview()?.totalEntitlements ?? 0) | number:'1.2-2' }}</p>
+        <p>{{ 'legal.eos.totalDeductions' | translate }}: {{ (preview()?.totalDeductions ?? 0) | number:'1.2-2' }}</p>
+      </div>
+    </aside>
+
+    <div>
+      <form class="legal-form-card" [formGroup]="form">
+        <div class="legal-form-grid">
+          <div class="legal-field legal-form-grid__full">
+            <label>{{ 'legal.eos.employee' | translate }}</label>
+            <select formControlName="employeePublicId" (change)="recalculate()">
+              <option value="">{{ 'legal.selectEmployee' | translate }}</option>
+              @for (e of employees(); track e.publicId) {
+                <option [value]="e.publicId">{{ e.employeeCode }} — {{ i18n.lang() === 'en' ? e.displayNameEn : e.displayNameAr }}</option>
+              }
+            </select>
+          </div>
+          <div class="legal-field">
+            <label>{{ 'legal.eos.leavingReason' | translate }}</label>
+            <select formControlName="leavingReason" (change)="recalculate()">
+              @for (r of leavingReasons; track r) {
+                <option [value]="r">{{ leavingReasonLabelKey(r) | translate }}</option>
+              }
+            </select>
+          </div>
+          <div class="legal-field">
+            <label>{{ 'legal.eos.endDate' | translate }}</label>
+            <input type="date" formControlName="endOfServiceDate" (change)="recalculate()" />
+          </div>
+        </div>
+      </form>
+
+      @if (preview(); as p) {
+        <section class="legal-form-card" style="margin-top:1rem">
+          <h3>{{ 'legal.eos.serviceDuration' | translate }}</h3>
+          <div style="display:flex;gap:1rem">
+            <div><strong>{{ p.serviceYears }}</strong> {{ 'legal.eos.years' | translate }}</div>
+            <div><strong>{{ p.serviceMonths }}</strong> {{ 'legal.eos.months' | translate }}</div>
+            <div><strong>{{ p.serviceDays }}</strong> {{ 'legal.eos.days' | translate }}</div>
+          </div>
+          <table class="hr-table" style="margin-top:1rem">
+            <thead>
+              <tr>
+                <th>{{ 'legal.eos.colDescription' | translate }}</th>
+                <th>{{ 'legal.eos.colAmount' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of p.lineItems; track $index) {
+                <tr [class.text-danger]="item.isDeduction">
+                  <td>{{ lineDescription(item) }}</td>
+                  <td class="hr-mono">{{ item.isDeduction ? '(' : '' }}{{ item.amount | number:'1.2-2' }}{{ item.isDeduction ? ')' : '' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+    </div>
+  </div>
+</div>

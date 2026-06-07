@@ -192,6 +192,11 @@
   font: var(--font-label-md);
 }
 
+.aee-field__hint {
+  color: var(--color-on-surface-variant);
+  font-size: 0.75rem;
+}
+
 .aee-input {
   min-height: 2.75rem;
   padding-inline: var(--space-md);

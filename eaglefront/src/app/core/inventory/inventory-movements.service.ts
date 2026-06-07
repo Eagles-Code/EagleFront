@@ -28,6 +28,9 @@ export class InventoryMovementsService {
     if (to) {
       params = params.set('ToUtc', to);
     }
+    if (query.descending !== undefined) {
+      params = params.set('Descending', String(query.descending));
+    }
     return this.http.get<ApiResponse<unknown>>('inventory/movements', { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizePagedInventoryMovementResult(raw)),

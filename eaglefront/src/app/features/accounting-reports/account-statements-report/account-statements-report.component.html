@@ -1,0 +1,176 @@
+<div class="rep-page stmt-page" [attr.data-locale]="lang()">
+  @if (!hasViewPermission()) {
+    <div class="rep-banner rep-banner--warn">{{ 'reportsHub.noPermission' | translate }}</div>
+  } @else {
+    <header class="stmt-masthead">
+      <div class="stmt-masthead__intro">
+        <p><a class="rep-link" [routerLink]="hubPath">{{ 'reportsCommon.backToHub' | translate }}</a></p>
+        <h1 class="stmt-masthead__title">{{ 'accountStatements.pageTitle' | translate }}</h1>
+        <p class="stmt-masthead__subtitle">{{ 'accountStatements.pageSubtitle' | translate }}</p>
+      </div>
+      <div class="stmt-masthead__actions">
+        <button type="button" class="stmt-btn stmt-btn--outline" (click)="exportCsv()" [disabled]="!rows().length">
+          <span class="material-symbols-outlined" translate="no">grid_on</span>
+          {{ 'accountStatements.exportCsv' | translate }}
+        </button>
+        <button type="button" class="stmt-btn stmt-btn--primary" (click)="printReport()" [disabled]="!rows().length">
+          <span class="material-symbols-outlined" translate="no">print</span>
+          {{ 'accountStatements.print' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="rep-banner rep-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="surface-card stmt-filters">
+      <h2 class="stmt-filters__title">
+        <span class="material-symbols-outlined" translate="no">tune</span>
+        {{ 'accountStatements.filtersTitle' | translate }}
+      </h2>
+      <div class="stmt-filters__grid">
+        <label class="stmt-field stmt-field--wide">
+          <span class="stmt-field__label">{{ 'accountStatements.parentAccount' | translate }}</span>
+          <div class="stmt-select-wrap">
+            <select
+              class="stmt-field__control"
+              [ngModel]="filterParentAccountId()"
+              (ngModelChange)="onParentChange($event)"
+            >
+              <option value="">{{ 'accountStatements.parentAccountPlaceholder' | translate }}</option>
+              <option [value]="allParentValue">{{ 'accountStatements.tabAll' | translate }}</option>
+              @for (p of parentAccounts(); track p.publicId) {
+                <option [value]="p.publicId">{{ p.label }}</option>
+              }
+            </select>
+            <span class="material-symbols-outlined stmt-select-wrap__chevron" translate="no">expand_more</span>
+          </div>
+          <span class="stmt-field__hint">{{ 'accountStatements.parentAccountHint' | translate }}</span>
+        </label>
+        <label class="stmt-field">
+          <span class="stmt-field__label">{{ 'accountStatements.branch' | translate }}</span>
+          <select class="stmt-field__control" [ngModel]="filterBranchId()" (ngModelChange)="filterBranchId.set($event)">
+            @for (b of branches(); track b.publicId) {
+              <option [value]="b.publicId">{{ branchLabel(b.publicId) }}</option>
+            }
+          </select>
+        </label>
+        <label class="stmt-field">
+          <span class="stmt-field__label">{{ 'accountStatements.from' | translate }}</span>
+          <input type="date" class="stmt-field__control" [ngModel]="filterFrom()" (ngModelChange)="filterFrom.set($event)" />
+        </label>
+        <label class="stmt-field">
+          <span class="stmt-field__label">{{ 'accountStatements.to' | translate }}</span>
+          <input type="date" class="stmt-field__control" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
+        </label>
+      </div>
+      <div class="stmt-filters__footer">
+        <div class="app-toggle-row stmt-check">
+          <span class="app-toggle-row__label">{{ 'accountStatements.showZero' | translate }}</span>
+          <label class="app-switch">
+            <input type="checkbox" class="app-switch__input" [checked]="showZero()" (change)="showZero.set($any($event.target).checked)" />
+            <span class="app-switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <button
+          type="button"
+          class="stmt-btn stmt-btn--primary"
+          (click)="load()"
+          [disabled]="loading() || !filterParentAccountId()"
+        >
+          {{ 'accountStatements.update' | translate }}
+        </button>
+      </div>
+    </section>
+
+    @if (selectedParentLabel(); as parentLabel) {
+      <aside class="stmt-context-note" role="note">
+        <span class="material-symbols-outlined" translate="no">info</span>
+        <div>
+          <strong>{{ 'accountStatements.contextLabel' | translate }}</strong>
+          <span>{{ parentLabel }}</span>
+          <span class="stmt-context-note__period">{{ filterFrom() }} — {{ filterTo() }}</span>
+        </div>
+      </aside>
+    }
+
+    @if (!filterParentAccountId()) {
+      <div class="rep-banner rep-banner--warn">{{ 'accountStatements.selectParentPrompt' | translate }}</div>
+    } @else if (totals(); as t) {
+      <div class="stmt-stat-row">
+        <div class="stmt-stat-card">
+          <h3 class="stmt-stat-card__label">{{ 'accountStatements.opening' | translate }}</h3>
+          <p class="stmt-stat-card__value">{{ formatMoney(t.openingBalance) }}</p>
+        </div>
+        <div class="stmt-stat-card">
+          <h3 class="stmt-stat-card__label">{{ 'accountStatements.totalDebit' | translate }}</h3>
+          <p class="stmt-stat-card__value">{{ formatMoney(t.periodDebit) }}</p>
+        </div>
+        <div class="stmt-stat-card">
+          <h3 class="stmt-stat-card__label">{{ 'accountStatements.totalCredit' | translate }}</h3>
+          <p class="stmt-stat-card__value stmt-stat-card__value--credit">{{ formatMoney(t.periodCredit) }}</p>
+        </div>
+        <div class="stmt-stat-card stmt-stat-card--primary">
+          <h3 class="stmt-stat-card__label">{{ 'accountStatements.currentBalance' | translate }}</h3>
+          <p class="stmt-stat-card__value">{{ formatMoney(t.closingBalance) }}</p>
+        </div>
+      </div>
+    }
+
+    <section class="surface-card stmt-table-card">
+      <header class="stmt-table-card__header">
+        <h2 class="stmt-table-card__title">{{ 'accountStatements.tableTitle' | translate }}</h2>
+      </header>
+      @if (loading()) {
+        <p class="stmt-muted">{{ 'accountStatements.loading' | translate }}</p>
+      } @else if (!filterParentAccountId()) {
+        <p class="stmt-muted">{{ 'accountStatements.selectParentPrompt' | translate }}</p>
+      } @else if (!rows().length) {
+        <p class="stmt-muted">{{ 'accountStatements.noData' | translate }}</p>
+      } @else {
+        <div class="stmt-table-scroll">
+          <table class="stmt-table">
+            <thead>
+              <tr>
+                <th>{{ 'accountStatements.colCode' | translate }}</th>
+                <th>{{ 'accountStatements.colName' | translate }}</th>
+                <th class="stmt-table__num">{{ 'accountStatements.colOpening' | translate }}</th>
+                <th class="stmt-table__num">{{ 'accountStatements.colDebit' | translate }}</th>
+                <th class="stmt-table__num">{{ 'accountStatements.colCredit' | translate }}</th>
+                <th class="stmt-table__num">{{ 'accountStatements.colClosing' | translate }}</th>
+                <th>{{ 'accountStatements.colActions' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.accountPublicId; let i = $index) {
+                <tr
+                  [class.stmt-table__row--group]="row.isGroup"
+                  [class.stmt-table__row--zebra]="!row.isGroup && i % 2 === 1"
+                >
+                  <td [class]="indentClass(row.depth)">{{ row.code }}</td>
+                  <td [class]="indentClass(row.depth)">{{ rowDisplayName(row) }}</td>
+                  <td class="stmt-table__num stmt-table__mono">{{ formatMoney(row.openingBalance) }}</td>
+                  <td class="stmt-table__num stmt-table__mono">{{ formatMoney(row.periodDebit) }}</td>
+                  <td class="stmt-table__num stmt-table__mono">{{ formatMoney(row.periodCredit) }}</td>
+                  <td class="stmt-table__num stmt-table__mono">{{ formatMoney(row.closingBalance) }}</td>
+                  <td>
+                    @if (!row.isGroup) {
+                      <button
+                        type="button"
+                        class="stmt-btn stmt-btn--ghost stmt-btn--sm"
+                        (click)="openDetail(row.accountPublicId)"
+                      >
+                        {{ 'accountStatements.viewDetail' | translate }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

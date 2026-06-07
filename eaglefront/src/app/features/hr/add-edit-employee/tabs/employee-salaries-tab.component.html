@@ -54,19 +54,25 @@
             <input class="est-input" type="number" min="0" step="0.01" formControlName="insurableSalary" [readonly]="!canEditInsurance()" />
             <small class="est-hint">{{ 'employeeInsurance.insurableSalaryHint' | translate }}</small>
           </label>
-          <label class="est-field est-field--check">
-            <input type="checkbox" formControlName="isSocialInsuranceEnrolled" [disabled]="!canEditInsurance()" />
-            <span>{{ 'employeeInsurance.socialEnrolled' | translate }}</span>
-          </label>
+          <div class="app-toggle-row est-field">
+            <span class="app-toggle-row__label">{{ 'employeeInsurance.socialEnrolled' | translate }}</span>
+            <label class="app-switch">
+              <input type="checkbox" class="app-switch__input" formControlName="isSocialInsuranceEnrolled" [disabled]="!canEditInsurance()" />
+              <span class="app-switch__track" aria-hidden="true"></span>
+            </label>
+          </div>
           <label class="est-field">
             <span>{{ 'employeeInsurance.socialOverridePct' | translate }}</span>
             <input class="est-input" type="number" min="0" step="0.01" formControlName="socialInsuranceOverridePct" [readonly]="!canEditInsurance()" />
             <small class="est-hint">{{ 'employeeInsurance.socialOverrideHint' | translate }}</small>
           </label>
-          <label class="est-field est-field--check">
-            <input type="checkbox" formControlName="isHealthInsuranceEnrolled" [disabled]="!canEditInsurance()" />
-            <span>{{ 'employeeInsurance.healthEnrolled' | translate }}</span>
-          </label>
+          <div class="app-toggle-row est-field">
+            <span class="app-toggle-row__label">{{ 'employeeInsurance.healthEnrolled' | translate }}</span>
+            <label class="app-switch">
+              <input type="checkbox" class="app-switch__input" formControlName="isHealthInsuranceEnrolled" [disabled]="!canEditInsurance()" />
+              <span class="app-switch__track" aria-hidden="true"></span>
+            </label>
+          </div>
           @if (isHealthPercentageMode()) {
             <label class="est-field">
               <span>{{ 'employeeInsurance.healthOverridePct' | translate }}</span>
@@ -184,10 +190,13 @@
           <input class="est-input" type="number" min="0" step="0.01" formControlName="transportationAllowance" />
         </label>
         @if (editingId()) {
-          <label class="est-field est-field--check">
-            <input type="checkbox" formControlName="isActive" />
-            <span>{{ 'employeeContracts.isActive' | translate }}</span>
-          </label>
+          <div class="app-toggle-row est-field">
+            <span class="app-toggle-row__label">{{ 'employeeContracts.isActive' | translate }}</span>
+            <label class="app-switch">
+              <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+              <span class="app-switch__track" aria-hidden="true"></span>
+            </label>
+          </div>
         }
       </div>
       <div class="est-form__actions">

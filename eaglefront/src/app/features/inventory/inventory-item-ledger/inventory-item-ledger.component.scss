@@ -534,31 +534,10 @@
   font-weight: 600;
 }
 
-.iil-pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-md);
-  padding: var(--space-md) var(--space-lg);
-  border-top: 1px solid var(--color-card-border);
-}
-
-.iil-pagination__label {
-  font: var(--font-body-sm);
-  color: var(--color-on-surface-variant);
-}
-
-.iil-pagination__nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-}
-
 @media print {
   .iil-filters,
   .iil-masthead__actions,
-  .iil-pagination {
+  .app-pagination {
     display: none !important;
   }
 }

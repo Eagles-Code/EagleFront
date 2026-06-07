@@ -140,19 +140,19 @@
                   <input type="number" min="0" step="0.01" [value]="estimatedExpenses()" (input)="estimatedExpenses.set($any($event.target).value)" />
                 </label>
                 <div class="ehr-toggle-wrap">
-                  <div class="hr-toggle-row">
-                    <div class="hr-toggle-row__text">
-                      <span class="hr-toggle-row__label">{{ t('أرغب في استحقاق بدل', 'Request allowance') }}</span>
-                      <span class="hr-toggle-row__hint">{{ t('تفعيل بدل الانتداب لهذه المهمة', 'Enable mission allowance for this trip') }}</span>
+                  <div class="app-toggle-row">
+                    <div class="app-toggle-row__text">
+                      <span class="app-toggle-row__label">{{ t('أرغب في استحقاق بدل', 'Request allowance') }}</span>
+                      <span class="app-toggle-row__hint">{{ t('تفعيل بدل الانتداب لهذه المهمة', 'Enable mission allowance for this trip') }}</span>
                     </div>
-                    <label class="hr-switch">
+                    <label class="app-switch">
                       <input
-                        class="hr-switch__input"
+                        class="app-switch__input"
                         type="checkbox"
                         [checked]="allowanceRequested()"
                         (change)="allowanceRequested.set($any($event.target).checked)"
                       />
-                      <span class="hr-switch__track" aria-hidden="true"></span>
+                      <span class="app-switch__track" aria-hidden="true"></span>
                     </label>
                   </div>
                 </div>

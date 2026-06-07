@@ -32,10 +32,13 @@
           <input type="date" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
         </label>
         @if (reportKey() === 'leave-by-leave-type') {
-          <label class="rep-check">
-            <input type="checkbox" [ngModel]="filterApprovedOnly()" (ngModelChange)="filterApprovedOnly.set($event)" />
-            {{ 'hrReports.approvedOnly' | translate }}
-          </label>
+          <div class="app-toggle-row rep-check">
+            <span class="app-toggle-row__label">{{ 'hrReports.approvedOnly' | translate }}</span>
+            <label class="app-switch">
+              <input type="checkbox" class="app-switch__input" [ngModel]="filterApprovedOnly()" (ngModelChange)="filterApprovedOnly.set($event)" />
+              <span class="app-switch__track" aria-hidden="true"></span>
+            </label>
+          </div>
         }
       }
       @if (meta().filterMode === 'asOf' || meta().filterMode === 'contractExpiry') {

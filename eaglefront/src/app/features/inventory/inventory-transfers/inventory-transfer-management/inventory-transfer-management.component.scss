@@ -317,51 +317,6 @@
   }
 }
 
-.itm-pagination {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--space-md) var(--space-lg);
-  border-top: 1px solid tr.$tr-border;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-}
-
-.itm-pagination__text {
-  font: var(--font-body-sm);
-  color: tr.$tr-muted;
-}
-
-.itm-pagination__nav {
-  display: flex;
-  gap: 0.35rem;
-  align-items: center;
-}
-
-.itm-page-btn {
-  min-width: 2.15rem;
-  height: 2.15rem;
-  padding: 0 0.4rem;
-  border: 1px solid tr.$tr-border;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-lowest);
-  font: var(--font-body-sm);
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-
-  &--active {
-    background: tr.$tr-navy;
-    color: #fff;
-    border-color: tr.$tr-navy;
-  }
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-}
-
 .itm-widgets {
   display: grid;
   grid-template-columns: 1.25fr 1fr;

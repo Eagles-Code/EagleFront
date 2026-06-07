@@ -177,17 +177,17 @@
             </div>
           }
 
-          <div class="jem-pagination">
-            <p class="jem-pagination__summary">
+          <div class="app-pagination app-pagination--in-card">
+            <p class="app-pagination__summary">
               {{
                 'journalEntryManagement.showing'
                   | translate: { from: pageSlice().from, to: pageSlice().to, total: listTotalCount() }
               }}
             </p>
-            <nav class="jem-pagination__nav">
+            <nav class="app-pagination__nav">
               <button
                 type="button"
-                class="jem-page-btn"
+                class="app-pagination__btn"
                 [disabled]="listTotalCount() === 0 || pageSlice().idx <= 0 || loading()"
                 (click)="goPage(pageSlice().idx - 1)"
               >
@@ -196,8 +196,8 @@
               @for (p of pageNumbers(); track p) {
                 <button
                   type="button"
-                  class="jem-page-btn"
-                  [class.jem-page-btn--active]="p === pageSlice().idx + 1"
+                  class="app-pagination__btn"
+                  [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
                   [disabled]="loading()"
                   (click)="goPage(p - 1)"
                 >
@@ -206,7 +206,7 @@
               }
               <button
                 type="button"
-                class="jem-page-btn"
+                class="app-pagination__btn"
                 [disabled]="listTotalCount() === 0 || pageSlice().idx >= listTotalPages() - 1 || loading()"
                 (click)="goPage(pageSlice().idx + 1)"
               >

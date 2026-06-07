@@ -132,19 +132,19 @@
         </table>
       </div>
 
-      <footer class="lrm-pagination">
+      <footer class="app-pagination app-pagination--in-card">
         <p>{{ 'leaveRequests.pagination' | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() } }}</p>
         <nav>
-          <button type="button" class="lrm-page-btn" [disabled]="pageSlice().idx <= 0 || loading()" (click)="goPage(pageSlice().idx - 1)">
-            <span class="material-symbols-outlined" translate="no">chevron_right</span>
+          <button type="button" class="app-pagination__btn" [disabled]="pageSlice().idx <= 0 || loading()" (click)="goPage(pageSlice().idx - 1)">
+            <span class="material-symbols-outlined" translate="no">chevron_left</span>
           </button>
           @for (p of pageNumbers(); track p) {
-            <button type="button" class="lrm-page-btn" [class.lrm-page-btn--active]="p === pageSlice().idx + 1" [disabled]="loading()" (click)="goPage(p - 1)">
+            <button type="button" class="app-pagination__btn" [class.app-pagination__btn--active]="p === pageSlice().idx + 1" [disabled]="loading()" (click)="goPage(p - 1)">
               {{ p }}
             </button>
           }
-          <button type="button" class="lrm-page-btn" [disabled]="pageSlice().idx >= totalPages() - 1 || loading()" (click)="goPage(pageSlice().idx + 1)">
-            <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          <button type="button" class="app-pagination__btn" [disabled]="pageSlice().idx >= totalPages() - 1 || loading()" (click)="goPage(pageSlice().idx + 1)">
+            <span class="material-symbols-outlined" translate="no">chevron_right</span>
           </button>
         </nav>
       </footer>

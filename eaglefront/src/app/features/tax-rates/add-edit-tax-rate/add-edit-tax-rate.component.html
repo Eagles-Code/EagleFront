@@ -209,32 +209,32 @@
               </button>
             </div>
 
-            <div class="trf-toggle-row">
-              <div class="trf-toggle-row__text">
+            <div class="app-toggle-row">
+              <div class="app-toggle-row__text">
                 <span class="material-symbols-outlined trf-toggle-row__icon" translate="no">star</span>
                 <div>
-                  <span class="trf-toggle-row__label">{{ 'taxRateForm.defaultRate' | translate }}</span>
-                  <span class="trf-toggle-row__hint">{{ 'taxRateForm.defaultRateHint' | translate }}</span>
+                  <span class="app-toggle-row__label">{{ 'taxRateForm.defaultRate' | translate }}</span>
+                  <span class="app-toggle-row__hint">{{ 'taxRateForm.defaultRateHint' | translate }}</span>
                 </div>
               </div>
-              <label class="trf-switch">
-                <input type="checkbox" class="trf-switch__input" formControlName="isDefault" />
-                <span class="trf-switch__track" aria-hidden="true"></span>
+              <label class="app-switch">
+                <input type="checkbox" class="app-switch__input" formControlName="isDefault" />
+                <span class="app-switch__track" aria-hidden="true"></span>
               </label>
             </div>
 
             @if (canEditIsActive()) {
-              <div class="trf-toggle-row">
-                <div class="trf-toggle-row__text">
+              <div class="app-toggle-row">
+                <div class="app-toggle-row__text">
                   <span class="material-symbols-outlined trf-toggle-row__icon" translate="no">power_settings_new</span>
                   <div>
-                    <span class="trf-toggle-row__label">{{ 'taxRateForm.activityStatus' | translate }}</span>
-                    <span class="trf-toggle-row__hint">{{ activityStatusHint() }}</span>
+                    <span class="app-toggle-row__label">{{ 'taxRateForm.activityStatus' | translate }}</span>
+                    <span class="app-toggle-row__hint">{{ activityStatusHint() }}</span>
                   </div>
                 </div>
-                <label class="trf-switch">
-                  <input type="checkbox" class="trf-switch__input" formControlName="isActive" />
-                  <span class="trf-switch__track" aria-hidden="true"></span>
+                <label class="app-switch">
+                  <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+                  <span class="app-switch__track" aria-hidden="true"></span>
                 </label>
               </div>
             }

@@ -58,14 +58,14 @@
             @if (isCreate()) {
               <span class="ade-status-badge">{{ 'departmentForm.statusActiveOnSave' | translate }}</span>
             } @else {
-              <div class="ade-toggle-row">
-                <div class="ade-toggle-row__text">
-                  <span class="ade-toggle-row__label">{{ 'departmentForm.activityStatus' | translate }}</span>
-                  <span class="ade-toggle-row__hint">{{ activityStatusHint() }}</span>
+              <div class="app-toggle-row">
+                <div class="app-toggle-row__text">
+                  <span class="app-toggle-row__label">{{ 'departmentForm.activityStatus' | translate }}</span>
+                  <span class="app-toggle-row__hint">{{ activityStatusHint() }}</span>
                 </div>
-                <label class="ade-switch">
-                  <input type="checkbox" class="ade-switch__input" formControlName="isActive" />
-                  <span class="ade-switch__track" aria-hidden="true"></span>
+                <label class="app-switch">
+                  <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+                  <span class="app-switch__track" aria-hidden="true"></span>
                 </label>
               </div>
             }

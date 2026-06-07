@@ -28,10 +28,13 @@
         <span class="prm-field__label">{{ 'employeePayrollHistory.amount' | translate }} *</span>
         <input type="number" class="prm-input" formControlName="amount" min="0" step="0.01" style="width: 100%" />
       </label>
-      <label class="prm-field">
-        <span class="prm-field__label">{{ 'employeePayrollHistory.isEarning' | translate }}</span>
-        <input type="checkbox" formControlName="isEarning" />
-      </label>
+      <div class="app-toggle-row prm-field">
+        <span class="app-toggle-row__label">{{ 'employeePayrollHistory.isEarning' | translate }}</span>
+        <label class="app-switch">
+          <input type="checkbox" class="app-switch__input" formControlName="isEarning" />
+          <span class="app-switch__track" aria-hidden="true"></span>
+        </label>
+      </div>
       <label class="prm-field">
         <span class="prm-field__label">{{ 'employeePayrollHistory.notes' | translate }}</span>
         <input type="text" class="prm-input" formControlName="notes" style="width: 100%" />

@@ -347,10 +347,10 @@
 .login-control-group__select {
   flex: 1;
   min-width: 0;
-  height: 3rem;
+  min-height: var(--control-height);
   padding-inline: var(--space-md);
-  border-radius: var(--radius-default);
-  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--control-radius);
+  border: var(--control-border);
   background: var(--color-surface-lowest);
   color: var(--color-on-surface);
   font: var(--font-body-md);
@@ -391,8 +391,8 @@
 }
 
 .login-checkbox {
-  width: 1rem;
-  height: 1rem;
+  width: 1.125rem;
+  height: 1.125rem;
   border-radius: var(--radius-sm);
   accent-color: var(--color-primary);
 }

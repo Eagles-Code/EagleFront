@@ -1,0 +1,103 @@
+<div class="rep-page" [attr.data-locale]="lang()">
+  @if (!hasViewPermission()) {
+    <div class="rep-banner rep-banner--warn">{{ 'reportsHub.noPermission' | translate }}</div>
+  } @else {
+    <header class="rep-masthead">
+      <div>
+        <p><a class="rep-link" [routerLink]="summaryPath">{{ 'accountStatements.backToSummary' | translate }}</a></p>
+        <h1 class="rep-masthead__title">{{ 'accountStatements.detailTitle' | translate }}</h1>
+        <p class="rep-masthead__subtitle">
+          @if (report(); as r) {
+            {{ accountTitle() }} · {{ r.fromDate }} — {{ r.toDate }}
+          } @else {
+            {{ 'accountStatements.detailSubtitle' | translate }}
+          }
+        </p>
+      </div>
+      <div class="rep-masthead__actions">
+        <button type="button" class="rep-btn rep-btn--ghost" (click)="exportCsv()" [disabled]="!(report()?.lines?.length)">
+          {{ 'accountStatements.exportCsv' | translate }}
+        </button>
+        <button type="button" class="rep-btn rep-btn--primary" (click)="printReport()" [disabled]="!(report()?.lines?.length)">
+          {{ 'accountStatements.print' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="rep-banner rep-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="rep-muted">{{ 'accountStatements.loading' | translate }}</p>
+    } @else if (report(); as r) {
+      <div class="rep-stat-row">
+        <div class="rep-stat-card rep-stat-card--primary">
+          <h3 class="rep-stat-card__label">{{ 'accountStatements.opening' | translate }}</h3>
+          <p class="rep-stat-card__value">{{ formatMoney(r.openingBalance) }}</p>
+        </div>
+        <div class="rep-stat-card">
+          <h3 class="rep-stat-card__label">{{ 'accountStatements.totalDebit' | translate }}</h3>
+          <p class="rep-stat-card__value">{{ formatMoney(r.periodDebit) }}</p>
+        </div>
+        <div class="rep-stat-card">
+          <h3 class="rep-stat-card__label">{{ 'accountStatements.totalCredit' | translate }}</h3>
+          <p class="rep-stat-card__value rep-stat-card__value--credit">{{ formatMoney(r.periodCredit) }}</p>
+        </div>
+        <div class="rep-stat-card">
+          <h3 class="rep-stat-card__label">{{ 'accountStatements.currentBalance' | translate }}</h3>
+          <p class="rep-stat-card__value">{{ formatMoney(r.closingBalance) }}</p>
+        </div>
+      </div>
+
+      @if (!r.lines.length) {
+        <p class="rep-muted">{{ 'accountStatements.noData' | translate }}</p>
+      } @else {
+        <section class="surface-card rep-table-wrap">
+          <div class="rep-table-scroll">
+            <table class="rep-table">
+              <thead>
+                <tr>
+                  <th>{{ 'accountStatements.colDate' | translate }}</th>
+                  <th>{{ 'accountStatements.colDoc' | translate }}</th>
+                  <th>{{ 'accountStatements.colDescription' | translate }}</th>
+                  <th class="rep-num">{{ 'accountStatements.colDebit' | translate }}</th>
+                  <th class="rep-num">{{ 'accountStatements.colCredit' | translate }}</th>
+                  <th class="rep-num">{{ 'accountStatements.colBalance' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of pageSlice(); track line.journalEntryPublicId + line.entryDate + line.debit) {
+                  <tr>
+                    <td>{{ formatDate(line.entryDate) }}</td>
+                    <td>{{ line.documentNo }}</td>
+                    <td>{{ lineDescription(line) }}</td>
+                    <td class="rep-num rep-mono">{{ formatMoney(line.debit) }}</td>
+                    <td class="rep-num rep-mono">{{ formatMoney(line.credit) }}</td>
+                    <td class="rep-num rep-mono">{{ formatMoney(line.balance) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <footer class="app-pagination app-pagination--in-card">
+            <span>{{ paginationLabel() }}</span>
+            <div class="rep-pagination__actions">
+              <button type="button" class="rep-btn rep-btn--ghost" [disabled]="pageIndex() === 0" (click)="setPage(pageIndex())">
+                ‹
+              </button>
+              <button
+                type="button"
+                class="rep-btn rep-btn--ghost"
+                [disabled]="pageIndex() >= totalPages() - 1"
+                (click)="setPage(pageIndex() + 2)"
+              >
+                ›
+              </button>
+            </div>
+          </footer>
+        </section>
+      }
+    }
+  }
+</div>

@@ -256,12 +256,12 @@
       </div>
 
       @if (totalPages() > 1) {
-        <nav class="iil-pagination" [attr.aria-label]="'inventoryItemLedger.paginationNav' | translate">
-          <span class="iil-pagination__label">{{
+        <nav class="app-pagination app-pagination--in-card" [attr.aria-label]="'inventoryItemLedger.paginationNav' | translate">
+          <span class="app-pagination__summary">{{
             'inventoryItemLedger.pagination'
               | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
           }}</span>
-          <div class="iil-pagination__nav">
+          <div class="app-pagination__nav">
             <button
               type="button"
               class="iil-btn iil-btn--ghost"

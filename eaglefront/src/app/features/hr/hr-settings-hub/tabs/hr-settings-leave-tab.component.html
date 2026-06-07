@@ -52,9 +52,9 @@
           </div>
           <div class="hsh-field-row">
             <span class="hsh-field-row__label">{{ 'hrSettingsLeave.probationAccrual' | translate }}</span>
-            <label class="hr-switch">
-              <input type="checkbox" class="hr-switch__input" formControlName="accrualDuringProbation" [disabled]="!canEdit()" />
-              <span class="hr-switch__track"></span>
+            <label class="app-switch">
+              <input type="checkbox" class="app-switch__input" formControlName="accrualDuringProbation" [disabled]="!canEdit()" />
+              <span class="app-switch__track"></span>
             </label>
           </div>
         </div>
@@ -90,9 +90,9 @@
           </div>
           <div class="hsh-field-row">
             <span class="hsh-field-row__label">{{ 'hrSettingsLeave.deductWeekends' | translate }}</span>
-            <label class="hr-switch">
-              <input type="checkbox" class="hr-switch__input" formControlName="deductWeekends" [disabled]="!canEdit()" />
-              <span class="hr-switch__track"></span>
+            <label class="app-switch">
+              <input type="checkbox" class="app-switch__input" formControlName="deductWeekends" [disabled]="!canEdit()" />
+              <span class="app-switch__track"></span>
             </label>
           </div>
         </div>
@@ -135,9 +135,9 @@
             <p>{{ 'hrSettingsLeave.medicalHint' | translate }}</p>
             <div class="hsh-field-row hsh-field-row--flush">
               <span class="hsh-field-row__label">{{ 'hrSettingsLeave.medicalRequired' | translate }}</span>
-              <label class="hr-switch">
-                <input type="checkbox" class="hr-switch__input" formControlName="medicalReportRequired" [disabled]="!canEdit()" />
-                <span class="hr-switch__track"></span>
+              <label class="app-switch">
+                <input type="checkbox" class="app-switch__input" formControlName="medicalReportRequired" [disabled]="!canEdit()" />
+                <span class="app-switch__track"></span>
               </label>
             </div>
           </div>

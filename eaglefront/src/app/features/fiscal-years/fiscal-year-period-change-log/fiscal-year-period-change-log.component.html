@@ -38,7 +38,7 @@
         </table>
       </div>
       @if (totalPages() > 1) {
-        <nav class="fycl-pagination">
+        <nav class="app-pagination app-pagination--in-card">
           <button type="button" [disabled]="pageIndex() <= 0" (click)="goPage(pageIndex() - 1)">
             {{ 'fiscalYearManagement.paginationPrev' | translate }}
           </button>

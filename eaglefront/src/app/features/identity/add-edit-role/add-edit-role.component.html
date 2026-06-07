@@ -80,14 +80,15 @@
             </label>
             <div class="aer-field aer-field--toggle">
               <span class="aer-field__label">{{ 'roleForm.fieldActive' | translate }}</span>
-              <label class="aer-switch">
+              <label class="app-switch">
                 <input
                   type="checkbox"
+                  class="app-switch__input"
                   [checked]="isActive()"
                   (change)="onActiveToggle($any($event.target).checked)"
                   [disabled]="saving() || isCreate() || isSystemRole()"
                 />
-                <span>{{ 'roleManagement.statusActive' | translate }}</span>
+                <span class="app-switch__track" aria-hidden="true"></span>
               </label>
             </div>
             <label class="aer-field aer-field--full">

@@ -158,17 +158,17 @@
         </table>
       </div>
 
-      <div class="bm-pagination">
+      <div class="app-pagination app-pagination--in-card">
         <p>
           {{
             'partnerManagement.pagination'
               | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
           }}
         </p>
-        <nav class="bm-pagination__nav" [attr.aria-label]="'partnerManagement.paginationNav' | translate">
+        <nav class="app-pagination__nav" [attr.aria-label]="'partnerManagement.paginationNav' | translate">
           <button
             type="button"
-            class="bm-page-btn"
+            class="app-pagination__btn"
             [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
             (click)="goPage(pageSlice().idx - 1)"
             [attr.aria-label]="'partnerManagement.paginationPrev' | translate"
@@ -178,8 +178,8 @@
           @for (p of pageNumbers(); track p) {
             <button
               type="button"
-              class="bm-page-btn"
-              [class.bm-page-btn--active]="p === pageSlice().idx + 1"
+              class="app-pagination__btn"
+              [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
               [disabled]="loading()"
               (click)="goPage(p - 1)"
               [attr.aria-label]="'partnerManagement.paginationPage' | translate: { page: p }"
@@ -189,7 +189,7 @@
           }
           <button
             type="button"
-            class="bm-page-btn"
+            class="app-pagination__btn"
             [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
             (click)="goPage(pageSlice().idx + 1)"
             [attr.aria-label]="'partnerManagement.paginationNext' | translate"

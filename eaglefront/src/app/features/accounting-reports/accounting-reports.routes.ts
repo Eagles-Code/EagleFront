@@ -43,4 +43,18 @@ export const ACCOUNTING_REPORTS_ROUTES: Routes = [
     loadComponent: () =>
       import('./cash-flow-report/cash-flow-report.component').then((m) => m.CashFlowReportComponent),
   },
+  {
+    path: 'account-statements',
+    loadComponent: () =>
+      import('./account-statements-report/account-statements-report.component').then(
+        (m) => m.AccountStatementsReportComponent,
+      ),
+  },
+  {
+    path: 'account-statements/:accountPublicId',
+    loadComponent: () =>
+      import('./account-statement-detail/account-statement-detail.component').then(
+        (m) => m.AccountStatementDetailComponent,
+      ),
+  },
 ];

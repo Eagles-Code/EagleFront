@@ -103,14 +103,18 @@
             <option [value]="b.publicId">{{ i18n.lang() === 'en' ? b.nameEn : b.nameAr }}</option>
           }
         </select>
-        <label class="sqm-toggle">
-          <input
-            type="checkbox"
-            [checked]="includeInactive()"
-            (change)="onIncludeInactiveChange($any($event.target).checked)"
-          />
-          <span>{{ 'sequenceManagement.includeInactive' | translate }}</span>
-        </label>
+        <div class="app-toggle-row sqm-toggle">
+          <span class="app-toggle-row__label">{{ 'sequenceManagement.includeInactive' | translate }}</span>
+          <label class="app-switch">
+            <input
+              type="checkbox"
+              class="app-switch__input"
+              [checked]="includeInactive()"
+              (change)="onIncludeInactiveChange($any($event.target).checked)"
+            />
+            <span class="app-switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
         <button
           type="button"
           class="sqm-icon-btn"
@@ -230,17 +234,17 @@
       </div>
     </div>
 
-    <div class="sqm-pagination">
-      <p class="sqm-pagination__summary">
+    <div class="app-pagination app-pagination--in-card">
+      <p class="app-pagination__summary">
         {{
           'sequenceManagement.pagination'
             | translate: { from: pageSlice().from, to: pageSlice().to, total: displayTotalCount() }
         }}
       </p>
-      <nav class="sqm-pagination__nav" [attr.aria-label]="'sequenceManagement.paginationNav' | translate">
+      <nav class="app-pagination__nav" [attr.aria-label]="'sequenceManagement.paginationNav' | translate">
         <button
           type="button"
-          class="sqm-page-btn"
+          class="app-pagination__btn"
           [disabled]="displayTotalCount() === 0 || pageSlice().idx <= 0 || loading()"
           (click)="goPage(pageSlice().idx - 1)"
         >
@@ -249,8 +253,8 @@
         @for (p of pageNumbers(); track p) {
           <button
             type="button"
-            class="sqm-page-btn"
-            [class.sqm-page-btn--active]="p === pageSlice().idx + 1"
+            class="app-pagination__btn"
+            [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
             [disabled]="loading()"
             (click)="goPage(p - 1)"
           >
@@ -259,7 +263,7 @@
         }
         <button
           type="button"
-          class="sqm-page-btn"
+          class="app-pagination__btn"
           [disabled]="displayTotalCount() === 0 || pageSlice().idx >= displayTotalPages() - 1 || loading()"
           (click)="goPage(pageSlice().idx + 1)"
         >

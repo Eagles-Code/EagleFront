@@ -136,7 +136,7 @@
           </tbody>
         </table>
       </div>
-      <footer class="hrq-pagination" style="padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center">
+      <footer class="app-pagination app-pagination--in-card">
         <p style="margin: 0; font-size: 0.875rem">{{ pageSlice().from }} - {{ pageSlice().to }} / {{ totalCount() }}</p>
         <nav style="display: flex; gap: 0.25rem">
           <button type="button" class="hr-btn hr-btn--outline" [disabled]="pageIndex() <= 0 || loading()" (click)="goPage(pageIndex() - 1)">‹</button>

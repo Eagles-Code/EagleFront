@@ -147,9 +147,9 @@
       </div>
       <div class="hr-table-card__footer">
         <span>{{ 'legal.hub.showing' | translate:{ shown: rows().length, total: totalCount() } }}</span>
-        <div class="hr-pagination">
-          <button type="button" class="hr-icon-action" [disabled]="pageIndex() === 0" (click)="prevPage()"><span class="material-symbols-outlined" translate="no">chevron_right</span></button>
-          <button type="button" class="hr-icon-action" [disabled]="pageIndex() + 1 >= totalPages()" (click)="nextPage()"><span class="material-symbols-outlined" translate="no">chevron_left</span></button>
+        <div class="app-pagination app-pagination--in-card">
+          <button type="button" class="hr-icon-action" [disabled]="pageIndex() === 0" (click)="prevPage()"><span class="material-symbols-outlined" translate="no">chevron_left</span></button>
+          <button type="button" class="hr-icon-action" [disabled]="pageIndex() + 1 >= totalPages()" (click)="nextPage()"><span class="material-symbols-outlined" translate="no">chevron_right</span></button>
         </div>
       </div>
     </section>

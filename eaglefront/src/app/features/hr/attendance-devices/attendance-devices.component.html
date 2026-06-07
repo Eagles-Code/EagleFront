@@ -64,10 +64,13 @@
           <span class="am-field__label">{{ 'attendanceImport.deviceCommKey' | translate }}</span>
           <input type="number" class="am-select" formControlName="commKey" />
         </label>
-        <label class="am-field am-check">
-          <input type="checkbox" formControlName="isActive" />
-          <span class="am-field__label">{{ 'attendanceImport.deviceActive' | translate }}</span>
-        </label>
+        <div class="app-toggle-row am-field">
+          <span class="app-toggle-row__label">{{ 'attendanceImport.deviceActive' | translate }}</span>
+          <label class="app-switch">
+            <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+            <span class="app-switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
         <button type="submit" class="am-btn am-btn--primary am-filters__apply" [disabled]="loading()">
           {{ 'attendanceForm.save' | translate }}
         </button>

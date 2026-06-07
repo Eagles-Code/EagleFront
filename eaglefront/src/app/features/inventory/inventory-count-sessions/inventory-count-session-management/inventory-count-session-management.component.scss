@@ -286,40 +286,6 @@
   color: tr.$tr-muted;
 }
 
-.itm-pagination {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--space-md) var(--space-lg);
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-}
-
-.itm-pagination__nav {
-  display: flex;
-  gap: var(--space-xs);
-}
-
-.itm-page-btn {
-  min-width: 2rem;
-  height: 2rem;
-  border: 1px solid tr.$tr-border;
-  background: #fff;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-
-  &--active {
-    background: tr.$tr-navy;
-    color: #fff;
-    border-color: tr.$tr-navy;
-  }
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-}
-
 .itm-widgets {
   display: grid;
   grid-template-columns: 1fr 1fr;

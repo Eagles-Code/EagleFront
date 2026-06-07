@@ -46,24 +46,10 @@
   margin-bottom: 0.9rem;
 }
 
-.aib-switch {
-  position: relative;
-  width: 2.75rem;
-  height: 1.5rem;
-}
-
 .aib-switch input {
   opacity: 0;
   width: 0;
   height: 0;
-}
-
-.aib-switch__track {
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  background: #dbe4ee;
-  transition: 0.2s;
 }
 
 .aib-switch__track::after {
@@ -78,9 +64,7 @@
   transition: 0.2s;
 }
 
-.aib-switch input:checked + .aib-switch__track {
-  background: #0b2a59;
-}
+.aib-switch input:checked + 
 
 .aib-switch input:checked + .aib-switch__track::after {
   transform: translateX(-1.2rem);

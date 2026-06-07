@@ -151,10 +151,13 @@
               <span class="identity-field__label">{{ 'userManagement.fieldPhone' | translate }}</span>
               <input class="identity-field__input" type="tel" formControlName="phone" autocomplete="tel" />
             </label>
-            <label class="identity-field identity-field--row identity-field--span2">
-              <input type="checkbox" [checked]="isActive()" (change)="onIsActive($any($event.target).checked)" />
-              <span class="identity-field__label identity-field__label--inline">{{ 'userForm.fieldActive' | translate }}</span>
-            </label>
+            <div class="app-toggle-row identity-field--span2">
+              <span class="app-toggle-row__label">{{ 'userForm.fieldActive' | translate }}</span>
+              <label class="app-switch">
+                <input type="checkbox" class="app-switch__input" [checked]="isActive()" (change)="onIsActive($any($event.target).checked)" />
+                <span class="app-switch__track" aria-hidden="true"></span>
+              </label>
+            </div>
           </div>
         </section>
 
@@ -166,7 +169,7 @@
           <p class="identity-card__hint">{{ 'userForm.permissionsHint' | translate }}</p>
           <div class="identity-roles">
             @for (role of availableRoles(); track role.rolePublicId) {
-              <label class="identity-check">
+              <label class="app-checkbox identity-check">
                 <input
                   type="checkbox"
                   [checked]="roleChecked(role.rolePublicId)"
@@ -194,7 +197,7 @@
           </div>
           <div class="identity-branches">
             @for (b of branchPageSlice().items; track b.publicId) {
-              <label class="identity-check">
+              <label class="app-checkbox identity-check">
                 <input
                   type="checkbox"
                   [checked]="branchChecked(b.publicId)"
@@ -206,8 +209,8 @@
               <p class="identity-card__empty">{{ 'userForm.branchesEmpty' | translate }}</p>
             }
           </div>
-          <div class="aeu-pagination">
-            <span class="aeu-pagination__text">
+          <div class="app-pagination app-pagination--in-card">
+            <span class="app-pagination__summary">
               {{
                 'userDetails.branchPagination'
                   | translate
@@ -218,17 +221,17 @@
                       }
               }}
             </span>
-            <div class="aeu-pagination__nav">
-              <button type="button" class="aeu-page-btn" [disabled]="branchPageSlice().page <= 0" (click)="branchPrev()">
-                <span class="material-symbols-outlined" translate="no">chevron_right</span>
+            <div class="app-pagination__nav">
+              <button type="button" class="app-pagination__btn" [disabled]="branchPageSlice().page <= 0" (click)="branchPrev()">
+                <span class="material-symbols-outlined" translate="no">chevron_left</span>
               </button>
               <button
                 type="button"
-                class="aeu-page-btn"
+                class="app-pagination__btn"
                 [disabled]="branchPageSlice().page >= branchPageSlice().totalPages - 1"
                 (click)="branchNext()"
               >
-                <span class="material-symbols-outlined" translate="no">chevron_left</span>
+                <span class="material-symbols-outlined" translate="no">chevron_right</span>
               </button>
             </div>
           </div>

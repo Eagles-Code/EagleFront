@@ -18,6 +18,14 @@ export const PAYROLL_SYSTEM_SETTING_KEYS = {
   payrollExpenseAccountPublicId: 'Accounting.PayrollExpenseAccountPublicId',
 } as const;
 
+/** Parent GL group accounts for partner/treasury sub-ledgers. */
+export const LEDGER_PARENT_SETTING_KEYS = {
+  customers: 'Accounting.CustomerLedgerParentAccountPublicId',
+  suppliers: 'Accounting.SupplierLedgerParentAccountPublicId',
+  banks: 'Accounting.BankLedgerParentAccountPublicId',
+  cash: 'Accounting.CashLedgerParentAccountPublicId',
+} as const;
+
 function normalizeLookupItem(raw: unknown): SystemSettingLookupItem {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const key = String(o['key'] ?? o['Key'] ?? '');

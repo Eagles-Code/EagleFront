@@ -426,35 +426,12 @@ html[dir='ltr'] .acs-row--bottom > .acs-card {
   opacity: 0.75;
 }
 
-.acs-switch {
-  position: relative;
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  cursor: pointer;
-  user-select: none;
-}
-
-.acs-switch--readonly {
-  cursor: default;
-}
-
 .acs-switch input {
   position: absolute;
   opacity: 0;
   width: 0;
   height: 0;
   margin: 0;
-}
-
-.acs-switch__track {
-  position: relative;
-  display: block;
-  width: 2.75rem;
-  height: 1.5rem;
-  border-radius: 999px;
-  background: var(--color-outline-variant);
-  transition: background 0.18s ease;
 }
 
 .acs-switch__track::after {
@@ -471,9 +448,7 @@ html[dir='ltr'] .acs-row--bottom > .acs-card {
   transition: inset-inline-start 0.18s ease;
 }
 
-.acs-switch input:checked + .acs-switch__track {
-  background: var(--color-primary);
-}
+.acs-switch input:checked + 
 
 .acs-switch input:checked + .acs-switch__track::after {
   inset-inline-start: calc(100% - 1.15rem - 0.2rem);

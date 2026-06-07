@@ -3,6 +3,11 @@ import type {
   AccountDetailDto,
   AccountLookupDto,
   AccountNature,
+  AccountStatementDetailReportDto,
+  AccountStatementLineDto,
+  AccountStatementSummaryReportDto,
+  AccountStatementSummaryRowDto,
+  AccountStatementSummaryTotalsDto,
   AccountType,
   GeneralLedgerRowDto,
   NextAccountCodeDto,
@@ -154,6 +159,110 @@ export function normalizeGeneralLedgerRow(raw: unknown): GeneralLedgerRowDto {
     accountNameEn: str(o, 'accountNameEn', 'AccountNameEn'),
     debit: num(o, 'debit', 'Debit'),
     credit: num(o, 'credit', 'Credit'),
+  };
+}
+
+function dateOnlyStr(o: Record<string, unknown>, camel: string, pascal: string): string {
+  const v = o[camel] ?? o[pascal];
+  if (!v) {
+    return '';
+  }
+  const s = String(v);
+  return s.length >= 10 ? s.slice(0, 10) : s;
+}
+
+function isoDateTime(o: Record<string, unknown>, camel: string, pascal: string): string {
+  const v = o[camel] ?? o[pascal];
+  if (v instanceof Date) {
+    return v.toISOString();
+  }
+  return v ? String(v) : '';
+}
+
+export function normalizeAccountStatementSummaryRow(raw: unknown): AccountStatementSummaryRowDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    accountPublicId:
+      normalizeGuidString(str(o, 'accountPublicId', 'AccountPublicId')) ||
+      str(o, 'accountPublicId', 'AccountPublicId'),
+    parentAccountPublicId: strNull(o, 'parentAccountPublicId', 'ParentAccountPublicId'),
+    code: str(o, 'code', 'Code'),
+    nameAr: str(o, 'nameAr', 'NameAr'),
+    nameEn: str(o, 'nameEn', 'NameEn'),
+    linkedEntityNameAr: strNull(o, 'linkedEntityNameAr', 'LinkedEntityNameAr'),
+    linkedEntityNameEn: strNull(o, 'linkedEntityNameEn', 'LinkedEntityNameEn'),
+    depth: int(o, 'depth', 'Depth'),
+    isGroup: bool(o, 'isGroup', 'IsGroup'),
+    openingBalance: num(o, 'openingBalance', 'OpeningBalance'),
+    periodDebit: num(o, 'periodDebit', 'PeriodDebit'),
+    periodCredit: num(o, 'periodCredit', 'PeriodCredit'),
+    closingBalance: num(o, 'closingBalance', 'ClosingBalance'),
+  };
+}
+
+function normalizeAccountStatementSummaryTotals(raw: unknown): AccountStatementSummaryTotalsDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    openingBalance: num(o, 'openingBalance', 'OpeningBalance'),
+    periodDebit: num(o, 'periodDebit', 'PeriodDebit'),
+    periodCredit: num(o, 'periodCredit', 'PeriodCredit'),
+    closingBalance: num(o, 'closingBalance', 'ClosingBalance'),
+  };
+}
+
+export function normalizeAccountStatementSummaryReport(raw: unknown): AccountStatementSummaryReportDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const rowsRaw = o['rows'] ?? o['Rows'];
+  const rows = Array.isArray(rowsRaw) ? rowsRaw.map((r) => normalizeAccountStatementSummaryRow(r)) : [];
+  return {
+    parentAccountPublicId: strNull(o, 'parentAccountPublicId', 'ParentAccountPublicId'),
+    parentAccountCode: strNull(o, 'parentAccountCode', 'ParentAccountCode'),
+    parentAccountNameAr: strNull(o, 'parentAccountNameAr', 'ParentAccountNameAr'),
+    parentAccountNameEn: strNull(o, 'parentAccountNameEn', 'ParentAccountNameEn'),
+    fromDate: dateOnlyStr(o, 'fromDate', 'FromDate'),
+    toDate: dateOnlyStr(o, 'toDate', 'ToDate'),
+    rows,
+    totals: normalizeAccountStatementSummaryTotals(o['totals'] ?? o['Totals']),
+  };
+}
+
+export function normalizeAccountStatementLine(raw: unknown): AccountStatementLineDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    entryDate: isoDateTime(o, 'entryDate', 'EntryDate'),
+    documentNo: str(o, 'documentNo', 'DocumentNo'),
+    journalEntryPublicId:
+      normalizeGuidString(str(o, 'journalEntryPublicId', 'JournalEntryPublicId')) ||
+      str(o, 'journalEntryPublicId', 'JournalEntryPublicId'),
+    descriptionAr: str(o, 'descriptionAr', 'DescriptionAr'),
+    descriptionEn: str(o, 'descriptionEn', 'DescriptionEn'),
+    debit: num(o, 'debit', 'Debit'),
+    credit: num(o, 'credit', 'Credit'),
+    balance: num(o, 'balance', 'Balance'),
+  };
+}
+
+export function normalizeAccountStatementDetailReport(raw: unknown): AccountStatementDetailReportDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const linesRaw = o['lines'] ?? o['Lines'];
+  const lines = Array.isArray(linesRaw) ? linesRaw.map((l) => normalizeAccountStatementLine(l)) : [];
+  return {
+    accountPublicId:
+      normalizeGuidString(str(o, 'accountPublicId', 'AccountPublicId')) ||
+      str(o, 'accountPublicId', 'AccountPublicId'),
+    accountCode: str(o, 'accountCode', 'AccountCode'),
+    accountNameAr: str(o, 'accountNameAr', 'AccountNameAr'),
+    accountNameEn: str(o, 'accountNameEn', 'AccountNameEn'),
+    branchPublicId:
+      normalizeGuidString(str(o, 'branchPublicId', 'BranchPublicId')) ||
+      str(o, 'branchPublicId', 'BranchPublicId'),
+    fromDate: dateOnlyStr(o, 'fromDate', 'FromDate'),
+    toDate: dateOnlyStr(o, 'toDate', 'ToDate'),
+    openingBalance: num(o, 'openingBalance', 'OpeningBalance'),
+    periodDebit: num(o, 'periodDebit', 'PeriodDebit'),
+    periodCredit: num(o, 'periodCredit', 'PeriodCredit'),
+    closingBalance: num(o, 'closingBalance', 'ClosingBalance'),
+    lines,
   };
 }
 

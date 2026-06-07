@@ -197,17 +197,17 @@
               </tbody>
             </table>
           </div>
-          <div class="fym-pagination">
-            <p class="fym-pagination__summary">
+          <div class="app-pagination app-pagination--in-card">
+            <p class="app-pagination__summary">
               {{
                 'fiscalYearManagement.pagination'
                   | translate: { from: pageSlice().from, to: pageSlice().to, total: listTotalCount() }
               }}
             </p>
-            <nav class="fym-pagination__nav" [attr.aria-label]="'fiscalYearManagement.paginationNav' | translate">
+            <nav class="app-pagination__nav" [attr.aria-label]="'fiscalYearManagement.paginationNav' | translate">
               <button
                 type="button"
-                class="fym-page-btn"
+                class="app-pagination__btn"
                 [disabled]="listTotalCount() === 0 || pageSlice().idx <= 0 || loading()"
                 (click)="goPage(pageSlice().idx - 1)"
               >
@@ -216,8 +216,8 @@
               @for (p of pageNumbers(); track p) {
                 <button
                   type="button"
-                  class="fym-page-btn"
-                  [class.fym-page-btn--active]="p === pageSlice().idx + 1"
+                  class="app-pagination__btn"
+                  [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
                   [disabled]="loading()"
                   (click)="goPage(p - 1)"
                 >
@@ -226,7 +226,7 @@
               }
               <button
                 type="button"
-                class="fym-page-btn"
+                class="app-pagination__btn"
                 [disabled]="listTotalCount() === 0 || pageSlice().idx >= listTotalPages() - 1 || loading()"
                 (click)="goPage(pageSlice().idx + 1)"
               >

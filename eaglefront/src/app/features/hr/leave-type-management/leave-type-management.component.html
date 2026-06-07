@@ -141,17 +141,17 @@
         </table>
       </div>
 
-      <div class="ltm-pagination">
-        <p class="ltm-pagination__summary">
+      <div class="app-pagination app-pagination--in-card">
+        <p class="app-pagination__summary">
           {{
             'leaveTypeManagement.pagination'
               | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
           }}
         </p>
-        <nav class="ltm-pagination__nav" [attr.aria-label]="'leaveTypeManagement.paginationNav' | translate">
+        <nav class="app-pagination__nav" [attr.aria-label]="'leaveTypeManagement.paginationNav' | translate">
           <button
             type="button"
-            class="ltm-page-btn"
+            class="app-pagination__btn"
             [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
             (click)="goPage(pageSlice().idx - 1)"
             [attr.aria-label]="'leaveTypeManagement.paginationPrev' | translate"
@@ -161,8 +161,8 @@
           @for (p of pageNumbers(); track p) {
             <button
               type="button"
-              class="ltm-page-btn"
-              [class.ltm-page-btn--active]="p === pageSlice().idx + 1"
+              class="app-pagination__btn"
+              [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
               [disabled]="loading()"
               (click)="goPage(p - 1)"
               [attr.aria-label]="'leaveTypeManagement.paginationPage' | translate: { page: p }"
@@ -172,7 +172,7 @@
           }
           <button
             type="button"
-            class="ltm-page-btn"
+            class="app-pagination__btn"
             [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
             (click)="goPage(pageSlice().idx + 1)"
             [attr.aria-label]="'leaveTypeManagement.paginationNext' | translate"

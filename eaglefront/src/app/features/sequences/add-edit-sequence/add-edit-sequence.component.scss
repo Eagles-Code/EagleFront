@@ -255,29 +255,6 @@
   color: var(--color-on-surface-variant);
 }
 
-.asq-switch {
-  position: relative;
-  display: inline-block;
-  width: 3rem;
-  height: 1.75rem;
-  flex-shrink: 0;
-}
-
-.asq-switch__input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.asq-switch__track {
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  background: var(--color-outline-variant);
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
 .asq-switch__track::after {
   content: '';
   position: absolute;
@@ -290,9 +267,7 @@
   transition: transform 0.2s;
 }
 
-.asq-switch__input:checked + .asq-switch__track {
-  background: var(--color-primary);
-}
+.asq-switch__input:checked + 
 
 .asq-switch__input:checked + .asq-switch__track::after {
   transform: translateX(1.25rem);

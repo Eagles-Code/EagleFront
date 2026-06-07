@@ -48,7 +48,7 @@
           </button>
         </div>
       </div>
-      <div class="rep-toggle-row">
+      <div class="app-toggle-row">
         <label>
           <input type="radio" name="tbMode" [checked]="hierarchical()" (change)="hierarchical.set(true)" />
           {{ 'trialBalanceReport.displayTree' | translate }}
@@ -57,10 +57,13 @@
           <input type="radio" name="tbMode" [checked]="!hierarchical()" (change)="hierarchical.set(false)" />
           {{ 'trialBalanceReport.displayFlat' | translate }}
         </label>
-        <label>
-          <input type="checkbox" [ngModel]="showZero()" (ngModelChange)="showZero.set($event)" />
-          {{ 'trialBalanceReport.showZero' | translate }}
-        </label>
+        <div class="app-toggle-row">
+          <span class="app-toggle-row__label">{{ 'trialBalanceReport.showZero' | translate }}</span>
+          <label class="app-switch">
+            <input type="checkbox" class="app-switch__input" [ngModel]="showZero()" (ngModelChange)="showZero.set($event)" />
+            <span class="app-switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
         <span>{{ currencyNoteLabel() }}</span>
       </div>
     </section>

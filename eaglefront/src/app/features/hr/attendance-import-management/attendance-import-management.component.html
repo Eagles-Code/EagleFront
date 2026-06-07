@@ -140,17 +140,17 @@
       </div>
 
       @if (totalCount() > 0) {
-        <footer class="am-pagination">
-          <p class="am-pagination__info">
+        <footer class="app-pagination app-pagination--in-card">
+          <p class="app-pagination__summary">
             {{
               'attendanceManagement.pagination'
                 | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
             }}
           </p>
-          <nav class="am-pagination__nav" [attr.aria-label]="'attendanceManagement.paginationNav' | translate">
+          <nav class="app-pagination__nav" [attr.aria-label]="'attendanceManagement.paginationNav' | translate">
             <button
               type="button"
-              class="am-pagination__btn"
+              class="app-pagination__btn"
               [disabled]="pageIndex() <= 0 || loading()"
               (click)="prevPage()"
             >
@@ -159,8 +159,8 @@
             @for (p of pageNumbers(); track p) {
               <button
                 type="button"
-                class="am-pagination__btn"
-                [class.am-pagination__btn--active]="pageIndex() === p - 1"
+                class="app-pagination__btn"
+                [class.app-pagination__btn--active]="pageIndex() === p - 1"
                 [disabled]="loading()"
                 (click)="goPage(p - 1)"
               >
@@ -169,7 +169,7 @@
             }
             <button
               type="button"
-              class="am-pagination__btn"
+              class="app-pagination__btn"
               [disabled]="pageIndex() >= totalPages() - 1 || loading()"
               (click)="nextPage()"
             >

@@ -13,6 +13,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
+import { TokenStore } from '../../../core/auth/token-store.service';
 import { CountriesLookupService } from '../../../core/countries/countries-lookup.service';
 import { CurrencyLookupService } from '../../../core/currencies/currency-lookup.service';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
@@ -62,6 +63,7 @@ export class PartnerDetailsComponent {
   private readonly priceListsApi = inject(PriceListsService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly tokenStore = inject(TokenStore);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(true);
@@ -161,6 +163,21 @@ export class PartnerDetailsComponent {
 
   protected back(): void {
     void this.router.navigateByUrl('/app/partners');
+  }
+
+  protected canViewStatement(): boolean {
+    return Boolean(this.detail()?.ledgerAccountPublicId?.trim());
+  }
+
+  protected viewStatement(): void {
+    const ledgerId = this.detail()?.ledgerAccountPublicId?.trim();
+    const branchId = this.tokenStore.getBranchPublicId() ?? '';
+    if (!ledgerId || !branchId) {
+      return;
+    }
+    void this.router.navigate(['/app/accounting-reports/account-statements', ledgerId], {
+      queryParams: { branch: branchId },
+    });
   }
 
   private load(): void {

@@ -145,20 +145,20 @@
                   | translate: { shown: pagedLedger().length, total: ledgerRows().length }
               }}
             </p>
-            <nav class="cad-pagination" aria-label="Pagination">
+            <nav class="app-pagination app-pagination--in-card" aria-label="Pagination">
               <button
                 type="button"
-                class="cad-pagination__btn"
+                class="app-pagination__btn"
                 [disabled]="ledgerPage() <= 1"
                 (click)="setLedgerPage(ledgerPage() - 1)"
               >
-                <span class="material-symbols-outlined" translate="no">chevron_right</span>
+                <span class="material-symbols-outlined" translate="no">chevron_left</span>
               </button>
               @for (p of ledgerPageNumbers(); track p) {
                 <button
                   type="button"
-                  class="cad-pagination__btn"
-                  [class.cad-pagination__btn--active]="p === ledgerPage()"
+                  class="app-pagination__btn"
+                  [class.app-pagination__btn--active]="p === ledgerPage()"
                   (click)="setLedgerPage(p)"
                 >
                   {{ p }}
@@ -166,11 +166,11 @@
               }
               <button
                 type="button"
-                class="cad-pagination__btn"
+                class="app-pagination__btn"
                 [disabled]="ledgerPage() >= ledgerTotalPages()"
                 (click)="setLedgerPage(ledgerPage() + 1)"
               >
-                <span class="material-symbols-outlined" translate="no">chevron_left</span>
+                <span class="material-symbols-outlined" translate="no">chevron_right</span>
               </button>
             </nav>
           </footer>

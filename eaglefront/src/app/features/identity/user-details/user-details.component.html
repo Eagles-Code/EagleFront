@@ -191,8 +191,8 @@
           </tbody>
         </table>
       </div>
-      <div class="ud-pagination">
-        <span class="ud-pagination__text">
+      <div class="app-pagination app-pagination--in-card">
+        <span class="app-pagination__summary">
           {{
             'userDetails.branchPagination'
               | translate
@@ -203,17 +203,17 @@
                   }
           }}
         </span>
-        <div class="ud-pagination__nav">
-          <button type="button" class="ud-page-btn" [disabled]="branchPageSlice().page <= 0" (click)="branchPrev()">
-            <span class="material-symbols-outlined" translate="no">chevron_right</span>
+        <div class="app-pagination__nav">
+          <button type="button" class="app-pagination__btn" [disabled]="branchPageSlice().page <= 0" (click)="branchPrev()">
+            <span class="material-symbols-outlined" translate="no">chevron_left</span>
           </button>
           <button
             type="button"
-            class="ud-page-btn"
+            class="app-pagination__btn"
             [disabled]="branchPageSlice().page >= branchPageSlice().totalPages - 1"
             (click)="branchNext()"
           >
-            <span class="material-symbols-outlined" translate="no">chevron_left</span>
+            <span class="material-symbols-outlined" translate="no">chevron_right</span>
           </button>
         </div>
       </div>

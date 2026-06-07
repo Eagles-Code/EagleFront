@@ -92,14 +92,18 @@
           <option [value]="1">{{ 'taxRateManagement.filterInclusive' | translate }}</option>
           <option [value]="2">{{ 'taxRateManagement.filterExclusive' | translate }}</option>
         </select>
-        <label class="trm-toggle">
-          <input
-            type="checkbox"
-            [checked]="includeInactive()"
-            (change)="onIncludeInactiveChange($any($event.target).checked)"
-          />
-          <span>{{ 'taxRateManagement.includeInactive' | translate }}</span>
-        </label>
+        <div class="app-toggle-row trm-toggle">
+          <span class="app-toggle-row__label">{{ 'taxRateManagement.includeInactive' | translate }}</span>
+          <label class="app-switch">
+            <input
+              type="checkbox"
+              class="app-switch__input"
+              [checked]="includeInactive()"
+              (change)="onIncludeInactiveChange($any($event.target).checked)"
+            />
+            <span class="app-switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
         <button
           type="button"
           class="trm-icon-btn"
@@ -239,17 +243,17 @@
       }
     </div>
 
-    <div class="trm-pagination">
-      <p class="trm-pagination__summary">
+    <div class="app-pagination app-pagination--in-card">
+      <p class="app-pagination__summary">
         {{
           'taxRateManagement.pagination'
             | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
         }}
       </p>
-      <nav class="trm-pagination__nav" [attr.aria-label]="'taxRateManagement.paginationNav' | translate">
+      <nav class="app-pagination__nav" [attr.aria-label]="'taxRateManagement.paginationNav' | translate">
         <button
           type="button"
-          class="trm-page-btn"
+          class="app-pagination__btn"
           [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
           (click)="goPage(pageSlice().idx - 1)"
           [attr.aria-label]="'taxRateManagement.paginationPrev' | translate"
@@ -259,8 +263,8 @@
         @for (p of pageNumbers(); track p) {
           <button
             type="button"
-            class="trm-page-btn"
-            [class.trm-page-btn--active]="p === pageSlice().idx + 1"
+            class="app-pagination__btn"
+            [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
             [disabled]="loading()"
             (click)="goPage(p - 1)"
             [attr.aria-label]="'taxRateManagement.paginationPage' | translate: { page: p }"
@@ -270,7 +274,7 @@
         }
         <button
           type="button"
-          class="trm-page-btn"
+          class="app-pagination__btn"
           [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
           (click)="goPage(pageSlice().idx + 1)"
           [attr.aria-label]="'taxRateManagement.paginationNext' | translate"

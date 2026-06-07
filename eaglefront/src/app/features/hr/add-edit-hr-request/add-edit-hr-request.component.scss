@@ -101,31 +101,6 @@
   }
 }
 
-.ehr-type-switch {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5rem;
-
-  button {
-    min-height: 2.5rem;
-    border: 1px solid var(--hr-outline-variant);
-    border-radius: var(--hr-radius-input, 0.25rem);
-    background: var(--hr-surface-container-low, #f1f4f6);
-    color: var(--hr-on-surface);
-    font: inherit;
-    font-weight: 600;
-    font-size: 0.875rem;
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s, color 0.15s;
-  }
-
-  .is-active {
-    border-color: var(--hr-primary);
-    background: var(--hr-primary);
-    color: var(--hr-on-primary);
-  }
-}
-
 .ehr-section {
   display: flex;
   flex-direction: column;
@@ -329,9 +304,7 @@
     grid-template-columns: 1fr;
   }
 
-  .ehr-type-switch {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  
 
   .hr-page-head__actions {
     width: 100%;

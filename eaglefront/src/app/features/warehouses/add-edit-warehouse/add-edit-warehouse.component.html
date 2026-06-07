@@ -43,24 +43,24 @@
               <span class="material-symbols-outlined" translate="no">tune</span>
               {{ 'warehouseForm.sectionSettings' | translate }}
             </h2>
-            <div class="awf-toggle-row">
-              <div class="awf-toggle-row__text">
-                <span class="awf-toggle-row__label">{{ 'warehouseForm.defaultWarehouse' | translate }}</span>
-                <span class="awf-toggle-row__hint">{{ 'warehouseForm.defaultWarehouseHint' | translate }}</span>
+            <div class="app-toggle-row">
+              <div class="app-toggle-row__text">
+                <span class="app-toggle-row__label">{{ 'warehouseForm.defaultWarehouse' | translate }}</span>
+                <span class="app-toggle-row__hint">{{ 'warehouseForm.defaultWarehouseHint' | translate }}</span>
               </div>
-              <label class="awf-switch">
-                <input type="checkbox" class="awf-switch__input" formControlName="isDefault" />
-                <span class="awf-switch__track" aria-hidden="true"></span>
+              <label class="app-switch">
+                <input type="checkbox" class="app-switch__input" formControlName="isDefault" />
+                <span class="app-switch__track" aria-hidden="true"></span>
               </label>
             </div>
-            <div class="awf-toggle-row">
-              <div class="awf-toggle-row__text">
-                <span class="awf-toggle-row__label">{{ 'warehouseForm.activityStatus' | translate }}</span>
-                <span class="awf-toggle-row__hint" id="awf-activity-hint">{{ activityStatusHint() }}</span>
+            <div class="app-toggle-row">
+              <div class="app-toggle-row__text">
+                <span class="app-toggle-row__label">{{ 'warehouseForm.activityStatus' | translate }}</span>
+                <span class="app-toggle-row__hint" id="awf-activity-hint">{{ activityStatusHint() }}</span>
               </div>
-              <label class="awf-switch" [class.awf-switch--readonly]="isCreate()">
-                <input type="checkbox" class="awf-switch__input" formControlName="isActive" />
-                <span class="awf-switch__track" aria-hidden="true"></span>
+              <label class="app-switch" [class.app-switch--readonly]="isCreate()">
+                <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+                <span class="app-switch__track" aria-hidden="true"></span>
               </label>
             </div>
           </section>

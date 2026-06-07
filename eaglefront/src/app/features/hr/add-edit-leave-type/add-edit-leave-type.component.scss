@@ -300,29 +300,6 @@
   min-height: 3rem;
 }
 
-.aelt-switch {
-  position: relative;
-  display: inline-flex;
-  flex-shrink: 0;
-  cursor: pointer;
-}
-
-.aelt-switch__input {
-  position: absolute;
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.aelt-switch__track {
-  width: 3rem;
-  height: 1.65rem;
-  border-radius: 999px;
-  background: var(--color-outline-variant);
-  position: relative;
-  transition: background 0.15s ease;
-}
-
 .aelt-switch__track::after {
   content: '';
   position: absolute;
@@ -335,9 +312,7 @@
   transition: transform 0.15s ease;
 }
 
-.aelt-switch__input:checked + .aelt-switch__track {
-  background: var(--color-primary);
-}
+.aelt-switch__input:checked + 
 
 .aelt-switch__input:checked + .aelt-switch__track::after {
   transform: translateX(1.3rem);

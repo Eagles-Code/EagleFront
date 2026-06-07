@@ -74,25 +74,25 @@
               </label>
             }
 
-            <div class="asf-toggle-row">
-              <div class="asf-toggle-row__text">
-                <span class="asf-toggle-row__label">{{ 'safeForm.isMain' | translate }}</span>
-                <span class="asf-toggle-row__hint">{{ 'safeForm.isMainHint' | translate }}</span>
+            <div class="app-toggle-row">
+              <div class="app-toggle-row__text">
+                <span class="app-toggle-row__label">{{ 'safeForm.isMain' | translate }}</span>
+                <span class="app-toggle-row__hint">{{ 'safeForm.isMainHint' | translate }}</span>
               </div>
-              <label class="asf-switch">
-                <input type="checkbox" class="asf-switch__input" formControlName="isMain" />
-                <span class="asf-switch__track" aria-hidden="true"></span>
+              <label class="app-switch">
+                <input type="checkbox" class="app-switch__input" formControlName="isMain" />
+                <span class="app-switch__track" aria-hidden="true"></span>
               </label>
             </div>
 
-            <div class="asf-toggle-row">
-              <div class="asf-toggle-row__text">
-                <span class="asf-toggle-row__label">{{ 'safeForm.activityStatus' | translate }}</span>
-                <span class="asf-toggle-row__hint">{{ activityStatusHint() }}</span>
+            <div class="app-toggle-row">
+              <div class="app-toggle-row__text">
+                <span class="app-toggle-row__label">{{ 'safeForm.activityStatus' | translate }}</span>
+                <span class="app-toggle-row__hint">{{ activityStatusHint() }}</span>
               </div>
-              <label class="asf-switch" [class.asf-switch--readonly]="isCreate()">
-                <input type="checkbox" class="asf-switch__input" formControlName="isActive" />
-                <span class="asf-switch__track" aria-hidden="true"></span>
+              <label class="app-switch" [class.app-switch--readonly]="isCreate()">
+                <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+                <span class="app-switch__track" aria-hidden="true"></span>
               </label>
             </div>
           </section>

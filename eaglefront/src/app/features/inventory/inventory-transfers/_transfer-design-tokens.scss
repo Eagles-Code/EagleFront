@@ -64,18 +64,18 @@ $tr-surface: #f7fafc;
   input,
   select,
   textarea {
-    min-height: 2.75rem;
+    min-height: var(--control-height);
     padding: 0 0.75rem;
-    border: 1px solid var(--color-outline-variant);
-    border-radius: var(--radius-default);
-    background: var(--color-surface-container-low);
+    border: var(--control-border);
+    border-radius: var(--control-radius);
+    background: var(--control-bg);
     font: var(--font-body-sm);
     color: var(--color-on-surface);
 
     &:focus {
       outline: none;
       border-color: var(--color-primary);
-      box-shadow: 0 0 0 1px var(--color-primary);
+      box-shadow: var(--control-focus-ring);
       background: var(--color-surface-lowest);
     }
   }

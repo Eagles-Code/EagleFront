@@ -36,7 +36,7 @@
           <div class="hsh-settings-card__body hsh-weekend-grid">
             @for (d of weekDays; track d.day) {
               <label
-                class="hsh-weekend-item"
+                class="app-checkbox hsh-weekend-item"
                 [class.hsh-weekend-item--active]="isWeekend(d.day)"
               >
                 <input
@@ -120,9 +120,9 @@
               <p class="hsh-muted">{{ 'hrSettingsAttendance.autoCheckoutSubtitle' | translate }}</p>
             </div>
           </div>
-          <label class="hr-switch">
-            <input type="checkbox" class="hr-switch__input" formControlName="autoCheckoutEnabled" [disabled]="!canEdit()" />
-            <span class="hr-switch__track"></span>
+          <label class="app-switch">
+            <input type="checkbox" class="app-switch__input" formControlName="autoCheckoutEnabled" [disabled]="!canEdit()" />
+            <span class="app-switch__track"></span>
           </label>
         </div>
         <div class="hsh-settings-card__body hsh-settings-grid">
@@ -139,10 +139,13 @@
             <div>
               <strong>{{ 'hrSettingsAttendance.autoWarningTitle' | translate }}</strong>
               <p class="hsh-muted">{{ 'hrSettingsAttendance.autoWarningText' | translate }}</p>
-              <label class="hsh-checkbox-row">
-                <input type="checkbox" formControlName="autoCheckoutNotifyEmployee" [disabled]="!canEdit()" />
-                <span>{{ 'hrSettingsAttendance.notifyEmployee' | translate }}</span>
-              </label>
+              <div class="app-toggle-row">
+                <span class="app-toggle-row__label">{{ 'hrSettingsAttendance.notifyEmployee' | translate }}</span>
+                <label class="app-switch">
+                  <input type="checkbox" class="app-switch__input" formControlName="autoCheckoutNotifyEmployee" [disabled]="!canEdit()" />
+                  <span class="app-switch__track" aria-hidden="true"></span>
+                </label>
+              </div>
             </div>
           </div>
         </div>

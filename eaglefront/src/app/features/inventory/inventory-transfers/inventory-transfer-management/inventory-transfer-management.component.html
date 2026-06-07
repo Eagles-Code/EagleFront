@@ -181,25 +181,25 @@
             </tbody>
           </table>
         </div>
-        <footer class="itm-pagination">
-          <span class="itm-pagination__text">{{
+        <footer class="app-pagination app-pagination--in-card">
+          <span class="app-pagination__summary">{{
             'inventoryTransferManagement.pagination'
               | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
           }}</span>
-          <nav class="itm-pagination__nav" aria-label="ترقيم الصفحات">
+          <nav class="app-pagination__nav" aria-label="ترقيم الصفحات">
             <button
               type="button"
-              class="itm-page-btn"
+              class="app-pagination__btn"
               [disabled]="pageSlice().idx <= 0"
               (click)="goPage(pageSlice().idx - 1)"
             >
-              <span class="material-symbols-outlined" translate="no">chevron_right</span>
+              <span class="material-symbols-outlined" translate="no">chevron_left</span>
             </button>
             @for (p of pageNumbers(); track p) {
               <button
                 type="button"
-                class="itm-page-btn"
-                [class.itm-page-btn--active]="p === pageSlice().idx + 1"
+                class="app-pagination__btn"
+                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
                 (click)="goPage(p - 1)"
               >
                 {{ p }}
@@ -207,11 +207,11 @@
             }
             <button
               type="button"
-              class="itm-page-btn"
+              class="app-pagination__btn"
               [disabled]="pageSlice().idx >= totalPages() - 1"
               (click)="goPage(pageSlice().idx + 1)"
             >
-              <span class="material-symbols-outlined" translate="no">chevron_left</span>
+              <span class="material-symbols-outlined" translate="no">chevron_right</span>
             </button>
           </nav>
         </footer>

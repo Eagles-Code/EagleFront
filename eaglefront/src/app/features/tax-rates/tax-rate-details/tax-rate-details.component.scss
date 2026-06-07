@@ -312,26 +312,6 @@
   color: var(--color-on-surface-variant);
 }
 
-.trd-switch {
-  position: relative;
-  display: inline-flex;
-  cursor: pointer;
-}
-
-.trd-switch__input {
-  position: absolute;
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.trd-switch__track {
-  width: 2.75rem;
-  height: 1.5rem;
-  border-radius: 999px;
-  background: var(--color-outline-variant);
-}
-
 .trd-switch__track::after {
   content: '';
   position: absolute;
@@ -344,9 +324,7 @@
   transition: transform 0.2s;
 }
 
-.trd-switch__input:checked + .trd-switch__track {
-  background: var(--color-primary);
-}
+.trd-switch__input:checked + 
 
 .trd-switch__input:checked + .trd-switch__track::after {
   transform: translateX(1.25rem);

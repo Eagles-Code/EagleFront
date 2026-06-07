@@ -362,30 +362,6 @@
   color: var(--color-on-surface-variant);
 }
 
-.imm-pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-md);
-  margin-bottom: var(--space-xl);
-}
-
-.imm-page-btn {
-  min-width: 2.25rem;
-  min-height: 2.25rem;
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-lowest);
-  cursor: pointer;
-}
-
-.imm-page-btn--active {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  border-color: var(--color-primary);
-}
-
 .imm-analytics {
   display: grid;
   grid-template-columns: 1fr 1.4fr;

@@ -232,15 +232,6 @@
   color: var(--color-on-surface-variant);
 }
 
-.abf-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
-  font: var(--font-body-md);
-  cursor: pointer;
-  user-select: none;
-}
-
 .abf-check {
   display: flex;
   align-items: flex-start;

@@ -126,6 +126,19 @@
             </div>
           </a>
 
+          <a class="rh-report-card rh-report-card--sm" [routerLink]="accountStatementsPath">
+            <div class="rh-report-card__top">
+              <span class="rh-report-card__icon" aria-hidden="true">
+                <span class="material-symbols-outlined" translate="no">receipt_long</span>
+              </span>
+              <span class="rh-report-card__arrow material-symbols-outlined" translate="no">north_west</span>
+            </div>
+            <div class="rh-report-card__body">
+              <h3 class="rh-report-card__title">{{ 'reportsHub.cardAccountStatements' | translate }}</h3>
+              <p class="rh-report-card__desc">{{ 'reportsHub.cardAccountStatementsDesc' | translate }}</p>
+            </div>
+          </a>
+
           <a class="rh-report-card rh-report-card--sm" [routerLink]="cashFlowPath">
             <div class="rh-report-card__top">
               <span class="rh-report-card__icon" aria-hidden="true">

@@ -297,29 +297,6 @@
   color: var(--color-on-surface-variant);
 }
 
-.org-switch {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  cursor: pointer;
-}
-
-.org-switch__input {
-  position: absolute;
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.org-switch__track {
-  position: relative;
-  width: 2.75rem;
-  height: 1.5rem;
-  border-radius: 999px;
-  background: var(--color-outline-variant);
-  transition: background 0.18s ease;
-}
-
 .org-switch__track::after {
   content: '';
   position: absolute;
@@ -334,17 +311,13 @@
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
 }
 
-.org-switch__input:checked + .org-switch__track {
-  background: var(--color-primary);
-}
+.org-switch__input:checked + 
 
 .org-switch__input:checked + .org-switch__track::after {
   inset-inline-start: 1.35rem;
 }
 
-.org-switch__input:disabled + .org-switch__track {
-  opacity: 0.5;
-}
+.org-switch__input:disabled + 
 
 .org-danger {
   padding: var(--space-md);

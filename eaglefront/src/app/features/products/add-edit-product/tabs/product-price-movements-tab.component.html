@@ -42,26 +42,26 @@
   </div>
 
   @if (totalCount() > 0) {
-    <div class="pf-pagination">
+    <div class="app-pagination app-pagination--in-card">
       <p>
         {{
           'productManagement.pagination'
             | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
         }}
       </p>
-      <nav class="pf-pagination__nav">
+      <nav class="app-pagination__nav">
         <button
           type="button"
-          class="pf-page-btn"
+          class="app-pagination__btn"
           [disabled]="pageNumber() <= 1 || loading()"
           (click)="goPage(pageNumber() - 1)"
         >
           <span class="material-symbols-outlined" translate="no">chevron_left</span>
         </button>
-        <span class="pf-page-btn pf-page-btn--active">{{ pageNumber() }}</span>
+        <span class="app-pagination__btn app-pagination__btn--active">{{ pageNumber() }}</span>
         <button
           type="button"
-          class="pf-page-btn"
+          class="app-pagination__btn"
           [disabled]="pageNumber() >= totalPages() || loading()"
           (click)="goPage(pageNumber() + 1)"
         >

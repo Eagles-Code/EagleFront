@@ -159,17 +159,17 @@
         </table>
       </div>
 
-      <div class="plm-pagination">
+      <div class="app-pagination app-pagination--in-card">
         <p>
           {{
             'priceListManagement.pagination'
               | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
           }}
         </p>
-        <nav class="plm-pagination__nav" [attr.aria-label]="'priceListManagement.paginationNav' | translate">
+        <nav class="app-pagination__nav" [attr.aria-label]="'priceListManagement.paginationNav' | translate">
           <button
             type="button"
-            class="plm-page-btn"
+            class="app-pagination__btn"
             [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
             (click)="goPage(pageSlice().idx - 1)"
             [attr.aria-label]="'priceListManagement.paginationPrev' | translate"
@@ -179,8 +179,8 @@
           @for (p of pageNumbers(); track p) {
             <button
               type="button"
-              class="plm-page-btn"
-              [class.plm-page-btn--active]="p === pageSlice().idx + 1"
+              class="app-pagination__btn"
+              [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
               [disabled]="loading()"
               (click)="goPage(p - 1)"
               [attr.aria-label]="'priceListManagement.paginationPage' | translate: { page: p }"
@@ -190,7 +190,7 @@
           }
           <button
             type="button"
-            class="plm-page-btn"
+            class="app-pagination__btn"
             [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
             (click)="goPage(pageSlice().idx + 1)"
             [attr.aria-label]="'priceListManagement.paginationNext' | translate"

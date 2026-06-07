@@ -253,44 +253,6 @@
   gap: var(--space-xs);
 }
 
-.ltm-pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-md);
-  padding: var(--space-md) var(--space-lg);
-  background: var(--color-surface-container-lowest);
-}
-
-.ltm-pagination__summary {
-  margin: 0;
-  font: var(--font-body-sm);
-  color: var(--color-on-surface-variant);
-}
-
-.ltm-pagination__nav {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-}
-
-.ltm-page-btn {
-  min-width: 2.25rem;
-  height: 2.25rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-outline-variant);
-  background: var(--color-surface);
-  color: var(--color-on-surface);
-  cursor: pointer;
-}
-
-.ltm-page-btn--active {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  border-color: var(--color-primary);
-}
-
 .ltm-page-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -298,13 +260,8 @@
 
 @media (max-width: 42rem) {
   .ltm-toolbar,
-  .ltm-pagination {
-    align-items: stretch;
+  .ltm-toolbar__actions {
     flex-direction: column;
-  }
-
-  .ltm-toolbar__actions,
-  .ltm-pagination__nav {
-    justify-content: flex-start;
+    align-items: stretch;
   }
 }

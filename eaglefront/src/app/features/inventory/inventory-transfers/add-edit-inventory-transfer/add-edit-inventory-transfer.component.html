@@ -440,10 +440,13 @@
               <input type="date" class="itf-shipping-date" formControlName="expectedArrivalUtc" />
             </div>
           </div>
-          <label class="itf-check">
-            <input type="checkbox" formControlName="hasTransportInsurance" />
-            <span>{{ 'inventoryTransferForm.insurance' | translate }}</span>
-          </label>
+          <div class="app-toggle-row itf-check">
+            <span class="app-toggle-row__label">{{ 'inventoryTransferForm.insurance' | translate }}</span>
+            <label class="app-switch">
+              <input type="checkbox" class="app-switch__input" formControlName="hasTransportInsurance" />
+              <span class="app-switch__track" aria-hidden="true"></span>
+            </label>
+          </div>
         </section>
       </form>
     }

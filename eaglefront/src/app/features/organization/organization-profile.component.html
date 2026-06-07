@@ -220,20 +220,20 @@
 
           <section class="org-card surface-card">
             <h2 class="org-card__title">{{ 'organizationProfile.sectionSystem' | translate }}</h2>
-            <div class="org-toggle-row">
+            <div class="app-toggle-row">
               <div>
-                <div class="org-toggle-row__label">{{ 'organizationProfile.activeLabel' | translate }}</div>
-                <div class="org-toggle-row__hint">{{ 'organizationProfile.activeHint' | translate }}</div>
+                <div class="app-toggle-row__label">{{ 'organizationProfile.activeLabel' | translate }}</div>
+                <div class="app-toggle-row__hint">{{ 'organizationProfile.activeHint' | translate }}</div>
               </div>
-              <label class="org-switch">
+              <label class="app-switch">
                 <input
                   type="checkbox"
-                  class="org-switch__input"
+                  class="app-switch__input"
                   [checked]="isActive()"
                   [disabled]="!hasEditPermission()"
                   (change)="onActiveToggle($event)"
                 />
-                <span class="org-switch__track" aria-hidden="true"></span>
+                <span class="app-switch__track" aria-hidden="true"></span>
               </label>
             </div>
             <div class="org-danger">

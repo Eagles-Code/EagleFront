@@ -183,13 +183,13 @@
 
             @if (!isCreate()) {
               <div class="bafm-field bafm-field--full bafm-toggle-row">
-                <div class="bafm-toggle-row__text">
-                  <span class="bafm-toggle-row__label">{{ 'bankForm.activityStatus' | translate }}</span>
-                  <span class="bafm-toggle-row__hint">{{ activityStatusHint() }}</span>
+                <div class="app-toggle-row__text">
+                  <span class="app-toggle-row__label">{{ 'bankForm.activityStatus' | translate }}</span>
+                  <span class="app-toggle-row__hint">{{ activityStatusHint() }}</span>
                 </div>
-                <label class="bafm-switch">
-                  <input type="checkbox" class="bafm-switch__input" formControlName="isActive" />
-                  <span class="bafm-switch__track" aria-hidden="true"></span>
+                <label class="app-switch">
+                  <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+                  <span class="app-switch__track" aria-hidden="true"></span>
                 </label>
               </div>
             }

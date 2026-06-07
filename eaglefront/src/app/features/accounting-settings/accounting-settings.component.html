@@ -47,28 +47,28 @@
                 </div>
               </header>
               <div class="acs-toggle-list">
-                <div class="acs-toggle-row">
-                  <span class="acs-toggle-row__label">{{ 'accountingSettings.autoPostSales' | translate }}</span>
-                  <label class="acs-switch">
-                    <input type="checkbox" formControlName="autoPostSalesInvoices" />
-                    <span class="acs-switch__track" aria-hidden="true"></span>
+                <div class="app-toggle-row">
+                  <span class="app-toggle-row__label">{{ 'accountingSettings.autoPostSales' | translate }}</span>
+                  <label class="app-switch">
+                    <input type="checkbox" class="app-switch__input" formControlName="autoPostSalesInvoices" />
+                    <span class="app-switch__track" aria-hidden="true"></span>
                   </label>
                 </div>
                 <div class="acs-toggle-row acs-toggle-row--disabled">
-                  <span class="acs-toggle-row__label">{{ 'accountingSettings.autoPostPurchase' | translate }}</span>
+                  <span class="app-toggle-row__label">{{ 'accountingSettings.autoPostPurchase' | translate }}</span>
                   <label
-                    class="acs-switch acs-switch--readonly"
+                    class="app-switch app-switch--readonly"
                     [attr.title]="'accountingSettings.autoPostSoon' | translate"
                   >
-                    <input type="checkbox" disabled checked />
-                    <span class="acs-switch__track" aria-hidden="true"></span>
+                    <input type="checkbox" class="app-switch__input" disabled checked />
+                    <span class="app-switch__track" aria-hidden="true"></span>
                   </label>
                 </div>
-                <div class="acs-toggle-row">
-                  <span class="acs-toggle-row__label">{{ 'accountingSettings.autoPostPayroll' | translate }}</span>
-                  <label class="acs-switch">
-                    <input type="checkbox" formControlName="autoPostPayroll" />
-                    <span class="acs-switch__track" aria-hidden="true"></span>
+                <div class="app-toggle-row">
+                  <span class="app-toggle-row__label">{{ 'accountingSettings.autoPostPayroll' | translate }}</span>
+                  <label class="app-switch">
+                    <input type="checkbox" class="app-switch__input" formControlName="autoPostPayroll" />
+                    <span class="app-switch__track" aria-hidden="true"></span>
                   </label>
                 </div>
               </div>
@@ -435,9 +435,9 @@
                       'accountingSettings.closingPreventDesc' | translate
                     }}</span>
                   </div>
-                  <label class="acs-switch acs-switch--readonly">
-                    <input type="checkbox" disabled checked />
-                    <span class="acs-switch__track" aria-hidden="true"></span>
+                  <label class="app-switch app-switch--readonly">
+                    <input type="checkbox" class="app-switch__input" disabled checked />
+                    <span class="app-switch__track" aria-hidden="true"></span>
                   </label>
                 </div>
                 <div class="acs-closing-row">
@@ -447,9 +447,9 @@
                     }}</span>
                   <span class="acs-closing-row__desc">{{ closingDualApprovalDesc() }}</span>
                   </div>
-                  <label class="acs-switch acs-switch--readonly">
-                    <input type="checkbox" disabled />
-                    <span class="acs-switch__track" aria-hidden="true"></span>
+                  <label class="app-switch app-switch--readonly">
+                    <input type="checkbox" class="app-switch__input" disabled />
+                    <span class="app-switch__track" aria-hidden="true"></span>
                   </label>
                 </div>
               </div>

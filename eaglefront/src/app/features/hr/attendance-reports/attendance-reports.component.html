@@ -226,8 +226,8 @@
           </table>
         </div>
         @if (filteredTableRows().length > 0) {
-          <footer class="ar-pagination">
-            <p class="ar-pagination__info">
+          <footer class="app-pagination app-pagination--in-card">
+            <p class="app-pagination__summary">
               {{
                 'attendanceReports.pagination'
                   | translate
@@ -238,10 +238,10 @@
                       }
               }}
             </p>
-            <nav class="ar-pagination__nav">
+            <nav class="app-pagination__nav">
               <button
                 type="button"
-                class="ar-pagination__btn"
+                class="app-pagination__btn"
                 [disabled]="tablePageIndex() <= 0"
                 (click)="goTablePage(tablePageIndex() - 1)"
               >
@@ -250,8 +250,8 @@
               @for (p of tablePageNumbers(); track p) {
                 <button
                   type="button"
-                  class="ar-pagination__btn"
-                  [class.ar-pagination__btn--active]="tablePageIndex() === p - 1"
+                  class="app-pagination__btn"
+                  [class.app-pagination__btn--active]="tablePageIndex() === p - 1"
                   (click)="goTablePage(p - 1)"
                 >
                   {{ p }}
@@ -259,7 +259,7 @@
               }
               <button
                 type="button"
-                class="ar-pagination__btn"
+                class="app-pagination__btn"
                 [disabled]="tablePageIndex() >= tableTotalPages() - 1"
                 (click)="goTablePage(tablePageIndex() + 1)"
               >

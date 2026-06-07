@@ -156,11 +156,11 @@
 
               <div class="aelt-field">
                 <span class="aelt-field__label">{{ 'leaveTypeForm.paymentStatus' | translate }}</span>
-                <div class="aelt-toggle-row">
+                <div class="app-toggle-row">
                   <span>{{ 'leaveTypeForm.paidLeave' | translate }}</span>
-                  <label class="aelt-switch">
-                    <input type="checkbox" class="aelt-switch__input" formControlName="isPaid" />
-                    <span class="aelt-switch__track" aria-hidden="true"></span>
+                  <label class="app-switch">
+                    <input type="checkbox" class="app-switch__input" formControlName="isPaid" />
+                    <span class="app-switch__track" aria-hidden="true"></span>
                   </label>
                 </div>
                 <span class="aelt-field__hint">{{ paymentHint() }}</span>
@@ -169,11 +169,11 @@
               @if (!isCreate()) {
                 <div class="aelt-field">
                   <span class="aelt-field__label">{{ 'leaveTypeForm.activityStatus' | translate }}</span>
-                  <div class="aelt-toggle-row">
+                  <div class="app-toggle-row">
                     <span>{{ activityStatusHint() }}</span>
-                    <label class="aelt-switch">
-                      <input type="checkbox" class="aelt-switch__input" formControlName="isActive" />
-                      <span class="aelt-switch__track" aria-hidden="true"></span>
+                    <label class="app-switch">
+                      <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+                      <span class="app-switch__track" aria-hidden="true"></span>
                     </label>
                   </div>
                 </div>
@@ -188,11 +188,11 @@
             </h2>
             <div class="aelt-field">
               <span class="aelt-field__label">{{ 'leaveTypeForm.carryoverTitle' | translate }}</span>
-              <div class="aelt-toggle-row">
+              <div class="app-toggle-row">
                 <span>{{ 'leaveTypeForm.carryoverQuestion' | translate }}</span>
-                <label class="aelt-switch">
-                  <input type="checkbox" class="aelt-switch__input" formControlName="allowBalanceCarryover" />
-                  <span class="aelt-switch__track" aria-hidden="true"></span>
+                <label class="app-switch">
+                  <input type="checkbox" class="app-switch__input" formControlName="allowBalanceCarryover" />
+                  <span class="app-switch__track" aria-hidden="true"></span>
                 </label>
               </div>
             </div>

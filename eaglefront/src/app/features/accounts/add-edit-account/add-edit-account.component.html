@@ -206,18 +206,20 @@
               </fieldset>
 
               @if (!isCreate()) {
-                <div class="caf-field caf-field--full">
-                  <label class="caf-check">
-                    <input type="checkbox" formControlName="isActive" />
-                    {{ 'accountForm.isActive' | translate }}
+                <div class="app-toggle-row caf-field--full">
+                  <span class="app-toggle-row__label">{{ 'accountForm.isActive' | translate }}</span>
+                  <label class="app-switch">
+                    <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+                    <span class="app-switch__track" aria-hidden="true"></span>
                   </label>
                 </div>
               }
 
-              <div class="caf-field caf-field--full">
-                <label class="caf-check">
-                  <input type="checkbox" formControlName="isControlAccount" />
-                  {{ 'accountForm.controlAccount' | translate }}
+              <div class="app-toggle-row caf-field--full">
+                <span class="app-toggle-row__label">{{ 'accountForm.controlAccount' | translate }}</span>
+                <label class="app-switch">
+                  <input type="checkbox" class="app-switch__input" formControlName="isControlAccount" />
+                  <span class="app-switch__track" aria-hidden="true"></span>
                 </label>
               </div>
             </div>

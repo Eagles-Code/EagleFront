@@ -73,10 +73,13 @@
           <span class="hr-filter-panel__label">{{ 'recurringItems.effectiveTo' | translate }}</span>
           <input type="date" class="prm-input" formControlName="effectiveTo" />
         </label>
-        <label class="hr-recurring-form__check">
-          <input type="checkbox" formControlName="isActive" />
-          <span>{{ 'recurringItems.active' | translate }}</span>
-        </label>
+        <div class="app-toggle-row hr-recurring-form__check">
+          <span class="app-toggle-row__label">{{ 'recurringItems.active' | translate }}</span>
+          <label class="app-switch">
+            <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+            <span class="app-switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
         <div class="hr-recurring-form__actions">
           <button type="submit" class="hr-btn hr-btn--primary">{{ 'payrollForm.save' | translate }}</button>
           <button type="button" class="hr-btn hr-btn--outline" (click)="showForm.set(false)">{{ 'payrollForm.cancel' | translate }}</button>

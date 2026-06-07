@@ -164,7 +164,7 @@
       </div>
 
       @if (mergedLines().length > linePageSize) {
-        <footer class="ice-pagination">
+        <footer class="app-pagination app-pagination--in-card">
           <button type="button" [disabled]="linePageIndex() <= 0" (click)="goLinePage(linePageIndex() - 1)">
             ‹
           </button>

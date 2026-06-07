@@ -45,14 +45,14 @@
             <input type="text" class="auf-input auf-input--readonly" formControlName="code" readonly />
             <span class="auf-field__hint">{{ 'unitForm.codeHint' | translate }}</span>
           </label>
-          <div class="auf-toggle-row">
+          <div class="app-toggle-row">
             <div>
-              <span class="auf-toggle-row__label">{{ 'unitForm.activityStatus' | translate }}</span>
-              <span class="auf-toggle-row__hint">{{ activityStatusHint() }}</span>
+              <span class="app-toggle-row__label">{{ 'unitForm.activityStatus' | translate }}</span>
+              <span class="app-toggle-row__hint">{{ activityStatusHint() }}</span>
             </div>
-            <label class="auf-switch" [class.auf-switch--readonly]="isCreate()">
-              <input type="checkbox" class="auf-switch__input" formControlName="isActive" />
-              <span class="auf-switch__track" aria-hidden="true"></span>
+            <label class="app-switch" [class.app-switch--readonly]="isCreate()">
+              <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+              <span class="app-switch__track" aria-hidden="true"></span>
             </label>
           </div>
         </section>

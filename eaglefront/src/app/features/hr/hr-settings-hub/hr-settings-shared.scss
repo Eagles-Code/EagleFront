@@ -159,10 +159,11 @@
 .hsh-input,
 .hsh-select {
   width: 100%;
+  min-height: var(--control-height);
   padding: 0.625rem 0.75rem;
-  border: 1px solid var(--hr-outline-variant);
-  border-radius: var(--hr-radius-input, 0.25rem);
-  font-size: 0.875rem;
+  border: var(--control-border);
+  border-radius: var(--control-radius);
+  font: var(--font-body-sm);
   background: var(--hr-surface-container-lowest, #fff);
   color: var(--hr-on-surface);
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -170,7 +171,7 @@
   &:focus {
     outline: none;
     border-color: var(--hr-primary);
-    box-shadow: 0 0 0 2px rgb(0 32 69 / 0.12);
+    box-shadow: var(--control-focus-ring);
   }
 
   &:disabled,
@@ -199,20 +200,13 @@
   }
 }
 
-.hsh-select {
-  min-width: 8rem;
-  width: auto;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 .hsh-field-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   padding: 0.5rem 0;
-  min-height: 2.75rem;
+  min-height: var(--control-height);
 
   & + & {
     border-top: 1px solid var(--hr-card-border, #edf2f7);
@@ -650,16 +644,16 @@
 }
 
 .hsh-checkbox-row {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-sm);
   margin-top: 0.75rem;
-  font-size: 0.875rem;
+  font: var(--font-body-sm);
   cursor: pointer;
 
   input[type='checkbox'] {
-    width: 1rem;
-    height: 1rem;
+    width: 1.125rem;
+    height: 1.125rem;
     accent-color: var(--hr-primary);
   }
 }

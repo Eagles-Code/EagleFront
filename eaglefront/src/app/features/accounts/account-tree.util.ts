@@ -54,6 +54,43 @@ export function buildAccountTree(items: AccountChartRowDto[]): AccountTreeNode[]
   return buildNodes(null, 0);
 }
 
+export interface ParentAccountOption {
+  publicId: string;
+  code: string;
+  name: string;
+  depth: number;
+  label: string;
+}
+
+/** Flat list of group (parent) accounts for statement filters, tree order with indent. */
+export function buildParentAccountOptions(chart: AccountChartRowDto[], lang: string): ParentAccountOption[] {
+  const roots = buildAccountTree(chart);
+  const out: ParentAccountOption[] = [];
+
+  const walk = (nodes: AccountTreeNode[]): void => {
+    for (const node of nodes) {
+      const isGroup = !node.item.isLeaf || node.children.length > 0;
+      if (isGroup) {
+        const name = accountDisplayName(node.item, lang);
+        const indent = node.depth > 0 ? '\u2003'.repeat(node.depth) : '';
+        out.push({
+          publicId: node.item.publicId,
+          code: node.item.code,
+          name,
+          depth: node.depth,
+          label: `${indent}${node.item.code} — ${name}`,
+        });
+      }
+      if (node.children.length) {
+        walk(node.children);
+      }
+    }
+  };
+
+  walk(roots);
+  return out;
+}
+
 export function filterAccountTree(
   nodes: AccountTreeNode[],
   term: string,

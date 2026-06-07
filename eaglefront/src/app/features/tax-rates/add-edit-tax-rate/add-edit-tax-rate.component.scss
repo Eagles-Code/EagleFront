@@ -405,28 +405,6 @@ html[dir='rtl'] .trf-input--with-prefix {
   color: var(--color-on-surface-variant);
 }
 
-.trf-switch {
-  position: relative;
-  display: inline-flex;
-  flex-shrink: 0;
-  cursor: pointer;
-}
-
-.trf-switch__input {
-  position: absolute;
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.trf-switch__track {
-  width: 2.75rem;
-  height: 1.5rem;
-  border-radius: 999px;
-  background: var(--color-outline-variant);
-  transition: background 0.2s;
-}
-
 .trf-switch__track::after {
   content: '';
   position: absolute;
@@ -439,9 +417,7 @@ html[dir='rtl'] .trf-input--with-prefix {
   transition: transform 0.2s;
 }
 
-.trf-switch__input:checked + .trf-switch__track {
-  background: var(--color-primary);
-}
+.trf-switch__input:checked + 
 
 .trf-switch__input:checked + .trf-switch__track::after {
   transform: translateX(1.25rem);

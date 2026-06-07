@@ -53,9 +53,27 @@
         </div>
         <div class="legal-field legal-form-grid__full">
           <label>{{ 'legal.warning.notify' | translate }}</label>
-          <label><input type="checkbox" [checked]="notifyEmail()" (change)="notifyEmail.set($any($event.target).checked)" /> {{ 'legal.warning.notifyEmail' | translate }}</label>
-          <label><input type="checkbox" [checked]="notifyHand()" (change)="notifyHand.set($any($event.target).checked)" /> {{ 'legal.warning.notifyHand' | translate }}</label>
-          <label><input type="checkbox" [checked]="notifySms()" (change)="notifySms.set($any($event.target).checked)" /> {{ 'legal.warning.notifySms' | translate }}</label>
+          <div class="app-toggle-row">
+            <span class="app-toggle-row__label">{{ 'legal.warning.notifyEmail' | translate }}</span>
+            <label class="app-switch">
+              <input type="checkbox" class="app-switch__input" [checked]="notifyEmail()" (change)="notifyEmail.set($any($event.target).checked)" />
+              <span class="app-switch__track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="app-toggle-row">
+            <span class="app-toggle-row__label">{{ 'legal.warning.notifyHand' | translate }}</span>
+            <label class="app-switch">
+              <input type="checkbox" class="app-switch__input" [checked]="notifyHand()" (change)="notifyHand.set($any($event.target).checked)" />
+              <span class="app-switch__track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="app-toggle-row">
+            <span class="app-toggle-row__label">{{ 'legal.warning.notifySms' | translate }}</span>
+            <label class="app-switch">
+              <input type="checkbox" class="app-switch__input" [checked]="notifySms()" (change)="notifySms.set($any($event.target).checked)" />
+              <span class="app-switch__track" aria-hidden="true"></span>
+            </label>
+          </div>
         </div>
       </div>
       <div class="legal-form-actions">

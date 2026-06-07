@@ -150,20 +150,21 @@
               @if (canEditIsActive()) {
                 <div class="abf-field abf-field--toggle">
                   <span class="abf-field__label">{{ 'branchForm.activityStatus' | translate }} *</span>
-                  <label class="abf-switch">
-                    <input type="checkbox" formControlName="isActive" />
-                    <span>{{ 'branchForm.activityOn' | translate }}</span>
+                  <label class="app-switch">
+                    <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+                    <span class="app-switch__track" aria-hidden="true"></span>
                   </label>
                 </div>
               }
 
-              <div class="abf-field abf-field--full abf-field--checkbox">
-                <label class="abf-check">
-                  <input type="checkbox" formControlName="isMain" />
-                  <span>
-                    <span class="abf-check__title">{{ 'branchForm.isMainLabel' | translate }}</span>
-                    <span class="abf-check__hint">{{ 'branchForm.isMainHint' | translate }}</span>
-                  </span>
+              <div class="app-toggle-row abf-field--full">
+                <div class="app-toggle-row__text">
+                  <span class="app-toggle-row__label">{{ 'branchForm.isMainLabel' | translate }}</span>
+                  <span class="app-toggle-row__hint">{{ 'branchForm.isMainHint' | translate }}</span>
+                </div>
+                <label class="app-switch">
+                  <input type="checkbox" class="app-switch__input" formControlName="isMain" />
+                  <span class="app-switch__track" aria-hidden="true"></span>
                 </label>
               </div>
             </div>

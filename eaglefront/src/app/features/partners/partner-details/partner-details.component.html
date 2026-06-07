@@ -22,6 +22,12 @@
           <span class="material-symbols-outlined" translate="no">print</span>
           {{ 'partnerDetails.print' | translate }}
         </button>
+        @if (canViewStatement()) {
+          <button type="button" class="pd-btn pd-btn--outline" (click)="viewStatement()">
+            <span class="material-symbols-outlined" translate="no">receipt_long</span>
+            {{ 'accountStatements.viewDetail' | translate }}
+          </button>
+        }
         <button type="button" class="pd-btn pd-btn--primary" [disabled]="!hasEditPermission()" (click)="edit()">
           <span class="material-symbols-outlined" translate="no">edit</span>
           {{ 'partnerDetails.editData' | translate }}

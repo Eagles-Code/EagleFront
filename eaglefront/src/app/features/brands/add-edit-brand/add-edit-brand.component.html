@@ -146,14 +146,14 @@
               <span class="abf-field__hint">{{ 'brandForm.codeHint' | translate }}</span>
             </label>
 
-            <div class="abf-toggle-row">
+            <div class="app-toggle-row">
               <div>
-                <span class="abf-toggle-row__label">{{ 'brandForm.activityStatus' | translate }}</span>
-                <span class="abf-toggle-row__hint">{{ activityStatusHint() }}</span>
+                <span class="app-toggle-row__label">{{ 'brandForm.activityStatus' | translate }}</span>
+                <span class="app-toggle-row__hint">{{ activityStatusHint() }}</span>
               </div>
-              <label class="abf-switch" [class.abf-switch--readonly]="isCreate()">
-                <input type="checkbox" class="abf-switch__input" formControlName="isActive" />
-                <span class="abf-switch__track" aria-hidden="true"></span>
+              <label class="app-switch" [class.app-switch--readonly]="isCreate()">
+                <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+                <span class="app-switch__track" aria-hidden="true"></span>
               </label>
             </div>
           </div>

@@ -22,9 +22,9 @@
     <form class="surface-card aib-form" [formGroup]="form">
       <div class="aib-status-row">
         <span>حالة الدفعة</span>
-        <label class="aib-switch">
-          <input type="checkbox" formControlName="isActive" />
-          <span class="aib-switch__track"></span>
+        <label class="app-switch">
+          <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+          <span class="app-switch__track" aria-hidden="true"></span>
         </label>
         <strong>{{ statusLabel() }}</strong>
       </div>

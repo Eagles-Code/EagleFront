@@ -94,3 +94,67 @@ export interface GeneralLedgerRowDto {
   debit: number;
   credit: number;
 }
+
+/** `GET /api/accounting/reports/account-statement-summary` row. */
+export interface AccountStatementSummaryRowDto {
+  accountPublicId: string;
+  parentAccountPublicId: string | null;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  linkedEntityNameAr: string | null;
+  linkedEntityNameEn: string | null;
+  depth: number;
+  isGroup: boolean;
+  openingBalance: number;
+  periodDebit: number;
+  periodCredit: number;
+  closingBalance: number;
+}
+
+export interface AccountStatementSummaryTotalsDto {
+  openingBalance: number;
+  periodDebit: number;
+  periodCredit: number;
+  closingBalance: number;
+}
+
+/** `GET /api/accounting/reports/account-statement-summary`. */
+export interface AccountStatementSummaryReportDto {
+  parentAccountPublicId: string | null;
+  parentAccountCode: string | null;
+  parentAccountNameAr: string | null;
+  parentAccountNameEn: string | null;
+  fromDate: string;
+  toDate: string;
+  rows: AccountStatementSummaryRowDto[];
+  totals: AccountStatementSummaryTotalsDto;
+}
+
+/** `GET /api/accounting/reports/account-statement` line. */
+export interface AccountStatementLineDto {
+  entryDate: string;
+  documentNo: string;
+  journalEntryPublicId: string;
+  descriptionAr: string;
+  descriptionEn: string;
+  debit: number;
+  credit: number;
+  balance: number;
+}
+
+/** `GET /api/accounting/reports/account-statement`. */
+export interface AccountStatementDetailReportDto {
+  accountPublicId: string;
+  accountCode: string;
+  accountNameAr: string;
+  accountNameEn: string;
+  branchPublicId: string;
+  fromDate: string;
+  toDate: string;
+  openingBalance: number;
+  periodDebit: number;
+  periodCredit: number;
+  closingBalance: number;
+  lines: AccountStatementLineDto[];
+}

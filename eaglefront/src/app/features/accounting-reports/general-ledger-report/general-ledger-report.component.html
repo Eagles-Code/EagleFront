@@ -50,7 +50,7 @@
           <input type="date" class="rep-field__control" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
         </label>
       </div>
-      <div class="rep-toggle-row">
+      <div class="app-toggle-row">
         <span>{{ currencyContextLabel() }}</span>
         <button type="button" class="rep-btn rep-btn--primary" (click)="load()" [disabled]="loading() || !filterAccountId()">
           {{ 'generalLedgerReport.update' | translate }}
@@ -112,7 +112,7 @@
             }
           </tbody>
         </table>
-        <div class="rep-pagination">
+        <div class="app-pagination app-pagination--in-card">
           <span>{{ paginationLabel() }}</span>
           <div>
             <button type="button" class="rep-btn rep-btn--ghost" [disabled]="pageIndex() === 0" (click)="setPage(pageIndex())">

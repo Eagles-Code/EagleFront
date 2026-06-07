@@ -93,14 +93,18 @@
             <option [value]="b.publicId">{{ i18n.lang() === 'en' ? b.nameEn : b.nameAr }}</option>
           }
         </select>
-        <label class="wm-toggle">
-          <input
-            type="checkbox"
-            [checked]="includeInactive()"
-            (change)="onIncludeInactiveChange($any($event.target).checked)"
-          />
-          <span>{{ 'warehouseManagement.includeInactive' | translate }}</span>
-        </label>
+        <div class="app-toggle-row wm-toggle">
+          <span class="app-toggle-row__label">{{ 'warehouseManagement.includeInactive' | translate }}</span>
+          <label class="app-switch">
+            <input
+              type="checkbox"
+              class="app-switch__input"
+              [checked]="includeInactive()"
+              (change)="onIncludeInactiveChange($any($event.target).checked)"
+            />
+            <span class="app-switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
         <button
           type="button"
           class="wm-icon-btn"
@@ -209,17 +213,17 @@
       </div>
     </div>
 
-    <div class="wm-pagination">
-      <p class="wm-pagination__summary">
+    <div class="app-pagination app-pagination--in-card">
+      <p class="app-pagination__summary">
         {{
           'warehouseManagement.pagination'
             | translate: { from: pageSlice().from, to: pageSlice().to, total: displayTotalCount() }
         }}
       </p>
-      <nav class="wm-pagination__nav" [attr.aria-label]="'warehouseManagement.paginationNav' | translate">
+      <nav class="app-pagination__nav" [attr.aria-label]="'warehouseManagement.paginationNav' | translate">
         <button
           type="button"
-          class="wm-page-btn"
+          class="app-pagination__btn"
           [disabled]="displayTotalCount() === 0 || pageSlice().idx <= 0 || loading()"
           (click)="goPage(pageSlice().idx - 1)"
           [attr.aria-label]="'warehouseManagement.paginationPrev' | translate"
@@ -229,8 +233,8 @@
         @for (p of pageNumbers(); track p) {
           <button
             type="button"
-            class="wm-page-btn"
-            [class.wm-page-btn--active]="p === pageSlice().idx + 1"
+            class="app-pagination__btn"
+            [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
             [disabled]="loading()"
             (click)="goPage(p - 1)"
             [attr.aria-label]="'warehouseManagement.paginationPage' | translate: { page: p }"
@@ -240,7 +244,7 @@
         }
         <button
           type="button"
-          class="wm-page-btn"
+          class="app-pagination__btn"
           [disabled]="displayTotalCount() === 0 || pageSlice().idx >= displayTotalPages() - 1 || loading()"
           (click)="goPage(pageSlice().idx + 1)"
           [attr.aria-label]="'warehouseManagement.paginationNext' | translate"

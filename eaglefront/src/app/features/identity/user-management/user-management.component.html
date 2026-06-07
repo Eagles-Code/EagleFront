@@ -185,17 +185,17 @@
       }
     </div>
 
-    <div class="um-pagination">
-      <p class="um-pagination__summary">
+    <div class="app-pagination app-pagination--in-card">
+      <p class="app-pagination__summary">
         {{
           'userManagement.pagination'
             | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
         }}
       </p>
-      <nav class="um-pagination__nav" [attr.aria-label]="'userManagement.paginationNav' | translate">
+      <nav class="app-pagination__nav" [attr.aria-label]="'userManagement.paginationNav' | translate">
         <button
           type="button"
-          class="um-page-btn"
+          class="app-pagination__btn"
           [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
           (click)="goPage(pageSlice().idx - 1)"
           [attr.aria-label]="'userManagement.paginationPrev' | translate"
@@ -205,8 +205,8 @@
         @for (p of pageNumbers(); track p) {
           <button
             type="button"
-            class="um-page-btn"
-            [class.um-page-btn--active]="p === pageSlice().idx + 1"
+            class="app-pagination__btn"
+            [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
             [disabled]="loading()"
             (click)="goPage(p - 1)"
             [attr.aria-label]="'userManagement.paginationPage' | translate: { page: p }"
@@ -216,7 +216,7 @@
         }
         <button
           type="button"
-          class="um-page-btn"
+          class="app-pagination__btn"
           [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
           (click)="goPage(pageSlice().idx + 1)"
           [attr.aria-label]="'userManagement.paginationNext' | translate"

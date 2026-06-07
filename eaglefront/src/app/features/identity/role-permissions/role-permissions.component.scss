@@ -28,10 +28,10 @@
 
 .rp-toolbar__input {
   flex: 1;
-  min-height: 2.5rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-outline-variant);
-  padding-inline: var(--space-sm);
+  min-height: var(--control-height);
+  border-radius: var(--control-radius);
+  border: var(--control-border);
+  padding-inline: var(--space-md);
   background: var(--color-surface-lowest);
   color: var(--color-on-surface);
   font: var(--font-body-md);

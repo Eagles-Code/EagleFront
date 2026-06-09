@@ -51,6 +51,11 @@
             <option [value]="c.publicId">{{ countryOption(c) }}</option>
           }
         </select>
+        <app-form-field-footer
+         [forceShow]="showFieldErrors()"
+          [control]="addForm.controls.countryPublicId"
+          [errorKeys]="{ required: 'forms.validation.required' }"
+        />
       </div>
       <div class="pf-field pf-field--switch">
         <span class="pf-field__label">{{ 'partnerForm.addressesSetDefault' | translate }}</span>

@@ -78,6 +78,7 @@
                   [attr.placeholder]="'fiscalYearForm.nameArPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameAr"
                   [maxLength]="250"
                   [errorKeys]="{
@@ -99,6 +100,7 @@
                   [attr.placeholder]="'fiscalYearForm.nameEnPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameEn"
                   [maxLength]="250"
                   [errorKeys]="{
@@ -117,25 +119,29 @@
                   formControlName="startDate"
                   (change)="onStartDateInput($any($event.target).value)"
                 />
-                @if (shouldShowFieldError(form.controls.startDate)) {
-                  <span class="fyf-error">{{ 'fiscalYearForm.validation.startDateRequired' | translate }}</span>
-                }
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.startDate"
+                  [errorKeys]="{ required: 'fiscalYearForm.validation.startDateRequired' }"
+                />
               </div>
               <div class="fyf-field">
                 <label class="fyf-label" for="fyf-end">{{ 'fiscalYearForm.endDate' | translate }}</label>
                 <input id="fyf-end" class="fyf-input" type="date" formControlName="endDate" />
-                @if (shouldShowFieldError(form.controls.endDate)) {
-                  <span class="fyf-error">{{ 'fiscalYearForm.validation.endDateRequired' | translate }}</span>
-                }
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.endDate"
+                  [errorKeys]="{ required: 'fiscalYearForm.validation.endDateRequired' }"
+                />
               </div>
             </div>
             @if (form.errors?.['dateRange'] && (form.touched || form.dirty)) {
-              <span class="fyf-error fyf-error--block">{{ 'fiscalYearForm.validation.dateRange' | translate }}</span>
+              <p class="app-field-error" role="alert">{{ 'fiscalYearForm.validation.dateRange' | translate }}</p>
             }
             @if (form.errors?.['mustSpanTwelveMonths'] && (form.touched || form.dirty)) {
-              <span class="fyf-error fyf-error--block">{{
+              <p class="app-field-error" role="alert">{{
                 'fiscalYearForm.validation.mustSpanTwelveMonths' | translate
-              }}</span>
+              }}</p>
             }
           </section>
 

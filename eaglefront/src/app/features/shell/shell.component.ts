@@ -20,6 +20,8 @@ import type { CurrentUser } from '../../core/models/identity.model';
 import type { ThemeId } from '../../core/theme/theme.constants';
 import { NotificationHubService } from '../../core/notifications/notification-hub.service';
 import { NotificationsService } from '../../core/notifications/notifications.service';
+import { ToastService } from '../../core/ui/toast.service';
+import { NotificationDropdownComponent } from '../notifications/notification-dropdown.component';
 import {
   SHELL_NAV_SECTIONS,
   findSectionIdForUrl,
@@ -29,7 +31,7 @@ import {
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, NotificationDropdownComponent],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +45,7 @@ export class ShellComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly notificationHub = inject(NotificationHubService);
   private readonly notifications = inject(NotificationsService);
+  protected readonly toast = inject(ToastService);
 
   protected readonly unreadNotifications = this.notifications.unreadCount;
   protected readonly showNotifications = signal(false);

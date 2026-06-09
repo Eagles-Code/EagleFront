@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
+import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { EmployeesService } from '../../../core/hr/employees.service';
 import { PayrollRunsService } from '../../../core/hr/payroll-runs.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
@@ -12,7 +13,7 @@ import { payrollItemTypeLabelKey, resolvePayrollError } from '../payroll.util';
 
 @Component({
   selector: 'app-payroll-item-form-modal',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent],
   templateUrl: './payroll-item-form-modal.component.html',
   styleUrls: ['../payroll-shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,6 +33,7 @@ export class PayrollItemFormModalComponent {
 
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly showFieldErrors = signal(false);
   protected readonly employees = signal<EmployeeLookupItemDto[]>([]);
 
   protected readonly payrollItemTypeLabelKey = payrollItemTypeLabelKey;
@@ -108,6 +110,7 @@ export class PayrollItemFormModalComponent {
 
   protected submit(): void {
     if (this.form.invalid) {
+      this.showFieldErrors.set(true);
       this.form.markAllAsTouched();
       return;
     }

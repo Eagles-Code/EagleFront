@@ -70,6 +70,7 @@
                 [attr.placeholder]="'roleForm.placeholderCode' | translate"
               />
               <app-form-field-footer
+                [forceShow]="showFieldErrors()"
                 [control]="form.controls.code"
                 [maxLength]="64"
                 [errorKeys]="{
@@ -102,6 +103,7 @@
                 [attr.placeholder]="'roleForm.placeholderNameAr' | translate"
               />
               <app-form-field-footer
+                [forceShow]="showFieldErrors()"
                 [control]="form.controls.nameAr"
                 [maxLength]="250"
                 [errorKeys]="{
@@ -122,6 +124,7 @@
                 [attr.placeholder]="'roleForm.placeholderNameEn' | translate"
               />
               <app-form-field-footer
+                [forceShow]="showFieldErrors()"
                 [control]="form.controls.nameEn"
                 [maxLength]="250"
                 [errorKeys]="{

@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { resolveApiError } from '../../../../core/api/resolve-api-error.util';
@@ -24,7 +25,7 @@ interface ReceiveLineState {
 
 @Component({
   selector: 'app-inventory-transfer-receive',
-  imports: [TranslatePipe, ReactiveFormsModule, RouterLink],
+  imports: [TranslatePipe, ReactiveFormsModule, RouterLink, FormFieldFooterComponent],
   templateUrl: './inventory-transfer-receive.component.html',
   styleUrl: './inventory-transfer-receive.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,10 +46,11 @@ export class InventoryTransferReceiveComponent {
   protected readonly lineStates = signal<ReceiveLineState[]>([]);
   protected readonly lineSearch = signal('');
   protected readonly reportDiscrepancies = signal(false);
+  protected readonly showFieldErrors = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({
-    receiptNotes: [''],
-    receivedAtUtc: [this.nowLocalInput()],
+    receiptNotes: ['', Validators.maxLength(1000)],
+    receivedAtUtc: [this.nowLocalInput(), Validators.required],
   });
 
   protected readonly filteredLineStates = computed(() => {
@@ -139,6 +141,12 @@ export class InventoryTransferReceiveComponent {
     if (!d || !this.hasPermission()) {
       return;
     }
+    if (this.form.invalid) {
+      this.showFieldErrors.set(true);
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.showFieldErrors.set(false);
     this.reportDiscrepancies.set(reportDiscrepancies);
     this.saving.set(true);
     this.error.set(null);

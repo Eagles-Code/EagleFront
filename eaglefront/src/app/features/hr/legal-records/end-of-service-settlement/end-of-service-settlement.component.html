@@ -34,6 +34,12 @@
                 <option [value]="e.publicId">{{ e.employeeCode }} — {{ i18n.lang() === 'en' ? e.displayNameEn : e.displayNameAr }}</option>
               }
             </select>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.employeePublicId"
+              [forceShow]="showFieldErrors()"
+              [errorKeys]="{ required: 'forms.validation.required' }"
+            />
           </div>
           <div class="legal-field">
             <label>{{ 'legal.eos.leavingReason' | translate }}</label>
@@ -42,10 +48,22 @@
                 <option [value]="r">{{ leavingReasonLabelKey(r) | translate }}</option>
               }
             </select>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.leavingReason"
+              [forceShow]="showFieldErrors()"
+              [errorKeys]="{ required: 'forms.validation.required' }"
+            />
           </div>
           <div class="legal-field">
             <label>{{ 'legal.eos.endDate' | translate }}</label>
             <input type="date" formControlName="endOfServiceDate" (change)="recalculate()" />
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.endOfServiceDate"
+              [forceShow]="showFieldErrors()"
+              [errorKeys]="{ required: 'forms.validation.required' }"
+            />
           </div>
         </div>
       </form>

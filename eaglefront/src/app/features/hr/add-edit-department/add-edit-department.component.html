@@ -110,6 +110,7 @@
                   }
                 </select>
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.branchPublicId"
                   [errorKeys]="{ required: 'departmentForm.validation.branchRequired' }"
                 />
@@ -126,6 +127,7 @@
                   [attr.placeholder]="'departmentForm.nameArPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameAr"
                   [maxLength]="250"
                   [errorKeys]="{
@@ -147,6 +149,7 @@
                   [attr.placeholder]="'departmentForm.nameEnPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameEn"
                   [maxLength]="250"
                   [errorKeys]="{

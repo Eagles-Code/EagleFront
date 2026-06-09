@@ -15,15 +15,40 @@
         <span class="ect-field__label">{{ 'employeeContacts.personalMobile' | translate }}</span>
         <span class="ect-field__wrap">
           <span class="material-symbols-outlined ect-field__icon" translate="no">smartphone</span>
-          <input class="ect-input" type="tel" formControlName="personalMobile" placeholder="+966 5X XXX XXXX" />
+          <input
+            class="ect-input"
+            type="tel"
+            formControlName="personalMobile"
+            placeholder="+966 5X XXX XXXX"
+            [attr.maxlength]="20"
+          />
         </span>
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.personalMobile"
+          [maxLength]="20"
+          [errorKeys]="{ maxlength: 'forms.validation.maxLength' }"
+        />
       </label>
       <label class="ect-field">
         <span class="ect-field__label">{{ 'employeeContacts.personalEmail' | translate }}</span>
         <span class="ect-field__wrap">
           <span class="material-symbols-outlined ect-field__icon" translate="no">mail</span>
-          <input class="ect-input" type="email" formControlName="personalEmail" placeholder="example@domain.com" dir="ltr" />
+          <input
+            class="ect-input"
+            type="email"
+            formControlName="personalEmail"
+            placeholder="example@domain.com"
+            dir="ltr"
+            [attr.maxlength]="250"
+          />
         </span>
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.personalEmail"
+          [maxLength]="250"
+          [errorKeys]="{ maxlength: 'forms.validation.maxLength' }"
+        />
       </label>
     </div>
   </div>
@@ -36,7 +61,13 @@
     <div class="ect-grid ect-grid--3">
       <label class="ect-field">
         <span class="ect-field__label">{{ 'employeeContacts.emergencyName' | translate }}</span>
-        <input class="ect-input" type="text" formControlName="emergencyContactName" />
+        <input class="ect-input" type="text" formControlName="emergencyContactName" [attr.maxlength]="250" />
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.emergencyContactName"
+          [maxLength]="250"
+          [errorKeys]="{ maxlength: 'forms.validation.maxLength' }"
+        />
       </label>
       <label class="ect-field">
         <span class="ect-field__label">{{ 'employeeContacts.emergencyRelationship' | translate }}</span>
@@ -51,7 +82,19 @@
       </label>
       <label class="ect-field">
         <span class="ect-field__label">{{ 'employeeContacts.emergencyPhone' | translate }}</span>
-        <input class="ect-input" type="tel" formControlName="emergencyPhone" placeholder="+966 5X XXX XXXX" />
+        <input
+          class="ect-input"
+          type="tel"
+          formControlName="emergencyPhone"
+          placeholder="+966 5X XXX XXXX"
+          [attr.maxlength]="20"
+        />
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.emergencyPhone"
+          [maxLength]="20"
+          [errorKeys]="{ maxlength: 'forms.validation.maxLength' }"
+        />
       </label>
     </div>
   </div>
@@ -64,15 +107,38 @@
     <div class="ect-grid ect-grid--2">
       <label class="ect-field">
         <span class="ect-field__label">{{ 'employeeContacts.city' | translate }}</span>
-        <input class="ect-input" type="text" formControlName="city" />
+        <input class="ect-input" type="text" formControlName="city" [attr.maxlength]="250" />
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.city"
+          [maxLength]="250"
+          [errorKeys]="{ maxlength: 'forms.validation.maxLength' }"
+        />
       </label>
       <label class="ect-field">
         <span class="ect-field__label">{{ 'employeeContacts.district' | translate }}</span>
-        <input class="ect-input" type="text" formControlName="district" />
+        <input class="ect-input" type="text" formControlName="district" [attr.maxlength]="250" />
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.district"
+          [maxLength]="250"
+          [errorKeys]="{ maxlength: 'forms.validation.maxLength' }"
+        />
       </label>
       <label class="ect-field ect-field--full">
         <span class="ect-field__label">{{ 'employeeContacts.addressDetails' | translate }}</span>
-        <textarea class="ect-input ect-textarea" rows="3" formControlName="addressDetails"></textarea>
+        <textarea
+          class="ect-input ect-textarea"
+          rows="3"
+          formControlName="addressDetails"
+          [attr.maxlength]="500"
+        ></textarea>
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.addressDetails"
+          [maxLength]="500"
+          [errorKeys]="{ maxlength: 'forms.validation.maxLength' }"
+        />
       </label>
     </div>
     <div class="ect-map" aria-hidden="true"></div>

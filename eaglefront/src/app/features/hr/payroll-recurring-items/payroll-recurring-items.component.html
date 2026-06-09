@@ -45,6 +45,12 @@
         <label>
           <span class="hr-filter-panel__label">{{ 'recurringItems.employeeId' | translate }}</span>
           <input class="prm-input" formControlName="employeePublicId" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.employeePublicId"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'forms.validation.required' }"
+          />
         </label>
         <label>
           <span class="hr-filter-panel__label">{{ 'payslip.colType' | translate }}</span>
@@ -53,10 +59,22 @@
               <option [value]="t">{{ payrollItemTypeLabelKey(t) | translate }}</option>
             }
           </select>
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.itemType"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'forms.validation.required' }"
+          />
         </label>
         <label>
           <span class="hr-filter-panel__label">{{ 'recurringItems.amount' | translate }}</span>
           <input type="number" class="prm-input" formControlName="amount" step="0.01" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.amount"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'forms.validation.required', min: 'forms.validation.min' }"
+          />
         </label>
         <label>
           <span class="hr-filter-panel__label">{{ 'recurringItems.lineKind' | translate }}</span>
@@ -68,6 +86,12 @@
         <label>
           <span class="hr-filter-panel__label">{{ 'recurringItems.effectiveFrom' | translate }}</span>
           <input type="date" class="prm-input" formControlName="effectiveFrom" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.effectiveFrom"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'forms.validation.required' }"
+          />
         </label>
         <label>
           <span class="hr-filter-panel__label">{{ 'recurringItems.effectiveTo' | translate }}</span>

@@ -106,6 +106,7 @@
                   [attr.placeholder]="'leaveTypeForm.nameArPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameAr"
                   [maxLength]="250"
                   [errorKeys]="{
@@ -127,6 +128,7 @@
                   [attr.placeholder]="'leaveTypeForm.nameEnPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameEn"
                   [maxLength]="250"
                   [errorKeys]="{
@@ -143,9 +145,10 @@
                   <input type="number" class="aelt-input" formControlName="annualBalanceDays" min="0" max="365" />
                   <span>{{ 'leaveTypeForm.dayUnit' | translate }}</span>
                 </div>
-                <span class="aelt-field__hint">{{ 'leaveTypeForm.balanceHint' | translate }}</span>
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.annualBalanceDays"
+                  [hint]="'leaveTypeForm.balanceHint'"
                   [errorKeys]="{
                     required: 'leaveTypeForm.validation.balanceRequired',
                     min: 'leaveTypeForm.validation.balanceMin',

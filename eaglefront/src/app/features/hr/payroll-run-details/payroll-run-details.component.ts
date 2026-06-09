@@ -13,6 +13,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
+import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { PAYROLL_LIST_BRANCH_STORAGE_KEY, writeStoredHrBranch } from '../../../core/hr/hr-branch-context';
 import { PAYROLL_PERMISSIONS, authHasPayrollPermission } from '../../../core/hr/payroll-permissions';
 import { PayrollRunsService, type PayrollItemsByEmployeeDto } from '../../../core/hr/payroll-runs.service';
@@ -48,6 +49,7 @@ import {
     HrBentoCardComponent,
     PayrollItemFormModalComponent,
     PayrollPayModalComponent,
+    FormFieldFooterComponent,
   ],
   templateUrl: './payroll-run-details.component.html',
   styleUrls: ['../payroll-shared.scss', './payroll-run-details.component.scss'],
@@ -75,6 +77,7 @@ export class PayrollRunDetailsComponent {
   protected readonly showPayModal = signal(false);
   protected readonly editItem = signal<PayrollItemListItemDto | null>(null);
   protected readonly editDraft = signal(false);
+  protected readonly showFieldErrors = signal(false);
 
   protected readonly payrollRunStatusLabelKey = payrollRunStatusLabelKey;
   protected readonly payrollRunStatusBadgeClass = payrollRunStatusBadgeClass;
@@ -183,6 +186,7 @@ export class PayrollRunDetailsComponent {
   protected saveDraft(): void {
     const d = this.detail();
     if (!d || this.draftForm.invalid) {
+      this.showFieldErrors.set(true);
       this.draftForm.markAllAsTouched();
       return;
     }

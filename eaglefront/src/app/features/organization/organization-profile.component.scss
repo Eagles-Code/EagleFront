@@ -1,3 +1,5 @@
+@use '../../core/forms/form-controls' as form;
+
 .org-page {
   max-width: 90rem;
   margin-inline: auto;
@@ -185,19 +187,12 @@
 .org-input,
 .org-textarea,
 .org-select {
-  width: 100%;
-  min-height: 2.75rem;
-  padding: var(--space-sm) var(--space-md);
+  @include form.eagle-form-control-base;
   border-radius: var(--radius-md);
-  border: 1px solid var(--color-outline-variant);
-  background: var(--color-surface-lowest);
-  color: var(--color-on-surface);
-  font: var(--font-body-md);
 }
 
 .org-textarea {
-  min-height: 5rem;
-  resize: vertical;
+  @include form.eagle-form-textarea-rules;
 }
 
 .org-input--readonly {

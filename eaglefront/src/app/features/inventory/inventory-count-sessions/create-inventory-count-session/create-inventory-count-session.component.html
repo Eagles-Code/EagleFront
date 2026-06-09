@@ -30,6 +30,12 @@
             <option [value]="b.publicId">{{ branchLabel(b) }}</option>
           }
         </select>
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.branchPublicId"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'safeForm.validation.branchRequired' }"
+        />
       </label>
 
       <label>
@@ -48,21 +54,45 @@
             <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
           }
         </select>
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.warehousePublicId"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'forms.validation.required' }"
+        />
       </label>
 
       <label>
         <span>{{ 'inventoryCountSessionCreate.nameAr' | translate }}</span>
         <input type="text" formControlName="nameAr" />
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.nameAr"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'brandForm.validation.nameArRequired' }"
+        />
       </label>
 
       <label>
         <span>{{ 'inventoryCountSessionCreate.nameEn' | translate }}</span>
         <input type="text" formControlName="nameEn" />
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.nameEn"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'brandForm.validation.nameEnRequired' }"
+        />
       </label>
 
       <label>
         <span>{{ 'inventoryCountSessionCreate.countDate' | translate }}</span>
         <input type="date" formControlName="countDate" />
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.countDate"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'fiscalYearForm.validation.startDateRequired' }"
+        />
       </label>
 
       <div class="ics-create__actions">

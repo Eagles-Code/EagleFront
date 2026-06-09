@@ -54,6 +54,7 @@
               }
             </select>
             <app-form-field-footer
+              [forceShow]="showFieldErrors()"
               [control]="form.controls.branchPublicId"
               [errorKeys]="{ required: 'attendanceForm.validationBranch' }"
             />
@@ -68,6 +69,7 @@
               }
             </select>
             <app-form-field-footer
+              [forceShow]="showFieldErrors()"
               [control]="form.controls.employeePublicId"
               [errorKeys]="{ required: 'attendanceForm.validationEmployee' }"
             />
@@ -77,6 +79,7 @@
             <span class="aae-field__label">{{ 'attendanceForm.fieldWorkDate' | translate }}</span>
             <input type="date" class="aae-field__control" formControlName="workDate" />
             <app-form-field-footer
+              [forceShow]="showFieldErrors()"
               [control]="form.controls.workDate"
               [errorKeys]="{ required: 'attendanceForm.validationWorkDate' }"
             />

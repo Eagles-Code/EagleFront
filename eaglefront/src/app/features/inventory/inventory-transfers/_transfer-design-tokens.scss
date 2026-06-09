@@ -1,3 +1,5 @@
+@use '../../../core/forms/form-controls' as form;
+
 // Shared visual tokens — mapped to global enterprise design system
 $tr-navy: #002045;
 $tr-navy-mid: #1a365d;
@@ -52,37 +54,26 @@ $tr-surface: #f7fafc;
 }
 
 @mixin tr-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
+  @include form.eagle-form-field-shell;
 
   > span {
-    font: var(--font-label-bold);
-    color: var(--color-on-surface-variant);
+    @include form.eagle-form-field-label;
   }
 
   input,
   select,
   textarea {
-    min-height: var(--control-height);
-    padding: 0 0.75rem;
-    border: var(--control-border);
-    border-radius: var(--control-radius);
-    background: var(--control-bg);
+    @include form.eagle-form-control-base;
+    padding-inline: 0.75rem;
     font: var(--font-body-sm);
-    color: var(--color-on-surface);
 
     &:focus {
-      outline: none;
-      border-color: var(--color-primary);
-      box-shadow: var(--control-focus-ring);
       background: var(--color-surface-lowest);
     }
   }
 
   textarea {
-    min-height: 5rem;
-    padding: 0.65rem 0.75rem;
-    resize: vertical;
+    @include form.eagle-form-textarea-rules;
+    padding-block: 0.65rem;
   }
 }

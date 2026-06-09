@@ -88,6 +88,7 @@
                   [attr.placeholder]="'organizationProfile.nameArPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameAr"
                   [maxLength]="250"
                   [errorKeys]="{
@@ -108,6 +109,7 @@
                   [attr.placeholder]="'organizationProfile.nameEnPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameEn"
                   [maxLength]="250"
                   [errorKeys]="{
@@ -127,6 +129,7 @@
                   [attr.maxlength]="500"
                 ></textarea>
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.descriptionAr"
                   [maxLength]="500"
                   [errorKeys]="{
@@ -145,6 +148,7 @@
                   [attr.maxlength]="500"
                 ></textarea>
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.descriptionEn"
                   [maxLength]="500"
                   [errorKeys]="{
@@ -165,9 +169,11 @@
                   {{ 'organizationProfile.email' | translate }}
                 </span>
                 <input type="email" class="org-input" formControlName="email" />
-                @if (shouldShowFieldError(form.controls.email) && form.controls.email.hasError('email')) {
-                  <p class="app-field-error" role="alert">{{ 'organizationProfile.validation.emailInvalid' | translate }}</p>
-                }
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.email"
+                  [errorKeys]="{ email: 'organizationProfile.validation.emailInvalid' }"
+                />
               </label>
               <label class="org-field">
                 <span class="org-field__label org-field__label--with-icon">
@@ -175,9 +181,11 @@
                   {{ 'organizationProfile.website' | translate }}
                 </span>
                 <input type="url" class="org-input" formControlName="website" />
-                @if (shouldShowFieldError(form.controls.website) && form.controls.website.hasError('url')) {
-                  <p class="app-field-error" role="alert">{{ 'organizationProfile.validation.websiteInvalid' | translate }}</p>
-                }
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.website"
+                  [errorKeys]="{ url: 'organizationProfile.validation.websiteInvalid' }"
+                />
               </label>
               <label class="org-field">
                 <span class="org-field__label">{{ 'organizationProfile.mobile' | translate }}</span>

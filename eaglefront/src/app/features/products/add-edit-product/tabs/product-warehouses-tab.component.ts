@@ -1,7 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
 import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
@@ -26,7 +27,7 @@ import { bindProductTabLoad } from './product-tab-load.util';
 
 @Component({
   selector: 'app-product-warehouses-tab',
-  imports: [ReactiveFormsModule, TranslatePipe, RouterLink],
+  imports: [ReactiveFormsModule, TranslatePipe, RouterLink, FormFieldFooterComponent],
   templateUrl: './product-warehouses-tab.component.html',
   styleUrls: ['../product-form.shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,10 +53,11 @@ export class ProductWarehousesTabComponent {
   protected readonly warehouseLookups = signal<WarehouseLookupItem[]>([]);
   protected readonly loading = signal(false);
   protected readonly linking = signal(false);
+  protected readonly showFieldErrors = signal(false);
   protected readonly lang = this.i18n.lang;
 
   protected readonly linkForm = this.fb.nonNullable.group({
-    warehousePublicId: [''],
+    warehousePublicId: ['', Validators.required],
   });
 
   constructor() {
@@ -125,19 +127,22 @@ export class ProductWarehousesTabComponent {
   }
 
   trySave(): void {
-    const wh = this.linkForm.controls.warehousePublicId.value.trim();
-    if (!wh) {
-      this.saveFailed.emit(this.i18n.translate('productForm.linkWarehousePlaceholder'));
+    if (this.linkForm.invalid) {
+      this.showFieldErrors.set(true);
+      this.linkForm.markAllAsTouched();
       return;
     }
     this.linkWarehouse();
   }
 
   linkWarehouse(): void {
-    const wh = this.linkForm.controls.warehousePublicId.value.trim();
-    if (!wh || !this.canSave()) {
+    if (!this.canSave() || this.linkForm.invalid) {
+      this.showFieldErrors.set(true);
+      this.linkForm.markAllAsTouched();
       return;
     }
+    this.showFieldErrors.set(false);
+    const wh = this.linkForm.controls.warehousePublicId.value.trim();
     this.linking.set(true);
     this.productsApi
       .linkWarehouse(this.productPublicId(), wh)

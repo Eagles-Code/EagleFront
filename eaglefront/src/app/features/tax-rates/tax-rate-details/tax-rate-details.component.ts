@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -45,6 +46,7 @@ export class TaxRateDetailsComponent {
   protected readonly shouldShowFieldError = shouldShowFieldError;
 
   protected readonly loading = signal(true);
+  protected readonly showFieldErrors = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly success = signal<string | null>(null);
@@ -159,7 +161,7 @@ export class TaxRateDetailsComponent {
     this.success.set(null);
     this.error.set(null);
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
+      revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }
     const pid = this.publicId();

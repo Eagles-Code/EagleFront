@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -42,6 +43,7 @@ export class AddEditPriceListComponent {
   protected readonly priceTypes = PRICE_TYPE_VALUES;
 
   protected readonly detailLoading = signal(false);
+  protected readonly showFieldErrors = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly success = signal<string | null>(null);
@@ -149,7 +151,7 @@ export class AddEditPriceListComponent {
     }
 
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
+      revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }
 

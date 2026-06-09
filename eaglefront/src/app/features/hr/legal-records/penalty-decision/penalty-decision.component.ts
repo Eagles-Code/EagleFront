@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, of, startWith, switchMap } from 'rxjs';
+import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
 import { EmployeesService } from '../../../../core/hr/employees.service';
 import { HrLegalRecordsService } from '../../../../core/hr/hr-legal-records.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -19,7 +20,7 @@ import { penaltyTypeLabelKey, resolveLegalRecordError } from '../legal-record.ut
 
 @Component({
   selector: 'app-penalty-decision',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, HrPageHeaderComponent, DecimalPipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, HrPageHeaderComponent, DecimalPipe, FormFieldFooterComponent],
   templateUrl: './penalty-decision.component.html',
   styleUrl: './penalty-decision.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +37,7 @@ export class PenaltyDecisionComponent {
 
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly showFieldErrors = signal(false);
   protected readonly recordNo = signal('');
   protected readonly employees = signal<EmployeeLookupItemDto[]>([]);
   protected readonly basicSalary = signal(0);
@@ -111,6 +113,7 @@ export class PenaltyDecisionComponent {
 
   private persist(approve: boolean): void {
     if (this.form.invalid) {
+      this.showFieldErrors.set(true);
       this.form.markAllAsTouched();
       return;
     }

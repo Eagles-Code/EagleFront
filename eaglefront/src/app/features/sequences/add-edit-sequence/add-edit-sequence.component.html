@@ -73,6 +73,7 @@
                   [attr.placeholder]="'sequenceForm.codePlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.code"
                   [maxLength]="64"
                   [errorKeys]="{
@@ -90,9 +91,11 @@
                     <option [value]="e.entityName">{{ entityLabel(e) }}</option>
                   }
                 </select>
-                @if (shouldShowFieldError(form.controls.entityName) && form.controls.entityName.hasError('required')) {
-                  <p class="app-field-error" role="alert">{{ 'sequenceForm.validation.entityRequired' | translate }}</p>
-                }
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.entityName"
+                  [errorKeys]="{ required: 'sequenceForm.validation.entityRequired' }"
+                />
               </label>
 
               <label class="asq-field">
@@ -106,6 +109,7 @@
                   [attr.placeholder]="'sequenceForm.nameArPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameAr"
                   [maxLength]="250"
                   [errorKeys]="{
@@ -127,6 +131,7 @@
                   [attr.placeholder]="'sequenceForm.nameEnPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameEn"
                   [maxLength]="250"
                   [errorKeys]="{

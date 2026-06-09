@@ -15,6 +15,10 @@ import { AccountsService } from '../../../../core/accounting/accounts.service';
 import { CountriesLookupService } from '../../../../core/countries/countries-lookup.service';
 import { CurrencyLookupService } from '../../../../core/currencies/currency-lookup.service';
 import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
+import {
+  clearFormValidationReveal,
+  revealFormValidationErrors,
+} from '../../../../core/forms/reveal-form-validation.util';
 import { arabicNameValidators, englishNameValidators } from '../../../../core/forms/locale-text.validators';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
@@ -72,6 +76,7 @@ export class PartnerBasicTabComponent {
   protected readonly currencies = signal<CodeLookupItem[]>([]);
   protected readonly assignedLedgerAccount = signal<{ code: string; publicId: string | null } | null>(null);
   protected readonly partnerTypeSelection = signal<PartnerTypeValue>(PartnerType.Customer);
+  protected readonly showFieldErrors = signal(false);
 
   protected readonly ledgerParentAccounts = computed(() =>
     filterPartnerLedgerParentAccounts(this.chartAccounts(), this.partnerTypeSelection()),
@@ -166,10 +171,11 @@ export class PartnerBasicTabComponent {
       return;
     }
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      this.saveFailed.emit(this.i18n.translate('partnerForm.validation.nameArRequired'));
+      revealFormValidationErrors(this.form, this.showFieldErrors);
+      this.saveFailed.emit('');
       return;
     }
+    clearFormValidationReveal(this.showFieldErrors);
     const raw = this.form.getRawValue();
     const payload = {
       partnerType: Number(raw.partnerType) as PartnerTypeValue,

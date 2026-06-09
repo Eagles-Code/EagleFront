@@ -1,4 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
+import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -82,6 +83,7 @@ export class CostCenterManagementComponent {
   protected readonly lang = this.i18n.lang;
 
   protected readonly loading = signal(false);
+  protected readonly showFieldErrors = signal(false);
   protected readonly activityLoading = signal(false);
   protected readonly quickSaving = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -308,7 +310,7 @@ export class CostCenterManagementComponent {
       return;
     }
     if (this.quickForm.invalid) {
-      this.quickForm.markAllAsTouched();
+      revealFormValidationErrors(this.quickForm, this.showFieldErrors);
       return;
     }
     const raw = this.quickForm.getRawValue();

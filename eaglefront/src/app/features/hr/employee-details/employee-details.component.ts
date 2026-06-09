@@ -18,7 +18,7 @@ import { EmployeeAttachmentsService } from '../../../core/hr/employee-attachment
 import { EmployeeContactInfoService } from '../../../core/hr/employee-contact-info.service';
 import { EmployeeContractsService } from '../../../core/hr/employee-contracts.service';
 import { EmployeePayrollItemsService } from '../../../core/hr/employee-payroll-items.service';
-import { EmployeeSalaryPreviewService } from '../../../core/hr/employee-salary-preview.service';
+import { EmployeeSalaryPackageService } from '../../../core/hr/employee-salary-package.service';
 import {
   EMPLOYEE_PERMISSIONS,
   authHasEmployeePermission,
@@ -33,7 +33,7 @@ import type { EmployeeAttachmentDto } from '../../../core/models/employee-attach
 import type { EmployeeContractListItemDto } from '../../../core/models/employee-contract.model';
 import type { EmployeeContactInfoDto, EmployeeDetailDto } from '../../../core/models/employee.model';
 import type { EmployeePayrollItemDto } from '../../../core/models/employee-payroll-item.model';
-import type { EmployeeSalaryPreviewDto } from '../../../core/models/salary-preview.model';
+import type { EmployeeSalaryPackageDto } from '../../../core/models/salary-package.model';
 import type { JobTitleLookupItemDto } from '../../../core/models/job-title.model';
 import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
 import {
@@ -66,7 +66,7 @@ export class EmployeeDetailsComponent {
   private readonly contactApi = inject(EmployeeContactInfoService);
   private readonly contractsApi = inject(EmployeeContractsService);
   private readonly payrollApi = inject(EmployeePayrollItemsService);
-  private readonly previewApi = inject(EmployeeSalaryPreviewService);
+  private readonly salaryPackageApi = inject(EmployeeSalaryPackageService);
   private readonly attachmentsApi = inject(EmployeeAttachmentsService);
   private readonly branchLookup = inject(BranchLookupService);
   private readonly departmentsApi = inject(DepartmentsService);
@@ -81,7 +81,7 @@ export class EmployeeDetailsComponent {
   protected readonly contact = signal<EmployeeContactInfoDto | null>(null);
   protected readonly contracts = signal<EmployeeContractListItemDto[]>([]);
   protected readonly payrollItems = signal<EmployeePayrollItemDto[]>([]);
-  protected readonly salaryPreview = signal<EmployeeSalaryPreviewDto | null>(null);
+  protected readonly salaryPackage = signal<EmployeeSalaryPackageDto | null>(null);
   protected readonly attachments = signal<EmployeeAttachmentDto[]>([]);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly departments = signal<DepartmentLookupItemDto[]>([]);
@@ -267,7 +267,7 @@ export class EmployeeDetailsComponent {
         .listByEmployee(pid, { pageNumber: 1, pageSize: 50 })
         .pipe(catchError(() => of({ items: [] as EmployeePayrollItemDto[], totalCount: 0, totalPages: 0, pageNumber: 1, pageSize: 50 }))),
       attachments: this.attachmentsApi.list(pid).pipe(catchError(() => of([] as EmployeeAttachmentDto[]))),
-      preview: this.previewApi.get(pid).pipe(catchError(() => of(null))),
+      salaryPackage: this.salaryPackageApi.get(pid).pipe(catchError(() => of(null))),
     })
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -277,7 +277,7 @@ export class EmployeeDetailsComponent {
           this.contracts.set(r.contracts.items ?? []);
           this.payrollItems.set(r.payroll.items ?? []);
           this.attachments.set(r.attachments);
-          this.salaryPreview.set(r.preview);
+          this.salaryPackage.set(r.salaryPackage);
         },
         error: (err: unknown) => this.error.set(resolveEmployeeDetailsError(err, this.i18n)),
       });

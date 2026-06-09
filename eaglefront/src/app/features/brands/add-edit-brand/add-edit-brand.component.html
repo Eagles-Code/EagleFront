@@ -107,6 +107,7 @@
                 [attr.placeholder]="'brandForm.nameArPlaceholder' | translate"
               />
               <app-form-field-footer
+                [forceShow]="showFieldErrors()"
                 [control]="form.controls.nameAr"
                 [maxLength]="250"
                 [errorKeys]="{
@@ -128,6 +129,7 @@
                 [attr.placeholder]="'brandForm.nameEnPlaceholder' | translate"
               />
               <app-form-field-footer
+                [forceShow]="showFieldErrors()"
                 [control]="form.controls.nameEn"
                 [maxLength]="250"
                 [errorKeys]="{

@@ -1,7 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  input,
+  signal,
+} from '@angular/core';
 import type { AbstractControl } from '@angular/forms';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { merge, of, startWith, switchMap } from 'rxjs';
+import { merge } from 'rxjs';
 import {
   fieldValueLength,
   getVisibleFieldErrorKey,
@@ -13,20 +19,32 @@ import { TranslatePipe } from '../i18n/translate.pipe';
   selector: 'app-form-field-footer',
   standalone: true,
   imports: [TranslatePipe],
+  host: {
+    class: 'app-form-field-footer-host',
+  },
   template: `
-    @if (maxLength() != null) {
-      <p
-        class="app-field-hint"
-        [class.app-field-hint--warn]="nearLimit()"
-        aria-live="polite"
-      >
-        {{ length() }} / {{ maxLength() }}
-      </p>
-    }
-    @if (visibleErrorKey(); as key) {
-      @if (errorMessageKey(key); as msgKey) {
-        <p class="app-field-error" role="alert">{{ msgKey | translate: errorParams(key) }}</p>
-      }
+    @if (hasContent()) {
+      <div class="app-field-footer">
+        @if (visibleErrorKey(); as key) {
+          @if (errorMessageKey(key); as msgKey) {
+            <p class="app-field-error" role="alert">{{ msgKey | translate: errorParams(key) }}</p>
+          }
+        }
+        @if (hintText()) {
+          <p class="app-field-hint app-field-hint--static">{{ hintText() }}</p>
+        } @else if (hint(); as hintKey) {
+          <p class="app-field-hint app-field-hint--static">{{ hintKey | translate }}</p>
+        }
+        @if (maxLength() != null) {
+          <p
+            class="app-field-hint"
+            [class.app-field-hint--warn]="nearLimit()"
+            aria-live="polite"
+          >
+            {{ length() }} / {{ maxLength() }}
+          </p>
+        }
+      </div>
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,23 +53,43 @@ export class FormFieldFooterComponent {
   readonly control = input.required<AbstractControl | null>();
   readonly maxLength = input<number | null>(null);
   readonly errorKeys = input<Record<string, string>>({});
+  /** Static helper text i18n key shown below the control (above character counter). */
+  readonly hint = input<string | null>(null);
+  /** Pre-rendered helper text (no translation). */
+  readonly hintText = input<string | null>(null);
   /** When true (e.g. after Save), show errors even if the field is not yet dirty. */
   readonly forceShow = input(false);
 
-  private readonly controlChanges = toSignal(
-    toObservable(this.control).pipe(
-      switchMap((c) => {
-        if (!c) {
-          return of(null);
-        }
-        return merge(c.valueChanges, c.statusChanges).pipe(startWith(null));
-      }),
-    ),
-    { initialValue: null },
+  /** Bumped on every control value/status change so the UI updates while typing. */
+  private readonly controlRevision = signal(0);
+
+  constructor() {
+    effect((onCleanup) => {
+      const c = this.control();
+      if (!c) {
+        return;
+      }
+
+      this.controlRevision.update((n) => n + 1);
+
+      const sub = merge(c.valueChanges, c.statusChanges).subscribe(() => {
+        this.controlRevision.update((n) => n + 1);
+      });
+
+      onCleanup(() => sub.unsubscribe());
+    });
+  }
+
+  protected readonly hasContent = computed(
+    () =>
+      this.maxLength() != null ||
+      this.hint() != null ||
+      this.hintText() != null ||
+      this.visibleErrorKey() != null,
   );
 
   protected readonly length = computed(() => {
-    this.controlChanges();
+    this.controlRevision();
     return fieldValueLength(this.control());
   });
 
@@ -64,7 +102,7 @@ export class FormFieldFooterComponent {
   });
 
   protected readonly visibleErrorKey = computed(() => {
-    this.controlChanges();
+    this.controlRevision();
     this.forceShow();
     const c = this.control();
     if (!c?.invalid) {

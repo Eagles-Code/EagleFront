@@ -61,6 +61,7 @@
                 <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
               </div>
               <app-form-field-footer
+                [forceShow]="showFieldErrors()"
                 [control]="form.controls.fromWarehousePublicId"
                 [forceShow]="showFieldErrors()"
                 [errorKeys]="warehouseFieldErrorKeys"
@@ -81,6 +82,7 @@
                 <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
               </div>
               <app-form-field-footer
+                [forceShow]="showFieldErrors()"
                 [control]="form.controls.toWarehousePublicId"
                 [forceShow]="showFieldErrors()"
                 [errorKeys]="warehouseFieldErrorKeys"
@@ -92,6 +94,7 @@
               <span>{{ 'inventoryTransferForm.transferDate' | translate }}</span>
               <input type="date" formControlName="transferDate" />
               <app-form-field-footer
+                [forceShow]="showFieldErrors()"
                 [control]="form.controls.transferDate"
                 [forceShow]="showFieldErrors()"
                 [errorKeys]="transferDateErrorKeys"
@@ -232,6 +235,7 @@
                     </ul>
                   }
                   <app-form-field-footer
+                    [forceShow]="showFieldErrors()"
                     [control]="lineDraft.controls.productPublicId"
                     [forceShow]="showFieldErrors()"
                     [errorKeys]="lineDraftProductErrorKeys"
@@ -256,6 +260,7 @@
                       }
                     </select>
                     <app-form-field-footer
+                      [forceShow]="showFieldErrors()"
                       [control]="lineDraft.controls.batchPublicId"
                       [forceShow]="showFieldErrors()"
                       [errorKeys]="lineDraftBatchErrorKeys"
@@ -282,6 +287,7 @@
                       />
                     </div>
                     <app-form-field-footer
+                      [forceShow]="showFieldErrors()"
                       [control]="lineDraft.controls.serialNo"
                       [forceShow]="showFieldErrors()"
                       [errorKeys]="lineDraftSerialErrorKeys"
@@ -307,6 +313,7 @@
                       (input)="onDraftQtyInput($any($event.target).value)"
                     />
                     <app-form-field-footer
+                      [forceShow]="showFieldErrors()"
                       [control]="lineDraft.controls.qty"
                       [forceShow]="showFieldErrors()"
                       [errorKeys]="lineDraftQtyErrorKeys"
@@ -330,6 +337,7 @@
                       }
                     </select>
                     <app-form-field-footer
+                      [forceShow]="showFieldErrors()"
                       [control]="lineDraft.controls.unitPublicId"
                       [forceShow]="showFieldErrors()"
                       [errorKeys]="lineDraftUnitErrorKeys"

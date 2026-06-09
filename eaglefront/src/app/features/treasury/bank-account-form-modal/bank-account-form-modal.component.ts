@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
@@ -58,6 +59,7 @@ export class BankAccountFormModalComponent {
   protected readonly catalogLoading = signal(true);
   protected readonly nextCodeLoading = signal(false);
   protected readonly detailLoading = signal(false);
+  protected readonly showFieldErrors = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly success = signal<string | null>(null);
@@ -150,7 +152,7 @@ export class BankAccountFormModalComponent {
     this.success.set(null);
     this.error.set(null);
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
+      revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }
     const raw = this.form.getRawValue();

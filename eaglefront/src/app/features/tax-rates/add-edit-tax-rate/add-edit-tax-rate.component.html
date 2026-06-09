@@ -123,12 +123,15 @@
                     [attr.placeholder]="'taxRateForm.ratePlaceholder' | translate"
                   />
                 </div>
-                @if (shouldShowFieldError(form.controls.rate) && form.controls.rate.hasError('required')) {
-                  <p class="app-field-error" role="alert">{{ 'taxRateForm.validation.rateRequired' | translate }}</p>
-                }
-                @if (shouldShowFieldError(form.controls.rate) && (form.controls.rate.hasError('min') || form.controls.rate.hasError('max'))) {
-                  <p class="app-field-error" role="alert">{{ 'taxRateForm.validation.rateRange' | translate }}</p>
-                }
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.rate"
+                  [errorKeys]="{
+                    required: 'taxRateForm.validation.rateRequired',
+                    min: 'taxRateForm.validation.rateRange',
+                    max: 'taxRateForm.validation.rateRange'
+                  }"
+                />
               </label>
               <label class="trf-field">
                 <span class="trf-field__label">{{ 'taxRateForm.nameAr' | translate }} *</span>
@@ -141,6 +144,7 @@
                   [attr.placeholder]="'taxRateForm.nameArPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameAr"
                   [maxLength]="250"
                   [errorKeys]="{
@@ -161,6 +165,7 @@
                   [attr.placeholder]="'taxRateForm.nameEnPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameEn"
                   [maxLength]="250"
                   [errorKeys]="{

@@ -105,6 +105,7 @@
                 <span class="trd-field__label">{{ 'taxRateForm.nameAr' | translate }}</span>
                 <input type="text" class="trd-input" formControlName="nameAr" dir="rtl" [attr.maxlength]="250" />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameAr"
                   [maxLength]="250"
                   [errorKeys]="{
@@ -118,6 +119,7 @@
                 <span class="trd-field__label">{{ 'taxRateForm.nameEn' | translate }}</span>
                 <input type="text" class="trd-input" formControlName="nameEn" dir="ltr" [attr.maxlength]="250" />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameEn"
                   [maxLength]="250"
                   [errorKeys]="{

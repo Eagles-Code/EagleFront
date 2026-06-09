@@ -29,6 +29,7 @@ import { PartnersForJournalService } from '../../../core/partners/partners-for-j
 import { BankAccountsLookupService } from '../../../core/treasury/bank-accounts-lookup.service';
 import { SafesLookupService } from '../../../core/treasury/safes-lookup.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { AccountChartRowDto } from '../../../core/models/account.model';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
@@ -80,7 +81,7 @@ function emptyLineGroup(fb: FormBuilder, currencyPublicId: string): FormGroup {
 
 @Component({
   selector: 'app-add-edit-journal-entry',
-  imports: [DecimalPipe, ReactiveFormsModule, TranslatePipe],
+  imports: [DecimalPipe, ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent],
   templateUrl: './add-edit-journal-entry.component.html',
   styleUrl: './add-edit-journal-entry.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -105,6 +106,26 @@ export class AddEditJournalEntryComponent {
   protected readonly lang = this.i18n.lang;
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
+  protected readonly showFieldErrors = signal(false);
+  protected readonly journalEntryDateErrors = {
+    required: 'journalEntryForm.validation.entryDateRequired',
+  };
+  protected readonly journalBaseCurrencyErrors = {
+    required: 'journalEntryForm.validation.baseCurrencyRequired',
+  };
+  protected readonly journalAccountErrors = {
+    required: 'journalEntryForm.validation.accountRequired',
+  };
+  protected readonly journalCurrencyErrors = {
+    required: 'journalEntryForm.validation.currencyRequired',
+  };
+  protected readonly journalExchangeRateErrors = {
+    required: 'journalEntryForm.validation.exchangeRateRequired',
+    min: 'journalEntryForm.validation.exchangeRateMin',
+  };
+  protected readonly journalAmountErrors = {
+    min: 'journalEntryForm.validation.amountMin',
+  };
   protected readonly error = signal<string | null>(null);
   protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
@@ -558,6 +579,7 @@ export class AddEditJournalEntryComponent {
       return;
     }
     if (!this.canSave() || !this.hasPermission()) {
+      this.showFieldErrors.set(true);
       this.headerForm.markAllAsTouched();
       this.linesForm.markAllAsTouched();
       if (!this.allLineDimensionsValid()) {
@@ -565,6 +587,7 @@ export class AddEditJournalEntryComponent {
       }
       return;
     }
+    this.showFieldErrors.set(false);
     const payload = this.buildPayload();
     this.saving.set(true);
     this.error.set(null);

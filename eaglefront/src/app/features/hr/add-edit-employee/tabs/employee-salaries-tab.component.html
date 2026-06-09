@@ -2,18 +2,128 @@
   @if (error()) {
     <p class="est-error" role="alert">{{ error() }}</p>
   }
-  @if (insuranceSuccess()) {
-    <p class="est-success" role="status">{{ insuranceSuccess() }}</p>
+  @if (packageSuccess()) {
+    <p class="est-success" role="status">{{ packageSuccess() }}</p>
   }
 
   @if (loading()) {
     <p>{{ 'employeeDetails.loading' | translate }}</p>
   } @else {
-    <section class="est-salary-components surface-card">
-      <h3>{{ 'employeeInsurance.salaryComponentsTitle' | translate }}</h3>
-      @if (previewLoading()) {
-        <p class="est-empty">{{ 'employeeInsurance.loadingPreview' | translate }}</p>
-      } @else if (preview(); as p) {
+    <section class="est-package surface-card">
+      <div class="est-package__head">
+        <div>
+          <h3>{{ 'employeeSalaryPackage.title' | translate }}</h3>
+          <p class="est-hint">{{ 'employeeSalaryPackage.subtitle' | translate }}</p>
+        </div>
+      </div>
+
+      <form class="est-package__form" [formGroup]="salaryPackageForm" (ngSubmit)="saveSalaryPackage()">
+        <div class="est-form__grid">
+          <label class="est-field">
+            <span>{{ 'employeeInsurance.previewBasic' | translate }}</span>
+            <input class="est-input" type="number" min="0" step="0.01" formControlName="basicSalary" [readonly]="!canEditPackage()" />
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="salaryPackageForm.controls.basicSalary"
+              [forceShow]="showFieldErrors()"
+              [errorKeys]="{ required: 'forms.validation.required', min: 'forms.validation.minZero' }"
+            />
+          </label>
+          <label class="est-field">
+            <span>{{ 'employeeInsurance.previewHousing' | translate }}</span>
+            <input class="est-input" type="number" min="0" step="0.01" formControlName="housingAllowance" [readonly]="!canEditPackage()" />
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="salaryPackageForm.controls.housingAllowance"
+              [forceShow]="showFieldErrors()"
+              [errorKeys]="{ min: 'forms.validation.minZero' }"
+            />
+          </label>
+          <label class="est-field">
+            <span>{{ 'employeeInsurance.previewTransport' | translate }}</span>
+            <input class="est-input" type="number" min="0" step="0.01" formControlName="transportationAllowance" [readonly]="!canEditPackage()" />
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="salaryPackageForm.controls.transportationAllowance"
+              [forceShow]="showFieldErrors()"
+              [errorKeys]="{ min: 'forms.validation.minZero' }"
+            />
+          </label>
+          <label class="est-field est-field--highlight">
+            <span>{{ 'employeeInsurance.insurableSalary' | translate }}</span>
+            <input class="est-input" type="number" min="0" step="0.01" formControlName="insurableSalary" [readonly]="!canEditPackage()" />
+            <small class="est-hint">{{ 'employeeInsurance.insurableSalaryHint' | translate }}</small>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="salaryPackageForm.controls.insurableSalary"
+              [forceShow]="showFieldErrors()"
+              [errorKeys]="{ min: 'forms.validation.minZero' }"
+            />
+          </label>
+          <div class="app-toggle-row est-field">
+            <span class="app-toggle-row__label">{{ 'employeeInsurance.socialEnrolled' | translate }}</span>
+            <label class="app-switch">
+              <input type="checkbox" class="app-switch__input" formControlName="isSocialInsuranceEnrolled" [disabled]="!canEditPackage()" />
+              <span class="app-switch__track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <label class="est-field">
+            <span>{{ 'employeeInsurance.socialOverridePct' | translate }}</span>
+            <input class="est-input" type="number" min="0" step="0.01" formControlName="socialInsuranceOverridePct" [readonly]="!canEditPackage()" />
+            <small class="est-hint">{{ 'employeeInsurance.socialOverrideHint' | translate }}</small>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="salaryPackageForm.controls.socialInsuranceOverridePct"
+              [forceShow]="showFieldErrors()"
+              [errorKeys]="{ min: 'forms.validation.minZero' }"
+            />
+          </label>
+          <div class="app-toggle-row est-field">
+            <span class="app-toggle-row__label">{{ 'employeeInsurance.healthEnrolled' | translate }}</span>
+            <label class="app-switch">
+              <input type="checkbox" class="app-switch__input" formControlName="isHealthInsuranceEnrolled" [disabled]="!canEditPackage()" />
+              <span class="app-switch__track" aria-hidden="true"></span>
+            </label>
+          </div>
+          @if (isHealthPercentageMode()) {
+            <label class="est-field">
+              <span>{{ 'employeeInsurance.healthOverridePct' | translate }}</span>
+              <input class="est-input" type="number" min="0" step="0.01" formControlName="healthInsuranceOverridePct" [readonly]="!canEditPackage()" />
+              <small class="est-hint">{{ 'employeeInsurance.healthOverrideHint' | translate }}</small>
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="salaryPackageForm.controls.healthInsuranceOverridePct"
+                [forceShow]="showFieldErrors()"
+                [errorKeys]="{ min: 'forms.validation.minZero' }"
+              />
+            </label>
+          } @else {
+            <label class="est-field">
+              <span>{{ 'employeeInsurance.healthOverrideAmount' | translate }}</span>
+              <input class="est-input" type="number" min="0" step="0.01" formControlName="healthInsuranceOverrideAmount" [readonly]="!canEditPackage()" />
+              <small class="est-hint">{{ 'employeeInsurance.healthOverrideHint' | translate }}</small>
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="salaryPackageForm.controls.healthInsuranceOverrideAmount"
+                [forceShow]="showFieldErrors()"
+                [errorKeys]="{ min: 'forms.validation.minZero' }"
+              />
+            </label>
+          }
+        </div>
+        @if (canEditPackage()) {
+          <div class="est-form__actions">
+            <button type="submit" class="est-btn est-btn--primary" [disabled]="savingPackage()">
+              {{ 'employeeSalaryPackage.save' | translate }}
+            </button>
+          </div>
+        }
+      </form>
+    </section>
+
+    @if (salaryPackage(); as p) {
+      <section class="est-preview surface-card">
+        <h3>{{ 'employeeSalaryPackage.previewSection' | translate }}</h3>
         <table class="est-preview__table">
           <tbody>
             <tr>
@@ -40,112 +150,25 @@
               <th>{{ 'employeeInsurance.previewInsurableBase' | translate }}</th>
               <td class="est-mono">{{ formatEmployeeMoney(p.insurableBase, lang()) }}</td>
             </tr>
+            <tr>
+              <th>{{ 'employeeInsurance.previewSocial' | translate }}</th>
+              <td class="est-mono est-preview__deduction">{{ formatEmployeeMoney(p.socialInsuranceDeduction, lang()) }}</td>
+            </tr>
+            <tr>
+              <th>{{ 'employeeInsurance.previewHealth' | translate }}</th>
+              <td class="est-mono est-preview__deduction">{{ formatEmployeeMoney(p.healthInsuranceDeduction, lang()) }}</td>
+            </tr>
+            <tr class="est-preview__net">
+              <th>{{ 'employeeInsurance.previewNet' | translate }}</th>
+              <td class="est-mono">{{ formatEmployeeMoney(p.netSalary, lang()) }}</td>
+            </tr>
           </tbody>
         </table>
-      }
-    </section>
-
-    <section class="est-insurance surface-card">
-      <h3>{{ 'employeeInsurance.sectionTitle' | translate }}</h3>
-      <form class="est-insurance__form" [formGroup]="insuranceForm" (ngSubmit)="saveInsurance()">
-        <div class="est-form__grid">
-          <label class="est-field est-field--highlight">
-            <span>{{ 'employeeInsurance.insurableSalary' | translate }}</span>
-            <input class="est-input" type="number" min="0" step="0.01" formControlName="insurableSalary" [readonly]="!canEditInsurance()" />
-            <small class="est-hint">{{ 'employeeInsurance.insurableSalaryHint' | translate }}</small>
-          </label>
-          <div class="app-toggle-row est-field">
-            <span class="app-toggle-row__label">{{ 'employeeInsurance.socialEnrolled' | translate }}</span>
-            <label class="app-switch">
-              <input type="checkbox" class="app-switch__input" formControlName="isSocialInsuranceEnrolled" [disabled]="!canEditInsurance()" />
-              <span class="app-switch__track" aria-hidden="true"></span>
-            </label>
-          </div>
-          <label class="est-field">
-            <span>{{ 'employeeInsurance.socialOverridePct' | translate }}</span>
-            <input class="est-input" type="number" min="0" step="0.01" formControlName="socialInsuranceOverridePct" [readonly]="!canEditInsurance()" />
-            <small class="est-hint">{{ 'employeeInsurance.socialOverrideHint' | translate }}</small>
-          </label>
-          <div class="app-toggle-row est-field">
-            <span class="app-toggle-row__label">{{ 'employeeInsurance.healthEnrolled' | translate }}</span>
-            <label class="app-switch">
-              <input type="checkbox" class="app-switch__input" formControlName="isHealthInsuranceEnrolled" [disabled]="!canEditInsurance()" />
-              <span class="app-switch__track" aria-hidden="true"></span>
-            </label>
-          </div>
-          @if (isHealthPercentageMode()) {
-            <label class="est-field">
-              <span>{{ 'employeeInsurance.healthOverridePct' | translate }}</span>
-              <input class="est-input" type="number" min="0" step="0.01" formControlName="healthInsuranceOverridePct" [readonly]="!canEditInsurance()" />
-              <small class="est-hint">{{ 'employeeInsurance.healthOverrideHint' | translate }}</small>
-            </label>
-          } @else {
-            <label class="est-field">
-              <span>{{ 'employeeInsurance.healthOverrideAmount' | translate }}</span>
-              <input class="est-input" type="number" min="0" step="0.01" formControlName="healthInsuranceOverrideAmount" [readonly]="!canEditInsurance()" />
-              <small class="est-hint">{{ 'employeeInsurance.healthOverrideHint' | translate }}</small>
-            </label>
-          }
-        </div>
-        @if (canEditInsurance()) {
-          <div class="est-form__actions">
-            <button type="submit" class="est-btn est-btn--primary" [disabled]="savingInsurance()">
-              {{ 'employeeInsurance.saveInsurance' | translate }}
-            </button>
-          </div>
-        }
-      </form>
-
-      <div class="est-preview">
-        <h4>{{ 'employeeInsurance.previewTitle' | translate }}</h4>
-        @if (previewLoading()) {
-          <p class="est-empty">{{ 'employeeInsurance.loadingPreview' | translate }}</p>
-        } @else if (preview(); as p) {
-          <table class="est-preview__table">
-            <tbody>
-              <tr>
-                <th>{{ 'employeeInsurance.previewBasic' | translate }}</th>
-                <td class="est-mono">{{ formatEmployeeMoney(p.basicSalary, lang()) }}</td>
-              </tr>
-              <tr>
-                <th>{{ 'employeeInsurance.previewHousing' | translate }}</th>
-                <td class="est-mono">{{ formatEmployeeMoney(p.housingAllowance, lang()) }}</td>
-              </tr>
-              <tr>
-                <th>{{ 'employeeInsurance.previewTransport' | translate }}</th>
-                <td class="est-mono">{{ formatEmployeeMoney(p.transportationAllowance, lang()) }}</td>
-              </tr>
-              <tr>
-                <th>{{ 'employeeInsurance.previewGross' | translate }}</th>
-                <td class="est-mono">{{ formatEmployeeMoney(p.grossSalary, lang()) }}</td>
-              </tr>
-              <tr>
-                <th>{{ 'employeeInsurance.insurableSalary' | translate }}</th>
-                <td class="est-mono">{{ p.insurableSalary ? formatEmployeeMoney(p.insurableSalary, lang()) : '—' }}</td>
-              </tr>
-              <tr>
-                <th>{{ 'employeeInsurance.previewInsurableBase' | translate }}</th>
-                <td class="est-mono">{{ formatEmployeeMoney(p.insurableBase, lang()) }}</td>
-              </tr>
-              <tr>
-                <th>{{ 'employeeInsurance.previewSocial' | translate }}</th>
-                <td class="est-mono est-preview__deduction">{{ formatEmployeeMoney(p.socialInsuranceDeduction, lang()) }}</td>
-              </tr>
-              <tr>
-                <th>{{ 'employeeInsurance.previewHealth' | translate }}</th>
-                <td class="est-mono est-preview__deduction">{{ formatEmployeeMoney(p.healthInsuranceDeduction, lang()) }}</td>
-              </tr>
-              <tr class="est-preview__net">
-                <th>{{ 'employeeInsurance.previewNet' | translate }}</th>
-                <td class="est-mono">{{ formatEmployeeMoney(p.netSalary, lang()) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        }
-      </div>
-    </section>
+      </section>
+    }
   }
 
+  <h3 class="est-subtitle">{{ 'employeeSalaryPackage.contractsHistory' | translate }}</h3>
   <div class="est-toolbar">
     @if (hasCreate()) {
       <button type="button" class="est-btn est-btn--primary" (click)="openCreate()">
@@ -168,10 +191,22 @@
             <option [ngValue]="4">{{ 'employeeContracts.typePartTime' | translate }}</option>
             <option [ngValue]="5">{{ 'employeeContracts.typeInternship' | translate }}</option>
           </select>
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.contractType"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'forms.validation.required' }"
+          />
         </label>
         <label class="est-field">
           <span>{{ 'employeeContracts.startDate' | translate }}</span>
           <input class="est-input" type="date" formControlName="startDate" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.startDate"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'forms.validation.required' }"
+          />
         </label>
         <label class="est-field">
           <span>{{ 'employeeContracts.endDate' | translate }}</span>
@@ -180,14 +215,32 @@
         <label class="est-field">
           <span>{{ 'employeeContracts.basicSalary' | translate }}</span>
           <input class="est-input" type="number" min="0" step="0.01" formControlName="basicSalary" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.basicSalary"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'forms.validation.required', min: 'forms.validation.minZero' }"
+          />
         </label>
         <label class="est-field">
           <span>{{ 'employeeContracts.housingAllowance' | translate }}</span>
           <input class="est-input" type="number" min="0" step="0.01" formControlName="housingAllowance" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.housingAllowance"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ min: 'forms.validation.minZero' }"
+          />
         </label>
         <label class="est-field">
           <span>{{ 'employeeContracts.transportationAllowance' | translate }}</span>
           <input class="est-input" type="number" min="0" step="0.01" formControlName="transportationAllowance" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.transportationAllowance"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ min: 'forms.validation.minZero' }"
+          />
         </label>
         @if (editingId()) {
           <div class="app-toggle-row est-field">

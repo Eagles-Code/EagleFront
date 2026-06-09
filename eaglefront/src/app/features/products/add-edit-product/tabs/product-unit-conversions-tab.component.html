@@ -11,6 +11,12 @@
             <option [value]="u.publicId">{{ unitOption(u) }}</option>
           }
         </select>
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="addForm.controls.fromUnitPublicId"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'forms.validation.required' }"
+        />
       </div>
       <div class="pf-field">
         <label class="pf-field__label">{{ 'productForm.toUnit' | translate }}</label>
@@ -20,6 +26,12 @@
             <option [value]="u.publicId">{{ unitOption(u) }}</option>
           }
         </select>
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="addForm.controls.toUnitPublicId"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'forms.validation.required' }"
+        />
       </div>
       <div class="pf-field">
         <label class="pf-field__label">{{ 'productForm.relationType' | translate }}</label>
@@ -32,6 +44,12 @@
       <div class="pf-field">
         <label class="pf-field__label">{{ 'productForm.factor' | translate }}</label>
         <input class="pf-input" type="number" step="0.01" formControlName="factor" />
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="addForm.controls.factor"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'forms.validation.required', min: 'forms.validation.min' }"
+        />
       </div>
     </div>
     <div class="pf-form-actions">

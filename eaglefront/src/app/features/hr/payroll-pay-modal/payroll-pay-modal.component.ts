@@ -11,6 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { PayrollRunsService } from '../../../core/hr/payroll-runs.service';
 import { BankAccountsLookupService } from '../../../core/treasury/bank-accounts-lookup.service';
 import { SafesLookupService } from '../../../core/treasury/safes-lookup.service';
@@ -22,7 +23,7 @@ import { resolvePayrollError, todayInputDateValue } from '../payroll.util';
 
 @Component({
   selector: 'app-payroll-pay-modal',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent],
   templateUrl: './payroll-pay-modal.component.html',
   styleUrls: ['../payroll-shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,6 +43,7 @@ export class PayrollPayModalComponent {
 
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly showFieldErrors = signal(false);
   protected readonly safes = signal<SafeLedgerLookupDto[]>([]);
   protected readonly banks = signal<BankAccountLedgerLookupDto[]>([]);
 
@@ -98,6 +100,7 @@ export class PayrollPayModalComponent {
 
   protected submit(): void {
     if (this.form.invalid) {
+      this.showFieldErrors.set(true);
       this.form.markAllAsTouched();
       return;
     }

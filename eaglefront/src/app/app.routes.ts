@@ -523,6 +523,13 @@ export const routes: Routes = [
           ).then((m) => m.InventoryDiscrepancyManagementComponent),
       },
       {
+        path: 'inventory/discrepancies/:publicId',
+        loadComponent: () =>
+          import(
+            './features/inventory/discrepancies/inventory-discrepancy-detail.component'
+          ).then((m) => m.InventoryDiscrepancyDetailComponent),
+      },
+      {
         path: 'notifications',
         loadComponent: () =>
           import('./features/notifications/notifications-center.component').then(

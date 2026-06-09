@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -13,6 +14,7 @@ import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
 import {
   EMPLOYEE_CONTRACT_PERMISSIONS,
   authHasEmployeeContractPermission,
@@ -23,23 +25,19 @@ import {
 } from '../../../../core/hr/employee-permissions';
 import { EmployeeContractsService } from '../../../../core/hr/employee-contracts.service';
 import { EmployeePayrollItemsService } from '../../../../core/hr/employee-payroll-items.service';
-import { EmployeeSalaryPreviewService } from '../../../../core/hr/employee-salary-preview.service';
-import { EmployeesService } from '../../../../core/hr/employees.service';
+import { EmployeeSalaryPackageService } from '../../../../core/hr/employee-salary-package.service';
 import { HrPayrollPoliciesService } from '../../../../core/hr/hr-payroll-policies.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { ContractType, EmployeeContractListItemDto } from '../../../../core/models/employee-contract.model';
 import { CONTRACT_PERMANENT } from '../../../../core/models/employee-contract.model';
-import type { EmployeeDetailDto } from '../../../../core/models/employee.model';
 import type { EmployeePayrollItemDto } from '../../../../core/models/employee-payroll-item.model';
 import type { HealthInsuranceMode } from '../../../../core/models/hr-settings.model';
-import type { EmployeeSalaryPreviewDto } from '../../../../core/models/salary-preview.model';
-import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
+import type { EmployeeSalaryPackageDto } from '../../../../core/models/salary-package.model';
 import {
   contractTypeLabelKey,
   formatEmployeeDate,
   formatEmployeeMoney,
-  payrollItemTypeLabelKey,
   payrollRunStatusLabelKey,
   resolveEmployeeContractsError,
   resolveEmployeeFormError,
@@ -47,43 +45,54 @@ import {
 
 @Component({
   selector: 'app-employee-salaries-tab',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
   templateUrl: './employee-salaries-tab.component.html',
   styleUrl: './employee-salaries-tab.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmployeeSalariesTabComponent {
   readonly employeePublicId = input.required<string>();
+  /** Emitted when employee salary/insurance fields change via package or contract CRUD. */
+  readonly salaryDataChanged = output<void>();
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly contractsApi = inject(EmployeeContractsService);
   private readonly payrollApi = inject(EmployeePayrollItemsService);
-  private readonly employeesApi = inject(EmployeesService);
-  private readonly previewApi = inject(EmployeeSalaryPreviewService);
+  private readonly packageApi = inject(EmployeeSalaryPackageService);
   private readonly policiesApi = inject(HrPayrollPoliciesService);
   protected readonly i18n = inject(I18nService);
 
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly savingInsurance = signal(false);
-  protected readonly previewLoading = signal(false);
+  protected readonly savingPackage = signal(false);
   protected readonly contracts = signal<EmployeeContractListItemDto[]>([]);
   protected readonly payrollItems = signal<EmployeePayrollItemDto[]>([]);
-  protected readonly employee = signal<EmployeeDetailDto | null>(null);
-  protected readonly preview = signal<EmployeeSalaryPreviewDto | null>(null);
+  protected readonly salaryPackage = signal<EmployeeSalaryPackageDto | null>(null);
   protected readonly healthInsuranceMode = signal<HealthInsuranceMode>(2);
   protected readonly error = signal<string | null>(null);
-  protected readonly insuranceSuccess = signal<string | null>(null);
+  protected readonly packageSuccess = signal<string | null>(null);
   protected readonly showForm = signal(false);
   protected readonly editingId = signal<string | null>(null);
+  protected readonly showFieldErrors = signal(false);
 
   protected readonly contractTypeLabelKey = contractTypeLabelKey;
-  protected readonly payrollItemTypeLabelKey = payrollItemTypeLabelKey;
   protected readonly payrollRunStatusLabelKey = payrollRunStatusLabelKey;
   protected readonly formatEmployeeDate = formatEmployeeDate;
   protected readonly formatEmployeeMoney = formatEmployeeMoney;
+
+  protected readonly salaryPackageForm = this.fb.nonNullable.group({
+    basicSalary: [0, [Validators.required, Validators.min(0)]],
+    housingAllowance: [0, Validators.min(0)],
+    transportationAllowance: [0, Validators.min(0)],
+    insurableSalary: [null as number | null, Validators.min(0)],
+    isSocialInsuranceEnrolled: [true],
+    socialInsuranceOverridePct: [null as number | null, Validators.min(0)],
+    isHealthInsuranceEnrolled: [true],
+    healthInsuranceOverrideAmount: [null as number | null, Validators.min(0)],
+    healthInsuranceOverridePct: [null as number | null, Validators.min(0)],
+  });
 
   protected readonly form = this.fb.nonNullable.group({
     contractType: [CONTRACT_PERMANENT as ContractType, Validators.required],
@@ -93,15 +102,6 @@ export class EmployeeSalariesTabComponent {
     housingAllowance: [0, Validators.min(0)],
     transportationAllowance: [0, Validators.min(0)],
     isActive: [true],
-  });
-
-  protected readonly insuranceForm = this.fb.group({
-    insurableSalary: [null as number | null, Validators.min(0)],
-    isSocialInsuranceEnrolled: [true],
-    socialInsuranceOverridePct: [null as number | null, Validators.min(0)],
-    isHealthInsuranceEnrolled: [true],
-    healthInsuranceOverrideAmount: [null as number | null, Validators.min(0)],
-    healthInsuranceOverridePct: [null as number | null, Validators.min(0)],
   });
 
   constructor() {
@@ -129,12 +129,54 @@ export class EmployeeSalariesTabComponent {
     return authHasEmployeeContractPermission(this.auth, EMPLOYEE_CONTRACT_PERMISSIONS.delete);
   }
 
-  protected canEditInsurance(): boolean {
+  protected canEditPackage(): boolean {
     return authHasEmployeePermission(this.auth, EMPLOYEE_PERMISSIONS.edit);
   }
 
   protected isHealthPercentageMode(): boolean {
     return this.healthInsuranceMode() === 1;
+  }
+
+  protected saveSalaryPackage(): void {
+    if (!this.canEditPackage() || this.salaryPackageForm.invalid) {
+      this.showFieldErrors.set(true);
+      this.salaryPackageForm.markAllAsTouched();
+      return;
+    }
+    const pid = this.employeePublicId();
+    const raw = this.salaryPackageForm.getRawValue();
+    const hadContract = !!this.salaryPackage()?.activeContractPublicId;
+    const payload = {
+      basicSalary: Number(raw.basicSalary),
+      housingAllowance: Number(raw.housingAllowance) || 0,
+      transportationAllowance: Number(raw.transportationAllowance) || 0,
+      insurableSalary: raw.insurableSalary ?? null,
+      isSocialInsuranceEnrolled: !!raw.isSocialInsuranceEnrolled,
+      socialInsuranceOverridePct: raw.socialInsuranceOverridePct ?? null,
+      isHealthInsuranceEnrolled: !!raw.isHealthInsuranceEnrolled,
+      healthInsuranceOverrideAmount: raw.healthInsuranceOverrideAmount ?? null,
+      healthInsuranceOverridePct: raw.healthInsuranceOverridePct ?? null,
+    };
+
+    this.savingPackage.set(true);
+    this.error.set(null);
+    this.packageSuccess.set(null);
+    this.packageApi
+      .upsert(pid, payload)
+      .pipe(finalize(() => this.savingPackage.set(false)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (pkg) => {
+          this.applyPackage(pkg);
+          let msg = this.i18n.translate('employeeSalaryPackage.saved');
+          if (!hadContract && pkg.activeContractPublicId) {
+            msg += ` ${this.i18n.translate('employeeSalaryPackage.autoContractCreated')}`;
+          }
+          this.packageSuccess.set(msg);
+          this.reloadContracts(pid);
+          this.salaryDataChanged.emit();
+        },
+        error: (err: unknown) => this.error.set(resolveEmployeeFormError(err, this.i18n)),
+      });
   }
 
   protected openCreate(): void {
@@ -183,6 +225,7 @@ export class EmployeeSalariesTabComponent {
 
   protected saveContract(): void {
     if (this.form.invalid) {
+      this.showFieldErrors.set(true);
       this.form.markAllAsTouched();
       return;
     }
@@ -207,6 +250,7 @@ export class EmployeeSalariesTabComponent {
         this.showForm.set(false);
         this.editingId.set(null);
         this.reload(pid);
+        this.salaryDataChanged.emit();
       },
       error: (err: unknown) => this.error.set(resolveEmployeeContractsError(err, this.i18n)),
     };
@@ -226,52 +270,6 @@ export class EmployeeSalariesTabComponent {
       .subscribe(onDone);
   }
 
-  protected saveInsurance(): void {
-    const emp = this.employee();
-    if (!emp || !this.canEditInsurance()) {
-      return;
-    }
-    const raw = this.insuranceForm.getRawValue();
-    const payload = {
-      branchPublicId: normalizeGuidString(emp.branchPublicId) || emp.branchPublicId,
-      userPublicId: emp.userPublicId,
-      departmentPublicId: emp.departmentPublicId,
-      jobTitlePublicId: emp.jobTitlePublicId,
-      firstNameAr: emp.firstNameAr,
-      firstNameEn: emp.firstNameEn,
-      lastNameAr: emp.lastNameAr,
-      lastNameEn: emp.lastNameEn,
-      nationalId: emp.nationalId,
-      gender: emp.gender,
-      maritalStatus: emp.maritalStatus,
-      birthDate: emp.birthDate,
-      hireDate: emp.hireDate,
-      terminationDate: emp.terminationDate,
-      employmentStatus: emp.employmentStatus,
-      basicSalary: emp.basicSalary,
-      insurableSalary: raw.insurableSalary ?? null,
-      isSocialInsuranceEnrolled: !!raw.isSocialInsuranceEnrolled,
-      socialInsuranceOverridePct: raw.socialInsuranceOverridePct ?? null,
-      isHealthInsuranceEnrolled: !!raw.isHealthInsuranceEnrolled,
-      healthInsuranceOverrideAmount: raw.healthInsuranceOverrideAmount ?? null,
-      healthInsuranceOverridePct: raw.healthInsuranceOverridePct ?? null,
-    };
-
-    this.savingInsurance.set(true);
-    this.error.set(null);
-    this.insuranceSuccess.set(null);
-    this.employeesApi
-      .update(emp.publicId, payload)
-      .pipe(finalize(() => this.savingInsurance.set(false)), takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.insuranceSuccess.set(this.i18n.translate('employeeInsurance.saveSuccess'));
-          this.reload(emp.publicId);
-        },
-        error: (err: unknown) => this.error.set(resolveEmployeeFormError(err, this.i18n)),
-      });
-  }
-
   protected deleteContract(row: EmployeeContractListItemDto): void {
     if (!this.hasDelete()) {
       return;
@@ -283,7 +281,10 @@ export class EmployeeSalariesTabComponent {
       .delete(row.publicId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.reload(this.employeePublicId()),
+        next: () => {
+          this.reload(this.employeePublicId());
+          this.salaryDataChanged.emit();
+        },
         error: (err: unknown) => this.error.set(resolveEmployeeContractsError(err, this.i18n)),
       });
   }
@@ -293,26 +294,17 @@ export class EmployeeSalariesTabComponent {
     this.error.set(null);
     forkJoin({
       contracts: this.contractsApi.listPaged({ pageNumber: 1, pageSize: 100, employeePublicId }),
-      employee: this.employeesApi.getByPublicId(employeePublicId),
+      package: this.packageApi.get(employeePublicId),
       policies: this.policiesApi.get(),
     })
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ contracts, employee, policies }) => {
+        next: ({ contracts, package: pkg, policies }) => {
           this.contracts.set(contracts.items ?? []);
-          this.employee.set(employee);
+          this.applyPackage(pkg);
           this.healthInsuranceMode.set(policies.healthInsuranceMode);
-          this.insuranceForm.patchValue({
-            insurableSalary: employee.insurableSalary,
-            isSocialInsuranceEnrolled: employee.isSocialInsuranceEnrolled,
-            socialInsuranceOverridePct: employee.socialInsuranceOverridePct,
-            isHealthInsuranceEnrolled: employee.isHealthInsuranceEnrolled,
-            healthInsuranceOverrideAmount: employee.healthInsuranceOverrideAmount,
-            healthInsuranceOverridePct: employee.healthInsuranceOverridePct,
-          });
-          this.loadPreview(employeePublicId);
         },
-        error: (err: unknown) => this.error.set(resolveEmployeeContractsError(err, this.i18n)),
+        error: (err: unknown) => this.error.set(resolveEmployeeFormError(err, this.i18n)),
       });
 
     this.payrollApi
@@ -323,14 +315,27 @@ export class EmployeeSalariesTabComponent {
       });
   }
 
-  private loadPreview(employeePublicId: string): void {
-    this.previewLoading.set(true);
-    this.previewApi
-      .get(employeePublicId)
-      .pipe(finalize(() => this.previewLoading.set(false)), takeUntilDestroyed(this.destroyRef))
+  private reloadContracts(employeePublicId: string): void {
+    this.contractsApi
+      .listPaged({ pageNumber: 1, pageSize: 100, employeePublicId })
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (p) => this.preview.set(p),
-        error: () => this.preview.set(null),
+        next: (r) => this.contracts.set(r.items ?? []),
       });
+  }
+
+  private applyPackage(pkg: EmployeeSalaryPackageDto): void {
+    this.salaryPackage.set(pkg);
+    this.salaryPackageForm.patchValue({
+      basicSalary: pkg.basicSalary,
+      housingAllowance: pkg.housingAllowance,
+      transportationAllowance: pkg.transportationAllowance,
+      insurableSalary: pkg.insurableSalary,
+      isSocialInsuranceEnrolled: pkg.isSocialInsuranceEnrolled,
+      socialInsuranceOverridePct: pkg.socialInsuranceOverridePct,
+      isHealthInsuranceEnrolled: pkg.isHealthInsuranceEnrolled,
+      healthInsuranceOverrideAmount: pkg.healthInsuranceOverrideAmount,
+      healthInsuranceOverridePct: pkg.healthInsuranceOverridePct,
+    });
   }
 }

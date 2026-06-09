@@ -1,9 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { revealFormValidationErrors, clearFormValidationReveal } from '../../../../core/forms/reveal-form-validation.util';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { ApiBusinessError } from '../../../../core/errors/api-business.error';
+import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import {
@@ -20,7 +22,7 @@ import { bindProductTabLoad } from './product-tab-load.util';
 
 @Component({
   selector: 'app-product-barcodes-tab',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent],
   templateUrl: './product-barcodes-tab.component.html',
   styleUrls: ['../product-form.shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +47,8 @@ export class ProductBarcodesTabComponent {
   protected readonly BarcodeType = BarcodeType;
   protected readonly BarcodeValueSource = BarcodeValueSource;
   protected readonly lang = this.i18n.lang;
+
+  protected readonly showFieldErrors = signal(false);
 
   protected readonly addForm = this.fb.nonNullable.group({
     unitPublicId: [''],
@@ -109,8 +113,7 @@ export class ProductBarcodesTabComponent {
       return;
     }
     if (this.addForm.invalid) {
-      this.addForm.markAllAsTouched();
-      this.saveFailed.emit(this.i18n.translate('productForm.validation.barcodeRequired'));
+      revealFormValidationErrors(this.addForm, this.showFieldErrors);
       return;
     }
     this.addBarcode();
@@ -118,7 +121,10 @@ export class ProductBarcodesTabComponent {
 
   addBarcode(): void {
     if (!this.canSave() || this.addForm.invalid) {
-      this.addForm.markAllAsTouched();
+      revealFormValidationErrors(this.addForm, this.showFieldErrors);
+      if (this.addForm.invalid) {
+        this.showFieldErrors.set(true);
+      }
       return;
     }
     const v = this.addForm.getRawValue();
@@ -134,6 +140,7 @@ export class ProductBarcodesTabComponent {
       .pipe(finalize(() => this.adding.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
+          this.showFieldErrors.set(false);
           this.addForm.reset({
             unitPublicId: '',
             barcode: '',

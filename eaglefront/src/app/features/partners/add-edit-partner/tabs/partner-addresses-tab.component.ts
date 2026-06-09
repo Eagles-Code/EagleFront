@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
+import { revealFormValidationErrors } from '../../../../core/forms/reveal-form-validation.util';
 import { finalize } from 'rxjs';
 import { CountriesLookupService } from '../../../../core/countries/countries-lookup.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -13,7 +15,7 @@ import { bindPartnerTabLoad } from './partner-tab-load.util';
 
 @Component({
   selector: 'app-partner-addresses-tab',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent],
   templateUrl: './partner-addresses-tab.component.html',
   styleUrls: [
     '../../../products/add-edit-product/product-form.shared.scss',
@@ -38,10 +40,11 @@ export class PartnerAddressesTabComponent {
   protected readonly countries = signal<CodeLookupItem[]>([]);
   protected readonly loading = signal(false);
   protected readonly adding = signal(false);
+  protected readonly showFieldErrors = signal(false);
   protected readonly lang = this.i18n.lang;
 
   protected readonly addForm = this.fb.nonNullable.group({
-    countryPublicId: [''],
+    countryPublicId: ['', Validators.required],
     isDefault: [false],
   });
 
@@ -87,6 +90,12 @@ export class PartnerAddressesTabComponent {
     if (!this.canSave()) {
       return;
     }
+    if (this.addForm.invalid) {
+      revealFormValidationErrors(this.addForm, this.showFieldErrors);
+      this.saveFailed.emit('');
+      return;
+    }
+    this.showFieldErrors.set(false);
     const raw = this.addForm.getRawValue();
     this.adding.set(true);
     this.addressesApi

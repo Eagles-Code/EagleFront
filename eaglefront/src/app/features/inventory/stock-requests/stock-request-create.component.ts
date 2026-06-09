@@ -267,6 +267,13 @@ export class StockRequestCreateComponent {
     return productId ? this.availableBalance(productId) : 0;
   }
 
+  protected draftBalanceHintText(): string | null {
+    if (!this.productId()) {
+      return null;
+    }
+    return `${this.i18n.translate('stockRequestForm.colBalance')}: ${this.draftAvailableBalance().toLocaleString(undefined, { maximumFractionDigits: 4 })}`;
+  }
+
   protected focusProductSearch(): void {
     if (!this.canPickProducts()) {
       this.validateWarehousesForPick();

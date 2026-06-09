@@ -15,6 +15,10 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import {
+  clearFormValidationReveal,
+  revealFormValidationErrors,
+} from '../../../core/forms/reveal-form-validation.util';
+import {
   ATTENDANCE_PERMISSIONS,
   authHasAttendancePermission,
 } from '../../../core/hr/attendance-permissions';
@@ -59,6 +63,7 @@ export class AddEditAttendanceComponent {
   protected readonly catalogLoading = signal(true);
   protected readonly detailLoading = signal(false);
   protected readonly saving = signal(false);
+  protected readonly showFieldErrors = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly success = signal<string | null>(null);
 
@@ -152,11 +157,11 @@ export class AddEditAttendanceComponent {
     if (!this.hasSavePermission()) {
       return;
     }
-    this.form.markAllAsTouched();
     if (this.form.invalid) {
-      this.error.set(this.i18n.translate('attendanceForm.validationIncomplete'));
+      revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }
+    clearFormValidationReveal(this.showFieldErrors);
     const v = this.form.getRawValue();
     const overtimeRaw = v.overtimeHours.trim();
     const overtimeHours = overtimeRaw ? Number(overtimeRaw) : null;

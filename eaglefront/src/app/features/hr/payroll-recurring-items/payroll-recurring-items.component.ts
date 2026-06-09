@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { EMPTY, Subject, finalize, switchMap } from 'rxjs';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
+import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { PAYROLL_LIST_BRANCH_STORAGE_KEY, readStoredHrBranch, resolveDefaultHrBranchPublicId, writeStoredHrBranch } from '../../../core/hr/hr-branch-context';
 import { PayrollRecurringItemsService, type PayrollRecurringItemDto } from '../../../core/hr/payroll-recurring-items.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
@@ -15,7 +16,7 @@ import { formatPayrollMoney, payrollItemTypeLabelKey } from '../payroll.util';
 
 @Component({
   selector: 'app-payroll-recurring-items',
-  imports: [ReactiveFormsModule, TranslatePipe, RouterLink],
+  imports: [ReactiveFormsModule, TranslatePipe, RouterLink, FormFieldFooterComponent],
   templateUrl: './payroll-recurring-items.component.html',
   styleUrls: ['../payroll-shared.scss', './payroll-recurring-items.component.scss'],
   host: { class: 'hr-theme--payroll' },
@@ -35,6 +36,7 @@ export class PayrollRecurringItemsComponent {
   protected readonly branchFilter = signal('');
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly showForm = signal(false);
+  protected readonly showFieldErrors = signal(false);
   protected readonly editId = signal<string | null>(null);
   protected readonly itemTypes = [1, 2, 3, 4, 5, 6, 7, 8];
   protected readonly payrollItemTypeLabelKey = payrollItemTypeLabelKey;
@@ -113,6 +115,7 @@ export class PayrollRecurringItemsComponent {
   protected save(): void {
     const branch = this.branchFilter().trim();
     if (!branch || this.form.invalid) {
+      this.showFieldErrors.set(true);
       this.form.markAllAsTouched();
       return;
     }

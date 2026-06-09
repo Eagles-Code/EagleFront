@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -35,6 +36,7 @@ export class AddEditLeaveTypeComponent {
   protected readonly lang = this.i18n.lang;
 
   protected readonly detailLoading = signal(false);
+  protected readonly showFieldErrors = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly success = signal<string | null>(null);
@@ -143,7 +145,7 @@ export class AddEditLeaveTypeComponent {
     this.success.set(null);
     this.error.set(null);
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
+      revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }
     const raw = this.form.getRawValue();

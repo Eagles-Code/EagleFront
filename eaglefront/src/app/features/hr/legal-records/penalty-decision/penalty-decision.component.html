@@ -44,6 +44,12 @@
               <option [value]="e.publicId">{{ e.employeeCode }} — {{ i18n.lang() === 'en' ? e.displayNameEn : e.displayNameAr }}</option>
             }
           </select>
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.employeePublicId"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'forms.validation.required' }"
+          />
         </div>
         <div class="legal-field">
           <label>{{ 'legal.penalty.investigationNo' | translate }}</label>
@@ -52,6 +58,12 @@
         <div class="legal-field">
           <label>{{ 'legal.penalty.date' | translate }}</label>
           <input type="date" formControlName="actionDate" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.actionDate"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'forms.validation.required' }"
+          />
         </div>
         <div class="legal-field legal-form-grid__full">
           <label>{{ 'legal.penalty.type' | translate }}</label>
@@ -67,6 +79,12 @@
           <div class="legal-field">
             <label>{{ 'legal.penalty.days' | translate }}</label>
             <input type="number" formControlName="suspensionDays" min="0" step="1" />
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.suspensionDays"
+              [forceShow]="showFieldErrors()"
+              [errorKeys]="{ min: 'forms.validation.minZero' }"
+            />
             <span class="legal-field__hint">
               {{ dailyRate() | number:'1.2-2' }} × {{ deductionDays() }} =
               {{ penaltyDeduction() | number:'1.2-2' }} SAR
@@ -76,6 +94,12 @@
         <div class="legal-field legal-form-grid__full">
           <label>{{ 'legal.penalty.reason' | translate }}</label>
           <input formControlName="reason" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.reason"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'forms.validation.required' }"
+          />
         </div>
         <div class="legal-field legal-form-grid__full">
           <label>{{ 'legal.penalty.legalBasis' | translate }}</label>

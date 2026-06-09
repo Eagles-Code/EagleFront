@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
+import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
 import {
@@ -22,7 +23,7 @@ import { firstDayOfMonthInput, lastDayOfMonthInput, resolvePayrollError } from '
 
 @Component({
   selector: 'app-add-edit-payroll-run',
-  imports: [RouterLink, ReactiveFormsModule, TranslatePipe],
+  imports: [RouterLink, ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent],
   templateUrl: './add-edit-payroll-run.component.html',
   styleUrls: ['../payroll-shared.scss', './add-edit-payroll-run.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +40,7 @@ export class AddEditPayrollRunComponent {
 
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly showFieldErrors = signal(false);
   protected readonly branches = signal<BranchLookupItem[]>([]);
 
   protected readonly form = this.fb.nonNullable.group({
@@ -89,6 +91,7 @@ export class AddEditPayrollRunComponent {
 
   protected save(): void {
     if (!this.hasCreatePermission() || this.form.invalid) {
+      this.showFieldErrors.set(true);
       this.form.markAllAsTouched();
       return;
     }

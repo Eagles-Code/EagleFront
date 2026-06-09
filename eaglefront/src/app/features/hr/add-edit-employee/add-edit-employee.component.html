@@ -80,23 +80,59 @@
                   <div class="aee-grid aee-grid--2">
                     <label class="aee-field">
                       <span class="aee-field__label">{{ 'employeeForm.firstNameAr' | translate }} *</span>
-                      <input class="aee-input" type="text" formControlName="firstNameAr" dir="rtl" />
-                      <app-form-field-footer [control]="form.controls.firstNameAr" />
+                      <input class="aee-input" type="text" formControlName="firstNameAr" dir="rtl" [attr.maxlength]="250" />
+                      <app-form-field-footer
+                       [forceShow]="showFieldErrors()"
+                        [control]="form.controls.firstNameAr"
+                        [maxLength]="250"
+                        [errorKeys]="{
+                          required: 'brandForm.validation.nameArRequired',
+                          arabicOnly: 'forms.validation.arabicOnly',
+                          maxlength: 'forms.validation.maxLength'
+                        }"
+                      />
                     </label>
                     <label class="aee-field">
                       <span class="aee-field__label">{{ 'employeeForm.lastNameAr' | translate }} *</span>
-                      <input class="aee-input" type="text" formControlName="lastNameAr" dir="rtl" />
-                      <app-form-field-footer [control]="form.controls.lastNameAr" />
+                      <input class="aee-input" type="text" formControlName="lastNameAr" dir="rtl" [attr.maxlength]="250" />
+                      <app-form-field-footer
+                       [forceShow]="showFieldErrors()"
+                        [control]="form.controls.lastNameAr"
+                        [maxLength]="250"
+                        [errorKeys]="{
+                          required: 'brandForm.validation.nameArRequired',
+                          arabicOnly: 'forms.validation.arabicOnly',
+                          maxlength: 'forms.validation.maxLength'
+                        }"
+                      />
                     </label>
                     <label class="aee-field">
                       <span class="aee-field__label">{{ 'employeeForm.firstNameEn' | translate }} *</span>
-                      <input class="aee-input" type="text" formControlName="firstNameEn" dir="ltr" />
-                      <app-form-field-footer [control]="form.controls.firstNameEn" />
+                      <input class="aee-input" type="text" formControlName="firstNameEn" dir="ltr" [attr.maxlength]="250" />
+                      <app-form-field-footer
+                       [forceShow]="showFieldErrors()"
+                        [control]="form.controls.firstNameEn"
+                        [maxLength]="250"
+                        [errorKeys]="{
+                          required: 'brandForm.validation.nameEnRequired',
+                          englishOnly: 'forms.validation.englishOnly',
+                          maxlength: 'forms.validation.maxLength'
+                        }"
+                      />
                     </label>
                     <label class="aee-field">
                       <span class="aee-field__label">{{ 'employeeForm.lastNameEn' | translate }} *</span>
-                      <input class="aee-input" type="text" formControlName="lastNameEn" dir="ltr" />
-                      <app-form-field-footer [control]="form.controls.lastNameEn" />
+                      <input class="aee-input" type="text" formControlName="lastNameEn" dir="ltr" [attr.maxlength]="250" />
+                      <app-form-field-footer
+                       [forceShow]="showFieldErrors()"
+                        [control]="form.controls.lastNameEn"
+                        [maxLength]="250"
+                        [errorKeys]="{
+                          required: 'brandForm.validation.nameEnRequired',
+                          englishOnly: 'forms.validation.englishOnly',
+                          maxlength: 'forms.validation.maxLength'
+                        }"
+                      />
                     </label>
                     <label class="aee-field">
                       <span class="aee-field__label">{{ 'employeeForm.nationalId' | translate }}</span>
@@ -112,6 +148,11 @@
                         <option [ngValue]="1">{{ 'employeeForm.genderMale' | translate }}</option>
                         <option [ngValue]="2">{{ 'employeeForm.genderFemale' | translate }}</option>
                       </select>
+                      <app-form-field-footer
+                       [forceShow]="showFieldErrors()"
+                        [control]="form.controls.gender"
+                        [errorKeys]="{ required: 'forms.validation.required' }"
+                      />
                     </label>
                     <label class="aee-field">
                       <span class="aee-field__label">{{ 'employeeForm.maritalStatus' | translate }}</span>
@@ -121,6 +162,11 @@
                         <option [ngValue]="3">{{ 'employeeForm.maritalDivorced' | translate }}</option>
                         <option [ngValue]="4">{{ 'employeeForm.maritalWidowed' | translate }}</option>
                       </select>
+                      <app-form-field-footer
+                       [forceShow]="showFieldErrors()"
+                        [control]="form.controls.maritalStatus"
+                        [errorKeys]="{ required: 'forms.validation.required' }"
+                      />
                     </label>
                   </div>
                 </section>
@@ -145,7 +191,11 @@
                           <option [value]="b.publicId">{{ lang() === 'en' ? b.nameEn : b.nameAr }}</option>
                         }
                       </select>
-                      <app-form-field-footer [control]="form.controls.branchPublicId" />
+                      <app-form-field-footer
+                       [forceShow]="showFieldErrors()"
+                        [control]="form.controls.branchPublicId"
+                        [errorKeys]="{ required: 'safeForm.validation.branchRequired' }"
+                      />
                     </label>
                     <label class="aee-field">
                       <span class="aee-field__label">{{ 'employeeForm.department' | translate }}</span>
@@ -179,7 +229,11 @@
                     <label class="aee-field">
                       <span class="aee-field__label">{{ 'employeeForm.hireDate' | translate }} *</span>
                       <input class="aee-input" type="date" formControlName="hireDate" />
-                      <app-form-field-footer [control]="form.controls.hireDate" />
+                      <app-form-field-footer
+                       [forceShow]="showFieldErrors()"
+                        [control]="form.controls.hireDate"
+                        [errorKeys]="{ required: 'fiscalYearForm.validation.startDateRequired' }"
+                      />
                     </label>
                     <label class="aee-field">
                       <span class="aee-field__label">{{ 'employeeForm.terminationDate' | translate }}</span>
@@ -195,16 +249,6 @@
                   </h2>
                   <div class="aee-grid aee-grid--2">
                     <label class="aee-field">
-                      <span class="aee-field__label">{{ 'employeeForm.basicSalary' | translate }} *</span>
-                      <input class="aee-input" type="number" min="0" step="0.01" formControlName="basicSalary" />
-                      <app-form-field-footer [control]="form.controls.basicSalary" />
-                    </label>
-                    <label class="aee-field">
-                      <span class="aee-field__label">{{ 'employeeInsurance.insurableSalary' | translate }}</span>
-                      <input class="aee-input" type="number" min="0" step="0.01" formControlName="insurableSalary" />
-                      <small class="aee-field__hint">{{ 'employeeInsurance.insurableSalaryHint' | translate }}</small>
-                    </label>
-                    <label class="aee-field">
                       <span class="aee-field__label">{{ 'employeeForm.employmentStatus' | translate }}</span>
                       <select class="aee-input" formControlName="employmentStatus">
                         <option [ngValue]="1">{{ 'employeeManagement.statusActive' | translate }}</option>
@@ -214,8 +258,21 @@
                         <option [ngValue]="5">{{ 'employeeManagement.statusTerminated' | translate }}</option>
                         <option [ngValue]="6">{{ 'employeeManagement.statusResigned' | translate }}</option>
                       </select>
+                      <app-form-field-footer
+                       [forceShow]="showFieldErrors()"
+                        [control]="form.controls.employmentStatus"
+                        [errorKeys]="{ required: 'forms.validation.required' }"
+                      />
                     </label>
                   </div>
+                  @if (tabsEnabled()) {
+                    <p class="aee-field__hint">
+                      {{ 'employeeSalaryPackage.manageInSalariesTab' | translate }}
+                      <button type="button" class="aee-link-btn" (click)="setTab('salaries')">
+                        {{ 'employeeForm.tabSalaries' | translate }}
+                      </button>
+                    </p>
+                  }
                 </section>
               </form>
             }
@@ -232,7 +289,10 @@
           }
           @case ('salaries') {
             @if (publicId(); as pid) {
-              <app-employee-salaries-tab [employeePublicId]="pid" />
+              <app-employee-salaries-tab
+                [employeePublicId]="pid"
+                (salaryDataChanged)="onSalaryDataChanged()"
+              />
             }
           }
           @case ('documents') {

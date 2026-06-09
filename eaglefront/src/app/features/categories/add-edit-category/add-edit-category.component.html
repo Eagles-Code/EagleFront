@@ -100,6 +100,7 @@
                 [attr.placeholder]="'categoryForm.nameArPlaceholder' | translate"
               />
               <app-form-field-footer
+                [forceShow]="showFieldErrors()"
                 [control]="form.controls.nameAr"
                 [maxLength]="250"
                 [errorKeys]="{
@@ -121,6 +122,7 @@
                 [attr.placeholder]="'categoryForm.nameEnPlaceholder' | translate"
               />
               <app-form-field-footer
+                [forceShow]="showFieldErrors()"
                 [control]="form.controls.nameEn"
                 [maxLength]="250"
                 [errorKeys]="{
@@ -136,9 +138,11 @@
             <label class="acf-field">
               <span class="acf-field__label">{{ 'categoryForm.displayOrder' | translate }}</span>
               <input type="number" class="acf-input" formControlName="displayOrder" min="0" />
-              @if (shouldShowFieldError(form.controls.displayOrder)) {
-                <span class="acf-field__error">{{ 'categoryForm.validation.displayOrderMin' | translate }}</span>
-              }
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.displayOrder"
+                [errorKeys]="{ min: 'categoryForm.validation.displayOrderMin' }"
+              />
             </label>
 
             <div class="app-toggle-row">

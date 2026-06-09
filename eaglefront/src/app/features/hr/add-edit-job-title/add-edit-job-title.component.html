@@ -44,6 +44,7 @@
               }
             </select>
             <app-form-field-footer
+              [forceShow]="showFieldErrors()"
               [control]="form.controls.departmentPublicId"
               [errorKeys]="{ required: 'jobTitleForm.validation.departmentRequired' }"
             />
@@ -56,12 +57,18 @@
                 type="text"
                 class="ajt-input"
                 formControlName="nameAr"
+                [attr.maxlength]="250"
                 [attr.placeholder]="'jobTitleForm.nameArPlaceholder' | translate"
               />
               <app-form-field-footer
+                [forceShow]="showFieldErrors()"
                 [control]="form.controls.nameAr"
                 [maxLength]="250"
-                [errorKeys]="{ required: 'jobTitleForm.validation.nameArRequired' }"
+                [errorKeys]="{
+                  required: 'jobTitleForm.validation.nameArRequired',
+                  arabicOnly: 'forms.validation.arabicOnly',
+                  maxlength: 'forms.validation.maxLength'
+                }"
               />
             </label>
             <label class="ajt-field">
@@ -70,12 +77,18 @@
                 type="text"
                 class="ajt-input"
                 formControlName="nameEn"
+                [attr.maxlength]="250"
                 [attr.placeholder]="'jobTitleForm.nameEnPlaceholder' | translate"
               />
               <app-form-field-footer
+                [forceShow]="showFieldErrors()"
                 [control]="form.controls.nameEn"
                 [maxLength]="250"
-                [errorKeys]="{ required: 'jobTitleForm.validation.nameEnRequired' }"
+                [errorKeys]="{
+                  required: 'jobTitleForm.validation.nameEnRequired',
+                  englishOnly: 'forms.validation.englishOnly',
+                  maxlength: 'forms.validation.maxLength'
+                }"
               />
             </label>
           </div>

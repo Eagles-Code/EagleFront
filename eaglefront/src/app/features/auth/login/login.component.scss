@@ -295,7 +295,7 @@
   align-items: stretch;
   gap: var(--space-sm);
   width: 100%;
-  min-height: 3rem;
+  min-height: var(--control-height);
 }
 
 .login-control-group:focus-within .login-control-group__icon-slot:not(.login-control-group__icon-slot--passive) {

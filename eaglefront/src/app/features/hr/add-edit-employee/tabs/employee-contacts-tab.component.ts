@@ -9,7 +9,9 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
+import { revealFormValidationErrors } from '../../../../core/forms/reveal-form-validation.util';
 import { finalize } from 'rxjs/operators';
 import { EmployeeContactInfoService } from '../../../../core/hr/employee-contact-info.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -18,7 +20,7 @@ import { resolveEmployeeContactsError } from '../../employee.util';
 
 @Component({
   selector: 'app-employee-contacts-tab',
-  imports: [TranslatePipe, ReactiveFormsModule],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
   templateUrl: './employee-contacts-tab.component.html',
   styleUrl: './employee-contacts-tab.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,16 +39,17 @@ export class EmployeeContactsTabComponent {
 
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
+  protected readonly showFieldErrors = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({
-    personalMobile: [''],
-    personalEmail: [''],
-    emergencyContactName: [''],
+    personalMobile: ['', Validators.maxLength(20)],
+    personalEmail: ['', Validators.maxLength(250)],
+    emergencyContactName: ['', Validators.maxLength(250)],
     emergencyRelationship: [''],
-    emergencyPhone: [''],
-    city: [''],
-    district: [''],
-    addressDetails: [''],
+    emergencyPhone: ['', Validators.maxLength(20)],
+    city: ['', Validators.maxLength(250)],
+    district: ['', Validators.maxLength(250)],
+    addressDetails: ['', Validators.maxLength(500)],
   });
 
   constructor() {
@@ -62,6 +65,11 @@ export class EmployeeContactsTabComponent {
     if (!this.canSave()) {
       return;
     }
+    if (this.form.invalid) {
+      revealFormValidationErrors(this.form, this.showFieldErrors);
+      return;
+    }
+    this.showFieldErrors.set(false);
     const pid = this.employeePublicId();
     const raw = this.form.getRawValue();
     this.saving.set(true);

@@ -19,6 +19,12 @@
               <option [value]="e.publicId">{{ e.employeeCode }} — {{ i18n.lang() === 'en' ? e.displayNameEn : e.displayNameAr }}</option>
             }
           </select>
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.employeePublicId"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'forms.validation.required' }"
+          />
         </div>
         <div class="legal-field legal-form-grid__full">
           <label>{{ 'legal.warning.linkedIncident' | translate }}</label>
@@ -42,10 +48,22 @@
         <div class="legal-field">
           <label>{{ 'legal.warning.date' | translate }}</label>
           <input type="date" formControlName="actionDate" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.actionDate"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'forms.validation.required' }"
+          />
         </div>
         <div class="legal-field legal-form-grid__full">
           <label>{{ 'legal.warning.reason' | translate }}</label>
           <input formControlName="reason" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.reason"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'forms.validation.required' }"
+          />
         </div>
         <div class="legal-field legal-form-grid__full">
           <label>{{ 'legal.warning.letter' | translate }}</label>

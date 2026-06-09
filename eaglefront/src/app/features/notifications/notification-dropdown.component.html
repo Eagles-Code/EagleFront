@@ -1,0 +1,77 @@
+@if (open()) {
+  <div class="notif-dropdown surface-card" role="dialog" [attr.aria-label]="'shell.toolbar.notificationsAria' | translate">
+    <div class="notif-dropdown__header">
+      <h2 class="notif-dropdown__title">{{ 'shell.toolbar.notificationsAria' | translate }}</h2>
+    </div>
+
+    <div class="notif-dropdown__body">
+      @if (loading()) {
+        <p class="notif-dropdown__muted">{{ 'notifications.loading' | translate }}</p>
+      } @else if (errorMessage()) {
+        <p class="notif-dropdown__error" role="alert">{{ errorMessage() }}</p>
+      } @else if (items().length === 0) {
+        <p class="notif-dropdown__muted">{{ 'shell.toolbar.notificationsEmpty' | translate }}</p>
+      } @else {
+        <ul class="notif-dropdown__list">
+          @for (n of items(); track n.publicId) {
+            <li class="notif-dropdown__item" [class.notif-dropdown__item--unread]="!n.isRead">
+              @if (linkFor(n); as route) {
+                <a class="notif-dropdown__item-link" [routerLink]="route" (click)="onItemOpen(n); closed.emit()">
+                  <div class="notif-dropdown__item-top">
+                    <strong class="notif-dropdown__item-title">{{ titleFor(n) }}</strong>
+                    <span class="app-chip" [class.app-chip--pending]="!n.isRead" [class.app-chip--success]="n.isRead">
+                      {{ (n.isRead ? 'notifications.statusRead' : 'notifications.statusUnread') | translate }}
+                    </span>
+                  </div>
+                  <p class="notif-dropdown__item-meta">
+                    <span>{{ 'notifications.performedBy' | translate }}:</span>
+                    <span>{{ performedByFor(n) }}</span>
+                  </p>
+                  @if (messageFor(n)) {
+                    <p class="notif-dropdown__item-message">{{ messageFor(n) }}</p>
+                  }
+                  <p class="notif-dropdown__item-time">{{ timeFor(n) }}</p>
+                </a>
+              } @else {
+                <div class="notif-dropdown__item-body">
+                  <div class="notif-dropdown__item-top">
+                    <strong class="notif-dropdown__item-title">{{ titleFor(n) }}</strong>
+                    <span class="app-chip" [class.app-chip--pending]="!n.isRead" [class.app-chip--success]="n.isRead">
+                      {{ (n.isRead ? 'notifications.statusRead' : 'notifications.statusUnread') | translate }}
+                    </span>
+                  </div>
+                  <p class="notif-dropdown__item-meta">
+                    <span>{{ 'notifications.performedBy' | translate }}:</span>
+                    <span>{{ performedByFor(n) }}</span>
+                  </p>
+                  @if (messageFor(n)) {
+                    <p class="notif-dropdown__item-message">{{ messageFor(n) }}</p>
+                  }
+                  <p class="notif-dropdown__item-time">{{ timeFor(n) }}</p>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <div class="notif-dropdown__footer">
+      <button
+        type="button"
+        class="app-btn app-btn--outline notif-dropdown__footer-btn"
+        [disabled]="actionBusy() || loading() || items().length === 0"
+        (click)="markAllRead()"
+      >
+        {{ 'notifications.markAllRead' | translate }}
+      </button>
+      <a
+        class="app-btn app-btn--primary notif-dropdown__footer-btn"
+        routerLink="/app/notifications"
+        (click)="closed.emit()"
+      >
+        {{ 'shell.toolbar.notificationsViewAll' | translate }}
+      </a>
+    </div>
+  </div>
+}

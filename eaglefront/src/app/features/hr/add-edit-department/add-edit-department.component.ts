@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { of } from 'rxjs';
@@ -57,6 +58,7 @@ export class AddEditDepartmentComponent {
 
   protected readonly catalogLoading = signal(true);
   protected readonly detailLoading = signal(false);
+  protected readonly showFieldErrors = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly success = signal<string | null>(null);
@@ -144,7 +146,7 @@ export class AddEditDepartmentComponent {
     this.success.set(null);
     this.error.set(null);
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
+      revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }
     const raw = this.form.getRawValue();

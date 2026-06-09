@@ -95,6 +95,7 @@
                   [attr.placeholder]="'expenseCategoryForm.nameArPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameAr"
                   [maxLength]="250"
                   [errorKeys]="{
@@ -116,6 +117,7 @@
                   [attr.placeholder]="'expenseCategoryForm.nameEnPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameEn"
                   [maxLength]="250"
                   [errorKeys]="{
@@ -161,15 +163,12 @@
                     [attr.placeholder]="'expenseCategoryForm.accountSearchPlaceholder' | translate"
                   />
                 </div>
-                <span class="aec-field__hint">{{ 'expenseCategoryForm.accountSearchHint' | translate }}</span>
-                @if (
-                  shouldShowFieldError(form.controls.defaultExpenseAccountPublicId) &&
-                  form.controls.defaultExpenseAccountPublicId.hasError('required')
-                ) {
-                  <p class="app-field-error" role="alert">
-                    {{ 'expenseCategoryForm.validation.accountRequired' | translate }}
-                  </p>
-                }
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.defaultExpenseAccountPublicId"
+                  [hint]="'expenseCategoryForm.accountSearchHint'"
+                  [errorKeys]="{ required: 'expenseCategoryForm.validation.accountRequired' }"
+                />
               </label>
 
               <ul class="aec-account-list" role="listbox" [attr.aria-label]="'expenseCategoryForm.accountListAria' | translate">

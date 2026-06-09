@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -55,6 +56,7 @@ export class AddEditAccountComponent {
   protected readonly accountTypeOptions = ACCOUNT_TYPES;
 
   protected readonly detailLoading = signal(false);
+  protected readonly showFieldErrors = signal(false);
   protected readonly catalogLoading = signal(true);
   protected readonly saving = signal(false);
   protected readonly nextCodeLoading = signal(false);
@@ -350,7 +352,7 @@ export class AddEditAccountComponent {
     }
     this.error.set(null);
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
+      revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }
     const raw = this.form.getRawValue();

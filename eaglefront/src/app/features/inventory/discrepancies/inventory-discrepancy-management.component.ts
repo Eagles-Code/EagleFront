@@ -1,55 +1,140 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs/operators';
 import {
-  InventoryDiscrepanciesService,
-  type DiscrepancyListItemDto,
-} from '../../../core/inventory/inventory-discrepancies.service';
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs/operators';
+import { resolveApiError } from '../../../core/api/resolve-api-error.util';
+import { AuthService } from '../../../core/auth/auth.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import {
+  InventoryDiscrepancyStatus,
+  type DiscrepancyListItemDto,
+  type DiscrepancyResolutionTypeValue,
+  type InventoryDiscrepancyStatusValue,
+} from '../../../core/inventory/inventory-discrepancy.model';
+import {
+  authHasInventoryDiscrepancyViewPermission,
+} from '../../../core/inventory/inventory-discrepancy-permissions';
+import { InventoryDiscrepanciesService } from '../../../core/inventory/inventory-discrepancies.service';
 
 @Component({
   selector: 'app-inventory-discrepancy-management',
-  imports: [RouterLink, TranslatePipe, DatePipe],
-  template: `
-    <div class="disc-page">
-      <h1>Transfer discrepancies</h1>
-      @if (loading()) {
-        <p>...</p>
-      } @else {
-        <table>
-          <thead>
-            <tr><th>Code</th><th>Transfer</th><th>Status</th><th>Detected</th></tr>
-          </thead>
-          <tbody>
-            @for (d of rows(); track d.publicId) {
-              <tr>
-                <td>{{ d.code }}</td>
-                <td>{{ d.transferCode }}</td>
-                <td>{{ d.status }}</td>
-                <td>{{ d.detectedAt | date: 'short' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      }
-    </div>
-  `,
+  imports: [RouterLink, TranslatePipe],
+  templateUrl: './inventory-discrepancy-management.component.html',
+  styleUrl: './inventory-discrepancy-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventoryDiscrepancyManagementComponent {
   protected readonly i18n = inject(I18nService);
+  protected readonly DiscrepancyStatus = InventoryDiscrepancyStatus;
+  private readonly auth = inject(AuthService);
   private readonly api = inject(InventoryDiscrepanciesService);
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly loading = signal(true);
+  private readonly router = inject(Router);
+
+  protected readonly loading = signal(false);
+  protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<DiscrepancyListItemDto[]>([]);
+  protected readonly draftStatus = signal('');
+  protected readonly appliedStatus = signal<InventoryDiscrepancyStatusValue | null>(null);
+
+  protected readonly filteredRows = computed(() => {
+    const status = this.appliedStatus();
+    const all = this.rows();
+    if (!status) {
+      return all;
+    }
+    return all.filter((r) => r.status === status);
+  });
+
+  protected readonly summary = computed(() => {
+    const all = this.rows();
+    return {
+      total: all.length,
+      open: all.filter((r) => r.status === InventoryDiscrepancyStatus.Open).length,
+      investigating: all.filter((r) => r.status === InventoryDiscrepancyStatus.UnderInvestigation).length,
+      resolved: all.filter((r) =>
+        r.status === InventoryDiscrepancyStatus.Resolved || r.status === InventoryDiscrepancyStatus.Closed,
+      ).length,
+    };
+  });
 
   constructor() {
+    afterNextRender(() => this.load());
+  }
+
+  protected hasViewPermission(): boolean {
+    return authHasInventoryDiscrepancyViewPermission(this.auth);
+  }
+
+  protected statusLabel(status: InventoryDiscrepancyStatusValue): string {
+    return this.i18n.translate(`inventoryDiscrepancyManagement.status.${status}`);
+  }
+
+  protected resolutionLabel(resolution: DiscrepancyResolutionTypeValue | null): string {
+    if (!resolution) {
+      return '—';
+    }
+    return this.i18n.translate(`inventoryDiscrepancyManagement.resolution.${resolution}`);
+  }
+
+  protected statusClass(status: InventoryDiscrepancyStatusValue): string {
+    switch (status) {
+      case InventoryDiscrepancyStatus.Open:
+        return 'itm-badge--warn';
+      case InventoryDiscrepancyStatus.UnderInvestigation:
+        return 'itm-badge--info';
+      case InventoryDiscrepancyStatus.Resolved:
+        return 'itm-badge--success';
+      case InventoryDiscrepancyStatus.Closed:
+        return 'itm-badge--muted';
+      default:
+        return '';
+    }
+  }
+
+  protected formatDate(value: string): string {
+    if (!value) {
+      return '—';
+    }
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? value : d.toLocaleString(this.i18n.lang() === 'ar' ? 'ar-EG' : 'en-GB');
+  }
+
+  protected applyFilters(): void {
+    const raw = this.draftStatus();
+    this.appliedStatus.set(raw ? (Number(raw) as InventoryDiscrepancyStatusValue) : null);
+  }
+
+  protected openDiscrepancy(row: DiscrepancyListItemDto): void {
+    void this.router.navigate(['/app/inventory/discrepancies', row.publicId]);
+  }
+
+  private load(): void {
+    if (!this.hasViewPermission()) {
+      return;
+    }
+    this.loading.set(true);
+    this.error.set(null);
     this.api
       .list()
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
-      .subscribe((list) => this.rows.set(list));
+      .subscribe({
+        next: (list) => this.rows.set(list),
+        error: (err) => {
+          this.rows.set([]);
+          this.error.set(
+            resolveApiError(err, this.i18n, { fallbackKey: 'inventoryDiscrepancyManagement.errorGeneric' }),
+          );
+        },
+      });
   }
 }

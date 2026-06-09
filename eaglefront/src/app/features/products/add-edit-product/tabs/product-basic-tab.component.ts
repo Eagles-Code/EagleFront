@@ -212,7 +212,7 @@ export class ProductBasicTabComponent {
     this.normalizePricingControls();
     if (this.form.invalid) {
       this.revealFieldValidationErrors();
-      this.saveFailed.emit(this.i18n.translate('productForm.validation.fixFieldsBelow'));
+      this.saveFailed.emit('');
       return;
     }
     this.showFieldErrors.set(false);

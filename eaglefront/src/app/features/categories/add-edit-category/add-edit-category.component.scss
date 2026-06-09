@@ -252,17 +252,9 @@
   color: var(--color-on-surface-variant);
 }
 
-.acf-field__hint,
-.acf-field__error {
-  font: var(--font-body-sm);
-}
-
 .acf-field__hint {
+  font: var(--font-body-sm);
   color: var(--color-on-surface-variant);
-}
-
-.acf-field__error {
-  color: var(--color-error);
 }
 
 .acf-input {

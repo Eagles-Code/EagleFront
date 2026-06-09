@@ -7,6 +7,7 @@ import { forkJoin, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
+import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import {
@@ -22,7 +23,7 @@ import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 
 @Component({
   selector: 'app-add-edit-inventory-batch',
-  imports: [TranslatePipe, ReactiveFormsModule],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
   templateUrl: './add-edit-inventory-batch.component.html',
   styleUrl: './add-edit-inventory-batch.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,6 +50,7 @@ export class AddEditInventoryBatchComponent {
   protected readonly products = signal<ProductLookupItem[]>([]);
   protected readonly variantCode = signal<string | null>(null);
   protected readonly selectedAttachmentNames = signal<string[]>([]);
+  protected readonly showFieldErrors = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({
     warehousePublicId: ['', [Validators.required]],
@@ -121,8 +123,10 @@ export class AddEditInventoryBatchComponent {
     this.success.set(null);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.showFieldErrors.set(true);
       return;
     }
+    this.showFieldErrors.set(false);
 
     const raw = this.form.getRawValue();
     this.saving.set(true);

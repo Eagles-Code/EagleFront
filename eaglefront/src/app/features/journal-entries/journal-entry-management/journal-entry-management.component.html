@@ -81,14 +81,15 @@
               <span class="jem-field__label">{{ 'journalEntryManagement.filterTo' | translate }}</span>
               <input type="date" class="jem-field__control" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
             </label>
-          </div>
-          <div class="jem-filters__actions">
-            <button type="button" class="jem-btn jem-btn--primary" [disabled]="loading()" (click)="applyFilters()">
-              {{ 'journalEntryManagement.applyFilters' | translate }}
-            </button>
-            <button type="button" class="jem-btn jem-btn--ghost" [disabled]="loading()" (click)="resetFilters()">
-              {{ 'journalEntryManagement.resetFilters' | translate }}
-            </button>
+            <div class="jem-filters__actions">
+              <button type="button" class="jem-btn jem-btn--primary" [disabled]="loading()" (click)="applyFilters()">
+                <span class="material-symbols-outlined" translate="no">search</span>
+                {{ 'journalEntryManagement.applyFilters' | translate }}
+              </button>
+              <button type="button" class="jem-btn jem-btn--ghost" [disabled]="loading()" (click)="resetFilters()">
+                {{ 'journalEntryManagement.resetFilters' | translate }}
+              </button>
+            </div>
           </div>
         </section>
 

@@ -30,14 +30,32 @@
             <option [value]="b.publicId">{{ branchLabel(b) }}</option>
           }
         </select>
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.branchPublicId"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'forms.validation.required' }"
+        />
       </label>
       <label class="prm-field">
         <span class="prm-field__label">{{ 'payrollForm.periodStart' | translate }} *</span>
         <input type="date" class="prm-input" formControlName="periodStart" />
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.periodStart"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'forms.validation.required' }"
+        />
       </label>
       <label class="prm-field">
         <span class="prm-field__label">{{ 'payrollForm.periodEnd' | translate }} *</span>
         <input type="date" class="prm-input" formControlName="periodEnd" />
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.periodEnd"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'forms.validation.required' }"
+        />
       </label>
       <label class="prm-field">
         <span class="prm-field__label">{{ 'payrollForm.notes' | translate }}</span>

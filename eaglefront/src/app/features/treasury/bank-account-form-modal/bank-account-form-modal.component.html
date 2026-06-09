@@ -82,6 +82,7 @@
                 [attr.placeholder]="'bankForm.nameArPlaceholder' | translate"
               />
               <app-form-field-footer
+                [forceShow]="showFieldErrors()"
                 [control]="form.controls.nameAr"
                 [maxLength]="250"
                 [errorKeys]="{
@@ -103,6 +104,7 @@
                 [attr.placeholder]="'bankForm.nameEnPlaceholder' | translate"
               />
               <app-form-field-footer
+                [forceShow]="showFieldErrors()"
                 [control]="form.controls.nameEn"
                 [maxLength]="250"
                 [errorKeys]="{
@@ -121,15 +123,12 @@
                   <option [value]="c.publicId">{{ currencyLabel(c) }}</option>
                 }
               </select>
-              @if (
-                shouldShowFieldError(form.controls.currencyPublicId) &&
-                form.controls.currencyPublicId.hasError('required')
-              ) {
-                <p class="app-field-error" role="alert">{{ 'bankForm.validation.currencyRequired' | translate }}</p>
-              }
-              @if (!isCreate()) {
-                <span class="bafm-field__hint">{{ 'bankForm.currencyReadOnlyHint' | translate }}</span>
-              }
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.currencyPublicId"
+                [hint]="!isCreate() ? 'bankForm.currencyReadOnlyHint' : null"
+                [errorKeys]="{ required: 'bankForm.validation.currencyRequired' }"
+              />
             </label>
 
             <label class="bafm-field">
@@ -146,12 +145,12 @@
                   <span class="bafm-input-suffix__tag">{{ code }}</span>
                 }
               </div>
-              <span class="bafm-field__hint">{{ 'bankForm.openingBalanceHint' | translate }}</span>
-              @if (
-                shouldShowFieldError(form.controls.openingBalance) && form.controls.openingBalance.hasError('min')
-              ) {
-                <p class="app-field-error" role="alert">{{ 'bankForm.validation.openingBalanceMin' | translate }}</p>
-              }
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.openingBalance"
+                [hint]="'bankForm.openingBalanceHint'"
+                [errorKeys]="{ min: 'bankForm.validation.openingBalanceMin' }"
+              />
             </label>
 
             @if (!isCreate() && currentBalance() !== null) {

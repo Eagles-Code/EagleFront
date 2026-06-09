@@ -59,6 +59,12 @@
             <option [value]="pl.publicId">{{ priceListOption(pl) }}</option>
           }
         </select>
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="addForm.controls.priceListPublicId"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'partnerForm.validation.priceListRequired' }"
+        />
       </div>
       <div class="pf-field pf-field--switch">
         <span class="pf-field__label">{{ 'partnerForm.priceListsColStatus' | translate }}</span>

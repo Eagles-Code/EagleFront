@@ -100,9 +100,11 @@
                     <option [value]="b.publicId">{{ branchLabel(b) }}</option>
                   }
                 </select>
-                @if (shouldShowFieldError(form.controls.branchPublicId) && form.controls.branchPublicId.hasError('required')) {
-                  <p class="app-field-error" role="alert">{{ 'warehouseForm.validation.branchRequired' | translate }}</p>
-                }
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.branchPublicId"
+                  [errorKeys]="{ required: 'warehouseForm.validation.branchRequired' }"
+                />
               </label>
 
               <label class="awf-field">
@@ -116,6 +118,7 @@
                   [attr.placeholder]="'warehouseForm.nameArPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameAr"
                   [maxLength]="250"
                   [errorKeys]="{
@@ -137,6 +140,7 @@
                   [attr.placeholder]="'warehouseForm.nameEnPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameEn"
                   [maxLength]="250"
                   [errorKeys]="{

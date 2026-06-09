@@ -1,3 +1,5 @@
+@use '../../core/forms/form-controls' as form;
+
 .rep-page {
   max-width: 96rem;
   margin-inline: auto;
@@ -119,14 +121,7 @@
 }
 
 .rep-field__control {
-  width: 100%;
-  min-height: var(--control-height);
-  padding: var(--space-sm) var(--space-md);
-  border: var(--control-border);
-  border-radius: var(--control-radius);
-  background: var(--color-surface);
-  color: var(--color-on-surface);
-  font: var(--font-body-md);
+  @include form.eagle-form-control-base;
 }
 
 .rep-pagination {

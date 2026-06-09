@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { revealFormValidationErrors, clearFormValidationReveal } from '../../../../core/forms/reveal-form-validation.util';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { PriceListLookupItem } from '../../../../core/models/price-list.model';
@@ -13,7 +15,7 @@ import { bindPartnerTabLoad } from './partner-tab-load.util';
 
 @Component({
   selector: 'app-partner-price-lists-tab',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent],
   templateUrl: './partner-price-lists-tab.component.html',
   styleUrls: [
     '../../../products/add-edit-product/product-form.shared.scss',
@@ -39,6 +41,7 @@ export class PartnerPriceListsTabComponent {
   protected readonly loading = signal(false);
   protected readonly adding = signal(false);
   protected readonly lang = this.i18n.lang;
+  protected readonly showFieldErrors = signal(false);
 
   protected readonly addForm = this.fb.nonNullable.group({
     priceListPublicId: ['', Validators.required],
@@ -83,11 +86,12 @@ export class PartnerPriceListsTabComponent {
   }
 
   addAssignment(): void {
-    if (!this.canSave() || this.addForm.invalid) {
-      this.addForm.markAllAsTouched();
-      if (this.addForm.invalid) {
-        this.saveFailed.emit(this.i18n.translate('partnerForm.validation.priceListRequired'));
-      }
+    if (!this.canSave()) {
+      return;
+    }
+    if (this.addForm.invalid) {
+      revealFormValidationErrors(this.addForm, this.showFieldErrors);
+      this.saveFailed.emit('');
       return;
     }
     const raw = this.addForm.getRawValue();
@@ -102,6 +106,7 @@ export class PartnerPriceListsTabComponent {
       .pipe(finalize(() => this.adding.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
+          this.showFieldErrors.set(false);
           this.addForm.reset({ priceListPublicId: '', startDate: '', endDate: '', isActive: true });
           this.saved.emit();
           this.load();

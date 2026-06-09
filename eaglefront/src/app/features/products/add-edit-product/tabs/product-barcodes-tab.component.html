@@ -15,6 +15,12 @@
       <div class="pf-field">
         <label class="pf-field__label">{{ 'productForm.barcodeCode' | translate }}</label>
         <input class="pf-input" type="text" formControlName="barcode" />
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="addForm.controls.barcode"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'productForm.validation.barcodeRequired' }"
+        />
       </div>
       <div class="pf-field">
         <label class="pf-field__label">{{ 'productForm.barcodeType' | translate }}</label>

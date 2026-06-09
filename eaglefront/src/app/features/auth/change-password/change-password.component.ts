@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -6,6 +7,7 @@ import { Router, RouterLink } from '@angular/router';
 import { finalize, map, startWith } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
+import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -39,7 +41,7 @@ function strengthTierFromPassword(pw: string): number {
 
 @Component({
   selector: 'app-change-password',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, FormFieldFooterComponent],
   templateUrl: './change-password.component.html',
   styleUrl: './change-password.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,6 +59,7 @@ export class ChangePasswordComponent {
 
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly pending = signal(false);
+  protected readonly showFieldErrors = signal(false);
   protected readonly currentPasswordVisible = signal(false);
   protected readonly newPasswordVisible = signal(false);
   protected readonly shouldShowFieldError = shouldShowFieldError;
@@ -119,7 +122,7 @@ export class ChangePasswordComponent {
   protected submit(): void {
     this.errorMessage.set(null);
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
+      revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }
     const { currentPassword, newPassword } = this.form.getRawValue();

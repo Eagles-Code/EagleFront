@@ -80,9 +80,19 @@
             </section>
             <section class="ed-section">
               <h2>{{ 'employeeDetails.sectionSalary' | translate }}</h2>
+              @if (salaryPackage(); as p) {
+                <dl class="ed-dl">
+                  <div><dt>{{ 'employeeInsurance.previewBasic' | translate }}</dt><dd>{{ formatEmployeeMoney(p.basicSalary, lang()) }}</dd></div>
+                  <div><dt>{{ 'employeeInsurance.previewHousing' | translate }}</dt><dd>{{ formatEmployeeMoney(p.housingAllowance, lang()) }}</dd></div>
+                  <div><dt>{{ 'employeeInsurance.previewTransport' | translate }}</dt><dd>{{ formatEmployeeMoney(p.transportationAllowance, lang()) }}</dd></div>
+                  <div><dt>{{ 'employeeInsurance.previewNet' | translate }}</dt><dd><strong>{{ formatEmployeeMoney(p.netSalary, lang()) }}</strong></dd></div>
+                </dl>
+              } @else {
+                <dl class="ed-dl">
+                  <div><dt>{{ 'employeeDetails.basicSalaryCurrent' | translate }}</dt><dd>{{ formatEmployeeMoney(d.basicSalary, lang()) }}</dd></div>
+                </dl>
+              }
               <dl class="ed-dl">
-                <div><dt>{{ 'employeeDetails.basicSalaryCurrent' | translate }}</dt><dd>{{ formatEmployeeMoney(d.basicSalary, lang()) }}</dd></div>
-                <div><dt>{{ 'employeeInsurance.insurableSalary' | translate }}</dt><dd>{{ d.insurableSalary ? formatEmployeeMoney(d.insurableSalary, lang()) : '—' }}</dd></div>
                 <div><dt>{{ 'employeeDetails.labelStatus' | translate }}</dt>
                   <dd><span [class]="employmentStatusBadgeClass(d.employmentStatus)">{{ employmentStatusLabelKey(d.employmentStatus) | translate }}</span></dd>
                 </div>
@@ -110,13 +120,9 @@
             }
           }
           @case ('salaries') {
-            <p class="ed-salary-highlight">
-              <strong>{{ 'employeeDetails.basicSalaryCurrent' | translate }}:</strong>
-              {{ formatEmployeeMoney(d.basicSalary, lang()) }}
-            </p>
-            @if (salaryPreview(); as p) {
+            @if (salaryPackage(); as p) {
               <div class="ed-preview-card">
-                <h3 class="ed-subtitle">{{ 'employeeInsurance.previewTitle' | translate }}</h3>
+                <h3 class="ed-subtitle">{{ 'employeeSalaryPackage.previewSection' | translate }}</h3>
                 <dl class="ed-dl">
                   <div><dt>{{ 'employeeInsurance.previewBasic' | translate }}</dt><dd>{{ formatEmployeeMoney(p.basicSalary, lang()) }}</dd></div>
                   <div><dt>{{ 'employeeInsurance.previewHousing' | translate }}</dt><dd>{{ formatEmployeeMoney(p.housingAllowance, lang()) }}</dd></div>
@@ -130,7 +136,7 @@
                 </dl>
               </div>
             }
-            <h3 class="ed-subtitle">{{ 'employeeDetails.contractsTitle' | translate }}</h3>
+            <h3 class="ed-subtitle">{{ 'employeeSalaryPackage.contractsHistory' | translate }}</h3>
             @if (contracts().length === 0) {
               <p class="ed-empty">{{ 'employeeContracts.empty' | translate }}</p>
             } @else {

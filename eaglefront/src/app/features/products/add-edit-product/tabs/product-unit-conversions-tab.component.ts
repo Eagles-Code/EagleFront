@@ -1,9 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { revealFormValidationErrors, clearFormValidationReveal } from '../../../../core/forms/reveal-form-validation.util';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { ApiBusinessError } from '../../../../core/errors/api-business.error';
+import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import {
@@ -18,7 +20,7 @@ import { bindProductTabLoad } from './product-tab-load.util';
 
 @Component({
   selector: 'app-product-unit-conversions-tab',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent],
   templateUrl: './product-unit-conversions-tab.component.html',
   styleUrls: ['../product-form.shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,6 +44,7 @@ export class ProductUnitConversionsTabComponent {
   protected readonly adding = signal(false);
   protected readonly ProductUnitRelationType = ProductUnitRelationType;
   protected readonly lang = this.i18n.lang;
+  protected readonly showFieldErrors = signal(false);
 
   protected readonly addForm = this.fb.nonNullable.group({
     fromUnitPublicId: ['', Validators.required],
@@ -98,8 +101,7 @@ export class ProductUnitConversionsTabComponent {
       return;
     }
     if (this.addForm.invalid) {
-      this.addForm.markAllAsTouched();
-      this.saveFailed.emit(this.i18n.translate('productForm.validation.baseUnitRequired'));
+      revealFormValidationErrors(this.addForm, this.showFieldErrors);
       return;
     }
     this.addConversion();
@@ -107,7 +109,7 @@ export class ProductUnitConversionsTabComponent {
 
   addConversion(): void {
     if (!this.canSave() || this.addForm.invalid) {
-      this.addForm.markAllAsTouched();
+      revealFormValidationErrors(this.addForm, this.showFieldErrors);
       return;
     }
     const v = this.addForm.getRawValue();
@@ -122,6 +124,7 @@ export class ProductUnitConversionsTabComponent {
       .pipe(finalize(() => this.adding.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
+          this.showFieldErrors.set(false);
           this.addForm.reset({
             fromUnitPublicId: '',
             toUnitPublicId: '',

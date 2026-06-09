@@ -15,6 +15,7 @@ import { AccountsService } from '../../../core/accounting/accounts.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
+import { revealFormValidationErrors } from '../../../core/forms/reveal-form-validation.util';
 import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -60,6 +61,7 @@ export class AddEditExpenseCategoryComponent {
   protected readonly catalogLoading = signal(true);
   protected readonly detailLoading = signal(false);
   protected readonly saving = signal(false);
+  protected readonly showFieldErrors = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly success = signal<string | null>(null);
 
@@ -219,7 +221,7 @@ export class AddEditExpenseCategoryComponent {
     this.success.set(null);
     this.error.set(null);
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
+      revealFormValidationErrors(this.form, this.showFieldErrors);
       if (!this.form.controls.defaultExpenseAccountPublicId.value.trim()) {
         this.accountPickerOpen.set(true);
       }

@@ -103,6 +103,7 @@
                   [attr.placeholder]="'accountForm.nameArPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameAr"
                   [maxLength]="250"
                   [errorKeys]="{
@@ -125,6 +126,7 @@
                   [attr.placeholder]="'accountForm.nameEnPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameEn"
                   [maxLength]="250"
                   [errorKeys]="{
@@ -198,10 +200,10 @@
                   </label>
                 </div>
                 @if (form.hasError('rootMustBeGroup') && shouldShowFieldError(form)) {
-                  <span class="caf-error">{{ 'accountForm.validation.rootMustBeGroup' | translate }}</span>
+                  <p class="app-field-error" role="alert">{{ 'accountForm.validation.rootMustBeGroup' | translate }}</p>
                 }
                 @if (form.hasError('groupDoesNotPost') && shouldShowFieldError(form)) {
-                  <span class="caf-error">{{ 'accountForm.validation.groupDoesNotPost' | translate }}</span>
+                  <p class="app-field-error" role="alert">{{ 'accountForm.validation.groupDoesNotPost' | translate }}</p>
                 }
               </fieldset>
 

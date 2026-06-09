@@ -28,9 +28,19 @@
         type="text"
         formControlName="nameAr"
         dir="rtl"
+        [attr.maxlength]="250"
         [attr.placeholder]="'partnerForm.nameArPlaceholder' | translate"
       />
-      <app-form-field-footer [control]="form.controls.nameAr" />
+      <app-form-field-footer
+        [forceShow]="showFieldErrors()"
+        [control]="form.controls.nameAr"
+        [maxLength]="250"
+        [errorKeys]="{
+          required: 'brandForm.validation.nameArRequired',
+          arabicOnly: 'forms.validation.arabicOnly',
+          maxlength: 'forms.validation.maxLength'
+        }"
+      />
     </div>
     <div class="pf-field">
       <label class="pf-field__label" for="partnerNameEn">{{ 'partnerForm.nameEn' | translate }}</label>
@@ -40,9 +50,19 @@
         type="text"
         formControlName="nameEn"
         dir="ltr"
+        [attr.maxlength]="250"
         [attr.placeholder]="'partnerForm.nameEnPlaceholder' | translate"
       />
-      <app-form-field-footer [control]="form.controls.nameEn" />
+      <app-form-field-footer
+        [forceShow]="showFieldErrors()"
+        [control]="form.controls.nameEn"
+        [maxLength]="250"
+        [errorKeys]="{
+          required: 'brandForm.validation.nameEnRequired',
+          englishOnly: 'forms.validation.englishOnly',
+          maxlength: 'forms.validation.maxLength'
+        }"
+      />
     </div>
     <div class="pf-field">
       <label class="pf-field__label" for="partnerCountry">{{ 'partnerForm.country' | translate }}</label>
@@ -79,7 +99,11 @@
           }
         </select>
         <p class="pf-field__hint">{{ 'partnerForm.ledgerParentAccountHint' | translate }}</p>
-        <app-form-field-footer [control]="form.controls.ledgerParentAccountPublicId" />
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.ledgerParentAccountPublicId"
+          [errorKeys]="{ required: 'partnerForm.validation.ledgerParentRequired' }"
+        />
       </div>
     } @else {
       <div class="pf-field">

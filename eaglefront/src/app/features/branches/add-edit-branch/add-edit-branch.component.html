@@ -76,9 +76,11 @@
                     <option [value]="o.publicId">{{ orgLabel(o) }}</option>
                   }
                 </select>
-                @if (shouldShowFieldError(form.controls.organizationPublicId) && form.controls.organizationPublicId.hasError('required')) {
-                  <p class="app-field-error" role="alert">{{ 'branchForm.validation.organizationRequired' | translate }}</p>
-                }
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.organizationPublicId"
+                  [errorKeys]="{ required: 'branchForm.validation.organizationRequired' }"
+                />
               </label>
 
               <label class="abf-field abf-field--full">
@@ -98,6 +100,7 @@
                   [attr.placeholder]="'branchForm.nameArPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameAr"
                   [maxLength]="250"
                   [errorKeys]="{
@@ -119,6 +122,7 @@
                   [attr.placeholder]="'branchForm.nameEnPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameEn"
                   [maxLength]="250"
                   [errorKeys]="{

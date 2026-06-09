@@ -9,14 +9,42 @@
         <div class="pf-field">
           <label class="pf-field__label">{{ 'productForm.variantCode' | translate }}</label>
           <input class="pf-input" type="text" formControlName="code" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="addForm.controls.code"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'productForm.validation.variantCodeRequired' }"
+          />
         </div>
         <div class="pf-field">
           <label class="pf-field__label">{{ 'productForm.variantNameAr' | translate }}</label>
           <input class="pf-input" type="text" formControlName="nameAr" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="addForm.controls.nameAr"
+            [forceShow]="showFieldErrors()"
+            [maxLength]="250"
+            [errorKeys]="{
+              required: 'productForm.validation.nameArRequired',
+              arabicOnly: 'forms.validation.arabicOnly',
+              maxlength: 'forms.validation.maxLength'
+            }"
+          />
         </div>
         <div class="pf-field">
           <label class="pf-field__label">{{ 'productForm.variantNameEn' | translate }}</label>
           <input class="pf-input" type="text" formControlName="nameEn" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="addForm.controls.nameEn"
+            [forceShow]="showFieldErrors()"
+            [maxLength]="250"
+            [errorKeys]="{
+              required: 'productForm.validation.nameEnRequired',
+              englishOnly: 'forms.validation.englishOnly',
+              maxlength: 'forms.validation.maxLength'
+            }"
+          />
         </div>
         <div class="pf-field">
           <label class="pf-field__label">{{ 'productForm.variantBarcode' | translate }}</label>

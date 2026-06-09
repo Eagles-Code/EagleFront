@@ -12,6 +12,16 @@ const viewAliases = [
   'Inventory.Discrepancy.View',
 ] as const;
 
+const editAliases = [
+  INVENTORY_DISCREPANCY_PERMISSIONS.edit,
+  'inventory.discrepancy.edit',
+  'Inventory.Discrepancy.Edit',
+] as const;
+
 export function authHasInventoryDiscrepancyViewPermission(auth: AuthService): boolean {
   return viewAliases.some((c) => auth.hasPermission(c) || auth.tokenHasPermission(c));
+}
+
+export function authHasInventoryDiscrepancyEditPermission(auth: AuthService): boolean {
+  return editAliases.some((c) => auth.hasPermission(c) || auth.tokenHasPermission(c));
 }

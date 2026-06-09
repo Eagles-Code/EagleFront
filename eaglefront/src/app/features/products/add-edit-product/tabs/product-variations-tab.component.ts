@@ -4,6 +4,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { ApiBusinessError } from '../../../../core/errors/api-business.error';
+import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
+import { revealFormValidationErrors } from '../../../../core/forms/reveal-form-validation.util';
 import { arabicNameValidators, englishNameValidators } from '../../../../core/forms/locale-text.validators';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
@@ -13,7 +15,7 @@ import { bindProductTabLoad } from './product-tab-load.util';
 
 @Component({
   selector: 'app-product-variations-tab',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent],
   templateUrl: './product-variations-tab.component.html',
   styleUrls: ['../product-form.shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +36,7 @@ export class ProductVariationsTabComponent {
   protected readonly rows = signal<ProductVariantDetailDto[]>([]);
   protected readonly loading = signal(false);
   protected readonly adding = signal(false);
+  protected readonly showFieldErrors = signal(false);
 
   constructor() {
     bindProductTabLoad(() => this.productPublicId(), () => this.load());
@@ -69,8 +72,7 @@ export class ProductVariationsTabComponent {
       return;
     }
     if (this.addForm.invalid) {
-      this.addForm.markAllAsTouched();
-      this.saveFailed.emit(this.i18n.translate('productForm.validation.variantCodeRequired'));
+      revealFormValidationErrors(this.addForm, this.showFieldErrors);
       return;
     }
     this.addVariant();
@@ -78,7 +80,7 @@ export class ProductVariationsTabComponent {
 
   addVariant(): void {
     if (!this.canSave() || !this.isVariantProduct() || this.addForm.invalid) {
-      this.addForm.markAllAsTouched();
+      revealFormValidationErrors(this.addForm, this.showFieldErrors);
       return;
     }
     const v = this.addForm.getRawValue();
@@ -96,6 +98,7 @@ export class ProductVariationsTabComponent {
       .pipe(finalize(() => this.adding.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
+          this.showFieldErrors.set(false);
           this.addForm.reset({ code: '', nameAr: '', nameEn: '', barcode: '', sku: '', size: '', color: '' });
           this.load();
           this.saved.emit();

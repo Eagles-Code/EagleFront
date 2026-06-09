@@ -93,9 +93,11 @@
               [placeholder]="'login.placeholders.user' | translate"
             />
           </div>
-          @if (shouldShowFieldError(form.controls.userNameOrEmail) && form.controls.userNameOrEmail.hasError('required')) {
-            <p class="app-field-error" role="alert">{{ 'login.validation.userRequired' | translate }}</p>
-          }
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.userNameOrEmail"
+            [errorKeys]="{ required: 'login.validation.userRequired' }"
+          />
         </div>
 
         <div class="login-field">
@@ -124,9 +126,11 @@
               }}</span>
             </button>
           </div>
-          @if (shouldShowFieldError(form.controls.password) && form.controls.password.hasError('required')) {
-            <p class="app-field-error" role="alert">{{ 'login.validation.passwordRequired' | translate }}</p>
-          }
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.password"
+            [errorKeys]="{ required: 'login.validation.passwordRequired' }"
+          />
         </div>
 
         <div class="login-field">

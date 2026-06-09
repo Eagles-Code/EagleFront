@@ -1,80 +1,286 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs/operators';
+import { Subject } from 'rxjs';
+import { finalize, switchMap } from 'rxjs/operators';
 import { resolveApiError } from '../../core/api/resolve-api-error.util';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import { NotificationsService, type UserNotificationDto } from '../../core/notifications/notifications.service';
+import { NotificationEventsService } from '../../core/notifications/notification-events.service';
+import { formatNotificationDateTime } from '../../core/notifications/notification-time.util';
+import { notificationReferenceRoute } from '../../core/notifications/notification-reference.util';
+import {
+  NotificationsService,
+  type NotificationStatusFilter,
+  type UserNotificationDto,
+} from '../../core/notifications/notifications.service';
 
 @Component({
   selector: 'app-notifications-center',
   imports: [RouterLink, TranslatePipe],
-  template: `
-    <div class="nc-page">
-      <h1>{{ i18n.translate('shell.toolbar.notificationsAria') }}</h1>
-      @if (loading()) {
-        <p class="nc-muted">...</p>
-      } @else if (errorMessage()) {
-        <p class="nc-error" role="alert">{{ errorMessage() }}</p>
-      } @else if (items().length === 0) {
-        <p class="nc-muted">{{ i18n.translate('shell.toolbar.notificationsEmpty') }}</p>
-      } @else {
-        <ul class="nc-list">
-          @for (n of items(); track n.publicId) {
-            <li [class.nc-unread]="!n.isRead">
-              <strong>{{ lang() === 'en' ? n.titleEn : n.titleAr }}</strong>
-              <p>{{ lang() === 'en' ? (n.messageEn ?? '') : (n.messageAr ?? '') }}</p>
-              @if (!n.isRead) {
-                <button type="button" (click)="markRead(n)">{{ i18n.translate('common.save') }}</button>
-              }
-            </li>
-          }
-        </ul>
-      }
-    </div>
-  `,
-  styles: [
-    `
-      .nc-list { list-style: none; padding: 0; }
-      .nc-unread { background: var(--surface-container-low, #f1f4f6); }
-      .nc-error { color: var(--error, #b3261e); margin: 0; }
-      .nc-muted { color: var(--on-surface-variant, #5f6368); margin: 0; }
-    `,
-  ],
+  templateUrl: './notifications-center.component.html',
+  styleUrl: './notifications-center.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotificationsCenterComponent {
   protected readonly i18n = inject(I18nService);
   private readonly api = inject(NotificationsService);
+  private readonly events = inject(NotificationEventsService);
   private readonly destroyRef = inject(DestroyRef);
+
+  private readonly listRequest = new Subject<void>();
+  private searchDebounceId?: ReturnType<typeof setTimeout>;
+
   protected readonly lang = this.i18n.lang;
-  protected readonly loading = signal(true);
-  protected readonly errorMessage = signal<string | null>(null);
-  protected readonly items = signal<UserNotificationDto[]>([]);
+  protected readonly pageSize = 20;
+  protected readonly searchInput = signal('');
+  protected readonly searchQuery = signal('');
+  protected readonly statusFilter = signal<NotificationStatusFilter>('All');
+  protected readonly fromDate = signal('');
+  protected readonly toDate = signal('');
+  protected readonly sortBy = signal<'createdAt' | 'status' | 'title'>('createdAt');
+  protected readonly descending = signal(true);
+  protected readonly pageIndex = signal(0);
+
+  protected readonly loading = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly rows = signal<UserNotificationDto[]>([]);
+  protected readonly totalCount = signal(0);
+  protected readonly totalPages = signal(0);
+  protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly bulkBusy = signal(false);
+
+  protected readonly pageSlice = computed(() => {
+    const total = this.totalCount();
+    const idx = this.pageIndex();
+    const ps = this.pageSize;
+    const slice = this.rows();
+    if (total === 0) {
+      return { from: 0, to: 0, idx: 0, slice };
+    }
+    const from = idx * ps + 1;
+    const to = Math.min(total, (idx + 1) * ps);
+    return { from, to, idx, slice };
+  });
+
+  protected readonly pageNumbers = computed(() => {
+    const n = this.totalPages();
+    if (n <= 0) {
+      return [];
+    }
+    return Array.from({ length: n }, (_, i) => i + 1);
+  });
 
   constructor() {
-    this.load();
+    this.listRequest
+      .pipe(
+        switchMap(() => {
+          this.loading.set(true);
+          this.error.set(null);
+          return this.api
+            .listPaged({
+              pageNumber: this.pageIndex() + 1,
+              pageSize: this.pageSize,
+              status: this.statusFilter(),
+              search: this.searchQuery(),
+              sortBy: this.sortBy(),
+              descending: this.descending(),
+              fromDate: this.fromDate() || undefined,
+              toDate: this.toDate() || undefined,
+            })
+            .pipe(finalize(() => this.loading.set(false)));
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (pr) => {
+          this.rows.set(pr.items ?? []);
+          this.totalCount.set(pr.totalCount);
+          this.totalPages.set(pr.totalPages);
+        },
+        error: (err) => {
+          this.rows.set([]);
+          this.totalCount.set(0);
+          this.totalPages.set(0);
+          this.error.set(resolveApiError(err, this.i18n));
+        },
+      });
+
+    this.events.notificationReceived$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refresh());
+
+    afterNextRender(() => this.refresh());
+
+    this.destroyRef.onDestroy(() => {
+      if (this.searchDebounceId) {
+        clearTimeout(this.searchDebounceId);
+      }
+    });
   }
 
-  private load(): void {
-    this.loading.set(true);
-    this.errorMessage.set(null);
-    this.api
-      .list(1, 50)
-      .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (p) => this.items.set(p.items ?? []),
-        error: (err) => this.errorMessage.set(resolveApiError(err, this.i18n)),
-      });
+  protected titleFor(n: UserNotificationDto): string {
+    return this.lang() === 'en' ? n.titleEn : n.titleAr;
+  }
+
+  protected messageFor(n: UserNotificationDto): string {
+    return this.lang() === 'en' ? (n.messageEn ?? '') : (n.messageAr ?? '');
+  }
+
+  protected performedByFor(n: UserNotificationDto): string {
+    return n.performedByUserName?.trim() || this.i18n.translate('notifications.systemActor');
+  }
+
+  protected dateFor(n: UserNotificationDto): string {
+    return formatNotificationDateTime(n.createdAt, this.lang());
+  }
+
+  protected linkFor(n: UserNotificationDto): string[] | null {
+    return notificationReferenceRoute(n.referenceEntityType, n.referenceEntityPublicId);
+  }
+
+  protected onSearchInput(value: string): void {
+    this.searchInput.set(value);
+    if (this.searchDebounceId) {
+      clearTimeout(this.searchDebounceId);
+    }
+    this.searchDebounceId = setTimeout(() => {
+      this.searchQuery.set(value.trim());
+      this.pageIndex.set(0);
+      this.refresh();
+    }, 300);
+  }
+
+  protected onStatusChange(value: string): void {
+    this.statusFilter.set(value as NotificationStatusFilter);
+    this.pageIndex.set(0);
+    this.refresh();
+  }
+
+  protected onFromDateChange(value: string): void {
+    this.fromDate.set(value);
+    this.pageIndex.set(0);
+    this.refresh();
+  }
+
+  protected onToDateChange(value: string): void {
+    this.toDate.set(value);
+    this.pageIndex.set(0);
+    this.refresh();
+  }
+
+  protected onSortChange(value: string): void {
+    this.sortBy.set(value as 'createdAt' | 'status' | 'title');
+    this.pageIndex.set(0);
+    this.refresh();
+  }
+
+  protected toggleSortDirection(): void {
+    this.descending.update((v) => !v);
+    this.pageIndex.set(0);
+    this.refresh();
+  }
+
+  protected refresh(): void {
+    this.listRequest.next();
+  }
+
+  protected goPage(idx: number): void {
+    if (idx < 0 || idx >= this.totalPages() || this.loading()) {
+      return;
+    }
+    this.pageIndex.set(idx);
+    this.refresh();
+  }
+
+  protected rowBusy(n: UserNotificationDto): boolean {
+    return this.rowBusyPublicId() === n.publicId || this.loading();
   }
 
   protected markRead(n: UserNotificationDto): void {
-    this.api.markRead(n.publicId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        this.items.update((rows) => rows.map((r) => (r.publicId === n.publicId ? { ...r, isRead: true } : r)));
-      },
-      error: (err) => this.errorMessage.set(resolveApiError(err, this.i18n)),
-    });
+    if (n.isRead || this.rowBusy(n)) {
+      return;
+    }
+    this.rowBusyPublicId.set(n.publicId);
+    this.api
+      .markRead(n.publicId)
+      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.refresh(),
+        error: (err) => this.error.set(resolveApiError(err, this.i18n)),
+      });
+  }
+
+  protected markUnread(n: UserNotificationDto): void {
+    if (!n.isRead || this.rowBusy(n)) {
+      return;
+    }
+    this.rowBusyPublicId.set(n.publicId);
+    this.api
+      .markUnread(n.publicId)
+      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.refresh(),
+        error: (err) => this.error.set(resolveApiError(err, this.i18n)),
+      });
+  }
+
+  protected markAllRead(): void {
+    if (this.bulkBusy() || this.loading() || this.totalCount() === 0) {
+      return;
+    }
+    this.bulkBusy.set(true);
+    this.api
+      .markAllRead()
+      .pipe(finalize(() => this.bulkBusy.set(false)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.refresh(),
+        error: (err) => this.error.set(resolveApiError(err, this.i18n)),
+      });
+  }
+
+  protected confirmDeleteAll(): void {
+    if (this.bulkBusy() || this.loading() || this.totalCount() === 0) {
+      return;
+    }
+    if (!globalThis.confirm?.(this.i18n.translate('notifications.confirmDeleteAll'))) {
+      return;
+    }
+    this.bulkBusy.set(true);
+    this.api
+      .deleteAll()
+      .pipe(finalize(() => this.bulkBusy.set(false)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.pageIndex.set(0);
+          this.refresh();
+        },
+        error: (err) => this.error.set(resolveApiError(err, this.i18n)),
+      });
+  }
+
+  protected confirmDelete(n: UserNotificationDto): void {
+    if (this.rowBusy(n)) {
+      return;
+    }
+    if (!globalThis.confirm?.(this.i18n.translate('notifications.confirmDelete'))) {
+      return;
+    }
+    this.rowBusyPublicId.set(n.publicId);
+    this.api
+      .delete(n.publicId)
+      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.refresh(),
+        error: (err) => this.error.set(resolveApiError(err, this.i18n)),
+      });
   }
 }

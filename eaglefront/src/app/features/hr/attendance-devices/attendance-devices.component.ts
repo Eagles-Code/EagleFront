@@ -6,9 +6,11 @@ import {
   signal,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
+import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import {
   ATTENDANCE_PERMISSIONS,
@@ -24,7 +26,7 @@ import { resolveAttendanceImportError } from '../attendance-import.util';
 
 @Component({
   selector: 'app-attendance-devices',
-  imports: [TranslatePipe, RouterLink, ReactiveFormsModule],
+  imports: [TranslatePipe, RouterLink, ReactiveFormsModule, FormFieldFooterComponent],
   templateUrl: './attendance-devices.component.html',
   styleUrl: './attendance-devices.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,6 +44,7 @@ export class AttendanceDevicesComponent {
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly editingId = signal<string | null>(null);
+  protected readonly showFieldErrors = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({
     name: ['', Validators.required],
@@ -103,14 +106,19 @@ export class AttendanceDevicesComponent {
 
   protected cancelEdit(): void {
     this.editingId.set(null);
+    this.showFieldErrors.set(false);
     this.form.reset({ name: '', ipAddress: '', port: 4370, commKey: 0, isActive: true });
   }
 
   protected save(): void {
     if (!this.hasEditPermission() || this.form.invalid) {
-      this.form.markAllAsTouched();
+      revealFormValidationErrors(this.form, this.showFieldErrors);
+      if (this.form.invalid) {
+        this.showFieldErrors.set(true);
+      }
       return;
     }
+    this.showFieldErrors.set(false);
     const branch = this.branchId().trim();
     const v = this.form.getRawValue();
     const payload = {

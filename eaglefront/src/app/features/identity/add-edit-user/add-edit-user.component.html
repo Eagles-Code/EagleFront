@@ -74,33 +74,37 @@
             <label class="identity-field">
               <span class="identity-field__label">{{ 'userManagement.fieldUserName' | translate }}</span>
               <input class="identity-field__input" type="text" formControlName="userName" autocomplete="username" />
-              @if (shouldShowFieldError(form.controls.userName) && form.controls.userName.hasError('required')) {
-                <p class="app-field-error" role="alert">{{ 'userForm.validation.userNameRequired' | translate }}</p>
-              }
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.userName"
+                [errorKeys]="{ required: 'userForm.validation.userNameRequired' }"
+              />
             </label>
             @if (isCreate()) {
               <label class="identity-field">
                 <span class="identity-field__label">{{ 'userForm.fieldPassword' | translate }}</span>
                 <input class="identity-field__input" type="password" formControlName="password" autocomplete="new-password" />
-                @if (shouldShowFieldError(form.controls.password)) {
-                  @if (form.controls.password.hasError('required')) {
-                    <p class="app-field-error" role="alert">{{ 'userForm.validation.passwordRequired' | translate }}</p>
-                  } @else if (form.controls.password.hasError('minlength')) {
-                    <p class="app-field-error" role="alert">{{ 'userForm.validation.passwordShort' | translate }}</p>
-                  }
-                }
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.password"
+                  [errorKeys]="{
+                    required: 'userForm.validation.passwordRequired',
+                    minlength: 'userForm.validation.passwordShort'
+                  }"
+                />
               </label>
             }
             <label class="identity-field identity-field--span2">
               <span class="identity-field__label">{{ 'userManagement.fieldEmail' | translate }}</span>
               <input class="identity-field__input" type="email" formControlName="email" autocomplete="email" />
-              @if (shouldShowFieldError(form.controls.email)) {
-                @if (form.controls.email.hasError('required')) {
-                  <p class="app-field-error" role="alert">{{ 'userForm.validation.emailRequired' | translate }}</p>
-                } @else if (form.controls.email.hasError('email')) {
-                  <p class="app-field-error" role="alert">{{ 'userForm.validation.emailInvalid' | translate }}</p>
-                }
-              }
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.email"
+                [errorKeys]="{
+                  required: 'userForm.validation.emailRequired',
+                  email: 'userForm.validation.emailInvalid'
+                }"
+              />
             </label>
           </div>
         </section>
@@ -121,6 +125,7 @@
                 [attr.maxlength]="250"
               />
               <app-form-field-footer
+                [forceShow]="showFieldErrors()"
                 [control]="form.controls.fullNameAr"
                 [maxLength]="250"
                 [errorKeys]="{
@@ -139,6 +144,7 @@
                 [attr.maxlength]="250"
               />
               <app-form-field-footer
+                [forceShow]="showFieldErrors()"
                 [control]="form.controls.fullNameEn"
                 [maxLength]="250"
                 [errorKeys]="{

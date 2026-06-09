@@ -4,6 +4,22 @@
   gap: var(--space-md);
 }
 
+.est-package {
+  padding: var(--space-lg);
+}
+
+.est-package__head {
+  margin-bottom: var(--space-md);
+}
+
+.est-package__head h3 {
+  margin: 0 0 var(--space-xs);
+}
+
+.est-preview {
+  padding: var(--space-lg);
+}
+
 .est-error {
   color: var(--color-error);
   font: var(--font-body-md);

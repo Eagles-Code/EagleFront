@@ -59,6 +59,11 @@
           <label class="jef-field">
             <span class="jef-field__label">{{ 'journalEntryForm.fieldEntryDate' | translate }}</span>
             <input class="jef-field__control" type="date" formControlName="entryDate" />
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="headerForm.controls.entryDate"
+              [errorKeys]="journalEntryDateErrors"
+            />
           </label>
           <label class="jef-field">
             <span class="jef-field__label">{{ 'journalEntryForm.fieldBaseCurrency' | translate }}</span>
@@ -71,6 +76,11 @@
                 <option [value]="opt.value">{{ opt.label }}</option>
               }
             </select>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="headerForm.controls.baseCurrencyPublicId"
+              [errorKeys]="journalBaseCurrencyErrors"
+            />
           </label>
           <label class="jef-field">
             <span class="jef-field__label">{{ 'journalEntryForm.fieldBranch' | translate }}</span>
@@ -118,7 +128,7 @@
                 @let dims = lineDimensions($index);
                 <tr [formGroup]="line">
                   <td class="jef-col-index">{{ lineIndexLabel($index) }}</td>
-                  <td>
+                  <td class="jef-table__field-cell">
                     <select
                       class="jef-field__control"
                       formControlName="accountPublicId"
@@ -129,6 +139,11 @@
                         <option [value]="opt.value">{{ opt.label }}</option>
                       }
                     </select>
+                    <app-form-field-footer
+                      [forceShow]="showFieldErrors()"
+                      [control]="line.controls['accountPublicId']"
+                      [errorKeys]="journalAccountErrors"
+                    />
                   </td>
                   <td>
                     <select class="jef-field__control" formControlName="costCenterPublicId">
@@ -171,7 +186,7 @@
                     </td>
                   }
                   @if (showCurrencyColumn()) {
-                    <td>
+                    <td class="jef-table__field-cell">
                       @if (dims.showLineCurrency) {
                         <select
                           class="jef-field__control"
@@ -182,9 +197,14 @@
                             <option [value]="opt.value">{{ opt.label }}</option>
                           }
                         </select>
+                        <app-form-field-footer
+                          [forceShow]="showFieldErrors()"
+                          [control]="line.controls['currencyPublicId']"
+                          [errorKeys]="journalCurrencyErrors"
+                        />
                       }
                     </td>
-                    <td>
+                    <td class="jef-table__field-cell">
                       @if (dims.showLineCurrency) {
                         <input
                           class="jef-field__control jef-field__control--num"
@@ -193,10 +213,15 @@
                           step="0.0001"
                           formControlName="exchangeRate"
                         />
+                        <app-form-field-footer
+                          [forceShow]="showFieldErrors()"
+                          [control]="line.controls['exchangeRate']"
+                          [errorKeys]="journalExchangeRateErrors"
+                        />
                       }
                     </td>
                   }
-                  <td>
+                  <td class="jef-table__field-cell">
                     <input
                       class="jef-field__control jef-field__control--num"
                       type="number"
@@ -205,8 +230,13 @@
                       formControlName="debit"
                       (input)="onDebitInput($index)"
                     />
+                    <app-form-field-footer
+                      [forceShow]="showFieldErrors()"
+                      [control]="line.controls['debit']"
+                      [errorKeys]="journalAmountErrors"
+                    />
                   </td>
-                  <td>
+                  <td class="jef-table__field-cell">
                     <input
                       class="jef-field__control jef-field__control--num"
                       type="number"
@@ -214,6 +244,11 @@
                       step="0.01"
                       formControlName="credit"
                       (input)="onCreditInput($index)"
+                    />
+                    <app-form-field-footer
+                      [forceShow]="showFieldErrors()"
+                      [control]="line.controls['credit']"
+                      [errorKeys]="journalAmountErrors"
                     />
                   </td>
                   <td class="jef-col-action">

@@ -1,3 +1,5 @@
+@use '../../../core/forms/form-controls' as form;
+
 .iil-page {
   max-width: 90rem;
   margin-inline: auto;
@@ -96,10 +98,26 @@
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-lowest);
-  padding-inline: var(--space-sm);
+  min-height: var(--control-height);
+  box-sizing: border-box;
+  border: var(--control-border);
+  border-radius: var(--control-radius);
+  background: var(--control-bg);
+  padding-inline: var(--space-md);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-outline-variant));
+  }
+
+  &:focus-within {
+    border-color: var(--color-primary);
+    box-shadow: var(--control-focus-ring);
+    background: var(--color-surface);
+  }
 }
 
 .iil-field__icon {
@@ -107,30 +125,34 @@
   font-size: 1.25rem;
 }
 
-.iil-field__input,
 .iil-input,
 .iil-select {
-  width: 100%;
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-lowest);
-  padding: var(--space-sm) var(--space-md);
-  font: var(--font-body-md);
-  color: var(--color-on-surface);
+  @include form.eagle-form-control-base;
+}
+
+.iil-select {
+  @include form.eagle-form-select-rules;
 }
 
 .iil-field__input {
   flex: 1;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
   border: none;
   background: transparent;
-  padding-inline: 0;
-}
+  padding: 0;
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
 
-.iil-field__input:focus,
-.iil-input:focus,
-.iil-select:focus {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
+  &::placeholder {
+    color: color-mix(in srgb, var(--color-on-surface-variant) 72%, transparent);
+  }
+
+  &:focus {
+    outline: none;
+    box-shadow: none;
+  }
 }
 
 .iil-field__clear {
@@ -181,9 +203,12 @@
 .iil-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-xs);
-  border-radius: var(--radius-md);
-  padding: var(--space-sm) var(--space-md);
+  min-height: var(--control-height);
+  box-sizing: border-box;
+  border-radius: var(--control-radius);
+  padding: 0 var(--space-md);
   font: var(--font-label-md);
   cursor: pointer;
   border: 1px solid transparent;

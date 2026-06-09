@@ -51,14 +51,32 @@
         <label class="am-field am-field--wide">
           <span class="am-field__label">{{ 'attendanceImport.deviceName' | translate }}</span>
           <input class="am-select" formControlName="name" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.name"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'forms.validation.required' }"
+          />
         </label>
         <label class="am-field">
           <span class="am-field__label">{{ 'attendanceImport.deviceIp' | translate }}</span>
           <input class="am-select" formControlName="ipAddress" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.ipAddress"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'forms.validation.required' }"
+          />
         </label>
         <label class="am-field">
           <span class="am-field__label">{{ 'attendanceImport.devicePort' | translate }}</span>
           <input type="number" class="am-select" formControlName="port" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.port"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'forms.validation.required', min: 'forms.validation.min' }"
+          />
         </label>
         <label class="am-field">
           <span class="am-field__label">{{ 'attendanceImport.deviceCommKey' | translate }}</span>

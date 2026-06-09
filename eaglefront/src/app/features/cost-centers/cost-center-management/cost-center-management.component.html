@@ -73,6 +73,7 @@
               [attr.placeholder]="'costCenterManagement.nameArPlaceholder' | translate"
             />
             <app-form-field-footer
+              [forceShow]="showFieldErrors()"
               [control]="quickForm.controls.nameAr"
               [maxLength]="250"
               [errorKeys]="{
@@ -94,6 +95,7 @@
               [attr.placeholder]="'costCenterManagement.nameEnPlaceholder' | translate"
             />
             <app-form-field-footer
+              [forceShow]="showFieldErrors()"
               [control]="quickForm.controls.nameEn"
               [maxLength]="250"
               [errorKeys]="{

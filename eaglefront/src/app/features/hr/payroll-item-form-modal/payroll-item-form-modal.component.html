@@ -15,6 +15,12 @@
             <option [value]="e.publicId">{{ employeeLabel(e) }}</option>
           }
         </select>
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.employeePublicId"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'forms.validation.required' }"
+        />
       </label>
       <label class="prm-field">
         <span class="prm-field__label">{{ 'employeePayrollHistory.itemType' | translate }} *</span>
@@ -23,10 +29,22 @@
             <option [value]="t">{{ payrollItemTypeLabelKey(t) | translate }}</option>
           }
         </select>
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.itemType"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'forms.validation.required' }"
+        />
       </label>
       <label class="prm-field">
         <span class="prm-field__label">{{ 'employeePayrollHistory.amount' | translate }} *</span>
         <input type="number" class="prm-input" formControlName="amount" min="0" step="0.01" style="width: 100%" />
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.amount"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'forms.validation.required', min: 'forms.validation.min' }"
+        />
       </label>
       <div class="app-toggle-row prm-field">
         <span class="app-toggle-row__label">{{ 'employeePayrollHistory.isEarning' | translate }}</span>

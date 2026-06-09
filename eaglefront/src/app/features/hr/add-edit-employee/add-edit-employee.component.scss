@@ -1,3 +1,5 @@
+@use '../../../core/forms/form-controls' as form;
+
 .aee-page {
   max-width: 56rem;
   margin-inline: auto;
@@ -197,13 +199,21 @@
   font-size: 0.75rem;
 }
 
+.aee-link-btn {
+  margin-inline-start: 0.35rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-primary, #1a3353);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
 .aee-input {
-  min-height: 2.75rem;
-  padding-inline: var(--space-md);
-  border: 1px solid var(--color-outline-variant);
+  @include form.eagle-form-control-base;
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  font: var(--font-body-md);
 }
 
 .aee-input--readonly {

@@ -91,6 +91,7 @@ export class AddEditEmployeeComponent {
   protected readonly catalogLoading = signal(true);
   protected readonly detailLoading = signal(false);
   protected readonly saving = signal(false);
+  protected readonly showFieldErrors = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly success = signal<string | null>(null);
   protected readonly isCreate = signal(true);
@@ -120,8 +121,6 @@ export class AddEditEmployeeComponent {
     userPublicId: [''],
     hireDate: ['', Validators.required],
     terminationDate: [''],
-    basicSalary: [0, [Validators.required, Validators.min(0)]],
-    insurableSalary: [null as number | null, Validators.min(0)],
     employmentStatus: [EMPLOYMENT_ACTIVE, Validators.required],
   });
 
@@ -243,6 +242,13 @@ export class AddEditEmployeeComponent {
     this.error.set(null);
   }
 
+  protected onSalaryDataChanged(): void {
+    const pid = this.publicId();
+    if (pid) {
+      this.loadDetail(pid);
+    }
+  }
+
   protected onContactsSaveFailed(message: string): void {
     this.error.set(message);
     this.success.set(null);
@@ -255,9 +261,11 @@ export class AddEditEmployeeComponent {
     this.success.set(null);
     this.error.set(null);
     if (this.form.invalid) {
+      this.showFieldErrors.set(true);
       this.form.markAllAsTouched();
       return;
     }
+    this.showFieldErrors.set(false);
     const raw = this.form.getRawValue();
     const snap = this.detailSnapshot();
     const payload = {
@@ -276,8 +284,8 @@ export class AddEditEmployeeComponent {
       hireDate: raw.hireDate.trim(),
       terminationDate: raw.terminationDate.trim() || null,
       employmentStatus: raw.employmentStatus,
-      basicSalary: Number(raw.basicSalary),
-      insurableSalary: raw.insurableSalary ?? null,
+      basicSalary: snap?.basicSalary ?? 0,
+      insurableSalary: snap?.insurableSalary ?? null,
       isSocialInsuranceEnrolled: snap?.isSocialInsuranceEnrolled ?? true,
       socialInsuranceOverridePct: snap?.socialInsuranceOverridePct ?? null,
       isHealthInsuranceEnrolled: snap?.isHealthInsuranceEnrolled ?? true,
@@ -293,7 +301,7 @@ export class AddEditEmployeeComponent {
         .subscribe({
           next: (newId) => {
             void this.router.navigate(['/app/hr/employees', newId, 'edit'], {
-              queryParams: { tab: 'contacts' },
+              queryParams: { tab: 'salaries' },
               replaceUrl: true,
             });
           },
@@ -384,8 +392,6 @@ export class AddEditEmployeeComponent {
       userPublicId: normalizeGuidString(d.userPublicId ?? '') || d.userPublicId || '',
       hireDate: d.hireDate,
       terminationDate: d.terminationDate ?? '',
-      basicSalary: d.basicSalary,
-      insurableSalary: d.insurableSalary,
       employmentStatus: d.employmentStatus,
     });
     this.form.controls.employeeCode.enable({ emitEvent: false });

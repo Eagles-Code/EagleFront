@@ -23,6 +23,12 @@
             <option [value]="e.publicId">{{ e.employeeCode }} — {{ i18n.lang() === 'en' ? e.displayNameEn : e.displayNameAr }}</option>
           }
         </select>
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.employeePublicId"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'forms.validation.required' }"
+        />
       </div>
       <div class="legal-field">
         <label>{{ 'legal.violation.type' | translate }}</label>
@@ -31,10 +37,22 @@
             <option [value]="t">{{ violationTypeLabelKey(t) | translate }}</option>
           }
         </select>
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.violationType"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'forms.validation.required' }"
+        />
       </div>
       <div class="legal-field">
         <label>{{ 'legal.violation.date' | translate }}</label>
         <input type="date" formControlName="actionDate" />
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.actionDate"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'forms.validation.required' }"
+        />
       </div>
       <div class="legal-field">
         <label>{{ 'legal.violation.time' | translate }}</label>
@@ -42,7 +60,14 @@
       </div>
       <div class="legal-field legal-form-grid__full">
         <label>{{ 'legal.violation.reason' | translate }}</label>
-        <input formControlName="reason" />
+        <input formControlName="reason" maxlength="1000" />
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.reason"
+          [forceShow]="showFieldErrors()"
+          [maxLength]="1000"
+          [errorKeys]="{ required: 'forms.validation.required', maxlength: 'forms.validation.maxLength' }"
+        />
       </div>
       <div class="legal-field legal-form-grid__full">
         <label>{{ 'legal.violation.details' | translate }}</label>

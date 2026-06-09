@@ -1,0 +1,201 @@
+<div class="nc-page">
+  <header class="nc-masthead">
+    <div class="nc-masthead__intro">
+      <h1 class="nc-masthead__title">{{ 'notifications.pageTitle' | translate }}</h1>
+      <p class="nc-masthead__lede">{{ 'notifications.pageSubtitle' | translate }}</p>
+    </div>
+    <div class="nc-masthead__actions">
+      <button
+        type="button"
+        class="nc-btn nc-btn--outline"
+        [disabled]="bulkBusy() || loading() || totalCount() === 0"
+        (click)="markAllRead()"
+      >
+        <span class="material-symbols-outlined" translate="no">done_all</span>
+        {{ 'notifications.markAllRead' | translate }}
+      </button>
+      <button
+        type="button"
+        class="nc-btn nc-btn--danger"
+        [disabled]="bulkBusy() || loading() || totalCount() === 0"
+        (click)="confirmDeleteAll()"
+      >
+        <span class="material-symbols-outlined" translate="no">delete_sweep</span>
+        {{ 'notifications.deleteAll' | translate }}
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="nc-banner nc-banner--error" role="alert">{{ error() }}</div>
+  }
+
+  <div class="nc-toolbar surface-card">
+    <label class="nc-toolbar__search">
+      <span class="material-symbols-outlined nc-toolbar__search-icon" translate="no">search</span>
+      <input
+        type="search"
+        class="nc-toolbar__search-input"
+        [value]="searchInput()"
+        (input)="onSearchInput($any($event.target).value)"
+        [attr.placeholder]="'notifications.searchPlaceholder' | translate"
+        [attr.aria-label]="'notifications.searchPlaceholder' | translate"
+      />
+    </label>
+    <div class="nc-toolbar__filters">
+      <select
+        class="nc-select"
+        [value]="statusFilter()"
+        (change)="onStatusChange($any($event.target).value)"
+        [attr.aria-label]="'notifications.statusAll' | translate"
+      >
+        <option value="All">{{ 'notifications.statusAll' | translate }}</option>
+        <option value="Unread">{{ 'notifications.statusUnread' | translate }}</option>
+        <option value="Read">{{ 'notifications.statusRead' | translate }}</option>
+      </select>
+      <input
+        type="date"
+        class="nc-date"
+        [value]="fromDate()"
+        (change)="onFromDateChange($any($event.target).value)"
+        [attr.aria-label]="'notifications.fromDate' | translate"
+      />
+      <input
+        type="date"
+        class="nc-date"
+        [value]="toDate()"
+        (change)="onToDateChange($any($event.target).value)"
+        [attr.aria-label]="'notifications.toDate' | translate"
+      />
+      <select
+        class="nc-select"
+        [value]="sortBy()"
+        (change)="onSortChange($any($event.target).value)"
+        [attr.aria-label]="'notifications.sortBy' | translate"
+      >
+        <option value="createdAt">{{ 'notifications.sortCreatedAt' | translate }}</option>
+        <option value="status">{{ 'notifications.sortStatus' | translate }}</option>
+        <option value="title">{{ 'notifications.sortTitle' | translate }}</option>
+      </select>
+      <button
+        type="button"
+        class="nc-icon-btn"
+        (click)="toggleSortDirection()"
+        [attr.aria-label]="'notifications.toggleSort' | translate"
+        [attr.title]="'notifications.toggleSort' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">{{ descending() ? 'arrow_downward' : 'arrow_upward' }}</span>
+      </button>
+      <button
+        type="button"
+        class="nc-icon-btn"
+        [disabled]="loading()"
+        (click)="refresh()"
+        [attr.aria-label]="'notifications.refreshAria' | translate"
+      >
+        <span class="material-symbols-outlined" [class.nc-spin]="loading()" translate="no">refresh</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="surface-card nc-table-card" [class.nc-table-card--busy]="loading()">
+    <div class="nc-table-scroll">
+      <table class="nc-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'notifications.colTitle' | translate }}</th>
+            <th scope="col">{{ 'notifications.colPerformedBy' | translate }}</th>
+            <th scope="col">{{ 'notifications.colBody' | translate }}</th>
+            <th scope="col">{{ 'notifications.colCreatedAt' | translate }}</th>
+            <th scope="col">{{ 'notifications.colStatus' | translate }}</th>
+            <th scope="col">{{ 'notifications.colActions' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (!loading() && rows().length === 0) {
+            <tr>
+              <td colspan="6" class="nc-table__empty">{{ 'shell.toolbar.notificationsEmpty' | translate }}</td>
+            </tr>
+          } @else {
+            @for (n of rows(); track n.publicId) {
+              <tr [class.nc-table__row--unread]="!n.isRead">
+                <td>
+                  @if (linkFor(n); as route) {
+                    <a class="nc-table__link" [routerLink]="route">{{ titleFor(n) }}</a>
+                  } @else {
+                    {{ titleFor(n) }}
+                  }
+                </td>
+                <td>{{ performedByFor(n) }}</td>
+                <td class="nc-table__body-cell">{{ messageFor(n) || '—' }}</td>
+                <td>{{ dateFor(n) }}</td>
+                <td>
+                  <span class="app-chip" [class.app-chip--pending]="!n.isRead" [class.app-chip--success]="n.isRead">
+                    {{ (n.isRead ? 'notifications.statusRead' : 'notifications.statusUnread') | translate }}
+                  </span>
+                </td>
+                <td>
+                  <div class="nc-table__actions">
+                    @if (!n.isRead) {
+                      <button type="button" class="nc-action-btn" [disabled]="rowBusy(n)" (click)="markRead(n)">
+                        {{ 'notifications.markRead' | translate }}
+                      </button>
+                    } @else {
+                      <button type="button" class="nc-action-btn" [disabled]="rowBusy(n)" (click)="markUnread(n)">
+                        {{ 'notifications.markUnread' | translate }}
+                      </button>
+                    }
+                    <button type="button" class="nc-action-btn nc-action-btn--danger" [disabled]="rowBusy(n)" (click)="confirmDelete(n)">
+                      {{ 'notifications.delete' | translate }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (loading()) {
+      <div class="nc-table-overlay" aria-hidden="true"></div>
+    }
+  </div>
+
+  <div class="app-pagination app-pagination--in-card">
+    <p class="app-pagination__summary">
+      {{ 'notifications.paginationSummary' | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() } }}
+    </p>
+    <nav class="app-pagination__nav" [attr.aria-label]="'notifications.paginationNav' | translate">
+      <button
+        type="button"
+        class="app-pagination__btn"
+        [disabled]="pageSlice().idx <= 0 || loading()"
+        (click)="goPage(pageSlice().idx - 1)"
+        [attr.aria-label]="'notifications.paginationPrev' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">chevron_left</span>
+      </button>
+      @for (p of pageNumbers(); track p) {
+        <button
+          type="button"
+          class="app-pagination__btn"
+          [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
+          [disabled]="loading()"
+          (click)="goPage(p - 1)"
+          [attr.aria-label]="'notifications.paginationPage' | translate: { page: p }"
+        >
+          {{ p }}
+        </button>
+      }
+      <button
+        type="button"
+        class="app-pagination__btn"
+        [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+        (click)="goPage(pageSlice().idx + 1)"
+        [attr.aria-label]="'notifications.paginationNext' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">chevron_right</span>
+      </button>
+    </nav>
+  </div>
+</div>

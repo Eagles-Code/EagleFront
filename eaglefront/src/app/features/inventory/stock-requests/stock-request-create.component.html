@@ -60,6 +60,7 @@
                 <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
               </div>
               <app-form-field-footer
+                [forceShow]="showFieldErrors()"
                 [control]="form.controls.requestingWarehousePublicId"
                 [forceShow]="showFieldErrors()"
                 [errorKeys]="warehouseFieldErrorKeys"
@@ -80,6 +81,7 @@
                 <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
               </div>
               <app-form-field-footer
+                [forceShow]="showFieldErrors()"
                 [control]="form.controls.supplyingWarehousePublicId"
                 [forceShow]="showFieldErrors()"
                 [errorKeys]="warehouseFieldErrorKeys"
@@ -91,6 +93,7 @@
               <span>{{ 'stockRequestForm.requestDate' | translate }}</span>
               <input type="date" formControlName="requestDate" />
               <app-form-field-footer
+                [forceShow]="showFieldErrors()"
                 [control]="form.controls.requestDate"
                 [forceShow]="showFieldErrors()"
                 [errorKeys]="requestDateErrorKeys"
@@ -186,6 +189,7 @@
                     </ul>
                   }
                   <app-form-field-footer
+                    [forceShow]="showFieldErrors()"
                     [control]="lineDraft.controls.productPublicId"
                     [forceShow]="showFieldErrors()"
                     [errorKeys]="lineDraftProductErrorKeys"
@@ -201,14 +205,11 @@
                     min="0.0001"
                     step="any"
                   />
-                  @if (productId()) {
-                    <span class="itf-add-form__hint-inline">
-                      {{ 'stockRequestForm.colBalance' | translate }}: {{ draftAvailableBalance() | number: '1.0-4' }}
-                    </span>
-                  }
                   <app-form-field-footer
+                    [forceShow]="showFieldErrors()"
                     [control]="lineDraft.controls.requestedQty"
                     [forceShow]="showFieldErrors()"
+                    [hintText]="draftBalanceHintText()"
                     [errorKeys]="lineDraftQtyErrorKeys"
                   />
                 </label>

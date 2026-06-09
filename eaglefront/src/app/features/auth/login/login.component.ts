@@ -1,11 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
 import { afterNextRender, ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize, switchMap, tap } from 'rxjs';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { AuthService } from '../../../core/auth/auth.service';
-import { shouldShowFieldError } from '../../../core/forms/field-error.util';
+import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -16,7 +17,7 @@ import type { ThemeId } from '../../../core/theme/theme.constants';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,9 +38,8 @@ export class LoginComponent {
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly pending = signal(false);
+  protected readonly showFieldErrors = signal(false);
   protected readonly passwordVisible = signal(false);
-  protected readonly shouldShowFieldError = shouldShowFieldError;
-
   protected readonly form = this.fb.nonNullable.group({
     userNameOrEmail: ['', [Validators.required]],
     password: ['', [Validators.required]],
@@ -83,7 +83,7 @@ export class LoginComponent {
   protected submit(): void {
     this.errorMessage.set(null);
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
+      revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }
     const raw = this.form.getRawValue();

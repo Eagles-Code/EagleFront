@@ -58,12 +58,12 @@
                   <span class="asf-input-suffix__tag">{{ code }}</span>
                 }
               </div>
-              <span class="asf-field__hint">{{ 'safeForm.openingBalanceHint' | translate }}</span>
-              @if (
-                shouldShowFieldError(form.controls.openingBalance) && form.controls.openingBalance.hasError('min')
-              ) {
-                <p class="app-field-error" role="alert">{{ 'safeForm.validation.openingBalanceMin' | translate }}</p>
-              }
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.openingBalance"
+                [hint]="'safeForm.openingBalanceHint'"
+                [errorKeys]="{ min: 'safeForm.validation.openingBalanceMin' }"
+              />
             </label>
 
             @if (!isCreate() && currentBalance() !== null) {
@@ -136,6 +136,7 @@
                   [attr.placeholder]="'safeForm.nameArPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameAr"
                   [maxLength]="250"
                   [errorKeys]="{
@@ -157,6 +158,7 @@
                   [attr.placeholder]="'safeForm.nameEnPlaceholder' | translate"
                 />
                 <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameEn"
                   [maxLength]="250"
                   [errorKeys]="{
@@ -175,9 +177,11 @@
                     <option [value]="b.publicId">{{ branchLabel(b) }}</option>
                   }
                 </select>
-                @if (shouldShowFieldError(form.controls.branchPublicId) && form.controls.branchPublicId.hasError('required')) {
-                  <p class="app-field-error" role="alert">{{ 'safeForm.validation.branchRequired' | translate }}</p>
-                }
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.branchPublicId"
+                  [errorKeys]="{ required: 'safeForm.validation.branchRequired' }"
+                />
               </label>
 
               <label class="asf-field">
@@ -188,12 +192,11 @@
                     <option [value]="c.publicId">{{ currencyLabel(c) }}</option>
                   }
                 </select>
-                @if (
-                  shouldShowFieldError(form.controls.currencyPublicId) &&
-                  form.controls.currencyPublicId.hasError('required')
-                ) {
-                  <p class="app-field-error" role="alert">{{ 'safeForm.validation.currencyRequired' | translate }}</p>
-                }
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.currencyPublicId"
+                  [errorKeys]="{ required: 'safeForm.validation.currencyRequired' }"
+                />
               </label>
             </div>
           </section>

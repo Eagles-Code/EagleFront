@@ -345,7 +345,9 @@ export class AddEditProductComponent {
 
   protected onSaveFailed(msg: string): void {
     this.saving.set(false);
-    this.error.set(msg);
+    if (msg) {
+      this.error.set(msg);
+    }
   }
 
   protected onDetailLoaded(d: ProductDetailDto): void {

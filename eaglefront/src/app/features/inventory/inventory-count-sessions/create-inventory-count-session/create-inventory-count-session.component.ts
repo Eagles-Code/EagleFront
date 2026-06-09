@@ -14,6 +14,8 @@ import { of } from 'rxjs';
 import { BranchesService } from '../../../../core/branches/branches.service';
 import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
+import { revealFormValidationErrors } from '../../../../core/forms/reveal-form-validation.util';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { authHasInventoryCountCreatePermission } from '../../../../core/inventory/inventory-count-session-permissions';
@@ -25,7 +27,7 @@ import { resolveInventoryCountSessionError } from '../inventory-count-session-er
 
 @Component({
   selector: 'app-create-inventory-count-session',
-  imports: [TranslatePipe, ReactiveFormsModule, RouterLink],
+  imports: [TranslatePipe, ReactiveFormsModule, RouterLink, FormFieldFooterComponent],
   templateUrl: './create-inventory-count-session.component.html',
   styleUrl: './create-inventory-count-session.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +48,7 @@ export class CreateInventoryCountSessionComponent {
   protected readonly warehousesForBranch = signal<WarehouseLookupItem[]>([]);
   protected readonly warehousesLoading = signal(false);
   protected readonly selectedBranchPublicId = signal('');
+  protected readonly showFieldErrors = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({
     branchPublicId: ['', Validators.required],
@@ -125,10 +128,10 @@ export class CreateInventoryCountSessionComponent {
       return;
     }
     if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      this.error.set(this.i18n.translate('inventoryCountSessionCreate.validationRequired'));
+      revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }
+    this.showFieldErrors.set(false);
     const v = this.form.getRawValue();
     this.saving.set(true);
     this.error.set(null);

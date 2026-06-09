@@ -10,6 +10,11 @@
           <option [value]="w.publicId">{{ lookupLabel(w) }}</option>
         }
       </select>
+      <app-form-field-footer
+       [forceShow]="showFieldErrors()"
+        [control]="linkForm.controls.warehousePublicId"
+        [errorKeys]="{ required: 'productForm.linkWarehousePlaceholder' }"
+      />
     </div>
     <div class="pf-form-actions">
       <button type="button" class="pf-btn pf-btn--primary" [disabled]="linking() || !canSave()" (click)="linkWarehouse()">

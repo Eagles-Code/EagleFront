@@ -1,0 +1,197 @@
+<div class="idd-page">
+  <nav class="idd-breadcrumb" aria-label="breadcrumb">
+    <a routerLink="/app/inventory/discrepancies">{{ 'inventoryDiscrepancyDetail.breadcrumbList' | translate }}</a>
+    <span aria-hidden="true">/</span>
+    <span>{{ detail()?.code || '…' }}</span>
+  </nav>
+
+  @if (loading()) {
+    <p class="idd-muted">{{ 'inventoryDiscrepancyDetail.loading' | translate }}</p>
+  } @else if (error()) {
+    <div class="idd-banner idd-banner--error" role="alert">{{ error() }}</div>
+  } @else if (!detail()) {
+    <p class="idd-muted">{{ 'inventoryDiscrepancyDetail.notFound' | translate }}</p>
+  } @else {
+    @let d = detail()!;
+
+    <header class="idd-header">
+      <div>
+        <h1>{{ 'inventoryDiscrepancyDetail.pageTitle' | translate }} #{{ d.code }}</h1>
+        <span class="idd-badge" [class]="statusClass(d.status)">{{ statusLabel(d.status) }}</span>
+      </div>
+      <div class="idd-header__actions">
+        <a class="idd-btn idd-btn--outline" [routerLink]="['/app/inventory/transfers', d.transferPublicId]">
+          {{ 'inventoryDiscrepancyDetail.viewTransfer' | translate }}
+        </a>
+        <button type="button" class="idd-btn idd-btn--outline" (click)="back()">
+          {{ 'inventoryDiscrepancyDetail.back' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (successMessage()) {
+      <div class="idd-banner idd-banner--success" role="status">{{ successMessage() }}</div>
+    }
+
+    <section class="idd-card">
+      <h2>{{ 'inventoryDiscrepancyDetail.sectionSummary' | translate }}</h2>
+      <dl class="idd-dl">
+        <div>
+          <dt>{{ 'inventoryDiscrepancyDetail.transfer' | translate }}</dt>
+          <dd>
+            <a [routerLink]="['/app/inventory/transfers', d.transferPublicId]">#{{ d.transferCode }}</a>
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'inventoryDiscrepancyDetail.fromWarehouse' | translate }}</dt>
+          <dd>{{ warehouseName(d, 'from') }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'inventoryDiscrepancyDetail.toWarehouse' | translate }}</dt>
+          <dd>{{ warehouseName(d, 'to') }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'inventoryDiscrepancyDetail.detectedAt' | translate }}</dt>
+          <dd>{{ formatDate(d.detectedAt) }}</dd>
+        </div>
+        @if (d.resolvedAt) {
+          <div>
+            <dt>{{ 'inventoryDiscrepancyDetail.resolvedAt' | translate }}</dt>
+            <dd>{{ formatDate(d.resolvedAt) }}</dd>
+          </div>
+        }
+        @if (d.resolutionType) {
+          <div>
+            <dt>{{ 'inventoryDiscrepancyDetail.resolutionType' | translate }}</dt>
+            <dd>{{ resolutionLabel(d.resolutionType) }}</dd>
+          </div>
+        }
+        @if (d.resolutionNotes) {
+          <div>
+            <dt>{{ 'inventoryDiscrepancyDetail.resolutionNotes' | translate }}</dt>
+            <dd>{{ d.resolutionNotes }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
+
+    <section class="idd-card">
+      <h2>{{ 'inventoryDiscrepancyDetail.sectionLines' | translate }}</h2>
+      @if (d.lines.length === 0) {
+        <p class="idd-muted">{{ 'inventoryDiscrepancyDetail.noLines' | translate }}</p>
+      } @else {
+        <div class="idd-table-scroll">
+          <table class="idd-table">
+            <thead>
+              <tr>
+                <th>{{ 'inventoryDiscrepancyDetail.colProduct' | translate }}</th>
+                <th>{{ 'inventoryDiscrepancyDetail.colSent' | translate }}</th>
+                <th>{{ 'inventoryDiscrepancyDetail.colReceived' | translate }}</th>
+                <th>{{ 'inventoryDiscrepancyDetail.colDifference' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of d.lines; track line.publicId) {
+                <tr>
+                  <td>{{ productName(line) }} <span class="idd-code">({{ line.productCode }})</span></td>
+                  <td>{{ line.sentQty }}</td>
+                  <td>{{ line.receivedQty }}</td>
+                  <td class="idd-diff">{{ line.differenceQty }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section class="idd-card">
+      <h2>{{ 'inventoryDiscrepancyDetail.sectionComments' | translate }}</h2>
+      @if (d.comments.length === 0) {
+        <p class="idd-muted">{{ 'inventoryDiscrepancyDetail.noComments' | translate }}</p>
+      } @else {
+        <ul class="idd-comments">
+          @for (c of d.comments; track c.publicId) {
+            <li>
+              <p>{{ c.comment }}</p>
+              <small>{{ c.createdByName }} · {{ formatDate(c.createdAt) }}</small>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    @if (canInvestigate(d) || canResolve(d)) {
+      <section class="idd-card idd-actions-panel">
+        @if (canInvestigate(d)) {
+          <div class="idd-action-block">
+            <h3>{{ 'inventoryDiscrepancyDetail.actionInvestigate' | translate }}</h3>
+            <label class="idd-field">
+              <span>{{ 'inventoryDiscrepancyDetail.investigateComment' | translate }}</span>
+              <textarea
+                rows="2"
+                [value]="investigateComment()"
+                (input)="investigateComment.set($any($event.target).value)"
+                [placeholder]="'inventoryDiscrepancyDetail.investigateCommentPlaceholder' | translate"
+              ></textarea>
+            </label>
+            <button
+              type="button"
+              class="idd-btn idd-btn--primary"
+              [disabled]="actionLoading()"
+              (click)="investigate()"
+            >
+              {{ 'inventoryDiscrepancyDetail.actionInvestigate' | translate }}
+            </button>
+          </div>
+        }
+
+        @if (canResolve(d)) {
+          <div class="idd-action-block">
+            <h3>{{ 'inventoryDiscrepancyDetail.actionResolve' | translate }}</h3>
+            <label class="idd-field">
+              <span>{{ 'inventoryDiscrepancyDetail.selectResolution' | translate }}</span>
+              <select [value]="resolutionType()" (change)="onResolutionTypeChange($any($event.target).value)">
+                <option [value]="ResolutionType.ResendMissingItems">{{
+                  resolutionLabel(ResolutionType.ResendMissingItems)
+                }}</option>
+                <option [value]="ResolutionType.CancelMissingItems">{{
+                  resolutionLabel(ResolutionType.CancelMissingItems)
+                }}</option>
+                <option [value]="ResolutionType.MoveToTransit">{{
+                  resolutionLabel(ResolutionType.MoveToTransit)
+                }}</option>
+                <option [value]="ResolutionType.AcceptReceivedOnly">{{
+                  resolutionLabel(ResolutionType.AcceptReceivedOnly)
+                }}</option>
+                <option [value]="ResolutionType.ReturnToSource">{{
+                  resolutionLabel(ResolutionType.ReturnToSource)
+                }}</option>
+                <option [value]="ResolutionType.InventoryAdjustment">{{
+                  resolutionLabel(ResolutionType.InventoryAdjustment)
+                }}</option>
+              </select>
+            </label>
+            <label class="idd-field">
+              <span>{{ 'inventoryDiscrepancyDetail.resolveNotes' | translate }}</span>
+              <textarea
+                rows="2"
+                [value]="resolveNotes()"
+                (input)="resolveNotes.set($any($event.target).value)"
+                [placeholder]="'inventoryDiscrepancyDetail.resolveNotesPlaceholder' | translate"
+              ></textarea>
+            </label>
+            <button
+              type="button"
+              class="idd-btn idd-btn--primary"
+              [disabled]="actionLoading()"
+              (click)="resolve()"
+            >
+              {{ 'inventoryDiscrepancyDetail.actionResolve' | translate }}
+            </button>
+          </div>
+        }
+      </section>
+    }
+  }
+</div>

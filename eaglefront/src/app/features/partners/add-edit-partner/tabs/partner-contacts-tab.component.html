@@ -47,13 +47,31 @@
     <form [formGroup]="addForm" class="pf-grid pf-grid--2">
       <div class="pf-field">
         <label class="pf-field__label">{{ 'partnerForm.nameAr' | translate }}</label>
-        <input class="pf-input" type="text" formControlName="nameAr" dir="rtl" />
-        <app-form-field-footer [control]="addForm.controls.nameAr" />
+        <input class="pf-input" type="text" formControlName="nameAr" dir="rtl" [attr.maxlength]="250" />
+        <app-form-field-footer
+         [forceShow]="showFieldErrors()"
+          [control]="addForm.controls.nameAr"
+          [maxLength]="250"
+          [errorKeys]="{
+            required: 'brandForm.validation.nameArRequired',
+            arabicOnly: 'forms.validation.arabicOnly',
+            maxlength: 'forms.validation.maxLength'
+          }"
+        />
       </div>
       <div class="pf-field">
         <label class="pf-field__label">{{ 'partnerForm.nameEn' | translate }}</label>
-        <input class="pf-input" type="text" formControlName="nameEn" dir="ltr" />
-        <app-form-field-footer [control]="addForm.controls.nameEn" />
+        <input class="pf-input" type="text" formControlName="nameEn" dir="ltr" [attr.maxlength]="250" />
+        <app-form-field-footer
+         [forceShow]="showFieldErrors()"
+          [control]="addForm.controls.nameEn"
+          [maxLength]="250"
+          [errorKeys]="{
+            required: 'brandForm.validation.nameEnRequired',
+            englishOnly: 'forms.validation.englishOnly',
+            maxlength: 'forms.validation.maxLength'
+          }"
+        />
       </div>
       <div class="pf-field pf-field--switch">
         <span class="pf-field__label">{{ 'partnerForm.contactsPrimary' | translate }}</span>

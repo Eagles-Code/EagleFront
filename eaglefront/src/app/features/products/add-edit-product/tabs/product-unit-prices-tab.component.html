@@ -46,6 +46,12 @@
             <option [value]="u.publicId">{{ unitOptionLabel(u.publicId) }}</option>
           }
         </select>
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="addForm.controls.unitPublicId"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'forms.validation.required' }"
+        />
       </div>
       <div class="pf-field">
         <label class="pf-field__label">{{ 'productForm.purchasePrice' | translate }}</label>

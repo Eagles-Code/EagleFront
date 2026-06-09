@@ -8,6 +8,12 @@
       <label class="prm-field">
         <span class="prm-field__label">{{ 'payrollDetails.payDate' | translate }} *</span>
         <input type="date" class="prm-input" formControlName="paymentDate" style="width: 100%" />
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.paymentDate"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'forms.validation.required' }"
+        />
       </label>
       <label class="prm-field">
         <span class="prm-field__label">{{ 'payrollDetails.payMethod' | translate }} *</span>
@@ -15,6 +21,12 @@
           <option [value]="1">{{ 'payrollDetails.payMethodCash' | translate }}</option>
           <option [value]="2">{{ 'payrollDetails.payMethodBank' | translate }}</option>
         </select>
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form.controls.paymentMethod"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'forms.validation.required' }"
+        />
       </label>
       @if (useSafe()) {
         <label class="prm-field">

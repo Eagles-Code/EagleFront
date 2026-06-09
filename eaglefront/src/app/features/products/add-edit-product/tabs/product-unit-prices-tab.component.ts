@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { revealFormValidationErrors, clearFormValidationReveal } from '../../../../core/forms/reveal-form-validation.util';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type {
@@ -18,7 +20,7 @@ import { bindProductTabLoad } from './product-tab-load.util';
 
 @Component({
   selector: 'app-product-unit-prices-tab',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent],
   templateUrl: './product-unit-prices-tab.component.html',
   styleUrls: ['../product-form.shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +47,7 @@ export class ProductUnitPricesTabComponent {
   protected readonly previewLoading = signal(false);
   protected readonly preview = signal<ProductPricingResultDto | null>(null);
   protected readonly lang = this.i18n.lang;
+  protected readonly showFieldErrors = signal(false);
 
   protected readonly addForm = this.fb.nonNullable.group({
     unitPublicId: ['', Validators.required],
@@ -94,8 +97,7 @@ export class ProductUnitPricesTabComponent {
       return;
     }
     if (this.addForm.invalid) {
-      this.addForm.markAllAsTouched();
-      this.saveFailed.emit(this.i18n.translate('productForm.validation.unitPriceIncomplete'));
+      revealFormValidationErrors(this.addForm, this.showFieldErrors);
       return;
     }
     this.upsertFromForm();
@@ -153,7 +155,10 @@ export class ProductUnitPricesTabComponent {
 
   protected upsertFromForm(): void {
     if (!this.canSave() || this.addForm.invalid) {
-      this.addForm.markAllAsTouched();
+      revealFormValidationErrors(this.addForm, this.showFieldErrors);
+      if (this.addForm.invalid) {
+        this.showFieldErrors.set(true);
+      }
       return;
     }
     const raw = this.addForm.getRawValue();
@@ -218,6 +223,7 @@ export class ProductUnitPricesTabComponent {
       .subscribe({
         next: () => {
           if (resetForm) {
+            this.showFieldErrors.set(false);
             this.addForm.reset({ unitPublicId: '', purchasePrice: '', salePrice: '' });
           }
           this.load();

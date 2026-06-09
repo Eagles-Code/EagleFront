@@ -160,14 +160,26 @@
         <textarea
           formControlName="receiptNotes"
           rows="5"
+          [attr.maxlength]="1000"
           [placeholder]="'inventoryTransferReceive.receiptNotesPlaceholder' | translate"
         ></textarea>
+        <app-form-field-footer
+         [forceShow]="showFieldErrors()"
+          [control]="form.controls.receiptNotes"
+          [maxLength]="1000"
+          [errorKeys]="{ maxlength: 'forms.validation.maxLength' }"
+        />
       </article>
       <article class="itr-card itr-card--doc">
         <h2>{{ 'inventoryTransferReceive.docTitle' | translate }}</h2>
         <label class="itr-field">
           <span>{{ 'inventoryTransferReceive.receivedAt' | translate }}</span>
           <input type="datetime-local" formControlName="receivedAtUtc" />
+          <app-form-field-footer
+           [forceShow]="showFieldErrors()"
+            [control]="form.controls.receivedAtUtc"
+            [errorKeys]="{ required: 'forms.validation.required' }"
+          />
         </label>
         <label class="itr-field itr-field--receiver">
           <span>{{ 'inventoryTransferReceive.receiver' | translate }}</span>

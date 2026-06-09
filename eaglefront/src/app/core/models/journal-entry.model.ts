@@ -6,12 +6,20 @@ export enum JournalEntryStatus {
   Cancelled = 4,
 }
 
+/** Matches backend `JournalEntryPurpose` (subset used by UI). */
+export enum JournalEntryPurpose {
+  None = 0,
+  Reversal = 1,
+}
+
 export interface JournalEntryListItemDto {
   publicId: string;
   documentNo: string;
   branchPublicId: string;
   entryDate: string;
   status: JournalEntryStatus;
+  entryPurpose: JournalEntryPurpose;
+  hasReversalEntry?: boolean;
   totalDebit: number;
   totalCredit: number;
 }
@@ -45,6 +53,9 @@ export interface JournalEntryDetailDto {
   referenceEntityId: string | null;
   /** PublicId of the original entry when this row is a reversal. */
   reversedEntryPublicId: string | null;
+  /** PublicId of the posted reversal entry when this original was reversed. */
+  reversalEntryPublicId: string | null;
+  entryPurpose: JournalEntryPurpose;
   lines: JournalEntryLineDetailDto[];
 }
 

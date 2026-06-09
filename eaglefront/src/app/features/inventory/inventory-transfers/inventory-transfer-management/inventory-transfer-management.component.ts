@@ -214,6 +214,10 @@ export class InventoryTransferManagementComponent {
     void this.router.navigate(['/app/inventory/transfers/new']);
   }
 
+  protected viewTransfer(row: InventoryTransferListItemDto): void {
+    void this.router.navigate(['/app/inventory/transfers', row.publicId]);
+  }
+
   protected editTransfer(row: InventoryTransferListItemDto): void {
     if (row.fulfillmentStatus !== InventoryTransferFulfillmentStatus.Draft) {
       return;
@@ -222,6 +226,9 @@ export class InventoryTransferManagementComponent {
   }
 
   protected receiveTransfer(row: InventoryTransferListItemDto): void {
+    if (!row.canCurrentUserReceive) {
+      return;
+    }
     if (
       row.fulfillmentStatus !== InventoryTransferFulfillmentStatus.InTransit &&
       row.fulfillmentStatus !== InventoryTransferFulfillmentStatus.PartiallyReceived

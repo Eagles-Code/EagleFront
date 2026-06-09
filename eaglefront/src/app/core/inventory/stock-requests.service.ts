@@ -37,6 +37,9 @@ export class StockRequestsService {
     if (query.status != null) {
       params = params.set('Status', String(query.status));
     }
+    if (query.linkableOnly) {
+      params = params.set('LinkableOnly', 'true');
+    }
     return this.http.get<ApiResponse<unknown>>('inventory/stock-requests', { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizePagedStockRequestResult(raw)),

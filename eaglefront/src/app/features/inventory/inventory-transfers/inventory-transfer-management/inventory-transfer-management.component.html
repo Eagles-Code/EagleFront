@@ -141,7 +141,9 @@
             <tbody>
               @for (row of rows(); track row.publicId) {
                 <tr>
-                  <td class="itm-code">#{{ row.code }}</td>
+                  <td class="itm-code">
+                    <button type="button" class="itm-code-link" (click)="viewTransfer(row)">#{{ row.code }}</button>
+                  </td>
                   <td>{{ warehouseName(row, 'from') }}</td>
                   <td>{{ warehouseName(row, 'to') }}</td>
                   <td>{{ formatDate(row.transferDate) }}</td>
@@ -151,6 +153,14 @@
                     }}</span>
                   </td>
                   <td class="itm-actions">
+                    <button
+                      type="button"
+                      class="itm-icon-btn"
+                      (click)="viewTransfer(row)"
+                      [attr.title]="'inventoryTransferManagement.actionView' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">visibility</span>
+                    </button>
                     @if (row.fulfillmentStatus === FulfillmentStatus.Draft && hasEditPermission()) {
                       <button
                         type="button"
@@ -162,6 +172,7 @@
                       </button>
                     }
                     @if (
+                      row.canCurrentUserReceive &&
                       (row.fulfillmentStatus === FulfillmentStatus.InTransit ||
                         row.fulfillmentStatus === FulfillmentStatus.PartiallyReceived) &&
                       hasEditPermission()

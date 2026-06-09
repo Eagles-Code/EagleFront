@@ -111,6 +111,47 @@
               <input type="text" formControlName="transportResponsible" />
             </label>
           </div>
+          @if (isCreate()) {
+            <div class="itf-meta-row itf-meta-row--single">
+              <label class="itf-field itf-field--wide itf-field--search itf-stock-request-picker">
+                <span>{{ 'inventoryTransferForm.stockRequest' | translate }}</span>
+                @if (selectedStockRequest(); as sr) {
+                  <div class="itf-stock-request-badge">
+                    <span>#{{ sr.code }}</span>
+                    <button type="button" class="itf-remove" (click)="clearStockRequest()">
+                      <span class="material-symbols-outlined" translate="no">close</span>
+                    </button>
+                  </div>
+                } @else {
+                  <input
+                    type="search"
+                    class="itf-select-standalone"
+                    [value]="stockRequestSearch()"
+                    (input)="onStockRequestSearchInput($any($event.target).value)"
+                    (focus)="stockRequestPickerOpen.set(true)"
+                    [attr.placeholder]="'inventoryTransferForm.stockRequestPlaceholder' | translate"
+                    autocomplete="off"
+                  />
+                  @if (stockRequestPickerOpen() && stockRequestSearch().trim() && filteredStockRequestSuggestions().length === 0 && !stockRequestSearchLoading()) {
+                    <p class="itf-suggestions-empty" role="status">
+                      {{ 'inventoryTransferForm.stockRequestEmpty' | translate }}
+                    </p>
+                  }
+                  @if (stockRequestPickerOpen() && filteredStockRequestSuggestions().length > 0) {
+                    <ul class="itf-suggestions" role="listbox">
+                      @for (r of filteredStockRequestSuggestions(); track r.publicId) {
+                        <li role="option">
+                          <button type="button" class="itf-suggestions__item" (mousedown)="selectStockRequest(r)">
+                            <span class="itf-suggestions__primary">{{ stockRequestOptionLabel(r) }}</span>
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                }
+              </label>
+            </div>
+          }
         </section>
 
         <section class="itf-card itf-card--lines">

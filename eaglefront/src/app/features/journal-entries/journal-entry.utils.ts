@@ -3,7 +3,7 @@ import type { AuthService } from '../../core/auth/auth.service';
 import { JOURNAL_ENTRY_PERMISSIONS } from '../../core/accounting/journal-entry-permissions';
 import { ApiBusinessError } from '../../core/errors/api-business.error';
 import { I18nService } from '../../core/i18n/i18n.service';
-import { JournalEntryStatus } from '../../core/models/journal-entry.model';
+import { JournalEntryStatus, JournalEntryPurpose } from '../../core/models/journal-entry.model';
 import type { BranchLookupItem } from '../../core/models/branch-lookup.model';
 import type { AccountLookupDto } from '../../core/models/account.model';
 import type { CostCenterLookupDto } from '../../core/models/cost-center.model';
@@ -12,6 +12,13 @@ import type { DimensionOption } from '../../core/models/ledger-dimension.model';
 
 export function journalEntryStatusKey(status: JournalEntryStatus): string {
   return `journalEntryManagement.status.${status}`;
+}
+
+export function journalEntryPurposeLabelKey(purpose: JournalEntryPurpose): string | null {
+  if (purpose === JournalEntryPurpose.Reversal) {
+    return 'journalEntryShared.entryPurposeReversal';
+  }
+  return null;
 }
 
 export function journalEntryDetailsStatusKey(status: JournalEntryStatus): string {
@@ -142,6 +149,50 @@ export function mapApiErrorKey(code: string | null | undefined, prefix: string):
 
 type JournalErrorPrefix = 'journalEntryManagement' | 'journalEntryForm' | 'journalEntryDetails';
 
+const JOURNAL_SHARED_ERROR_PREFIX = 'journalEntryShared';
+
+function translateJournalApiErrorCode(
+  code: string | null | undefined,
+  i18n: I18nService,
+  prefix: JournalErrorPrefix,
+): string | null {
+  if (!code?.trim()) {
+    return null;
+  }
+  for (const errorPrefix of [prefix, JOURNAL_SHARED_ERROR_PREFIX]) {
+    const key = mapApiErrorKey(code, errorPrefix);
+    if (!key) {
+      continue;
+    }
+    const t = i18n.translate(key);
+    if (t !== key) {
+      return t;
+    }
+  }
+  return null;
+}
+
+export function journalLineHasTreasuryInstrument(line: {
+  safePublicId?: string | null;
+  bankAccountPublicId?: string | null;
+}): boolean {
+  return !!(line.safePublicId?.trim() || line.bankAccountPublicId?.trim());
+}
+
+export function canReverseJournalEntry(entry: {
+  status: JournalEntryStatus;
+  entryPurpose?: JournalEntryPurpose;
+  hasReversalEntry?: boolean;
+  reversalEntryPublicId?: string | null;
+}): boolean {
+  const hasReversal = entry.hasReversalEntry || !!entry.reversalEntryPublicId?.trim();
+  return (
+    entry.status === JournalEntryStatus.Posted &&
+    (entry.entryPurpose ?? JournalEntryPurpose.None) !== JournalEntryPurpose.Reversal &&
+    !hasReversal
+  );
+}
+
 export function formatJournalEntryApiError(
   err: unknown,
   i18n: I18nService,
@@ -161,12 +212,9 @@ export function formatJournalEntryApiError(
     }
   }
   if (err instanceof ApiBusinessError) {
-    const key = mapApiErrorKey(err.errors?.[0] ?? err.message, prefix);
-    if (key) {
-      const t = i18n.translate(key);
-      if (t !== key) {
-        return t;
-      }
+    const translated = translateJournalApiErrorCode(err.errors?.[0] ?? err.message, i18n, prefix);
+    if (translated) {
+      return translated;
     }
     return err.message;
   }

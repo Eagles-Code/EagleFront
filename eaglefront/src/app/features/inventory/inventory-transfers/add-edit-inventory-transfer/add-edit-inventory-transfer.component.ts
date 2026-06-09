@@ -55,6 +55,12 @@ import {
 } from '../../../../core/inventory/inventory-transfer-permissions';
 import { InventoryTransfersService } from '../../../../core/inventory/inventory-transfers.service';
 import {
+  StockRequestStatus,
+  type StockRequestDetailDto,
+  type StockRequestListItemDto,
+} from '../../../../core/inventory/stock-request.model';
+import { StockRequestsService } from '../../../../core/inventory/stock-requests.service';
+import {
   mergeTransferLinesWithSerialCache,
   writeTransferLineSerialCache,
 } from '../../../../core/inventory/inventory-transfer-serial-cache.util';
@@ -67,12 +73,19 @@ import { WarehousesService } from '../../../../core/warehouses/warehouses.servic
 import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
 
 const PRODUCT_SEARCH_DEBOUNCE_MS = 300;
+const STOCK_REQUEST_SEARCH_DEBOUNCE_MS = 300;
 const PRODUCT_CATALOG_PAGE_SIZE = 200;
 const SERIAL_PRODUCT_QTY = 1;
 const LOCAL_LINE_PREFIX = 'local-';
 
 function newLocalLineId(): string {
   return `${LOCAL_LINE_PREFIX}${crypto.randomUUID()}`;
+}
+
+interface SelectedStockRequestLink {
+  publicId: string;
+  code: string;
+  linkable: boolean;
 }
 
 function isLocalLineId(publicId: string): boolean {
@@ -93,7 +106,6 @@ export class AddEditInventoryTransferComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
-  private readonly productSearchRequest = new Subject<string>();
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly transfersApi = inject(InventoryTransfersService);
@@ -103,6 +115,10 @@ export class AddEditInventoryTransferComponent {
   private readonly balancesApi = inject(InventoryBalancesService);
   private readonly batchesApi = inject(InventoryBatchesService);
   private readonly serialsApi = inject(InventorySerialsService);
+  private readonly stockRequestsApi = inject(StockRequestsService);
+
+  private readonly productSearchRequest = new Subject<string>();
+  private readonly stockRequestSearchRequest = new Subject<string>();
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
@@ -141,6 +157,12 @@ export class AddEditInventoryTransferComponent {
   private readonly persistedLineIdsAtSave = signal<string[]>([]);
   private readonly isDirty = signal(false);
   protected readonly showFieldErrors = signal(false);
+  protected readonly stockRequestSearch = signal('');
+  protected readonly stockRequestPickerOpen = signal(false);
+  protected readonly linkableStockRequests = signal<StockRequestListItemDto[]>([]);
+  protected readonly searchedStockRequests = signal<StockRequestListItemDto[]>([]);
+  protected readonly stockRequestSearchLoading = signal(false);
+  protected readonly selectedStockRequest = signal<SelectedStockRequestLink | null>(null);
 
   protected readonly hasUnsavedChanges = computed(() => this.isDirty());
 
@@ -264,6 +286,17 @@ export class AddEditInventoryTransferComponent {
     return null;
   });
 
+  protected readonly filteredStockRequestSuggestions = computed(() => {
+    const q = this.stockRequestSearch().trim().toLowerCase();
+    const pool = q.length >= 2 ? this.searchedStockRequests() : this.linkableStockRequests();
+    if (!q) {
+      return pool.slice(0, 20);
+    }
+    return pool
+      .filter((r) => r.code.toLowerCase().includes(q))
+      .slice(0, 20);
+  });
+
   constructor() {
     const pid = this.route.snapshot.paramMap.get('publicId');
     const isNew = this.route.snapshot.url.some((s) => s.path === 'new');
@@ -298,6 +331,30 @@ export class AddEditInventoryTransferComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((items) => this.apiProductHints.set(items));
+
+    this.stockRequestSearchRequest
+      .pipe(
+        debounceTime(STOCK_REQUEST_SEARCH_DEBOUNCE_MS),
+        switchMap((q) => {
+          const trimmed = q.trim();
+          if (trimmed.length < 2) {
+            this.searchedStockRequests.set([]);
+            return EMPTY;
+          }
+          this.stockRequestSearchLoading.set(true);
+          return this.stockRequestsApi
+            .listPaged({ pageNumber: 1, pageSize: 25 })
+            .pipe(
+              map((page) =>
+                (page.items ?? []).filter((r) => r.code.toLowerCase().includes(trimmed.toLowerCase())),
+              ),
+              catchError(() => of([] as StockRequestListItemDto[])),
+              finalize(() => this.stockRequestSearchLoading.set(false)),
+            );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((items) => this.searchedStockRequests.set(items));
 
     this.syncWarehouseSignals();
 
@@ -334,7 +391,12 @@ export class AddEditInventoryTransferComponent {
     if (pid && !isNew) {
       this.loadTransfer(pid);
     } else {
+      this.loadLinkableStockRequests();
       this.loading.set(false);
+      const stockRequestId = this.route.snapshot.queryParamMap.get('stockRequestId')?.trim();
+      if (stockRequestId) {
+        this.applyStockRequestByPublicId(stockRequestId);
+      }
     }
   }
 
@@ -385,6 +447,127 @@ export class AddEditInventoryTransferComponent {
   protected warehouseLabel(w: WarehouseLookupItem): string {
     const name = this.i18n.lang() === 'en' ? w.nameEn : w.nameAr;
     return w.code ? `${name} (${w.code})` : name;
+  }
+
+  protected stockRequestOptionLabel(r: StockRequestListItemDto): string {
+    return `#${r.code}`;
+  }
+
+  protected onStockRequestSearchInput(value: string): void {
+    this.stockRequestSearch.set(value);
+    this.stockRequestPickerOpen.set(true);
+    this.stockRequestSearchRequest.next(value);
+  }
+
+  protected selectStockRequest(item: StockRequestListItemDto): void {
+    this.stockRequestSearch.set(this.stockRequestOptionLabel(item));
+    this.stockRequestPickerOpen.set(false);
+    this.applyStockRequestByPublicId(item.publicId);
+  }
+
+  protected clearStockRequest(): void {
+    this.selectedStockRequest.set(null);
+    this.stockRequestSearch.set('');
+    this.searchedStockRequests.set([]);
+  }
+
+  protected stockRequestPublicIdForLink(): string | null {
+    const selected = this.selectedStockRequest();
+    return selected?.linkable ? selected.publicId : null;
+  }
+
+  private loadLinkableStockRequests(): void {
+    this.stockRequestsApi
+      .listPaged({ pageNumber: 1, pageSize: 50, linkableOnly: true })
+      .pipe(catchError(() => of({ items: [] as StockRequestListItemDto[] })), takeUntilDestroyed(this.destroyRef))
+      .subscribe((page) => this.linkableStockRequests.set(page.items ?? []));
+  }
+
+  private applyStockRequestByPublicId(publicId: string): void {
+    this.stockRequestsApi
+      .getByPublicId(publicId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (detail) => {
+          this.selectedStockRequest.set({
+            publicId: detail.publicId,
+            code: detail.code,
+            linkable: this.isLinkableStockRequest(detail),
+          });
+          this.prefillFromStockRequest(detail);
+        },
+        error: () => this.error.set(this.i18n.translate('inventoryTransferForm.stockRequestEmpty')),
+      });
+  }
+
+  private isLinkableStockRequest(detail: StockRequestDetailDto): boolean {
+    if (detail.inventoryTransferPublicId) {
+      return false;
+    }
+    return (
+      detail.status === StockRequestStatus.Approved ||
+      detail.status === StockRequestStatus.PartiallyApproved
+    );
+  }
+
+  private prefillFromStockRequest(detail: StockRequestDetailDto): void {
+    this.form.patchValue({
+      fromWarehousePublicId: detail.supplyingWarehousePublicId,
+      toWarehousePublicId: detail.requestingWarehousePublicId,
+    });
+    this.syncWarehouseSignals();
+    if (detail.supplyingWarehousePublicId) {
+      this.loadBalances(detail.supplyingWarehousePublicId);
+    }
+    this.markDirty();
+    this.success.set(this.i18n.translate('inventoryTransferForm.stockRequestPrefillHint'));
+
+    if (detail.lines.length === 0) {
+      this.lines.set([]);
+      return;
+    }
+
+    forkJoin(
+      detail.lines.map((line) =>
+        this.productsApi.getByPublicId(line.productPublicId).pipe(
+          map((product) => this.buildLocalLineFromStockRequest(line, product)),
+          catchError(() => of(null)),
+        ),
+      ),
+    )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((rows) => {
+        this.lines.set(rows.filter((row): row is InventoryTransferLineDto => row !== null));
+        this.markDirty();
+      });
+  }
+
+  private buildLocalLineFromStockRequest(
+    line: StockRequestDetailDto['lines'][number],
+    product: ProductDetailDto,
+  ): InventoryTransferLineDto {
+    const unitId = this.normalizeUnitId(product.baseUnitPublicId);
+    const unit = this.units().find((u) => this.normalizeUnitId(u.publicId) === unitId);
+    const qty = line.approvedQty > 0 ? line.approvedQty : line.requestedQty;
+    return {
+      publicId: newLocalLineId(),
+      productPublicId: product.publicId,
+      productCode: product.code,
+      productNameAr: product.nameAr,
+      productNameEn: product.nameEn,
+      productVariantPublicId: line.productVariantPublicId ?? null,
+      productVariantCode: line.productVariantCode ?? null,
+      unitPublicId: unitId,
+      unitNameAr: unit?.nameAr ?? '',
+      unitNameEn: unit?.nameEn ?? '',
+      batchPublicId: null,
+      batchNo: null,
+      serialNo: null,
+      expectedQty: qty,
+      receivedQty: 0,
+      remainingQty: qty,
+      lineNote: line.notes ?? null,
+    };
   }
 
   protected productOptionLabel(p: OpeningBalanceProductOption): string {
@@ -1053,6 +1236,7 @@ export class AddEditInventoryTransferComponent {
         fromWarehousePublicId: v.fromWarehousePublicId,
         toWarehousePublicId: v.toWarehousePublicId,
         transferDate: this.isoDateTime(v.transferDate),
+        stockRequestPublicId: this.stockRequestPublicIdForLink(),
       })
       .pipe(
         switchMap((newId) => {

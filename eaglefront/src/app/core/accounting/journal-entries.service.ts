@@ -109,9 +109,13 @@ export class JournalEntriesService {
       .pipe(map((res) => this.assertSucceeded(res)));
   }
 
-  reverse(publicId: string): Observable<string> {
+  reverse(publicId: string, entryDate?: string): Observable<string> {
+    const body: Record<string, unknown> = {};
+    if (entryDate?.trim()) {
+      body['EntryDate'] = entryDate.trim();
+    }
     return this.http
-      .post<ApiResponse<unknown>>(`${this.base}/${encodeURIComponent(publicId)}/reverse`, {})
+      .post<ApiResponse<unknown>>(`${this.base}/${encodeURIComponent(publicId)}/reverse`, body)
       .pipe(
         map(unwrapApiResponse),
         map((raw) => {

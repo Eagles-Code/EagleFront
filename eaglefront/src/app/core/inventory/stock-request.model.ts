@@ -78,4 +78,5 @@ export interface StockRequestsListQuery {
   pageSize: number;
   warehousePublicId?: string | null;
   status?: StockRequestStatusValue | null;
+  linkableOnly?: boolean;
 }

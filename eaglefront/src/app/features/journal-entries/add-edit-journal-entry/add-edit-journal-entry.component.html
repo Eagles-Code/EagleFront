@@ -38,6 +38,12 @@
       <div class="jef-banner jef-banner--error" role="alert">{{ error() }}</div>
     }
 
+    @if (hasTreasuryInstrumentLines()) {
+      <div class="jef-banner jef-banner--info" role="note">
+        {{ 'journalEntryForm.treasuryBalancePostHint' | translate }}
+      </div>
+    }
+
     <form [formGroup]="headerForm" class="jef-form" (ngSubmit)="$event.preventDefault(); save()">
       <section class="surface-card jef-section jef-section--header">
         <div class="jef-header-grid">

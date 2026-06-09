@@ -55,6 +55,7 @@ import {
   costCenterLookupLabel,
   currencyLookupLabel,
   formatJournalEntryApiError,
+  journalLineHasTreasuryInstrument,
   roundMoney,
   todayInputDateValue,
   toApiDateTime,
@@ -185,6 +186,16 @@ export class AddEditJournalEntryComponent {
   protected readonly isBalanced = computed(
     () => this.totalDebit() === this.totalCredit() && this.totalDebit() > 0,
   );
+
+  protected readonly hasTreasuryInstrumentLines = computed(() => {
+    this.formTick();
+    return this.linesForm.controls.some((g) =>
+      journalLineHasTreasuryInstrument({
+        safePublicId: String(g.get('safePublicId')?.value ?? ''),
+        bankAccountPublicId: String(g.get('bankAccountPublicId')?.value ?? ''),
+      }),
+    );
+  });
 
   protected readonly allAccountsValid = computed(() => {
     this.formTick();
@@ -496,6 +507,8 @@ export class AddEditJournalEntryComponent {
   }
 
   protected onAccountChange(index: number): void {
+    const group = this.linesForm.at(index);
+    group.patchValue({ partnerPublicId: '' }, { emitEvent: false });
     this.applyAccountToLine(index);
     this.formTick.update((n) => n + 1);
   }

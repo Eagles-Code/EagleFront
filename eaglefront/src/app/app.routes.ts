@@ -481,6 +481,13 @@ export const routes: Routes = [
           ).then((m) => m.InventoryTransferReceiveComponent),
       },
       {
+        path: 'inventory/transfers/:publicId',
+        loadComponent: () =>
+          import(
+            './features/inventory/inventory-transfers/inventory-transfer-detail/inventory-transfer-detail.component'
+          ).then((m) => m.InventoryTransferDetailComponent),
+      },
+      {
         path: 'inventory/transfers',
         loadComponent: () =>
           import(

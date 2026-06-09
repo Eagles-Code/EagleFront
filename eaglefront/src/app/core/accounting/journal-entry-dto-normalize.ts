@@ -1,5 +1,6 @@
 import {
   JournalEntryStatus,
+  JournalEntryPurpose,
   type JournalEntryDetailDto,
   type JournalEntryLineDetailDto,
   type JournalEntryListItemDto,
@@ -77,6 +78,21 @@ function parseStatus(raw: unknown): JournalEntryStatus {
   return JournalEntryStatus.Draft;
 }
 
+function parseEntryPurpose(raw: unknown): JournalEntryPurpose {
+  if (typeof raw === 'string') {
+    const named = raw.trim().toLowerCase();
+    if (named === 'reversal') {
+      return JournalEntryPurpose.Reversal;
+    }
+    return JournalEntryPurpose.None;
+  }
+  const n = typeof raw === 'number' ? raw : Number(raw);
+  if (n === JournalEntryPurpose.Reversal) {
+    return JournalEntryPurpose.Reversal;
+  }
+  return JournalEntryPurpose.None;
+}
+
 export function normalizeJournalEntryListItem(raw: unknown): JournalEntryListItemDto {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   return {
@@ -86,6 +102,8 @@ export function normalizeJournalEntryListItem(raw: unknown): JournalEntryListIte
       normalizeGuidString(str(o, 'branchPublicId', 'BranchPublicId')) || str(o, 'branchPublicId', 'BranchPublicId'),
     entryDate: str(o, 'entryDate', 'EntryDate'),
     status: parseStatus(o['status'] ?? o['Status']),
+    entryPurpose: parseEntryPurpose(o['entryPurpose'] ?? o['EntryPurpose']),
+    hasReversalEntry: Boolean(o['hasReversalEntry'] ?? o['HasReversalEntry']),
     totalDebit: num(o, 'totalDebit', 'TotalDebit'),
     totalCredit: num(o, 'totalCredit', 'TotalCredit'),
   };
@@ -130,9 +148,15 @@ export function normalizeJournalEntryDetail(raw: unknown): JournalEntryDetailDto
     referenceEntityId: refIdNull(o, ['referenceEntityId'], ['ReferenceEntityId']),
     reversedEntryPublicId: refIdNull(
       o,
-      ['reversedEntryPublicId', 'reversedEntryId'],
-      ['ReversedEntryPublicId', 'ReversedEntryId'],
+      ['reversedEntryPublicId'],
+      ['ReversedEntryPublicId'],
+    ) ?? refIdNull(o, ['reversedEntryId'], ['ReversedEntryId']),
+    reversalEntryPublicId: refIdNull(
+      o,
+      ['reversalEntryPublicId'],
+      ['ReversalEntryPublicId'],
     ),
+    entryPurpose: parseEntryPurpose(o['entryPurpose'] ?? o['EntryPurpose']),
     lines,
   };
 }

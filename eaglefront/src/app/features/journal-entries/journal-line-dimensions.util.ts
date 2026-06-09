@@ -154,12 +154,12 @@ export function pruneLineDimensionsForAccount(
   },
 ): { partnerPublicId: string; safePublicId: string; bankAccountPublicId: string } {
   const partnerOk =
-    !resolved.showPartner ||
+    resolved.showPartner &&
     resolved.partnerOptions.some((o) => o.publicId === current.partnerPublicId);
   const safeOk =
-    !resolved.showSafe || resolved.safeOptions.some((o) => o.publicId === current.safePublicId);
+    resolved.showSafe && resolved.safeOptions.some((o) => o.publicId === current.safePublicId);
   const bankOk =
-    !resolved.showBank ||
+    resolved.showBank &&
     resolved.bankOptions.some((o) => o.publicId === current.bankAccountPublicId);
 
   let partnerPublicId = partnerOk ? current.partnerPublicId : '';

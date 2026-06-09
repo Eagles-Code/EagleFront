@@ -99,6 +99,7 @@ export function normalizeInventoryTransferListItem(raw: unknown): InventoryTrans
     fulfillmentStatus: fulfillmentStatus(o),
     lineCount: num(o, 'lineCount', 'LineCount', 0),
     totalQty: num(o, 'totalQty', 'TotalQty', 0),
+    canCurrentUserReceive: bool(o, 'canCurrentUserReceive', 'CanCurrentUserReceive'),
   };
 }
 
@@ -132,6 +133,13 @@ export function normalizeInventoryTransferDetail(raw: unknown): InventoryTransfe
     postedAt: strNull(o, 'postedAt', 'PostedAt'),
     receivedAtUtc: strNull(o, 'receivedAtUtc', 'ReceivedAtUtc'),
     postedByName: strNull(o, 'postedByName', 'PostedByName'),
+    receivedByName: strNull(o, 'receivedByName', 'ReceivedByName'),
+    canCurrentUserReceive: bool(o, 'canCurrentUserReceive', 'CanCurrentUserReceive'),
+    stockRequestPublicId: (() => {
+      const pid = strNull(o, 'stockRequestPublicId', 'StockRequestPublicId');
+      return pid ? normalizeGuidString(pid) || pid : null;
+    })(),
+    stockRequestCode: strNull(o, 'stockRequestCode', 'StockRequestCode'),
     lines,
   };
 }

@@ -76,10 +76,7 @@ export class InventoryTransferReceiveComponent {
     if (!d) {
       return false;
     }
-    return (
-      d.fulfillmentStatus === InventoryTransferFulfillmentStatus.InTransit ||
-      d.fulfillmentStatus === InventoryTransferFulfillmentStatus.PartiallyReceived
-    );
+    return d.canCurrentUserReceive && this.hasPermission();
   });
 
   constructor() {
@@ -159,7 +156,7 @@ export class InventoryTransferReceiveComponent {
       })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
-        next: () => void this.router.navigate(['/app/inventory/transfers']),
+        next: () => void this.router.navigate(['/app/inventory/transfers', d.publicId]),
         error: (err) => this.error.set(this.resolveError(err)),
       });
   }
@@ -181,7 +178,18 @@ export class InventoryTransferReceiveComponent {
             return;
           }
           if (detail.fulfillmentStatus === InventoryTransferFulfillmentStatus.Received) {
-            void this.router.navigate(['/app/inventory/transfers']);
+            void this.router.navigate(['/app/inventory/transfers', publicId]);
+            return;
+          }
+          if (
+            detail.fulfillmentStatus !== InventoryTransferFulfillmentStatus.InTransit &&
+            detail.fulfillmentStatus !== InventoryTransferFulfillmentStatus.PartiallyReceived
+          ) {
+            void this.router.navigate(['/app/inventory/transfers', publicId]);
+            return;
+          }
+          if (!detail.canCurrentUserReceive) {
+            void this.router.navigate(['/app/inventory/transfers', publicId]);
             return;
           }
           this.lineStates.set(

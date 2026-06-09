@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { catchError, distinctUntilChanged, finalize, forkJoin, map, of } from 'rxjs';
 import { JOURNAL_ENTRY_PERMISSIONS } from '../../../core/accounting/journal-entry-permissions';
 import { JournalEntriesService } from '../../../core/accounting/journal-entries.service';
 import { CostCentersService } from '../../../core/accounting/cost-centers.service';
@@ -29,6 +29,7 @@ import type { CostCenterLookupDto } from '../../../core/models/cost-center.model
 import type { DimensionOption } from '../../../core/models/ledger-dimension.model';
 import {
   JournalEntryStatus,
+  JournalEntryPurpose,
   type JournalEntryDetailDto,
 } from '../../../core/models/journal-entry.model';
 import {
@@ -38,13 +39,18 @@ import {
 import { buildJournalLineDimensionIndexes, isGuidLike } from '../journal-line-dimensions.util';
 import {
   branchLookupLabel,
+  canReverseJournalEntry,
   costCenterLookupLabel,
   currencyPublicIdLabel,
   dimensionOptionLabel,
   formatJournalEntryApiError,
   formatJournalEntryDate,
   journalEntryDetailsStatusKey,
+  journalEntryPurposeLabelKey,
+  journalLineHasTreasuryInstrument,
   roundMoney,
+  toApiDateTime,
+  todayInputDateValue,
 } from '../journal-entry.utils';
 
 @Component({
@@ -69,6 +75,8 @@ export class JournalEntryDetailsComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly JournalEntryStatus = JournalEntryStatus;
+  protected readonly JournalEntryPurpose = JournalEntryPurpose;
+  protected readonly canReverseJournalEntry = canReverseJournalEntry;
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -96,6 +104,26 @@ export class JournalEntryDetailsComponent {
     () => this.totalDebit() === this.totalCredit() && this.totalDebit() > 0,
   );
 
+  protected readonly hasTreasuryInstrumentLines = computed(() => {
+    const e = this.entry();
+    if (!e) {
+      return false;
+    }
+    return e.lines.some((line) => journalLineHasTreasuryInstrument(line));
+  });
+
+  protected readonly showTreasuryBalanceHint = computed(() => {
+    const e = this.entry();
+    if (!e) {
+      return false;
+    }
+    return (
+      e.status === JournalEntryStatus.Draft &&
+      !e.referenceEntityType?.trim() &&
+      this.hasTreasuryInstrumentLines()
+    );
+  });
+
   protected readonly printColumnFlags = computed(() => {
     const e = this.entry();
     return e ? journalPrintColumnFlags(e) : null;
@@ -117,7 +145,26 @@ export class JournalEntryDetailsComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (c) => this.currencies.set(c), error: () => this.currencies.set([]) });
 
-    afterNextRender(() => this.ensureUserThenLoad());
+    afterNextRender(() => {
+      const startWatchingRoute = () => {
+        this.route.paramMap
+          .pipe(
+            map((p) => p.get('publicId')),
+            distinctUntilChanged(),
+            takeUntilDestroyed(this.destroyRef),
+          )
+          .subscribe(() => this.loadEntry());
+      };
+
+      if (this.auth.user()) {
+        startWatchingRoute();
+        return;
+      }
+      this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: () => startWatchingRoute(),
+        error: () => startWatchingRoute(),
+      });
+    });
   }
 
   protected hasViewPermission(): boolean {
@@ -145,8 +192,23 @@ export class JournalEntryDetailsComponent {
     return formatJournalEntryDate(iso, this.lang());
   }
 
+  protected displayStatusLabel(entry: {
+    status: JournalEntryStatus;
+    entryPurpose?: JournalEntryPurpose;
+  }): string {
+    if (entry.entryPurpose === JournalEntryPurpose.Reversal) {
+      return this.entryPurposeLabel(entry.entryPurpose);
+    }
+    return this.statusLabel(entry.status);
+  }
+
   protected statusLabel(status: JournalEntryStatus): string {
     return this.i18n.translate(journalEntryDetailsStatusKey(status));
+  }
+
+  protected entryPurposeLabel(purpose: JournalEntryPurpose): string {
+    const key = journalEntryPurposeLabelKey(purpose);
+    return key ? this.i18n.translate(key) : '';
   }
 
   protected statusClass(status: JournalEntryStatus): string {
@@ -205,6 +267,10 @@ export class JournalEntryDetailsComponent {
     return type || id || '—';
   }
 
+  protected canLinkReversalEntry(publicId: string | null | undefined): boolean {
+    return isGuidLike(publicId);
+  }
+
   protected canLinkReversedEntry(publicId: string | null | undefined): boolean {
     return isGuidLike(publicId);
   }
@@ -228,7 +294,7 @@ export class JournalEntryDetailsComponent {
         statusLabel: this.i18n.translate('journalEntryManagement.colStatus'),
         entryDateValue: this.formatDate(detail.entryDate),
         branchValue: this.branchName(detail.branchPublicId),
-        statusValue: this.statusLabel(detail.status),
+        statusValue: this.displayStatusLabel(detail),
         referenceLabel: refLabel,
         referenceValue: refLabel ? this.referenceDisplay(detail) : undefined,
         reversedEntryLabel: detail.reversedEntryPublicId
@@ -292,15 +358,19 @@ export class JournalEntryDetailsComponent {
 
   protected reverseEntry(): void {
     const detail = this.entry();
-    if (!detail || !this.hasEditPermission()) {
+    if (!detail || !this.hasEditPermission() || !canReverseJournalEntry(detail)) {
+      return;
+    }
+    if (this.busy()) {
       return;
     }
     if (!confirm(this.i18n.translate('journalEntryDetails.confirmReverse'))) {
       return;
     }
     this.busy.set(true);
+    this.error.set(null);
     this.journalApi
-      .reverse(detail.publicId)
+      .reverse(detail.publicId, toApiDateTime(todayInputDateValue()))
       .pipe(
         catchError((err) => {
           this.error.set(this.formatError(err));
@@ -321,18 +391,6 @@ export class JournalEntryDetailsComponent {
     if (detail) {
       void this.router.navigate(['/app/journal-entries', detail.publicId, 'edit']);
     }
-  }
-
-  private ensureUserThenLoad(): void {
-    const load = () => this.loadEntry();
-    if (this.auth.user()) {
-      load();
-      return;
-    }
-    this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => load(),
-      error: () => load(),
-    });
   }
 
   private loadDimensionLookups(branchPublicId: string): void {
@@ -385,16 +443,22 @@ export class JournalEntryDetailsComponent {
 
   private runAction(action: () => ReturnType<JournalEntriesService['post']>, onSuccess: () => void): void {
     this.busy.set(true);
+    this.error.set(null);
     action()
       .pipe(
+        map(() => true),
         catchError((err) => {
           this.error.set(this.formatError(err));
-          return of(undefined);
+          return of(false);
         }),
         finalize(() => this.busy.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(() => onSuccess());
+      .subscribe((ok) => {
+        if (ok) {
+          onSuccess();
+        }
+      });
   }
 
   private formatError(err: unknown): string {

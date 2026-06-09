@@ -25,6 +25,7 @@ export interface InventoryTransferListItemDto {
   fulfillmentStatus: InventoryTransferFulfillmentStatusValue;
   lineCount: number;
   totalQty: number;
+  canCurrentUserReceive: boolean;
 }
 
 export interface InventoryTransferLineDto {
@@ -69,6 +70,10 @@ export interface InventoryTransferDetailDto {
   postedAt: string | null;
   receivedAtUtc: string | null;
   postedByName: string | null;
+  receivedByName: string | null;
+  canCurrentUserReceive: boolean;
+  stockRequestPublicId?: string | null;
+  stockRequestCode?: string | null;
   lines: InventoryTransferLineDto[];
 }
 
@@ -96,6 +101,7 @@ export interface InventoryTransferCreatePayload {
   fromWarehousePublicId: string;
   toWarehousePublicId: string;
   transferDate: string;
+  stockRequestPublicId?: string | null;
 }
 
 export interface InventoryTransferUpdatePayload {

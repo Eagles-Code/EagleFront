@@ -102,7 +102,7 @@ export function inventoryMovementReferenceLink(
 
   switch (referenceEntityType) {
     case InventoryReferenceEntityType.InventoryTransfer:
-      return { route: ['/app/inventory/transfers', publicId!, 'edit'], documentNo: docNo };
+      return { route: ['/app/inventory/transfers', publicId!], documentNo: docNo };
     case InventoryReferenceEntityType.InventoryCount:
       return { route: ['/app/inventory/count-sessions', publicId!], documentNo: docNo };
     case InventoryReferenceEntityType.InventoryOpeningBalance:

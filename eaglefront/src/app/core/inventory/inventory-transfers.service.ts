@@ -129,7 +129,7 @@ export class InventoryTransfersService {
 
   create(payload: InventoryTransferCreatePayload): Observable<string> {
     const transferDate = payload.transferDate;
-    const body = {
+    const body: Record<string, unknown> = {
       fromWarehousePublicId: payload.fromWarehousePublicId,
       toWarehousePublicId: payload.toWarehousePublicId,
       transferDate,
@@ -137,6 +137,11 @@ export class InventoryTransfersService {
       ToWarehousePublicId: payload.toWarehousePublicId,
       TransferDate: transferDate,
     };
+    const stockRequestId = payload.stockRequestPublicId?.trim();
+    if (stockRequestId) {
+      body['stockRequestPublicId'] = stockRequestId;
+      body['StockRequestPublicId'] = stockRequestId;
+    }
     return this.http
       .post<ApiResponse<unknown>>('inventory/transfers', body)
       .pipe(map((res) => extractCreatedPublicId(unwrapApiResponse(res))));

@@ -120,7 +120,15 @@
                       <td class="jem-table__num">{{ row.totalDebit | number: '1.2-2' }}</td>
                       <td class="jem-table__num">{{ row.totalCredit | number: '1.2-2' }}</td>
                       <td>
-                        <span class="jem-badge" [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span>
+                        @if (row.entryPurpose === JournalEntryPurpose.Reversal) {
+                          <span class="jem-badge jem-badge--reversed">{{
+                            entryPurposeLabel(row.entryPurpose)
+                          }}</span>
+                        } @else {
+                          <span class="jem-badge" [class]="statusClass(row.status)">{{
+                            statusLabel(row.status)
+                          }}</span>
+                        }
                       </td>
                       <td class="jem-table__actions" (click)="$event.stopPropagation()">
                         <button
@@ -150,7 +158,7 @@
                             <span class="material-symbols-outlined" translate="no">publish</span>
                           </button>
                         }
-                        @if (row.status === JournalEntryStatus.Posted && hasEditPermission()) {
+                        @if (row.status === JournalEntryStatus.Posted && hasEditPermission() && canReverseJournalEntry(row)) {
                           <button
                             type="button"
                             class="jem-icon-btn"

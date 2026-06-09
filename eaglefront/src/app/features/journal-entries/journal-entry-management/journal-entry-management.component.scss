@@ -211,6 +211,13 @@
   font: var(--font-label-sm);
 }
 
+.jem-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  align-items: center;
+}
+
 .jem-badge--draft {
   background: #e3f2fd;
   color: #1565c0;

@@ -12,7 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { EMPTY, Subject, catchError, forkJoin, of } from 'rxjs';
-import { finalize, switchMap } from 'rxjs/operators';
+import { finalize, map, switchMap } from 'rxjs/operators';
 import { JOURNAL_ENTRY_PERMISSIONS } from '../../../core/accounting/journal-entry-permissions';
 import { JournalEntriesService } from '../../../core/accounting/journal-entries.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
@@ -23,13 +23,18 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import {
   JournalEntryStatus,
+  JournalEntryPurpose,
   type JournalEntryListItemDto,
 } from '../../../core/models/journal-entry.model';
 import {
   branchLookupLabel,
+  canReverseJournalEntry,
   formatJournalEntryApiError,
   formatJournalEntryDate,
+  journalEntryPurposeLabelKey,
   journalEntryStatusKey,
+  toApiDateTime,
+  todayInputDateValue,
 } from '../journal-entry.utils';
 
 @Component({
@@ -52,6 +57,8 @@ export class JournalEntryManagementComponent {
   private readonly statsRequest = new Subject<void>();
 
   protected readonly JournalEntryStatus = JournalEntryStatus;
+  protected readonly JournalEntryPurpose = JournalEntryPurpose;
+  protected readonly canReverseJournalEntry = canReverseJournalEntry;
   protected readonly tablePageSize = 10;
   protected readonly pageIndex = signal(0);
 
@@ -243,6 +250,11 @@ export class JournalEntryManagementComponent {
     return this.i18n.translate(journalEntryStatusKey(status));
   }
 
+  protected entryPurposeLabel(purpose: JournalEntryPurpose): string {
+    const key = journalEntryPurposeLabelKey(purpose);
+    return key ? this.i18n.translate(key) : '';
+  }
+
   protected statusClass(status: JournalEntryStatus): string {
     switch (status) {
       case JournalEntryStatus.Draft:
@@ -314,29 +326,33 @@ export class JournalEntryManagementComponent {
     this.journalApi
       .post(row.publicId)
       .pipe(
+        map(() => true),
         catchError((err) => {
           this.error.set(this.formatError(err));
-          return of(undefined);
+          return of(false);
         }),
         finalize(() => this.rowBusyPublicId.set(null)),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe({
-        next: () => this.reloadAll(),
+      .subscribe((posted) => {
+        if (posted) {
+          this.reloadAll();
+        }
       });
   }
 
   protected reverseRow(row: JournalEntryListItemDto, event: Event): void {
     event.stopPropagation();
-    if (!this.hasEditPermission()) {
+    if (!this.hasEditPermission() || !canReverseJournalEntry(row)) {
       return;
     }
     if (!confirm(this.i18n.translate('journalEntryManagement.confirmReverse'))) {
       return;
     }
+    this.error.set(null);
     this.rowBusyPublicId.set(row.publicId);
     this.journalApi
-      .reverse(row.publicId)
+      .reverse(row.publicId, toApiDateTime(todayInputDateValue()))
       .pipe(
         catchError((err) => {
           this.error.set(this.formatError(err));
@@ -345,14 +361,10 @@ export class JournalEntryManagementComponent {
         finalize(() => this.rowBusyPublicId.set(null)),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe({
-        next: (newId) => {
-          if (newId) {
-            void this.router.navigate(['/app/journal-entries', newId]);
-          } else {
-            this.reloadAll();
-          }
-        },
+      .subscribe((newId) => {
+        if (newId) {
+          void this.router.navigate(['/app/journal-entries', newId]);
+        }
       });
   }
 

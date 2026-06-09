@@ -30,7 +30,7 @@
         @if (r.inventoryTransferPublicId) {
           <a
             class="srd-btn srd-btn--outline"
-            [routerLink]="['/app/inventory/transfers', r.inventoryTransferPublicId, 'receive']"
+            [routerLink]="['/app/inventory/transfers', r.inventoryTransferPublicId]"
           >
             <span class="material-symbols-outlined" translate="no">local_shipping</span>
             {{ 'stockRequestDetail.viewTransfer' | translate }}

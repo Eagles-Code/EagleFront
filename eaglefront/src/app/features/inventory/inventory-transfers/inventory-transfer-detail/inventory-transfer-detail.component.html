@@ -1,0 +1,202 @@
+<div class="itd-page">
+  <nav class="itd-breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/app/inventory/transfers">{{ 'inventoryTransferDetail.breadcrumbList' | translate }}</a>
+    <span class="material-symbols-outlined itd-breadcrumb__chevron" translate="no">chevron_left</span>
+    <span class="itd-breadcrumb__current">{{ 'inventoryTransferDetail.breadcrumbCurrent' | translate }}</span>
+  </nav>
+
+  @if (!hasViewPermission()) {
+    <div class="itd-banner itd-banner--warn" role="status">
+      {{ 'inventoryTransferDetail.noPermission' | translate }}
+    </div>
+  } @else if (loading()) {
+    <p class="itd-loading">{{ 'inventoryTransferDetail.loading' | translate }}</p>
+  } @else if (error()) {
+    <div class="itd-banner itd-banner--error" role="alert">{{ error() }}</div>
+  } @else if (row(); as r) {
+    <header class="itd-masthead">
+      <div>
+        <p class="itd-masthead__eyebrow">{{ 'inventoryTransferDetail.pageTitle' | translate }}</p>
+        <h1 class="itd-masthead__title">#{{ r.code }}</h1>
+        <span class="itd-badge" [class]="statusClass(r.fulfillmentStatus)">{{
+          statusLabel(r.fulfillmentStatus)
+        }}</span>
+      </div>
+      <div class="itd-masthead__actions">
+        @if (canEdit()) {
+          <a
+            class="itd-btn itd-btn--primary"
+            [routerLink]="['/app/inventory/transfers', r.publicId, 'edit']"
+          >
+            <span class="material-symbols-outlined" translate="no">edit</span>
+            {{ 'inventoryTransferDetail.actionEdit' | translate }}
+          </a>
+        }
+        @if (canReceive()) {
+          <a
+            class="itd-btn itd-btn--outline"
+            [routerLink]="['/app/inventory/transfers', r.publicId, 'receive']"
+          >
+            <span class="material-symbols-outlined" translate="no">inventory_2</span>
+            {{ 'inventoryTransferDetail.actionReceive' | translate }}
+          </a>
+        }
+        @if (r.stockRequestPublicId) {
+          <a
+            class="itd-btn itd-btn--outline"
+            [routerLink]="['/app/inventory/stock-requests', r.stockRequestPublicId]"
+          >
+            <span class="material-symbols-outlined" translate="no">assignment</span>
+            {{ 'inventoryTransferDetail.viewStockRequest' | translate }}
+          </a>
+        }
+      </div>
+    </header>
+
+    @if (showNotResponsibleHint()) {
+      <div class="itd-banner itd-banner--warn" role="status">
+        {{ 'inventoryTransferDetail.notResponsibleForReceive' | translate }}
+      </div>
+    }
+
+    <div class="itd-grid">
+      <section class="itd-card">
+        <h2 class="itd-card__title">
+          <span class="material-symbols-outlined" translate="no">info</span>
+          {{ 'inventoryTransferDetail.sectionInfo' | translate }}
+        </h2>
+        <dl class="itd-dl">
+          <div class="itd-dl__row">
+            <dt>{{ 'inventoryTransferDetail.fromWarehouse' | translate }}</dt>
+            <dd>{{ warehouseName('from') }}</dd>
+          </div>
+          <div class="itd-dl__row">
+            <dt>{{ 'inventoryTransferDetail.toWarehouse' | translate }}</dt>
+            <dd>{{ warehouseName('to') }}</dd>
+          </div>
+          <div class="itd-dl__row">
+            <dt>{{ 'inventoryTransferDetail.transferDate' | translate }}</dt>
+            <dd>{{ formatDate(r.transferDate) }}</dd>
+          </div>
+          @if (r.stockRequestCode) {
+            <div class="itd-dl__row">
+              <dt>{{ 'inventoryTransferDetail.linkedStockRequest' | translate }}</dt>
+              <dd>
+                @if (r.stockRequestPublicId) {
+                  <a [routerLink]="['/app/inventory/stock-requests', r.stockRequestPublicId]">#{{ r.stockRequestCode }}</a>
+                } @else {
+                  #{{ r.stockRequestCode }}
+                }
+              </dd>
+            </div>
+          }
+          @if (r.transportResponsible) {
+            <div class="itd-dl__row">
+              <dt>{{ 'inventoryTransferDetail.transportResponsible' | translate }}</dt>
+              <dd>{{ r.transportResponsible }}</dd>
+            </div>
+          }
+          @if (r.expectedArrivalUtc) {
+            <div class="itd-dl__row">
+              <dt>{{ 'inventoryTransferDetail.expectedArrival' | translate }}</dt>
+              <dd>{{ formatDate(r.expectedArrivalUtc) }}</dd>
+            </div>
+          }
+          @if (r.shippingCostEstimate != null) {
+            <div class="itd-dl__row">
+              <dt>{{ 'inventoryTransferDetail.shippingCost' | translate }}</dt>
+              <dd>{{ r.shippingCostEstimate }}</dd>
+            </div>
+          }
+          <div class="itd-dl__row">
+            <dt>{{ 'inventoryTransferDetail.hasInsurance' | translate }}</dt>
+            <dd>{{
+              r.hasTransportInsurance
+                ? ('inventoryTransferDetail.yes' | translate)
+                : ('inventoryTransferDetail.no' | translate)
+            }}</dd>
+          </div>
+          @if (r.notes) {
+            <div class="itd-dl__row">
+              <dt>{{ 'inventoryTransferDetail.notes' | translate }}</dt>
+              <dd>{{ r.notes }}</dd>
+            </div>
+          }
+          @if (r.postedAt) {
+            <div class="itd-dl__row">
+              <dt>{{ 'inventoryTransferDetail.postedAt' | translate }}</dt>
+              <dd>{{ formatDate(r.postedAt) }}</dd>
+            </div>
+          }
+          @if (r.postedByName) {
+            <div class="itd-dl__row">
+              <dt>{{ 'inventoryTransferDetail.postedBy' | translate }}</dt>
+              <dd>{{ r.postedByName }}</dd>
+            </div>
+          }
+          @if (r.receivedAtUtc) {
+            <div class="itd-dl__row">
+              <dt>{{ 'inventoryTransferDetail.receivedAt' | translate }}</dt>
+              <dd>{{ formatDate(r.receivedAtUtc) }}</dd>
+            </div>
+          }
+          @if (r.receivedByName) {
+            <div class="itd-dl__row">
+              <dt>{{ 'inventoryTransferDetail.receivedBy' | translate }}</dt>
+              <dd>{{ r.receivedByName }}</dd>
+            </div>
+          }
+          @if (r.receiptNotes) {
+            <div class="itd-dl__row">
+              <dt>{{ 'inventoryTransferDetail.receiptNotes' | translate }}</dt>
+              <dd>{{ r.receiptNotes }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+
+      <section class="itd-card itd-card--full">
+        <h2 class="itd-card__title">
+          <span class="material-symbols-outlined" translate="no">inventory_2</span>
+          {{ 'inventoryTransferDetail.sectionLines' | translate }}
+        </h2>
+        @if (r.lines.length === 0) {
+          <p class="itd-empty">{{ 'inventoryTransferDetail.noLines' | translate }}</p>
+        } @else {
+          <div class="itd-table-scroll">
+            <table class="itd-table">
+              <thead>
+                <tr>
+                  <th>{{ 'inventoryTransferDetail.colProduct' | translate }}</th>
+                  <th>{{ 'inventoryTransferDetail.colCode' | translate }}</th>
+                  <th>{{ 'inventoryTransferDetail.colUnit' | translate }}</th>
+                  <th>{{ 'inventoryTransferDetail.colExpected' | translate }}</th>
+                  <th>{{ 'inventoryTransferDetail.colReceived' | translate }}</th>
+                  <th>{{ 'inventoryTransferDetail.colRemaining' | translate }}</th>
+                  <th>{{ 'inventoryTransferDetail.colBatch' | translate }}</th>
+                  <th>{{ 'inventoryTransferDetail.colSerial' | translate }}</th>
+                  <th>{{ 'inventoryTransferDetail.colNote' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of r.lines; track line.publicId) {
+                  <tr>
+                    <td>{{ productName(line) }}</td>
+                    <td class="itd-mono">{{ line.productCode }}</td>
+                    <td>{{ unitName(line) }}</td>
+                    <td>{{ line.expectedQty }}</td>
+                    <td>{{ line.receivedQty }}</td>
+                    <td>{{ line.remainingQty }}</td>
+                    <td>{{ line.batchNo || '—' }}</td>
+                    <td>{{ line.serialNo || '—' }}</td>
+                    <td>{{ line.lineNote || '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    </div>
+  }
+</div>

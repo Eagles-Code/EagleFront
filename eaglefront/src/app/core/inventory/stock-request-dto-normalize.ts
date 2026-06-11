@@ -1,3 +1,4 @@
+import { parseApiEnum, pickField } from '../api/parse-api-enum';
 import type { PagedResult } from '../models/api-response.model';
 import { normalizeGuidString } from '../organizations/organization-dto-normalize';
 import type {
@@ -7,6 +8,7 @@ import type {
   StockRequestsSummaryDto,
   StockRequestStatusValue,
 } from './stock-request.model';
+import { StockRequestStatus } from './stock-request.model';
 
 function str(o: Record<string, unknown>, camel: string, pascal: string): string {
   const v = o[camel] ?? o[pascal];
@@ -33,9 +35,20 @@ function num(o: Record<string, unknown>, camel: string, pascal: string, defaultV
   return Number.isFinite(n) ? n : defaultValue;
 }
 
+const STOCK_REQUEST_STATUS_BY_NAME: Record<string, StockRequestStatusValue> = {
+  Draft: StockRequestStatus.Draft,
+  Submitted: StockRequestStatus.Submitted,
+  UnderReview: StockRequestStatus.UnderReview,
+  Approved: StockRequestStatus.Approved,
+  Rejected: StockRequestStatus.Rejected,
+  PartiallyApproved: StockRequestStatus.PartiallyApproved,
+  TransferCreated: StockRequestStatus.TransferCreated,
+  Completed: StockRequestStatus.Completed,
+  Cancelled: StockRequestStatus.Cancelled,
+};
+
 function status(o: Record<string, unknown>): StockRequestStatusValue {
-  const n = num(o, 'status', 'Status', 1);
-  return Math.min(9, Math.max(1, n)) as StockRequestStatusValue;
+  return parseApiEnum(pickField(o, 'status', 'Status'), STOCK_REQUEST_STATUS_BY_NAME, StockRequestStatus.Draft);
 }
 
 function normalizeLine(raw: unknown): StockRequestLineDto {
@@ -54,6 +67,7 @@ function normalizeLine(raw: unknown): StockRequestLineDto {
     requestedQty: num(o, 'requestedQty', 'RequestedQty', 0),
     approvedQty: num(o, 'approvedQty', 'ApprovedQty', 0),
     notes: strNull(o, 'notes', 'Notes'),
+    serialNo: strNull(o, 'serialNo', 'SerialNo'),
   };
 }
 

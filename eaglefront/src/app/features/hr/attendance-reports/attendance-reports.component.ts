@@ -20,13 +20,12 @@ import {
 import { mapListRowsToDocument } from '../../../core/print-export/mappers/list-rows.mapper';
 import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
-import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
+import { BaseReportComponent } from '../../../core/reporting/base-report.component';
 import { mergeApprovedLeaveIntoAttendanceRecords } from '../../../core/hr/attendance-leave-merge.util';
 import { AttendanceRecordsService } from '../../../core/hr/attendance-records.service';
 import { LeaveRequestsService } from '../../../core/hr/leave-requests.service';
 import { DepartmentsService } from '../../../core/hr/departments.service';
 import { EmployeesService } from '../../../core/hr/employees.service';
-import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { AttendanceListItemDto } from '../../../core/models/attendance.model';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
@@ -54,8 +53,7 @@ import {
   styleUrl: './attendance-reports.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AttendanceReportsComponent {
-  protected readonly i18n = inject(I18nService);
+export class AttendanceReportsComponent extends BaseReportComponent {
   private readonly auth = inject(AuthService);
   private readonly attendanceApi = inject(AttendanceRecordsService);
   private readonly leaveApi = inject(LeaveRequestsService);
@@ -64,9 +62,12 @@ export class AttendanceReportsComponent {
   private readonly branchLookup = inject(BranchLookupService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly printExport = inject(PrintExportFacade);
 
-  private static readonly RESOURCE = 'hr.attendance';
+  protected override readonly resourceCode = 'hr.attendance';
+
+  protected override get reportFileName(): string {
+    return 'attendance-report';
+  }
 
   private readonly defaultRange = defaultAttendanceDateRange();
   private readonly maxRecords = 5000;
@@ -148,7 +149,11 @@ export class AttendanceReportsComponent {
   });
 
   constructor() {
-    afterNextRender(() => this.ensureUserThenLoad());
+    super();
+    afterNextRender(() => {
+      this.ensureDefaultTemplate();
+      this.ensureUserThenLoad();
+    });
   }
 
   protected hasViewPermission(): boolean {
@@ -211,39 +216,35 @@ export class AttendanceReportsComponent {
     void this.router.navigate(['/app/hr/attendance/new'], { queryParams: { status: 2 } });
   }
 
-  protected printReport(): void {
+  protected override printReport(): void {
     if (this.filteredTableRows().length === 0) {
       return;
     }
-    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+    super.printReport();
   }
 
-  protected exportPdf(): void {
+  protected override exportPdf(): void {
     if (this.filteredTableRows().length === 0) {
       return;
     }
-    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+    super.exportPdf();
   }
 
-  protected exportExcel(): void {
+  protected override exportExcel(): void {
     if (this.filteredTableRows().length === 0) {
       return;
     }
-    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+    super.exportExcel();
   }
 
-  protected exportCsv(): void {
+  protected override exportCsv(): void {
     if (this.filteredTableRows().length === 0) {
       return;
     }
-    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+    super.exportCsv();
   }
 
-  private printOptions() {
-    return { resourceCode: AttendanceReportsComponent.RESOURCE, fileName: 'attendance-report' };
-  }
-
-  private buildPrintDocument(): PrintDocumentRequest {
+  protected override buildPrintDocument(): PrintDocumentRequest {
     const rows = this.filteredTableRows();
     const headers = [
       this.i18n.translate('attendanceReports.colEmployee'),

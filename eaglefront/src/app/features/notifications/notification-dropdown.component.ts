@@ -17,6 +17,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { NotificationEventsService } from '../../core/notifications/notification-events.service';
 import { formatNotificationRelativeTime } from '../../core/notifications/notification-time.util';
+import { notificationPerformedByLabel } from '../../core/notifications/notification-performed-by.util';
 import { notificationReferenceRoute } from '../../core/notifications/notification-reference.util';
 import {
   NotificationsService,
@@ -114,7 +115,11 @@ export class NotificationDropdownComponent {
   }
 
   protected performedByFor(n: UserNotificationDto): string {
-    return n.performedByUserName?.trim() || this.i18n.translate('notifications.systemActor');
+    return notificationPerformedByLabel(
+      this.lang(),
+      n,
+      this.i18n.translate('notifications.systemActor'),
+    );
   }
 
   protected linkFor(n: UserNotificationDto): string[] | null {

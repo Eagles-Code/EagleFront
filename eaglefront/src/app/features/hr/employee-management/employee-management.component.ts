@@ -21,10 +21,9 @@ import {
 import { mapListRowsToDocument } from '../../../core/print-export/mappers/list-rows.mapper';
 import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
-import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
+import { BaseReportComponent } from '../../../core/reporting/base-report.component';
 import { EmployeesService } from '../../../core/hr/employees.service';
 import { JobTitlesService } from '../../../core/hr/job-titles.service';
-import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import type { DepartmentLookupItemDto } from '../../../core/models/department.model';
@@ -43,8 +42,7 @@ import { resolveEmployeeListError } from '../employee.util';
   styleUrl: './employee-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EmployeeManagementComponent {
-  protected readonly i18n = inject(I18nService);
+export class EmployeeManagementComponent extends BaseReportComponent {
   private readonly auth = inject(AuthService);
   private readonly api = inject(EmployeesService);
   private readonly departmentsApi = inject(DepartmentsService);
@@ -52,9 +50,12 @@ export class EmployeeManagementComponent {
   private readonly branchLookup = inject(BranchLookupService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly printExport = inject(PrintExportFacade);
 
-  private static readonly RESOURCE = 'hr.employee';
+  protected override readonly resourceCode = 'hr.employee';
+
+  protected override get reportFileName(): string {
+    return 'employees';
+  }
 
   private readonly listRequest = new Subject<void>();
   private searchDebounceId?: ReturnType<typeof setTimeout>;
@@ -123,6 +124,7 @@ export class EmployeeManagementComponent {
   );
 
   constructor() {
+    super();
     this.listRequest
       .pipe(
         switchMap(() => {
@@ -158,7 +160,10 @@ export class EmployeeManagementComponent {
         },
       });
 
-    afterNextRender(() => this.ensureUserThenLoad());
+    afterNextRender(() => {
+      this.ensureDefaultTemplate();
+      this.ensureUserThenLoad();
+    });
 
     this.destroyRef.onDestroy(() => {
       if (this.searchDebounceId) {
@@ -361,35 +366,31 @@ export class EmployeeManagementComponent {
     if (this.filteredRows().length === 0) {
       return;
     }
-    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+    super.printReport();
   }
 
-  protected exportPdf(): void {
+  protected override exportPdf(): void {
     if (this.filteredRows().length === 0) {
       return;
     }
-    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+    super.exportPdf();
   }
 
-  protected exportExcel(): void {
+  protected override exportExcel(): void {
     if (this.filteredRows().length === 0) {
       return;
     }
-    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+    super.exportExcel();
   }
 
-  protected exportCsv(): void {
+  protected override exportCsv(): void {
     if (this.filteredRows().length === 0) {
       return;
     }
-    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+    super.exportCsv();
   }
 
-  private printOptions() {
-    return { resourceCode: EmployeeManagementComponent.RESOURCE, fileName: 'employees' };
-  }
-
-  private buildPrintDocument(): PrintDocumentRequest {
+  protected override buildPrintDocument(): PrintDocumentRequest {
     const rows = this.filteredRows();
     const headers = [
       this.i18n.translate('employeeManagement.colCode'),

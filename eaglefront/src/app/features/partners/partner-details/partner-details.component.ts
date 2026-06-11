@@ -16,12 +16,11 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { mapDocumentDetailToDocument } from '../../../core/print-export/mappers/document-detail.mapper';
 import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
-import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
+import { BaseReportComponent } from '../../../core/reporting/base-report.component';
 import { TokenStore } from '../../../core/auth/token-store.service';
 import { CountriesLookupService } from '../../../core/countries/countries-lookup.service';
 import { CurrencyLookupService } from '../../../core/currencies/currency-lookup.service';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
-import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { CodeLookupItem } from '../../../core/models/code-lookup.model';
 import type {
@@ -55,8 +54,7 @@ type DetailsTabId = 'overview' | 'contacts' | 'addresses' | 'price-lists';
   styleUrl: './partner-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PartnerDetailsComponent {
-  protected readonly i18n = inject(I18nService);
+export class PartnerDetailsComponent extends BaseReportComponent {
   private readonly auth = inject(AuthService);
   private readonly partnersApi = inject(PartnersService);
   private readonly contactsApi = inject(PartnerContactsService);
@@ -69,9 +67,13 @@ export class PartnerDetailsComponent {
   private readonly router = inject(Router);
   private readonly tokenStore = inject(TokenStore);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly printExport = inject(PrintExportFacade);
 
-  private static readonly RESOURCE = 'partners.partner';
+  protected override readonly resourceCode = 'partners.partner';
+
+  protected override get reportFileName(): string {
+    const d = this.detail();
+    return d ? `partner-${d.code}` : 'partner';
+  }
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -84,10 +86,10 @@ export class PartnerDetailsComponent {
   protected readonly catalogPriceLists = signal<PriceListLookupItem[]>([]);
   protected readonly activeTab = signal<DetailsTabId>('overview');
 
-  protected readonly lang = computed(() => this.i18n.lang());
-
   constructor() {
+    super();
     afterNextRender(() => {
+      this.ensureDefaultTemplate();
       this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: () => this.load(),
         error: () => this.load(),
@@ -168,36 +170,31 @@ export class PartnerDetailsComponent {
     if (!this.detail()) {
       return;
     }
-    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+    super.printReport();
   }
 
-  protected exportPdf(): void {
+  protected override exportPdf(): void {
     if (!this.detail()) {
       return;
     }
-    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+    super.exportPdf();
   }
 
-  protected exportExcel(): void {
+  protected override exportExcel(): void {
     if (!this.detail()) {
       return;
     }
-    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+    super.exportExcel();
   }
 
-  protected exportCsv(): void {
+  protected override exportCsv(): void {
     if (!this.detail()) {
       return;
     }
-    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+    super.exportCsv();
   }
 
-  private printOptions() {
-    const d = this.detail()!;
-    return { resourceCode: PartnerDetailsComponent.RESOURCE, fileName: `partner-${d.code}` };
-  }
-
-  private buildPrintDocument(): PrintDocumentRequest {
+  protected override buildPrintDocument(): PrintDocumentRequest {
     const d = this.detail()!;
     return mapDocumentDetailToDocument({
       title: this.displayName(),
@@ -211,7 +208,7 @@ export class PartnerDetailsComponent {
         { label: this.i18n.translate('partnerDetails.labelLedgerAccount'), value: d.ledgerAccountCode || '—' },
         { label: this.i18n.translate('partnerDetails.labelCurrency'), value: this.currencyLabel(d.ledgerCurrencyPublicId) },
       ],
-      locale: this.lang(),
+      locale: this.lang() as 'ar' | 'en',
     });
   }
 

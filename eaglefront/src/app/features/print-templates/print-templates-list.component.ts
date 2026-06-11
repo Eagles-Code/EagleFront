@@ -10,6 +10,10 @@ import {
   authCanManagePrintTemplates,
 } from '../../core/print-export/print-export-permissions';
 import { AuthService } from '../../core/auth/auth.service';
+import {
+  PRINT_DOCUMENT_KIND_I18N,
+  isPrintDocumentKind,
+} from '../../core/print-export/print-document-kinds';
 import type { PrintTemplateListItem } from '../../core/print-export/models/print-template.model';
 import { TemplateService } from '../../core/print-export/services/template.service';
 
@@ -62,6 +66,13 @@ export class PrintTemplatesListComponent {
 
   protected setDefault(publicId: string): void {
     this.templateApi.setDefaultTemplate(publicId).subscribe({ next: () => this.reload() });
+  }
+
+  protected kindLabel(kind: string): string {
+    if (isPrintDocumentKind(kind)) {
+      return this.i18n.translate(PRINT_DOCUMENT_KIND_I18N[kind]);
+    }
+    return kind;
   }
 
   protected deleteTemplate(publicId: string, isSystem: boolean): void {

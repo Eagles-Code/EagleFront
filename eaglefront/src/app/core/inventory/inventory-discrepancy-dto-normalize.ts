@@ -1,3 +1,4 @@
+import { parseApiEnum, pickField, tryParseApiEnum } from '../api/parse-api-enum';
 import { normalizeGuidString } from '../organizations/organization-dto-normalize';
 import type {
   DiscrepancyCommentDto,
@@ -7,6 +8,7 @@ import type {
   DiscrepancyResolutionTypeValue,
   InventoryDiscrepancyStatusValue,
 } from './inventory-discrepancy.model';
+import { DiscrepancyResolutionType, InventoryDiscrepancyStatus } from './inventory-discrepancy.model';
 
 function str(o: Record<string, unknown>, camel: string, pascal: string): string {
   const v = o[camel] ?? o[pascal];
@@ -47,17 +49,36 @@ function guid(o: Record<string, unknown>, camel: string, pascal: string): string
   return normalizeGuidString(raw) || raw;
 }
 
+const DISCREPANCY_STATUS_BY_NAME: Record<string, InventoryDiscrepancyStatusValue> = {
+  Open: InventoryDiscrepancyStatus.Open,
+  UnderInvestigation: InventoryDiscrepancyStatus.UnderInvestigation,
+  Resolved: InventoryDiscrepancyStatus.Resolved,
+  Closed: InventoryDiscrepancyStatus.Closed,
+};
+
+const RESOLUTION_TYPE_BY_NAME: Record<string, DiscrepancyResolutionTypeValue> = {
+  ResendMissingItems: DiscrepancyResolutionType.ResendMissingItems,
+  CancelMissingItems: DiscrepancyResolutionType.CancelMissingItems,
+  MoveToTransit: DiscrepancyResolutionType.MoveToTransit,
+  AcceptReceivedOnly: DiscrepancyResolutionType.AcceptReceivedOnly,
+  ReturnToSource: DiscrepancyResolutionType.ReturnToSource,
+  InventoryAdjustment: DiscrepancyResolutionType.InventoryAdjustment,
+};
+
 function statusValue(o: Record<string, unknown>): InventoryDiscrepancyStatusValue {
-  const n = num(o, 'status', 'Status', 1);
-  return Math.min(4, Math.max(1, n)) as InventoryDiscrepancyStatusValue;
+  return parseApiEnum(
+    pickField(o, 'status', 'Status'),
+    DISCREPANCY_STATUS_BY_NAME,
+    InventoryDiscrepancyStatus.Open,
+  );
 }
 
 function resolutionValue(o: Record<string, unknown>): DiscrepancyResolutionTypeValue | null {
-  const n = numNull(o, 'resolutionType', 'ResolutionType');
-  if (n === null || n < 1 || n > 6) {
+  const raw = pickField(o, 'resolutionType', 'ResolutionType');
+  if (raw === null || raw === undefined || raw === '') {
     return null;
   }
-  return n as DiscrepancyResolutionTypeValue;
+  return tryParseApiEnum(raw, RESOLUTION_TYPE_BY_NAME);
 }
 
 function normalizeLine(raw: unknown): DiscrepancyLineDto {

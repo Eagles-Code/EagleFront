@@ -14,6 +14,8 @@ export enum InventoryMovementType {
   Expiry = 12,
   Production = 13,
   Consumption = 14,
+  TransferInTransit = 15,
+  TransferInTransitClear = 16,
 }
 
 /** `GET /api/inventory/movements` list item. */

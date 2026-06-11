@@ -15,11 +15,13 @@ import {
   type InventoryTransferLineDto,
 } from '../../../../core/inventory/inventory-transfer.model';
 import { authHasInventoryTransferEditPermission } from '../../../../core/inventory/inventory-transfer-permissions';
+import { mergeTransferLinesWithSerialCache } from '../../../../core/inventory/inventory-transfer-serial-cache.util';
 import { InventoryTransfersService } from '../../../../core/inventory/inventory-transfers.service';
 
 interface ReceiveLineState {
   line: InventoryTransferLineDto;
   receivedQty: number;
+  receivedSerialNo: string;
   lineNote: string;
 }
 
@@ -60,10 +62,22 @@ export class InventoryTransferReceiveComponent {
       return rows;
     }
     return rows.filter((s) => {
-      const hay = `${s.line.productCode} ${s.line.productNameAr} ${s.line.productNameEn}`.toLowerCase();
+      const hay = [
+        s.line.productCode,
+        s.line.productNameAr,
+        s.line.productNameEn,
+        s.line.serialNo ?? '',
+        s.receivedSerialNo,
+      ]
+        .join(' ')
+        .toLowerCase();
       return hay.includes(q);
     });
   });
+
+  protected readonly hasSerialLines = computed(() =>
+    this.lineStates().some((state) => this.isSerialLine(state)),
+  );
 
   protected readonly receiverName = computed(() => {
     const u = this.auth.user();
@@ -115,8 +129,29 @@ export class InventoryTransferReceiveComponent {
     return `${name} (${line.productCode})`;
   }
 
+  protected isSerialLine(state: ReceiveLineState): boolean {
+    return Boolean(this.sentSerial(state));
+  }
+
+  protected sentSerial(state: ReceiveLineState): string {
+    return state.line.serialNo?.trim() ?? '';
+  }
+
+  protected hasSerialMismatch(state: ReceiveLineState): boolean {
+    if (!this.isSerialLine(state)) {
+      return false;
+    }
+    const sent = this.sentSerial(state).toLowerCase();
+    const received = state.receivedSerialNo.trim().toLowerCase();
+    return !received || received !== sent;
+  }
+
+  protected serialsMatch(state: ReceiveLineState): boolean {
+    return this.isSerialLine(state) && !this.hasSerialMismatch(state);
+  }
+
   protected hasDiscrepancy(state: ReceiveLineState): boolean {
-    return state.receivedQty !== state.line.expectedQty;
+    return state.receivedQty !== state.line.expectedQty || this.hasSerialMismatch(state);
   }
 
   protected onReceivedQtyChange(state: ReceiveLineState, value: string): void {
@@ -136,6 +171,26 @@ export class InventoryTransferReceiveComponent {
     );
   }
 
+  protected onReceivedSerialChange(state: ReceiveLineState, value: string): void {
+    this.lineStates.update((rows) =>
+      rows.map((r) => {
+        if (r.line.publicId !== state.line.publicId) {
+          return r;
+        }
+        const next = { ...r, receivedSerialNo: value };
+        if (!this.isSerialLine(next)) {
+          return next;
+        }
+        const sent = this.sentSerial(next).toLowerCase();
+        const received = value.trim().toLowerCase();
+        return {
+          ...next,
+          receivedQty: received && received === sent ? next.line.expectedQty : 0,
+        };
+      }),
+    );
+  }
+
   protected confirmReceive(reportDiscrepancies = false): void {
     const d = this.detail();
     if (!d || !this.hasPermission()) {
@@ -144,6 +199,10 @@ export class InventoryTransferReceiveComponent {
     if (this.form.invalid) {
       this.showFieldErrors.set(true);
       this.form.markAllAsTouched();
+      return;
+    }
+    if (!reportDiscrepancies && this.lineStates().some((state) => this.hasDiscrepancy(state))) {
+      this.error.set(this.i18n.translate('inventoryTransferReceive.errorDiscrepancyRequiresReport'));
       return;
     }
     this.showFieldErrors.set(false);
@@ -159,7 +218,7 @@ export class InventoryTransferReceiveComponent {
         lines: this.lineStates().map((s) => ({
           linePublicId: s.line.publicId,
           receivedQty: s.receivedQty,
-          lineNote: s.lineNote || null,
+          lineNote: this.resolveLineNoteForSubmit(s, reportDiscrepancies),
         })),
       })
       .pipe(finalize(() => this.saving.set(false)))
@@ -200,16 +259,38 @@ export class InventoryTransferReceiveComponent {
             void this.router.navigate(['/app/inventory/transfers', publicId]);
             return;
           }
+          const lines = mergeTransferLinesWithSerialCache(detail.publicId, detail.lines);
           this.lineStates.set(
-            detail.lines.map((line) => ({
-              line,
-              receivedQty: line.expectedQty,
-              lineNote: line.lineNote ?? '',
-            })),
+            lines.map((line) => {
+              const sentSerial = line.serialNo?.trim() ?? '';
+              return {
+                line,
+                receivedQty: line.expectedQty,
+                receivedSerialNo: sentSerial,
+                lineNote: line.lineNote ?? '',
+              };
+            }),
           );
         },
         error: (err) => this.error.set(this.resolveError(err)),
       });
+  }
+
+  private resolveLineNoteForSubmit(state: ReceiveLineState, reportDiscrepancies: boolean): string | null {
+    if (state.lineNote.trim()) {
+      return state.lineNote.trim();
+    }
+    if (
+      reportDiscrepancies &&
+      this.isSerialLine(state) &&
+      this.hasSerialMismatch(state)
+    ) {
+      return this.i18n.translate('inventoryTransferReceive.serialMismatchNote', {
+        sent: this.sentSerial(state),
+        received: state.receivedSerialNo.trim() || '—',
+      });
+    }
+    return null;
   }
 
   private nowLocalInput(): string {

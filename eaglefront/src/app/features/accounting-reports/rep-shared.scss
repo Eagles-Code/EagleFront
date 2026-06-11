@@ -30,6 +30,20 @@
   margin-bottom: var(--space-lg);
 }
 
+.rep-masthead--split {
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.rep-masthead__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-lg);
+  width: 100%;
+}
+
 .rep-masthead__title {
   margin: 0 0 var(--space-xs);
   font: var(--font-headline-md);

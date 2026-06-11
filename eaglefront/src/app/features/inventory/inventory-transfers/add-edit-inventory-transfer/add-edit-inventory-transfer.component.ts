@@ -248,10 +248,10 @@ export class AddEditInventoryTransferComponent {
 
   protected readonly filteredProductSuggestions = computed(() => {
     const q = this.productSearch().trim();
-    const local = filterOpeningBalanceProducts(this.productOptions(), q, 15);
     if (!q) {
-      return local;
+      return [];
     }
+    const local = filterOpeningBalanceProducts(this.productOptions(), q, 15);
     const seen = new Set(local.map((p) => p.publicId));
     const merged = [...local];
     for (const row of this.apiProductHints()) {
@@ -520,37 +520,46 @@ export class AddEditInventoryTransferComponent {
       this.loadBalances(detail.supplyingWarehousePublicId);
     }
     this.markDirty();
-    this.success.set(this.i18n.translate('inventoryTransferForm.stockRequestPrefillHint'));
 
     if (detail.lines.length === 0) {
       this.lines.set([]);
+      this.success.set(this.i18n.translate('inventoryTransferForm.stockRequestPrefillHint'));
       return;
     }
 
     forkJoin(
       detail.lines.map((line) =>
         this.productsApi.getByPublicId(line.productPublicId).pipe(
-          map((product) => this.buildLocalLineFromStockRequest(line, product)),
-          catchError(() => of(null)),
+          map((product) => this.buildLocalLinesFromStockRequest(line, product)),
+          catchError(() => of([] as InventoryTransferLineDto[])),
         ),
       ),
     )
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((rows) => {
-        this.lines.set(rows.filter((row): row is InventoryTransferLineDto => row !== null));
+      .subscribe((rowGroups) => {
+        const rows = rowGroups.flat();
+        this.lines.set(rows);
+        this.enrichProductTracking(rows.map((r) => r.productPublicId));
+        const hasSerialRows = rows.some((r) => this.productTrackingById()[r.productPublicId]?.hasSerial);
+        this.success.set(
+          this.i18n.translate(
+            hasSerialRows
+              ? 'inventoryTransferForm.stockRequestSerialExpandHint'
+              : 'inventoryTransferForm.stockRequestPrefillHint',
+          ),
+        );
         this.markDirty();
       });
   }
 
-  private buildLocalLineFromStockRequest(
+  private buildLocalLinesFromStockRequest(
     line: StockRequestDetailDto['lines'][number],
     product: ProductDetailDto,
-  ): InventoryTransferLineDto {
+  ): InventoryTransferLineDto[] {
     const unitId = this.normalizeUnitId(product.baseUnitPublicId);
     const unit = this.units().find((u) => this.normalizeUnitId(u.publicId) === unitId);
     const qty = line.approvedQty > 0 ? line.approvedQty : line.requestedQty;
-    return {
-      publicId: newLocalLineId(),
+    const base = {
       productPublicId: product.publicId,
       productCode: product.code,
       productNameAr: product.nameAr,
@@ -560,14 +569,39 @@ export class AddEditInventoryTransferComponent {
       unitPublicId: unitId,
       unitNameAr: unit?.nameAr ?? '',
       unitNameEn: unit?.nameEn ?? '',
-      batchPublicId: null,
-      batchNo: null,
-      serialNo: null,
-      expectedQty: qty,
+      batchPublicId: null as string | null,
+      batchNo: null as string | null,
       receivedQty: 0,
-      remainingQty: qty,
       lineNote: line.notes ?? null,
     };
+
+    if (product.hasSerial) {
+      const unitCount = Math.floor(qty);
+      if (unitCount < 1) {
+        return [];
+      }
+      this.productTrackingById.update((m) => ({
+        ...m,
+        [product.publicId]: { hasSerial: true, hasBatch: product.hasBatch },
+      }));
+      return Array.from({ length: unitCount }, () => ({
+        publicId: newLocalLineId(),
+        ...base,
+        serialNo: null,
+        expectedQty: SERIAL_PRODUCT_QTY,
+        remainingQty: SERIAL_PRODUCT_QTY,
+      }));
+    }
+
+    return [
+      {
+        publicId: newLocalLineId(),
+        ...base,
+        serialNo: null,
+        expectedQty: qty,
+        remainingQty: qty,
+      },
+    ];
   }
 
   protected productOptionLabel(p: OpeningBalanceProductOption): string {
@@ -636,10 +670,11 @@ export class AddEditInventoryTransferComponent {
     if (!this.canPickProducts()) {
       return;
     }
-    queueMicrotask(() => {
-      this.productSearchInput?.nativeElement?.focus();
-      this.productPickerOpen.set(true);
-    });
+    queueMicrotask(() => this.productSearchInput?.nativeElement?.focus());
+  }
+
+  protected onProductSearchBlur(): void {
+    queueMicrotask(() => this.productPickerOpen.set(false));
   }
 
   protected onProductSearchKeydown(event: KeyboardEvent): void {
@@ -718,7 +753,10 @@ export class AddEditInventoryTransferComponent {
     this.lineDraft.patchValue({ unitPublicId: '', batchPublicId: '', serialNo: '', qty: 1 });
     this.clearControlError(this.lineDraft.controls.productPublicId, 'required');
     this.clearControlError(this.lineDraft.controls.productPublicId, 'notFound');
-    this.productPickerOpen.set(true);
+    this.productPickerOpen.set(value.trim().length > 0);
+    if (!value.trim()) {
+      this.apiProductHints.set([]);
+    }
     this.productSearchRequest.next(value);
   }
 
@@ -956,6 +994,18 @@ export class AddEditInventoryTransferComponent {
     if (!this.canAccessPage() || this.form.invalid) {
       this.revealFieldErrors();
       this.form.markAllAsTouched();
+      return;
+    }
+    if (this.lines().length === 0) {
+      this.error.set(this.i18n.translate('inventoryTransferForm.postNeedsLines'));
+      return;
+    }
+    const missingSerial = this.lines().filter(
+      (line) => this.lineIsSerialProduct(line) && !this.resolveSerialForLine(line),
+    );
+    if (missingSerial.length > 0) {
+      this.revealFieldErrors();
+      this.error.set(this.i18n.translate('inventoryTransferForm.errorSerialMissingBeforeSave'));
       return;
     }
     this.saving.set(true);

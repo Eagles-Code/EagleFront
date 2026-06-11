@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { AuthService } from '../../../auth/auth.service';
 import { TranslatePipe } from '../../../i18n/translate.pipe';
+import { authCanPrintInventoryTransfer } from '../../../inventory/inventory-transfer-permissions';
 import {
   authCanExportCsv,
   authCanExportExcel,
@@ -18,6 +19,8 @@ import {
 export class PrintExportToolbarComponent {
   readonly resourceCode = input.required<string>();
   readonly disabled = input(false);
+  /** Hide the print button (e.g. when the host page renders its own). */
+  readonly hidePrint = input(false);
 
   readonly printClick = output<void>();
   readonly exportPdfClick = output<void>();
@@ -27,7 +30,16 @@ export class PrintExportToolbarComponent {
   private readonly auth = inject(AuthService);
 
   protected canPrint(): boolean {
-    return authCanPrintReport(this.auth, this.resourceCode());
+    if (this.hidePrint()) {
+      return false;
+    }
+
+    const code = this.resourceCode();
+    if (code === 'inventory.transfer') {
+      return authCanPrintInventoryTransfer(this.auth);
+    }
+
+    return authCanPrintReport(this.auth, code);
   }
 
   protected canExportPdf(): boolean {

@@ -2114,6 +2114,15 @@ export const AR_MESSAGES = {
     colQty: 'الكمية',
     colBalance: 'الرصيد المتاح',
     colNotes: 'ملاحظات',
+    colSerial: 'الرقم التسلسلي',
+    serialPlaceholder: 'أدخل الرقم التسلسلي',
+    badgeSerialProduct: 'تتبع تسلسلي',
+    serialRowsHint: 'سيتم إنشاء {{count}} صف — أدخل الرقم التسلسلي لكل قطعة في الجدول قبل الحفظ.',
+    errorSerialRequired: 'الرقم التسلسلي مطلوب لكل قطعة.',
+    errorSerialInvalid: 'الرقم التسلسلي غير متوفر في المستودع المورد.',
+    errorSerialDuplicate: 'هذا الرقم التسلسلي مُضاف مسبقاً في الطلب.',
+    errorSerialMissingBeforeSave: 'أكمل الأرقام التسلسلية لجميع القطع قبل الحفظ.',
+    errorSerialQtyInteger: 'للأصناف التسلسلية أدخل كمية صحيحة (عدد قطع).',
     notesPlaceholder: 'اختياري',
     noLines: 'أضف صنفاً واحداً على الأقل.',
     linesRequired: 'يجب إضافة صنف واحد على الأقل بكمية صحيحة.',
@@ -2137,6 +2146,10 @@ export const AR_MESSAGES = {
     apiErrors: {
       Inventory_InsufficientStock:
         'الكمية المطلوبة تتجاوز الرصيد المتاح في المستودع المورد.',
+      Inventory_SerialRequired: 'الرقم التسلسلي مطلوب للأصناف التسلسلية.',
+      Inventory_SerialDuplicate: 'رقم تسلسلي مكرر في الطلب.',
+      Inventory_SerialQuantityMismatch: 'كل قطعة تسلسلية يجب أن تكون في صف بكمية 1.',
+      SalesInvoice_SerialInvalid: 'الرقم التسلسلي غير متوفر في المستودع المورد.',
       Sequence_NotFound:
         'تسلسل أرقام طلبات المخزون (STKR / StockRequest) غير مضبوط. من إعدادات التسلسلات تأكد: الكيان «طلب مخزون»، الفرع «كافة الفروع» (عام)، والحالة نشط.',
       Sequence_Inactive: 'تسلسل أرقام طلبات المخزون غير نشط.',
@@ -2166,6 +2179,7 @@ export const AR_MESSAGES = {
     colCode: 'الكود',
     colRequestedQty: 'الكمية المطلوبة',
     colApprovedQty: 'الكمية المعتمدة',
+    colSerial: 'الرقم التسلسلي',
     colNotes: 'ملاحظات',
     noLines: 'لا توجد أصناف.',
   },
@@ -2361,6 +2375,10 @@ export const AR_MESSAGES = {
     insurance: 'تأمين ضد مخاطر النقل لهذا الأمر',
     errorSerialMissingBeforePost:
       'يوجد صنف تسلسلي بدون رقم تسلسلي محفوظ. أدخل السيريال واحفظ كمسودة ثم اعتمد من جديد.',
+    errorSerialMissingBeforeSave:
+      'أكمل الأرقام التسلسلية لجميع الأصناف التسلسلية قبل حفظ التحويل.',
+    stockRequestSerialExpandHint:
+      'تم توسيع الأصناف التسلسلية من الطلب إلى صف لكل قطعة — أدخل الرقم التسلسلي لكل صف.',
     apiErrors: {
       Inventory_SerialRequired:
         'صنف تسلسلي يتطلب رقماً تسلسلياً على السطر. أدخل الرقم في عمود السيريال، احفظ كمسودة، ثم اعتمد ونشر.',
@@ -2395,6 +2413,14 @@ export const AR_MESSAGES = {
     colUnit: 'الوحدة',
     colExpected: 'الكمية المتوقعة',
     colReceived: 'الكمية المستلمة',
+    colSerialSent: 'الرقم المتسلسل (مرسل)',
+    colSerialReceived: 'الرقم المتسلسل (مستلم)',
+    colSerialCompare: 'المقارنة',
+    serialMatch: 'مطابق',
+    serialMismatch: 'غير مطابق',
+    serialPlaceholder: 'أدخل الرقم المستلم…',
+    serialMismatchNote: 'الرقم المستلم ({{received}}) لا يطابق المرسل ({{sent}})',
+    errorDiscrepancyRequiresReport: 'يوجد فروقات في الكميات أو الأرقام المتسلسلة. استخدم «تبليغ عن فروقات» أو صحّح البيانات.',
     colNote: 'حالة الصنف / ملاحظات',
     notePlaceholder: 'أضف ملاحظة…',
     receiptNotes: 'ملاحظات الاستلام الإضافية',
@@ -2442,6 +2468,8 @@ export const AR_MESSAGES = {
     noLines: 'لا توجد بنود.',
     actionEdit: 'تعديل',
     actionReceive: 'استلام',
+    signatureSender: 'توقيع المرسل',
+    signatureReceiver: 'توقيع المستلم',
     linkedStockRequest: 'طلب مخزون مرتبط',
     viewStockRequest: 'عرض طلب المخزون',
     notResponsibleForReceive:
@@ -2573,6 +2601,9 @@ export const AR_MESSAGES = {
       '12': 'منتهي',
       '13': 'إنتاج',
       '14': 'استهلاك',
+      '15': 'تحويل قيد النقل',
+      '16': 'تسوية قيد النقل',
+      unknown: 'نوع حركة غير معروف',
     },
   },
   inventoryMovementReference: {
@@ -2623,6 +2654,7 @@ export const AR_MESSAGES = {
     cardAvailable: 'المتاح',
     cardAvgCost: 'متوسط التكلفة',
     openingBalanceRow: 'رصيد أول المدة',
+    tableTotalsLabel: 'التجميع',
     tableTitle: 'سجل الحركات (من الأقدم للأحدث)',
     exportCsv: 'تصدير Excel',
     print: 'طباعة',
@@ -7172,6 +7204,15 @@ export const EN_MESSAGES = {
     colQty: 'Qty',
     colBalance: 'Available balance',
     colNotes: 'Notes',
+    colSerial: 'Serial number',
+    serialPlaceholder: 'Enter serial number',
+    badgeSerialProduct: 'Serial tracked',
+    serialRowsHint: '{{count}} rows will be created — enter the serial for each unit in the table before saving.',
+    errorSerialRequired: 'Serial number is required for each unit.',
+    errorSerialInvalid: 'Serial number is not available in the supplying warehouse.',
+    errorSerialDuplicate: 'This serial number is already in the request.',
+    errorSerialMissingBeforeSave: 'Complete all serial numbers before saving.',
+    errorSerialQtyInteger: 'For serial products, enter a whole number (unit count).',
     notesPlaceholder: 'Optional',
     noLines: 'Add at least one item.',
     linesRequired: 'Add at least one item with a valid quantity.',
@@ -7195,6 +7236,10 @@ export const EN_MESSAGES = {
     apiErrors: {
       Inventory_InsufficientStock:
         'Requested quantity exceeds available stock in the supplying warehouse.',
+      Inventory_SerialRequired: 'Serial number is required for serial-tracked products.',
+      Inventory_SerialDuplicate: 'Duplicate serial number in the request.',
+      Inventory_SerialQuantityMismatch: 'Each serial unit must be on its own line with quantity 1.',
+      SalesInvoice_SerialInvalid: 'Serial number is not available in the supplying warehouse.',
       Sequence_NotFound:
         'Stock request numbering (STKR / StockRequest) is not configured. In sequence settings, ensure entity «Stock request», branch «All branches» (global), and status active.',
       Sequence_Inactive: 'Stock request numbering sequence is inactive.',
@@ -7224,6 +7269,7 @@ export const EN_MESSAGES = {
     colCode: 'Code',
     colRequestedQty: 'Requested qty',
     colApprovedQty: 'Approved qty',
+    colSerial: 'Serial number',
     colNotes: 'Notes',
     noLines: 'No items.',
   },
@@ -7420,6 +7466,10 @@ export const EN_MESSAGES = {
     insurance: 'Transport risk insurance for this order',
     errorSerialMissingBeforePost:
       'A serial-tracked line has no saved serial number. Enter the serial, save as draft, then post again.',
+    errorSerialMissingBeforeSave:
+      'Enter serial numbers for all serial-tracked lines before saving the transfer.',
+    stockRequestSerialExpandHint:
+      'Serial items from the stock request were expanded to one row per unit — enter a serial for each row.',
     apiErrors: {
       Inventory_SerialRequired:
         'A serial-tracked line requires a serial number. Enter it in the Serial column, save as draft, then approve and post.',
@@ -7454,6 +7504,14 @@ export const EN_MESSAGES = {
     colUnit: 'Unit',
     colExpected: 'Expected qty',
     colReceived: 'Received qty',
+    colSerialSent: 'Serial (sent)',
+    colSerialReceived: 'Serial (received)',
+    colSerialCompare: 'Comparison',
+    serialMatch: 'Match',
+    serialMismatch: 'Mismatch',
+    serialPlaceholder: 'Enter received serial…',
+    serialMismatchNote: 'Received serial ({{received}}) does not match sent ({{sent}})',
+    errorDiscrepancyRequiresReport: 'Quantity or serial mismatches exist. Use “Report discrepancies” or correct the data.',
     colNote: 'Status / notes',
     notePlaceholder: 'Add note…',
     receiptNotes: 'Additional receipt notes',
@@ -7501,6 +7559,8 @@ export const EN_MESSAGES = {
     noLines: 'No lines.',
     actionEdit: 'Edit',
     actionReceive: 'Receive',
+    signatureSender: 'Sender signature',
+    signatureReceiver: 'Receiver signature',
     linkedStockRequest: 'Linked stock request',
     viewStockRequest: 'View stock request',
     notResponsibleForReceive:
@@ -7632,6 +7692,9 @@ export const EN_MESSAGES = {
       '12': 'Expiry',
       '13': 'Production',
       '14': 'Consumption',
+      '15': 'Transfer in transit',
+      '16': 'In-transit clearance',
+      unknown: 'Unknown movement type',
     },
   },
   inventoryMovementReference: {
@@ -7682,6 +7745,7 @@ export const EN_MESSAGES = {
     cardAvailable: 'Available',
     cardAvgCost: 'Average cost',
     openingBalanceRow: 'Opening balance',
+    tableTotalsLabel: 'Totals',
     tableTitle: 'Movement log (oldest to newest)',
     exportCsv: 'Export CSV',
     print: 'Print',

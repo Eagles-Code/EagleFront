@@ -18,12 +18,11 @@ import { JOURNAL_ENTRY_PERMISSIONS } from '../../../core/accounting/journal-entr
 import { REPORT_PERMISSIONS } from '../../../core/accounting/report-permissions';
 import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
-import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
+import { BaseReportComponent } from '../../../core/reporting/base-report.component';
 import { JournalEntriesService } from '../../../core/accounting/journal-entries.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
-import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import type { CostCenterLookupDto } from '../../../core/models/cost-center.model';
@@ -42,8 +41,7 @@ import { ReportFilterStateService } from '../report-filter-state.service';
   styleUrls: ['../rep-shared.scss', './reports-hub.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ReportsHubComponent {
-  protected readonly i18n = inject(I18nService);
+export class ReportsHubComponent extends BaseReportComponent {
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly reportsApi = inject(AccountingReportsService);
@@ -53,11 +51,13 @@ export class ReportsHubComponent {
   private readonly filterState = inject(ReportFilterStateService);
   private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly printExport = inject(PrintExportFacade);
 
-  private static readonly REPORT_RESOURCE = 'reports.view';
+  protected override readonly resourceCode = 'reports.view';
 
-  protected readonly lang = this.i18n.lang;
+  protected override get reportFileName(): string {
+    return 'reports-hub-summary';
+  }
+
   protected readonly hubPath = accountingReportsAppPath();
   protected readonly trialPath = accountingReportsAppPath('trial-balance');
   protected readonly ledgerPath = accountingReportsAppPath('general-ledger');
@@ -110,7 +110,9 @@ export class ReportsHubComponent {
   protected readonly hasBranchContext = computed(() => !!this.effectiveBranchId());
 
   constructor() {
+    super();
     afterNextRender(() => {
+      this.ensureDefaultTemplate();
       this.auth
         .loadCurrentUser()
         .pipe(takeUntilDestroyed(this.destroyRef))
@@ -177,13 +179,10 @@ export class ReportsHubComponent {
   }
 
   protected printLog(): void {
-    this.printExport.preview(this.buildPrintDocument(), {
-      resourceCode: ReportsHubComponent.REPORT_RESOURCE,
-      fileName: 'reports-hub-summary',
-    });
+    super.printReport();
   }
 
-  private buildPrintDocument(): PrintDocumentRequest {
+  protected override buildPrintDocument(): PrintDocumentRequest {
     const locale = this.lang();
     const last = this.filterState.readLastReport();
     const lastLabel = last ? (locale === 'ar' ? last.labelAr : last.labelEn) : null;

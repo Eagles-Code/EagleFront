@@ -1,4 +1,5 @@
 @use '../transfer-design-tokens' as tr;
+@use '../inventory-transfer-status-badges' as statusBadges;
 
 .itm-page {
   max-width: 90rem;
@@ -283,31 +284,7 @@
   font-size: 0.75rem;
 }
 
-.itm-badge--draft {
-  background: #e0f2fe;
-  color: #0369a1;
-}
-
-.itm-badge--transit,
-.itm-badge--posted {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.itm-badge--partial {
-  background: #fef3c7;
-  color: #b45309;
-}
-
-.itm-badge--received {
-  background: #d1fae5;
-  color: #047857;
-}
-
-.itm-badge--cancelled {
-  background: #fee2e2;
-  color: #b91c1c;
-}
+@include statusBadges.inv-transfer-status-badges;
 
 .itm-actions {
   display: flex;

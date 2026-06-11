@@ -25,7 +25,8 @@ export class ExportService {
     format: PrintExportFormat,
     fileName: string,
   ): Observable<Blob> {
-    const formatMap = { pdf: 'Pdf', excel: 'Excel', csv: 'Csv' } as const;
+    // Numeric enum values for API binding (PrintExportFormat: Pdf=0, Excel=1, Csv=2).
+    const formatMap = { pdf: 0, excel: 1, csv: 2 } as const;
     return this.http
       .post(
         'print-export/export',

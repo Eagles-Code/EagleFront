@@ -103,7 +103,7 @@
       </div>
     </div>
 
-    @if (hasLoaded() && selectedProduct(); as product) {
+    @if (showLedgerSummary() && selectedProduct(); as product) {
       <section class="surface-card iil-item-card">
         <div class="iil-item-card__main">
           <div class="iil-item-card__icon" aria-hidden="true">
@@ -244,8 +244,51 @@
               }
             }
           </tbody>
+          @if (showLedgerSummary()) {
+            <tfoot class="iil-table__foot">
+              <tr>
+                <td class="iil-table__text" colspan="3">
+                  <strong>{{ 'inventoryItemLedger.tableTotalsLabel' | translate }}</strong>
+                </td>
+                <td class="iil-table__num iil-table__in">
+                  <strong>{{ formatQty(totals().totalIncoming) }}</strong>
+                </td>
+                <td class="iil-table__num iil-table__out">
+                  <strong>{{ formatQty(totals().totalOutgoing) }}</strong>
+                </td>
+                <td class="iil-table__num iil-table__balance">
+                  <strong>{{ formatQty(totals().closing) }}</strong>
+                </td>
+              </tr>
+            </tfoot>
+          }
         </table>
       </div>
+
+      @if (showLedgerSummary()) {
+        <div class="iil-table-summary" role="group" [attr.aria-label]="'inventoryItemLedger.statsAria' | translate">
+          <div class="iil-table-summary__item iil-table-summary__item--primary">
+            <span class="iil-table-summary__label">{{ 'inventoryItemLedger.statOpening' | translate }}</span>
+            <span class="iil-table-summary__value">{{ formatQty(totals().opening) }}</span>
+          </div>
+          <div class="iil-table-summary__item">
+            <span class="iil-table-summary__label">{{ 'inventoryItemLedger.statIncoming' | translate }}</span>
+            <span class="iil-table-summary__value iil-table-summary__value--in">{{
+              formatQty(totals().totalIncoming)
+            }}</span>
+          </div>
+          <div class="iil-table-summary__item">
+            <span class="iil-table-summary__label">{{ 'inventoryItemLedger.statOutgoing' | translate }}</span>
+            <span class="iil-table-summary__value iil-table-summary__value--out">{{
+              formatQty(totals().totalOutgoing)
+            }}</span>
+          </div>
+          <div class="iil-table-summary__item">
+            <span class="iil-table-summary__label">{{ 'inventoryItemLedger.statClosing' | translate }}</span>
+            <span class="iil-table-summary__value">{{ formatQty(totals().closing) }}</span>
+          </div>
+        </div>
+      }
 
       @if (totalPages() > 1) {
         <nav class="app-pagination app-pagination--in-card" [attr.aria-label]="'inventoryItemLedger.paginationNav' | translate">

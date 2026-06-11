@@ -138,10 +138,10 @@ export class InventoryOpeningBalanceComponent {
 
   protected readonly filteredProductSuggestions = computed(() => {
     const q = this.productSearch().trim();
-    const local = filterOpeningBalanceProducts(this.productOptions(), q, 15);
     if (!q) {
-      return local;
+      return [];
     }
+    const local = filterOpeningBalanceProducts(this.productOptions(), q, 15);
     const seen = new Set(local.map((p) => p.publicId));
     const merged = [...local];
     for (const row of this.apiProductHints()) {
@@ -275,8 +275,15 @@ export class InventoryOpeningBalanceComponent {
     this.variants.set([]);
     this.resetBatchFields();
     this.unitDisplayLabel.set('—');
-    this.productPickerOpen.set(true);
+    this.productPickerOpen.set(value.trim().length > 0);
+    if (!value.trim()) {
+      this.apiProductHints.set([]);
+    }
     this.productSearchRequest.next(value);
+  }
+
+  protected onProductSearchBlur(): void {
+    queueMicrotask(() => this.productPickerOpen.set(false));
   }
 
   protected onProductSearchKeydown(event: KeyboardEvent): void {
@@ -289,7 +296,6 @@ export class InventoryOpeningBalanceComponent {
 
   protected focusProductSearch(): void {
     this.productSearchInput?.nativeElement?.focus();
-    this.productPickerOpen.set(true);
   }
 
   protected selectProduct(p: OpeningBalanceProductOption): void {

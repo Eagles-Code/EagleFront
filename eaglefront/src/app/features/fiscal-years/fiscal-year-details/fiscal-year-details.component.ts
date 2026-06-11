@@ -17,8 +17,7 @@ import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
-import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { BaseReportComponent } from '../../../core/reporting/base-report.component';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type {
   AccountingPeriodListItemDto,
@@ -44,16 +43,22 @@ type PeriodFilter = 'all' | 'open' | 'closed';
   styleUrl: './fiscal-year-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class FiscalYearDetailsComponent {
+export class FiscalYearDetailsComponent extends BaseReportComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly fiscalApi = inject(FiscalYearsService);
-  private readonly printExport = inject(PrintExportFacade);
 
-  private static readonly RESOURCE = 'accounting.fiscal-year';
+  protected override readonly resourceCode = 'accounting.fiscal-year';
+
+  protected override get reportFileName(): string {
+    return this.trialBalancePrintData
+      ? `trial-balance-${this.trialBalancePrintData.fiscalYearCode}`
+      : 'trial-balance';
+  }
+
+  private trialBalancePrintData: TrialBalancePrintDto | null = null;
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
@@ -91,11 +96,13 @@ export class FiscalYearDetailsComponent {
   });
 
   constructor() {
+    super();
+    this.ensureDefaultTemplate();
     this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     this.loadAll();
   }
 
-  protected lang(): 'ar' | 'en' {
+  protected override lang(): 'ar' | 'en' {
     return this.i18n.lang();
   }
 
@@ -134,28 +141,24 @@ export class FiscalYearDetailsComponent {
     }
   }
 
-  protected printReport(): void {
-    this.runTrialBalancePrint((doc, fileName) => this.printExport.preview(doc, this.printOptions(fileName)));
+  protected override printReport(): void {
+    this.runTrialBalancePrint(() => super.printReport());
   }
 
-  protected exportPdf(): void {
-    this.runTrialBalancePrint((doc, fileName) => this.printExport.exportPdf(doc, this.printOptions(fileName)));
+  protected override exportPdf(): void {
+    this.runTrialBalancePrint(() => super.exportPdf());
   }
 
-  protected exportExcel(): void {
-    this.runTrialBalancePrint((doc, fileName) => this.printExport.exportExcel(doc, this.printOptions(fileName)));
+  protected override exportExcel(): void {
+    this.runTrialBalancePrint(() => super.exportExcel());
   }
 
-  protected exportCsv(): void {
-    this.runTrialBalancePrint((doc, fileName) => this.printExport.exportCsv(doc, this.printOptions(fileName)));
+  protected override exportCsv(): void {
+    this.runTrialBalancePrint(() => super.exportCsv());
   }
 
-  private printOptions(fileName: string) {
-    return { resourceCode: FiscalYearDetailsComponent.RESOURCE, fileName };
-  }
-
-  private buildPrintDocument(data: TrialBalancePrintDto): PrintDocumentRequest {
-    return buildTrialBalancePrintDocument(data, this.lang(), {
+  protected override buildPrintDocument(): PrintDocumentRequest {
+    return buildTrialBalancePrintDocument(this.trialBalancePrintData!, this.lang(), {
       colCode: this.i18n.translate('trialBalanceReport.colCode'),
       colAccount: this.i18n.translate('trialBalanceReport.colName'),
       colDebit: this.i18n.translate('trialBalanceReport.colDebit'),
@@ -164,7 +167,7 @@ export class FiscalYearDetailsComponent {
     });
   }
 
-  private runTrialBalancePrint(action: (doc: PrintDocumentRequest, fileName: string) => void): void {
+  private runTrialBalancePrint(action: () => void): void {
     const id = this.publicId();
     const branchId = this.auth.getSessionBranchPublicId();
     if (!id || !branchId) {
@@ -176,8 +179,8 @@ export class FiscalYearDetailsComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (data) => {
-          const fileName = `trial-balance-${data.fiscalYearCode}`;
-          action(this.buildPrintDocument(data), fileName);
+          this.trialBalancePrintData = data;
+          action();
         },
         error: (err: unknown) => this.error.set(this.resolveError(err)),
       });

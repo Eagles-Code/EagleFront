@@ -110,6 +110,11 @@
               <th>{{ 'inventoryTransferReceive.colUnit' | translate }}</th>
               <th>{{ 'inventoryTransferReceive.colExpected' | translate }}</th>
               <th>{{ 'inventoryTransferReceive.colReceived' | translate }}</th>
+              @if (hasSerialLines()) {
+                <th>{{ 'inventoryTransferReceive.colSerialSent' | translate }}</th>
+                <th>{{ 'inventoryTransferReceive.colSerialReceived' | translate }}</th>
+                <th>{{ 'inventoryTransferReceive.colSerialCompare' | translate }}</th>
+              }
               <th>{{ 'inventoryTransferReceive.colNote' | translate }}</th>
             </tr>
           </thead>
@@ -126,11 +131,52 @@
                   <input
                     type="number"
                     class="itr-qty-input"
-                    [class.itr-qty-input--warn]="hasDiscrepancy(state)"
+                    [class.itr-qty-input--warn]="state.receivedQty !== state.line.expectedQty"
                     [value]="state.receivedQty"
+                    [readonly]="isSerialLine(state)"
                     (input)="onReceivedQtyChange(state, $any($event.target).value)"
                   />
                 </td>
+                @if (hasSerialLines()) {
+                  <td class="itr-serial-cell">
+                    @if (isSerialLine(state)) {
+                      <span class="itr-serial-sent">{{ sentSerial(state) }}</span>
+                    } @else {
+                      <span class="itr-serial-empty">—</span>
+                    }
+                  </td>
+                  <td class="itr-serial-cell">
+                    @if (isSerialLine(state)) {
+                      <input
+                        type="text"
+                        class="itr-serial-input"
+                        [class.itr-serial-input--warn]="hasSerialMismatch(state)"
+                        [value]="state.receivedSerialNo"
+                        [placeholder]="'inventoryTransferReceive.serialPlaceholder' | translate"
+                        (input)="onReceivedSerialChange(state, $any($event.target).value)"
+                      />
+                    } @else {
+                      <span class="itr-serial-empty">—</span>
+                    }
+                  </td>
+                  <td class="itr-serial-compare">
+                    @if (isSerialLine(state)) {
+                      @if (serialsMatch(state)) {
+                        <span class="itr-serial-flag itr-serial-flag--ok">
+                          <span class="material-symbols-outlined" translate="no">check_circle</span>
+                          {{ 'inventoryTransferReceive.serialMatch' | translate }}
+                        </span>
+                      } @else {
+                        <span class="itr-serial-flag itr-serial-flag--bad">
+                          <span class="material-symbols-outlined" translate="no">error</span>
+                          {{ 'inventoryTransferReceive.serialMismatch' | translate }}
+                        </span>
+                      }
+                    } @else {
+                      <span class="itr-serial-empty">—</span>
+                    }
+                  </td>
+                }
                 <td>
                   @if (hasDiscrepancy(state) && state.lineNote.trim()) {
                     <span class="itr-discrepancy-note">

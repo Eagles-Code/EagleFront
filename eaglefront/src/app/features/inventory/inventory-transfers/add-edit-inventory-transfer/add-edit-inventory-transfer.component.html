@@ -209,7 +209,7 @@
                       [value]="productSearch()"
                       (input)="onProductSearchInput($any($event.target).value)"
                       (keydown)="onProductSearchKeydown($event)"
-                      (focus)="productPickerOpen.set(true)"
+                      (blur)="onProductSearchBlur()"
                       [attr.placeholder]="'inventoryTransferForm.fieldProductPlaceholder' | translate"
                       autocomplete="off"
                       spellcheck="false"
@@ -220,7 +220,7 @@
                       {{ 'inventoryTransferForm.productSearchEmpty' | translate }}
                     </p>
                   }
-                  @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
+                  @if (productPickerOpen() && productSearch().trim() && filteredProductSuggestions().length > 0) {
                     <ul class="itf-suggestions" role="listbox">
                       @for (p of filteredProductSuggestions(); track p.publicId) {
                         <li role="option">
@@ -387,8 +387,6 @@
                       @if (line.batchNo) {
                         <span class="itf-serial-readonly">{{ line.batchNo }}</span>
                       } @else if (lineIsSerialProduct(line)) {
-                        <span class="itf-serial-readonly">{{ lineSerialDraft(line) || line.serialNo || '—' }}</span>
-                      } @else {
                         <input
                           type="text"
                           class="itf-serial-input"
@@ -396,7 +394,12 @@
                           (input)="onLineSerialInput(line, $any($event.target).value)"
                           (blur)="onLineSerialBlur(line, $any($event.target).value)"
                           [attr.placeholder]="'inventoryTransferForm.serialPlaceholder' | translate"
+                          [disabled]="!canPickProducts()"
+                          autocomplete="off"
+                          spellcheck="false"
                         />
+                      } @else {
+                        <span class="itf-serial-readonly">—</span>
                       }
                       @if (lineFieldError(line.publicId); as errKey) {
                         <p class="app-field-error itf-table-field-error" role="alert">{{ errKey | translate }}</p>

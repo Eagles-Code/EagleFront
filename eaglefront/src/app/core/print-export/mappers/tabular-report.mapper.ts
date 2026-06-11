@@ -4,6 +4,8 @@ import type {
   PrintDocumentRequest,
   PrintFilterEntry,
   PrintRow,
+  PrintSignatureBlock,
+  PrintSummaryCard,
   PrintTotalLine,
 } from '../models/print-document.model';
 
@@ -11,12 +13,15 @@ export interface TabularReportMapperInput {
   title: string;
   subtitle?: string | null;
   filters?: PrintFilterEntry[];
+  summaryCards?: PrintSummaryCard[] | null;
   columns: PrintColumnDefinition[];
   rows: PrintRow[];
   footerRow?: PrintRow | null;
   totals?: PrintTotalLine[] | null;
+  signatures?: PrintSignatureBlock[] | null;
   locale: LocaleId;
   templatePublicId?: string | null;
+  documentKind?: string | null;
 }
 
 export function mapTabularReportToDocument(input: TabularReportMapperInput): PrintDocumentRequest {
@@ -37,9 +42,12 @@ export function mapTabularReportToDocument(input: TabularReportMapperInput): Pri
     })),
     rows: input.rows,
     footerRow: input.footerRow ?? null,
+    summaryCards: input.summaryCards ?? null,
     totals: input.totals ?? null,
+    signatures: input.signatures ?? null,
     locale,
     direction: locale === 'en' ? 'ltr' : 'rtl',
     templatePublicId: input.templatePublicId ?? null,
+    documentKind: input.documentKind ?? null,
   };
 }

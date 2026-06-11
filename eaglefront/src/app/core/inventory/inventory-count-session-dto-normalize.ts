@@ -1,3 +1,4 @@
+import { parseApiEnum, pickField } from '../api/parse-api-enum';
 import type { PagedResult } from '../models/api-response.model';
 import { normalizeGuidString } from '../organizations/organization-dto-normalize';
 import type {
@@ -43,12 +44,20 @@ function numNull(o: Record<string, unknown>, camel: string, pascal: string): num
   return Number.isFinite(n) ? n : null;
 }
 
+const COUNT_DOCUMENT_STATUS_BY_NAME: Record<string, InventoryCountDocumentStatusValue> = {
+  Draft: InventoryCountDocumentStatus.Draft,
+  Posted: InventoryCountDocumentStatus.Posted,
+};
+
 function documentStatus(o: Record<string, unknown>): InventoryCountDocumentStatusValue {
-  const n = num(o, 'status', 'Status', InventoryCountDocumentStatus.Draft);
-  if (n === InventoryCountDocumentStatus.Posted) {
-    return InventoryCountDocumentStatus.Posted;
-  }
-  return InventoryCountDocumentStatus.Draft;
+  const parsed = parseApiEnum(
+    pickField(o, 'status', 'Status'),
+    COUNT_DOCUMENT_STATUS_BY_NAME,
+    InventoryCountDocumentStatus.Draft,
+  );
+  return parsed === InventoryCountDocumentStatus.Posted
+    ? InventoryCountDocumentStatus.Posted
+    : InventoryCountDocumentStatus.Draft;
 }
 
 function normalizeLine(raw: unknown): InventoryCountSessionLineDto {

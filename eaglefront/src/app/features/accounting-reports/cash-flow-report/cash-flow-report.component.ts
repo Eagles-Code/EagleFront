@@ -16,10 +16,9 @@ import { REPORT_PERMISSIONS } from '../../../core/accounting/report-permissions'
 import { buildAccountingReportDocument } from '../../../core/print-export/mappers/accounting-report.mapper';
 import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
-import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
+import { BaseReportComponent } from '../../../core/reporting/base-report.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
-import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { SimpleCashFlowDto } from '../../../core/models/accounting-report.model';
 import { accountingReportsAppPath } from '../accounting-reports.routes';
@@ -35,19 +34,20 @@ import { ReportFilterStateService } from '../report-filter-state.service';
   styleUrls: ['../rep-shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CashFlowReportComponent {
-  protected readonly i18n = inject(I18nService);
+export class CashFlowReportComponent extends BaseReportComponent {
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly reportsApi = inject(AccountingReportsService);
   private readonly filterState = inject(ReportFilterStateService);
   private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly printExport = inject(PrintExportFacade);
 
-  private static readonly REPORT_RESOURCE = 'reports.view';
+  protected override readonly resourceCode = 'reports.view';
 
-  protected readonly lang = this.i18n.lang;
+  protected override get reportFileName(): string {
+    return `cash-flow-${this.filterTo()}`;
+  }
+
   protected readonly hubPath = accountingReportsAppPath();
 
   protected readonly loading = signal(false);
@@ -58,7 +58,9 @@ export class CashFlowReportComponent {
   protected readonly filterTo = signal(currentYearDateRange().to);
 
   constructor() {
+    super();
     afterNextRender(() => {
+      this.ensureDefaultTemplate();
       this.auth
         .loadCurrentUser()
         .pipe(takeUntilDestroyed(this.destroyRef))
@@ -117,42 +119,35 @@ export class CashFlowReportComponent {
       });
   }
 
-  protected printReport(): void {
+  protected override printReport(): void {
     if (!this.data()) {
       return;
     }
-    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+    super.printReport();
   }
 
-  protected exportPdf(): void {
+  protected override exportPdf(): void {
     if (!this.data()) {
       return;
     }
-    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+    super.exportPdf();
   }
 
-  protected exportExcel(): void {
+  protected override exportExcel(): void {
     if (!this.data()) {
       return;
     }
-    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+    super.exportExcel();
   }
 
-  protected exportCsv(): void {
+  protected override exportCsv(): void {
     if (!this.data()) {
       return;
     }
-    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+    super.exportCsv();
   }
 
-  private printOptions() {
-    return {
-      resourceCode: CashFlowReportComponent.REPORT_RESOURCE,
-      fileName: `cash-flow-${this.filterTo()}`,
-    };
-  }
-
-  private buildPrintDocument(): PrintDocumentRequest {
+  protected override buildPrintDocument(): PrintDocumentRequest {
     const d = this.data()!;
     return buildAccountingReportDocument({
       title: this.i18n.translate('cashFlowReport.pageTitle'),
@@ -162,8 +157,8 @@ export class CashFlowReportComponent {
         { header: this.i18n.translate('cashFlowReport.colAmount'), align: 'end' },
       ],
       rows: d.lines.map((l) => [this.lineLabel(l.labelAr, l.labelEn), this.formatMoney(l.amount)]),
-      locale: this.lang(),
-      fileName: this.printOptions().fileName,
+      locale: this.lang() as 'ar' | 'en',
+      fileName: this.reportFileName,
     });
   }
 

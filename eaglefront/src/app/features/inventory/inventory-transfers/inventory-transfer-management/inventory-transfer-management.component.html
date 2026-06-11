@@ -152,7 +152,7 @@
                   <td>{{ warehouseName(row, 'to') }}</td>
                   <td>{{ formatDate(row.transferDate) }}</td>
                   <td>
-                    <span class="itm-badge" [class]="statusClass(row.fulfillmentStatus)">{{
+                    <span class="itm-badge" [ngClass]="statusClass(row.fulfillmentStatus)">{{
                       statusLabel(row.fulfillmentStatus)
                     }}</span>
                   </td>

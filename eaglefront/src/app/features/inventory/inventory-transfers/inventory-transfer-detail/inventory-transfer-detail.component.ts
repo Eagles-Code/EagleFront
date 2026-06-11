@@ -1,7 +1,9 @@
+import { NgClass } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  afterNextRender,
   computed,
   inject,
   signal,
@@ -11,9 +13,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
 import { resolveApiError } from '../../../../core/api/resolve-api-error.util';
 import { formatDisplayDate } from '../../../../core/i18n/format-display-date.util';
+import type { LocaleId } from '../../../../core/i18n/locale.util';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { mapInventoryTransferDetailToDocument } from '../../../../core/inventory/inventory-transfer-print.mapper';
+import { inventoryTransferFulfillmentStatusBadgeClass } from '../../../../core/inventory/inventory-transfer-status.util';
 import {
   InventoryTransferFulfillmentStatus,
   type InventoryTransferDetailDto,
@@ -21,25 +26,36 @@ import {
   type InventoryTransferLineDto,
 } from '../../../../core/inventory/inventory-transfer.model';
 import {
+  authCanPrintInventoryTransfer,
   authHasInventoryTransferEditPermission,
   authHasInventoryTransferViewPermission,
 } from '../../../../core/inventory/inventory-transfer-permissions';
 import { InventoryTransfersService } from '../../../../core/inventory/inventory-transfers.service';
+import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
+import { BaseReportComponent } from '../../../../core/reporting/base-report.component';
 
 @Component({
   selector: 'app-inventory-transfer-detail',
-  imports: [RouterLink, TranslatePipe],
+  imports: [NgClass, RouterLink, TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './inventory-transfer-detail.component.html',
   styleUrl: './inventory-transfer-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class InventoryTransferDetailComponent {
-  protected readonly i18n = inject(I18nService);
+export class InventoryTransferDetailComponent extends BaseReportComponent {
   protected readonly FulfillmentStatus = InventoryTransferFulfillmentStatus;
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(InventoryTransfersService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected override readonly resourceCode = 'inventory.transfer';
+  protected override readonly printDocumentKind = 'inventory-transfer';
+
+  protected override get reportFileName(): string {
+    const code = this.row()?.code;
+    return code ? `inventory-transfer-${code}` : 'inventory-transfer';
+  }
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -50,6 +66,8 @@ export class InventoryTransferDetailComponent {
   );
 
   constructor() {
+    super();
+    afterNextRender(() => this.ensureDefaultTemplate());
     this.loadDetail();
   }
 
@@ -106,20 +124,7 @@ export class InventoryTransferDetailComponent {
   }
 
   protected statusClass(status: InventoryTransferFulfillmentStatusValue): string {
-    switch (status) {
-      case InventoryTransferFulfillmentStatus.Draft:
-        return 'itd-badge--draft';
-      case InventoryTransferFulfillmentStatus.InTransit:
-        return 'itd-badge--posted';
-      case InventoryTransferFulfillmentStatus.PartiallyReceived:
-        return 'itd-badge--partial';
-      case InventoryTransferFulfillmentStatus.Received:
-        return 'itd-badge--received';
-      case InventoryTransferFulfillmentStatus.Cancelled:
-        return 'itd-badge--cancelled';
-      default:
-        return '';
-    }
+    return inventoryTransferFulfillmentStatusBadgeClass(status);
   }
 
   protected formatDate(dateLike?: string | null): string {
@@ -127,6 +132,48 @@ export class InventoryTransferDetailComponent {
       return '—';
     }
     return formatDisplayDate(dateLike, this.i18n.lang());
+  }
+
+  protected printTransfer(): void {
+    if (!this.row() || !authCanPrintInventoryTransfer(this.auth)) {
+      return;
+    }
+    super.printReport();
+  }
+
+  protected override exportPdf(): void {
+    if (!this.row()) {
+      return;
+    }
+    super.exportPdf();
+  }
+
+  protected override exportExcel(): void {
+    if (!this.row()) {
+      return;
+    }
+    super.exportExcel();
+  }
+
+  protected override exportCsv(): void {
+    if (!this.row()) {
+      return;
+    }
+    super.exportCsv();
+  }
+
+  protected override buildPrintDocument(): PrintDocumentRequest {
+    const detail = this.row()!;
+    return mapInventoryTransferDetailToDocument({
+      detail,
+      locale: this.lang() as LocaleId,
+      i18n: this.i18n,
+      statusLabel: (status) => this.statusLabel(status),
+      warehouseName: (kind) => this.warehouseName(kind),
+      productName: (line) => this.productName(line),
+      unitName: (line) => this.unitName(line),
+      formatDate: (value) => this.formatDate(value),
+    });
   }
 
   private loadDetail(): void {

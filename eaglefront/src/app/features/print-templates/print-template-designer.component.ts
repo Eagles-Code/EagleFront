@@ -14,6 +14,12 @@ import {
   printTemplateCreatePermission,
   printTemplateEditPermission,
 } from '../../core/print-export/print-export-permissions';
+import {
+  PRINT_DOCUMENT_KINDS,
+  PRINT_DOCUMENT_KIND_I18N,
+  isPrintDocumentKind,
+  type PrintDocumentKind,
+} from '../../core/print-export/print-document-kinds';
 import type { PrintLayoutBlock, PrintTemplateDefinition } from '../../core/print-export/models/print-template.model';
 import { TemplateService } from '../../core/print-export/services/template.service';
 
@@ -35,6 +41,8 @@ const DEFAULT_DEFINITION: PrintTemplateDefinition = {
     showFilters: true,
     logoMaxHeightMm: 18,
     companyAlign: 'end',
+    showPrintedBy: true,
+    showBranch: true,
   },
   footer: {
     showAddress: true,
@@ -42,6 +50,8 @@ const DEFAULT_DEFINITION: PrintTemplateDefinition = {
     showEmail: true,
     showWebsite: true,
     showPageNumber: true,
+    showConfidentialityNotice: false,
+    confidentialityText: null,
   },
   table: {
     fontSizePt: 9,
@@ -73,6 +83,8 @@ export class PrintTemplateDesignerComponent {
   protected readonly isNew = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly definition = signal<PrintTemplateDefinition>(DEFAULT_DEFINITION);
+  protected readonly documentKind = signal<PrintDocumentKind>('tabular');
+  protected readonly documentKindOptions = PRINT_DOCUMENT_KINDS;
 
   protected readonly metaForm = this.fb.nonNullable.group({
     name: ['', Validators.required],
@@ -97,6 +109,9 @@ export class PrintTemplateDesignerComponent {
         next: (detail) => {
           this.metaForm.patchValue({ name: detail.name, code: detail.code });
           this.definition.set(detail.definition);
+          if (isPrintDocumentKind(detail.documentKind)) {
+            this.documentKind.set(detail.documentKind);
+          }
         },
         error: () => void this.router.navigateByUrl('/app/print-templates'),
       });
@@ -111,6 +126,16 @@ export class PrintTemplateDesignerComponent {
       ? printTemplateCreatePermission()
       : printTemplateEditPermission();
     return this.auth.needsReloginForApiPermission(permission);
+  }
+
+  protected kindLabel(kind: PrintDocumentKind): string {
+    return this.i18n.translate(PRINT_DOCUMENT_KIND_I18N[kind]);
+  }
+
+  protected onDocumentKindChange(value: string): void {
+    if (isPrintDocumentKind(value)) {
+      this.documentKind.set(value);
+    }
   }
 
   protected blockLabel(type: string): string {
@@ -158,10 +183,13 @@ export class PrintTemplateDesignerComponent {
     });
   }
 
-  protected toggleFooter(key: keyof PrintTemplateDefinition['footer'], checked: boolean): void {
+  protected toggleFooter(
+    key: keyof PrintTemplateDefinition['footer'],
+    value: boolean | string,
+  ): void {
     this.definition.set({
       ...this.definition(),
-      footer: { ...this.definition().footer, [key]: checked },
+      footer: { ...this.definition().footer, [key]: value },
     });
   }
 
@@ -211,10 +239,11 @@ export class PrintTemplateDesignerComponent {
     this.error.set(null);
 
     const publicId = this.route.snapshot.paramMap.get('publicId');
+    const kind = this.documentKind();
     const req$ =
       this.isNew() || !publicId || publicId === 'new'
-        ? this.templateApi.createTemplate({ name, code, definition })
-        : this.templateApi.updateTemplate(publicId, { name, code, definition });
+        ? this.templateApi.createTemplate({ name, code, documentKind: kind, definition })
+        : this.templateApi.updateTemplate(publicId, { name, code, documentKind: kind, definition });
 
     req$
       .pipe(

@@ -1,4 +1,5 @@
 import type {
+  PrintPreviewLayout,
   PrintPreviewResponse,
   PrintDocumentRequest,
 } from '../models/print-document.model';
@@ -8,9 +9,36 @@ function pick<T>(row: Record<string, unknown>, camel: string, pascal: string): T
   return (row[camel] ?? row[pascal]) as T | undefined;
 }
 
+function normalizePrintPreviewLayout(raw: unknown): PrintPreviewLayout | null {
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
+
+  const r = raw as Record<string, unknown>;
+  const rowHtmlsRaw = (pick<unknown[]>(r, 'rowHtmls', 'RowHtmls') ?? []) as unknown[];
+  return {
+    pageStyle: String(pick(r, 'pageStyle', 'PageStyle') ?? ''),
+    tableStyle: String(pick(r, 'tableStyle', 'TableStyle') ?? ''),
+    headerHtml: String(pick(r, 'headerHtml', 'HeaderHtml') ?? ''),
+    footerContactHtml: String(pick(r, 'footerContactHtml', 'FooterContactHtml') ?? ''),
+    showPageNumber: Boolean(pick(r, 'showPageNumber', 'ShowPageNumber') ?? true),
+    summaryHtml: (pick<string | null>(r, 'summaryHtml', 'SummaryHtml') ?? null) || null,
+    tableHeadHtml: (pick<string | null>(r, 'tableHeadHtml', 'TableHeadHtml') ?? null) || null,
+    rowHtmls: rowHtmlsRaw.map((row) => String(row ?? '')),
+    tableFooterRowHtml:
+      (pick<string | null>(r, 'tableFooterRowHtml', 'TableFooterRowHtml') ?? null) || null,
+    totalsHtml: (pick<string | null>(r, 'totalsHtml', 'TotalsHtml') ?? null) || null,
+    notesHtml: (pick<string | null>(r, 'notesHtml', 'NotesHtml') ?? null) || null,
+    signaturesHtml: (pick<string | null>(r, 'signaturesHtml', 'SignaturesHtml') ?? null) || null,
+    direction: String(pick(r, 'direction', 'Direction') ?? 'ltr'),
+    locale: String(pick(r, 'locale', 'Locale') ?? 'ar'),
+  };
+}
+
 export function normalizePrintPreviewResponse(raw: unknown): PrintPreviewResponse {
   const r = raw as Record<string, unknown>;
   const pagesRaw = (pick<unknown[]>(r, 'pages', 'Pages') ?? []) as unknown[];
+  const layout = normalizePrintPreviewLayout(pick(r, 'layout', 'Layout'));
   return {
     pageCount: Number(pick(r, 'pageCount', 'PageCount') ?? pagesRaw.length),
     pages: pagesRaw.map((p) => {
@@ -20,8 +48,9 @@ export function normalizePrintPreviewResponse(raw: unknown): PrintPreviewRespons
         html: String(pick(page, 'html', 'Html') ?? ''),
       };
     }),
-    direction: String(pick(r, 'direction', 'Direction') ?? 'ltr'),
-    locale: String(pick(r, 'locale', 'Locale') ?? 'ar'),
+    direction: String(pick(r, 'direction', 'Direction') ?? layout?.direction ?? 'ltr'),
+    locale: String(pick(r, 'locale', 'Locale') ?? layout?.locale ?? 'ar'),
+    layout,
   };
 }
 
@@ -74,6 +103,10 @@ function normalizeTemplateDefinition(def: Record<string, unknown>) {
         pick(page, 'marginTopMm', 'MarginTopMm') === undefined || pick(page, 'marginTopMm', 'MarginTopMm') === null
           ? 4
           : Number(pick(page, 'marginTopMm', 'MarginTopMm')),
+      widthMm:
+        pick(page, 'widthMm', 'WidthMm') === undefined || pick(page, 'widthMm', 'WidthMm') === null
+          ? null
+          : Number(pick(page, 'widthMm', 'WidthMm')),
     },
     blocks: blocksRaw.map((b) => {
       const block = b as Record<string, unknown>;
@@ -95,6 +128,8 @@ function normalizeTemplateDefinition(def: Record<string, unknown>) {
       companyAlign: (pick(header, 'companyAlign', 'CompanyAlign') === 'start' ? 'start' : 'end') as
         | 'start'
         | 'end',
+      showPrintedBy: Boolean(pick(header, 'showPrintedBy', 'ShowPrintedBy') ?? true),
+      showBranch: Boolean(pick(header, 'showBranch', 'ShowBranch') ?? true),
     },
     footer: {
       showAddress: Boolean(pick(footer, 'showAddress', 'ShowAddress') ?? true),
@@ -102,6 +137,11 @@ function normalizeTemplateDefinition(def: Record<string, unknown>) {
       showEmail: Boolean(pick(footer, 'showEmail', 'ShowEmail') ?? true),
       showWebsite: Boolean(pick(footer, 'showWebsite', 'ShowWebsite') ?? true),
       showPageNumber: Boolean(pick(footer, 'showPageNumber', 'ShowPageNumber') ?? true),
+      showConfidentialityNotice: Boolean(
+        pick(footer, 'showConfidentialityNotice', 'ShowConfidentialityNotice') ?? false,
+      ),
+      confidentialityText:
+        (pick<string | null>(footer, 'confidentialityText', 'ConfidentialityText') ?? null) || null,
     },
     table: {
       fontSizePt: Number(pick(table, 'fontSizePt', 'FontSizePt') ?? 9),
@@ -135,6 +175,7 @@ export function toApiPrintDocument(doc: PrintDocumentRequest): Record<string, un
     notes: doc.notes ?? null,
     signatures: doc.signatures ?? null,
     templatePublicId: doc.templatePublicId ?? null,
+    documentKind: doc.documentKind ?? null,
     locale: doc.locale,
     direction: doc.direction,
   };

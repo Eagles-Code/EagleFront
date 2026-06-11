@@ -163,7 +163,7 @@
                       [value]="productSearch()"
                       (input)="onProductSearchInput($any($event.target).value)"
                       (keydown)="onProductSearchKeydown($event)"
-                      (focus)="productPickerOpen.set(true)"
+                      (blur)="onProductSearchBlur()"
                       [attr.placeholder]="'stockRequestForm.searchProductPlaceholder' | translate"
                       autocomplete="off"
                       spellcheck="false"
@@ -174,7 +174,7 @@
                       {{ 'stockRequestForm.productSearchEmpty' | translate }}
                     </p>
                   }
-                  @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
+                  @if (productPickerOpen() && productSearch().trim() && filteredProductSuggestions().length > 0) {
                     <ul class="itf-suggestions" role="listbox">
                       @for (p of filteredProductSuggestions(); track p.publicId) {
                         <li role="option">

@@ -126,10 +126,10 @@ export class StockRequestCreateComponent {
 
   protected readonly filteredProductSuggestions = computed(() => {
     const q = this.productSearch().trim();
-    const local = filterOpeningBalanceProducts(this.productOptions(), q, 15);
     if (!q) {
-      return local;
+      return [];
     }
+    const local = filterOpeningBalanceProducts(this.productOptions(), q, 15);
     const seen = new Set(local.map((p) => p.publicId));
     const merged = [...local];
     for (const row of this.apiProductHints()) {
@@ -262,16 +262,17 @@ export class StockRequestCreateComponent {
     return Math.max(0, hit.onHandQty - hit.reservedQty);
   }
 
-  protected draftAvailableBalance(): number {
+  protected draftAvailableBalance(): number | null {
     const productId = this.productId() || this.lineDraft.controls.productPublicId.value;
-    return productId ? this.availableBalance(productId) : 0;
+    return productId ? this.availableBalance(productId) : null;
   }
 
   protected draftBalanceHintText(): string | null {
-    if (!this.productId()) {
+    const balance = this.draftAvailableBalance();
+    if (balance === null) {
       return null;
     }
-    return `${this.i18n.translate('stockRequestForm.colBalance')}: ${this.draftAvailableBalance().toLocaleString(undefined, { maximumFractionDigits: 4 })}`;
+    return `${this.i18n.translate('stockRequestForm.colBalance')}: ${balance.toLocaleString(undefined, { maximumFractionDigits: 4 })}`;
   }
 
   protected focusProductSearch(): void {
@@ -279,10 +280,11 @@ export class StockRequestCreateComponent {
       this.validateWarehousesForPick();
       return;
     }
-    queueMicrotask(() => {
-      this.productSearchInput?.nativeElement?.focus();
-      this.productPickerOpen.set(true);
-    });
+    queueMicrotask(() => this.productSearchInput?.nativeElement?.focus());
+  }
+
+  protected onProductSearchBlur(): void {
+    queueMicrotask(() => this.productPickerOpen.set(false));
   }
 
   protected onProductSearchInput(value: string): void {
@@ -291,7 +293,10 @@ export class StockRequestCreateComponent {
     this.lineDraft.patchValue({ productPublicId: '' });
     this.clearControlError(this.lineDraft.controls.productPublicId, 'required');
     this.clearControlError(this.lineDraft.controls.productPublicId, 'notFound');
-    this.productPickerOpen.set(true);
+    this.productPickerOpen.set(value.trim().length > 0);
+    if (!value.trim()) {
+      this.apiProductHints.set([]);
+    }
     this.productSearchRequest.next(value);
   }
 

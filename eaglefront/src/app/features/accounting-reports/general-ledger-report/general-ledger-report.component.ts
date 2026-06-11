@@ -18,11 +18,10 @@ import { REPORT_PERMISSIONS } from '../../../core/accounting/report-permissions'
 import { buildAccountingReportDocument } from '../../../core/print-export/mappers/accounting-report.mapper';
 import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
-import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
+import { BaseReportComponent } from '../../../core/reporting/base-report.component';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
-import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { AccountLookupDto } from '../../../core/models/account.model';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
@@ -48,8 +47,7 @@ const PAGE_SIZE = 10;
   styleUrls: ['../rep-shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class GeneralLedgerReportComponent {
-  protected readonly i18n = inject(I18nService);
+export class GeneralLedgerReportComponent extends BaseReportComponent {
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly reportsApi = inject(AccountingReportsService);
@@ -58,11 +56,13 @@ export class GeneralLedgerReportComponent {
   private readonly filterState = inject(ReportFilterStateService);
   private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly printExport = inject(PrintExportFacade);
 
-  private static readonly REPORT_RESOURCE = 'reports.view';
+  protected override readonly resourceCode = 'reports.view';
 
-  protected readonly lang = this.i18n.lang;
+  protected override get reportFileName(): string {
+    return `general-ledger-${this.filterTo()}`;
+  }
+
   protected readonly hubPath = accountingReportsAppPath();
   protected readonly pageSize = PAGE_SIZE;
 
@@ -104,7 +104,9 @@ export class GeneralLedgerReportComponent {
   });
 
   constructor() {
+    super();
     afterNextRender(() => {
+      this.ensureDefaultTemplate();
       this.auth
         .loadCurrentUser()
         .pipe(takeUntilDestroyed(this.destroyRef))
@@ -211,34 +213,33 @@ export class GeneralLedgerReportComponent {
     this.pageIndex.set(Math.min(Math.max(1, page), max) - 1);
   }
 
-  protected printReport(): void {
-    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
-  }
-
-  protected exportPdf(): void {
-    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
-  }
-
-  protected exportExcel(): void {
-    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
-  }
-
-  protected exportCsv(): void {
-    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
-  }
-
-  private printOptions() {
-    return {
-      resourceCode: GeneralLedgerReportComponent.REPORT_RESOURCE,
-      fileName: `general-ledger-${this.filterTo()}`,
-    };
-  }
-
-  private buildPrintDocument(): PrintDocumentRequest {
+  protected override buildPrintDocument(): PrintDocumentRequest {
     const rows = this.allRows();
+    const t = this.totals();
     return buildAccountingReportDocument({
       title: this.i18n.translate('generalLedgerReport.pageTitle'),
       subtitle: `${this.filterFrom()} — ${this.filterTo()}`,
+      totals: rows.length
+        ? [
+            {
+              label: this.i18n.translate('generalLedgerReport.opening'),
+              value: this.formatMoney(t.opening),
+            },
+            {
+              label: this.i18n.translate('generalLedgerReport.totalDebit'),
+              value: this.formatMoney(t.totalDebit),
+            },
+            {
+              label: this.i18n.translate('generalLedgerReport.totalCredit'),
+              value: this.formatMoney(t.totalCredit),
+            },
+            {
+              label: this.i18n.translate('generalLedgerReport.currentBalance'),
+              value: this.formatMoney(t.closing),
+              emphasize: true,
+            },
+          ]
+        : undefined,
       columns: [
         { header: this.i18n.translate('generalLedgerReport.colDate') },
         { header: this.i18n.translate('generalLedgerReport.colDoc') },
@@ -253,8 +254,8 @@ export class GeneralLedgerReportComponent {
         this.formatMoney(r.credit),
         this.formatMoney(r.runningBalance),
       ]),
-      locale: this.lang(),
-      fileName: this.printOptions().fileName,
+      locale: this.lang() as 'ar' | 'en',
+      fileName: this.reportFileName,
     });
   }
 

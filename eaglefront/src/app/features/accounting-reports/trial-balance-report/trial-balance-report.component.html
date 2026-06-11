@@ -2,23 +2,31 @@
   @if (!hasViewPermission()) {
     <div class="rep-banner rep-banner--warn">{{ 'reportsHub.noPermission' | translate }}</div>
   } @else {
-    <header class="rep-masthead">
-      <div>
-        <p><a class="rep-link" [routerLink]="hubPath">{{ 'reportsCommon.backToHub' | translate }}</a></p>
-        <h1 class="rep-masthead__title">{{ 'trialBalanceReport.pageTitle' | translate }}</h1>
-        <p class="rep-masthead__subtitle">{{ 'trialBalanceReport.pageSubtitle' | translate }}</p>
-      </div>
-      <div class="rep-masthead__actions">
-        <app-print-export-toolbar
-          resourceCode="reports.view"
-          [disabled]="!displayRows().length"
-          (printClick)="printReport()"
-          (exportPdfClick)="exportPdf()"
-          (exportExcelClick)="exportExcel()"
-          (exportCsvClick)="exportCsv()"
+    <div class="rep-masthead rep-masthead--split">
+      <p><a class="rep-link" [routerLink]="hubPath">{{ 'reportsCommon.backToHub' | translate }}</a></p>
+      <div class="rep-masthead__row">
+        <app-report-header
+          [title]="'trialBalanceReport.pageTitle' | translate"
+          [subtitle]="'trialBalanceReport.pageSubtitle' | translate"
+          [branchLabel]="branchLabel(effectiveBranchId())"
         />
+        <div class="rep-masthead__actions">
+          <app-print-export-toolbar
+            resourceCode="reports.view"
+            [disabled]="!displayRows().length"
+            (printClick)="printReport()"
+            (exportPdfClick)="exportPdf()"
+            (exportExcelClick)="exportExcel()"
+            (exportCsvClick)="exportCsv()"
+          />
+        </div>
       </div>
-    </header>
+    </div>
+
+    @if (displayRows().length) {
+      <app-report-filter-section [filters]="printFilters()" />
+      <app-report-summary [cards]="summaryCards()" />
+    }
 
     @if (error()) {
       <div class="rep-banner rep-banner--error" role="alert">{{ error() }}</div>

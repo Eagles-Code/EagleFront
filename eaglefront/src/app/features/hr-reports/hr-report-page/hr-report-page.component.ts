@@ -19,8 +19,7 @@ import { authHasHrReportPermission } from '../../../core/reports/hr-report-permi
 import { buildAccountingReportDocument } from '../../../core/print-export/mappers/accounting-report.mapper';
 import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
-import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { BaseReportComponent } from '../../../core/reporting/base-report.component';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import { branchLookupLabel } from '../../journal-entries/journal-entry.utils';
@@ -66,17 +65,19 @@ const REPORT_META: Record<string, ReportMeta> = {
   styleUrls: ['../../accounting-reports/rep-shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HrReportPageComponent {
-  protected readonly i18n = inject(I18nService);
+export class HrReportPageComponent extends BaseReportComponent {
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly api = inject(HrReportsService);
   private readonly branchLookup = inject(BranchLookupService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly printExport = inject(PrintExportFacade);
 
-  private static readonly REPORT_RESOURCE = 'reports.view';
+  protected override readonly resourceCode = 'reports.view';
+
+  protected override get reportFileName(): string {
+    return `${this.reportKey()}-report`;
+  }
 
   protected readonly hubPath = hrReportsAppPath();
   protected readonly loading = signal(false);
@@ -105,7 +106,9 @@ export class HrReportPageComponent {
   );
 
   constructor() {
+    super();
     afterNextRender(() => {
+      this.ensureDefaultTemplate();
       this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
       this.branchLookup
         .getLookup()
@@ -135,9 +138,6 @@ export class HrReportPageComponent {
     });
   }
 
-  protected lang(): string {
-    return this.i18n.lang();
-  }
 
   protected hasViewPermission(): boolean {
     return authHasHrReportPermission(this.auth);
@@ -180,50 +180,57 @@ export class HrReportPageComponent {
     return hrReportColumnKeys(section.rows);
   }
 
-  protected exportCsv(): void {
+  protected override exportCsv(): void {
     if (!this.hasReportRows()) {
       return;
     }
-    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+    super.exportCsv();
   }
 
-  protected exportPdf(): void {
+  protected override exportPdf(): void {
     if (!this.hasReportRows()) {
       return;
     }
-    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+    super.exportPdf();
   }
 
-  protected exportExcel(): void {
+  protected override exportExcel(): void {
     if (!this.hasReportRows()) {
       return;
     }
-    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+    super.exportExcel();
   }
 
-  protected printReport(): void {
+  protected override printReport(): void {
     if (!this.hasReportRows()) {
       return;
     }
-    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+    super.printReport();
   }
 
-  private printOptions() {
-    return {
-      resourceCode: HrReportPageComponent.REPORT_RESOURCE,
-      fileName: `${this.reportKey()}-report`,
-    };
-  }
-
-  private buildPrintDocument(): PrintDocumentRequest {
-    const section = this.reportSections()[0];
-    const cols = hrReportColumnKeys(section.rows);
+  protected override buildPrintDocument(): PrintDocumentRequest {
+    const sections = this.reportSections();
+    const columns = [
+      ...new Set(sections.flatMap((section) => hrReportColumnKeys(section.rows))),
+    ].sort();
+    const rows: string[][] = [];
+    for (const section of sections) {
+      if (section.titleKey) {
+        rows.push([
+          this.i18n.translate(section.titleKey),
+          ...Array(Math.max(0, columns.length - 1)).fill(''),
+        ]);
+      }
+      for (const row of section.rows) {
+        rows.push(columns.map((col) => formatHrReportCell(row[col], this.lang())));
+      }
+    }
     return buildAccountingReportDocument({
       title: this.i18n.translate(this.meta().titleKey),
-      columns: cols.map((c) => ({ header: c })),
-      rows: section.rows.map((r) => cols.map((c) => formatHrReportCell(r[c], this.lang()))),
+      columns: columns.map((c) => ({ header: c })),
+      rows,
       locale: this.lang() as 'ar' | 'en',
-      fileName: this.printOptions().fileName,
+      fileName: this.reportFileName,
     });
   }
 

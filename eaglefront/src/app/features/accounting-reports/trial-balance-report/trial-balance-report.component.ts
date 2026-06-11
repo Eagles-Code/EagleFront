@@ -18,11 +18,13 @@ import { REPORT_PERMISSIONS } from '../../../core/accounting/report-permissions'
 import { buildAccountingReportDocument } from '../../../core/print-export/mappers/accounting-report.mapper';
 import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
-import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
+import { BaseReportComponent } from '../../../core/reporting/base-report.component';
+import { ReportHeaderComponent } from '../../../core/reporting/report-header.component';
+import { ReportFilterSectionComponent } from '../../../core/reporting/report-filter-section.component';
+import { ReportSummaryComponent } from '../../../core/reporting/report-summary.component';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
-import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import { branchLookupLabel } from '../../journal-entries/journal-entry.utils';
@@ -40,13 +42,20 @@ import {
 
 @Component({
   selector: 'app-trial-balance-report',
-  imports: [FormsModule, RouterLink, TranslatePipe, PrintExportToolbarComponent],
+  imports: [
+    FormsModule,
+    RouterLink,
+    TranslatePipe,
+    PrintExportToolbarComponent,
+    ReportHeaderComponent,
+    ReportFilterSectionComponent,
+    ReportSummaryComponent,
+  ],
   templateUrl: './trial-balance-report.component.html',
   styleUrls: ['../rep-shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TrialBalanceReportComponent {
-  protected readonly i18n = inject(I18nService);
+export class TrialBalanceReportComponent extends BaseReportComponent {
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly reportsApi = inject(AccountingReportsService);
@@ -55,11 +64,13 @@ export class TrialBalanceReportComponent {
   private readonly filterState = inject(ReportFilterStateService);
   private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly printExport = inject(PrintExportFacade);
 
-  private static readonly REPORT_RESOURCE = 'reports.view';
+  protected override readonly resourceCode = 'reports.view';
 
-  protected readonly lang = this.i18n.lang;
+  protected override get reportFileName(): string {
+    return `trial-balance-${this.filterTo()}`;
+  }
+
   protected readonly hubPath = accountingReportsAppPath();
 
   protected readonly loading = signal(false);
@@ -82,7 +93,9 @@ export class TrialBalanceReportComponent {
   });
 
   constructor() {
+    super();
     afterNextRender(() => {
+      this.ensureDefaultTemplate();
       this.auth
         .loadCurrentUser()
         .pipe(takeUntilDestroyed(this.destroyRef))
@@ -193,35 +206,51 @@ export class TrialBalanceReportComponent {
       });
   }
 
-  protected printReport(): void {
-    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+  protected printFilters() {
+    return [
+      {
+        label: this.i18n.translate('trialBalanceReport.branch'),
+        value: this.branchLabel(this.effectiveBranchId()),
+      },
+      {
+        label: this.i18n.translate('trialBalanceReport.from'),
+        value: this.filterFrom(),
+      },
+      {
+        label: this.i18n.translate('trialBalanceReport.to'),
+        value: this.filterTo(),
+      },
+    ];
   }
 
-  protected exportPdf(): void {
-    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+  protected summaryCards() {
+    const g = this.grandTotals();
+    return [
+      {
+        label: this.i18n.translate('trialBalanceReport.cardBalanced'),
+        value: this.isBalanced()
+          ? this.i18n.translate('trialBalanceReport.balanced')
+          : this.i18n.translate('trialBalanceReport.unbalanced'),
+      },
+      {
+        label: this.i18n.translate('trialBalanceReport.colDebit'),
+        value: this.formatMoney(g.totalDebit),
+      },
+      {
+        label: this.i18n.translate('trialBalanceReport.colCredit'),
+        value: this.formatMoney(g.totalCredit),
+      },
+    ];
   }
 
-  protected exportExcel(): void {
-    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
-  }
-
-  protected exportCsv(): void {
-    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
-  }
-
-  private printOptions() {
-    return {
-      resourceCode: TrialBalanceReportComponent.REPORT_RESOURCE,
-      fileName: `trial-balance-${this.filterTo()}`,
-    };
-  }
-
-  private buildPrintDocument(): PrintDocumentRequest {
+  protected override buildPrintDocument(): PrintDocumentRequest {
     const rows = this.displayRows();
     const g = this.grandTotals();
     return buildAccountingReportDocument({
       title: this.i18n.translate('trialBalanceReport.pageTitle'),
       subtitle: `${this.filterFrom()} — ${this.filterTo()}`,
+      filters: this.printFilters(),
+      summaryCards: this.summaryCards(),
       columns: [
         { header: this.i18n.translate('trialBalanceReport.colCode') },
         { header: this.i18n.translate('trialBalanceReport.colName') },
@@ -246,8 +275,8 @@ export class TrialBalanceReportComponent {
         this.formatMoney(g.totalCredit),
         '',
       ],
-      locale: this.lang(),
-      fileName: this.printOptions().fileName,
+      locale: this.lang() as 'ar' | 'en',
+      fileName: this.reportFileName,
     });
   }
 

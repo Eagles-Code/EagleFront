@@ -1,5 +1,9 @@
 import type { AuthService } from '../auth/auth.service';
-import { authHasModuleExportPermission, authHasModulePrintPermission } from '../permissions/document-action-permissions';
+import {
+  authHasModuleExportPermission,
+  authHasModulePrintPermission,
+  authHasModuleViewPermission,
+} from '../permissions/document-action-permissions';
 import { buildEaglePermissionCode } from '../permissions/permission-catalog';
 
 const CORE_PRINT_EXPORT = 'core.print-export';
@@ -11,7 +15,11 @@ function hasGlobal(auth: AuthService, action: string): boolean {
 }
 
 export function authCanPrintReport(auth: AuthService, moduleResourceCode: string): boolean {
-  return authHasModulePrintPermission(auth, moduleResourceCode) && hasGlobal(auth, 'print');
+  if (authHasModulePrintPermission(auth, moduleResourceCode)) {
+    return true;
+  }
+
+  return hasGlobal(auth, 'print') && authHasModuleViewPermission(auth, moduleResourceCode);
 }
 
 export function authCanExportPdf(auth: AuthService, moduleResourceCode: string): boolean {

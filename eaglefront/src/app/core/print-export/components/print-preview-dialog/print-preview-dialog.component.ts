@@ -14,10 +14,12 @@ import { catchError, finalize, of } from 'rxjs';
 import { AuthService } from '../../../auth/auth.service';
 import { I18nService } from '../../../i18n/i18n.service';
 import { TranslatePipe } from '../../../i18n/translate.pipe';
+import { authCanPrintInventoryTransfer } from '../../../inventory/inventory-transfer-permissions';
 import {
   authCanExportPdf,
   authCanPrintReport,
 } from '../../print-export-permissions';
+import { paginatePrintPreviewLayout } from '../../print-preview-dynamic-paginator';
 import {
   buildPrintablePreviewHtml,
   printHtmlDocument,
@@ -75,11 +77,19 @@ export class PrintPreviewDialogComponent {
           }),
           takeUntilDestroyed(this.destroyRef),
         )
-        .subscribe((preview) => {
-          if (preview) {
-            this.dialog.setPreview(preview);
-            this.updatePageHtml();
+        .subscribe((rawPreview) => {
+          if (!rawPreview) {
+            return;
           }
+
+          const preview =
+            rawPreview.pages.length > 0
+              ? rawPreview
+              : rawPreview.layout
+                ? paginatePrintPreviewLayout(rawPreview.layout)
+                : rawPreview;
+          this.dialog.setPreview(preview);
+          this.updatePageHtml();
         });
     });
   }
@@ -91,7 +101,13 @@ export class PrintPreviewDialogComponent {
 
   protected canPrint(): boolean {
     const code = this.state().resourceCode;
-    return code ? authCanPrintReport(this.auth, code) : false;
+    if (!code) {
+      return false;
+    }
+    if (code === 'inventory.transfer') {
+      return authCanPrintInventoryTransfer(this.auth);
+    }
+    return authCanPrintReport(this.auth, code);
   }
 
   protected isRtl(): boolean {

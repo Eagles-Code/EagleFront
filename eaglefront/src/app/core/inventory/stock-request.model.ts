@@ -42,6 +42,7 @@ export interface StockRequestLineDto {
   requestedQty: number;
   approvedQty: number;
   notes?: string | null;
+  serialNo?: string | null;
 }
 
 export interface StockRequestDetailDto {

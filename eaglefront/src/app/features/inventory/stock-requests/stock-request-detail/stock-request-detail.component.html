@@ -102,6 +102,7 @@
                   <th>{{ 'stockRequestDetail.colProduct' | translate }}</th>
                   <th>{{ 'stockRequestDetail.colCode' | translate }}</th>
                   <th>{{ 'stockRequestDetail.colRequestedQty' | translate }}</th>
+                  <th>{{ 'stockRequestDetail.colSerial' | translate }}</th>
                   <th>{{ 'stockRequestDetail.colApprovedQty' | translate }}</th>
                   <th>{{ 'stockRequestDetail.colNotes' | translate }}</th>
                 </tr>
@@ -112,6 +113,7 @@
                     <td>{{ productName(line) }}</td>
                     <td class="srd-mono">{{ line.productCode }}</td>
                     <td>{{ line.requestedQty }}</td>
+                    <td>{{ line.serialNo || '—' }}</td>
                     <td>{{ line.approvedQty > 0 ? line.approvedQty : '—' }}</td>
                     <td>{{ line.notes || '—' }}</td>
                   </tr>

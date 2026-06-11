@@ -4,6 +4,8 @@ export function movementBadgeTone(type: InventoryMovementType): MovementBadgeTon
   switch (type) {
     case InventoryMovementType.TransferIn:
     case InventoryMovementType.TransferOut:
+    case InventoryMovementType.TransferInTransit:
+    case InventoryMovementType.TransferInTransitClear:
       return 'transfer';
     case InventoryMovementType.OpeningBalance:
     case InventoryMovementType.InventoryCountAdjustment:
@@ -26,5 +28,8 @@ export function movementBadgeTone(type: InventoryMovementType): MovementBadgeTon
 }
 
 export function movementTypeI18nKey(type: InventoryMovementType): string {
-  return `inventoryMovementManagement.movementType.${type}`;
+  if (type >= InventoryMovementType.OpeningBalance && type <= InventoryMovementType.TransferInTransitClear) {
+    return `inventoryMovementManagement.movementType.${type}`;
+  }
+  return 'inventoryMovementManagement.movementType.unknown';
 }

@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { NgClass } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,7 +15,6 @@ import { EMPTY, Subject, forkJoin, of } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ApiBusinessError } from '../../../../core/errors/api-business.error';
-import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import {
   InventoryTransferFulfillmentStatus,
@@ -29,29 +29,34 @@ import {
 import { mapListRowsToDocument } from '../../../../core/print-export/mappers/list-rows.mapper';
 import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
-import { PrintExportFacade } from '../../../../core/print-export/services/print-export-facade.service';
+import { BaseReportComponent } from '../../../../core/reporting/base-report.component';
 import type { InventoryTransfersSummaryDto } from '../../../../core/inventory/inventory-transfer.model';
+import { inventoryTransferFulfillmentStatusBadgeClass } from '../../../../core/inventory/inventory-transfer-status.util';
 import { InventoryTransfersService } from '../../../../core/inventory/inventory-transfers.service';
 import type { WarehouseLookupItem } from '../../../../core/models/warehouse.model';
 import { WarehousesService } from '../../../../core/warehouses/warehouses.service';
 
 @Component({
   selector: 'app-inventory-transfer-management',
-  imports: [TranslatePipe, PrintExportToolbarComponent],
+  imports: [NgClass, TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './inventory-transfer-management.component.html',
   styleUrl: './inventory-transfer-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class InventoryTransferManagementComponent {
-  protected readonly i18n = inject(I18nService);
+export class InventoryTransferManagementComponent extends BaseReportComponent {
   protected readonly FulfillmentStatus = InventoryTransferFulfillmentStatus;
   private readonly auth = inject(AuthService);
   private readonly transfersApi = inject(InventoryTransfersService);
   private readonly warehousesApi = inject(WarehousesService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly printExport = inject(PrintExportFacade);
 
-  private static readonly RESOURCE = 'inventory.transfer';
+  protected override readonly resourceCode = 'inventory.transfer';
+  protected override readonly printDocumentKind = 'inventory-transfer';
+
+  protected override get reportFileName(): string {
+    return 'inventory-transfers';
+  }
+
   private readonly router = inject(Router);
   private readonly listRequest = new Subject<void>();
 
@@ -107,6 +112,7 @@ export class InventoryTransferManagementComponent {
   );
 
   constructor() {
+    super();
     this.listRequest
       .pipe(
         switchMap(() => {
@@ -140,7 +146,10 @@ export class InventoryTransferManagementComponent {
         },
       });
 
-    afterNextRender(() => this.ensureUserThenLoad());
+    afterNextRender(() => {
+      this.ensureDefaultTemplate();
+      this.ensureUserThenLoad();
+    });
   }
 
   protected hasViewPermission(): boolean {
@@ -172,20 +181,7 @@ export class InventoryTransferManagementComponent {
   }
 
   protected statusClass(status: InventoryTransferFulfillmentStatusValue): string {
-    switch (status) {
-      case InventoryTransferFulfillmentStatus.Draft:
-        return 'itm-badge--draft';
-      case InventoryTransferFulfillmentStatus.InTransit:
-        return 'itm-badge--posted';
-      case InventoryTransferFulfillmentStatus.PartiallyReceived:
-        return 'itm-badge--partial';
-      case InventoryTransferFulfillmentStatus.Received:
-        return 'itm-badge--received';
-      case InventoryTransferFulfillmentStatus.Cancelled:
-        return 'itm-badge--cancelled';
-      default:
-        return '';
-    }
+    return inventoryTransferFulfillmentStatusBadgeClass(status);
   }
 
   protected applyFilters(): void {
@@ -246,26 +242,22 @@ export class InventoryTransferManagementComponent {
   }
 
   protected printList(): void {
-    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+    super.printReport();
   }
 
-  protected exportPdf(): void {
-    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+  protected override exportPdf(): void {
+    super.exportPdf();
   }
 
-  protected exportExcel(): void {
-    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+  protected override exportExcel(): void {
+    super.exportExcel();
   }
 
-  protected exportCsv(): void {
-    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+  protected override exportCsv(): void {
+    super.exportCsv();
   }
 
-  private printOptions() {
-    return { resourceCode: InventoryTransferManagementComponent.RESOURCE, fileName: 'inventory-transfers' };
-  }
-
-  private buildPrintDocument(): PrintDocumentRequest {
+  protected override buildPrintDocument(): PrintDocumentRequest {
     const headers = ['Code', 'From', 'To', 'Date', 'Status', 'Lines', 'Qty'];
     return mapListRowsToDocument({
       title: this.i18n.translate('inventoryTransferManagement.pageTitle'),

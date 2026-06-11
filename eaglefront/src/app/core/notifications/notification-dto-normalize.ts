@@ -46,6 +46,8 @@ export function normalizeUserNotification(raw: unknown): UserNotificationDto {
     referenceEntityPublicId: strNull(o, 'referenceEntityPublicId', 'ReferenceEntityPublicId'),
     performedByUserId: num(o, 'performedByUserId', 'PerformedByUserId'),
     performedByUserName: strNull(o, 'performedByUserName', 'PerformedByUserName'),
+    performedByUserNameAr: strNull(o, 'performedByUserNameAr', 'PerformedByUserNameAr'),
+    performedByUserNameEn: strNull(o, 'performedByUserNameEn', 'PerformedByUserNameEn'),
     isRead: bool(o, 'isRead', 'IsRead'),
     readAt: strNull(o, 'readAt', 'ReadAt'),
     createdAt: str(o, 'createdAt', 'CreatedAt'),

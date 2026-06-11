@@ -19,9 +19,8 @@ import { authHasModuleApprovePermission } from '../../../core/permissions/docume
 import { mapDocumentDetailToDocument } from '../../../core/print-export/mappers/document-detail.mapper';
 import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
-import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
+import { BaseReportComponent } from '../../../core/reporting/base-report.component';
 import { LeaveRequestsService } from '../../../core/hr/leave-requests.service';
-import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import {
   formatLeaveRequestDate,
@@ -39,8 +38,7 @@ import {
   styleUrl: './leave-request-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LeaveRequestDetailsComponent {
-  protected readonly i18n = inject(I18nService);
+export class LeaveRequestDetailsComponent extends BaseReportComponent {
   private readonly auth = inject(AuthService);
   private readonly api = inject(LeaveRequestsService);
   private readonly employeesApi = inject(EmployeesService);
@@ -48,9 +46,13 @@ export class LeaveRequestDetailsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly printExport = inject(PrintExportFacade);
 
-  private static readonly RESOURCE = 'hr.leave-request';
+  protected override readonly resourceCode = 'hr.leave-request';
+
+  protected override get reportFileName(): string {
+    const d = this.detail();
+    return d ? `leave-request-${d.publicId.slice(0, 8)}` : 'leave-request';
+  }
 
   protected readonly loading = signal(true);
   protected readonly actionBusy = signal(false);
@@ -87,7 +89,11 @@ export class LeaveRequestDetailsComponent {
   });
 
   constructor() {
-    afterNextRender(() => this.ensureUserThenLoad());
+    super();
+    afterNextRender(() => {
+      this.ensureDefaultTemplate();
+      this.ensureUserThenLoad();
+    });
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
   }
 
@@ -132,36 +138,31 @@ export class LeaveRequestDetailsComponent {
     if (!this.detail()) {
       return;
     }
-    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+    super.printReport();
   }
 
-  protected exportPdf(): void {
+  protected override exportPdf(): void {
     if (!this.detail()) {
       return;
     }
-    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+    super.exportPdf();
   }
 
-  protected exportExcel(): void {
+  protected override exportExcel(): void {
     if (!this.detail()) {
       return;
     }
-    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+    super.exportExcel();
   }
 
-  protected exportCsv(): void {
+  protected override exportCsv(): void {
     if (!this.detail()) {
       return;
     }
-    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+    super.exportCsv();
   }
 
-  private printOptions() {
-    const d = this.detail()!;
-    return { resourceCode: LeaveRequestDetailsComponent.RESOURCE, fileName: `leave-request-${d.publicId.slice(0, 8)}` };
-  }
-
-  private buildPrintDocument(): PrintDocumentRequest {
+  protected override buildPrintDocument(): PrintDocumentRequest {
     const d = this.detail()!;
     return mapDocumentDetailToDocument({
       title: this.i18n.translate('leaveRequestDetails.pageTitle'),

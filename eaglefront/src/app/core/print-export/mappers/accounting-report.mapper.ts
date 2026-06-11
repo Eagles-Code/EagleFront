@@ -1,11 +1,13 @@
 import type { LocaleId } from '../../i18n/locale.util';
-import type { PrintColumnDefinition, PrintDocumentRequest, PrintRow } from '../models/print-document.model';
+import type { PrintColumnDefinition, PrintDocumentRequest, PrintRow, PrintTotalLine } from '../models/print-document.model';
 import { mapTabularReportToDocument } from './tabular-report.mapper';
 
 export function buildAccountingReportDocument(options: {
   title: string;
   subtitle?: string;
   filters?: { label: string; value: string }[];
+  summaryCards?: { label: string; value: string }[];
+  totals?: PrintTotalLine[];
   columns: { header: string; align?: 'start' | 'center' | 'end' }[];
   rows: string[][];
   footerRow?: string[];
@@ -27,6 +29,8 @@ export function buildAccountingReportDocument(options: {
     title: options.title,
     subtitle: options.subtitle,
     filters: options.filters,
+    summaryCards: options.summaryCards,
+    totals: options.totals ?? null,
     columns: columnDefs,
     rows,
     footerRow,

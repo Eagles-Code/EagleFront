@@ -50,6 +50,7 @@ export interface PrintDocumentRequest {
   notes?: string | null;
   signatures?: PrintSignatureBlock[] | null;
   templatePublicId?: string | null;
+  documentKind?: string | null;
   locale: string;
   direction: 'rtl' | 'ltr';
 }
@@ -59,15 +60,34 @@ export interface PrintPreviewPage {
   html: string;
 }
 
+export interface PrintPreviewLayout {
+  pageStyle: string;
+  tableStyle: string;
+  headerHtml: string;
+  footerContactHtml: string;
+  showPageNumber: boolean;
+  summaryHtml?: string | null;
+  tableHeadHtml?: string | null;
+  rowHtmls: string[];
+  tableFooterRowHtml?: string | null;
+  totalsHtml?: string | null;
+  notesHtml?: string | null;
+  signaturesHtml?: string | null;
+  direction: string;
+  locale: string;
+}
+
 export interface PrintPreviewResponse {
   pageCount: number;
   pages: PrintPreviewPage[];
   direction: string;
   locale: string;
+  layout?: PrintPreviewLayout | null;
 }
 
 export interface PrintExportOptions {
   resourceCode: string;
   fileName: string;
   templatePublicId?: string | null;
+  documentKind?: string | null;
 }

@@ -12,7 +12,6 @@ import { Router } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
-import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import {
   StockRequestStatus,
@@ -26,7 +25,7 @@ import {
 import { mapListRowsToDocument } from '../../../../core/print-export/mappers/list-rows.mapper';
 import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
-import { PrintExportFacade } from '../../../../core/print-export/services/print-export-facade.service';
+import { BaseReportComponent } from '../../../../core/reporting/base-report.component';
 import type { StockRequestsSummaryDto } from '../../../../core/inventory/stock-request.model';
 import { StockRequestsService } from '../../../../core/inventory/stock-requests.service';
 import type { WarehouseLookupItem } from '../../../../core/models/warehouse.model';
@@ -40,16 +39,19 @@ import { resolveStockRequestError } from '../stock-request-error.util';
   styleUrl: './stock-request-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class StockRequestManagementComponent {
-  protected readonly i18n = inject(I18nService);
+export class StockRequestManagementComponent extends BaseReportComponent {
   protected readonly StockRequestStatus = StockRequestStatus;
   private readonly auth = inject(AuthService);
   private readonly api = inject(StockRequestsService);
   private readonly warehousesApi = inject(WarehousesService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly printExport = inject(PrintExportFacade);
 
-  private static readonly RESOURCE = 'inventory.stock-request';
+  protected override readonly resourceCode = 'inventory.stock-request';
+
+  protected override get reportFileName(): string {
+    return 'stock-requests';
+  }
+
   private readonly router = inject(Router);
   private readonly listRequest = new Subject<void>();
 
@@ -97,6 +99,7 @@ export class StockRequestManagementComponent {
   });
 
   constructor() {
+    super();
     this.listRequest
       .pipe(
         switchMap(() => {
@@ -130,7 +133,10 @@ export class StockRequestManagementComponent {
         },
       });
 
-    afterNextRender(() => this.ensureUserThenLoad());
+    afterNextRender(() => {
+      this.ensureDefaultTemplate();
+      this.ensureUserThenLoad();
+    });
   }
 
   protected hasViewPermission(): boolean {
@@ -215,26 +221,22 @@ export class StockRequestManagementComponent {
   }
 
   protected printList(): void {
-    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+    super.printReport();
   }
 
-  protected exportPdf(): void {
-    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+  protected override exportPdf(): void {
+    super.exportPdf();
   }
 
-  protected exportExcel(): void {
-    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+  protected override exportExcel(): void {
+    super.exportExcel();
   }
 
-  protected exportCsv(): void {
-    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+  protected override exportCsv(): void {
+    super.exportCsv();
   }
 
-  private printOptions() {
-    return { resourceCode: StockRequestManagementComponent.RESOURCE, fileName: 'stock-requests' };
-  }
-
-  private buildPrintDocument(): PrintDocumentRequest {
+  protected override buildPrintDocument(): PrintDocumentRequest {
     const headers = ['Code', 'Requesting', 'Supplying', 'Date', 'Status', 'Lines', 'Qty', 'RequestedBy'];
     return mapListRowsToDocument({
       title: this.i18n.translate('stockRequestManagement.pageTitle'),

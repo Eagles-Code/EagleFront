@@ -40,6 +40,7 @@
               <tr>
                 <th scope="col">{{ 'printTemplates.name' | translate }}</th>
                 <th scope="col">{{ 'printTemplates.code' | translate }}</th>
+                <th scope="col">{{ 'printTemplates.documentKind' | translate }}</th>
                 <th scope="col">{{ 'printTemplates.default' | translate }}</th>
                 <th scope="col" class="ptpl-table__actions">{{ 'printTemplates.actions' | translate }}</th>
               </tr>
@@ -47,7 +48,7 @@
             <tbody>
               @if (!items().length) {
                 <tr>
-                  <td colspan="4" class="ptpl-table__empty">{{ 'printTemplates.empty' | translate }}</td>
+                  <td colspan="5" class="ptpl-table__empty">{{ 'printTemplates.empty' | translate }}</td>
                 </tr>
               }
               @for (t of items(); track t.publicId) {
@@ -59,6 +60,7 @@
                     }
                   </td>
                   <td>{{ t.code }}</td>
+                  <td>{{ kindLabel(t.documentKind) }}</td>
                   <td>
                     @if (t.isDefault) {
                       <span class="ptpl-badge ptpl-badge--default">{{ 'printTemplates.default' | translate }}</span>

@@ -9,6 +9,7 @@ import {
   NotificationEventsService,
   type NotificationReceivedPayload,
 } from './notification-events.service';
+import { notificationPerformedByLabel } from './notification-performed-by.util';
 import { NotificationsService } from './notifications.service';
 
 /**
@@ -48,8 +49,13 @@ export class NotificationHubService {
       this.events.emitReceived(normalized);
       if (normalized) {
         const title = this.i18n.lang() === 'en' ? normalized.titleEn : normalized.titleAr;
-        const body = normalized.performedByUserName
-          ? `${this.i18n.translate('notifications.performedBy')}: ${normalized.performedByUserName}`
+        const performer = notificationPerformedByLabel(
+          this.i18n.lang(),
+          normalized,
+          this.i18n.translate('notifications.systemActor'),
+        );
+        const body = performer
+          ? `${this.i18n.translate('notifications.performedBy')}: ${performer}`
           : undefined;
         this.toast.show(title, body);
       }
@@ -80,7 +86,16 @@ export class NotificationHubService {
       titleEn: String(o['titleEn'] ?? o['TitleEn'] ?? ''),
       messageAr: (o['messageAr'] ?? o['MessageAr']) as string | null | undefined,
       messageEn: (o['messageEn'] ?? o['MessageEn']) as string | null | undefined,
+      performedByUserId: (o['performedByUserId'] ?? o['PerformedByUserId']) as number | null | undefined,
       performedByUserName: (o['performedByUserName'] ?? o['PerformedByUserName']) as string | null | undefined,
+      performedByUserNameAr: (o['performedByUserNameAr'] ?? o['PerformedByUserNameAr']) as
+        | string
+        | null
+        | undefined,
+      performedByUserNameEn: (o['performedByUserNameEn'] ?? o['PerformedByUserNameEn']) as
+        | string
+        | null
+        | undefined,
       createdAt: (o['createdAt'] ?? o['CreatedAt']) as string | null | undefined,
     };
   }

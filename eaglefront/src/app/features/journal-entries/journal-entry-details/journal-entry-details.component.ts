@@ -24,8 +24,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { mapTabularReportToDocument } from '../../../core/print-export/mappers/tabular-report.mapper';
 import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintColumnDefinition, PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
-import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
-import { I18nService } from '../../../core/i18n/i18n.service';
+import { BaseReportComponent } from '../../../core/reporting/base-report.component';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import type { CodeLookupItem } from '../../../core/models/code-lookup.model';
@@ -61,8 +60,7 @@ import {
   styleUrl: './journal-entry-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class JournalEntryDetailsComponent {
-  protected readonly i18n = inject(I18nService);
+export class JournalEntryDetailsComponent extends BaseReportComponent {
   private readonly auth = inject(AuthService);
   private readonly journalApi = inject(JournalEntriesService);
   private readonly branchLookupApi = inject(BranchLookupService);
@@ -74,9 +72,13 @@ export class JournalEntryDetailsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly printExport = inject(PrintExportFacade);
 
-  private static readonly RESOURCE = 'accounting.journal';
+  protected override readonly resourceCode = 'accounting.journal';
+
+  protected override get reportFileName(): string {
+    const detail = this.entry();
+    return detail ? `journal-entry-${detail.documentNo}` : 'journal-entry';
+  }
 
   protected readonly JournalEntryStatus = JournalEntryStatus;
   protected readonly JournalEntryPurpose = JournalEntryPurpose;
@@ -91,8 +93,6 @@ export class JournalEntryDetailsComponent {
   protected readonly partnerOptions = signal<DimensionOption[]>([]);
   protected readonly safeOptions = signal<DimensionOption[]>([]);
   protected readonly bankOptions = signal<DimensionOption[]>([]);
-
-  protected readonly lang = this.i18n.lang;
 
   protected readonly totalDebit = computed(() => {
     const lines = this.entry()?.lines ?? [];
@@ -134,6 +134,7 @@ export class JournalEntryDetailsComponent {
   });
 
   constructor() {
+    super();
     this.branchLookupApi
       .getLookup()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -150,6 +151,7 @@ export class JournalEntryDetailsComponent {
       .subscribe({ next: (c) => this.currencies.set(c), error: () => this.currencies.set([]) });
 
     afterNextRender(() => {
+      this.ensureDefaultTemplate();
       const startWatchingRoute = () => {
         this.route.paramMap
           .pipe(
@@ -283,39 +285,31 @@ export class JournalEntryDetailsComponent {
     if (!this.entry()) {
       return;
     }
-    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+    super.printReport();
   }
 
-  protected exportPdf(): void {
+  protected override exportPdf(): void {
     if (!this.entry()) {
       return;
     }
-    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+    super.exportPdf();
   }
 
-  protected exportExcel(): void {
+  protected override exportExcel(): void {
     if (!this.entry()) {
       return;
     }
-    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+    super.exportExcel();
   }
 
-  protected exportCsv(): void {
+  protected override exportCsv(): void {
     if (!this.entry()) {
       return;
     }
-    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+    super.exportCsv();
   }
 
-  private printOptions() {
-    const detail = this.entry()!;
-    return {
-      resourceCode: JournalEntryDetailsComponent.RESOURCE,
-      fileName: `journal-entry-${detail.documentNo}`,
-    };
-  }
-
-  private buildPrintDocument(): PrintDocumentRequest {
+  protected override buildPrintDocument(): PrintDocumentRequest {
     const detail = this.entry()!;
     const flags = journalPrintColumnFlags(detail);
     const filters = [
@@ -397,7 +391,7 @@ export class JournalEntryDetailsComponent {
         { label: this.i18n.translate('journalEntryDetails.totalDebit'), value: this.totalDebit().toFixed(2) },
         { label: this.i18n.translate('journalEntryDetails.totalCredit'), value: `${this.totalCredit().toFixed(2)}${balancedNote}` },
       ],
-      locale: this.lang(),
+      locale: this.lang() as 'ar' | 'en',
     });
   }
 

@@ -8,11 +8,10 @@ import { FormFieldFooterComponent } from '../../../../core/forms/form-field-foot
 import { EmployeesService } from '../../../../core/hr/employees.service';
 import { HrLegalRecordsService } from '../../../../core/hr/hr-legal-records.service';
 import { AuthService } from '../../../../core/auth/auth.service';
-import { I18nService } from '../../../../core/i18n/i18n.service';
 import { mapTabularReportToDocument } from '../../../../core/print-export/mappers/tabular-report.mapper';
 import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
-import { PrintExportFacade } from '../../../../core/print-export/services/print-export-facade.service';
+import { BaseReportComponent } from '../../../../core/reporting/base-report.component';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import {
   EndOfServiceLineItemDto,
@@ -33,7 +32,7 @@ import { leavingReasonLabelKey, resolveLegalRecordError } from '../legal-record.
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'hr-theme--enterprise' },
 })
-export class EndOfServiceSettlementComponent {
+export class EndOfServiceSettlementComponent extends BaseReportComponent {
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(HrLegalRecordsService);
   private readonly employeesApi = inject(EmployeesService);
@@ -41,10 +40,12 @@ export class EndOfServiceSettlementComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
-  protected readonly i18n = inject(I18nService);
-  private readonly printExport = inject(PrintExportFacade);
 
-  private static readonly RESOURCE = 'hr.disciplinary';
+  protected override readonly resourceCode = 'hr.disciplinary';
+
+  protected override get reportFileName(): string {
+    return 'end-of-service-settlement';
+  }
 
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -65,6 +66,8 @@ export class EndOfServiceSettlementComponent {
   private editPublicId = signal<string | null>(null);
 
   constructor() {
+    super();
+    this.ensureDefaultTemplate();
     const id = this.route.snapshot.paramMap.get('publicId');
     if (id) {
       this.editPublicId.set(id);
@@ -90,35 +93,31 @@ export class EndOfServiceSettlementComponent {
     if (!this.preview()) {
       return;
     }
-    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+    super.printReport();
   }
 
-  protected exportPdf(): void {
+  protected override exportPdf(): void {
     if (!this.preview()) {
       return;
     }
-    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+    super.exportPdf();
   }
 
-  protected exportExcel(): void {
+  protected override exportExcel(): void {
     if (!this.preview()) {
       return;
     }
-    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+    super.exportExcel();
   }
 
-  protected exportCsv(): void {
+  protected override exportCsv(): void {
     if (!this.preview()) {
       return;
     }
-    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+    super.exportCsv();
   }
 
-  private printOptions() {
-    return { resourceCode: EndOfServiceSettlementComponent.RESOURCE, fileName: 'end-of-service-settlement' };
-  }
-
-  private buildPrintDocument(): PrintDocumentRequest {
+  protected override buildPrintDocument(): PrintDocumentRequest {
     const preview = this.preview()!;
     const employee = this.employees().find((e) => e.publicId === this.form.controls.employeePublicId.value);
     const employeeLabel = employee

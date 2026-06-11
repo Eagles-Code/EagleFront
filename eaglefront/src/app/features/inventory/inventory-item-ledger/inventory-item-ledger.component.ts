@@ -14,7 +14,6 @@ import { EMPTY, Subject, forkJoin, of } from 'rxjs';
 import { catchError, debounceTime, finalize, map, switchMap } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
-import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { InventoryBalanceListItemDto } from '../../../core/inventory/inventory-balance.model';
 import { InventoryItemLedgerService } from '../../../core/inventory/inventory-item-ledger.service';
@@ -23,7 +22,7 @@ import { authHasInventoryMovementViewPermission } from '../../../core/inventory/
 import { mapListRowsToDocument } from '../../../core/print-export/mappers/list-rows.mapper';
 import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
-import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
+import { BaseReportComponent } from '../../../core/reporting/base-report.component';
 import {
   buildInventoryMovementReferenceI18n,
   inventoryMovementReferenceLabel,
@@ -54,17 +53,20 @@ const PRODUCT_SEARCH_DEBOUNCE_MS = 300;
   styleUrl: './inventory-item-ledger.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class InventoryItemLedgerComponent {
+export class InventoryItemLedgerComponent extends BaseReportComponent {
   private readonly auth = inject(AuthService);
-  private readonly i18n = inject(I18nService);
   private readonly ledgerApi = inject(InventoryItemLedgerService);
   private readonly productsApi = inject(ProductsService);
   private readonly warehousesApi = inject(WarehousesService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly printExport = inject(PrintExportFacade);
 
-  private static readonly RESOURCE = 'inventory.balance';
+  protected override readonly resourceCode = 'inventory.balance';
+
+  protected override get reportFileName(): string {
+    return 'inventory-item-ledger';
+  }
+
   private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly loadRequest = new Subject<void>();
   private readonly productSearchRequest = new Subject<string>();
@@ -149,12 +151,42 @@ export class InventoryItemLedgerComponent {
     if (!id) {
       return null;
     }
-    return (
+    const fromCatalog =
       this.productOptions().find((p) => normalizeGuidString(p.publicId) === normalizeGuidString(id)) ??
-      this.apiProductHints().find((p) => normalizeGuidString(p.publicId) === normalizeGuidString(id)) ??
-      null
-    );
+      this.apiProductHints().find((p) => normalizeGuidString(p.publicId) === normalizeGuidString(id));
+    if (fromCatalog) {
+      return fromCatalog;
+    }
+
+    const balance = this.balance();
+    if (balance && normalizeGuidString(balance.productPublicId) === normalizeGuidString(id)) {
+      return this.ledgerProductOption({
+        publicId: balance.productPublicId,
+        code: balance.productCode,
+        nameAr: balance.productNameEn,
+        nameEn: balance.productNameEn,
+      });
+    }
+
+    const movement = this.ledgerRows()[0];
+    if (movement && normalizeGuidString(movement.productPublicId) === normalizeGuidString(id)) {
+      return this.ledgerProductOption({
+        publicId: movement.productPublicId,
+        code: movement.productCode,
+        nameAr: movement.productNameAr,
+        nameEn: movement.productNameEn,
+      });
+    }
+
+    return null;
   });
+
+  protected readonly showLedgerSummary = computed(
+    () =>
+      this.hasLoaded() &&
+      Boolean(this.appliedProductId().trim()) &&
+      Boolean(this.appliedWarehouseId().trim()),
+  );
 
   protected readonly selectedWarehouse = computed(() => {
     const id = this.appliedWarehouseId().trim();
@@ -202,6 +234,7 @@ export class InventoryItemLedgerComponent {
   });
 
   constructor() {
+    super();
     this.loadRequest
       .pipe(
         switchMap(() => {
@@ -264,7 +297,10 @@ export class InventoryItemLedgerComponent {
       )
       .subscribe((items) => this.apiProductHints.set(items));
 
-    afterNextRender(() => this.bootstrap());
+    afterNextRender(() => {
+      this.ensureDefaultTemplate();
+      this.bootstrap();
+    });
   }
 
   protected hasViewPermission(): boolean {
@@ -347,36 +383,33 @@ export class InventoryItemLedgerComponent {
     if (this.ledgerRows().length === 0) {
       return;
     }
-    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+    super.printReport();
   }
 
-  protected exportPdf(): void {
+  protected override exportPdf(): void {
     if (this.ledgerRows().length === 0) {
       return;
     }
-    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+    super.exportPdf();
   }
 
-  protected exportExcel(): void {
+  protected override exportExcel(): void {
     if (this.ledgerRows().length === 0) {
       return;
     }
-    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+    super.exportExcel();
   }
 
-  protected exportCsv(): void {
+  protected override exportCsv(): void {
     if (this.ledgerRows().length === 0) {
       return;
     }
-    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+    super.exportCsv();
   }
 
-  private printOptions() {
-    return { resourceCode: InventoryItemLedgerComponent.RESOURCE, fileName: 'inventory-item-ledger' };
-  }
-
-  private buildPrintDocument(): PrintDocumentRequest {
+  protected override buildPrintDocument(): PrintDocumentRequest {
     const rows = this.ledgerRows();
+    const totals = this.totals();
     const headers = [
       this.i18n.translate('inventoryItemLedger.colDate'),
       this.i18n.translate('inventoryItemLedger.colType'),
@@ -385,19 +418,88 @@ export class InventoryItemLedgerComponent {
       this.i18n.translate('inventoryItemLedger.colOutgoing'),
       this.i18n.translate('inventoryItemLedger.colBalance'),
     ];
-    return mapListRowsToDocument({
-      title: this.i18n.translate('inventoryItemLedger.pageTitle'),
-      columns: headers.map((header, i) => ({ key: `col-${i}`, header, order: i, visible: true })),
-      rows: rows.map((r) => ({
+    const filters: { label: string; value: string }[] = [];
+    const product = this.selectedProduct();
+    if (product) {
+      filters.push({
+        label: this.i18n.translate('inventoryItemLedger.filterProductLabel'),
+        value: this.productOptionLabel(product),
+      });
+    }
+    const warehouse = this.selectedWarehouse();
+    if (warehouse) {
+      filters.push({
+        label: this.i18n.translate('inventoryItemLedger.filterWarehouseLabel'),
+        value: this.warehouseOptionLabel(warehouse),
+      });
+    }
+    if (this.appliedFromDate()) {
+      filters.push({
+        label: this.i18n.translate('inventoryItemLedger.filterFromLabel'),
+        value: this.appliedFromDate(),
+      });
+    }
+    if (this.appliedToDate()) {
+      filters.push({
+        label: this.i18n.translate('inventoryItemLedger.filterToLabel'),
+        value: this.appliedToDate(),
+      });
+    }
+
+    const dataRows = [
+      {
+        cells: [
+          '',
+          this.i18n.translate('inventoryItemLedger.openingBalanceRow'),
+          '',
+          '',
+          '',
+          this.formatQty(totals.opening),
+        ],
+      },
+      ...rows.map((r) => ({
         cells: [
           this.formatDate(r.movementDate),
           this.movementTypeLabel(r.movementType),
           this.referenceLabel(r),
-          r.incomingQty ? String(r.incomingQty) : '',
-          r.outgoingQty ? String(r.outgoingQty) : '',
-          String(r.runningBalance),
+          r.incomingQty ? this.formatQty(r.incomingQty) : '',
+          r.outgoingQty ? this.formatQty(r.outgoingQty) : '',
+          this.formatQty(r.runningBalance),
         ],
       })),
+    ];
+
+    return mapListRowsToDocument({
+      title: this.i18n.translate('inventoryItemLedger.pageTitle'),
+      filters,
+      columns: headers.map((header, i) => ({ key: `col-${i}`, header, order: i, visible: true })),
+      rows: dataRows,
+      footerRow: {
+        cells: [
+          '',
+          this.i18n.translate('inventoryItemLedger.tableTotalsLabel'),
+          '',
+          this.formatQty(totals.totalIncoming),
+          this.formatQty(totals.totalOutgoing),
+          this.formatQty(totals.closing),
+        ],
+      },
+      totals: [
+        { label: this.i18n.translate('inventoryItemLedger.statOpening'), value: this.formatQty(totals.opening) },
+        {
+          label: this.i18n.translate('inventoryItemLedger.statIncoming'),
+          value: this.formatQty(totals.totalIncoming),
+        },
+        {
+          label: this.i18n.translate('inventoryItemLedger.statOutgoing'),
+          value: this.formatQty(totals.totalOutgoing),
+        },
+        {
+          label: this.i18n.translate('inventoryItemLedger.statClosing'),
+          value: this.formatQty(totals.closing),
+          emphasize: true,
+        },
+      ],
       locale: this.i18n.lang(),
     });
   }
@@ -528,6 +630,23 @@ export class InventoryItemLedgerComponent {
       return null;
     }
     return new Date(`${d}T23:59:59.999Z`).toISOString();
+  }
+
+  private ledgerProductOption(options: {
+    publicId: string;
+    code: string;
+    nameAr: string;
+    nameEn: string;
+  }): OpeningBalanceProductOption {
+    return {
+      publicId: options.publicId,
+      code: options.code,
+      nameAr: options.nameAr,
+      nameEn: options.nameEn,
+      sku: null,
+      barcode: null,
+      isActive: true,
+    };
   }
 
   private resolveError(err: unknown): string {

@@ -14,7 +14,6 @@ import { EMPTY, Subject, forkJoin, of } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ApiBusinessError } from '../../../../core/errors/api-business.error';
-import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import {
   InventoryCountDocumentStatus,
@@ -29,7 +28,7 @@ import {
 import { mapListRowsToDocument } from '../../../../core/print-export/mappers/list-rows.mapper';
 import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
-import { PrintExportFacade } from '../../../../core/print-export/services/print-export-facade.service';
+import { BaseReportComponent } from '../../../../core/reporting/base-report.component';
 import type { InventoryCountSessionsSummaryDto } from '../../../../core/inventory/inventory-count-session.model';
 import { InventoryCountSessionsService } from '../../../../core/inventory/inventory-count-sessions.service';
 import { resolveInventoryCountSessionError } from '../inventory-count-session-error.util';
@@ -43,15 +42,18 @@ type StatusTab = 'all' | 'open' | 'posted';
   styleUrl: './inventory-count-session-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class InventoryCountSessionManagementComponent {
-  protected readonly i18n = inject(I18nService);
+export class InventoryCountSessionManagementComponent extends BaseReportComponent {
   protected readonly DocumentStatus = InventoryCountDocumentStatus;
   private readonly auth = inject(AuthService);
   private readonly sessionsApi = inject(InventoryCountSessionsService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly printExport = inject(PrintExportFacade);
 
-  private static readonly RESOURCE = 'inventory.count';
+  protected override readonly resourceCode = 'inventory.count';
+
+  protected override get reportFileName(): string {
+    return 'inventory-count-sessions';
+  }
+
   private readonly router = inject(Router);
   private readonly listRequest = new Subject<void>();
 
@@ -93,6 +95,7 @@ export class InventoryCountSessionManagementComponent {
   });
 
   constructor() {
+    super();
     this.listRequest
       .pipe(
         switchMap(() => {
@@ -132,7 +135,10 @@ export class InventoryCountSessionManagementComponent {
         },
       });
 
-    afterNextRender(() => this.ensureUserThenLoad());
+    afterNextRender(() => {
+      this.ensureDefaultTemplate();
+      this.ensureUserThenLoad();
+    });
   }
 
   protected hasViewPermission(): boolean {
@@ -212,26 +218,22 @@ export class InventoryCountSessionManagementComponent {
   }
 
   protected printList(): void {
-    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+    super.printReport();
   }
 
-  protected exportPdf(): void {
-    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+  protected override exportPdf(): void {
+    super.exportPdf();
   }
 
-  protected exportExcel(): void {
-    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+  protected override exportExcel(): void {
+    super.exportExcel();
   }
 
-  protected exportCsv(): void {
-    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+  protected override exportCsv(): void {
+    super.exportCsv();
   }
 
-  private printOptions() {
-    return { resourceCode: InventoryCountSessionManagementComponent.RESOURCE, fileName: 'inventory-count-sessions' };
-  }
-
-  private buildPrintDocument(): PrintDocumentRequest {
+  protected override buildPrintDocument(): PrintDocumentRequest {
     const headers = ['Code', 'Name', 'Warehouse', 'Date', 'Status', 'Progress'];
     return mapListRowsToDocument({
       title: this.i18n.translate('inventoryCountSessionManagement.pageTitle'),

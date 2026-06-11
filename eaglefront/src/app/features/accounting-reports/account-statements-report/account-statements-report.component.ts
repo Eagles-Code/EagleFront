@@ -18,11 +18,10 @@ import { REPORT_PERMISSIONS } from '../../../core/accounting/report-permissions'
 import { buildAccountingReportDocument } from '../../../core/print-export/mappers/accounting-report.mapper';
 import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
-import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
+import { BaseReportComponent } from '../../../core/reporting/base-report.component';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
-import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { AccountStatementSummaryReportDto } from '../../../core/models/account.model';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
@@ -47,8 +46,7 @@ export const ALL_PARENT_ACCOUNTS_VALUE = '__all__';
   styleUrls: ['../rep-shared.scss', './account-statements-report.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AccountStatementsReportComponent {
-  protected readonly i18n = inject(I18nService);
+export class AccountStatementsReportComponent extends BaseReportComponent {
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly reportsApi = inject(AccountingReportsService);
@@ -58,11 +56,14 @@ export class AccountStatementsReportComponent {
   private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly printExport = inject(PrintExportFacade);
 
-  private static readonly REPORT_RESOURCE = 'reports.view';
+  protected override readonly resourceCode = 'reports.view';
 
-  protected readonly lang = this.i18n.lang;
+  protected override get reportFileName(): string {
+    const slug = this.filterParentAccountId() || 'statement';
+    return `account-statements-${slug}-${this.filterTo()}`;
+  }
+
   protected readonly hubPath = accountingReportsAppPath();
   protected readonly detailBasePath = accountingReportsAppPath('account-statements');
   protected readonly allParentValue = ALL_PARENT_ACCOUNTS_VALUE;
@@ -94,7 +95,9 @@ export class AccountStatementsReportComponent {
   });
 
   constructor() {
+    super();
     afterNextRender(() => {
+      this.ensureDefaultTemplate();
       this.auth
         .loadCurrentUser()
         .pipe(takeUntilDestroyed(this.destroyRef))
@@ -254,36 +257,34 @@ export class AccountStatementsReportComponent {
     });
   }
 
-  protected printReport(): void {
-    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
-  }
-
-  protected exportPdf(): void {
-    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
-  }
-
-  protected exportExcel(): void {
-    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
-  }
-
-  protected exportCsv(): void {
-    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
-  }
-
-  private printOptions() {
-    const slug = this.filterParentAccountId() || 'statement';
-    return {
-      resourceCode: AccountStatementsReportComponent.REPORT_RESOURCE,
-      fileName: `account-statements-${slug}-${this.filterTo()}`,
-    };
-  }
-
-  private buildPrintDocument(): PrintDocumentRequest {
+  protected override buildPrintDocument(): PrintDocumentRequest {
     const rows = this.rows();
     const parentLabel = this.selectedParentLabel() ?? '';
+    const t = this.totals();
     return buildAccountingReportDocument({
       title: this.i18n.translate('accountStatements.pageTitle'),
       subtitle: `${parentLabel} · ${this.filterFrom()} — ${this.filterTo()}`,
+      totals: t
+        ? [
+            {
+              label: this.i18n.translate('accountStatements.opening'),
+              value: this.formatMoney(t.openingBalance),
+            },
+            {
+              label: this.i18n.translate('accountStatements.totalDebit'),
+              value: this.formatMoney(t.periodDebit),
+            },
+            {
+              label: this.i18n.translate('accountStatements.totalCredit'),
+              value: this.formatMoney(t.periodCredit),
+            },
+            {
+              label: this.i18n.translate('accountStatements.currentBalance'),
+              value: this.formatMoney(t.closingBalance),
+              emphasize: true,
+            },
+          ]
+        : undefined,
       columns: [
         { header: this.i18n.translate('accountStatements.colCode') },
         { header: this.i18n.translate('accountStatements.colName') },
@@ -300,8 +301,8 @@ export class AccountStatementsReportComponent {
         this.formatMoney(r.periodCredit),
         this.formatMoney(r.closingBalance),
       ]),
-      locale: this.lang(),
-      fileName: this.printOptions().fileName,
+      locale: this.lang() as 'ar' | 'en',
+      fileName: this.reportFileName,
     });
   }
 }

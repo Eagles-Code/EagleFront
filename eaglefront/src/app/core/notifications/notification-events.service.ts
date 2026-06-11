@@ -9,6 +9,9 @@ export interface NotificationReceivedPayload {
   messageAr?: string | null;
   messageEn?: string | null;
   performedByUserName?: string | null;
+  performedByUserNameAr?: string | null;
+  performedByUserNameEn?: string | null;
+  performedByUserId?: number | null;
   createdAt?: string | null;
 }
 

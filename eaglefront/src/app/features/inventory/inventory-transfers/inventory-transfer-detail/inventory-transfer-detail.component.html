@@ -18,11 +18,29 @@
       <div>
         <p class="itd-masthead__eyebrow">{{ 'inventoryTransferDetail.pageTitle' | translate }}</p>
         <h1 class="itd-masthead__title">#{{ r.code }}</h1>
-        <span class="itd-badge" [class]="statusClass(r.fulfillmentStatus)">{{
+        <span class="itd-badge" [ngClass]="statusClass(r.fulfillmentStatus)">{{
           statusLabel(r.fulfillmentStatus)
         }}</span>
       </div>
       <div class="itd-masthead__actions">
+        <button
+          type="button"
+          class="itd-btn itd-btn--outline"
+          [disabled]="loading()"
+          (click)="printTransfer()"
+        >
+          <span class="material-symbols-outlined" translate="no">print</span>
+          {{ 'printExport.print' | translate }}
+        </button>
+        <app-print-export-toolbar
+          resourceCode="inventory.transfer"
+          [hidePrint]="true"
+          [disabled]="loading()"
+          (printClick)="printTransfer()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
         @if (canEdit()) {
           <a
             class="itd-btn itd-btn--primary"

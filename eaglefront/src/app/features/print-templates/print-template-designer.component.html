@@ -52,6 +52,19 @@
           <span class="ptpl-field__label">{{ 'printTemplates.code' | translate }}</span>
           <input class="ptpl-input" type="text" formControlName="code" />
         </label>
+        <label class="ptpl-field">
+          <span class="ptpl-field__label">{{ 'printTemplates.documentKind' | translate }}</span>
+          <select
+            class="ptpl-input"
+            [value]="documentKind()"
+            [disabled]="!isNew()"
+            (change)="onDocumentKindChange($any($event.target).value)"
+          >
+            @for (kind of documentKindOptions; track kind) {
+              <option [value]="kind">{{ kindLabel(kind) }}</option>
+            }
+          </select>
+        </label>
       </div>
     </section>
 
@@ -87,6 +100,14 @@
           <label class="ptpl-toggle">
             <input type="checkbox" [checked]="definition().header.showFilters" (change)="toggleHeader('showFilters', $any($event.target).checked)" />
             {{ 'printTemplates.showFilters' | translate }}
+          </label>
+          <label class="ptpl-toggle">
+            <input type="checkbox" [checked]="definition().header.showPrintedBy ?? true" (change)="toggleHeader('showPrintedBy', $any($event.target).checked)" />
+            Printed By
+          </label>
+          <label class="ptpl-toggle">
+            <input type="checkbox" [checked]="definition().header.showBranch ?? true" (change)="toggleHeader('showBranch', $any($event.target).checked)" />
+            Branch
           </label>
           <div class="ptpl-inline-field">
             <span>{{ 'printTemplates.logoMaxHeight' | translate }}</span>
@@ -156,6 +177,10 @@
             <input type="checkbox" [checked]="definition().table.alternateRows" (change)="toggleTable('alternateRows', $any($event.target).checked)" />
             {{ 'printTemplates.alternateRows' | translate }}
           </label>
+          <label class="ptpl-toggle">
+            <input type="checkbox" [checked]="definition().table.headerRepeat" (change)="toggleTable('headerRepeat', $any($event.target).checked)" />
+            Header Repeat
+          </label>
         </div>
       </section>
 
@@ -187,6 +212,21 @@
             <input type="checkbox" [checked]="definition().footer.showPageNumber" (change)="toggleFooter('showPageNumber', $any($event.target).checked)" />
             {{ 'printTemplates.showPageNumber' | translate }}
           </label>
+          <label class="ptpl-toggle">
+            <input type="checkbox" [checked]="definition().footer.showConfidentialityNotice ?? false" (change)="toggleFooter('showConfidentialityNotice', $any($event.target).checked)" />
+            Confidentiality Notice
+          </label>
+          @if (definition().footer.showConfidentialityNotice) {
+            <label class="ptpl-field">
+              <span class="ptpl-field__label">Confidentiality Text</span>
+              <input
+                class="ptpl-input"
+                type="text"
+                [value]="definition().footer.confidentialityText ?? ''"
+                (input)="toggleFooter('confidentialityText', $any($event.target).value)"
+              />
+            </label>
+          }
         </div>
       </section>
     </div>

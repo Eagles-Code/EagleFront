@@ -19,6 +19,8 @@ export interface UserNotificationDto {
   referenceEntityPublicId?: string | null;
   performedByUserId?: number | null;
   performedByUserName?: string | null;
+  performedByUserNameAr?: string | null;
+  performedByUserNameEn?: string | null;
   isRead: boolean;
   readAt?: string | null;
   createdAt: string;

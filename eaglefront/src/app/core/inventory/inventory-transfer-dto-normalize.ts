@@ -1,3 +1,4 @@
+import { parseApiEnum, pickField } from '../api/parse-api-enum';
 import type { PagedResult } from '../models/api-response.model';
 import { normalizeGuidString } from '../organizations/organization-dto-normalize';
 import { readTransferLineSerialNo } from './inventory-transfer-line-serial.util';
@@ -8,6 +9,7 @@ import type {
   InventoryTransferListItemDto,
   InventoryTransfersSummaryDto,
 } from './inventory-transfer.model';
+import { InventoryTransferFulfillmentStatus } from './inventory-transfer.model';
 
 function str(o: Record<string, unknown>, camel: string, pascal: string): string {
   const v = o[camel] ?? o[pascal];
@@ -45,9 +47,25 @@ function bool(o: Record<string, unknown>, camel: string, pascal: string, default
   return String(v).toLowerCase() === 'true';
 }
 
+const FULFILLMENT_STATUS_BY_NAME: Record<string, InventoryTransferFulfillmentStatusValue> = {
+  Draft: InventoryTransferFulfillmentStatus.Draft,
+  InTransit: InventoryTransferFulfillmentStatus.InTransit,
+  PartiallyReceived: InventoryTransferFulfillmentStatus.PartiallyReceived,
+  Received: InventoryTransferFulfillmentStatus.Received,
+  Cancelled: InventoryTransferFulfillmentStatus.Cancelled,
+  draft: InventoryTransferFulfillmentStatus.Draft,
+  inTransit: InventoryTransferFulfillmentStatus.InTransit,
+  partiallyReceived: InventoryTransferFulfillmentStatus.PartiallyReceived,
+  received: InventoryTransferFulfillmentStatus.Received,
+  cancelled: InventoryTransferFulfillmentStatus.Cancelled,
+};
+
 function fulfillmentStatus(o: Record<string, unknown>): InventoryTransferFulfillmentStatusValue {
-  const n = num(o, 'fulfillmentStatus', 'FulfillmentStatus', 1);
-  return Math.min(5, Math.max(1, n)) as InventoryTransferFulfillmentStatusValue;
+  return parseApiEnum(
+    pickField(o, 'fulfillmentStatus', 'FulfillmentStatus'),
+    FULFILLMENT_STATUS_BY_NAME,
+    InventoryTransferFulfillmentStatus.Draft,
+  );
 }
 
 function normalizeLine(raw: unknown): InventoryTransferLineDto {

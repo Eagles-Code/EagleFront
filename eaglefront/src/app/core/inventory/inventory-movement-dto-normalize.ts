@@ -1,4 +1,9 @@
+import { pickField, tryParseApiEnum } from '../api/parse-api-enum';
 import type { PagedResult } from '../models/api-response.model';
+import {
+  INVENTORY_MOVEMENT_TYPE_BY_NAME,
+  INVENTORY_REFERENCE_ENTITY_TYPE_BY_NAME,
+} from './inventory-movement-enum-maps';
 import {
   InventoryMovementType,
   type InventoryMovementListItemDto,
@@ -31,11 +36,28 @@ function num(o: Record<string, unknown>, camel: string, pascal: string, defaultV
 }
 
 function movementType(o: Record<string, unknown>): InventoryMovementType {
-  const v = num(o, 'movementType', 'MovementType', 0);
-  if (v >= 1 && v <= 14) {
-    return v as InventoryMovementType;
+  const raw = pickField(o, 'movementType', 'MovementType');
+  const parsed = tryParseApiEnum(raw, INVENTORY_MOVEMENT_TYPE_BY_NAME);
+  if (parsed !== null) {
+    return parsed;
   }
+
+  const numeric = typeof raw === 'number' ? raw : Number(raw);
+  if (Number.isFinite(numeric) && numeric >= 1 && numeric <= 16) {
+    return numeric as InventoryMovementType;
+  }
+
   return InventoryMovementType.AdjustmentIncrease;
+}
+
+function referenceEntityType(o: Record<string, unknown>): number {
+  const raw = pickField(o, 'referenceEntityType', 'ReferenceEntityType');
+  const parsed = tryParseApiEnum(raw, INVENTORY_REFERENCE_ENTITY_TYPE_BY_NAME);
+  if (parsed !== null) {
+    return parsed;
+  }
+
+  return num(o, 'referenceEntityType', 'ReferenceEntityType', 0);
 }
 
 export function normalizeInventoryMovementListItem(raw: unknown): InventoryMovementListItemDto {
@@ -49,7 +71,7 @@ export function normalizeInventoryMovementListItem(raw: unknown): InventoryMovem
     publicId: normalizeGuidString(publicId) || publicId,
     movementDate: str(o, 'movementDate', 'MovementDate'),
     movementType: movementType(o),
-    referenceEntityType: num(o, 'referenceEntityType', 'ReferenceEntityType', 0),
+    referenceEntityType: referenceEntityType(o),
     referenceEntityId: num(o, 'referenceEntityId', 'ReferenceEntityId', 0),
     warehousePublicId: normalizeGuidString(warehousePublicId) || warehousePublicId,
     warehouseCode: str(o, 'warehouseCode', 'WarehouseCode'),

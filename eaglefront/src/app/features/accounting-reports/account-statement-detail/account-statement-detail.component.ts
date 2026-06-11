@@ -16,10 +16,9 @@ import { REPORT_PERMISSIONS } from '../../../core/accounting/report-permissions'
 import { buildAccountingReportDocument } from '../../../core/print-export/mappers/accounting-report.mapper';
 import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
-import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
+import { BaseReportComponent } from '../../../core/reporting/base-report.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
-import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { AccountStatementDetailReportDto } from '../../../core/models/account.model';
 import { accountingReportsAppPath } from '../accounting-reports.routes';
@@ -36,19 +35,21 @@ const PAGE_SIZE = 10;
   styleUrls: ['../rep-shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AccountStatementDetailComponent {
-  protected readonly i18n = inject(I18nService);
+export class AccountStatementDetailComponent extends BaseReportComponent {
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly reportsApi = inject(AccountingReportsService);
   private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly printExport = inject(PrintExportFacade);
 
-  private static readonly REPORT_RESOURCE = 'reports.view';
+  protected override readonly resourceCode = 'reports.view';
 
-  protected readonly lang = this.i18n.lang;
+  protected override get reportFileName(): string {
+    const r = this.report();
+    return r ? `account-statement-${r.accountCode}-${r.toDate}` : 'account-statement';
+  }
+
   protected readonly summaryPath = accountingReportsAppPath('account-statements');
   protected readonly pageSize = PAGE_SIZE;
 
@@ -85,7 +86,9 @@ export class AccountStatementDetailComponent {
   });
 
   constructor() {
+    super();
     afterNextRender(() => {
+      this.ensureDefaultTemplate();
       this.auth
         .loadCurrentUser()
         .pipe(takeUntilDestroyed(this.destroyRef))
@@ -171,43 +174,35 @@ export class AccountStatementDetailComponent {
     });
   }
 
-  protected printReport(): void {
+  protected override printReport(): void {
     if (!this.report()) {
       return;
     }
-    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+    super.printReport();
   }
 
-  protected exportPdf(): void {
+  protected override exportPdf(): void {
     if (!this.report()) {
       return;
     }
-    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+    super.exportPdf();
   }
 
-  protected exportExcel(): void {
+  protected override exportExcel(): void {
     if (!this.report()) {
       return;
     }
-    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+    super.exportExcel();
   }
 
-  protected exportCsv(): void {
+  protected override exportCsv(): void {
     if (!this.report()) {
       return;
     }
-    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+    super.exportCsv();
   }
 
-  private printOptions() {
-    const r = this.report()!;
-    return {
-      resourceCode: AccountStatementDetailComponent.REPORT_RESOURCE,
-      fileName: `account-statement-${r.accountCode}-${r.toDate}`,
-    };
-  }
-
-  private buildPrintDocument(): PrintDocumentRequest {
+  protected override buildPrintDocument(): PrintDocumentRequest {
     const r = this.report()!;
     return buildAccountingReportDocument({
       title: this.i18n.translate('accountStatements.detailTitle'),
@@ -228,8 +223,8 @@ export class AccountStatementDetailComponent {
         this.formatMoney(line.credit),
         this.formatMoney(line.balance),
       ]),
-      locale: this.lang(),
-      fileName: this.printOptions().fileName,
+      locale: this.lang() as 'ar' | 'en',
+      fileName: this.reportFileName,
     });
   }
 }

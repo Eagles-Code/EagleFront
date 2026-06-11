@@ -20,6 +20,7 @@ export interface StockRequestLineInput {
   productVariantPublicId?: string | null;
   requestedQty: number;
   notes?: string | null;
+  serialNo?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -79,6 +80,8 @@ export class StockRequestsService {
           requestedQty: l.requestedQty,
           Notes: l.notes,
           notes: l.notes,
+          SerialNo: l.serialNo,
+          serialNo: l.serialNo,
         })),
         lines: payload.lines,
       })

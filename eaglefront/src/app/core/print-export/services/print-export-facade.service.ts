@@ -22,11 +22,11 @@ export class PrintExportFacade {
   private readonly i18n = inject(I18nService);
 
   preview(document: PrintDocumentRequest, options: PrintExportOptions): void {
-    if (!authCanPrintReport(this.auth, options.resourceCode)) {
+    if (!this.canOpenPreview(options.resourceCode)) {
       return;
     }
 
-    const doc = this.withLocale(document, options.templatePublicId);
+    const doc = this.withLocale(document, options);
     this.previewDialog.open(doc, {
       fileName: options.fileName,
       resourceCode: options.resourceCode,
@@ -43,7 +43,7 @@ export class PrintExportFacade {
       return;
     }
 
-    const doc = this.withLocale(document, options.templatePublicId);
+    const doc = this.withLocale(document, options);
     this.exportService.exportPdf(doc, options.fileName).pipe(
       tap((blob) => this.downloadBlob(blob, `${options.fileName}.pdf`)),
     ).subscribe();
@@ -54,7 +54,7 @@ export class PrintExportFacade {
       return;
     }
 
-    const doc = this.withLocale(document, options.templatePublicId);
+    const doc = this.withLocale(document, options);
     this.exportService.exportExcel(doc, options.fileName).pipe(
       tap((blob) => this.downloadBlob(blob, `${options.fileName}.xlsx`)),
     ).subscribe();
@@ -65,27 +65,41 @@ export class PrintExportFacade {
       return;
     }
 
-    const doc = this.withLocale(document, options.templatePublicId);
+    const doc = this.withLocale(document, options);
     this.exportService.exportCsv(doc, options.fileName).pipe(
       tap((blob) => this.downloadBlob(blob, `${options.fileName}.csv`)),
     ).subscribe();
   }
 
   generatePreview(document: PrintDocumentRequest): Observable<import('../models/print-document.model').PrintPreviewResponse> {
-    return this.printService.generatePreview(this.withLocale(document));
+    return this.printService.generatePreview(this.withLocale(document, { resourceCode: '', fileName: '' }));
   }
 
   private withLocale(
     document: PrintDocumentRequest,
-    templatePublicId?: string | null,
+    options: PrintExportOptions,
   ): PrintDocumentRequest {
     const locale = this.i18n.lang();
     return {
       ...document,
       locale,
       direction: locale === 'en' ? 'ltr' : 'rtl',
-      templatePublicId: templatePublicId ?? document.templatePublicId ?? null,
+      templatePublicId: options.templatePublicId ?? document.templatePublicId ?? null,
+      documentKind: options.documentKind ?? document.documentKind ?? null,
     };
+  }
+
+  private canOpenPreview(resourceCode: string): boolean {
+    if (authCanPrintReport(this.auth, resourceCode)) {
+      return true;
+    }
+
+    if (resourceCode === 'inventory.transfer') {
+      const view = `${resourceCode}.view`;
+      return this.auth.hasPermission(view) || this.auth.tokenHasPermission(view);
+    }
+
+    return false;
   }
 
   private downloadBlob(blob: Blob, fileName: string): void {

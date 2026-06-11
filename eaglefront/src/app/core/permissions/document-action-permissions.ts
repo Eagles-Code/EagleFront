@@ -17,6 +17,10 @@ export function authHasModuleApprovePermission(auth: AuthService, baseResourceCo
   return authHasResourceAction(auth, baseResourceCode, 'Approve');
 }
 
+export function authHasModuleViewPermission(auth: AuthService, baseResourceCode: string): boolean {
+  return authHasResourceAction(auth, baseResourceCode, 'View');
+}
+
 export function authHasModulePrintPermission(auth: AuthService, baseResourceCode: string): boolean {
   return authHasResourceAction(auth, baseResourceCode, 'Print');
 }

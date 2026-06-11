@@ -2,6 +2,7 @@ export interface PrintPageSettings {
   size: string;
   marginMm: number;
   marginTopMm?: number;
+  widthMm?: number | null;
 }
 
 export interface PrintLayoutBlock {
@@ -20,6 +21,8 @@ export interface PrintHeaderSettings {
   showFilters: boolean;
   logoMaxHeightMm?: number;
   companyAlign?: 'start' | 'end';
+  showPrintedBy?: boolean;
+  showBranch?: boolean;
 }
 
 export interface PrintFooterSettings {
@@ -28,6 +31,8 @@ export interface PrintFooterSettings {
   showEmail: boolean;
   showWebsite: boolean;
   showPageNumber: boolean;
+  showConfidentialityNotice?: boolean;
+  confidentialityText?: string | null;
 }
 
 export interface PrintTableSettings {

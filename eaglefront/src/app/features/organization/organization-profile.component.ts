@@ -110,6 +110,8 @@ export class OrganizationProfileComponent {
     whatsAppNumber: [''],
     address: [''],
     city: [''],
+    commercialRegistration: [''],
+    taxNumber: [''],
     defaultCurrencyPublicId: [''],
   });
 
@@ -239,6 +241,8 @@ export class OrganizationProfileComponent {
       whatsAppNumber: d.whatsAppNumber ?? '',
       address: d.address ?? '',
       city: d.city ?? '',
+      commercialRegistration: d.commercialRegistration ?? '',
+      taxNumber: d.taxNumber ?? '',
       defaultCurrencyPublicId: normalizeGuidString(d.defaultCurrencyPublicId),
     });
     this.isActive.set(!!d.isActive);
@@ -341,6 +345,8 @@ export class OrganizationProfileComponent {
     append('WhatsAppNumber', (v.whatsAppNumber ?? '').trim());
     append('Address', (v.address ?? '').trim());
     append('City', (v.city ?? '').trim());
+    append('CommercialRegistration', (v.commercialRegistration ?? '').trim());
+    append('TaxNumber', (v.taxNumber ?? '').trim());
     const cur = (v.defaultCurrencyPublicId ?? '').trim();
     if (cur) {
       append('DefaultCurrencyPublicId', normalizeGuidString(cur));

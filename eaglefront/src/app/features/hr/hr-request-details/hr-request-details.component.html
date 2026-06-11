@@ -66,9 +66,9 @@
         <aside class="hrd-side">
           <section class="surface-card hrd-actions">
             <h2>{{ i18n.lang() === 'en' ? 'Actions' : 'الإجراءات' }}</h2>
-            <button type="button" class="hrd-action hrd-action--primary" [disabled]="!canAct()" (click)="approve()"><span class="material-symbols-outlined" translate="no">check_circle</span>{{ i18n.lang() === 'en' ? 'Approve' : 'موافقة' }}</button>
-            <button type="button" class="hrd-action hrd-action--danger" [disabled]="!canAct()" (click)="reject()"><span class="material-symbols-outlined" translate="no">cancel</span>{{ i18n.lang() === 'en' ? 'Reject' : 'رفض' }}</button>
-            <button type="button" class="hrd-action" [disabled]="!canAct()" (click)="cancel()"><span class="material-symbols-outlined" translate="no">block</span>{{ i18n.lang() === 'en' ? 'Cancel request' : 'إلغاء الطلب' }}</button>
+            <button type="button" class="hrd-action hrd-action--primary" [disabled]="!canApproveAct()" (click)="approve()"><span class="material-symbols-outlined" translate="no">check_circle</span>{{ i18n.lang() === 'en' ? 'Approve' : 'موافقة' }}</button>
+            <button type="button" class="hrd-action hrd-action--danger" [disabled]="!canApproveAct()" (click)="reject()"><span class="material-symbols-outlined" translate="no">cancel</span>{{ i18n.lang() === 'en' ? 'Reject' : 'رفض' }}</button>
+            <button type="button" class="hrd-action" [disabled]="!canCancelAct()" (click)="cancel()"><span class="material-symbols-outlined" translate="no">block</span>{{ i18n.lang() === 'en' ? 'Cancel request' : 'إلغاء الطلب' }}</button>
           </section>
           <section class="surface-card hrd-json">
             <h2>{{ i18n.lang() === 'en' ? 'Decision details' : 'بيانات القرار' }}</h2>

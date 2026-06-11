@@ -18,10 +18,14 @@
         <button type="button" class="pd-btn pd-btn--outline" (click)="back()">
           {{ 'partnerForm.cancel' | translate }}
         </button>
-        <button type="button" class="pd-btn pd-btn--outline" (click)="print()">
-          <span class="material-symbols-outlined" translate="no">print</span>
-          {{ 'partnerDetails.print' | translate }}
-        </button>
+        <app-print-export-toolbar
+          resourceCode="partners.partner"
+          [disabled]="!detail()"
+          (printClick)="print()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
         @if (canViewStatement()) {
           <button type="button" class="pd-btn pd-btn--outline" (click)="viewStatement()">
             <span class="material-symbols-outlined" translate="no">receipt_long</span>

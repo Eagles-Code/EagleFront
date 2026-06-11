@@ -22,16 +22,20 @@
         </div>
         <p class="ice-reference">{{ d.code }}</p>
       </div>
-      @if (!isReadOnly() && hasEditPermission()) {
+      @if (!isReadOnly() && (hasEditPermission() || hasDocumentApprovePermission())) {
         <div class="ice-masthead__actions">
-          <button type="button" class="ice-btn ice-btn--outline" [disabled]="saving()" (click)="saveDraft()">
-            <span class="material-symbols-outlined" translate="no">save</span>
-            {{ 'inventoryCountSession.saveDraft' | translate }}
-          </button>
-          <button type="button" class="ice-btn ice-btn--primary" [disabled]="saving()" (click)="openApproveModal()">
-            <span class="material-symbols-outlined" translate="no">upload</span>
-            {{ 'inventoryCountSession.approve' | translate }}
-          </button>
+          @if (hasEditPermission()) {
+            <button type="button" class="ice-btn ice-btn--outline" [disabled]="saving()" (click)="saveDraft()">
+              <span class="material-symbols-outlined" translate="no">save</span>
+              {{ 'inventoryCountSession.saveDraft' | translate }}
+            </button>
+          }
+          @if (hasDocumentApprovePermission()) {
+            <button type="button" class="ice-btn ice-btn--primary" [disabled]="saving()" (click)="openApproveModal()">
+              <span class="material-symbols-outlined" translate="no">upload</span>
+              {{ 'inventoryCountSession.approve' | translate }}
+            </button>
+          }
         </div>
       }
     </header>

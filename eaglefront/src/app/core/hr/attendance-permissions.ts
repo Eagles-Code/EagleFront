@@ -9,8 +9,8 @@ export const ATTENDANCE_PERMISSIONS = {
   delete: buildEaglePermissionCode('hr.attendance', 'Delete'),
   /** Same as create — import from ZKT / Excel */
   import: buildEaglePermissionCode('hr.attendance', 'Create'),
-  /** Same as edit — approve import batch */
-  approve: buildEaglePermissionCode('hr.attendance', 'Edit'),
+  /** Approve/post import batch (separate from edit). */
+  approve: buildEaglePermissionCode('hr.attendance', 'Approve'),
 } as const;
 
 export function authHasAttendancePermission(auth: AuthService, code: string): boolean {

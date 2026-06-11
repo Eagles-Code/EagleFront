@@ -9,7 +9,9 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { catchError, finalize, forkJoin, of, switchMap, tap, throwError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ApiBusinessError } from '../../core/errors/api-business.error';
+import { catchError, finalize, forkJoin, of, switchMap, tap, throwError, type Observable } from 'rxjs';
 import { AccountsService } from '../../core/accounting/accounts.service';
 import { ACCOUNTING_SETTING_PERMISSIONS } from '../../core/accounting/report-permissions';
 import { AccountingSettingsService } from '../../core/accounting/accounting-settings.service';
@@ -40,6 +42,7 @@ import {
 import { OrganizationService } from '../../core/organizations/organization.service';
 import { WarehousesService } from '../../core/warehouses/warehouses.service';
 import {
+  ACCOUNTING_AUTO_POST_SETTING_KEYS,
   PAYROLL_SYSTEM_SETTING_KEYS,
   SystemSettingsService,
 } from '../../core/system-settings/system-settings.service';
@@ -48,6 +51,13 @@ import { accountDisplayName } from '../accounts/account-tree.util';
 import { formatReportError } from '../accounting-reports/report-errors.util';
 
 const DECIMAL_PLACE_OPTIONS = [0, 1, 2, 3, 4, 5, 6] as const;
+
+function parseSystemSettingBool(value: string | null | undefined, fallback = true): boolean {
+  if (value === null || value === undefined) {
+    return fallback;
+  }
+  return value.toLowerCase() !== 'false';
+}
 
 @Component({
   selector: 'app-accounting-settings',
@@ -91,8 +101,11 @@ export class AccountingSettingsComponent {
   private initialDecimalPlaces = 2;
   private initialFiscalStart = '';
   private initialCostingMethod: WarehouseCostingMethodValue = WarehouseCostingMethod.WeightedAverage;
+  private initialAutoPostSales = true;
+  private initialAutoPostPurchases = true;
   private initialAutoPostPayroll = true;
   private initialPayrollExpenseAccountPublicId = '';
+  private accountingDtoAutoPostSales = true;
 
   protected readonly form = this.fb.nonNullable.group({
     defaultSalesRevenueAccountPublicId: [''],
@@ -104,6 +117,7 @@ export class AccountingSettingsComponent {
     maintenanceInventoryAccountPublicId: [''],
     openingBalancesCounterpartAccountPublicId: [''],
     autoPostSalesInvoices: [true],
+    autoPostPurchaseInvoices: [true],
     autoPostPayroll: [true],
     payrollExpenseAccountPublicId: [''],
     defaultCurrencyPublicId: [''],
@@ -147,6 +161,14 @@ export class AccountingSettingsComponent {
 
   protected canEditWarehouse(): boolean {
     return this.auth.hasPermission(buildEaglePermissionCode('core.warehouse', 'Edit'));
+  }
+
+  protected canEditCoreSettings(): boolean {
+    return this.auth.hasPermission(buildEaglePermissionCode('core.settings', 'Edit'));
+  }
+
+  protected autoPostTogglesDisabled(): boolean {
+    return !this.hasEditPermission() || !this.canEditCoreSettings();
   }
 
   protected fiscalYearLocked(): boolean {
@@ -254,7 +276,7 @@ export class AccountingSettingsComponent {
       maintenanceInventoryAccountPublicId: raw.maintenanceInventoryAccountPublicId || null,
       openingBalancesCounterpartAccountPublicId:
         raw.openingBalancesCounterpartAccountPublicId || null,
-      autoPostSalesInvoices: raw.autoPostSalesInvoices,
+      autoPostSalesInvoices: this.accountingDtoAutoPostSales,
     });
 
     const org$ =
@@ -313,19 +335,43 @@ export class AccountingSettingsComponent {
           })
         : of(undefined);
 
+    const salesAuto$ =
+      raw.autoPostSalesInvoices !== this.initialAutoPostSales
+        ? this.wrapSystemSettingUpdate(
+            this.systemSettingsApi.updateByKey(
+              ACCOUNTING_AUTO_POST_SETTING_KEYS.sales,
+              raw.autoPostSalesInvoices ? 'true' : 'false',
+            ),
+          )
+        : of(undefined);
+
+    const purchasesAuto$ =
+      raw.autoPostPurchaseInvoices !== this.initialAutoPostPurchases
+        ? this.wrapSystemSettingUpdate(
+            this.systemSettingsApi.updateByKey(
+              ACCOUNTING_AUTO_POST_SETTING_KEYS.purchases,
+              raw.autoPostPurchaseInvoices ? 'true' : 'false',
+            ),
+          )
+        : of(undefined);
+
     const payrollAuto$ =
       raw.autoPostPayroll !== this.initialAutoPostPayroll
-        ? this.systemSettingsApi.updateByKey(
-            PAYROLL_SYSTEM_SETTING_KEYS.autoPostToAccounting,
-            raw.autoPostPayroll ? 'true' : 'false',
+        ? this.wrapSystemSettingUpdate(
+            this.systemSettingsApi.updateByKey(
+              PAYROLL_SYSTEM_SETTING_KEYS.autoPostToAccounting,
+              raw.autoPostPayroll ? 'true' : 'false',
+            ),
           )
         : of(undefined);
 
     const payrollAccount$ =
       raw.payrollExpenseAccountPublicId !== this.initialPayrollExpenseAccountPublicId
-        ? this.systemSettingsApi.updateByKey(
-            PAYROLL_SYSTEM_SETTING_KEYS.payrollExpenseAccountPublicId,
-            raw.payrollExpenseAccountPublicId.trim() || null,
+        ? this.wrapSystemSettingUpdate(
+            this.systemSettingsApi.updateByKey(
+              PAYROLL_SYSTEM_SETTING_KEYS.payrollExpenseAccountPublicId,
+              raw.payrollExpenseAccountPublicId.trim() || null,
+            ),
           )
         : of(undefined);
 
@@ -338,6 +384,8 @@ export class AccountingSettingsComponent {
             currency: currency$,
             fiscal: fiscal$,
             warehouse: warehouse$,
+            salesAuto: salesAuto$,
+            purchasesAuto: purchasesAuto$,
             payrollAuto: payrollAuto$,
             payrollAccount: payrollAccount$,
           }),
@@ -429,7 +477,7 @@ export class AccountingSettingsComponent {
           if (settings) {
             this.patchSettingsForm(settings);
           }
-          this.patchPayrollSystemSettings(systemSettings);
+          this.patchAutoPostSystemSettings(systemSettings);
           this.patchCurrencyRulesForm(orgDetail, fiscalYear, warehouses.items);
           const currencyId = normalizeGuidString(orgDetail?.defaultCurrencyPublicId ?? '');
           return currencyId
@@ -454,6 +502,7 @@ export class AccountingSettingsComponent {
   private reloadAfterSave(orgId: string) {
     return forkJoin({
       settings: this.settingsApi.getByOrganization(orgId),
+      systemSettings: this.systemSettingsApi.lookup().pipe(catchError(() => of([]))),
       orgDetail: this.orgApi.getDetail(orgId),
       fiscalYear: this.fiscalYearsApi.getCurrent().pipe(
         catchError((err) => {
@@ -467,8 +516,9 @@ export class AccountingSettingsComponent {
         .listPaged({ pageNumber: 1, pageSize: 100, includeInactive: false })
         .pipe(catchError(() => of({ items: [] as WarehouseListItemDto[] }))),
     }).pipe(
-      switchMap(({ settings, orgDetail, fiscalYear, warehouses }) => {
+      switchMap(({ settings, systemSettings, orgDetail, fiscalYear, warehouses }) => {
         this.patchSettingsForm(settings);
+        this.patchAutoPostSystemSettings(systemSettings);
         this.orgDetail.set(orgDetail);
         this.fiscalYear.set(fiscalYear);
         this.patchCurrencyRulesForm(orgDetail, fiscalYear, warehouses.items);
@@ -546,23 +596,49 @@ export class AccountingSettingsComponent {
     }
   }
 
-  private patchPayrollSystemSettings(
-    items: { key: string; value: string | null }[],
-  ): void {
-    const autoRow = items.find((i) => i.key === PAYROLL_SYSTEM_SETTING_KEYS.autoPostToAccounting);
+  private wrapSystemSettingUpdate(obs: Observable<void>): Observable<void> {
+    return obs.pipe(
+      catchError((err) => {
+        if (err instanceof HttpErrorResponse && err.status === 403) {
+          return throwError(
+            () =>
+              new ApiBusinessError(
+                this.i18n.translate('accountingSettings.systemSettingsPermissionRequired'),
+                null,
+                null,
+              ),
+          );
+        }
+        return throwError(() => err);
+      }),
+    );
+  }
+
+  private patchAutoPostSystemSettings(items: { key: string; value: string | null }[]): void {
+    const salesRow = items.find((i) => i.key === ACCOUNTING_AUTO_POST_SETTING_KEYS.sales);
+    const purchasesRow = items.find((i) => i.key === ACCOUNTING_AUTO_POST_SETTING_KEYS.purchases);
+    const payrollAutoRow = items.find(
+      (i) => i.key === PAYROLL_SYSTEM_SETTING_KEYS.autoPostToAccounting,
+    );
     const accountRow = items.find(
       (i) => i.key === PAYROLL_SYSTEM_SETTING_KEYS.payrollExpenseAccountPublicId,
     );
-    const autoPost =
-      autoRow?.value === null || autoRow?.value === undefined
-        ? true
-        : autoRow.value.toLowerCase() !== 'false';
+
+    const autoPostSales = parseSystemSettingBool(salesRow?.value);
+    const autoPostPurchases = parseSystemSettingBool(purchasesRow?.value);
+    const autoPostPayroll = parseSystemSettingBool(payrollAutoRow?.value);
     const accountId = normalizeGuidString(accountRow?.value ?? '') || accountRow?.value || '';
-    this.initialAutoPostPayroll = autoPost;
+
+    this.initialAutoPostSales = autoPostSales;
+    this.initialAutoPostPurchases = autoPostPurchases;
+    this.initialAutoPostPayroll = autoPostPayroll;
     this.initialPayrollExpenseAccountPublicId = accountId;
+
     this.form.patchValue(
       {
-        autoPostPayroll: autoPost,
+        autoPostSalesInvoices: autoPostSales,
+        autoPostPurchaseInvoices: autoPostPurchases,
+        autoPostPayroll: autoPostPayroll,
         payrollExpenseAccountPublicId: accountId,
       },
       { emitEvent: false },
@@ -570,6 +646,7 @@ export class AccountingSettingsComponent {
   }
 
   private patchSettingsForm(dto: AccountingSettingDetailDto): void {
+    this.accountingDtoAutoPostSales = dto.autoPostSalesInvoices;
     this.form.patchValue({
       defaultSalesRevenueAccountPublicId: dto.defaultSalesRevenueAccountPublicId ?? '',
       defaultSalesReturnAccountPublicId: dto.defaultSalesReturnAccountPublicId ?? '',
@@ -580,7 +657,6 @@ export class AccountingSettingsComponent {
       maintenanceInventoryAccountPublicId: dto.maintenanceInventoryAccountPublicId ?? '',
       openingBalancesCounterpartAccountPublicId:
         dto.openingBalancesCounterpartAccountPublicId ?? '',
-      autoPostSalesInvoices: dto.autoPostSalesInvoices,
     });
   }
 }

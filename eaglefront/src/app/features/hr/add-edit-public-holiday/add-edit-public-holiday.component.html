@@ -1,0 +1,177 @@
+<div class="aelt-page" [attr.data-locale]="lang()">
+  @if (!canAccessPage()) {
+    <div class="aelt-banner aelt-banner--warn" role="status">{{ 'publicHolidayForm.noPermission' | translate }}</div>
+  } @else {
+    <div class="aelt-shell">
+      <aside class="aelt-aside">
+        <div class="aelt-actions">
+          <button type="button" class="aelt-btn aelt-btn--primary" [disabled]="!hasSavePermission() || saving() || detailLoading()" (click)="save()">
+            {{ 'publicHolidayForm.save' | translate }}
+          </button>
+          <button type="button" class="aelt-btn aelt-btn--outline" [disabled]="saving()" (click)="cancel()">
+            {{ 'publicHolidayForm.cancel' | translate }}
+          </button>
+        </div>
+
+        <section class="aelt-summary">
+          <div class="aelt-summary__title-row">
+            <h2 class="aelt-summary__title">{{ 'publicHolidayForm.summaryTitle' | translate }}</h2>
+            <span class="material-symbols-outlined" translate="no">event</span>
+          </div>
+          <dl class="aelt-summary__list">
+            <div>
+              <dt>{{ 'publicHolidayForm.summaryName' | translate }}</dt>
+              <dd>{{ summaryName() }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'publicHolidayForm.summaryPeriod' | translate }}</dt>
+              <dd>{{ summaryPeriod() }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'publicHolidayForm.summaryScope' | translate }}</dt>
+              <dd>{{ summaryScope() }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'publicHolidayForm.summaryPaid' | translate }}</dt>
+              <dd>{{ summaryPaid() }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="surface-card aelt-tips">
+          <h2 class="aelt-tips__title">
+            <span class="material-symbols-outlined" translate="no">info</span>
+            {{ 'publicHolidayForm.tipsTitle' | translate }}
+          </h2>
+          <ul>
+            <li>{{ 'publicHolidayForm.tipCompanyWide' | translate }}</li>
+            <li>{{ 'publicHolidayForm.tipDateRange' | translate }}</li>
+            <li>{{ 'publicHolidayForm.tipPaid' | translate }}</li>
+          </ul>
+        </section>
+
+        <div class="aelt-photo" aria-hidden="true"></div>
+      </aside>
+
+      <main class="aelt-main">
+        <nav class="aelt-breadcrumb" aria-label="breadcrumb">
+          <a routerLink="/app">{{ 'publicHolidayForm.breadcrumbHome' | translate }}</a>
+          <span>/</span>
+          <a routerLink="/app/hr/public-holidays">{{ 'publicHolidayForm.breadcrumbList' | translate }}</a>
+          <span>/</span>
+          <strong>{{ breadcrumbKey() | translate }}</strong>
+        </nav>
+
+        <header class="aelt-header">
+          <h1>{{ pageTitleKey() | translate }}</h1>
+          <p>{{ pageSubtitleKey() | translate }}</p>
+        </header>
+
+        @if (error()) {
+          <div class="aelt-banner aelt-banner--error" role="alert">{{ error() }}</div>
+        }
+        @if (success()) {
+          <div class="aelt-banner aelt-banner--ok" role="status">{{ success() }}</div>
+        }
+        @if (detailLoading()) {
+          <p class="aelt-loading">{{ 'publicHolidayForm.loadingDetail' | translate }}</p>
+        }
+
+        <div class="aelt-form-stack" [formGroup]="form">
+          <section class="surface-card aelt-card">
+            <h2 class="aelt-card__title">
+              <span class="material-symbols-outlined" translate="no">description</span>
+              {{ 'publicHolidayForm.sectionBasic' | translate }}
+            </h2>
+            <div class="aelt-grid">
+              <label class="aelt-field">
+                <span class="aelt-field__label">{{ 'publicHolidayForm.nameAr' | translate }} *</span>
+                <input type="text" class="aelt-input" formControlName="nameAr" dir="rtl" [attr.maxlength]="250" />
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.nameAr"
+                  [maxLength]="250"
+                  [errorKeys]="{ required: 'forms.validation.required', arabicOnly: 'forms.validation.arabicOnly' }"
+                />
+              </label>
+
+              <label class="aelt-field">
+                <span class="aelt-field__label">{{ 'publicHolidayForm.nameEn' | translate }} *</span>
+                <input type="text" class="aelt-input" formControlName="nameEn" dir="ltr" [attr.maxlength]="250" />
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.nameEn"
+                  [maxLength]="250"
+                  [errorKeys]="{ required: 'forms.validation.required', englishOnly: 'forms.validation.englishOnly' }"
+                />
+              </label>
+
+              <label class="aelt-field">
+                <span class="aelt-field__label">{{ 'publicHolidayForm.fromDate' | translate }} *</span>
+                <input type="date" class="aelt-input" formControlName="fromDate" />
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.fromDate"
+                  [errorKeys]="{ required: 'forms.validation.required' }"
+                />
+              </label>
+
+              <label class="aelt-field">
+                <span class="aelt-field__label">{{ 'publicHolidayForm.toDate' | translate }} *</span>
+                <input type="date" class="aelt-input" formControlName="toDate" />
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.toDate"
+                  [errorKeys]="{ required: 'forms.validation.required', dateRange: 'publicHolidayForm.validation.dateRange' }"
+                />
+              </label>
+            </div>
+          </section>
+
+          <section class="surface-card aelt-card">
+            <h2 class="aelt-card__title">
+              <span class="material-symbols-outlined" translate="no">settings</span>
+              {{ 'publicHolidayForm.sectionOptions' | translate }}
+            </h2>
+            <div class="aelt-grid">
+              <label class="aelt-field aelt-field--span-full">
+                <span class="aelt-field__label">{{ 'publicHolidayForm.branch' | translate }}</span>
+                <select class="aelt-input aelt-select" formControlName="branchPublicId">
+                  <option value="">{{ 'publicHolidayForm.branchCompanyWide' | translate }}</option>
+                  @for (b of branches(); track b.publicId) {
+                    <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+                  }
+                </select>
+                <span class="aelt-field__hint">{{ 'publicHolidayForm.branchHint' | translate }}</span>
+              </label>
+
+              <div class="aelt-field">
+                <span class="aelt-field__label">{{ 'publicHolidayForm.isPaid' | translate }}</span>
+                <div class="app-toggle-row">
+                  <span>{{ summaryPaid() }}</span>
+                  <label class="app-switch">
+                    <input type="checkbox" class="app-switch__input" formControlName="isPaid" />
+                    <span class="app-switch__track" aria-hidden="true"></span>
+                  </label>
+                </div>
+              </div>
+
+              @if (!isCreate()) {
+                <div class="aelt-field">
+                  <span class="aelt-field__label">{{ 'publicHolidayForm.isActive' | translate }}</span>
+                  <div class="app-toggle-row">
+                    <span>{{ form.controls.isActive.value ? ('publicHolidayManagement.activeYes' | translate) : ('publicHolidayManagement.activeNo' | translate) }}</span>
+                    <label class="app-switch">
+                      <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+                      <span class="app-switch__track" aria-hidden="true"></span>
+                    </label>
+                  </div>
+                </div>
+              }
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  }
+</div>

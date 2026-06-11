@@ -10,10 +10,14 @@
         <p class="itm-subtitle">{{ 'stockRequestManagement.pageDescription' | translate }}</p>
       </div>
       <div class="itm-masthead__actions">
-        <button type="button" class="itm-btn itm-btn--outline" (click)="exportCsv()">
-          <span class="material-symbols-outlined" translate="no">download</span>
-          {{ 'stockRequestManagement.export' | translate }}
-        </button>
+        <app-print-export-toolbar
+          resourceCode="inventory.stock-request"
+          [disabled]="rows().length === 0"
+          (printClick)="printList()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
         @if (hasCreatePermission()) {
           <button type="button" class="itm-btn itm-btn--primary" (click)="createRequest()">
             <span class="material-symbols-outlined" translate="no">add</span>

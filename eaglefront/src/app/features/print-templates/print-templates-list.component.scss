@@ -1,0 +1,13 @@
+@use './print-templates-shared';
+
+.ptpl-table-card--busy {
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.ptpl-table__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-xs);
+}

@@ -11,16 +11,14 @@
         <p class="am-masthead__description">{{ 'attendanceManagement.pageDescription' | translate }}</p>
       </div>
       <div class="am-masthead__actions">
-        <button
-          type="button"
-          class="am-btn am-btn--outline"
+        <app-print-export-toolbar
+          resourceCode="hr.attendance"
           [disabled]="loading() || displayRows().length === 0"
-          (click)="exportCsv()"
-          [attr.aria-label]="'attendanceManagement.exportAria' | translate"
-        >
-          <span class="material-symbols-outlined" translate="no">download</span>
-          {{ 'attendanceManagement.exportReport' | translate }}
-        </button>
+          (printClick)="printList()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
         @if (hasImportPermission()) {
           <a
             routerLink="/app/hr/attendance-imports/import"

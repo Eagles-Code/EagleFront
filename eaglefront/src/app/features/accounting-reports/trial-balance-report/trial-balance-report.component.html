@@ -9,14 +9,14 @@
         <p class="rep-masthead__subtitle">{{ 'trialBalanceReport.pageSubtitle' | translate }}</p>
       </div>
       <div class="rep-masthead__actions">
-        <button type="button" class="rep-btn rep-btn--ghost" (click)="exportCsv()">
-          <span class="material-symbols-outlined" translate="no">grid_on</span>
-          {{ 'trialBalanceReport.exportCsv' | translate }}
-        </button>
-        <button type="button" class="rep-btn rep-btn--primary" (click)="printReport()">
-          <span class="material-symbols-outlined" translate="no">print</span>
-          {{ 'trialBalanceReport.print' | translate }}
-        </button>
+        <app-print-export-toolbar
+          resourceCode="reports.view"
+          [disabled]="!displayRows().length"
+          (printClick)="printReport()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
       </div>
     </header>
 

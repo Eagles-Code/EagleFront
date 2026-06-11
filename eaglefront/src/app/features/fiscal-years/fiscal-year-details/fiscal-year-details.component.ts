@@ -15,6 +15,9 @@ import { catchError, finalize } from 'rxjs/operators';
 import { FiscalYearsService } from '../../../core/accounting/fiscal-years.service';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
+import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
+import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type {
@@ -23,19 +26,20 @@ import type {
   FiscalYearFinancialSummaryDto,
   FiscalYearOperationStatsDto,
 } from '../../../core/models/fiscal-year.model';
-import { openTrialBalancePrintWindow } from '../fiscal-year-print.util';
 import {
+  buildTrialBalancePrintDocument,
   fiscalYearLabel,
   formatFiscalDate,
   formatFiscalDateLong,
   periodLabel,
 } from '../fiscal-year.utils';
+import type { TrialBalancePrintDto } from '../../../core/models/fiscal-year.model';
 
 type PeriodFilter = 'all' | 'open' | 'closed';
 
 @Component({
   selector: 'app-fiscal-year-details',
-  imports: [DecimalPipe, RouterLink, TranslatePipe],
+  imports: [DecimalPipe, RouterLink, TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './fiscal-year-details.component.html',
   styleUrl: './fiscal-year-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,6 +51,9 @@ export class FiscalYearDetailsComponent {
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly fiscalApi = inject(FiscalYearsService);
+  private readonly printExport = inject(PrintExportFacade);
+
+  private static readonly RESOURCE = 'accounting.fiscal-year';
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
@@ -128,6 +135,36 @@ export class FiscalYearDetailsComponent {
   }
 
   protected printReport(): void {
+    this.runTrialBalancePrint((doc, fileName) => this.printExport.preview(doc, this.printOptions(fileName)));
+  }
+
+  protected exportPdf(): void {
+    this.runTrialBalancePrint((doc, fileName) => this.printExport.exportPdf(doc, this.printOptions(fileName)));
+  }
+
+  protected exportExcel(): void {
+    this.runTrialBalancePrint((doc, fileName) => this.printExport.exportExcel(doc, this.printOptions(fileName)));
+  }
+
+  protected exportCsv(): void {
+    this.runTrialBalancePrint((doc, fileName) => this.printExport.exportCsv(doc, this.printOptions(fileName)));
+  }
+
+  private printOptions(fileName: string) {
+    return { resourceCode: FiscalYearDetailsComponent.RESOURCE, fileName };
+  }
+
+  private buildPrintDocument(data: TrialBalancePrintDto): PrintDocumentRequest {
+    return buildTrialBalancePrintDocument(data, this.lang(), {
+      colCode: this.i18n.translate('trialBalanceReport.colCode'),
+      colAccount: this.i18n.translate('trialBalanceReport.colName'),
+      colDebit: this.i18n.translate('trialBalanceReport.colDebit'),
+      colCredit: this.i18n.translate('trialBalanceReport.colCredit'),
+      colBalance: this.i18n.translate('trialBalanceReport.colNet'),
+    });
+  }
+
+  private runTrialBalancePrint(action: (doc: PrintDocumentRequest, fileName: string) => void): void {
     const id = this.publicId();
     const branchId = this.auth.getSessionBranchPublicId();
     if (!id || !branchId) {
@@ -138,7 +175,10 @@ export class FiscalYearDetailsComponent {
       .getTrialBalancePrint(id, branchId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (data) => openTrialBalancePrintWindow(data, this.lang()),
+        next: (data) => {
+          const fileName = `trial-balance-${data.fiscalYearCode}`;
+          action(this.buildPrintDocument(data), fileName);
+        },
         error: (err: unknown) => this.error.set(this.resolveError(err)),
       });
   }

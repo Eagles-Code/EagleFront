@@ -16,6 +16,9 @@ import { AccountingReportsService } from '../../../core/accounting/accounting-re
 import { CostCentersService } from '../../../core/accounting/cost-centers.service';
 import { JOURNAL_ENTRY_PERMISSIONS } from '../../../core/accounting/journal-entry-permissions';
 import { REPORT_PERMISSIONS } from '../../../core/accounting/report-permissions';
+import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
+import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
 import { JournalEntriesService } from '../../../core/accounting/journal-entries.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -34,7 +37,7 @@ import { ReportFilterStateService } from '../report-filter-state.service';
 
 @Component({
   selector: 'app-reports-hub',
-  imports: [DecimalPipe, FormsModule, RouterLink, TranslatePipe],
+  imports: [DecimalPipe, FormsModule, RouterLink, TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './reports-hub.component.html',
   styleUrls: ['../rep-shared.scss', './reports-hub.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,6 +53,9 @@ export class ReportsHubComponent {
   private readonly filterState = inject(ReportFilterStateService);
   private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly printExport = inject(PrintExportFacade);
+
+  private static readonly REPORT_RESOURCE = 'reports.view';
 
   protected readonly lang = this.i18n.lang;
   protected readonly hubPath = accountingReportsAppPath();
@@ -171,7 +177,52 @@ export class ReportsHubComponent {
   }
 
   protected printLog(): void {
-    window.print();
+    this.printExport.preview(this.buildPrintDocument(), {
+      resourceCode: ReportsHubComponent.REPORT_RESOURCE,
+      fileName: 'reports-hub-summary',
+    });
+  }
+
+  private buildPrintDocument(): PrintDocumentRequest {
+    const locale = this.lang();
+    const last = this.filterState.readLastReport();
+    const lastLabel = last ? (locale === 'ar' ? last.labelAr : last.labelEn) : null;
+    const filters = [
+      {
+        label: this.i18n.translate('reportsHub.branch'),
+        value: this.branchLabel(this.effectiveBranchId()),
+      },
+      {
+        label: `${this.i18n.translate('reportsHub.from')} — ${this.i18n.translate('reportsHub.to')}`,
+        value: `${this.filterFrom()} — ${this.filterTo()}`,
+      },
+    ];
+    const summaryCards = [
+      {
+        label: this.i18n.translate('reportsHub.widgetAssets'),
+        value: this.formatMoney(this.totalAssets()),
+      },
+      {
+        label: this.i18n.translate('reportsHub.widgetPending'),
+        value: this.pendingCount() !== null ? String(this.pendingCount()) : '—',
+      },
+    ];
+    if (lastLabel) {
+      summaryCards.push({
+        label: this.i18n.translate('reportsHub.widgetLastReport'),
+        value: lastLabel,
+      });
+    }
+    return {
+      title: this.i18n.translate('reportsHub.pageTitle'),
+      subtitle: this.i18n.translate('reportsHub.pageSubtitle'),
+      filters,
+      columns: [],
+      rows: [],
+      summaryCards,
+      locale,
+      direction: locale === 'en' ? 'ltr' : 'rtl',
+    };
   }
 
   private initFilters(): void {

@@ -11,16 +11,14 @@
         <p class="ar-masthead__subtitle">{{ 'attendanceReports.pageSubtitle' | translate }}</p>
       </div>
       <div class="ar-masthead__actions">
-        <button
-          type="button"
-          class="ar-btn ar-btn--outline"
-          [disabled]="loading() || !report()"
-          (click)="exportCsv()"
-          [attr.aria-label]="'attendanceReports.exportAria' | translate"
-        >
-          <span class="material-symbols-outlined" translate="no">download</span>
-          {{ 'attendanceReports.exportData' | translate }}
-        </button>
+        <app-print-export-toolbar
+          resourceCode="hr.attendance"
+          [disabled]="loading() || filteredTableRows().length === 0"
+          (printClick)="printReport()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
         <button
           type="button"
           class="ar-btn ar-btn--primary"

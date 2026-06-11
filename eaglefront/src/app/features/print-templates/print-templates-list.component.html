@@ -1,0 +1,101 @@
+<div class="ptpl-page" [attr.data-locale]="i18n.lang()">
+  @if (!canView()) {
+    <div class="ptpl-banner ptpl-banner--warn" role="status">
+      {{ 'printTemplates.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="ptpl-masthead">
+      <div class="ptpl-masthead__crumbs" aria-label="Breadcrumb">
+        <span class="ptpl-masthead__crumb">{{ 'printTemplates.crumbParent' | translate }}</span>
+        <span class="ptpl-masthead__crumb-sep" aria-hidden="true">/</span>
+        <span class="ptpl-masthead__crumb ptpl-masthead__crumb--current">{{
+          'printTemplates.pageTitle' | translate
+        }}</span>
+      </div>
+      <div class="ptpl-masthead__row">
+        <div>
+          <h1 class="ptpl-masthead__title">{{ 'printTemplates.pageTitle' | translate }}</h1>
+          <p class="ptpl-masthead__description">{{ 'printTemplates.pageDescription' | translate }}</p>
+        </div>
+        @if (canCreate()) {
+          <a routerLink="/app/print-templates/new/design" class="ptpl-btn ptpl-btn--primary">
+            <span class="material-symbols-outlined" translate="no">add</span>
+            {{ 'printTemplates.create' | translate }}
+          </a>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="ptpl-banner ptpl-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="ptpl-loading">{{ 'printExport.loading' | translate }}</p>
+    } @else {
+      <div class="surface-card ptpl-table-card" [class.ptpl-table-card--busy]="loading()">
+        <div class="ptpl-table-scroll">
+          <table class="ptpl-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'printTemplates.name' | translate }}</th>
+                <th scope="col">{{ 'printTemplates.code' | translate }}</th>
+                <th scope="col">{{ 'printTemplates.default' | translate }}</th>
+                <th scope="col" class="ptpl-table__actions">{{ 'printTemplates.actions' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (!items().length) {
+                <tr>
+                  <td colspan="4" class="ptpl-table__empty">{{ 'printTemplates.empty' | translate }}</td>
+                </tr>
+              }
+              @for (t of items(); track t.publicId) {
+                <tr>
+                  <td>
+                    <span>{{ t.name }}</span>
+                    @if (t.isSystem) {
+                      <span class="ptpl-badge">{{ 'printTemplates.system' | translate }}</span>
+                    }
+                  </td>
+                  <td>{{ t.code }}</td>
+                  <td>
+                    @if (t.isDefault) {
+                      <span class="ptpl-badge ptpl-badge--default">{{ 'printTemplates.default' | translate }}</span>
+                    }
+                  </td>
+                  <td class="ptpl-table__actions">
+                    <a
+                      [routerLink]="['/app/print-templates', t.publicId, 'design']"
+                      class="ptpl-btn ptpl-btn--ghost"
+                      [attr.title]="'printTemplates.designer' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">design_services</span>
+                      {{ 'printTemplates.designer' | translate }}
+                    </a>
+                    @if (canEdit() && !t.isDefault) {
+                      <button type="button" class="ptpl-btn ptpl-btn--ghost" (click)="setDefault(t.publicId)">
+                        <span class="material-symbols-outlined" translate="no">star</span>
+                        {{ 'printTemplates.setDefault' | translate }}
+                      </button>
+                    }
+                    @if (canEdit() && !t.isSystem) {
+                      <button
+                        type="button"
+                        class="ptpl-btn ptpl-btn--danger"
+                        (click)="deleteTemplate(t.publicId, t.isSystem)"
+                      >
+                        <span class="material-symbols-outlined" translate="no">delete</span>
+                        {{ 'printTemplates.delete' | translate }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  }
+</div>

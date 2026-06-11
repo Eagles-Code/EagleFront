@@ -1,0 +1,194 @@
+<div class="ptpl-page" [attr.data-locale]="i18n.lang()">
+  <header class="ptpl-masthead">
+    <div class="ptpl-masthead__crumbs" aria-label="Breadcrumb">
+      <a routerLink="/app/print-templates" class="ptpl-masthead__crumb-link">{{
+        'printTemplates.pageTitle' | translate
+      }}</a>
+      <span class="ptpl-masthead__crumb-sep" aria-hidden="true">/</span>
+      <span class="ptpl-masthead__crumb ptpl-masthead__crumb--current">{{
+        'printTemplates.designer' | translate
+      }}</span>
+    </div>
+    <div class="ptpl-masthead__row">
+      <div>
+        <h1 class="ptpl-masthead__title">{{ 'printTemplates.designer' | translate }}</h1>
+        <p class="ptpl-masthead__description">{{ 'printTemplates.designerDescription' | translate }}</p>
+      </div>
+      @if (canSave()) {
+        <button
+          type="button"
+          class="ptpl-btn ptpl-btn--primary"
+          [disabled]="saving() || metaForm.invalid"
+          (click)="save()"
+        >
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ saving() ? ('printTemplates.saving' | translate) : ('printTemplates.save' | translate) }}
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (needsReloginToSave()) {
+    <div class="ptpl-banner ptpl-banner--warn" role="status">
+      {{ 'printTemplates.staleSessionRelogin' | translate }}
+    </div>
+  }
+
+  @if (error()) {
+    <div class="ptpl-banner ptpl-banner--error" role="alert">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <p class="ptpl-loading">{{ 'printExport.loading' | translate }}</p>
+  } @else {
+    <section class="surface-card ptpl-card" [formGroup]="metaForm">
+      <h2 class="ptpl-card__title">{{ 'printTemplates.sectionMeta' | translate }}</h2>
+      <div class="ptpl-meta-grid">
+        <label class="ptpl-field">
+          <span class="ptpl-field__label">{{ 'printTemplates.name' | translate }}</span>
+          <input class="ptpl-input" type="text" formControlName="name" />
+        </label>
+        <label class="ptpl-field">
+          <span class="ptpl-field__label">{{ 'printTemplates.code' | translate }}</span>
+          <input class="ptpl-input" type="text" formControlName="code" />
+        </label>
+      </div>
+    </section>
+
+    <div class="ptpl-designer-grid">
+      <section class="surface-card ptpl-card ptpl-zone-card">
+        <h2 class="ptpl-card__title">{{ 'printTemplates.headerZone' | translate }}</h2>
+        <p class="ptpl-masthead__description">{{ 'printTemplates.dragHint' | translate }}</p>
+        <div cdkDropList (cdkDropListDropped)="drop('header', $event)" class="ptpl-drop">
+          @for (block of blocks('header'); track block.id) {
+            <div class="ptpl-block" cdkDrag>
+              <span class="material-symbols-outlined ptpl-block__handle" translate="no">drag_indicator</span>
+              <span>{{ blockLabel(block.type) }}</span>
+            </div>
+          }
+        </div>
+        <div class="ptpl-toggles">
+          <label class="ptpl-toggle">
+            <input type="checkbox" [checked]="definition().header.showLogo" (change)="toggleHeader('showLogo', $any($event.target).checked)" />
+            {{ 'printTemplates.showLogo' | translate }}
+          </label>
+          <label class="ptpl-toggle">
+            <input type="checkbox" [checked]="definition().header.showCompanyName" (change)="toggleHeader('showCompanyName', $any($event.target).checked)" />
+            {{ 'printTemplates.showCompanyName' | translate }}
+          </label>
+          <label class="ptpl-toggle">
+            <input type="checkbox" [checked]="definition().header.showTitle" (change)="toggleHeader('showTitle', $any($event.target).checked)" />
+            {{ 'printTemplates.showTitle' | translate }}
+          </label>
+          <label class="ptpl-toggle">
+            <input type="checkbox" [checked]="definition().header.showDate" (change)="toggleHeader('showDate', $any($event.target).checked)" />
+            {{ 'printTemplates.showDate' | translate }}
+          </label>
+          <label class="ptpl-toggle">
+            <input type="checkbox" [checked]="definition().header.showFilters" (change)="toggleHeader('showFilters', $any($event.target).checked)" />
+            {{ 'printTemplates.showFilters' | translate }}
+          </label>
+          <div class="ptpl-inline-field">
+            <span>{{ 'printTemplates.logoMaxHeight' | translate }}</span>
+            <input
+              class="ptpl-input ptpl-input--compact"
+              type="number"
+              min="8"
+              max="40"
+              [value]="definition().header.logoMaxHeightMm ?? 18"
+              (input)="updateLogoMaxHeight(+$any($event.target).value)"
+            />
+          </div>
+          <div class="ptpl-inline-field">
+            <span>{{ 'printTemplates.marginTop' | translate }}</span>
+            <input
+              class="ptpl-input ptpl-input--compact"
+              type="number"
+              min="0"
+              max="30"
+              step="0.5"
+              [value]="definition().page.marginTopMm ?? 4"
+              (input)="updateMarginTop(+$any($event.target).value)"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section class="surface-card ptpl-card ptpl-zone-card">
+        <h2 class="ptpl-card__title">{{ 'printTemplates.bodyZone' | translate }}</h2>
+        <p class="ptpl-masthead__description">{{ 'printTemplates.dragHint' | translate }}</p>
+        <div cdkDropList (cdkDropListDropped)="drop('body', $event)" class="ptpl-drop">
+          @for (block of blocks('body'); track block.id) {
+            <div class="ptpl-block" cdkDrag>
+              <span class="material-symbols-outlined ptpl-block__handle" translate="no">drag_indicator</span>
+              <span>{{ blockLabel(block.type) }}</span>
+            </div>
+          }
+        </div>
+        <div class="ptpl-toggles">
+          <div class="ptpl-inline-field">
+            <span>{{ 'printTemplates.fontSize' | translate }}</span>
+            <input
+              class="ptpl-input ptpl-input--compact"
+              type="number"
+              min="6"
+              max="16"
+              [value]="definition().table.fontSizePt"
+              (input)="updateTableNumber('fontSizePt', +$any($event.target).value)"
+            />
+          </div>
+          <div class="ptpl-inline-field">
+            <span>{{ 'printTemplates.rowHeight' | translate }}</span>
+            <input
+              class="ptpl-input ptpl-input--compact"
+              type="number"
+              min="12"
+              max="32"
+              [value]="definition().table.rowHeightPt"
+              (input)="updateTableNumber('rowHeightPt', +$any($event.target).value)"
+            />
+          </div>
+          <label class="ptpl-toggle">
+            <input type="checkbox" [checked]="definition().table.borders" (change)="toggleTable('borders', $any($event.target).checked)" />
+            {{ 'printTemplates.borders' | translate }}
+          </label>
+          <label class="ptpl-toggle">
+            <input type="checkbox" [checked]="definition().table.alternateRows" (change)="toggleTable('alternateRows', $any($event.target).checked)" />
+            {{ 'printTemplates.alternateRows' | translate }}
+          </label>
+        </div>
+      </section>
+
+      <section class="surface-card ptpl-card ptpl-zone-card">
+        <h2 class="ptpl-card__title">{{ 'printTemplates.footerZone' | translate }}</h2>
+        <p class="ptpl-masthead__description">{{ 'printTemplates.dragHint' | translate }}</p>
+        <div cdkDropList (cdkDropListDropped)="drop('footer', $event)" class="ptpl-drop">
+          @for (block of blocks('footer'); track block.id) {
+            <div class="ptpl-block" cdkDrag>
+              <span class="material-symbols-outlined ptpl-block__handle" translate="no">drag_indicator</span>
+              <span>{{ blockLabel(block.type) }}</span>
+            </div>
+          }
+        </div>
+        <div class="ptpl-toggles">
+          <label class="ptpl-toggle">
+            <input type="checkbox" [checked]="definition().footer.showAddress" (change)="toggleFooter('showAddress', $any($event.target).checked)" />
+            {{ 'printTemplates.showAddress' | translate }}
+          </label>
+          <label class="ptpl-toggle">
+            <input type="checkbox" [checked]="definition().footer.showPhone" (change)="toggleFooter('showPhone', $any($event.target).checked)" />
+            {{ 'printTemplates.showPhone' | translate }}
+          </label>
+          <label class="ptpl-toggle">
+            <input type="checkbox" [checked]="definition().footer.showEmail" (change)="toggleFooter('showEmail', $any($event.target).checked)" />
+            {{ 'printTemplates.showEmail' | translate }}
+          </label>
+          <label class="ptpl-toggle">
+            <input type="checkbox" [checked]="definition().footer.showPageNumber" (change)="toggleFooter('showPageNumber', $any($event.target).checked)" />
+            {{ 'printTemplates.showPageNumber' | translate }}
+          </label>
+        </div>
+      </section>
+    </div>
+  }
+</div>

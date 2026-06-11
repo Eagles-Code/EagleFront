@@ -15,16 +15,14 @@
         <p class="em-masthead__description">{{ 'employeeManagement.pageDescription' | translate }}</p>
       </div>
       <div class="em-masthead__actions">
-        <button
-          type="button"
-          class="em-btn em-btn--outline"
+        <app-print-export-toolbar
+          resourceCode="hr.employee"
           [disabled]="loading() || filteredRows().length === 0"
-          (click)="exportCsv()"
-          [attr.aria-label]="'employeeManagement.exportAria' | translate"
-        >
-          <span class="material-symbols-outlined" translate="no">download</span>
-          {{ 'employeeManagement.exportData' | translate }}
-        </button>
+          (printClick)="printList()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
         <button
           type="button"
           class="em-btn em-btn--primary"

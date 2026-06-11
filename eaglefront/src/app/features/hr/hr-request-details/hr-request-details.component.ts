@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
 import { authHasHrRequestEdit, authHasHrRequestView } from '../../../core/hr/hr-request-permissions';
+import { authHasHrRequestApproveForType } from '../../../core/permissions/document-action-permissions';
 import { HrRequestsService } from '../../../core/hr/hr-requests.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { HR_REQUEST_STATUS, type HrRequestDetailDto } from '../../../core/models/hr-request.model';
@@ -53,7 +54,17 @@ export class HrRequestDetailsComponent {
     return authHasHrRequestEdit(this.auth);
   }
 
-  protected canAct(): boolean {
+  protected canApproveAct(): boolean {
+    const detail = this.detail();
+    return (
+      !!detail &&
+      authHasHrRequestApproveForType(this.auth, detail.requestType) &&
+      detail.status === HR_REQUEST_STATUS.pendingApproval &&
+      !this.actionBusy()
+    );
+  }
+
+  protected canCancelAct(): boolean {
     return this.hasEditPermission() && this.detail()?.status === HR_REQUEST_STATUS.pendingApproval && !this.actionBusy();
   }
 
@@ -124,7 +135,14 @@ export class HrRequestDetailsComponent {
 
   private runAction(action: 'approve' | 'reject' | 'cancel'): void {
     const d = this.detail();
-    if (!d || !this.canAct()) {
+    if (!d) {
+      return;
+    }
+    if (action === 'cancel') {
+      if (!this.canCancelAct()) {
+        return;
+      }
+    } else if (!this.canApproveAct()) {
       return;
     }
     this.actionBusy.set(true);

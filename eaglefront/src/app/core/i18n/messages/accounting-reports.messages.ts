@@ -156,9 +156,13 @@ export const AR_ACCOUNTING_REPORTS_MESSAGES = {
     autoPostSales: 'قيود المبيعات',
     autoPostPurchase: 'قيود المشتريات',
     autoPostPayroll: 'قيود الرواتب',
+    purchasePostHint:
+      'عند ترحيل فاتورة مشتريات يُنشأ قيد محاسبي تلقائياً إذا كان مفعّلاً.',
     payrollPostHint:
       'عند الدفع من مسير الرواتب: يُنشأ قيد مدين على حساب مصروف الرواتب ودائن على الخزنة أو البنك. يتطلب تفعيل الترحيل التلقائي.',
     payrollExpenseAccount: 'حساب مصروف الرواتب (GL)',
+    systemSettingsPermissionRequired:
+      'حفظ خيارات الترحيل الآلي يتطلب صلاحية تعديل إعدادات النظام (Core.Settings.Edit).',
     autoPostSoon: 'قريباً',
     currencyTitle: 'قواعد العملة والهوية المالية',
     currencyReadonly: 'تُدار من ملف المؤسسة',
@@ -421,9 +425,13 @@ export const EN_ACCOUNTING_REPORTS_MESSAGES = {
     autoPostSales: 'Sales entries',
     autoPostPurchase: 'Purchase entries',
     autoPostPayroll: 'Payroll entries',
+    purchasePostHint:
+      'When a purchase invoice is posted, a journal entry is created automatically if enabled.',
     payrollPostHint:
       'When paying a payroll run: debit payroll expense and credit safe or bank. Requires auto-post to be enabled.',
     payrollExpenseAccount: 'Payroll expense account (GL)',
+    systemSettingsPermissionRequired:
+      'Saving auto-post options requires system settings edit permission (Core.Settings.Edit).',
     autoPostSoon: 'Coming soon',
     currencyTitle: 'Currency rules & financial identity',
     currencyReadonly: 'Managed in organization profile',

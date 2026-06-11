@@ -121,8 +121,8 @@
                   <td class="text-center"><span [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span></td>
                   <td>
                     <div style="display: flex; gap: 0.35rem">
-                      <button type="button" class="hr-btn hr-btn--primary" style="padding: 0.25rem 0.75rem; font-size: 0.75rem" (click)="approve(row)" [disabled]="!canAct(row) || busyId() === row.publicId">{{ 'hrRequests.approve' | translate }}</button>
-                      <button type="button" class="hr-icon-action hr-icon-action--danger" (click)="reject(row)" [disabled]="!canAct(row) || busyId() === row.publicId">
+                      <button type="button" class="hr-btn hr-btn--primary" style="padding: 0.25rem 0.75rem; font-size: 0.75rem" (click)="approve(row)" [disabled]="!canApproveAct(row) || busyId() === row.publicId">{{ 'hrRequests.approve' | translate }}</button>
+                      <button type="button" class="hr-icon-action hr-icon-action--danger" (click)="reject(row)" [disabled]="!canApproveAct(row) || busyId() === row.publicId">
                         <span class="material-symbols-outlined" translate="no">close</span>
                       </button>
                       <button type="button" class="hr-icon-action" (click)="openDetails(row)">

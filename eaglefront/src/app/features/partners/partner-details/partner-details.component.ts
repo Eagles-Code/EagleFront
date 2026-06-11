@@ -13,6 +13,10 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
+import { mapDocumentDetailToDocument } from '../../../core/print-export/mappers/document-detail.mapper';
+import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
+import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
 import { CountriesLookupService } from '../../../core/countries/countries-lookup.service';
 import { CurrencyLookupService } from '../../../core/currencies/currency-lookup.service';
@@ -46,7 +50,7 @@ type DetailsTabId = 'overview' | 'contacts' | 'addresses' | 'price-lists';
 
 @Component({
   selector: 'app-partner-details',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './partner-details.component.html',
   styleUrl: './partner-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,6 +69,9 @@ export class PartnerDetailsComponent {
   private readonly router = inject(Router);
   private readonly tokenStore = inject(TokenStore);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly printExport = inject(PrintExportFacade);
+
+  private static readonly RESOURCE = 'partners.partner';
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -158,7 +165,54 @@ export class PartnerDetailsComponent {
   }
 
   protected print(): void {
-    globalThis.print?.();
+    if (!this.detail()) {
+      return;
+    }
+    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportPdf(): void {
+    if (!this.detail()) {
+      return;
+    }
+    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportExcel(): void {
+    if (!this.detail()) {
+      return;
+    }
+    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportCsv(): void {
+    if (!this.detail()) {
+      return;
+    }
+    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+  }
+
+  private printOptions() {
+    const d = this.detail()!;
+    return { resourceCode: PartnerDetailsComponent.RESOURCE, fileName: `partner-${d.code}` };
+  }
+
+  private buildPrintDocument(): PrintDocumentRequest {
+    const d = this.detail()!;
+    return mapDocumentDetailToDocument({
+      title: this.displayName(),
+      subtitle: d.code,
+      fields: [
+        { label: this.i18n.translate('partnerDetails.labelStatus'), value: this.i18n.translate(d.isActive ? 'partnerManagement.statusActive' : 'partnerManagement.statusInactive') },
+        { label: this.i18n.translate('partnerDetails.labelType'), value: this.typeLabel() },
+        { label: this.i18n.translate('partnerDetails.labelCountry'), value: this.countryLabel(d.countryPublicId) },
+        { label: this.i18n.translate('partnerDetails.labelCreditLimit'), value: this.money(d.creditLimit) },
+        { label: this.i18n.translate('partnerDetails.labelOpeningBalance'), value: this.balanceLabel(d) },
+        { label: this.i18n.translate('partnerDetails.labelLedgerAccount'), value: d.ledgerAccountCode || '—' },
+        { label: this.i18n.translate('partnerDetails.labelCurrency'), value: this.currencyLabel(d.ledgerCurrencyPublicId) },
+      ],
+      locale: this.lang(),
+    });
   }
 
   protected back(): void {

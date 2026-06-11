@@ -69,7 +69,23 @@ const CREATE_BY_TYPE: Record<HrRequestType, string> = {
   [HR_REQUEST_TYPE.shiftChange]: 'hr.shift-change-request.create',
 };
 
+const EDIT_BY_TYPE: Record<HrRequestType, string> = {
+  [HR_REQUEST_TYPE.loan]: 'hr.loan-request.edit',
+  [HR_REQUEST_TYPE.mission]: 'hr.mission-request.edit',
+  [HR_REQUEST_TYPE.overtime]: 'hr.overtime-request.edit',
+  [HR_REQUEST_TYPE.permission]: 'hr.permission-request.edit',
+  [HR_REQUEST_TYPE.attendanceAdjustment]: 'hr.attendance-adjustment.edit',
+  [HR_REQUEST_TYPE.allowance]: 'hr.allowance-request.edit',
+  [HR_REQUEST_TYPE.certificate]: 'hr.certificate-request.edit',
+  [HR_REQUEST_TYPE.shiftChange]: 'hr.shift-change-request.edit',
+};
+
 export function authHasHrRequestCreateForType(auth: AuthService, type: HrRequestType): boolean {
   const code = CREATE_BY_TYPE[type];
+  return auth.hasPermission(code) || auth.tokenHasPermission(code);
+}
+
+export function authHasHrRequestEditForType(auth: AuthService, type: HrRequestType): boolean {
+  const code = EDIT_BY_TYPE[type];
   return auth.hasPermission(code) || auth.tokenHasPermission(code);
 }

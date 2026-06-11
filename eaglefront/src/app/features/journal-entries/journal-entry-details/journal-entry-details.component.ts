@@ -21,6 +21,10 @@ import { PartnersForJournalService } from '../../../core/partners/partners-for-j
 import { BankAccountsLookupService } from '../../../core/treasury/bank-accounts-lookup.service';
 import { SafesLookupService } from '../../../core/treasury/safes-lookup.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { mapTabularReportToDocument } from '../../../core/print-export/mappers/tabular-report.mapper';
+import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import type { PrintColumnDefinition, PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
+import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
@@ -32,10 +36,6 @@ import {
   JournalEntryPurpose,
   type JournalEntryDetailDto,
 } from '../../../core/models/journal-entry.model';
-import {
-  journalPrintColumnFlags,
-  openJournalEntryPrintWindow,
-} from '../journal-entry-print.util';
 import { buildJournalLineDimensionIndexes, isGuidLike } from '../journal-line-dimensions.util';
 import {
   branchLookupLabel,
@@ -48,6 +48,7 @@ import {
   journalEntryDetailsStatusKey,
   journalEntryPurposeLabelKey,
   journalLineHasTreasuryInstrument,
+  journalPrintColumnFlags,
   roundMoney,
   toApiDateTime,
   todayInputDateValue,
@@ -55,7 +56,7 @@ import {
 
 @Component({
   selector: 'app-journal-entry-details',
-  imports: [DecimalPipe, RouterLink, TranslatePipe],
+  imports: [DecimalPipe, RouterLink, TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './journal-entry-details.component.html',
   styleUrl: './journal-entry-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,6 +74,9 @@ export class JournalEntryDetailsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly printExport = inject(PrintExportFacade);
+
+  private static readonly RESOURCE = 'accounting.journal';
 
   protected readonly JournalEntryStatus = JournalEntryStatus;
   protected readonly JournalEntryPurpose = JournalEntryPurpose;
@@ -276,59 +280,125 @@ export class JournalEntryDetailsComponent {
   }
 
   protected print(): void {
-    const detail = this.entry();
-    if (!detail) {
+    if (!this.entry()) {
       return;
     }
+    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportPdf(): void {
+    if (!this.entry()) {
+      return;
+    }
+    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportExcel(): void {
+    if (!this.entry()) {
+      return;
+    }
+    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportCsv(): void {
+    if (!this.entry()) {
+      return;
+    }
+    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+  }
+
+  private printOptions() {
+    const detail = this.entry()!;
+    return {
+      resourceCode: JournalEntryDetailsComponent.RESOURCE,
+      fileName: `journal-entry-${detail.documentNo}`,
+    };
+  }
+
+  private buildPrintDocument(): PrintDocumentRequest {
+    const detail = this.entry()!;
     const flags = journalPrintColumnFlags(detail);
-    const refLabel = this.hasSystemReference(detail)
-      ? this.i18n.translate('journalEntryDetails.metaReference')
-      : undefined;
-    openJournalEntryPrintWindow(
-      detail,
-      {
-        title: this.i18n.translate('journalEntryDetails.pageTitle'),
-        documentNoLabel: this.i18n.translate('journalEntryDetails.metaDocumentNo'),
-        entryDateLabel: this.i18n.translate('journalEntryDetails.metaDate'),
-        branchLabel: this.i18n.translate('journalEntryDetails.metaBranch'),
-        statusLabel: this.i18n.translate('journalEntryManagement.colStatus'),
-        entryDateValue: this.formatDate(detail.entryDate),
-        branchValue: this.branchName(detail.branchPublicId),
-        statusValue: this.displayStatusLabel(detail),
-        referenceLabel: refLabel,
-        referenceValue: refLabel ? this.referenceDisplay(detail) : undefined,
-        reversedEntryLabel: detail.reversedEntryPublicId
-          ? this.i18n.translate('journalEntryDetails.metaReversedEntry')
-          : undefined,
-        reversedEntryValue: detail.reversedEntryPublicId ?? undefined,
-        totalDebit: this.i18n.translate('journalEntryDetails.totalDebit'),
-        totalCredit: this.i18n.translate('journalEntryDetails.totalCredit'),
-        colAccountCode: this.i18n.translate('journalEntryDetails.colAccountCode'),
-        colAccountName: this.i18n.translate('journalEntryDetails.colAccountName'),
-        colCostCenter: this.i18n.translate('journalEntryDetails.colCostCenter'),
-        colCurrency: this.i18n.translate('journalEntryDetails.colCurrency'),
-        colExchangeRate: this.i18n.translate('journalEntryDetails.colExchangeRate'),
-        colPartner: this.i18n.translate('journalEntryDetails.colPartner'),
-        colSafe: this.i18n.translate('journalEntryDetails.colSafe'),
-        colBank: this.i18n.translate('journalEntryDetails.colBank'),
-        colDebit: this.i18n.translate('journalEntryDetails.colDebit'),
-        colCredit: this.i18n.translate('journalEntryDetails.colCredit'),
-        balanced: this.i18n.translate('journalEntryDetails.balanced'),
-      },
-      (line) => ({
-        accountCode: line.accountCode,
-        accountName: this.lineAccountName(line),
-        costCenter: this.lineCostCenter(line),
-        currency: this.lineCurrency(line),
-        exchangeRate: String(line.exchangeRate),
-        partner: this.linePartner(line),
-        safe: this.lineSafe(line),
-        bank: this.lineBank(line),
-      }),
-      { debit: this.totalDebit(), credit: this.totalCredit() },
-      this.lang(),
-      flags,
+    const filters = [
+      { label: this.i18n.translate('journalEntryDetails.metaDocumentNo'), value: detail.documentNo },
+      { label: this.i18n.translate('journalEntryDetails.metaDate'), value: this.formatDate(detail.entryDate) },
+      { label: this.i18n.translate('journalEntryDetails.metaBranch'), value: this.branchName(detail.branchPublicId) },
+      { label: this.i18n.translate('journalEntryManagement.colStatus'), value: this.displayStatusLabel(detail) },
+    ];
+    if (this.hasSystemReference(detail)) {
+      filters.push({
+        label: this.i18n.translate('journalEntryDetails.metaReference'),
+        value: this.referenceDisplay(detail),
+      });
+    }
+    if (detail.reversedEntryPublicId) {
+      filters.push({
+        label: this.i18n.translate('journalEntryDetails.metaReversedEntry'),
+        value: detail.reversedEntryPublicId,
+      });
+    }
+    const columns: PrintColumnDefinition[] = [
+      { key: 'accountCode', header: this.i18n.translate('journalEntryDetails.colAccountCode'), order: 0, visible: true },
+      { key: 'accountName', header: this.i18n.translate('journalEntryDetails.colAccountName'), order: 1, visible: true },
+      { key: 'costCenter', header: this.i18n.translate('journalEntryDetails.colCostCenter'), order: 2, visible: true },
+    ];
+    let order = 3;
+    if (flags.currency) {
+      columns.push({ key: 'currency', header: this.i18n.translate('journalEntryDetails.colCurrency'), order: order++, visible: true });
+    }
+    if (flags.exchangeRate) {
+      columns.push({ key: 'exchangeRate', header: this.i18n.translate('journalEntryDetails.colExchangeRate'), order: order++, visible: true });
+    }
+    if (flags.partner) {
+      columns.push({ key: 'partner', header: this.i18n.translate('journalEntryDetails.colPartner'), order: order++, visible: true });
+    }
+    if (flags.safe) {
+      columns.push({ key: 'safe', header: this.i18n.translate('journalEntryDetails.colSafe'), order: order++, visible: true });
+    }
+    if (flags.bank) {
+      columns.push({ key: 'bank', header: this.i18n.translate('journalEntryDetails.colBank'), order: order++, visible: true });
+    }
+    columns.push(
+      { key: 'debit', header: this.i18n.translate('journalEntryDetails.colDebit'), order: order++, visible: true, align: 'end' },
+      { key: 'credit', header: this.i18n.translate('journalEntryDetails.colCredit'), order: order++, visible: true, align: 'end' },
     );
+    const rows = detail.lines.map((line) => {
+      const cells = [
+        line.accountCode,
+        this.lineAccountName(line),
+        this.lineCostCenter(line),
+      ];
+      if (flags.currency) {
+        cells.push(this.lineCurrency(line));
+      }
+      if (flags.exchangeRate) {
+        cells.push(String(line.exchangeRate));
+      }
+      if (flags.partner) {
+        cells.push(this.linePartner(line));
+      }
+      if (flags.safe) {
+        cells.push(this.lineSafe(line));
+      }
+      if (flags.bank) {
+        cells.push(this.lineBank(line));
+      }
+      cells.push(line.debit.toFixed(2), line.credit.toFixed(2));
+      return { cells };
+    });
+    const balancedNote = this.isBalanced()
+      ? ` (${this.i18n.translate('journalEntryDetails.balanced')})`
+      : '';
+    return mapTabularReportToDocument({
+      title: this.i18n.translate('journalEntryDetails.pageTitle'),
+      filters,
+      columns,
+      rows,
+      totals: [
+        { label: this.i18n.translate('journalEntryDetails.totalDebit'), value: this.totalDebit().toFixed(2) },
+        { label: this.i18n.translate('journalEntryDetails.totalCredit'), value: `${this.totalCredit().toFixed(2)}${balancedNote}` },
+      ],
+      locale: this.lang(),
+    });
   }
 
   protected postEntry(): void {

@@ -13,6 +13,10 @@ import { catchError, finalize, of } from 'rxjs';
 import { AccountingReportsService } from '../../../core/accounting/accounting-reports.service';
 import { JOURNAL_ENTRY_PERMISSIONS } from '../../../core/accounting/journal-entry-permissions';
 import { REPORT_PERMISSIONS } from '../../../core/accounting/report-permissions';
+import { buildAccountingReportDocument } from '../../../core/print-export/mappers/accounting-report.mapper';
+import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
+import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
@@ -22,13 +26,12 @@ import { accountingReportsAppPath } from '../accounting-reports.routes';
 import { currentYearDateRange } from '../report-date.util';
 import { formatReportError } from '../report-errors.util';
 import { ReportCurrencyService } from '../report-currency.service';
-import { downloadCsv, openReportPrintWindow } from '../report-print.util';
 
 const PAGE_SIZE = 10;
 
 @Component({
   selector: 'app-account-statement-detail',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './account-statement-detail.component.html',
   styleUrls: ['../rep-shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,6 +44,9 @@ export class AccountStatementDetailComponent {
   private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly printExport = inject(PrintExportFacade);
+
+  private static readonly REPORT_RESOURCE = 'reports.view';
 
   protected readonly lang = this.i18n.lang;
   protected readonly summaryPath = accountingReportsAppPath('account-statements');
@@ -166,12 +172,44 @@ export class AccountStatementDetailComponent {
   }
 
   protected printReport(): void {
-    const r = this.report();
-    if (!r) {
+    if (!this.report()) {
       return;
     }
-    openReportPrintWindow({
-      locale: this.lang(),
+    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportPdf(): void {
+    if (!this.report()) {
+      return;
+    }
+    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportExcel(): void {
+    if (!this.report()) {
+      return;
+    }
+    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportCsv(): void {
+    if (!this.report()) {
+      return;
+    }
+    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+  }
+
+  private printOptions() {
+    const r = this.report()!;
+    return {
+      resourceCode: AccountStatementDetailComponent.REPORT_RESOURCE,
+      fileName: `account-statement-${r.accountCode}-${r.toDate}`,
+    };
+  }
+
+  private buildPrintDocument(): PrintDocumentRequest {
+    const r = this.report()!;
+    return buildAccountingReportDocument({
       title: this.i18n.translate('accountStatements.detailTitle'),
       subtitle: `${this.accountTitle()} | ${r.fromDate} — ${r.toDate}`,
       columns: [
@@ -182,42 +220,16 @@ export class AccountStatementDetailComponent {
         { header: this.i18n.translate('accountStatements.colCredit'), align: 'end' },
         { header: this.i18n.translate('accountStatements.colBalance'), align: 'end' },
       ],
-      rows: r.lines.map((line) => ({
-        cells: [
-          this.formatDate(line.entryDate),
-          line.documentNo,
-          this.lineDescription(line),
-          this.formatMoney(line.debit),
-          this.formatMoney(line.credit),
-          this.formatMoney(line.balance),
-        ],
-      })),
-    });
-  }
-
-  protected exportCsv(): void {
-    const r = this.report();
-    if (!r) {
-      return;
-    }
-    downloadCsv(
-      `account-statement-${r.accountCode}-${r.toDate}.csv`,
-      [
-        this.i18n.translate('accountStatements.colDate'),
-        this.i18n.translate('accountStatements.colDoc'),
-        this.i18n.translate('accountStatements.colDescription'),
-        this.i18n.translate('accountStatements.colDebit'),
-        this.i18n.translate('accountStatements.colCredit'),
-        this.i18n.translate('accountStatements.colBalance'),
-      ],
-      r.lines.map((line) => [
+      rows: r.lines.map((line) => [
         this.formatDate(line.entryDate),
         line.documentNo,
         this.lineDescription(line),
-        String(line.debit),
-        String(line.credit),
-        String(line.balance),
+        this.formatMoney(line.debit),
+        this.formatMoney(line.credit),
+        this.formatMoney(line.balance),
       ]),
-    );
+      locale: this.lang(),
+      fileName: this.printOptions().fileName,
+    });
   }
 }

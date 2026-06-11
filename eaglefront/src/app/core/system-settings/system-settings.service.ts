@@ -12,6 +12,12 @@ export interface SystemSettingLookupItem {
   value: string | null;
 }
 
+/** Keys used for accounting auto-post toggles (SystemSettings table). */
+export const ACCOUNTING_AUTO_POST_SETTING_KEYS = {
+  sales: 'Core.Accounting.AutoPost.Sales',
+  purchases: 'Core.Accounting.AutoPost.Purchases',
+} as const;
+
 /** Keys used for HR payroll accounting (SystemSettings table). */
 export const PAYROLL_SYSTEM_SETTING_KEYS = {
   autoPostToAccounting: 'Core.Hr.Payroll.AutoPostToAccounting',

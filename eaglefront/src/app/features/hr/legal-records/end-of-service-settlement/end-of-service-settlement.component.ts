@@ -7,7 +7,12 @@ import { catchError, finalize, of, switchMap } from 'rxjs';
 import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
 import { EmployeesService } from '../../../../core/hr/employees.service';
 import { HrLegalRecordsService } from '../../../../core/hr/hr-legal-records.service';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { mapTabularReportToDocument } from '../../../../core/print-export/mappers/tabular-report.mapper';
+import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
+import { PrintExportFacade } from '../../../../core/print-export/services/print-export-facade.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import {
   EndOfServiceLineItemDto,
@@ -22,7 +27,7 @@ import { leavingReasonLabelKey, resolveLegalRecordError } from '../legal-record.
 
 @Component({
   selector: 'app-end-of-service-settlement',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, HrPageHeaderComponent, DecimalPipe, FormFieldFooterComponent],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, HrPageHeaderComponent, DecimalPipe, FormFieldFooterComponent, PrintExportToolbarComponent],
   templateUrl: './end-of-service-settlement.component.html',
   styleUrl: './end-of-service-settlement.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,7 +40,11 @@ export class EndOfServiceSettlementComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(AuthService);
   protected readonly i18n = inject(I18nService);
+  private readonly printExport = inject(PrintExportFacade);
+
+  private static readonly RESOURCE = 'hr.disciplinary';
 
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -78,7 +87,68 @@ export class EndOfServiceSettlementComponent {
   }
 
   protected print(): void {
-    window.print();
+    if (!this.preview()) {
+      return;
+    }
+    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportPdf(): void {
+    if (!this.preview()) {
+      return;
+    }
+    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportExcel(): void {
+    if (!this.preview()) {
+      return;
+    }
+    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportCsv(): void {
+    if (!this.preview()) {
+      return;
+    }
+    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+  }
+
+  private printOptions() {
+    return { resourceCode: EndOfServiceSettlementComponent.RESOURCE, fileName: 'end-of-service-settlement' };
+  }
+
+  private buildPrintDocument(): PrintDocumentRequest {
+    const preview = this.preview()!;
+    const employee = this.employees().find((e) => e.publicId === this.form.controls.employeePublicId.value);
+    const employeeLabel = employee
+      ? `${employee.employeeCode} — ${this.i18n.lang() === 'en' ? employee.displayNameEn : employee.displayNameAr}`
+      : '—';
+    return mapTabularReportToDocument({
+      title: this.i18n.translate('legal.eos.title'),
+      filters: [
+        { label: this.i18n.translate('legal.eos.employee'), value: employeeLabel },
+        { label: this.i18n.translate('legal.eos.leavingReason'), value: this.i18n.translate(this.leavingReasonLabelKey(Number(this.form.controls.leavingReason.value))) },
+        { label: this.i18n.translate('legal.eos.endDate'), value: this.form.controls.endOfServiceDate.value },
+        { label: this.i18n.translate('legal.eos.netDue'), value: `${preview.netAmount.toFixed(2)} SAR` },
+      ],
+      columns: [
+        { key: 'description', header: this.i18n.translate('legal.eos.colDescription'), order: 0, visible: true },
+        { key: 'amount', header: this.i18n.translate('legal.eos.colAmount'), order: 1, visible: true, align: 'end' },
+      ],
+      rows: preview.lineItems.map((item) => ({
+        cells: [
+          this.lineDescription(item),
+          `${item.isDeduction ? '(' : ''}${item.amount.toFixed(2)}${item.isDeduction ? ')' : ''}`,
+        ],
+      })),
+      totals: [
+        { label: this.i18n.translate('legal.eos.totalEntitlements'), value: preview.totalEntitlements.toFixed(2) },
+        { label: this.i18n.translate('legal.eos.totalDeductions'), value: preview.totalDeductions.toFixed(2) },
+        { label: this.i18n.translate('legal.eos.netDue'), value: preview.netAmount.toFixed(2), emphasize: true },
+      ],
+      locale: this.i18n.lang(),
+    });
   }
 
   protected approve(): void {

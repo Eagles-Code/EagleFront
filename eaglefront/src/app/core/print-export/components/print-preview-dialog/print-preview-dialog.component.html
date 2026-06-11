@@ -1,0 +1,99 @@
+@if (state().open) {
+  <div class="pp-overlay" role="dialog" aria-modal="true" (click)="close()">
+    <div class="pp-dialog surface-card" (click)="$event.stopPropagation()">
+      <header class="pp-header">
+        <h2 class="pp-header__title">{{ 'printExport.previewTitle' | translate }}</h2>
+        <button type="button" class="pp-btn pp-btn--icon" (click)="close()" [attr.aria-label]="'printExport.close' | translate">
+          <span class="material-symbols-outlined" translate="no">close</span>
+        </button>
+      </header>
+
+      <div class="pp-toolbar">
+        <button type="button" class="pp-btn pp-btn--ghost" (click)="zoomOut()" [attr.title]="'printExport.zoomOut' | translate">
+          <span class="material-symbols-outlined" translate="no">zoom_out</span>
+        </button>
+        <span class="pp-zoom">{{ (state().zoom * 100) | number: '1.0-0' }}%</span>
+        <button type="button" class="pp-btn pp-btn--ghost" (click)="zoomIn()" [attr.title]="'printExport.zoomIn' | translate">
+          <span class="material-symbols-outlined" translate="no">zoom_in</span>
+        </button>
+        <span class="pp-spacer"></span>
+        <nav class="pp-pagination" [attr.aria-label]="'printExport.previewTitle' | translate">
+          @if (isRtl()) {
+            <button
+              type="button"
+              class="pp-btn pp-btn--ghost"
+              (click)="nextPage()"
+              [disabled]="state().pageIndex >= (state().preview?.pageCount ?? 1) - 1"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_right</span>
+              {{ 'printExport.nextPage' | translate }}
+            </button>
+            <span class="pp-page">
+              {{ state().pageIndex + 1 }} / {{ state().preview?.pageCount ?? 1 }}
+            </span>
+            <button type="button" class="pp-btn pp-btn--ghost" (click)="prevPage()" [disabled]="state().pageIndex <= 0">
+              {{ 'printExport.prevPage' | translate }}
+              <span class="material-symbols-outlined" translate="no">chevron_left</span>
+            </button>
+          } @else {
+            <button type="button" class="pp-btn pp-btn--ghost" (click)="prevPage()" [disabled]="state().pageIndex <= 0">
+              <span class="material-symbols-outlined" translate="no">chevron_left</span>
+              {{ 'printExport.prevPage' | translate }}
+            </button>
+            <span class="pp-page">
+              {{ state().pageIndex + 1 }} / {{ state().preview?.pageCount ?? 1 }}
+            </span>
+            <button
+              type="button"
+              class="pp-btn pp-btn--ghost"
+              (click)="nextPage()"
+              [disabled]="state().pageIndex >= (state().preview?.pageCount ?? 1) - 1"
+            >
+              {{ 'printExport.nextPage' | translate }}
+              <span class="material-symbols-outlined" translate="no">chevron_right</span>
+            </button>
+          }
+        </nav>
+        <span class="pp-spacer"></span>
+        @if (canExportPdf()) {
+          <button
+            type="button"
+            class="pp-btn pp-btn--ghost"
+            [disabled]="exportBusy() || state().loading"
+            (click)="downloadPdf()"
+          >
+            <span class="material-symbols-outlined" translate="no">picture_as_pdf</span>
+            {{ exportBusy() ? ('printExport.exportingPdf' | translate) : ('printExport.downloadPdf' | translate) }}
+          </button>
+        }
+        @if (canPrint()) {
+          <button
+            type="button"
+            class="pp-btn pp-btn--primary"
+            [disabled]="state().loading || !state().preview"
+            (click)="printPreview()"
+          >
+            <span class="material-symbols-outlined" translate="no">print</span>
+            {{ 'printExport.print' | translate }}
+          </button>
+        }
+      </div>
+
+      @if (actionError()) {
+        <div class="pp-banner pp-banner--error" role="alert">{{ actionError() }}</div>
+      }
+
+      <div class="pp-body">
+        @if (state().loading) {
+          <p class="pp-status">{{ 'printExport.loading' | translate }}</p>
+        } @else if (state().error) {
+          <p class="pp-error">{{ state().error }}</p>
+        } @else if (pageHtml()) {
+          <div class="pp-canvas" [style.transform]="'scale(' + state().zoom + ')'">
+            <div [innerHTML]="pageHtml()"></div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

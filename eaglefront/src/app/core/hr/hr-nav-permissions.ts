@@ -64,6 +64,15 @@ export const HR_REQUEST_NAV_PERMISSION_ALIASES: readonly string[] = [
 
 export const HR_APPROVAL_NAV_PERMISSION_ALIASES: readonly string[] = [
   'platform.approval.view',
+  'hr.leave-request.approve',
+  'hr.loan-request.approve',
+  'hr.mission-request.approve',
+  'hr.overtime-request.approve',
+  'hr.permission-request.approve',
+  'hr.attendance-adjustment.approve',
+  'hr.allowance-request.approve',
+  'hr.certificate-request.approve',
+  'hr.shift-change-request.approve',
   'hr.leave-request.edit',
   'hr.loan-request.edit',
   'hr.mission-request.edit',

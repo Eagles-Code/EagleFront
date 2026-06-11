@@ -1,0 +1,26 @@
+<div class="pet-toolbar">
+  @if (canPrint()) {
+    <button type="button" class="pet-btn" [disabled]="disabled()" (click)="printClick.emit()">
+      <span class="material-symbols-outlined" translate="no">print</span>
+      {{ 'printExport.print' | translate }}
+    </button>
+  }
+  @if (canExportPdf()) {
+    <button type="button" class="pet-btn" [disabled]="disabled()" (click)="exportPdfClick.emit()">
+      <span class="material-symbols-outlined" translate="no">picture_as_pdf</span>
+      {{ 'printExport.exportPdf' | translate }}
+    </button>
+  }
+  @if (canExportExcel()) {
+    <button type="button" class="pet-btn" [disabled]="disabled()" (click)="exportExcelClick.emit()">
+      <span class="material-symbols-outlined" translate="no">table_view</span>
+      {{ 'printExport.exportExcel' | translate }}
+    </button>
+  }
+  @if (canExportCsv()) {
+    <button type="button" class="pet-btn" [disabled]="disabled()" (click)="exportCsvClick.emit()">
+      <span class="material-symbols-outlined" translate="no">table_rows</span>
+      {{ 'printExport.exportCsv' | translate }}
+    </button>
+  }
+</div>

@@ -64,7 +64,14 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
   {
     id: 'settings',
     labelKey: 'shell.nav.sections.settings',
-    items: [{ path: '/app/sequences', labelKey: 'shell.nav.items.sequences' }],
+    items: [
+      { path: '/app/sequences', labelKey: 'shell.nav.items.sequences' },
+      {
+        path: '/app/print-templates',
+        labelKey: 'shell.nav.items.printTemplates',
+        viewPermission: 'Core.PrintTemplate.View',
+      },
+    ],
   },
   {
     id: 'inventory',

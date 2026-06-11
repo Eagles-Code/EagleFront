@@ -19,6 +19,7 @@ import {
   type LeaveRequestStatus,
 } from '../../../core/models/leave-request.model';
 import { LEAVE_REQUEST_PERMISSIONS, authHasLeaveRequestPermission } from '../../../core/hr/leave-request-permissions';
+import { authHasModuleApprovePermission } from '../../../core/permissions/document-action-permissions';
 import { LeaveRequestsService } from '../../../core/hr/leave-requests.service';
 import { LeaveTypesService } from '../../../core/hr/leave-types.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
@@ -165,6 +166,10 @@ export class LeaveRequestManagementComponent {
     return authHasLeaveRequestPermission(this.auth, LEAVE_REQUEST_PERMISSIONS.edit);
   }
 
+  protected hasApprovePermission(): boolean {
+    return authHasModuleApprovePermission(this.auth, 'hr.leave-request');
+  }
+
   protected rowActionsBlocked(row: LeaveRequestListItemDto): boolean {
     return this.rowBusyPublicId() === row.publicId || this.loading();
   }
@@ -249,7 +254,7 @@ export class LeaveRequestManagementComponent {
   }
 
   protected approve(row: LeaveRequestListItemDto): void {
-    if (!this.hasEditPermission() || row.status !== LEAVE_REQUEST_PENDING) {
+    if (!this.hasApprovePermission() || row.status !== LEAVE_REQUEST_PENDING) {
       return;
     }
     this.rowBusyPublicId.set(row.publicId);
@@ -263,7 +268,7 @@ export class LeaveRequestManagementComponent {
   }
 
   protected reject(row: LeaveRequestListItemDto): void {
-    if (!this.hasEditPermission() || row.status !== LEAVE_REQUEST_PENDING) {
+    if (!this.hasApprovePermission() || row.status !== LEAVE_REQUEST_PENDING) {
       return;
     }
     this.rowBusyPublicId.set(row.publicId);

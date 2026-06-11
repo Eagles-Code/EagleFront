@@ -17,6 +17,10 @@ import {
   ATTENDANCE_PERMISSIONS,
   authHasAttendancePermission,
 } from '../../../core/hr/attendance-permissions';
+import { mapListRowsToDocument } from '../../../core/print-export/mappers/list-rows.mapper';
+import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
+import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
 import { mergeApprovedLeaveIntoAttendanceRecords } from '../../../core/hr/attendance-leave-merge.util';
 import { AttendanceRecordsService } from '../../../core/hr/attendance-records.service';
 import { LeaveRequestsService } from '../../../core/hr/leave-requests.service';
@@ -45,7 +49,7 @@ import {
 
 @Component({
   selector: 'app-attendance-reports',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './attendance-reports.component.html',
   styleUrl: './attendance-reports.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +64,9 @@ export class AttendanceReportsComponent {
   private readonly branchLookup = inject(BranchLookupService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly printExport = inject(PrintExportFacade);
+
+  private static readonly RESOURCE = 'hr.attendance';
 
   private readonly defaultRange = defaultAttendanceDateRange();
   private readonly maxRecords = 5000;
@@ -204,11 +211,40 @@ export class AttendanceReportsComponent {
     void this.router.navigate(['/app/hr/attendance/new'], { queryParams: { status: 2 } });
   }
 
-  protected exportCsv(): void {
-    const rows = this.filteredTableRows();
-    if (rows.length === 0) {
+  protected printReport(): void {
+    if (this.filteredTableRows().length === 0) {
       return;
     }
+    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportPdf(): void {
+    if (this.filteredTableRows().length === 0) {
+      return;
+    }
+    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportExcel(): void {
+    if (this.filteredTableRows().length === 0) {
+      return;
+    }
+    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportCsv(): void {
+    if (this.filteredTableRows().length === 0) {
+      return;
+    }
+    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+  }
+
+  private printOptions() {
+    return { resourceCode: AttendanceReportsComponent.RESOURCE, fileName: 'attendance-report' };
+  }
+
+  private buildPrintDocument(): PrintDocumentRequest {
+    const rows = this.filteredTableRows();
     const headers = [
       this.i18n.translate('attendanceReports.colEmployee'),
       this.i18n.translate('attendanceReports.colDepartment'),
@@ -218,27 +254,22 @@ export class AttendanceReportsComponent {
       this.i18n.translate('attendanceReports.colUnexcusedAbsent'),
       this.i18n.translate('attendanceReports.colGeneralStatus'),
     ];
-    const lines = [
-      headers.join(','),
-      ...rows.map((r) =>
-        [
-          `"${r.displayName.replaceAll('"', '""')}"`,
-          `"${r.departmentLabel.replaceAll('"', '""')}"`,
+    return mapListRowsToDocument({
+      title: this.i18n.translate('attendanceReports.pageTitle'),
+      columns: headers.map((header, i) => ({ key: `col-${i}`, header, order: i, visible: true })),
+      rows: rows.map((r) => ({
+        cells: [
+          r.displayName,
+          r.departmentLabel,
           `${r.workDaysPresent}/${r.workDaysTotal}`,
           String(r.delayMinutes),
           String(r.excusedAbsent),
           String(r.unexcusedAbsent),
           this.i18n.translate(this.disciplineLabel(r.discipline)),
-        ].join(','),
-      ),
-    ];
-    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'attendance-report.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+        ],
+      })),
+      locale: this.i18n.lang(),
+    });
   }
 
   protected goTablePage(p: number): void {

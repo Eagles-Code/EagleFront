@@ -27,8 +27,12 @@ import type {
   FiscalYearListItemDto,
 } from '../../../core/models/fiscal-year.model';
 import { FiscalYearPeriodChangeLogComponent } from '../fiscal-year-period-change-log/fiscal-year-period-change-log.component';
-import { openTrialBalancePrintWindow } from '../fiscal-year-print.util';
+import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
+import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
+import type { TrialBalancePrintDto } from '../../../core/models/fiscal-year.model';
 import {
+  buildTrialBalancePrintDocument,
   findCurrentPeriodIndex,
   fiscalYearLabel,
   formatFiscalDate,
@@ -39,7 +43,7 @@ import {
 
 @Component({
   selector: 'app-fiscal-year-management',
-  imports: [DecimalPipe, TranslatePipe, FiscalYearPeriodChangeLogComponent],
+  imports: [DecimalPipe, TranslatePipe, FiscalYearPeriodChangeLogComponent, PrintExportToolbarComponent],
   templateUrl: './fiscal-year-management.component.html',
   styleUrl: './fiscal-year-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,6 +54,9 @@ export class FiscalYearManagementComponent {
   private readonly fiscalApi = inject(FiscalYearsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
+  private readonly printExport = inject(PrintExportFacade);
+
+  private static readonly RESOURCE = 'accounting.fiscal-year';
 
   private readonly listRequest = new Subject<void>();
   private readonly currentRequest = new Subject<void>();
@@ -281,6 +288,36 @@ export class FiscalYearManagementComponent {
   }
 
   protected printTrialBalance(): void {
+    this.runTrialBalancePrint((doc, fileName) => this.printExport.preview(doc, this.printOptions(fileName)));
+  }
+
+  protected exportTrialBalancePdf(): void {
+    this.runTrialBalancePrint((doc, fileName) => this.printExport.exportPdf(doc, this.printOptions(fileName)));
+  }
+
+  protected exportTrialBalanceExcel(): void {
+    this.runTrialBalancePrint((doc, fileName) => this.printExport.exportExcel(doc, this.printOptions(fileName)));
+  }
+
+  protected exportTrialBalanceCsv(): void {
+    this.runTrialBalancePrint((doc, fileName) => this.printExport.exportCsv(doc, this.printOptions(fileName)));
+  }
+
+  private printOptions(fileName: string) {
+    return { resourceCode: FiscalYearManagementComponent.RESOURCE, fileName };
+  }
+
+  private buildPrintDocument(data: TrialBalancePrintDto): PrintDocumentRequest {
+    return buildTrialBalancePrintDocument(data, this.lang(), {
+      colCode: this.i18n.translate('trialBalanceReport.colCode'),
+      colAccount: this.i18n.translate('trialBalanceReport.colName'),
+      colDebit: this.i18n.translate('trialBalanceReport.colDebit'),
+      colCredit: this.i18n.translate('trialBalanceReport.colCredit'),
+      colBalance: this.i18n.translate('trialBalanceReport.colNet'),
+    });
+  }
+
+  private runTrialBalancePrint(action: (doc: PrintDocumentRequest, fileName: string) => void): void {
     const fy = this.currentYear();
     const branchId = this.auth.getSessionBranchPublicId();
     if (!fy) {
@@ -294,7 +331,10 @@ export class FiscalYearManagementComponent {
       .getTrialBalancePrint(fy.publicId, branchId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (data) => openTrialBalancePrintWindow(data, this.lang()),
+        next: (data) => {
+          const fileName = `trial-balance-${data.fiscalYearCode}`;
+          action(this.buildPrintDocument(data), fileName);
+        },
         error: (err: unknown) => this.error.set(this.resolveError(err)),
       });
   }

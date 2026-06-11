@@ -21,6 +21,8 @@ export function buildOrganizationFormData(
   append('WhatsAppNumber', (detail.whatsAppNumber ?? '').trim());
   append('Address', (detail.address ?? '').trim());
   append('City', (detail.city ?? '').trim());
+  append('CommercialRegistration', (detail.commercialRegistration ?? '').trim());
+  append('TaxNumber', (detail.taxNumber ?? '').trim());
 
   const cur =
     overrides.defaultCurrencyPublicId !== undefined

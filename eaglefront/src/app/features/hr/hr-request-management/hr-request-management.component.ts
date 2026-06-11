@@ -6,6 +6,7 @@ import { Router } from '@angular/router';
 import { Subject, finalize, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { authHasHrRequestCreate, authHasHrRequestEdit, authHasHrRequestView } from '../../../core/hr/hr-request-permissions';
+import { authHasHrRequestApproveForType } from '../../../core/permissions/document-action-permissions';
 import { HrRequestsService } from '../../../core/hr/hr-requests.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { HR_REQUEST_STATUS, HR_REQUEST_TYPE, type HrRequestListItemDto, type HrRequestStatus, type HrRequestType } from '../../../core/models/hr-request.model';
@@ -225,7 +226,11 @@ export class HrRequestManagementComponent {
     this.runAction(row, 'cancel');
   }
 
-  protected canAct(row: HrRequestListItemDto): boolean {
+  protected canApproveAct(row: HrRequestListItemDto): boolean {
+    return authHasHrRequestApproveForType(this.auth, row.requestType) && row.status === HR_REQUEST_STATUS.pendingApproval && !this.busyId();
+  }
+
+  protected canCancelAct(row: HrRequestListItemDto): boolean {
     return this.hasEditPermission() && row.status === HR_REQUEST_STATUS.pendingApproval && !this.busyId();
   }
 
@@ -249,7 +254,11 @@ export class HrRequestManagementComponent {
   }
 
   private runAction(row: HrRequestListItemDto, action: 'approve' | 'reject' | 'cancel'): void {
-    if (!this.canAct(row)) {
+    if (action === 'cancel') {
+      if (!this.canCancelAct(row)) {
+        return;
+      }
+    } else if (!this.canApproveAct(row)) {
       return;
     }
     this.busyId.set(row.publicId);

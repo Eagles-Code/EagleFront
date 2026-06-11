@@ -17,6 +17,10 @@ import {
   ATTENDANCE_PERMISSIONS,
   authHasAttendancePermission,
 } from '../../../core/hr/attendance-permissions';
+import { mapListRowsToDocument } from '../../../core/print-export/mappers/list-rows.mapper';
+import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
+import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
 import {
   countSyntheticLeaveRows,
   isSyntheticLeaveAttendanceRecord,
@@ -52,7 +56,7 @@ import {
 
 @Component({
   selector: 'app-attendance-management',
-  imports: [TranslatePipe, RouterLink],
+  imports: [TranslatePipe, RouterLink, PrintExportToolbarComponent],
   templateUrl: './attendance-management.component.html',
   styleUrl: './attendance-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,6 +73,9 @@ export class AttendanceManagementComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly printExport = inject(PrintExportFacade);
+
+  private static readonly RESOURCE = 'hr.attendance';
 
   private readonly listRequest = new Subject<void>();
   private readonly defaultRange = defaultAttendanceListDateRange();
@@ -370,11 +377,40 @@ export class AttendanceManagementComponent {
     });
   }
 
-  protected exportCsv(): void {
-    const rows = this.filteredAllRows();
-    if (rows.length === 0) {
+  protected printList(): void {
+    if (this.filteredAllRows().length === 0) {
       return;
     }
+    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportPdf(): void {
+    if (this.filteredAllRows().length === 0) {
+      return;
+    }
+    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportExcel(): void {
+    if (this.filteredAllRows().length === 0) {
+      return;
+    }
+    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportCsv(): void {
+    if (this.filteredAllRows().length === 0) {
+      return;
+    }
+    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+  }
+
+  private printOptions() {
+    return { resourceCode: AttendanceManagementComponent.RESOURCE, fileName: 'attendance' };
+  }
+
+  private buildPrintDocument(): PrintDocumentRequest {
+    const rows = this.filteredAllRows();
     const headers = [
       this.i18n.translate('attendanceManagement.colEmployee'),
       this.i18n.translate('attendanceManagement.colDate'),
@@ -384,27 +420,22 @@ export class AttendanceManagementComponent {
       this.i18n.translate('attendanceManagement.colOvertime'),
       this.i18n.translate('attendanceManagement.colNotes'),
     ];
-    const lines = [
-      headers.join(','),
-      ...rows.map((r) =>
-        [
-          `"${this.displayName(r).replaceAll('"', '""')}"`,
+    return mapListRowsToDocument({
+      title: this.i18n.translate('attendanceManagement.pageTitle'),
+      columns: headers.map((header, i) => ({ key: `col-${i}`, header, order: i, visible: true })),
+      rows: rows.map((r) => ({
+        cells: [
+          this.displayName(r),
           r.workDate,
           this.formatTime(r.checkInAt),
           this.formatTime(r.checkOutAt),
           this.i18n.translate(this.statusLabelKey(r.status)),
-          r.overtimeHours ?? '',
-          `"${(r.notes ?? '').replaceAll('"', '""')}"`,
-        ].join(','),
-      ),
-    ];
-    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'attendance.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+          r.overtimeHours != null ? String(r.overtimeHours) : '',
+          r.notes ?? '',
+        ],
+      })),
+      locale: this.i18n.lang(),
+    });
   }
 
   protected goPage(p: number): void {

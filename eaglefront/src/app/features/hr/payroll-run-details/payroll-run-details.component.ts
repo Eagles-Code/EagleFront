@@ -16,6 +16,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { PAYROLL_LIST_BRANCH_STORAGE_KEY, writeStoredHrBranch } from '../../../core/hr/hr-branch-context';
 import { PAYROLL_PERMISSIONS, authHasPayrollPermission } from '../../../core/hr/payroll-permissions';
+import { authHasModuleApprovePermission } from '../../../core/permissions/document-action-permissions';
 import { PayrollRunsService, type PayrollItemsByEmployeeDto } from '../../../core/hr/payroll-runs.service';
 import { hrPayrollAppPath } from '../payroll.routes';
 import { HrBentoCardComponent } from '../design/hr-bento-card/hr-bento-card.component';
@@ -132,7 +133,12 @@ export class PayrollRunDetailsComponent {
   }
 
   protected canComplete(): boolean {
-    return this.hasEditPermission() && this.isDraft() && this.items().length > 0 && !this.actionBusy();
+    return (
+      authHasModuleApprovePermission(this.auth, 'hr.payroll') &&
+      this.isDraft() &&
+      this.items().length > 0 &&
+      !this.actionBusy()
+    );
   }
 
   protected canPay(): boolean {

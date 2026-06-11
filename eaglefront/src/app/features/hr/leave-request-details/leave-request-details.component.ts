@@ -15,6 +15,11 @@ import {
 import type { EmployeeDetailDto } from '../../../core/models/employee.model';
 import type { LeaveTypeLookupItemDto } from '../../../core/models/leave-type.model';
 import { LEAVE_REQUEST_PERMISSIONS, authHasLeaveRequestPermission } from '../../../core/hr/leave-request-permissions';
+import { authHasModuleApprovePermission } from '../../../core/permissions/document-action-permissions';
+import { mapDocumentDetailToDocument } from '../../../core/print-export/mappers/document-detail.mapper';
+import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
+import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
 import { LeaveRequestsService } from '../../../core/hr/leave-requests.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -29,7 +34,7 @@ import {
 
 @Component({
   selector: 'app-leave-request-details',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './leave-request-details.component.html',
   styleUrl: './leave-request-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +48,9 @@ export class LeaveRequestDetailsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly printExport = inject(PrintExportFacade);
+
+  private static readonly RESOURCE = 'hr.leave-request';
 
   protected readonly loading = signal(true);
   protected readonly actionBusy = signal(false);
@@ -95,7 +103,11 @@ export class LeaveRequestDetailsComponent {
     return authHasLeaveRequestPermission(this.auth, LEAVE_REQUEST_PERMISSIONS.delete);
   }
 
-  protected canAct(): boolean {
+  protected canApproveAct(): boolean {
+    return authHasModuleApprovePermission(this.auth, 'hr.leave-request') && this.detail()?.status === LEAVE_REQUEST_PENDING && !this.actionBusy();
+  }
+
+  protected canCancelAct(): boolean {
     return this.hasEditPermission() && this.detail()?.status === LEAVE_REQUEST_PENDING && !this.actionBusy();
   }
 
@@ -117,7 +129,54 @@ export class LeaveRequestDetailsComponent {
   }
 
   protected print(): void {
-    window.print();
+    if (!this.detail()) {
+      return;
+    }
+    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportPdf(): void {
+    if (!this.detail()) {
+      return;
+    }
+    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportExcel(): void {
+    if (!this.detail()) {
+      return;
+    }
+    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportCsv(): void {
+    if (!this.detail()) {
+      return;
+    }
+    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+  }
+
+  private printOptions() {
+    const d = this.detail()!;
+    return { resourceCode: LeaveRequestDetailsComponent.RESOURCE, fileName: `leave-request-${d.publicId.slice(0, 8)}` };
+  }
+
+  private buildPrintDocument(): PrintDocumentRequest {
+    const d = this.detail()!;
+    return mapDocumentDetailToDocument({
+      title: this.i18n.translate('leaveRequestDetails.pageTitle'),
+      subtitle: this.displayName(),
+      fields: [
+        { label: this.i18n.translate('leaveRequestDetails.employeeCode'), value: d.employeeCode },
+        { label: this.i18n.translate('leaveRequests.colLeaveType'), value: this.leaveTypeLabel(d) },
+        { label: this.i18n.translate('leaveRequests.colDays'), value: String(d.requestedDays) },
+        { label: this.i18n.translate('leaveRequests.fromDate'), value: formatLeaveRequestDate(d.fromDate, this.i18n.lang()) },
+        { label: this.i18n.translate('leaveRequests.toDate'), value: formatLeaveRequestDate(d.toDate, this.i18n.lang()) },
+        { label: this.i18n.translate('leaveRequests.colStatus'), value: this.i18n.translate(this.statusLabelKey(d.status)) },
+        { label: this.i18n.translate('leaveRequestDetails.extraDetails'), value: d.reason || this.i18n.translate('leaveRequestDetails.noReason') },
+      ],
+      locale: this.i18n.lang(),
+    });
   }
 
   protected approve(): void {
@@ -134,7 +193,7 @@ export class LeaveRequestDetailsComponent {
 
   protected canSyncAttendance(): boolean {
     return (
-      this.hasEditPermission() &&
+      authHasModuleApprovePermission(this.auth, 'hr.leave-request') &&
       this.detail()?.status === LEAVE_REQUEST_APPROVED &&
       !this.actionBusy()
     );
@@ -264,7 +323,14 @@ export class LeaveRequestDetailsComponent {
 
   private runAction(action: 'approve' | 'reject' | 'cancel'): void {
     const d = this.detail();
-    if (!d || !this.canAct()) {
+    if (!d) {
+      return;
+    }
+    if (action === 'cancel') {
+      if (!this.canCancelAct()) {
+        return;
+      }
+    } else if (!this.canApproveAct()) {
       return;
     }
     this.actionBusy.set(true);

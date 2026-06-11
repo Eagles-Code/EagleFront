@@ -1,0 +1,199 @@
+<div class="ha-page hr-enterprise-page">
+  @if (!hasViewPermission()) {
+    <div class="ha-banner ha-banner--warn">{{ 'hrApprovals.noPermission' | translate }}</div>
+  } @else {
+    <app-hr-page-header
+      [title]="'hrApprovals.pageTitle' | translate"
+      [description]="'hrApprovals.pageSubtitle' | translate"
+    />
+
+    @if (error()) {
+      <div class="ha-banner ha-banner--error">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="ha-banner ha-banner--success">{{ success() }}</div>
+    }
+
+    <div class="hr-bento hr-bento--3">
+      <app-hr-bento-card
+        [label]="'hrApprovals.kpiTotalPending' | translate"
+        [value]="totalPendingCount()"
+        icon="pending_actions"
+        variant="enterprise-loan"
+      />
+      <app-hr-bento-card
+        [label]="'hrApprovals.kpiHrPending' | translate"
+        [value]="hrPendingCount()"
+        icon="description"
+        variant="enterprise-mission"
+      />
+      <app-hr-bento-card
+        [label]="'hrApprovals.kpiLeavePending' | translate"
+        [value]="leavePendingCount()"
+        icon="event_busy"
+        variant="enterprise-overtime"
+      />
+    </div>
+
+    <app-hr-filter-bar>
+      <div class="ha-filters">
+        <label>
+          <span class="ha-filters__label">{{ 'hrApprovals.filterSource' | translate }}</span>
+          <select [value]="sourceFilter()" (change)="onSourceChange($any($event.target).value)">
+            <option value="all">{{ 'hrApprovals.sourceAll' | translate }}</option>
+            <option value="hr-request">{{ 'hrApprovals.sourceHrRequest' | translate }}</option>
+            <option value="leave-request">{{ 'hrApprovals.sourceLeaveRequest' | translate }}</option>
+          </select>
+        </label>
+        @if (showHrTypeFilter()) {
+          <label>
+            <span class="ha-filters__label">{{ 'hrApprovals.filterHrType' | translate }}</span>
+            <select [value]="hrTypeFilter()" (change)="hrTypeFilter.set($any($event.target).value); applyFilters()">
+              <option value="">{{ 'hrApprovals.allHrTypes' | translate }}</option>
+              @for (type of requestTypes; track type) {
+                <option [value]="type">{{ hrTypeLabel(type) }}</option>
+              }
+            </select>
+          </label>
+        }
+        <label class="ha-filters__search">
+          <span class="ha-filters__label">{{ 'hrApprovals.filterSearch' | translate }}</span>
+          <input
+            [value]="search()"
+            (input)="search.set($any($event.target).value); pageIndex.set(0)"
+            (keyup.enter)="applyFilters()"
+            [placeholder]="'hrApprovals.searchPlaceholder' | translate"
+          />
+        </label>
+      </div>
+    </app-hr-filter-bar>
+
+    <div class="hr-table-card">
+      <div class="hr-table-card__header">
+        <h2>{{ 'hrApprovals.tableTitle' | translate }}</h2>
+      </div>
+      <div class="hr-table-wrap">
+        <table class="hr-table">
+          <thead>
+            <tr>
+              <th>{{ 'hrApprovals.colType' | translate }}</th>
+              <th>{{ 'hrApprovals.colEmployee' | translate }}</th>
+              <th class="text-center">{{ 'hrApprovals.colDate' | translate }}</th>
+              <th class="text-center">{{ 'hrApprovals.colAmount' | translate }}</th>
+              <th class="text-center">{{ 'hrApprovals.colStatus' | translate }}</th>
+              <th>{{ 'hrApprovals.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading() && pageRows().length === 0) {
+              <tr><td colspan="6">{{ 'hrApprovals.loading' | translate }}</td></tr>
+            } @else if (pageRows().length === 0) {
+              <tr><td colspan="6">{{ 'hrApprovals.empty' | translate }}</td></tr>
+            } @else {
+              @for (row of pageRows(); track row.publicId + row.source) {
+                <tr>
+                  <td>
+                    <span [class]="row.typeBadgeClass">{{ row.typeLabel }}</span>
+                  </td>
+                  <td>
+                    <div class="ha-employee">
+                      <div class="ha-employee__name">{{ row.employeeLabel }}</div>
+                      @if (row.subtitle) {
+                        <div class="ha-employee__meta">{{ row.subtitle }}</div>
+                      }
+                    </div>
+                  </td>
+                  <td class="hr-mono text-center">{{ row.dateLabel }}</td>
+                  <td class="hr-mono text-center" style="font-weight: 700">{{ row.amount ?? '—' }}</td>
+                  <td class="text-center">
+                    <span [class]="row.statusBadgeClass">{{ row.statusLabel }}</span>
+                  </td>
+                  <td>
+                    <div class="ha-actions">
+                      @if (canAct(row)) {
+                        <button
+                          type="button"
+                          class="hr-btn hr-btn--primary ha-actions__approve"
+                          [disabled]="busyId() === row.publicId"
+                          (click)="approve(row)"
+                        >
+                          {{ 'hrApprovals.approve' | translate }}
+                        </button>
+                        <button
+                          type="button"
+                          class="hr-icon-action hr-icon-action--danger"
+                          [disabled]="busyId() === row.publicId"
+                          (click)="openRejectModal(row)"
+                          [attr.aria-label]="'hrApprovals.reject' | translate"
+                        >
+                          <span class="material-symbols-outlined" translate="no">close</span>
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="hr-icon-action"
+                        (click)="openDetails(row)"
+                        [attr.aria-label]="'hrApprovals.view' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">visibility</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+      <footer class="app-pagination app-pagination--in-card">
+        <p style="margin: 0; font-size: 0.875rem">
+          {{ 'hrApprovals.pagination' | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() } }}
+        </p>
+        <nav style="display: flex; gap: 0.25rem">
+          <button type="button" class="hr-btn hr-btn--outline" [disabled]="pageIndex() <= 0 || loading()" (click)="goPage(pageIndex() - 1)">‹</button>
+          @for (p of pageNumbers(); track p) {
+            <button
+              type="button"
+              class="hr-btn hr-btn--outline"
+              [style.font-weight]="p === pageIndex() + 1 ? '700' : '400'"
+              [disabled]="loading()"
+              (click)="goPage(p - 1)"
+            >
+              {{ p }}
+            </button>
+          }
+          <button type="button" class="hr-btn hr-btn--outline" [disabled]="pageIndex() >= totalPages() - 1 || loading()" (click)="goPage(pageIndex() + 1)">›</button>
+        </nav>
+      </footer>
+    </div>
+  }
+</div>
+
+@if (rejectTarget(); as row) {
+  <div class="ha-modal-backdrop" role="dialog" aria-modal="true" (click)="closeRejectModal()" (keydown.escape)="closeRejectModal()">
+    <div class="ha-modal surface-card" (click)="$event.stopPropagation()">
+      <h2 class="ha-modal__title">{{ 'hrApprovals.rejectModalTitle' | translate }}</h2>
+      <p class="ha-modal__subtitle">{{ row.employeeLabel }} — {{ row.typeLabel }}</p>
+      @if (rejectError()) {
+        <div class="ha-banner ha-banner--error">{{ rejectError() }}</div>
+      }
+      @if (row.source === 'hr-request') {
+        <label class="ha-modal__field">
+          <span>{{ 'hrApprovals.rejectReasonLabel' | translate }} *</span>
+          <textarea
+            rows="3"
+            [value]="rejectReason()"
+            (input)="rejectReason.set($any($event.target).value)"
+            [placeholder]="'hrApprovals.rejectReasonPlaceholder' | translate"
+          ></textarea>
+        </label>
+      }
+      <div class="ha-modal__actions">
+        <button type="button" class="hr-btn hr-btn--primary" [disabled]="busyId() === row.publicId" (click)="confirmReject()">
+          {{ 'hrApprovals.reject' | translate }}
+        </button>
+        <button type="button" class="hr-btn hr-btn--outline" (click)="closeRejectModal()">{{ 'hrApprovals.cancel' | translate }}</button>
+      </div>
+    </div>
+  </div>
+}

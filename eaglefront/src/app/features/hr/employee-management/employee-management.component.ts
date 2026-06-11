@@ -18,6 +18,10 @@ import {
   EMPLOYEE_PERMISSIONS,
   authHasEmployeePermission,
 } from '../../../core/hr/employee-permissions';
+import { mapListRowsToDocument } from '../../../core/print-export/mappers/list-rows.mapper';
+import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
+import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
 import { EmployeesService } from '../../../core/hr/employees.service';
 import { JobTitlesService } from '../../../core/hr/job-titles.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
@@ -34,7 +38,7 @@ import { resolveEmployeeListError } from '../employee.util';
 
 @Component({
   selector: 'app-employee-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './employee-management.component.html',
   styleUrl: './employee-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,6 +52,9 @@ export class EmployeeManagementComponent {
   private readonly branchLookup = inject(BranchLookupService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly printExport = inject(PrintExportFacade);
+
+  private static readonly RESOURCE = 'hr.employee';
 
   private readonly listRequest = new Subject<void>();
   private searchDebounceId?: ReturnType<typeof setTimeout>;
@@ -350,11 +357,40 @@ export class EmployeeManagementComponent {
     this.requestListLoad();
   }
 
-  protected exportCsv(): void {
-    const rows = this.filteredRows();
-    if (rows.length === 0) {
+  protected printList(): void {
+    if (this.filteredRows().length === 0) {
       return;
     }
+    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportPdf(): void {
+    if (this.filteredRows().length === 0) {
+      return;
+    }
+    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportExcel(): void {
+    if (this.filteredRows().length === 0) {
+      return;
+    }
+    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportCsv(): void {
+    if (this.filteredRows().length === 0) {
+      return;
+    }
+    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+  }
+
+  private printOptions() {
+    return { resourceCode: EmployeeManagementComponent.RESOURCE, fileName: 'employees' };
+  }
+
+  private buildPrintDocument(): PrintDocumentRequest {
+    const rows = this.filteredRows();
     const headers = [
       this.i18n.translate('employeeManagement.colCode'),
       this.i18n.translate('employeeManagement.colEmployee'),
@@ -363,26 +399,21 @@ export class EmployeeManagementComponent {
       this.i18n.translate('employeeManagement.colHireDate'),
       this.i18n.translate('employeeManagement.colStatus'),
     ];
-    const lines = [
-      headers.join(','),
-      ...rows.map((r) =>
-        [
+    return mapListRowsToDocument({
+      title: this.i18n.translate('employeeManagement.pageTitle'),
+      columns: headers.map((header, i) => ({ key: `col-${i}`, header, order: i, visible: true })),
+      rows: rows.map((r) => ({
+        cells: [
           r.employeeCode,
-          `"${this.displayName(r).replaceAll('"', '""')}"`,
-          `"${this.departmentLabel(r).replaceAll('"', '""')}"`,
-          `"${this.jobTitleLabel(r).replaceAll('"', '""')}"`,
+          this.displayName(r),
+          this.departmentLabel(r),
+          this.jobTitleLabel(r),
           r.hireDate,
           this.i18n.translate(this.statusLabelKey(r.employmentStatus)),
-        ].join(','),
-      ),
-    ];
-    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'employees.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+        ],
+      })),
+      locale: this.i18n.lang(),
+    });
   }
 
   protected refresh(): void {

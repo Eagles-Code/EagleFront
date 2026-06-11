@@ -9,8 +9,14 @@
         <p class="rep-masthead__subtitle">{{ 'cashFlowReport.pageSubtitle' | translate }}</p>
       </div>
       <div class="rep-masthead__actions">
-        <button type="button" class="rep-btn rep-btn--ghost" (click)="exportCsv()">{{ 'cashFlowReport.exportCsv' | translate }}</button>
-        <button type="button" class="rep-btn rep-btn--primary" (click)="printReport()">{{ 'cashFlowReport.print' | translate }}</button>
+        <app-print-export-toolbar
+          resourceCode="reports.view"
+          [disabled]="!data()"
+          (printClick)="printReport()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
       </div>
     </header>
 

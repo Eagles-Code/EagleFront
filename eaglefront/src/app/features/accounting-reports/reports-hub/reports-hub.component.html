@@ -10,14 +10,11 @@
         <p class="rep-masthead__subtitle">{{ 'reportsHub.pageSubtitle' | translate }}</p>
       </div>
       <div class="rep-masthead__actions">
-        <button type="button" class="rep-btn rep-btn--ghost" (click)="printLog()">
-          <span class="material-symbols-outlined" translate="no">download</span>
-          {{ 'reportsHub.batchExport' | translate }}
-        </button>
-        <button type="button" class="rep-btn rep-btn--primary" (click)="printLog()">
-          <span class="material-symbols-outlined" translate="no">print</span>
-          {{ 'reportsHub.printLog' | translate }}
-        </button>
+        <app-print-export-toolbar
+          resourceCode="reports.view"
+          [disabled]="!hasBranchContext()"
+          (printClick)="printLog()"
+        />
       </div>
     </header>
 

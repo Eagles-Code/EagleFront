@@ -16,14 +16,16 @@ import { BranchLookupService } from '../../../core/branches/branch-lookup.servic
 import { TokenStore } from '../../../core/auth/token-store.service';
 import { HrReportsService } from '../../../core/reports/hr-reports.service';
 import { authHasHrReportPermission } from '../../../core/reports/hr-report-permissions';
+import { buildAccountingReportDocument } from '../../../core/print-export/mappers/accounting-report.mapper';
+import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
+import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
-import type { LocaleId } from '../../../core/i18n/locale.util';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import { branchLookupLabel } from '../../journal-entries/journal-entry.utils';
 import { currentYearDateRange } from '../../accounting-reports/report-date.util';
 import { formatReportError } from '../../accounting-reports/report-errors.util';
-import { downloadCsv, openReportPrintWindow } from '../../accounting-reports/report-print.util';
 import {
   HR_REPORT_BRANCH_STORAGE_KEY,
   readStoredHrBranch,
@@ -59,7 +61,7 @@ const REPORT_META: Record<string, ReportMeta> = {
 
 @Component({
   selector: 'app-hr-report-page',
-  imports: [FormsModule, RouterLink, TranslatePipe],
+  imports: [FormsModule, RouterLink, TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './hr-report-page.component.html',
   styleUrls: ['../../accounting-reports/rep-shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,6 +74,9 @@ export class HrReportPageComponent {
   private readonly branchLookup = inject(BranchLookupService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly printExport = inject(PrintExportFacade);
+
+  private static readonly REPORT_RESOURCE = 'reports.view';
 
   protected readonly hubPath = hrReportsAppPath();
   protected readonly loading = signal(false);
@@ -176,28 +181,49 @@ export class HrReportPageComponent {
   }
 
   protected exportCsv(): void {
-    const section = this.reportSections()[0];
-    if (!section?.rows.length) {
+    if (!this.hasReportRows()) {
       return;
     }
-    const cols = hrReportColumnKeys(section.rows);
-    const data = section.rows.map((r) => cols.map((c) => formatHrReportCell(r[c], this.lang())));
-    downloadCsv(`${this.reportKey()}-report.csv`, cols, data);
+    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportPdf(): void {
+    if (!this.hasReportRows()) {
+      return;
+    }
+    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportExcel(): void {
+    if (!this.hasReportRows()) {
+      return;
+    }
+    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
   }
 
   protected printReport(): void {
-    const section = this.reportSections()[0];
-    if (!section?.rows.length) {
+    if (!this.hasReportRows()) {
       return;
     }
+    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+  }
+
+  private printOptions() {
+    return {
+      resourceCode: HrReportPageComponent.REPORT_RESOURCE,
+      fileName: `${this.reportKey()}-report`,
+    };
+  }
+
+  private buildPrintDocument(): PrintDocumentRequest {
+    const section = this.reportSections()[0];
     const cols = hrReportColumnKeys(section.rows);
-    openReportPrintWindow({
-      locale: this.lang() as LocaleId,
+    return buildAccountingReportDocument({
       title: this.i18n.translate(this.meta().titleKey),
       columns: cols.map((c) => ({ header: c })),
-      rows: section.rows.map((r) => ({
-        cells: cols.map((c) => formatHrReportCell(r[c], this.lang())),
-      })),
+      rows: section.rows.map((r) => cols.map((c) => formatHrReportCell(r[c], this.lang()))),
+      locale: this.lang() as 'ar' | 'en',
+      fileName: this.printOptions().fileName,
     });
   }
 

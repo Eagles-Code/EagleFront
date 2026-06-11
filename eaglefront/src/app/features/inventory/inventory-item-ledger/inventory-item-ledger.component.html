@@ -11,22 +11,14 @@
         <p class="iil-masthead__description">{{ 'inventoryItemLedger.pageDescription' | translate }}</p>
       </div>
       <div class="iil-masthead__actions">
-        <button
-          type="button"
-          class="iil-btn iil-btn--outline"
+        <app-print-export-toolbar
+          resourceCode="inventory.balance"
           [disabled]="ledgerRows().length === 0"
-          (click)="exportCsv()"
-        >
-          {{ 'inventoryItemLedger.exportCsv' | translate }}
-        </button>
-        <button
-          type="button"
-          class="iil-btn iil-btn--outline"
-          [disabled]="ledgerRows().length === 0"
-          (click)="printTable()"
-        >
-          {{ 'inventoryItemLedger.print' | translate }}
-        </button>
+          (printClick)="printTable()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
       </div>
     </header>
 

@@ -154,14 +154,14 @@
       <div class="imm-table-card__head">
         <h2 class="imm-table-card__title">{{ 'inventoryMovementManagement.tableTitle' | translate }}</h2>
         <div class="imm-table-card__actions imm-no-print">
-          <button type="button" class="imm-btn imm-btn--secondary" (click)="exportCsv()" [disabled]="totalCount() === 0">
-            <span class="material-symbols-outlined" translate="no">download</span>
-            {{ 'inventoryMovementManagement.exportCsv' | translate }}
-          </button>
-          <button type="button" class="imm-btn imm-btn--secondary" (click)="printTable()" [disabled]="totalCount() === 0">
-            <span class="material-symbols-outlined" translate="no">print</span>
-            {{ 'inventoryMovementManagement.print' | translate }}
-          </button>
+          <app-print-export-toolbar
+            resourceCode="inventory.movement"
+            [disabled]="totalCount() === 0"
+            (printClick)="printTable()"
+            (exportPdfClick)="exportPdf()"
+            (exportExcelClick)="exportExcel()"
+            (exportCsvClick)="exportCsv()"
+          />
         </div>
       </div>
       <div class="imm-table-scroll">

@@ -10,10 +10,14 @@
         </button>
         <h1>{{ 'leaveRequestDetails.pageTitle' | translate }} @if (detail(); as d) { <span>#{{ d.publicId.slice(0, 8) }}</span> }</h1>
       </div>
-      <button type="button" class="lrd-print" (click)="print()">
-        <span class="material-symbols-outlined" translate="no">print</span>
-        {{ 'leaveRequestDetails.print' | translate }}
-      </button>
+      <app-print-export-toolbar
+        resourceCode="hr.leave-request"
+        [disabled]="!detail()"
+        (printClick)="print()"
+        (exportPdfClick)="exportPdf()"
+        (exportExcelClick)="exportExcel()"
+        (exportCsvClick)="exportCsv()"
+      />
     </header>
 
     @if (error()) {
@@ -105,15 +109,15 @@
 
           <section class="surface-card lrd-actions">
             <h2>{{ 'leaveRequestDetails.actionsTitle' | translate }}</h2>
-            <button type="button" class="lrd-action lrd-action--primary" [disabled]="!canAct()" (click)="approve()">
+            <button type="button" class="lrd-action lrd-action--primary" [disabled]="!canApproveAct()" (click)="approve()">
               <span class="material-symbols-outlined" translate="no">check_circle</span>
               {{ 'leaveRequests.approve' | translate }}
             </button>
-            <button type="button" class="lrd-action lrd-action--danger" [disabled]="!canAct()" (click)="reject()">
+            <button type="button" class="lrd-action lrd-action--danger" [disabled]="!canApproveAct()" (click)="reject()">
               <span class="material-symbols-outlined" translate="no">cancel</span>
               {{ 'leaveRequests.reject' | translate }}
             </button>
-            <button type="button" class="lrd-action" [disabled]="!canAct()" (click)="cancel()">
+            <button type="button" class="lrd-action" [disabled]="!canCancelAct()" (click)="cancel()">
               <span class="material-symbols-outlined" translate="no">block</span>
               {{ 'leaveRequests.cancelRequest' | translate }}
             </button>

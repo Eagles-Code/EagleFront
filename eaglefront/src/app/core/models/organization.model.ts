@@ -3,6 +3,8 @@ export interface OrganizationDetailDto {
   publicId: string;
   code: string;
   logoUrl: string | null;
+  commercialRegistration: string | null;
+  taxNumber: string | null;
   isActive: boolean;
   nameAr: string;
   nameEn: string;

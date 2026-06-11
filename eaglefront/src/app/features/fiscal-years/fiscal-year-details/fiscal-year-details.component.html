@@ -33,10 +33,13 @@
             {{ 'fiscalYearDetails.closeYear' | translate }}
           </button>
         }
-        <button type="button" class="fyd-btn fyd-btn--outline" (click)="printReport()">
-          <span class="material-symbols-outlined" translate="no">print</span>
-          {{ 'fiscalYearDetails.printReport' | translate }}
-        </button>
+        <app-print-export-toolbar
+          resourceCode="accounting.fiscal-year"
+          (printClick)="printReport()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
         @if (hasEditPermission()) {
           <button type="button" class="fyd-btn fyd-btn--outline" (click)="openEdit()">
             <span class="material-symbols-outlined" translate="no">edit</span>

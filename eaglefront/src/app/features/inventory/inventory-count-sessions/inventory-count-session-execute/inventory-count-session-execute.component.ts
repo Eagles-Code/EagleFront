@@ -25,6 +25,7 @@ import {
   authHasInventoryCountEditPermission,
   authHasInventoryCountViewPermission,
 } from '../../../../core/inventory/inventory-count-session-permissions';
+import { authHasModuleApprovePermission } from '../../../../core/permissions/document-action-permissions';
 import {
   collectServerCountedQtyUpdates,
   countLinesWithCountedQty,
@@ -221,6 +222,10 @@ export class InventoryCountSessionExecuteComponent {
     return authHasInventoryCountEditPermission(this.auth);
   }
 
+  protected hasDocumentApprovePermission(): boolean {
+    return authHasModuleApprovePermission(this.auth, 'inventory.count');
+  }
+
   protected sessionTitle(d: InventoryCountSessionDetailDto): string {
     return this.i18n.lang() === 'en' ? d.nameEn || d.nameAr : d.nameAr || d.nameEn;
   }
@@ -360,7 +365,7 @@ export class InventoryCountSessionExecuteComponent {
 
   protected confirmApprove(): void {
     const d = this.detail();
-    if (!d || !this.hasEditPermission()) {
+    if (!d || !this.hasDocumentApprovePermission()) {
       return;
     }
     this.saving.set(true);

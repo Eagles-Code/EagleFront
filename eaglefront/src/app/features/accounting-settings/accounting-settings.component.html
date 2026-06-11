@@ -50,32 +50,49 @@
                 <div class="app-toggle-row">
                   <span class="app-toggle-row__label">{{ 'accountingSettings.autoPostSales' | translate }}</span>
                   <label class="app-switch">
-                    <input type="checkbox" class="app-switch__input" formControlName="autoPostSalesInvoices" />
+                    <input
+                      type="checkbox"
+                      class="app-switch__input"
+                      formControlName="autoPostSalesInvoices"
+                      [disabled]="autoPostTogglesDisabled()"
+                    />
                     <span class="app-switch__track" aria-hidden="true"></span>
                   </label>
                 </div>
-                <div class="acs-toggle-row acs-toggle-row--disabled">
+                <div class="app-toggle-row">
                   <span class="app-toggle-row__label">{{ 'accountingSettings.autoPostPurchase' | translate }}</span>
-                  <label
-                    class="app-switch app-switch--readonly"
-                    [attr.title]="'accountingSettings.autoPostSoon' | translate"
-                  >
-                    <input type="checkbox" class="app-switch__input" disabled checked />
+                  <label class="app-switch">
+                    <input
+                      type="checkbox"
+                      class="app-switch__input"
+                      formControlName="autoPostPurchaseInvoices"
+                      [disabled]="autoPostTogglesDisabled()"
+                    />
                     <span class="app-switch__track" aria-hidden="true"></span>
                   </label>
                 </div>
                 <div class="app-toggle-row">
                   <span class="app-toggle-row__label">{{ 'accountingSettings.autoPostPayroll' | translate }}</span>
                   <label class="app-switch">
-                    <input type="checkbox" class="app-switch__input" formControlName="autoPostPayroll" />
+                    <input
+                      type="checkbox"
+                      class="app-switch__input"
+                      formControlName="autoPostPayroll"
+                      [disabled]="autoPostTogglesDisabled()"
+                    />
                     <span class="app-switch__track" aria-hidden="true"></span>
                   </label>
                 </div>
               </div>
+              <p class="acs-card__desc">{{ 'accountingSettings.purchasePostHint' | translate }}</p>
               <p class="acs-card__desc">{{ 'accountingSettings.payrollPostHint' | translate }}</p>
               <label class="acs-editable-field">
                 <span class="acs-editable-field__label">{{ 'accountingSettings.payrollExpenseAccount' | translate }}</span>
-                <select class="acs-select" formControlName="payrollExpenseAccountPublicId">
+                <select
+                  class="acs-select"
+                  formControlName="payrollExpenseAccountPublicId"
+                  [disabled]="autoPostTogglesDisabled()"
+                >
                   <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
                   @for (a of accounts(); track a.publicId) {
                     <option [value]="a.publicId">{{ accountLabel(a) }}</option>

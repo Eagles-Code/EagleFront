@@ -26,6 +26,10 @@ import {
   authHasInventoryCountDeletePermission,
   authHasInventoryCountViewPermission,
 } from '../../../../core/inventory/inventory-count-session-permissions';
+import { mapListRowsToDocument } from '../../../../core/print-export/mappers/list-rows.mapper';
+import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
+import { PrintExportFacade } from '../../../../core/print-export/services/print-export-facade.service';
 import type { InventoryCountSessionsSummaryDto } from '../../../../core/inventory/inventory-count-session.model';
 import { InventoryCountSessionsService } from '../../../../core/inventory/inventory-count-sessions.service';
 import { resolveInventoryCountSessionError } from '../inventory-count-session-error.util';
@@ -34,7 +38,7 @@ type StatusTab = 'all' | 'open' | 'posted';
 
 @Component({
   selector: 'app-inventory-count-session-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './inventory-count-session-management.component.html',
   styleUrl: './inventory-count-session-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +49,9 @@ export class InventoryCountSessionManagementComponent {
   private readonly auth = inject(AuthService);
   private readonly sessionsApi = inject(InventoryCountSessionsService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly printExport = inject(PrintExportFacade);
+
+  private static readonly RESOURCE = 'inventory.count';
   private readonly router = inject(Router);
   private readonly listRequest = new Subject<void>();
 
@@ -204,27 +211,43 @@ export class InventoryCountSessionManagementComponent {
     });
   }
 
+  protected printList(): void {
+    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportPdf(): void {
+    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportExcel(): void {
+    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+  }
+
   protected exportCsv(): void {
-    const header = ['Code', 'Name', 'Warehouse', 'Date', 'Status', 'Progress'];
-    const lines = this.rows().map((r) =>
-      [
-        r.code,
-        this.sessionTitle(r),
-        this.warehouseName(r),
-        r.countDate,
-        String(r.status),
-        `${r.progressPercent}%`,
-      ].join(','),
-    );
-    const blob = new Blob([`\uFEFF${[header.join(','), ...lines].join('\n')}`], {
-      type: 'text/csv;charset=utf-8;',
+    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+  }
+
+  private printOptions() {
+    return { resourceCode: InventoryCountSessionManagementComponent.RESOURCE, fileName: 'inventory-count-sessions' };
+  }
+
+  private buildPrintDocument(): PrintDocumentRequest {
+    const headers = ['Code', 'Name', 'Warehouse', 'Date', 'Status', 'Progress'];
+    return mapListRowsToDocument({
+      title: this.i18n.translate('inventoryCountSessionManagement.pageTitle'),
+      columns: headers.map((header, i) => ({ key: `col-${i}`, header, order: i, visible: true })),
+      rows: this.rows().map((r) => ({
+        cells: [
+          r.code,
+          this.sessionTitle(r),
+          this.warehouseName(r),
+          r.countDate,
+          String(r.status),
+          `${r.progressPercent}%`,
+        ],
+      })),
+      locale: this.i18n.lang(),
     });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'inventory-count-sessions.csv';
-    a.click();
-    URL.revokeObjectURL(url);
   }
 
   private ensureUserThenLoad(): void {

@@ -15,6 +15,10 @@ import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { AccountingReportsService } from '../../../core/accounting/accounting-reports.service';
 import { JOURNAL_ENTRY_PERMISSIONS } from '../../../core/accounting/journal-entry-permissions';
 import { REPORT_PERMISSIONS } from '../../../core/accounting/report-permissions';
+import { buildAccountingReportDocument } from '../../../core/print-export/mappers/accounting-report.mapper';
+import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
+import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
@@ -28,11 +32,10 @@ import {
 import { formatReportError } from '../report-errors.util';
 import { ReportCurrencyService } from '../report-currency.service';
 import { ReportFilterStateService } from '../report-filter-state.service';
-import { openReportPrintWindow } from '../report-print.util';
 
 @Component({
   selector: 'app-financial-statements-report',
-  imports: [DecimalPipe, FormsModule, RouterLink, TranslatePipe],
+  imports: [DecimalPipe, FormsModule, RouterLink, TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './financial-statements-report.component.html',
   styleUrls: ['../rep-shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +48,9 @@ export class FinancialStatementsReportComponent {
   private readonly filterState = inject(ReportFilterStateService);
   private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly printExport = inject(PrintExportFacade);
+
+  private static readonly REPORT_RESOURCE = 'reports.view';
 
   protected readonly lang = this.i18n.lang;
   protected readonly hubPath = accountingReportsAppPath();
@@ -173,21 +179,55 @@ export class FinancialStatementsReportComponent {
   }
 
   protected printReport(): void {
-    const inc = this.income();
-    if (!inc) {
+    if (!this.income()) {
       return;
     }
-    openReportPrintWindow({
-      locale: this.lang(),
+    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportPdf(): void {
+    if (!this.income()) {
+      return;
+    }
+    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportExcel(): void {
+    if (!this.income()) {
+      return;
+    }
+    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportCsv(): void {
+    if (!this.income()) {
+      return;
+    }
+    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+  }
+
+  private printOptions() {
+    return {
+      resourceCode: FinancialStatementsReportComponent.REPORT_RESOURCE,
+      fileName: `financial-statements-${this.filterTo()}`,
+    };
+  }
+
+  private buildPrintDocument(): PrintDocumentRequest {
+    const inc = this.income()!;
+    return buildAccountingReportDocument({
       title: this.i18n.translate('financialStatements.pageTitle'),
       subtitle: `${this.filterFrom()} — ${this.filterTo()}`,
       columns: [
         { header: this.i18n.translate('financialStatements.colItem') },
         { header: this.i18n.translate('financialStatements.colAmount'), align: 'end' },
       ],
-      rows: inc.lines.map((l) => ({
-        cells: [this.lineName(l.accountNameAr, l.accountNameEn), this.formatMoney(l.netAmount)],
-      })),
+      rows: inc.lines.map((l) => [
+        this.lineName(l.accountNameAr, l.accountNameEn),
+        this.formatMoney(l.netAmount),
+      ]),
+      locale: this.lang(),
+      fileName: this.printOptions().fileName,
     });
   }
 

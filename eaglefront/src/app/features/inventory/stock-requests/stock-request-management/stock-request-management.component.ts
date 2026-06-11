@@ -23,6 +23,10 @@ import {
   authHasStockRequestCreatePermission,
   authHasStockRequestViewPermission,
 } from '../../../../core/inventory/stock-request-permissions';
+import { mapListRowsToDocument } from '../../../../core/print-export/mappers/list-rows.mapper';
+import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
+import { PrintExportFacade } from '../../../../core/print-export/services/print-export-facade.service';
 import type { StockRequestsSummaryDto } from '../../../../core/inventory/stock-request.model';
 import { StockRequestsService } from '../../../../core/inventory/stock-requests.service';
 import type { WarehouseLookupItem } from '../../../../core/models/warehouse.model';
@@ -31,7 +35,7 @@ import { resolveStockRequestError } from '../stock-request-error.util';
 
 @Component({
   selector: 'app-stock-request-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './stock-request-management.component.html',
   styleUrl: './stock-request-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +47,9 @@ export class StockRequestManagementComponent {
   private readonly api = inject(StockRequestsService);
   private readonly warehousesApi = inject(WarehousesService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly printExport = inject(PrintExportFacade);
+
+  private static readonly RESOURCE = 'inventory.stock-request';
   private readonly router = inject(Router);
   private readonly listRequest = new Subject<void>();
 
@@ -207,29 +214,45 @@ export class StockRequestManagementComponent {
     void this.router.navigate(['/app/inventory/stock-requests', row.publicId]);
   }
 
+  protected printList(): void {
+    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportPdf(): void {
+    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportExcel(): void {
+    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+  }
+
   protected exportCsv(): void {
-    const header = ['Code', 'Requesting', 'Supplying', 'Date', 'Status', 'Lines', 'Qty', 'RequestedBy'];
-    const lines = this.rows().map((r) =>
-      [
-        r.code,
-        this.warehouseName(r, 'requesting'),
-        this.warehouseName(r, 'supplying'),
-        r.requestedAt,
-        String(r.status),
-        String(r.lineCount),
-        String(r.totalRequestedQty),
-        r.requestedByName,
-      ].join(','),
-    );
-    const blob = new Blob([`\uFEFF${[header.join(','), ...lines].join('\n')}`], {
-      type: 'text/csv;charset=utf-8;',
+    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+  }
+
+  private printOptions() {
+    return { resourceCode: StockRequestManagementComponent.RESOURCE, fileName: 'stock-requests' };
+  }
+
+  private buildPrintDocument(): PrintDocumentRequest {
+    const headers = ['Code', 'Requesting', 'Supplying', 'Date', 'Status', 'Lines', 'Qty', 'RequestedBy'];
+    return mapListRowsToDocument({
+      title: this.i18n.translate('stockRequestManagement.pageTitle'),
+      columns: headers.map((header, i) => ({ key: `col-${i}`, header, order: i, visible: true })),
+      rows: this.rows().map((r) => ({
+        cells: [
+          r.code,
+          this.warehouseName(r, 'requesting'),
+          this.warehouseName(r, 'supplying'),
+          r.requestedAt,
+          this.statusLabel(r.status),
+          String(r.lineCount),
+          String(r.totalRequestedQty),
+          r.requestedByName,
+        ],
+      })),
+      locale: this.i18n.lang(),
     });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'stock-requests.csv';
-    a.click();
-    URL.revokeObjectURL(url);
   }
 
   private ensureUserThenLoad(): void {

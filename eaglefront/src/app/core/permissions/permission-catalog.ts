@@ -1,7 +1,7 @@
 import type { LocaleId } from '../i18n/locale.util';
 
 /** Matches Eagle API permission codes: `Module.Entity.Action` (see docs/01 Auth-Identity). */
-export const PERMISSION_ACTIONS = ['View', 'Edit', 'Create', 'Delete'] as const;
+export const PERMISSION_ACTIONS = ['View', 'Edit', 'Create', 'Delete', 'Approve', 'Print', 'Export'] as const;
 export type PermissionAction = (typeof PERMISSION_ACTIONS)[number];
 
 export const PERMISSION_ACTION_LABELS: readonly { ar: string; en: string }[] = [
@@ -9,6 +9,9 @@ export const PERMISSION_ACTION_LABELS: readonly { ar: string; en: string }[] = [
   { ar: 'تعديل', en: 'Edit' },
   { ar: 'إنشاء', en: 'Create' },
   { ar: 'حذف', en: 'Delete' },
+  { ar: 'اعتماد', en: 'Approve' },
+  { ar: 'طباعة', en: 'Print' },
+  { ar: 'تصدير', en: 'Export' },
 ];
 
 export interface ResourcePermissionDefinition {
@@ -68,6 +71,18 @@ export const PERMISSION_RESOURCE_CATALOG: readonly ResourcePermissionDefinition[
     moduleKey: 'Core',
     nameAr: 'إعدادات الأجهزة ونقاط البيع',
     nameEn: 'Device and POS settings',
+  },
+  {
+    resourceCode: 'core.print-export',
+    moduleKey: 'Core',
+    nameAr: 'طباعة وتصدير التقارير',
+    nameEn: 'Print and export',
+  },
+  {
+    resourceCode: 'core.print-template',
+    moduleKey: 'Core',
+    nameAr: 'قوالب الطباعة',
+    nameEn: 'Print templates',
   },
   { resourceCode: 'catalog.category', moduleKey: 'Catalog', nameAr: 'التصنيفات', nameEn: 'Categories' },
   { resourceCode: 'catalog.brand', moduleKey: 'Catalog', nameAr: 'العلامات التجارية', nameEn: 'Brands' },
@@ -301,7 +316,6 @@ export const PERMISSION_RESOURCE_CATALOG: readonly ResourcePermissionDefinition[
     nameEn: 'POS transactions',
   },
   { resourceCode: 'reports.view', moduleKey: 'Reports', nameAr: 'عرض التقارير', nameEn: 'View reports' },
-  { resourceCode: 'reports.export', moduleKey: 'Reports', nameAr: 'تصدير التقارير', nameEn: 'Export reports' },
   {
     resourceCode: 'maintenance.work-order',
     moduleKey: 'Maintenance',
@@ -379,7 +393,7 @@ export function permissionsMatch(expected: string, granted: string): boolean {
 /** `Core.Foo.View.View` → `Core.Foo.View` (compat matrix strings that duplicated the action). */
 export function collapseDuplicatePermissionActionSuffix(code: string): string | null {
   const t = code.trim();
-  const m = t.match(/^(.+)\.(View|Edit|Create|Delete)\.\2$/i);
+  const m = t.match(/^(.+)\.(View|Edit|Create|Delete|Approve|Print|Export)\.\2$/i);
   return m ? `${m[1]}.${m[2]}` : null;
 }
 

@@ -9,14 +9,14 @@
         <p class="stmt-masthead__subtitle">{{ 'accountStatements.pageSubtitle' | translate }}</p>
       </div>
       <div class="stmt-masthead__actions">
-        <button type="button" class="stmt-btn stmt-btn--outline" (click)="exportCsv()" [disabled]="!rows().length">
-          <span class="material-symbols-outlined" translate="no">grid_on</span>
-          {{ 'accountStatements.exportCsv' | translate }}
-        </button>
-        <button type="button" class="stmt-btn stmt-btn--primary" (click)="printReport()" [disabled]="!rows().length">
-          <span class="material-symbols-outlined" translate="no">print</span>
-          {{ 'accountStatements.print' | translate }}
-        </button>
+        <app-print-export-toolbar
+          resourceCode="reports.view"
+          [disabled]="!rows().length"
+          (printClick)="printReport()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
       </div>
     </header>
 

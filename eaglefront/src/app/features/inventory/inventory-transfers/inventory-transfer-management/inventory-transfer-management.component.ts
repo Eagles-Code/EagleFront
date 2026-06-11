@@ -26,6 +26,10 @@ import {
   authHasInventoryTransferEditPermission,
   authHasInventoryTransferViewPermission,
 } from '../../../../core/inventory/inventory-transfer-permissions';
+import { mapListRowsToDocument } from '../../../../core/print-export/mappers/list-rows.mapper';
+import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
+import { PrintExportFacade } from '../../../../core/print-export/services/print-export-facade.service';
 import type { InventoryTransfersSummaryDto } from '../../../../core/inventory/inventory-transfer.model';
 import { InventoryTransfersService } from '../../../../core/inventory/inventory-transfers.service';
 import type { WarehouseLookupItem } from '../../../../core/models/warehouse.model';
@@ -33,7 +37,7 @@ import { WarehousesService } from '../../../../core/warehouses/warehouses.servic
 
 @Component({
   selector: 'app-inventory-transfer-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './inventory-transfer-management.component.html',
   styleUrl: './inventory-transfer-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +49,9 @@ export class InventoryTransferManagementComponent {
   private readonly transfersApi = inject(InventoryTransfersService);
   private readonly warehousesApi = inject(WarehousesService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly printExport = inject(PrintExportFacade);
+
+  private static readonly RESOURCE = 'inventory.transfer';
   private readonly router = inject(Router);
   private readonly listRequest = new Subject<void>();
 
@@ -238,28 +245,44 @@ export class InventoryTransferManagementComponent {
     void this.router.navigate(['/app/inventory/transfers', row.publicId, 'receive']);
   }
 
+  protected printList(): void {
+    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportPdf(): void {
+    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportExcel(): void {
+    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+  }
+
   protected exportCsv(): void {
-    const header = ['Code', 'From', 'To', 'Date', 'Status', 'Lines', 'Qty'];
-    const lines = this.rows().map((r) =>
-      [
-        r.code,
-        this.warehouseName(r, 'from'),
-        this.warehouseName(r, 'to'),
-        r.transferDate,
-        String(r.fulfillmentStatus),
-        String(r.lineCount),
-        String(r.totalQty),
-      ].join(','),
-    );
-    const blob = new Blob([`\uFEFF${[header.join(','), ...lines].join('\n')}`], {
-      type: 'text/csv;charset=utf-8;',
+    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+  }
+
+  private printOptions() {
+    return { resourceCode: InventoryTransferManagementComponent.RESOURCE, fileName: 'inventory-transfers' };
+  }
+
+  private buildPrintDocument(): PrintDocumentRequest {
+    const headers = ['Code', 'From', 'To', 'Date', 'Status', 'Lines', 'Qty'];
+    return mapListRowsToDocument({
+      title: this.i18n.translate('inventoryTransferManagement.pageTitle'),
+      columns: headers.map((header, i) => ({ key: `col-${i}`, header, order: i, visible: true })),
+      rows: this.rows().map((r) => ({
+        cells: [
+          r.code,
+          this.warehouseName(r, 'from'),
+          this.warehouseName(r, 'to'),
+          r.transferDate,
+          this.statusLabel(r.fulfillmentStatus),
+          String(r.lineCount),
+          String(r.totalQty),
+        ],
+      })),
+      locale: this.i18n.lang(),
     });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'inventory-transfers.csv';
-    a.click();
-    URL.revokeObjectURL(url);
   }
 
   private ensureUserThenLoad(): void {

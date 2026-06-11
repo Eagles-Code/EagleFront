@@ -37,6 +37,20 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'print-templates',
+        loadComponent: () =>
+          import('./features/print-templates/print-templates-list.component').then(
+            (m) => m.PrintTemplatesListComponent,
+          ),
+      },
+      {
+        path: 'print-templates/:publicId/design',
+        loadComponent: () =>
+          import('./features/print-templates/print-template-designer.component').then(
+            (m) => m.PrintTemplateDesignerComponent,
+          ),
+      },
+      {
         path: 'branches/new',
         loadComponent: () =>
           import('./features/branches/add-edit-branch/add-edit-branch.component').then((m) => m.AddEditBranchComponent),
@@ -829,70 +843,35 @@ export const routes: Routes = [
       {
         path: 'hr/approvals',
         loadComponent: () =>
-          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
-        data: {
-          titleAr: 'موافقات الموارد البشرية',
-          titleEn: 'HR approvals',
-          descriptionAr: 'لوحة لمتابعة طلبات الموارد البشرية التي تحتاج موافقة وإجراءات اعتماد.',
-          descriptionEn: 'A workspace for HR requests that need approval and approval decisions.',
-          icon: 'approval_delegation',
-          basePath: '/app/hr/approvals',
-        },
+          import('./features/hr/hr-approvals/hr-approvals.component').then((m) => m.HrApprovalsComponent),
       },
       {
         path: 'hr/public-holidays/new',
         loadComponent: () =>
-          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
-        data: {
-          titleAr: 'الإجازات الرسمية',
-          titleEn: 'Public holidays',
-          descriptionAr: 'تعريف التقويم السنوي للإجازات الرسمية حسب الفرع أو على مستوى الشركة.',
-          descriptionEn: 'Define annual public holiday calendars by branch or company-wide.',
-          icon: 'event_available',
-          basePath: '/app/hr/public-holidays',
-          mode: 'create',
-        },
+          import('./features/hr/add-edit-public-holiday/add-edit-public-holiday.component').then(
+            (m) => m.AddEditPublicHolidayComponent,
+          ),
       },
       {
         path: 'hr/public-holidays/:publicId/edit',
         loadComponent: () =>
-          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
-        data: {
-          titleAr: 'الإجازات الرسمية',
-          titleEn: 'Public holidays',
-          descriptionAr: 'تعديل بيانات إجازة رسمية.',
-          descriptionEn: 'Edit public holiday details.',
-          icon: 'event_available',
-          basePath: '/app/hr/public-holidays',
-          mode: 'edit',
-        },
+          import('./features/hr/add-edit-public-holiday/add-edit-public-holiday.component').then(
+            (m) => m.AddEditPublicHolidayComponent,
+          ),
       },
       {
         path: 'hr/public-holidays/:publicId',
         loadComponent: () =>
-          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
-        data: {
-          titleAr: 'الإجازات الرسمية',
-          titleEn: 'Public holidays',
-          descriptionAr: 'تفاصيل الإجازة الرسمية وتأثيرها على الحضور والرواتب.',
-          descriptionEn: 'Public holiday details and attendance/payroll impact.',
-          icon: 'event_available',
-          basePath: '/app/hr/public-holidays',
-          mode: 'details',
-        },
+          import('./features/hr/public-holiday-details/public-holiday-details.component').then(
+            (m) => m.PublicHolidayDetailsComponent,
+          ),
       },
       {
         path: 'hr/public-holidays',
         loadComponent: () =>
-          import('./features/hr/hr-module-page/hr-module-page.component').then((m) => m.HrModulePageComponent),
-        data: {
-          titleAr: 'الإجازات الرسمية',
-          titleEn: 'Public holidays',
-          descriptionAr: 'إدارة التقويم السنوي للإجازات الرسمية.',
-          descriptionEn: 'Manage annual public holiday calendars.',
-          icon: 'event_available',
-          basePath: '/app/hr/public-holidays',
-        },
+          import('./features/hr/public-holiday-management/public-holiday-management.component').then(
+            (m) => m.PublicHolidayManagementComponent,
+          ),
       },
       {
         path: 'hr/leave-balances/new',

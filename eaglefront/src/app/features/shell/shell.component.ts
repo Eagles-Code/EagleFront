@@ -22,6 +22,7 @@ import { NotificationHubService } from '../../core/notifications/notification-hu
 import { NotificationsService } from '../../core/notifications/notifications.service';
 import { ToastService } from '../../core/ui/toast.service';
 import { NotificationDropdownComponent } from '../notifications/notification-dropdown.component';
+import { PrintPreviewDialogComponent } from '../../core/print-export/components/print-preview-dialog/print-preview-dialog.component';
 import {
   SHELL_NAV_SECTIONS,
   findSectionIdForUrl,
@@ -31,7 +32,14 @@ import {
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, NotificationDropdownComponent],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    TranslatePipe,
+    NotificationDropdownComponent,
+    PrintPreviewDialogComponent,
+  ],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

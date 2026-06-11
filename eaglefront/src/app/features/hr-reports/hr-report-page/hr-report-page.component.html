@@ -69,8 +69,13 @@
     @if (hasReportRows()) {
       <div class="rep-actions">
         @if (reportSections().length === 1) {
-          <button type="button" class="rep-btn rep-btn--outline" (click)="exportCsv()">{{ 'hrReports.exportCsv' | translate }}</button>
-          <button type="button" class="rep-btn rep-btn--outline" (click)="printReport()">{{ 'hrReports.print' | translate }}</button>
+          <app-print-export-toolbar
+            resourceCode="reports.view"
+            (printClick)="printReport()"
+            (exportPdfClick)="exportPdf()"
+            (exportExcelClick)="exportExcel()"
+            (exportCsvClick)="exportCsv()"
+          />
         }
       </div>
       @for (section of reportSections(); track section.titleKey) {

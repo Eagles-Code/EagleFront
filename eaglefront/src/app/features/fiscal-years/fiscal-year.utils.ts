@@ -1,6 +1,10 @@
+import { buildAccountingReportDocument } from '../../core/print-export/mappers/accounting-report.mapper';
+import type { PrintDocumentRequest } from '../../core/print-export/models/print-document.model';
+import type { LocaleId } from '../../core/i18n/locale.util';
 import type {
   AccountingPeriodListItemDto,
   FiscalYearListItemDto,
+  TrialBalancePrintDto,
 } from '../../core/models/fiscal-year.model';
 
 export function findCurrentPeriodIndex(periods: AccountingPeriodListItemDto[]): number {
@@ -89,4 +93,46 @@ export function suggestFiscalYearEndDate(startDate: string): string {
 
 export function isTwelveMonthFiscalSpan(startDate: string, endDate: string): boolean {
   return suggestFiscalYearEndDate(startDate) === endDate;
+}
+
+function formatTrialBalanceMoney(n: number, locale: LocaleId): string {
+  return new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(n);
+}
+
+export function buildTrialBalancePrintDocument(
+  data: TrialBalancePrintDto,
+  locale: LocaleId,
+  labels: {
+    colCode: string;
+    colAccount: string;
+    colDebit: string;
+    colCredit: string;
+    colBalance: string;
+  },
+): PrintDocumentRequest {
+  const branchName = locale === 'en' ? data.branchNameEn : data.branchNameAr;
+  const fyName = locale === 'en' ? data.fiscalYearNameEn : data.fiscalYearNameAr;
+  return buildAccountingReportDocument({
+    title: fyName,
+    subtitle: `${data.fiscalYearCode} · ${branchName} · ${data.asOfDate}`,
+    columns: [
+      { header: labels.colCode },
+      { header: labels.colAccount },
+      { header: labels.colDebit, align: 'end' },
+      { header: labels.colCredit, align: 'end' },
+      { header: labels.colBalance, align: 'end' },
+    ],
+    rows: data.rows.map((r) => [
+      r.accountCode,
+      locale === 'en' ? r.accountNameEn : r.accountNameAr,
+      formatTrialBalanceMoney(r.totalDebit, locale),
+      formatTrialBalanceMoney(r.totalCredit, locale),
+      formatTrialBalanceMoney(r.netBalance, locale),
+    ]),
+    locale,
+    fileName: `trial-balance-${data.fiscalYearCode}`,
+  });
 }

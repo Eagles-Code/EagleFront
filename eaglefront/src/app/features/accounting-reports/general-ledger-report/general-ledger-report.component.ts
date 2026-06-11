@@ -15,6 +15,10 @@ import { AccountsService } from '../../../core/accounting/accounts.service';
 import { AccountingReportsService } from '../../../core/accounting/accounting-reports.service';
 import { JOURNAL_ENTRY_PERMISSIONS } from '../../../core/accounting/journal-entry-permissions';
 import { REPORT_PERMISSIONS } from '../../../core/accounting/report-permissions';
+import { buildAccountingReportDocument } from '../../../core/print-export/mappers/accounting-report.mapper';
+import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
+import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
@@ -34,13 +38,12 @@ import {
   ledgerTotals,
   type LedgerTableRow,
 } from '../report-ledger.util';
-import { downloadCsv, openReportPrintWindow } from '../report-print.util';
 
 const PAGE_SIZE = 10;
 
 @Component({
   selector: 'app-general-ledger-report',
-  imports: [FormsModule, RouterLink, TranslatePipe],
+  imports: [FormsModule, RouterLink, TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './general-ledger-report.component.html',
   styleUrls: ['../rep-shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +58,9 @@ export class GeneralLedgerReportComponent {
   private readonly filterState = inject(ReportFilterStateService);
   private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly printExport = inject(PrintExportFacade);
+
+  private static readonly REPORT_RESOURCE = 'reports.view';
 
   protected readonly lang = this.i18n.lang;
   protected readonly hubPath = accountingReportsAppPath();
@@ -206,9 +212,31 @@ export class GeneralLedgerReportComponent {
   }
 
   protected printReport(): void {
+    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportPdf(): void {
+    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportExcel(): void {
+    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportCsv(): void {
+    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+  }
+
+  private printOptions() {
+    return {
+      resourceCode: GeneralLedgerReportComponent.REPORT_RESOURCE,
+      fileName: `general-ledger-${this.filterTo()}`,
+    };
+  }
+
+  private buildPrintDocument(): PrintDocumentRequest {
     const rows = this.allRows();
-    openReportPrintWindow({
-      locale: this.lang(),
+    return buildAccountingReportDocument({
       title: this.i18n.translate('generalLedgerReport.pageTitle'),
       subtitle: `${this.filterFrom()} — ${this.filterTo()}`,
       columns: [
@@ -218,36 +246,16 @@ export class GeneralLedgerReportComponent {
         { header: this.i18n.translate('generalLedgerReport.colCredit'), align: 'end' },
         { header: this.i18n.translate('generalLedgerReport.colBalance'), align: 'end' },
       ],
-      rows: rows.map((r) => ({
-        cells: [
-          this.formatDate(r.entryDate),
-          r.documentNo,
-          this.formatMoney(r.debit),
-          this.formatMoney(r.credit),
-          this.formatMoney(r.runningBalance),
-        ],
-      })),
-    });
-  }
-
-  protected exportCsv(): void {
-    downloadCsv(
-      `general-ledger-${this.filterTo()}.csv`,
-      [
-        this.i18n.translate('generalLedgerReport.colDate'),
-        this.i18n.translate('generalLedgerReport.colDoc'),
-        this.i18n.translate('generalLedgerReport.colDebit'),
-        this.i18n.translate('generalLedgerReport.colCredit'),
-        this.i18n.translate('generalLedgerReport.colBalance'),
-      ],
-      this.allRows().map((r) => [
+      rows: rows.map((r) => [
         this.formatDate(r.entryDate),
         r.documentNo,
-        String(r.debit),
-        String(r.credit),
-        String(r.runningBalance),
+        this.formatMoney(r.debit),
+        this.formatMoney(r.credit),
+        this.formatMoney(r.runningBalance),
       ]),
-    );
+      locale: this.lang(),
+      fileName: this.printOptions().fileName,
+    });
   }
 
   protected maxDebitCredit(): number {

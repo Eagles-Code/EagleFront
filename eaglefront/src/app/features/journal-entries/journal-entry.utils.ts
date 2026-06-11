@@ -3,7 +3,11 @@ import type { AuthService } from '../../core/auth/auth.service';
 import { JOURNAL_ENTRY_PERMISSIONS } from '../../core/accounting/journal-entry-permissions';
 import { ApiBusinessError } from '../../core/errors/api-business.error';
 import { I18nService } from '../../core/i18n/i18n.service';
-import { JournalEntryStatus, JournalEntryPurpose } from '../../core/models/journal-entry.model';
+import {
+  JournalEntryStatus,
+  JournalEntryPurpose,
+  type JournalEntryDetailDto,
+} from '../../core/models/journal-entry.model';
 import type { BranchLookupItem } from '../../core/models/branch-lookup.model';
 import type { AccountLookupDto } from '../../core/models/account.model';
 import type { CostCenterLookupDto } from '../../core/models/cost-center.model';
@@ -222,4 +226,23 @@ export function formatJournalEntryApiError(
     return i18n.translate(`${prefix}.errorForbidden`);
   }
   return err instanceof Error ? err.message : String(err);
+}
+
+export interface JournalPrintColumnFlags {
+  currency: boolean;
+  exchangeRate: boolean;
+  partner: boolean;
+  safe: boolean;
+  bank: boolean;
+}
+
+export function journalPrintColumnFlags(detail: JournalEntryDetailDto): JournalPrintColumnFlags {
+  const lines = detail.lines;
+  return {
+    currency: lines.some((l) => !!(l.currencyCode?.trim() || l.currencyPublicId)),
+    exchangeRate: lines.some((l) => l.exchangeRate !== 1),
+    partner: lines.some((l) => !!l.partnerPublicId),
+    safe: lines.some((l) => !!l.safePublicId),
+    bank: lines.some((l) => !!l.bankAccountPublicId),
+  };
 }

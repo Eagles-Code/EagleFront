@@ -119,10 +119,10 @@
                   <button type="button" class="lrm-icon-btn" [disabled]="rowActionsBlocked(row)" (click)="openDetails(row)" [attr.aria-label]="'leaveRequests.view' | translate">
                     <span class="material-symbols-outlined" translate="no">visibility</span>
                   </button>
-                  <button type="button" class="lrm-icon-btn lrm-icon-btn--success" [disabled]="rowActionsBlocked(row) || !hasEditPermission() || row.status !== 1" (click)="approve(row)" [attr.aria-label]="'leaveRequests.approve' | translate">
+                  <button type="button" class="lrm-icon-btn lrm-icon-btn--success" [disabled]="rowActionsBlocked(row) || !hasApprovePermission() || row.status !== 1" (click)="approve(row)" [attr.aria-label]="'leaveRequests.approve' | translate">
                     <span class="material-symbols-outlined" translate="no">check_circle</span>
                   </button>
-                  <button type="button" class="lrm-icon-btn lrm-icon-btn--danger" [disabled]="rowActionsBlocked(row) || !hasEditPermission() || row.status !== 1" (click)="reject(row)" [attr.aria-label]="'leaveRequests.reject' | translate">
+                  <button type="button" class="lrm-icon-btn lrm-icon-btn--danger" [disabled]="rowActionsBlocked(row) || !hasApprovePermission() || row.status !== 1" (click)="reject(row)" [attr.aria-label]="'leaveRequests.reject' | translate">
                     <span class="material-symbols-outlined" translate="no">cancel</span>
                   </button>
                 </td>

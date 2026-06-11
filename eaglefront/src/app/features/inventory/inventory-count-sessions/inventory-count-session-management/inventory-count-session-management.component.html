@@ -10,10 +10,14 @@
         <p class="itm-subtitle">{{ 'inventoryCountSessionManagement.pageDescription' | translate }}</p>
       </div>
       <div class="itm-masthead__actions">
-        <button type="button" class="itm-btn itm-btn--outline" (click)="exportCsv()">
-          <span class="material-symbols-outlined" translate="no">download</span>
-          {{ 'inventoryCountSessionManagement.export' | translate }}
-        </button>
+        <app-print-export-toolbar
+          resourceCode="inventory.count"
+          [disabled]="rows().length === 0"
+          (printClick)="printList()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
         @if (hasCreatePermission()) {
           <button type="button" class="itm-btn itm-btn--primary" (click)="createSession()">
             <span class="material-symbols-outlined" translate="no">add</span>

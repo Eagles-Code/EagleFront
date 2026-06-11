@@ -23,6 +23,10 @@ import {
 import type { InventoryMovementDisplayRow } from '../../../core/inventory/inventory-movement.model';
 import type { InventoryMovementListItemDto } from '../../../core/inventory/inventory-movement.model';
 import { authHasInventoryMovementViewPermission } from '../../../core/inventory/inventory-movement-permissions';
+import { mapListRowsToDocument } from '../../../core/print-export/mappers/list-rows.mapper';
+import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
+import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
 import {
   buildInventoryMovementReferenceI18n,
   inventoryMovementReferenceLabel,
@@ -47,7 +51,7 @@ interface ChartDayBucket {
 
 @Component({
   selector: 'app-inventory-movement-management',
-  imports: [TranslatePipe, RouterLink],
+  imports: [TranslatePipe, RouterLink, PrintExportToolbarComponent],
   templateUrl: './inventory-movement-management.component.html',
   styleUrl: './inventory-movement-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,6 +63,9 @@ export class InventoryMovementManagementComponent {
   private readonly warehousesApi = inject(WarehousesService);
   private readonly productsApi = inject(ProductsService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly printExport = inject(PrintExportFacade);
+
+  private static readonly RESOURCE = 'inventory.movement';
   private readonly route = inject(ActivatedRoute);
   private readonly reportCurrency = inject(ReportCurrencyService);
 
@@ -349,11 +356,40 @@ export class InventoryMovementManagementComponent {
     this.pageIndex.set(Math.max(0, Math.min(max, p)));
   }
 
-  protected exportCsv(): void {
-    const rows = this.displayRows();
-    if (rows.length === 0) {
+  protected printTable(): void {
+    if (this.displayRows().length === 0) {
       return;
     }
+    this.printExport.preview(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportPdf(): void {
+    if (this.displayRows().length === 0) {
+      return;
+    }
+    this.printExport.exportPdf(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportExcel(): void {
+    if (this.displayRows().length === 0) {
+      return;
+    }
+    this.printExport.exportExcel(this.buildPrintDocument(), this.printOptions());
+  }
+
+  protected exportCsv(): void {
+    if (this.displayRows().length === 0) {
+      return;
+    }
+    this.printExport.exportCsv(this.buildPrintDocument(), this.printOptions());
+  }
+
+  private printOptions() {
+    return { resourceCode: InventoryMovementManagementComponent.RESOURCE, fileName: 'inventory-movements' };
+  }
+
+  private buildPrintDocument(): PrintDocumentRequest {
+    const rows = this.displayRows();
     const headers = [
       this.i18n.translate('inventoryMovementManagement.colDate'),
       this.i18n.translate('inventoryMovementManagement.colType'),
@@ -363,10 +399,11 @@ export class InventoryMovementManagementComponent {
       this.i18n.translate('inventoryMovementManagement.colQty'),
       this.i18n.translate('inventoryMovementManagement.colCost'),
     ];
-    const lines = [
-      headers.join(','),
-      ...rows.map((r) =>
-        [
+    return mapListRowsToDocument({
+      title: this.i18n.translate('inventoryMovementManagement.pageTitle'),
+      columns: headers.map((header, i) => ({ key: `col-${i}`, header, order: i, visible: true })),
+      rows: rows.map((r) => ({
+        cells: [
           this.formatDate(r.movementDate),
           this.movementTypeLabel(r.movementType),
           r.referenceLabel,
@@ -374,22 +411,10 @@ export class InventoryMovementManagementComponent {
           r.productLabel,
           String(r.qty),
           String(r.unitCost),
-        ]
-          .map((c) => `"${String(c).replace(/"/g, '""')}"`)
-          .join(','),
-      ),
-    ];
-    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'inventory-movements.csv';
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  protected printTable(): void {
-    window.print();
+        ],
+      })),
+      locale: this.i18n.lang(),
+    });
   }
 
   protected productOptionLabel(p: ProductLookupItem): string {

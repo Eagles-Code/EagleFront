@@ -47,6 +47,8 @@ export function normalizeOrganizationDetail(raw: unknown): OrganizationDetailDto
       str(o, 'organizationCode', 'OrganizationCode') ||
       str(o, 'orgCode', 'OrgCode'),
     logoUrl: strNull(o, 'logoUrl', 'LogoUrl'),
+    commercialRegistration: strNull(o, 'commercialRegistration', 'CommercialRegistration'),
+    taxNumber: strNull(o, 'taxNumber', 'TaxNumber'),
     isActive: bool(o, 'isActive', 'IsActive'),
     nameAr: str(o, 'nameAr', 'NameAr'),
     nameEn: str(o, 'nameEn', 'NameEn'),

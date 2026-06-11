@@ -1,0 +1,14 @@
+@import '../add-edit-leave-type/add-edit-leave-type.component.scss';
+
+.aelt-field--span-full {
+  grid-column: 1 / -1;
+}
+
+select.aelt-select.aelt-input {
+  cursor: pointer;
+  appearance: auto;
+}
+
+input[type='date'].aelt-input {
+  min-height: 3rem;
+}

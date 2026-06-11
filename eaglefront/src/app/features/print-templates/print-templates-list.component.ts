@@ -1,0 +1,73 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import {
+  authCanCreatePrintTemplates,
+  authCanEditPrintTemplates,
+  authCanManagePrintTemplates,
+} from '../../core/print-export/print-export-permissions';
+import { AuthService } from '../../core/auth/auth.service';
+import type { PrintTemplateListItem } from '../../core/print-export/models/print-template.model';
+import { TemplateService } from '../../core/print-export/services/template.service';
+
+@Component({
+  selector: 'app-print-templates-list',
+  imports: [RouterLink, TranslatePipe],
+  templateUrl: './print-templates-list.component.html',
+  styleUrl: './print-templates-list.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class PrintTemplatesListComponent {
+  private readonly templateApi = inject(TemplateService);
+  private readonly auth = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly i18n = inject(I18nService);
+
+  protected readonly loading = signal(false);
+  protected readonly items = signal<PrintTemplateListItem[]>([]);
+  protected readonly error = signal<string | null>(null);
+
+  constructor() {
+    this.reload();
+  }
+
+  protected canView(): boolean {
+    return authCanManagePrintTemplates(this.auth);
+  }
+
+  protected canCreate(): boolean {
+    return authCanCreatePrintTemplates(this.auth);
+  }
+
+  protected canEdit(): boolean {
+    return authCanEditPrintTemplates(this.auth);
+  }
+
+  protected reload(): void {
+    this.loading.set(true);
+    this.templateApi
+      .listTemplates()
+      .pipe(
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (rows) => this.items.set(rows),
+        error: () => this.error.set(this.i18n.translate('printExport.previewError')),
+      });
+  }
+
+  protected setDefault(publicId: string): void {
+    this.templateApi.setDefaultTemplate(publicId).subscribe({ next: () => this.reload() });
+  }
+
+  protected deleteTemplate(publicId: string, isSystem: boolean): void {
+    if (isSystem || !this.canEdit()) {
+      return;
+    }
+    this.templateApi.deleteTemplate(publicId).subscribe({ next: () => this.reload() });
+  }
+}

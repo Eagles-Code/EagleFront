@@ -1,0 +1,67 @@
+.prf-doc-no {
+  margin: var(--space-xs) 0 0;
+  font: var(--font-label-bold);
+  color: #003366;
+}
+
+.prf-supplier-picker {
+  position: relative;
+}
+
+.prf-tax-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  font: var(--font-body-sm);
+  color: #475569;
+  cursor: pointer;
+
+  input {
+    margin-top: 0.2rem;
+  }
+
+  small {
+    display: block;
+    color: #64748b;
+    margin-top: 0.15rem;
+  }
+}
+
+.itf-input-readonly {
+  background: #f8fafc;
+  color: #334155;
+  cursor: default;
+}
+
+.prf-totals {
+  margin: var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
+  border-top: 1px dashed #c4c6cf;
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.prf-totals__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-md);
+  font: var(--font-body-sm);
+  color: #475569;
+
+  strong {
+    font-family: var(--font-family-mono, monospace);
+    color: #003366;
+  }
+
+  &--net {
+    padding-top: var(--space-sm);
+    border-top: 1px solid #e2e8f0;
+    font: var(--font-label-bold);
+    color: #003366;
+
+    strong {
+      font-size: 1.05rem;
+    }
+  }
+}

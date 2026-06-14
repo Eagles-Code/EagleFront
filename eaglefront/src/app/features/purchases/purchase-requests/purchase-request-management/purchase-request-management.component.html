@@ -1,0 +1,210 @@
+<div class="prm-page">
+  @if (!hasViewPermission()) {
+    <div class="prm-banner prm-banner--warn" role="status">
+      {{ 'purchaseRequestManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="prm-masthead">
+      <div class="prm-masthead__intro">
+        <h1 class="prm-title">{{ 'purchaseRequestManagement.pageTitle' | translate }}</h1>
+        <p class="prm-subtitle">{{ 'purchaseRequestManagement.pageDescription' | translate }}</p>
+      </div>
+      <div class="prm-masthead__actions">
+        <app-print-export-toolbar
+          resourceCode="purchases.purchase-request"
+          [disabled]="rows().length === 0"
+          (printClick)="printList()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
+        @if (hasCreatePermission()) {
+          <button type="button" class="prm-btn prm-btn--primary" (click)="createRequest()">
+            <span class="material-symbols-outlined" translate="no">add</span>
+            {{ 'purchaseRequestManagement.addNew' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="prm-stats" aria-label="ملخص طلبات الشراء">
+      <article class="prm-stat-card prm-stat-card--pending">
+        <div class="prm-stat-card__pin" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">pending_actions</span>
+        </div>
+        <div class="prm-stat-card__body">
+          <p class="prm-stat-card__label">{{ 'purchaseRequestManagement.statPendingApproval' | translate }}</p>
+          <p class="prm-stat-card__value">{{ summary()?.pendingApprovalCount ?? 0 }}</p>
+          <p class="prm-stat-card__hint">{{ 'purchaseRequestManagement.statPendingApprovalHint' | translate }}</p>
+        </div>
+      </article>
+
+      <article class="prm-stat-card prm-stat-card--value">
+        <div class="prm-stat-card__icon-badge" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">payments</span>
+        </div>
+        <div>
+          <p class="prm-stat-card__label">{{ 'purchaseRequestManagement.statMonthlyValue' | translate }}</p>
+          <p class="prm-stat-card__value">
+            {{ summary()?.monthlyPurchaseValue ?? 0 | number: '1.2-2' }}
+          </p>
+          <p class="prm-stat-card__hint">{{ 'purchaseRequestManagement.statMonthlyValueHint' | translate }}</p>
+        </div>
+      </article>
+
+      <article class="prm-stat-card prm-stat-card--total">
+        <div class="prm-stat-card__icon-badge prm-stat-card__icon-badge--light" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">shopping_cart</span>
+        </div>
+        <div>
+          <p class="prm-stat-card__label">{{ 'purchaseRequestManagement.statTotal' | translate }}</p>
+          <p class="prm-stat-card__value">{{ summary()?.totalRequests ?? totalCount() }}</p>
+          <p class="prm-stat-card__hint">
+            {{ 'purchaseRequestManagement.statCompletionRate' | translate }}:
+            {{ summary()?.completionRatePercent ?? 0 | number: '1.0-0' }}%
+          </p>
+        </div>
+      </article>
+    </section>
+
+    <section class="prm-table-panel">
+      <div class="prm-table-toolbar">
+        <div class="prm-table-toolbar__filters">
+          <span class="prm-filters__label">{{ 'purchaseRequestManagement.filterBy' | translate }}</span>
+          <select
+            class="prm-select"
+            [value]="draftBranchId()"
+            (change)="draftBranchId.set($any($event.target).value)"
+          >
+            <option value="">{{ 'purchaseRequestManagement.allBranches' | translate }}</option>
+            @for (b of branches(); track b.publicId) {
+              <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+            }
+          </select>
+          <input
+            type="date"
+            class="prm-input"
+            [value]="draftFromDate()"
+            (change)="draftFromDate.set($any($event.target).value)"
+            [attr.aria-label]="'purchaseRequestManagement.dateFrom' | translate"
+          />
+          <input
+            type="date"
+            class="prm-input"
+            [value]="draftToDate()"
+            (change)="draftToDate.set($any($event.target).value)"
+            [attr.aria-label]="'purchaseRequestManagement.dateTo' | translate"
+          />
+          <input
+            type="search"
+            class="prm-input prm-input--search"
+            [value]="draftSearch()"
+            (input)="draftSearch.set($any($event.target).value)"
+            [attr.placeholder]="'purchaseRequestManagement.searchPlaceholder' | translate"
+          />
+          <button type="button" class="prm-btn prm-btn--primary prm-btn--compact" (click)="applyFilters()">
+            {{ 'purchaseRequestManagement.applyFilters' | translate }}
+          </button>
+        </div>
+      </div>
+
+      @if (loading()) {
+        <p class="prm-loading">{{ 'purchaseRequestManagement.loading' | translate }}</p>
+      } @else if (rows().length === 0) {
+        <p class="prm-empty">{{ 'purchaseRequestManagement.empty' | translate }}</p>
+      } @else {
+        <div class="prm-table-scroll">
+          <table class="prm-table">
+            <thead>
+              <tr>
+                <th>{{ 'purchaseRequestManagement.colDocumentNo' | translate }}</th>
+                <th>{{ 'purchaseRequestManagement.colDate' | translate }}</th>
+                <th>{{ 'purchaseRequestManagement.colBranch' | translate }}</th>
+                <th>{{ 'purchaseRequestManagement.colSupplier' | translate }}</th>
+                <th>{{ 'purchaseRequestManagement.colLines' | translate }}</th>
+                <th>{{ 'purchaseRequestManagement.colTotal' | translate }}</th>
+                <th>{{ 'purchaseRequestManagement.colStatus' | translate }}</th>
+                <th class="prm-th-actions">{{ 'purchaseRequestManagement.colActions' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.publicId) {
+                <tr>
+                  <td class="prm-code">#{{ row.documentNo }}</td>
+                  <td>{{ formatDate(row.requestDate) }}</td>
+                  <td>{{ branchName(row) }}</td>
+                  <td>{{ supplierName(row) }}</td>
+                  <td>{{ row.lineCount }}</td>
+                  <td>{{ row.netTotal | number: '1.2-2' }} {{ row.currencyCode }}</td>
+                  <td>
+                    <span class="pr-badge" [class]="statusClass(row.status)">{{
+                      statusLabel(row.status)
+                    }}</span>
+                  </td>
+                  <td class="prm-actions">
+                    <button
+                      type="button"
+                      class="prm-icon-btn"
+                      (click)="openRequest(row)"
+                      [attr.title]="'purchaseRequestManagement.actionOpen' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">visibility</span>
+                    </button>
+                    @if (canEdit(row)) {
+                      <button
+                        type="button"
+                        class="prm-icon-btn"
+                        (click)="editRequest(row)"
+                        [attr.title]="'purchaseRequestManagement.actionEdit' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">edit</span>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <footer class="app-pagination app-pagination--in-card">
+          <span class="app-pagination__summary">{{
+            'purchaseRequestManagement.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}</span>
+          <nav class="app-pagination__nav" aria-label="ترقيم الصفحات">
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx <= 0"
+              (click)="goPage(pageSlice().idx)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_left</span>
+            </button>
+            @for (p of pageNumbers(); track p) {
+              <button
+                type="button"
+                class="app-pagination__btn"
+                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
+                (click)="goPage(p)"
+              >
+                {{ p }}
+              </button>
+            }
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx >= totalPages() - 1"
+              (click)="goPage(pageSlice().idx + 2)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_right</span>
+            </button>
+          </nav>
+        </footer>
+      }
+    </section>
+  }
+</div>

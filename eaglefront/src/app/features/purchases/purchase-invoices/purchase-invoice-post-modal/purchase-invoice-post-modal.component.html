@@ -1,0 +1,90 @@
+<div class="pipm-overlay" role="dialog" aria-modal="true" (click)="dismiss()">
+  <div class="pipm-dialog surface-card" (click)="$event.stopPropagation()">
+    <header class="pipm-head">
+      <div class="pipm-head__brand">
+        <span class="pipm-head__icon" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">task_alt</span>
+        </span>
+        <div>
+          <h2 class="pipm-head__title">{{ 'purchaseInvoicePostModal.title' | translate }}</h2>
+          <p class="pipm-head__subtitle">{{ 'purchaseInvoicePostModal.subtitle' | translate }}</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        class="pipm-head__close"
+        (click)="dismiss()"
+        [attr.aria-label]="'purchaseInvoicePostModal.closeAria' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">close</span>
+      </button>
+    </header>
+
+    <div class="pipm-amount">
+      <span class="pipm-amount__label">{{ 'purchaseInvoicePostModal.netTotalLabel' | translate }}</span>
+      <strong class="pipm-amount__value">{{ netTotal() | number: '1.2-2' }} {{ currencyCode() }}</strong>
+    </div>
+
+    <form class="pipm-form" [formGroup]="form" (ngSubmit)="confirm()">
+      <fieldset class="pipm-field pipm-field--full">
+        <legend class="pipm-field__label">{{ 'purchaseInvoicePostModal.paymentMethod' | translate }}</legend>
+        <div class="pipm-method-cards">
+          <label class="pipm-method-card" [class.pipm-method-card--active]="isCash()">
+            <input
+              type="radio"
+              name="settlementTerms"
+              [value]="PurchaseSettlementTerms.Cash"
+              formControlName="settlementTerms"
+            />
+            <span class="material-symbols-outlined" translate="no">payments</span>
+            <span>{{ 'purchaseInvoiceForm.settlementCash' | translate }}</span>
+          </label>
+          <label
+            class="pipm-method-card"
+            [class.pipm-method-card--active]="!isCash()"
+          >
+            <input
+              type="radio"
+              name="settlementTerms"
+              [value]="PurchaseSettlementTerms.Credit"
+              formControlName="settlementTerms"
+            />
+            <span class="material-symbols-outlined" translate="no">credit_score</span>
+            <span>{{ 'purchaseInvoiceForm.settlementCredit' | translate }}</span>
+          </label>
+        </div>
+      </fieldset>
+
+      @if (isCash()) {
+        <label class="pipm-field pipm-field--full">
+          <span class="pipm-field__label">{{ 'purchaseInvoicePostModal.safe' | translate }} *</span>
+          <select class="pipm-input" formControlName="paymentSafePublicId" [disabled]="safesLoading()">
+            <option value="">{{ 'purchaseInvoicePostModal.selectSafe' | translate }}</option>
+            @for (s of safes(); track s.publicId) {
+              <option [value]="s.publicId">{{ safeLabel(s) }}</option>
+            }
+          </select>
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.paymentSafePublicId"
+            [errorKeys]="{ required: 'purchaseInvoicePostModal.validationSafeRequired' }"
+          />
+        </label>
+      }
+
+      <div class="pipm-alert" role="alert">
+        <span class="material-symbols-outlined" translate="no">warning</span>
+        <p>{{ 'purchaseInvoicePostModal.warning' | translate }}</p>
+      </div>
+
+      <footer class="pipm-footer">
+        <button type="button" class="pipm-btn pipm-btn--ghost" (click)="dismiss()">
+          {{ 'purchaseInvoicePostModal.cancel' | translate }}
+        </button>
+        <button type="submit" class="pipm-btn pipm-btn--primary">
+          {{ 'purchaseInvoicePostModal.confirm' | translate }}
+        </button>
+      </footer>
+    </form>
+  </div>
+</div>

@@ -1,3 +1,6 @@
+import { PURCHASE_REQUEST_PERMISSIONS } from '../../core/purchases/purchase-request-permissions';
+import { PURCHASE_ORDER_PERMISSIONS } from '../../core/purchases/purchase-order-permissions';
+import { PURCHASE_INVOICE_PERMISSIONS } from '../../core/purchases/purchase-invoice-permissions';
 import { INVENTORY_BALANCE_PERMISSIONS } from '../../core/inventory/inventory-balance-permissions';
 import { INVENTORY_BATCH_PERMISSIONS } from '../../core/inventory/inventory-batch-permissions';
 import { INVENTORY_MOVEMENT_PERMISSIONS } from '../../core/inventory/inventory-movement-permissions';
@@ -125,6 +128,27 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
       },
       { path: '/app/products/products', labelKey: 'shell.nav.items.productCatalog' },
       { path: '/app/inventory-warehouses', labelKey: 'shell.nav.items.inventoryWarehouses' },
+    ],
+  },
+  {
+    id: 'purchases',
+    labelKey: 'shell.nav.sections.purchases',
+    items: [
+      {
+        path: '/app/purchases/requests',
+        labelKey: 'shell.nav.items.purchaseRequests',
+        viewPermission: PURCHASE_REQUEST_PERMISSIONS.view,
+      },
+      {
+        path: '/app/purchases/orders',
+        labelKey: 'shell.nav.items.purchaseOrders',
+        viewPermission: PURCHASE_ORDER_PERMISSIONS.view,
+      },
+      {
+        path: '/app/purchases/invoices',
+        labelKey: 'shell.nav.items.purchaseInvoices',
+        viewPermission: PURCHASE_INVOICE_PERMISSIONS.view,
+      },
     ],
   },
   {

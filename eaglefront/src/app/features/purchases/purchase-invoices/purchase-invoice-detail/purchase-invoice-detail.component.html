@@ -1,0 +1,180 @@
+<div class="pid-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="pid-banner pid-banner--warn">{{ 'purchaseInvoiceManagement.noPermission' | translate }}</div>
+  } @else {
+    <header class="surface-card pid-topbar">
+      <div>
+        <button type="button" class="pid-back" (click)="back()">
+          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+          {{ 'purchaseInvoiceDetail.backToList' | translate }}
+        </button>
+        <h1>
+          {{ 'purchaseInvoiceDetail.pageTitle' | translate }}
+          @if (detail(); as d) {
+            <span>#{{ d.documentNo }}</span>
+          }
+        </h1>
+      </div>
+      <div class="pid-topbar__actions">
+        @if (detail()) {
+          <button type="button" class="pid-btn pid-btn--outline" (click)="print()">
+            <span class="material-symbols-outlined" translate="no">print</span>
+            {{ 'purchaseInvoiceDetail.actionPrint' | translate }}
+          </button>
+        }
+        @if (canEdit()) {
+          <a class="pid-btn pid-btn--outline" [routerLink]="['/app/purchases/invoices', detail()?.publicId, 'edit']">
+            <span class="material-symbols-outlined" translate="no">edit</span>
+            {{ 'purchaseInvoiceDetail.actionEdit' | translate }}
+          </a>
+        }
+        @if (canPost()) {
+          <button type="button" class="pid-btn pid-btn--primary" [disabled]="actionBusy()" (click)="openPostModal()">
+            <span class="material-symbols-outlined" translate="no">check_circle</span>
+            {{ 'purchaseInvoiceDetail.actionPost' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="pid-banner pid-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (message()) {
+      <div class="pid-banner pid-banner--ok" role="status">{{ message() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="pid-loading">{{ 'purchaseInvoiceDetail.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <main class="pid-grid">
+        <section class="surface-card pid-info">
+          <div class="pid-info__head">
+            <h2>{{ 'purchaseInvoiceDetail.sectionInfo' | translate }}</h2>
+            <span class="pim-badge" [class]="statusClass(d)">{{ statusLabel(d) }}</span>
+          </div>
+          <dl class="pid-dl">
+            <div><dt>{{ 'purchaseInvoiceDetail.branch' | translate }}</dt><dd>{{ branchName(d) }}</dd></div>
+            <div><dt>{{ 'purchaseInvoiceDetail.warehouse' | translate }}</dt><dd>{{ warehouseName(d) }}</dd></div>
+            <div><dt>{{ 'purchaseInvoiceDetail.invoiceDate' | translate }}</dt><dd>{{ formatDate(d.invoiceDate, i18n.lang()) }}</dd></div>
+            <div><dt>{{ 'purchaseInvoiceDetail.dueDate' | translate }}</dt><dd>{{ formatDate(d.dueDate, i18n.lang()) }}</dd></div>
+            <div><dt>{{ 'purchaseInvoiceDetail.supplierInvoiceNo' | translate }}</dt><dd>{{ d.supplierInvoiceNo || '—' }}</dd></div>
+            <div><dt>{{ 'purchaseInvoiceDetail.supplier' | translate }}</dt><dd>{{ supplierName(d) }}</dd></div>
+            <div><dt>{{ 'purchaseInvoiceDetail.settlementTerms' | translate }}</dt><dd>{{ settlementTermsLabelKey(d.settlementTerms) | translate }}</dd></div>
+            <div><dt>{{ 'purchaseInvoiceDetail.currency' | translate }}</dt><dd>{{ d.currencyCode }} ({{ d.exchangeRate }})</dd></div>
+            <div><dt>{{ 'purchaseInvoiceDetail.paidAmount' | translate }}</dt><dd>{{ d.paidAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+            <div><dt>{{ 'purchaseInvoiceDetail.remainingAmount' | translate }}</dt><dd>{{ d.remainingAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+            <div><dt>{{ 'purchaseInvoiceDetail.netTotal' | translate }}</dt><dd>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+          </dl>
+          @if (d.notesAr || d.notesEn) {
+            <div class="pid-notes">
+              <h3>{{ 'purchaseInvoiceDetail.notes' | translate }}</h3>
+              <p>{{ i18n.lang() === 'en' ? d.notesEn || d.notesAr : d.notesAr || d.notesEn }}</p>
+            </div>
+          }
+        </section>
+
+        <section class="surface-card pid-lines">
+          <h2>{{ 'purchaseInvoiceDetail.sectionLines' | translate }}</h2>
+          @if (d.lines.length === 0) {
+            <p class="pid-muted">{{ 'purchaseInvoiceDetail.noLines' | translate }}</p>
+          } @else {
+            <div class="pid-table-wrap">
+              <table class="pid-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'purchaseInvoiceForm.colProduct' | translate }}</th>
+                    <th>{{ 'purchaseInvoiceForm.colUnit' | translate }}</th>
+                    <th>{{ 'purchaseInvoiceForm.colQty' | translate }}</th>
+                    <th>{{ 'purchaseInvoiceForm.colUnitCost' | translate }}</th>
+                    <th>{{ 'purchaseInvoiceForm.colDiscount' | translate }}</th>
+                    <th>{{ 'purchaseInvoiceForm.colTax' | translate }}</th>
+                    <th>{{ 'purchaseInvoiceForm.colNet' | translate }}</th>
+                    @if (hasBatchColumns(d)) {
+                      <th>{{ 'purchaseInvoiceForm.colBatchNo' | translate }}</th>
+                      <th>{{ 'purchaseInvoiceForm.colProductionDate' | translate }}</th>
+                      <th>{{ 'purchaseInvoiceForm.colExpiryDate' | translate }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of d.lines; track line.publicId) {
+                    <tr>
+                      <td>
+                        <strong>{{ lineProductName(line) }}</strong>
+                        <small>{{ line.productCode }}</small>
+                      </td>
+                      <td>{{ lineUnitName(line) }}</td>
+                      <td>{{ line.qty | number: '1.2-2' }}</td>
+                      <td>{{ line.unitCost | number: '1.2-2' }}</td>
+                      <td>{{ line.discountAmount | number: '1.2-2' }}</td>
+                      <td>{{ line.taxAmount | number: '1.2-2' }}</td>
+                      <td>{{ line.netLineTotal | number: '1.2-2' }}</td>
+                      @if (hasBatchColumns(d)) {
+                        <td>{{ line.batchNo || '—' }}</td>
+                        <td>{{ formatDate(line.productionDate, i18n.lang()) }}</td>
+                        <td>{{ formatDate(line.expiryDate, i18n.lang()) }}</td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td [attr.colspan]="hasBatchColumns(d) ? 4 : 4">{{ 'purchaseInvoiceForm.subTotal' | translate }}</td>
+                    <td>{{ d.discountAmount | number: '1.2-2' }}</td>
+                    <td>{{ d.taxAmount | number: '1.2-2' }}</td>
+                    <td>{{ d.netTotal | number: '1.2-2' }}</td>
+                    @if (hasBatchColumns(d)) {
+                      <td colspan="3"></td>
+                    }
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          }
+        </section>
+
+        <aside class="pid-side">
+          <section class="surface-card pid-totals">
+            <h2>{{ 'purchaseInvoiceDetail.sectionTotals' | translate }}</h2>
+            <div class="pid-totals__row">
+              <span>{{ 'purchaseInvoiceForm.subTotal' | translate }}</span>
+              <strong>{{ d.subTotal | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+            </div>
+            <div class="pid-totals__row">
+              <span>{{ 'purchaseInvoiceForm.discount' | translate }}</span>
+              <strong>{{ d.discountAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+            </div>
+            <div class="pid-totals__row">
+              <span>{{ 'purchaseInvoiceForm.tax' | translate }}</span>
+              <strong>{{ d.taxAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+            </div>
+            <div class="pid-totals__row pid-totals__row--net">
+              <span>{{ 'purchaseInvoiceForm.netTotal' | translate }}</span>
+              <strong>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+            </div>
+            <div class="pid-totals__row">
+              <span>{{ 'purchaseInvoiceForm.paidAmount' | translate }}</span>
+              <strong>{{ d.paidAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+            </div>
+            <div class="pid-totals__row">
+              <span>{{ 'purchaseInvoiceForm.remainingAmount' | translate }}</span>
+              <strong>{{ d.remainingAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+            </div>
+          </section>
+        </aside>
+      </main>
+    }
+  }
+
+  @if (postModalOpen() && detail(); as d) {
+    <app-purchase-invoice-post-modal
+      [netTotal]="d.netTotal"
+      [currencyCode]="d.currencyCode"
+      [branchPublicId]="d.branchPublicId"
+      [initialSettlementTerms]="d.settlementTerms"
+      (cancelled)="closePostModal()"
+      (confirmed)="onPostConfirmed($event)"
+    />
+  }
+</div>

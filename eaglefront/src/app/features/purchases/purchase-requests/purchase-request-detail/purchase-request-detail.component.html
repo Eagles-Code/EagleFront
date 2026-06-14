@@ -1,0 +1,250 @@
+<div class="prd-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="prd-banner prd-banner--warn">{{ 'purchaseRequestManagement.noPermission' | translate }}</div>
+  } @else {
+    <header class="surface-card prd-topbar">
+      <div>
+        <button type="button" class="prd-back" (click)="back()">
+          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+          {{ 'purchaseRequestDetail.backToList' | translate }}
+        </button>
+        <h1>
+          {{ 'purchaseRequestDetail.pageTitle' | translate }}
+          @if (detail(); as d) {
+            <span>#{{ d.documentNo }}</span>
+          }
+        </h1>
+      </div>
+      <div class="prd-topbar__actions">
+        @if (detail()) {
+          <button type="button" class="prd-btn prd-btn--outline" (click)="print()">
+            <span class="material-symbols-outlined" translate="no">print</span>
+            {{ 'purchaseRequestDetail.actionPrint' | translate }}
+          </button>
+        }
+        @if (canEditDraft()) {
+          <a class="prd-btn prd-btn--outline" [routerLink]="['/app/purchases/requests', detail()?.publicId, 'edit']">
+            <span class="material-symbols-outlined" translate="no">edit</span>
+            {{ 'purchaseRequestDetail.actionEdit' | translate }}
+          </a>
+        }
+        @if (canSubmit()) {
+          <button type="button" class="prd-btn prd-btn--primary" [disabled]="actionBusy()" (click)="submit()">
+            <span class="material-symbols-outlined" translate="no">send</span>
+            {{ 'purchaseRequestDetail.actionSubmit' | translate }}
+          </button>
+        }
+        @if (canConvert()) {
+          <button type="button" class="prd-btn prd-btn--primary" [disabled]="actionBusy()" (click)="convertToOrder()">
+            <span class="material-symbols-outlined" translate="no">shopping_cart_checkout</span>
+            {{ 'purchaseRequestDetail.actionConvert' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="prd-banner prd-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (message()) {
+      <div class="prd-banner prd-banner--ok" role="status">{{ message() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="prd-loading">{{ 'purchaseRequestDetail.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <main class="prd-grid">
+        <section class="surface-card prd-info">
+          <div class="prd-info__head">
+            <h2>{{ 'purchaseRequestDetail.sectionInfo' | translate }}</h2>
+            <span class="pr-badge" [class]="statusBadgeClass(d.status)">{{ statusLabelKey(d.status) | translate }}</span>
+          </div>
+          <dl class="prd-dl">
+            <div><dt>{{ 'purchaseRequestDetail.branch' | translate }}</dt><dd>{{ branchName(d) }}</dd></div>
+            <div><dt>{{ 'purchaseRequestDetail.warehouse' | translate }}</dt><dd>{{ warehouseName(d) }}</dd></div>
+            <div><dt>{{ 'purchaseRequestDetail.requestDate' | translate }}</dt><dd>{{ formatDate(d.requestDate, i18n.lang()) }}</dd></div>
+            <div><dt>{{ 'purchaseRequestDetail.requiredDate' | translate }}</dt><dd>{{ formatDate(d.requiredDate, i18n.lang()) }}</dd></div>
+            <div><dt>{{ 'purchaseRequestDetail.supplier' | translate }}</dt><dd>{{ supplierName(d) }}</dd></div>
+            <div><dt>{{ 'purchaseRequestDetail.costCenter' | translate }}</dt><dd>{{ costCenterName(d) }}</dd></div>
+            <div><dt>{{ 'purchaseRequestDetail.requestedBy' | translate }}</dt><dd>{{ d.requestedByName }}</dd></div>
+            <div><dt>{{ 'purchaseRequestDetail.netTotal' | translate }}</dt><dd>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+          </dl>
+          @if (d.notesAr || d.notesEn) {
+            <div class="prd-notes">
+              <h3>{{ 'purchaseRequestDetail.notes' | translate }}</h3>
+              <p>{{ i18n.lang() === 'en' ? d.notesEn || d.notesAr : d.notesAr || d.notesEn }}</p>
+            </div>
+          }
+        </section>
+
+        <section class="surface-card prd-lines">
+          <h2>{{ 'purchaseRequestDetail.sectionLines' | translate }}</h2>
+          @if (d.lines.length === 0) {
+            <p class="prd-muted">{{ 'purchaseRequestDetail.noLines' | translate }}</p>
+          } @else {
+            <div class="prd-table-wrap">
+              <table class="prd-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'purchaseRequestForm.colProduct' | translate }}</th>
+                    <th>{{ 'purchaseRequestForm.colUnit' | translate }}</th>
+                    <th>{{ 'purchaseRequestForm.colQty' | translate }}</th>
+                    <th>{{ 'purchaseRequestForm.colUnitCost' | translate }}</th>
+                    <th>{{ 'purchaseRequestForm.colSubtotal' | translate }}</th>
+                    <th>{{ 'purchaseRequestDetail.colTax' | translate }}</th>
+                    <th>{{ 'purchaseRequestDetail.colNet' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of d.lines; track line.publicId) {
+                    <tr>
+                      <td>
+                        <strong>{{ lineProductName(line) }}</strong>
+                        <small>{{ line.productCode }}</small>
+                      </td>
+                      <td>{{ lineUnitName(line) }}</td>
+                      <td>{{ line.qty | number: '1.2-2' }}</td>
+                      <td>{{ line.unitCost | number: '1.2-2' }}</td>
+                      <td>{{ line.lineTotal | number: '1.2-2' }}</td>
+                      <td>{{ line.taxAmount | number: '1.2-2' }}</td>
+                      <td>{{ line.netLineTotal | number: '1.2-2' }}</td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td colspan="4">{{ 'purchaseRequestForm.subTotal' | translate }}</td>
+                    <td>{{ d.subTotal | number: '1.2-2' }}</td>
+                    <td>{{ d.taxAmount | number: '1.2-2' }}</td>
+                    <td>{{ d.netTotal | number: '1.2-2' }}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          }
+        </section>
+
+        <aside class="prd-side">
+          <section class="surface-card prd-approval">
+            <h2>{{ 'purchaseRequestDetail.sectionApproval' | translate }}</h2>
+            <p class="prd-muted">{{ approvalStatusLabelKey(d.approvalStatus) | translate }}</p>
+            <ol class="prd-steps">
+              @for (step of d.approvalSteps; track step.stepNo) {
+                <li [class.prd-step--current]="step.isCurrent">
+                  <span class="prd-step__icon" aria-hidden="true">
+                    <span class="material-symbols-outlined" translate="no">{{ approvalActionIcon(step.actionType) }}</span>
+                  </span>
+                  <div>
+                    <strong>
+                      @if (step.stepLabelAr || step.stepLabelEn) {
+                        {{ i18n.lang() === 'en' ? step.stepLabelEn || step.stepLabelAr : step.stepLabelAr || step.stepLabelEn }}
+                      } @else {
+                        {{ approvalActionLabelKey(step.actionType) | translate }}
+                      }
+                    </strong>
+                    <p>{{ step.actorName }}</p>
+                    <small>{{ formatDateTime(step.actionAt, i18n.lang()) }}</small>
+                  </div>
+                </li>
+              }
+            </ol>
+
+            @if (canReview()) {
+              <div class="prd-review-form" [formGroup]="reviewForm">
+                <label>
+                  <span>{{ 'purchaseRequestDetail.reviewNotes' | translate }}</span>
+                  <textarea formControlName="reviewNotes" rows="3"></textarea>
+                </label>
+                <div class="prd-review-actions">
+                  <button type="button" class="prd-btn prd-btn--primary" [disabled]="actionBusy()" (click)="approve()">
+                    {{ 'purchaseRequestDetail.actionApprove' | translate }}
+                  </button>
+                  <button type="button" class="prd-btn prd-btn--danger" [disabled]="actionBusy()" (click)="reject()">
+                    {{ 'purchaseRequestDetail.actionReject' | translate }}
+                  </button>
+                </div>
+              </div>
+            }
+          </section>
+
+          <section class="surface-card prd-attachments">
+            <div class="prd-attachments__head">
+              <h2>{{ 'purchaseRequestDetail.attachments' | translate: { count: d.attachments.length } }}</h2>
+              @if (canUploadAttachment()) {
+                <button type="button" class="prd-btn prd-btn--outline" [disabled]="uploadBusy()" (click)="triggerUpload()">
+                  <span class="material-symbols-outlined" translate="no">upload</span>
+                  {{ 'purchaseRequestDetail.upload' | translate }}
+                </button>
+                <input #fileInput type="file" hidden (change)="onFileSelected($event)" />
+              }
+            </div>
+            @if (d.attachments.length === 0) {
+              <p class="prd-muted">{{ 'purchaseRequestDetail.noAttachments' | translate }}</p>
+            } @else {
+              <div class="prd-files">
+                @for (att of d.attachments; track att.publicId) {
+                  <div class="prd-file">
+                    <span class="material-symbols-outlined" translate="no">description</span>
+                    <div>
+                      <strong>{{ att.fileName }}</strong>
+                      <small>{{ formatFileSize(att.fileSize) }}</small>
+                    </div>
+                    <button
+                      type="button"
+                      [disabled]="downloadBusyId() === att.publicId"
+                      (click)="download(att)"
+                      [attr.aria-label]="'purchaseRequestDetail.download' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">download</span>
+                    </button>
+                    @if (canUploadAttachment()) {
+                      <button
+                        type="button"
+                        class="prd-danger"
+                        [disabled]="downloadBusyId() === att.publicId"
+                        (click)="deleteAttachment(att)"
+                        [attr.aria-label]="'purchaseRequestDetail.deleteAttachment' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">delete</span>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        </aside>
+      </main>
+
+      @if (d.budgetContext; as budget) {
+        <footer class="surface-card prd-budget">
+          <div class="prd-budget__labels">
+            <span>{{ 'purchaseRequestDetail.budgetTitle' | translate }}</span>
+            <strong>{{ costCenterName(d) }}</strong>
+          </div>
+          <div class="prd-budget__bar" role="progressbar" [attr.aria-valuenow]="budgetUsedPercent(d)" aria-valuemin="0" aria-valuemax="100">
+            <span [style.width.%]="budgetUsedPercent(d)"></span>
+          </div>
+          <div class="prd-budget__stats">
+            <div>
+              <span>{{ 'purchaseRequestDetail.annualBudget' | translate }}</span>
+              <strong>{{ budget.annualBudget ?? 0 | number: '1.2-2' }}</strong>
+            </div>
+            <div>
+              <span>{{ 'purchaseRequestDetail.committed' | translate }}</span>
+              <strong>{{ budget.committedAmount ?? 0 | number: '1.2-2' }}</strong>
+            </div>
+            <div>
+              <span>{{ 'purchaseRequestDetail.available' | translate }}</span>
+              <strong>{{ budget.availableBudget ?? 0 | number: '1.2-2' }}</strong>
+            </div>
+            <div>
+              <span>{{ 'purchaseRequestDetail.requestAmount' | translate }}</span>
+              <strong>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+            </div>
+          </div>
+        </footer>
+      }
+    }
+  }
+</div>

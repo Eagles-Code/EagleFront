@@ -3,6 +3,7 @@ export const NotificationReferenceEntityType = {
   InventoryTransfer: 6,
   StockRequest: 35,
   InventoryTransferDiscrepancy: 36,
+  PurchaseRequest: 37,
 } as const;
 
 export function notificationReferenceRoute(
@@ -21,6 +22,8 @@ export function notificationReferenceRoute(
       return ['/app/inventory/stock-requests', publicId];
     case NotificationReferenceEntityType.InventoryTransferDiscrepancy:
       return ['/app/inventory/discrepancies', publicId];
+    case NotificationReferenceEntityType.PurchaseRequest:
+      return ['/app/purchases/requests', publicId];
     default:
       return null;
   }

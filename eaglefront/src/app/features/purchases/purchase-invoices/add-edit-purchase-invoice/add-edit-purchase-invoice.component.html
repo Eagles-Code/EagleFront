@@ -1,0 +1,444 @@
+<div class="itf-page">
+  @if (!canAccessPage()) {
+    <div class="itf-banner itf-banner--warn">{{ 'purchaseInvoiceForm.noPermission' | translate }}</div>
+  } @else {
+    <div class="itf-top-bar">
+      <nav class="itf-breadcrumb" aria-label="مسار التنقل">
+        <a routerLink="/app/purchases/invoices">{{ 'purchaseInvoiceForm.breadcrumbList' | translate }}</a>
+        <span class="material-symbols-outlined itf-breadcrumb__chevron" translate="no">chevron_left</span>
+        <span class="itf-breadcrumb__current">{{ (isCreate() ? 'purchaseInvoiceForm.breadcrumbNew' : 'purchaseInvoiceForm.breadcrumbEdit') | translate }}</span>
+      </nav>
+      <div class="itf-top-bar__actions">
+        <button type="button" class="itf-btn itf-btn--outline" [disabled]="saving() || posting()" (click)="cancel()">
+          {{ 'purchaseInvoiceForm.cancel' | translate }}
+        </button>
+        <button type="button" class="itf-btn itf-btn--primary" [disabled]="saving() || posting()" (click)="saveDraft()">
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'purchaseInvoiceForm.saveDraft' | translate }}
+        </button>
+      </div>
+    </div>
+
+    <header class="itf-page-header">
+      <h1 class="itf-page-title">{{ (isCreate() ? 'purchaseInvoiceForm.pageTitleNew' : 'purchaseInvoiceForm.pageTitleEdit') | translate }}</h1>
+      <p class="itf-page-subtitle">{{ 'purchaseInvoiceForm.pageSubtitle' | translate }}</p>
+      @if (documentNo()) {
+        <p class="pif-doc-no">#{{ documentNo() }}</p>
+      }
+    </header>
+
+    @if (error()) {
+      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="itf-banner itf-banner--ok" role="status">{{ success() }}</div>
+    }
+    @if (hasUnsavedChanges() && !loading()) {
+      <div class="itf-banner itf-banner--info" role="status">{{ 'purchaseInvoiceForm.pendingSaveHint' | translate }}</div>
+    }
+
+    @if (loading()) {
+      <p class="itf-loading">{{ 'purchaseInvoiceForm.loading' | translate }}</p>
+    } @else {
+      <form [formGroup]="form" class="pif-layout">
+        <div class="pif-main">
+          <section class="itf-card itf-card--locations">
+            <header class="itf-card__head">
+              <h2 class="itf-section-title">
+                <span class="material-symbols-outlined" translate="no">store</span>
+                {{ 'purchaseInvoiceForm.sectionHeader' | translate }}
+              </h2>
+            </header>
+            <div class="itf-meta-row">
+              <label class="itf-field itf-field--select">
+                <span>{{ 'purchaseInvoiceForm.branch' | translate }}</span>
+                <div class="itf-select-wrap">
+                  <select formControlName="branchPublicId">
+                    <option value="">{{ 'purchaseInvoiceForm.selectBranch' | translate }}</option>
+                    @for (b of branches(); track b.publicId) {
+                      <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+                    }
+                  </select>
+                  <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
+                </div>
+              </label>
+              <label class="itf-field itf-field--select">
+                <span>{{ 'purchaseInvoiceForm.warehouse' | translate }}</span>
+                <div class="itf-select-wrap">
+                  <select formControlName="warehousePublicId" [disabled]="!branchId()">
+                    <option value="">{{ 'purchaseInvoiceForm.selectWarehouse' | translate }}</option>
+                    @for (w of warehouses(); track w.publicId) {
+                      <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
+                    }
+                  </select>
+                  <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
+                </div>
+              </label>
+              <label class="itf-field">
+                <span>{{ 'purchaseInvoiceForm.invoiceDate' | translate }}</span>
+                <input type="date" formControlName="invoiceDate" />
+              </label>
+              <label class="itf-field">
+                <span>{{ 'purchaseInvoiceForm.supplierInvoiceNo' | translate }}</span>
+                <input type="text" formControlName="supplierInvoiceNo" />
+              </label>
+              <label class="itf-field itf-field--select">
+                <span>{{ 'purchaseInvoiceForm.currency' | translate }}</span>
+                <div class="itf-select-wrap">
+                  <select
+                    [value]="currencyPublicId()"
+                    (change)="onCurrencyChange($any($event.target).value)"
+                  >
+                    @for (c of currencies(); track c.publicId) {
+                      <option [value]="c.publicId">{{ currencyLabel(c) }}</option>
+                    }
+                  </select>
+                  <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
+                </div>
+              </label>
+              <label class="itf-field">
+                <span>{{ 'purchaseInvoiceForm.exchangeRate' | translate }}</span>
+                <input type="number" min="0.0001" step="any" formControlName="exchangeRate" />
+              </label>
+            </div>
+
+            <div class="itf-meta-row">
+              <div class="itf-field itf-field--wide">
+                <span>{{ 'purchaseInvoiceForm.settlementTerms' | translate }}</span>
+                <div class="pif-segmented" role="group">
+                  <button
+                    type="button"
+                    class="pif-segmented__btn"
+                    [class.pif-segmented__btn--active]="isCashSettlement()"
+                    (click)="onSettlementTermsChange(PurchaseSettlementTerms.Cash)"
+                  >
+                    {{ 'purchaseInvoiceForm.settlementCash' | translate }}
+                  </button>
+                  <button
+                    type="button"
+                    class="pif-segmented__btn"
+                    [class.pif-segmented__btn--active]="!isCashSettlement()"
+                    (click)="onSettlementTermsChange(PurchaseSettlementTerms.Credit)"
+                  >
+                    {{ 'purchaseInvoiceForm.settlementCredit' | translate }}
+                  </button>
+                </div>
+              </div>
+              <label class="itf-field">
+                <span>{{ 'purchaseInvoiceForm.dueDate' | translate }}</span>
+                <input type="date" formControlName="dueDate" [disabled]="isCashSettlement()" />
+              </label>
+              <label class="itf-field">
+                <span>{{ 'purchaseInvoiceForm.paidAmount' | translate }}</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  formControlName="paidAmount"
+                  [readonly]="isCashSettlement()"
+                  (input)="onPaidAmountInput($any($event.target).value)"
+                />
+              </label>
+              @if (isCashSettlement()) {
+                <label class="itf-field itf-field--select">
+                  <span>{{ 'purchaseInvoiceForm.paymentSafe' | translate }}</span>
+                  <div class="itf-select-wrap">
+                    <select formControlName="paymentSafePublicId">
+                      <option value="">{{ 'purchaseInvoiceForm.selectSafe' | translate }}</option>
+                      @for (s of safes(); track s.publicId) {
+                        <option [value]="s.publicId">{{ safeLabel(s) }}</option>
+                      }
+                    </select>
+                    <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
+                  </div>
+                </label>
+              }
+            </div>
+
+            <div class="itf-meta-row">
+              <label class="itf-field itf-field--wide itf-field--search pif-supplier-picker">
+                <span>{{ 'purchaseInvoiceForm.supplier' | translate }} *</span>
+                @if (selectedSupplier(); as s) {
+                  <div class="itf-stock-request-badge">
+                    <span>{{ supplierOptionLabel(s) }}</span>
+                    <button type="button" class="itf-remove" (click)="clearSupplier()">
+                      <span class="material-symbols-outlined" translate="no">close</span>
+                    </button>
+                  </div>
+                } @else {
+                  <input
+                    type="search"
+                    class="itf-select-standalone"
+                    [value]="supplierSearch()"
+                    (input)="onSupplierSearchInput($any($event.target).value)"
+                    (focus)="supplierPickerOpen.set(true)"
+                    [attr.placeholder]="'purchaseInvoiceForm.supplierPlaceholder' | translate"
+                    autocomplete="off"
+                  />
+                  @if (supplierPickerOpen() && filteredSupplierSuggestions().length > 0) {
+                    <ul class="itf-suggestions" role="listbox">
+                      @for (p of filteredSupplierSuggestions(); track p.publicId) {
+                        <li role="option">
+                          <button type="button" class="itf-suggestions__item" (mousedown)="selectSupplier(p)">
+                            <span class="itf-suggestions__primary">{{ supplierOptionLabel(p) }}</span>
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                }
+              </label>
+            </div>
+          </section>
+
+          <section class="itf-card itf-card--lines">
+            <header class="itf-card__head itf-lines-head">
+              <h2 class="itf-section-title">
+                <span class="material-symbols-outlined" translate="no">inventory_2</span>
+                {{ 'purchaseInvoiceForm.sectionLines' | translate }}
+                <span class="itf-badge">{{ totalItems() }}</span>
+              </h2>
+            </header>
+
+            <div class="itf-add-form">
+              @if (!canPickProducts()) {
+                <p class="itf-add-form-hint">
+                  <span class="material-symbols-outlined" translate="no">info</span>
+                  {{ 'purchaseInvoiceForm.needBranchWarehouse' | translate }}
+                </p>
+              }
+              <label class="itf-field itf-field--search">
+                <span>{{ 'purchaseInvoiceForm.productSearch' | translate }}</span>
+                <input
+                  #productSearchInput
+                  type="search"
+                  [value]="productSearch()"
+                  (input)="onProductSearchInput($any($event.target).value)"
+                  (focus)="productPickerOpen.set(true)"
+                  (blur)="onProductSearchBlur()"
+                  [disabled]="!canPickProducts()"
+                  [attr.placeholder]="'purchaseInvoiceForm.productSearchPlaceholder' | translate"
+                  autocomplete="off"
+                />
+                @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
+                  <ul class="itf-suggestions" role="listbox">
+                    @for (p of filteredProductSuggestions(); track p.publicId) {
+                      <li role="option">
+                        <button type="button" class="itf-suggestions__item" (mousedown)="selectProduct(p)">
+                          <span class="itf-suggestions__primary">{{ productOptionLabel(p) }}</span>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+              </label>
+              <label class="itf-field itf-field--select">
+                <span>{{ 'purchaseInvoiceForm.unit' | translate }}</span>
+                <div class="itf-select-wrap">
+                  <select [formControl]="lineDraft.controls.unitPublicId">
+                    <option value="">{{ 'purchaseInvoiceForm.selectUnit' | translate }}</option>
+                    @for (u of units(); track u.publicId) {
+                      <option [value]="u.publicId">{{ i18n.lang() === 'en' ? u.nameEn : u.nameAr }}</option>
+                    }
+                  </select>
+                </div>
+              </label>
+              <label class="itf-field">
+                <span>{{ 'purchaseInvoiceForm.qty' | translate }}</span>
+                <input type="number" min="0.0001" step="any" [value]="draftQty()" (input)="onDraftQtyInput($any($event.target).value)" />
+              </label>
+              <label class="itf-field">
+                <span>{{ 'purchaseInvoiceForm.unitCost' | translate }}</span>
+                <input type="number" min="0" step="any" [value]="draftUnitCost()" (input)="onDraftUnitCostInput($any($event.target).value)" />
+              </label>
+              <label class="itf-field">
+                <span>{{ 'purchaseInvoiceForm.discount' | translate }}</span>
+                <input type="number" min="0" step="any" [value]="draftDiscount()" (input)="onDraftDiscountInput($any($event.target).value)" />
+              </label>
+              @if (requiresBatchOnDraft()) {
+                <label class="itf-field">
+                  <span>{{ 'purchaseInvoiceForm.batchNo' | translate }} *</span>
+                  <input type="text" [value]="draftBatchNo()" (input)="draftBatchNo.set($any($event.target).value)" />
+                </label>
+                <label class="itf-field">
+                  <span>{{ 'purchaseInvoiceForm.productionDate' | translate }}</span>
+                  <input type="date" [value]="draftProductionDate()" (change)="draftProductionDate.set($any($event.target).value)" />
+                </label>
+                <label class="itf-field">
+                  <span>{{ 'purchaseInvoiceForm.expiryDate' | translate }}</span>
+                  <input type="date" [value]="draftExpiryDate()" (change)="draftExpiryDate.set($any($event.target).value)" />
+                </label>
+              }
+              <button type="button" class="itf-btn itf-btn--primary itf-add-btn" [disabled]="addingLine()" (click)="addLine()">
+                <span class="material-symbols-outlined" translate="no">add</span>
+                {{ 'purchaseInvoiceForm.addLine' | translate }}
+              </button>
+            </div>
+
+            @if (lines().length === 0) {
+              <p class="itf-empty-lines">{{ 'purchaseInvoiceForm.noLines' | translate }}</p>
+            } @else {
+              <div class="itf-table-wrap">
+                <table class="itf-table">
+                  <thead>
+                    <tr>
+                      <th>{{ 'purchaseInvoiceForm.colProduct' | translate }}</th>
+                      <th class="itf-col-unit">{{ 'purchaseInvoiceForm.colUnit' | translate }}</th>
+                      <th>{{ 'purchaseInvoiceForm.colQty' | translate }}</th>
+                      <th>{{ 'purchaseInvoiceForm.colUnitCost' | translate }}</th>
+                      <th>{{ 'purchaseInvoiceForm.colDiscount' | translate }}</th>
+                      <th>{{ 'purchaseInvoiceForm.colTax' | translate }}</th>
+                      <th>{{ 'purchaseInvoiceForm.colNet' | translate }}</th>
+                      @if (hasBatchLines()) {
+                        <th>{{ 'purchaseInvoiceForm.colBatchNo' | translate }}</th>
+                        <th>{{ 'purchaseInvoiceForm.colProductionDate' | translate }}</th>
+                        <th>{{ 'purchaseInvoiceForm.colExpiryDate' | translate }}</th>
+                      }
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (line of lines(); track line.id) {
+                      <tr>
+                        <td>
+                          <strong>{{ lineProductName(line) }}</strong>
+                          <small>{{ line.productCode }}</small>
+                        </td>
+                        <td class="itf-col-unit">
+                          <select class="itf-unit-select" [value]="line.unitPublicId" (change)="onLineUnitChange(line, $any($event.target).value)">
+                            @for (u of units(); track u.publicId) {
+                              <option [value]="u.publicId">{{ i18n.lang() === 'en' ? u.nameEn : u.nameAr }}</option>
+                            }
+                          </select>
+                        </td>
+                        <td>
+                          <input class="itf-serial-input" type="number" min="0.0001" step="any" [value]="line.qty" (blur)="onLineQtyBlur(line, $any($event.target).value)" />
+                        </td>
+                        <td>
+                          <input class="itf-serial-input" type="number" min="0" step="any" [value]="line.unitCost" (blur)="onLineUnitCostBlur(line, $any($event.target).value)" />
+                        </td>
+                        <td>
+                          <input class="itf-serial-input" type="number" min="0" step="any" [value]="line.discountAmount" (blur)="onLineDiscountBlur(line, $any($event.target).value)" />
+                        </td>
+                        <td>{{ line.taxAmount | number: '1.2-2' }}</td>
+                        <td class="itf-balance">{{ line.netLineTotal | number: '1.2-2' }}</td>
+                        @if (hasBatchLines()) {
+                          <td>
+                            @if (line.hasBatch) {
+                              <input class="itf-serial-input" type="text" [value]="line.batchNo ?? ''" (blur)="onLineBatchNoBlur(line, $any($event.target).value)" />
+                            } @else {
+                              —
+                            }
+                          </td>
+                          <td>
+                            @if (line.hasBatch) {
+                              <input class="itf-serial-input" type="date" [value]="line.productionDate ?? ''" (blur)="onLineProductionDateBlur(line, $any($event.target).value)" />
+                            } @else {
+                              —
+                            }
+                          </td>
+                          <td>
+                            @if (line.hasBatch) {
+                              <input class="itf-serial-input" type="date" [value]="line.expiryDate ?? ''" (blur)="onLineExpiryDateBlur(line, $any($event.target).value)" />
+                            } @else {
+                              —
+                            }
+                          </td>
+                        }
+                        <td>
+                          <button type="button" class="itf-remove" (click)="removeLine(line)">
+                            <span class="material-symbols-outlined" translate="no">delete</span>
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+
+          @if (hasBatchLines()) {
+            <div class="pif-batch-banner" role="status">
+              <span class="material-symbols-outlined" translate="no">info</span>
+              <p>{{ 'purchaseInvoiceForm.batchTrackingHint' | translate }}</p>
+            </div>
+          }
+        </div>
+
+        <aside class="pif-sidebar">
+          <section class="itf-card pif-notes-card">
+            <h2 class="itf-section-title">{{ 'purchaseInvoiceForm.sectionNotes' | translate }}</h2>
+            <label class="itf-field">
+              <span>{{ 'purchaseInvoiceForm.notesAr' | translate }}</span>
+              <textarea formControlName="notesAr" rows="3"></textarea>
+            </label>
+            <label class="itf-field">
+              <span>{{ 'purchaseInvoiceForm.notesEn' | translate }}</span>
+              <textarea formControlName="notesEn" rows="3"></textarea>
+            </label>
+          </section>
+
+          <section class="itf-card pif-totals-card">
+            <label class="pif-tax-toggle">
+              <input type="checkbox" [checked]="includeTax()" (change)="onIncludeTaxChange($any($event.target).checked)" />
+              <span>
+                {{ 'purchaseInvoiceForm.includeTax' | translate }}
+                @if (defaultTaxRate(); as tax) {
+                  <small>({{ defaultTaxLabel() }} — {{ tax.rate }}%)</small>
+                }
+              </span>
+            </label>
+            <div class="pif-totals__row">
+              <span>{{ 'purchaseInvoiceForm.subTotal' | translate }}</span>
+              <strong>{{ totals().subTotal | number: '1.2-2' }} {{ currencyCode() }}</strong>
+            </div>
+            <div class="pif-totals__row">
+              <span>{{ 'purchaseInvoiceForm.discount' | translate }}</span>
+              <strong>{{ totals().discountAmount | number: '1.2-2' }} {{ currencyCode() }}</strong>
+            </div>
+            @if (includeTax()) {
+              <div class="pif-totals__row">
+                <span>{{ 'purchaseInvoiceForm.vat' | translate: { rate: effectiveTaxRatePercent() } }}</span>
+                <strong>{{ totals().taxAmount | number: '1.2-2' }} {{ currencyCode() }}</strong>
+              </div>
+            }
+            <div class="pif-totals__row pif-totals__row--net">
+              <span>{{ 'purchaseInvoiceForm.netTotal' | translate }}</span>
+              <strong>{{ totals().netTotal | number: '1.2-2' }} {{ currencyCode() }}</strong>
+            </div>
+            @if (!isCashSettlement()) {
+              <div class="pif-totals__row">
+                <span>{{ 'purchaseInvoiceForm.remainingAmount' | translate }}</span>
+                <strong>{{ remainingAmount() | number: '1.2-2' }} {{ currencyCode() }}</strong>
+              </div>
+            }
+            @if (canPostInvoice()) {
+              <button
+                type="button"
+                class="itf-btn itf-btn--primary pif-post-btn"
+                [disabled]="saving() || posting()"
+                (click)="saveAndPost()"
+              >
+                <span class="material-symbols-outlined" translate="no">check_circle</span>
+                {{ 'purchaseInvoiceForm.post' | translate }}
+              </button>
+            }
+          </section>
+        </aside>
+      </form>
+    }
+  }
+
+  @if (postModalOpen()) {
+    <app-purchase-invoice-post-modal
+      [netTotal]="totals().netTotal"
+      [currencyCode]="currencyCode()"
+      [branchPublicId]="branchId()"
+      [initialSettlementTerms]="form.controls.settlementTerms.value"
+      [initialSafeId]="form.controls.paymentSafePublicId.value || null"
+      (cancelled)="closePostModal()"
+      (confirmed)="onPostConfirmed($event)"
+    />
+  }
+</div>

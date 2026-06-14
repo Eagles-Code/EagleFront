@@ -1,0 +1,219 @@
+<div class="pod-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="pod-banner pod-banner--warn">{{ 'purchaseOrderManagement.noPermission' | translate }}</div>
+  } @else {
+    <header class="surface-card pod-topbar">
+      <div>
+        <button type="button" class="pod-back" (click)="back()">
+          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+          {{ 'purchaseOrderDetail.backToList' | translate }}
+        </button>
+        <h1>
+          {{ 'purchaseOrderDetail.pageTitle' | translate }}
+          @if (detail(); as d) {
+            <span>#{{ d.documentNo }}</span>
+          }
+        </h1>
+      </div>
+      <div class="pod-topbar__actions">
+        @if (detail()) {
+          <button type="button" class="pod-btn pod-btn--outline" (click)="print()">
+            <span class="material-symbols-outlined" translate="no">print</span>
+            {{ 'purchaseOrderDetail.actionPrint' | translate }}
+          </button>
+        }
+        @if (canEdit()) {
+          <a class="pod-btn pod-btn--outline" [routerLink]="['/app/purchases/orders', detail()?.publicId, 'edit']">
+            <span class="material-symbols-outlined" translate="no">edit</span>
+            {{ 'purchaseOrderDetail.actionEdit' | translate }}
+          </a>
+        }
+        @if (canPost()) {
+          <button type="button" class="pod-btn pod-btn--primary" [disabled]="actionBusy()" (click)="post()">
+            <span class="material-symbols-outlined" translate="no">check_circle</span>
+            {{ 'purchaseOrderDetail.actionPost' | translate }}
+          </button>
+        }
+        @if (canStartDelivery()) {
+          <button type="button" class="pod-btn pod-btn--primary" [disabled]="actionBusy()" (click)="startDelivery()">
+            <span class="material-symbols-outlined" translate="no">local_shipping</span>
+            {{ 'purchaseOrderDetail.actionStartDelivery' | translate }}
+          </button>
+        }
+        @if (canComplete()) {
+          <button type="button" class="pod-btn pod-btn--primary" [disabled]="actionBusy()" (click)="complete()">
+            <span class="material-symbols-outlined" translate="no">done_all</span>
+            {{ 'purchaseOrderDetail.actionComplete' | translate }}
+          </button>
+        }
+        @if (canCancel()) {
+          <button type="button" class="pod-btn pod-btn--danger" [disabled]="actionBusy()" (click)="cancelOrder()">
+            <span class="material-symbols-outlined" translate="no">block</span>
+            {{ 'purchaseOrderDetail.actionCancel' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="pod-banner pod-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (message()) {
+      <div class="pod-banner pod-banner--ok" role="status">{{ message() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="pod-loading">{{ 'purchaseOrderDetail.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <main class="pod-grid">
+        <section class="surface-card pod-info">
+          <div class="pod-info__head">
+            <h2>{{ 'purchaseOrderDetail.sectionInfo' | translate }}</h2>
+            <span class="po-badge" [class]="statusBadgeClass(d.status)">{{ statusLabelKey(d.status) | translate }}</span>
+          </div>
+          <dl class="pod-dl">
+            @if (d.purchaseRequestPublicId) {
+              <div>
+                <dt>{{ 'purchaseOrderDetail.purchaseRequest' | translate }}</dt>
+                <dd>
+                  <a [routerLink]="['/app/purchases/requests', d.purchaseRequestPublicId]">
+                    #{{ d.purchaseRequestDocumentNo || d.purchaseRequestPublicId }}
+                  </a>
+                </dd>
+              </div>
+            }
+            <div><dt>{{ 'purchaseOrderDetail.branch' | translate }}</dt><dd>{{ branchName(d) }}</dd></div>
+            <div><dt>{{ 'purchaseOrderDetail.warehouse' | translate }}</dt><dd>{{ warehouseName(d) }}</dd></div>
+            <div><dt>{{ 'purchaseOrderDetail.orderDate' | translate }}</dt><dd>{{ formatDate(d.orderDate, i18n.lang()) }}</dd></div>
+            <div><dt>{{ 'purchaseOrderDetail.expectedDeliveryDate' | translate }}</dt><dd>{{ formatDate(d.expectedDeliveryDate, i18n.lang()) }}</dd></div>
+            <div><dt>{{ 'purchaseOrderDetail.supplier' | translate }}</dt><dd>{{ supplierName(d) }}</dd></div>
+            <div><dt>{{ 'purchaseOrderDetail.currency' | translate }}</dt><dd>{{ d.currencyCode }} ({{ d.exchangeRate }})</dd></div>
+            <div><dt>{{ 'purchaseOrderDetail.netTotal' | translate }}</dt><dd>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+          </dl>
+          @if (d.notesAr || d.notesEn) {
+            <div class="pod-notes">
+              <h3>{{ 'purchaseOrderDetail.notes' | translate }}</h3>
+              <p>{{ i18n.lang() === 'en' ? d.notesEn || d.notesAr : d.notesAr || d.notesEn }}</p>
+            </div>
+          }
+        </section>
+
+        <section class="surface-card pod-lines">
+          <h2>{{ 'purchaseOrderDetail.sectionLines' | translate }}</h2>
+          @if (d.lines.length === 0) {
+            <p class="pod-muted">{{ 'purchaseOrderDetail.noLines' | translate }}</p>
+          } @else {
+            <div class="pod-table-wrap">
+              <table class="pod-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'purchaseOrderForm.colProduct' | translate }}</th>
+                    <th>{{ 'purchaseOrderForm.colUnit' | translate }}</th>
+                    <th>{{ 'purchaseOrderForm.colQty' | translate }}</th>
+                    <th>{{ 'purchaseOrderForm.colUnitCost' | translate }}</th>
+                    <th>{{ 'purchaseOrderForm.colDiscount' | translate }}</th>
+                    <th>{{ 'purchaseOrderForm.colTax' | translate }}</th>
+                    <th>{{ 'purchaseOrderForm.colNet' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of d.lines; track line.publicId) {
+                    <tr>
+                      <td>
+                        <strong>{{ lineProductName(line) }}</strong>
+                        <small>{{ line.productCode }}</small>
+                      </td>
+                      <td>{{ lineUnitName(line) }}</td>
+                      <td>{{ line.qty | number: '1.2-2' }}</td>
+                      <td>{{ line.unitCost | number: '1.2-2' }}</td>
+                      <td>{{ line.discountAmount | number: '1.2-2' }}</td>
+                      <td>{{ line.taxAmount | number: '1.2-2' }}</td>
+                      <td>{{ line.netLineTotal | number: '1.2-2' }}</td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td colspan="4">{{ 'purchaseOrderForm.subTotal' | translate }}</td>
+                    <td>{{ d.discountAmount | number: '1.2-2' }}</td>
+                    <td>{{ d.taxAmount | number: '1.2-2' }}</td>
+                    <td>{{ d.netTotal | number: '1.2-2' }}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          }
+        </section>
+
+        <aside class="pod-side">
+          <section class="surface-card pod-totals">
+            <h2>{{ 'purchaseOrderDetail.sectionTotals' | translate }}</h2>
+            <div class="pod-totals__row">
+              <span>{{ 'purchaseOrderForm.subTotal' | translate }}</span>
+              <strong>{{ d.subTotal | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+            </div>
+            <div class="pod-totals__row">
+              <span>{{ 'purchaseOrderForm.discount' | translate }}</span>
+              <strong>{{ d.discountAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+            </div>
+            <div class="pod-totals__row">
+              <span>{{ 'purchaseOrderForm.tax' | translate }}</span>
+              <strong>{{ d.taxAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+            </div>
+            <div class="pod-totals__row pod-totals__row--net">
+              <span>{{ 'purchaseOrderForm.netTotal' | translate }}</span>
+              <strong>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+            </div>
+          </section>
+
+          <section class="surface-card pod-attachments">
+            <div class="pod-attachments__head">
+              <h2>{{ 'purchaseOrderDetail.attachments' | translate: { count: d.attachments.length } }}</h2>
+              @if (canUploadAttachment()) {
+                <button type="button" class="pod-btn pod-btn--outline" [disabled]="uploadBusy()" (click)="triggerUpload()">
+                  <span class="material-symbols-outlined" translate="no">upload</span>
+                  {{ 'purchaseOrderDetail.upload' | translate }}
+                </button>
+                <input #fileInput type="file" hidden (change)="onFileSelected($event)" />
+              }
+            </div>
+            @if (d.attachments.length === 0) {
+              <p class="pod-muted">{{ 'purchaseOrderDetail.noAttachments' | translate }}</p>
+            } @else {
+              <div class="pod-files">
+                @for (att of d.attachments; track att.publicId) {
+                  <div class="pod-file">
+                    <span class="material-symbols-outlined" translate="no">description</span>
+                    <div>
+                      <strong>{{ att.fileName }}</strong>
+                      <small>{{ formatFileSize(att.fileSize) }}</small>
+                    </div>
+                    <button
+                      type="button"
+                      [disabled]="downloadBusyId() === att.publicId"
+                      (click)="download(att)"
+                      [attr.aria-label]="'purchaseOrderDetail.download' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">download</span>
+                    </button>
+                    @if (canUploadAttachment()) {
+                      <button
+                        type="button"
+                        class="pod-danger"
+                        [disabled]="downloadBusyId() === att.publicId"
+                        (click)="deleteAttachment(att)"
+                        [attr.aria-label]="'purchaseOrderDetail.deleteAttachment' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">delete</span>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        </aside>
+      </main>
+    }
+  }
+</div>

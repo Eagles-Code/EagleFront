@@ -1,0 +1,332 @@
+<div class="itf-page">
+  @if (!canAccessPage()) {
+    <div class="itf-banner itf-banner--warn">{{ 'purchaseRequestForm.noPermission' | translate }}</div>
+  } @else {
+    <div class="itf-top-bar">
+      <nav class="itf-breadcrumb" aria-label="مسار التنقل">
+        <a routerLink="/app/purchases/requests">{{ 'purchaseRequestForm.breadcrumbList' | translate }}</a>
+        <span class="material-symbols-outlined itf-breadcrumb__chevron" translate="no">chevron_left</span>
+        <span class="itf-breadcrumb__current">{{ (isCreate() ? 'purchaseRequestForm.breadcrumbNew' : 'purchaseRequestForm.breadcrumbEdit') | translate }}</span>
+      </nav>
+      <div class="itf-top-bar__actions">
+        <button type="button" class="itf-btn itf-btn--outline" [disabled]="saving()" (click)="cancel()">
+          {{ 'purchaseRequestForm.cancel' | translate }}
+        </button>
+        <button type="button" class="itf-btn itf-btn--primary" [disabled]="saving()" (click)="saveDraft()">
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'purchaseRequestForm.saveDraft' | translate }}
+        </button>
+        <button type="button" class="itf-btn itf-btn--outline" [disabled]="saving()" (click)="saveDraftAndPrint()">
+          <span class="material-symbols-outlined" translate="no">print</span>
+          {{ 'purchaseRequestForm.saveAndPrint' | translate }}
+        </button>
+      </div>
+    </div>
+
+    <header class="itf-page-header">
+      <h1 class="itf-page-title">{{ (isCreate() ? 'purchaseRequestForm.pageTitleNew' : 'purchaseRequestForm.pageTitleEdit') | translate }}</h1>
+      <p class="itf-page-subtitle">{{ 'purchaseRequestForm.pageSubtitle' | translate }}</p>
+      @if (documentNo()) {
+        <p class="prf-doc-no">#{{ documentNo() }}</p>
+      }
+    </header>
+
+    @if (error()) {
+      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="itf-banner itf-banner--ok" role="status">{{ success() }}</div>
+    }
+    @if (hasUnsavedChanges() && !loading()) {
+      <div class="itf-banner itf-banner--info" role="status">{{ 'purchaseRequestForm.pendingSaveHint' | translate }}</div>
+    }
+
+    @if (loading()) {
+      <p class="itf-loading">{{ 'purchaseRequestForm.loading' | translate }}</p>
+    } @else {
+      <form [formGroup]="form" class="itf-layout">
+        <section class="itf-card itf-card--locations">
+          <header class="itf-card__head">
+            <h2 class="itf-section-title">
+              <span class="material-symbols-outlined" translate="no">store</span>
+              {{ 'purchaseRequestForm.sectionHeader' | translate }}
+            </h2>
+          </header>
+          <div class="itf-meta-row">
+            <label class="itf-field itf-field--select">
+              <span>{{ 'purchaseRequestForm.branch' | translate }}</span>
+              <div class="itf-select-wrap">
+                <select formControlName="branchPublicId">
+                  <option value="">{{ 'purchaseRequestForm.selectBranch' | translate }}</option>
+                  @for (b of branches(); track b.publicId) {
+                    <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+                  }
+                </select>
+                <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
+              </div>
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.branchPublicId"
+                [errorKeys]="branchFieldErrorKeys"
+              />
+            </label>
+            <label class="itf-field itf-field--select">
+              <span>{{ 'purchaseRequestForm.warehouse' | translate }}</span>
+              <div class="itf-select-wrap">
+                <select formControlName="warehousePublicId" [disabled]="!branchId()">
+                  <option value="">{{ 'purchaseRequestForm.selectWarehouse' | translate }}</option>
+                  @for (w of warehouses(); track w.publicId) {
+                    <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
+                  }
+                </select>
+                <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
+              </div>
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.warehousePublicId"
+                [errorKeys]="warehouseFieldErrorKeys"
+              />
+            </label>
+            <label class="itf-field">
+              <span>{{ 'purchaseRequestForm.requestDate' | translate }}</span>
+              <input type="date" formControlName="requestDate" />
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.requestDate"
+                [errorKeys]="requestDateErrorKeys"
+              />
+            </label>
+            <label class="itf-field">
+              <span>{{ 'purchaseRequestForm.requiredDate' | translate }}</span>
+              <input type="date" formControlName="requiredDate" />
+            </label>
+            <label class="itf-field">
+              <span>{{ 'purchaseRequestForm.currency' | translate }}</span>
+              <input type="text" class="itf-input-readonly" [value]="currencyLabel()" readonly />
+            </label>
+          </div>
+          <div class="itf-meta-row">
+            <label class="itf-field itf-field--wide itf-field--search prf-supplier-picker">
+              <span>{{ 'purchaseRequestForm.supplier' | translate }}</span>
+              @if (selectedSupplier(); as s) {
+                <div class="itf-stock-request-badge">
+                  <span>{{ supplierOptionLabel(s) }}</span>
+                  <button type="button" class="itf-remove" (click)="clearSupplier()">
+                    <span class="material-symbols-outlined" translate="no">close</span>
+                  </button>
+                </div>
+              } @else {
+                <input
+                  type="search"
+                  class="itf-select-standalone"
+                  [value]="supplierSearch()"
+                  (input)="onSupplierSearchInput($any($event.target).value)"
+                  (focus)="supplierPickerOpen.set(true)"
+                  [attr.placeholder]="'purchaseRequestForm.supplierPlaceholder' | translate"
+                  autocomplete="off"
+                />
+                @if (supplierPickerOpen() && filteredSupplierSuggestions().length > 0) {
+                  <ul class="itf-suggestions" role="listbox">
+                    @for (p of filteredSupplierSuggestions(); track p.publicId) {
+                      <li role="option">
+                        <button type="button" class="itf-suggestions__item" (mousedown)="selectSupplier(p)">
+                          <span class="itf-suggestions__primary">{{ supplierOptionLabel(p) }}</span>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+              }
+            </label>
+            <label class="itf-field itf-field--select">
+              <span>{{ 'purchaseRequestForm.costCenter' | translate }}</span>
+              <div class="itf-select-wrap">
+                <select formControlName="costCenterPublicId">
+                  <option value="">{{ 'purchaseRequestForm.selectCostCenter' | translate }}</option>
+                  @for (c of costCenters(); track c.publicId) {
+                    <option [value]="c.publicId">{{ costCenterLabel(c) }}</option>
+                  }
+                </select>
+                <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
+              </div>
+            </label>
+          </div>
+        </section>
+
+        <section class="itf-card itf-card--lines">
+          <header class="itf-card__head itf-lines-head">
+            <h2 class="itf-section-title">
+              <span class="material-symbols-outlined" translate="no">inventory_2</span>
+              {{ 'purchaseRequestForm.sectionLines' | translate }}
+              <span class="itf-badge">{{ totalItems() }}</span>
+            </h2>
+          </header>
+
+          <div class="itf-add-form">
+            @if (!canPickProducts()) {
+              <p class="itf-add-form-hint">
+                <span class="material-symbols-outlined" translate="no">info</span>
+                {{ 'purchaseRequestForm.needBranchWarehouse' | translate }}
+              </p>
+            }
+            <label class="itf-field itf-field--search">
+              <span>{{ 'purchaseRequestForm.productSearch' | translate }}</span>
+              <input
+                #productSearchInput
+                type="search"
+                [value]="productSearch()"
+                (input)="onProductSearchInput($any($event.target).value)"
+                (focus)="productPickerOpen.set(true)"
+                (blur)="onProductSearchBlur()"
+                [disabled]="!canPickProducts()"
+                [attr.placeholder]="'purchaseRequestForm.productSearchPlaceholder' | translate"
+                autocomplete="off"
+              />
+              @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
+                <ul class="itf-suggestions" role="listbox">
+                  @for (p of filteredProductSuggestions(); track p.publicId) {
+                    <li role="option">
+                      <button type="button" class="itf-suggestions__item" (mousedown)="selectProduct(p)">
+                        <span class="itf-suggestions__primary">{{ productOptionLabel(p) }}</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="lineDraft.controls.productPublicId"
+                [errorKeys]="lineDraftProductErrorKeys"
+              />
+            </label>
+            <label class="itf-field itf-field--select">
+              <span>{{ 'purchaseRequestForm.unit' | translate }}</span>
+              <div class="itf-select-wrap">
+                <select [formControl]="lineDraft.controls.unitPublicId">
+                  <option value="">{{ 'purchaseRequestForm.selectUnit' | translate }}</option>
+                  @for (u of units(); track u.publicId) {
+                    <option [value]="u.publicId">{{ i18n.lang() === 'en' ? u.nameEn : u.nameAr }}</option>
+                  }
+                </select>
+              </div>
+            </label>
+            <label class="itf-field">
+              <span>{{ 'purchaseRequestForm.qty' | translate }}</span>
+              <input type="number" min="0.0001" step="any" [value]="draftQty()" (input)="onDraftQtyInput($any($event.target).value)" />
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="lineDraft.controls.qty"
+                [errorKeys]="lineDraftQtyErrorKeys"
+              />
+            </label>
+            <label class="itf-field">
+              <span>{{ 'purchaseRequestForm.unitCost' | translate }}</span>
+              <input type="number" min="0" step="any" [value]="draftUnitCost()" (input)="onDraftUnitCostInput($any($event.target).value)" />
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="lineDraft.controls.unitCost"
+                [errorKeys]="lineDraftUnitCostErrorKeys"
+              />
+            </label>
+            <button type="button" class="itf-btn itf-btn--primary itf-add-btn" [disabled]="addingLine()" (click)="addLine()">
+              <span class="material-symbols-outlined" translate="no">add</span>
+              {{ 'purchaseRequestForm.addLine' | translate }}
+            </button>
+          </div>
+
+          @if (lines().length === 0) {
+            <p class="itf-empty-lines">{{ 'purchaseRequestForm.noLines' | translate }}</p>
+          } @else {
+            <div class="itf-table-wrap">
+              <table class="itf-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'purchaseRequestForm.colProduct' | translate }}</th>
+                    <th class="itf-col-unit">{{ 'purchaseRequestForm.colUnit' | translate }}</th>
+                    <th>{{ 'purchaseRequestForm.colQty' | translate }}</th>
+                    <th>{{ 'purchaseRequestForm.colUnitCost' | translate }}</th>
+                    <th>{{ 'purchaseRequestForm.colSubtotal' | translate }}</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of lines(); track line.id) {
+                    <tr>
+                      <td>
+                        <strong>{{ lineProductName(line) }}</strong>
+                        <small>{{ line.productCode }}</small>
+                      </td>
+                      <td class="itf-col-unit">
+                        <select class="itf-unit-select" [value]="line.unitPublicId" (change)="onLineUnitChange(line, $any($event.target).value)">
+                          @for (u of units(); track u.publicId) {
+                            <option [value]="u.publicId">{{ i18n.lang() === 'en' ? u.nameEn : u.nameAr }}</option>
+                          }
+                        </select>
+                      </td>
+                      <td>
+                        <input
+                          class="itf-serial-input"
+                          type="number"
+                          min="0.0001"
+                          step="any"
+                          [value]="line.qty"
+                          (blur)="onLineQtyBlur(line, $any($event.target).value)"
+                        />
+                      </td>
+                      <td>
+                        <input
+                          class="itf-serial-input"
+                          type="number"
+                          min="0"
+                          step="any"
+                          [value]="line.unitCost"
+                          (blur)="onLineUnitCostBlur(line, $any($event.target).value)"
+                        />
+                      </td>
+                      <td class="itf-balance">{{ line.lineTotal | number: '1.2-2' }}</td>
+                      <td>
+                        <button type="button" class="itf-remove" (click)="removeLine(line)">
+                          <span class="material-symbols-outlined" translate="no">delete</span>
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          <footer class="prf-totals">
+            <label class="prf-tax-toggle">
+              <input
+                type="checkbox"
+                [checked]="includeTax()"
+                (change)="onIncludeTaxChange($any($event.target).checked)"
+              />
+              <span>
+                {{ 'purchaseRequestForm.includeTax' | translate }}
+                @if (defaultTaxRate(); as tax) {
+                  <small>({{ defaultTaxLabel() }} — {{ tax.rate }}%)</small>
+                }
+              </span>
+            </label>
+            <div class="prf-totals__row">
+              <span>{{ 'purchaseRequestForm.subTotal' | translate }}</span>
+              <strong>{{ totals().subTotal | number: '1.2-2' }} {{ currencyCode() }}</strong>
+            </div>
+            @if (includeTax()) {
+              <div class="prf-totals__row">
+                <span>{{ 'purchaseRequestForm.vat' | translate: { rate: effectiveTaxRatePercent() } }}</span>
+                <strong>{{ totals().taxAmount | number: '1.2-2' }} {{ currencyCode() }}</strong>
+              </div>
+            }
+            <div class="prf-totals__row prf-totals__row--net">
+              <span>{{ 'purchaseRequestForm.netTotal' | translate }}</span>
+              <strong>{{ totals().netTotal | number: '1.2-2' }} {{ currencyCode() }}</strong>
+            </div>
+          </footer>
+        </section>
+      </form>
+    }
+  }
+</div>

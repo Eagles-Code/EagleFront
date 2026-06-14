@@ -1,0 +1,134 @@
+.pif-doc-no {
+  margin: var(--space-xs) 0 0;
+  font: var(--font-label-bold);
+  color: #003366;
+}
+
+.pif-supplier-picker {
+  position: relative;
+}
+
+.pif-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  gap: var(--space-md);
+  align-items: start;
+}
+
+.pif-main {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.pif-sidebar {
+  display: grid;
+  gap: var(--space-md);
+  position: sticky;
+  top: var(--space-md);
+}
+
+.pif-notes-card,
+.pif-totals-card {
+  padding: var(--space-lg);
+}
+
+.pif-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+}
+
+.pif-segmented__btn {
+  min-height: 2.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--radius-md);
+  background: #fff;
+  font: var(--font-label-sm);
+  color: #475569;
+  cursor: pointer;
+
+  &--active {
+    background: #003366;
+    border-color: #003366;
+    color: #fff;
+  }
+}
+
+.pif-tax-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  font: var(--font-body-sm);
+  color: #475569;
+  cursor: pointer;
+  margin-bottom: var(--space-sm);
+
+  input {
+    margin-top: 0.2rem;
+  }
+
+  small {
+    display: block;
+    color: #64748b;
+    margin-top: 0.15rem;
+  }
+}
+
+.pif-totals__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-md);
+  font: var(--font-body-sm);
+  color: #475569;
+  padding-block: 0.25rem;
+
+  strong {
+    font-family: var(--font-family-mono, monospace);
+    color: #003366;
+  }
+
+  &--net {
+    padding-top: var(--space-sm);
+    margin-top: var(--space-xs);
+    border-top: 1px solid #e2e8f0;
+    font: var(--font-label-bold);
+    color: #003366;
+
+    strong {
+      font-size: 1.05rem;
+    }
+  }
+}
+
+.pif-post-btn {
+  width: 100%;
+  margin-top: var(--space-md);
+  justify-content: center;
+}
+
+.pif-batch-banner {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: flex-start;
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  background: #eff6ff;
+  color: #1e40af;
+  font: var(--font-body-sm);
+
+  p {
+    margin: 0;
+  }
+}
+
+@media (max-width: 960px) {
+  .pif-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .pif-sidebar {
+    position: static;
+  }
+}

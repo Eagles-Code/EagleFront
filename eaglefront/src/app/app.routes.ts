@@ -96,6 +96,90 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'purchases/orders/new',
+        loadComponent: () =>
+          import(
+            './features/purchases/purchase-orders/add-edit-purchase-order/add-edit-purchase-order.component'
+          ).then((m) => m.AddEditPurchaseOrderComponent),
+      },
+      {
+        path: 'purchases/orders/:publicId/edit',
+        loadComponent: () =>
+          import(
+            './features/purchases/purchase-orders/add-edit-purchase-order/add-edit-purchase-order.component'
+          ).then((m) => m.AddEditPurchaseOrderComponent),
+      },
+      {
+        path: 'purchases/orders/:publicId',
+        loadComponent: () =>
+          import(
+            './features/purchases/purchase-orders/purchase-order-detail/purchase-order-detail.component'
+          ).then((m) => m.PurchaseOrderDetailComponent),
+      },
+      {
+        path: 'purchases/orders',
+        loadComponent: () =>
+          import(
+            './features/purchases/purchase-orders/purchase-order-management/purchase-order-management.component'
+          ).then((m) => m.PurchaseOrderManagementComponent),
+      },
+      {
+        path: 'purchases/invoices/new',
+        loadComponent: () =>
+          import(
+            './features/purchases/purchase-invoices/add-edit-purchase-invoice/add-edit-purchase-invoice.component'
+          ).then((m) => m.AddEditPurchaseInvoiceComponent),
+      },
+      {
+        path: 'purchases/invoices/:publicId/edit',
+        loadComponent: () =>
+          import(
+            './features/purchases/purchase-invoices/add-edit-purchase-invoice/add-edit-purchase-invoice.component'
+          ).then((m) => m.AddEditPurchaseInvoiceComponent),
+      },
+      {
+        path: 'purchases/invoices/:publicId',
+        loadComponent: () =>
+          import(
+            './features/purchases/purchase-invoices/purchase-invoice-detail/purchase-invoice-detail.component'
+          ).then((m) => m.PurchaseInvoiceDetailComponent),
+      },
+      {
+        path: 'purchases/invoices',
+        loadComponent: () =>
+          import(
+            './features/purchases/purchase-invoices/purchase-invoice-management/purchase-invoice-management.component'
+          ).then((m) => m.PurchaseInvoiceManagementComponent),
+      },
+      {
+        path: 'purchases/requests/new',
+        loadComponent: () =>
+          import(
+            './features/purchases/purchase-requests/add-edit-purchase-request/add-edit-purchase-request.component'
+          ).then((m) => m.AddEditPurchaseRequestComponent),
+      },
+      {
+        path: 'purchases/requests/:publicId/edit',
+        loadComponent: () =>
+          import(
+            './features/purchases/purchase-requests/add-edit-purchase-request/add-edit-purchase-request.component'
+          ).then((m) => m.AddEditPurchaseRequestComponent),
+      },
+      {
+        path: 'purchases/requests/:publicId',
+        loadComponent: () =>
+          import(
+            './features/purchases/purchase-requests/purchase-request-detail/purchase-request-detail.component'
+          ).then((m) => m.PurchaseRequestDetailComponent),
+      },
+      {
+        path: 'purchases/requests',
+        loadComponent: () =>
+          import(
+            './features/purchases/purchase-requests/purchase-request-management/purchase-request-management.component'
+          ).then((m) => m.PurchaseRequestManagementComponent),
+      },
+      {
         path: 'tax-rates/new',
         loadComponent: () =>
           import('./features/tax-rates/add-edit-tax-rate/add-edit-tax-rate.component').then(

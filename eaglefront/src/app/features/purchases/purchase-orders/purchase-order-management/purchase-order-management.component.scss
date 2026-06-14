@@ -1,0 +1,325 @@
+@use '../../../inventory/inventory-transfers/transfer-design-tokens' as tr;
+
+.pom-page {
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-block-end: var(--space-xl);
+  display: grid;
+  gap: var(--space-lg);
+  direction: rtl;
+}
+
+.pom-masthead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.pom-masthead__actions {
+  display: flex;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.pom-title {
+  margin: 0;
+  font: var(--font-headline-md);
+  color: tr.$tr-navy;
+}
+
+.pom-subtitle {
+  margin: var(--space-xs) 0 0;
+  font: var(--font-body-md);
+  color: tr.$tr-muted;
+  max-width: 36rem;
+}
+
+.pom-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+.pom-stat-card {
+  @include tr.tr-card;
+  padding: var(--space-lg);
+  display: flex;
+  gap: var(--space-md);
+  align-items: flex-start;
+}
+
+.pom-stat-card--total {
+  background: tr.$tr-navy;
+  color: #fff;
+  border-color: tr.$tr-navy;
+
+  .pom-stat-card__label {
+    color: rgb(255 255 255 / 0.88);
+  }
+
+  .pom-stat-card__value {
+    color: #fff;
+  }
+}
+
+.pom-stat-card__pin {
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-md);
+  background: tr.$tr-navy;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.pom-stat-card__icon-badge {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-md);
+  background: rgb(37 99 235 / 0.12);
+  color: #2563eb;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+
+  &--light {
+    background: rgb(255 255 255 / 0.15);
+    color: #fff;
+  }
+
+  &--danger {
+    background: rgb(239 68 68 / 0.12);
+    color: #dc2626;
+  }
+}
+
+.pom-stat-card__label {
+  margin: 0;
+  font: var(--font-label-sm);
+  color: tr.$tr-muted;
+}
+
+.pom-stat-card__value {
+  margin: var(--space-xs) 0 0;
+  font: var(--font-headline-sm);
+  color: tr.$tr-navy;
+}
+
+.pom-table-panel {
+  @include tr.tr-card;
+  padding: 0;
+  overflow: hidden;
+}
+
+.pom-table-toolbar {
+  padding: var(--space-md) var(--space-lg);
+  border-block-end: 1px solid tr.$tr-border;
+  display: grid;
+  gap: var(--space-md);
+}
+
+.pom-status-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.pom-status-chip {
+  border: 1px solid tr.$tr-border;
+  background: #fff;
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  font: var(--font-label-sm);
+  color: tr.$tr-muted;
+  cursor: pointer;
+
+  &--active {
+    background: tr.$tr-navy;
+    border-color: tr.$tr-navy;
+    color: #fff;
+  }
+}
+
+.pom-table-toolbar__filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.pom-filters__label {
+  font: var(--font-body-sm);
+  color: tr.$tr-muted;
+}
+
+.pom-select,
+.pom-input {
+  min-height: 2.5rem;
+  min-width: 9rem;
+  padding: 0 0.65rem;
+  border: 1px solid tr.$tr-border;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-lowest);
+  font: var(--font-body-sm);
+}
+
+.pom-input--search {
+  min-width: 12rem;
+}
+
+.pom-table-scroll {
+  overflow-x: auto;
+}
+
+.pom-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pom-table th,
+.pom-table td {
+  padding: 0.9rem var(--space-lg);
+  text-align: right;
+  border-bottom: 1px solid #f1f5f9;
+  font: var(--font-body-sm);
+}
+
+.pom-table th {
+  background: #f8fafc;
+  color: tr.$tr-muted;
+  font: var(--font-label-bold);
+  white-space: nowrap;
+}
+
+.pom-th-actions {
+  width: 10rem;
+  text-align: center !important;
+}
+
+.pom-table tbody tr:hover {
+  background: #fafbfc;
+}
+
+.pom-code {
+  font-weight: 700;
+  color: tr.$tr-navy;
+  font-family: var(--font-family-mono);
+}
+
+.po-badge {
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font: var(--font-label-bold);
+  font-size: 0.75rem;
+}
+
+.po-badge--draft {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.po-badge--posted {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.po-badge--delivery {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.po-badge--closed {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.po-badge--cancelled {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.po-badge--unknown {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.pom-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.15rem;
+  flex-wrap: wrap;
+}
+
+.pom-icon-btn {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: tr.$tr-muted;
+  display: grid;
+  place-items: center;
+
+  &:hover {
+    background: tr.$tr-surface;
+    color: tr.$tr-navy;
+  }
+
+  &--danger:hover {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.pom-btn {
+  @include tr.tr-btn-primary;
+
+  &--compact {
+    padding: 0.45rem 0.85rem;
+    font: var(--font-label-sm);
+  }
+}
+
+.pom-banner {
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+
+  &--warn {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  &--error {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+}
+
+.pom-loading,
+.pom-empty {
+  padding: var(--space-xl);
+  text-align: center;
+  color: tr.$tr-muted;
+}
+
+@media (max-width: 1100px) {
+  .pom-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .pom-stats {
+    grid-template-columns: 1fr;
+  }
+}

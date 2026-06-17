@@ -1,3 +1,4 @@
+import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -43,7 +44,7 @@ export class StockRequestDetailComponent {
   protected readonly loading = signal(true);
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly message = signal<string | null>(null);
+  protected readonly message = createTransientMessageSignal();
   protected readonly row = signal<StockRequestDetailDto | null>(null);
 
   protected readonly publicId = computed(

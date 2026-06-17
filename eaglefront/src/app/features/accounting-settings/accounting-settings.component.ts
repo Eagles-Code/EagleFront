@@ -1,3 +1,4 @@
+import { createTransientMessageSignal } from '../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -84,7 +85,7 @@ export class AccountingSettingsComponent {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
+  protected readonly success = createTransientMessageSignal();
   protected readonly organizationPublicId = signal<string | null>(null);
   protected readonly orgDetail = signal<OrganizationDetailDto | null>(null);
   protected readonly accounts = signal<AccountLookupDto[]>([]);

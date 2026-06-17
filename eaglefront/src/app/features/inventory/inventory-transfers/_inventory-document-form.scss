@@ -538,6 +538,12 @@
   border: 1px solid #bfdbfe;
 }
 
+.itf-banner--ok {
+  background: var(--color-success-container, #dcfce7);
+  color: var(--color-on-success-container, #166534);
+  border: 1px solid #86efac;
+}
+
 .itf-loading {
   padding: var(--space-xl);
   text-align: center;

@@ -1,3 +1,4 @@
+import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
 import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -125,7 +126,7 @@ export class AddEditInventoryTransferComponent {
   protected readonly posting = signal(false);
   protected readonly addingLine = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
+  protected readonly success = createTransientMessageSignal();
   protected readonly isCreate = signal(true);
   protected readonly transferPublicId = signal<string | null>(null);
   protected readonly referenceCode = signal('');

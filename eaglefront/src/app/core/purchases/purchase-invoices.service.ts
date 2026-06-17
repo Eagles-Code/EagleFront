@@ -8,6 +8,8 @@ import {
   normalizePurchaseInvoiceDetail,
   normalizePurchaseInvoicesSummary,
 } from './purchase-invoice-dto-normalize';
+import { normalizePurchaseOrderListItem } from './purchase-order-dto-normalize';
+import type { PurchaseOrderListItemDto } from './purchase-order.model';
 import type {
   PostPurchaseInvoicePayload,
   PurchaseInvoiceDetailDto,
@@ -45,6 +47,20 @@ export class PurchaseInvoicesService {
     );
   }
 
+  listEligiblePurchaseOrders(forInvoicePublicId?: string | null): Observable<PurchaseOrderListItemDto[]> {
+    let params = new HttpParams();
+    if (forInvoicePublicId?.trim()) {
+      params = params.set('ForInvoicePublicId', forInvoicePublicId.trim());
+    }
+    return this.http.get<ApiResponse<unknown>>(`${this.base}/eligible-purchase-orders`, { params }).pipe(
+      map(unwrapApiResponse),
+      map((raw) => {
+        const items = Array.isArray(raw) ? raw : [];
+        return items.map(normalizePurchaseOrderListItem);
+      }),
+    );
+  }
+
   getByPublicId(publicId: string): Observable<PurchaseInvoiceDetailDto> {
     return this.http
       .get<ApiResponse<unknown>>(`${this.base}/${encodeURIComponent(publicId)}`)
@@ -59,12 +75,17 @@ export class PurchaseInvoicesService {
 
   updateDraft(publicId: string, payload: PurchaseInvoiceDraftPayload): Observable<void> {
     return this.http
-      .put<unknown>(`${this.base}/${encodeURIComponent(publicId)}`, {
+      .put<ApiResponse<unknown>>(`${this.base}/${encodeURIComponent(publicId)}`, {
         PublicId: publicId,
         publicId,
         ...this.toBody(payload),
       })
-      .pipe(map(() => undefined));
+      .pipe(
+        map((res) => {
+          unwrapApiResponse(res);
+          return undefined;
+        }),
+      );
   }
 
   post(publicId: string, payload?: PostPurchaseInvoicePayload): Observable<void> {
@@ -73,13 +94,30 @@ export class PurchaseInvoicesService {
       body['PaymentSafePublicId'] = payload.paymentSafePublicId.trim();
       body['paymentSafePublicId'] = payload.paymentSafePublicId.trim();
     }
+    if (payload?.paymentBankAccountPublicId?.trim()) {
+      body['PaymentBankAccountPublicId'] = payload.paymentBankAccountPublicId.trim();
+      body['paymentBankAccountPublicId'] = payload.paymentBankAccountPublicId.trim();
+    }
+    if (payload?.paymentMethod != null) {
+      body['PaymentMethod'] = payload.paymentMethod;
+      body['paymentMethod'] = payload.paymentMethod;
+    }
+    if (payload?.paymentInstrumentNo?.trim()) {
+      body['PaymentInstrumentNo'] = payload.paymentInstrumentNo.trim();
+      body['paymentInstrumentNo'] = payload.paymentInstrumentNo.trim();
+    }
     if (payload?.idempotencyKey?.trim()) {
       body['IdempotencyKey'] = payload.idempotencyKey.trim();
       body['idempotencyKey'] = payload.idempotencyKey.trim();
     }
     return this.http
-      .post<unknown>(`${this.base}/${encodeURIComponent(publicId)}/post`, body)
-      .pipe(map(() => undefined));
+      .post<ApiResponse<unknown>>(`${this.base}/${encodeURIComponent(publicId)}/post`, body)
+      .pipe(
+        map((res) => {
+          unwrapApiResponse(res);
+          return undefined;
+        }),
+      );
   }
 
   private toBody(payload: PurchaseInvoiceDraftPayload): Record<string, unknown> {
@@ -128,6 +166,8 @@ export class PurchaseInvoicesService {
       discountAccountPublicId: payload.discountAccountPublicId ?? null,
       PurchaseAccountPublicId: payload.purchaseAccountPublicId ?? null,
       purchaseAccountPublicId: payload.purchaseAccountPublicId ?? null,
+      PurchaseOrderPublicId: payload.purchaseOrderPublicId ?? null,
+      purchaseOrderPublicId: payload.purchaseOrderPublicId ?? null,
       RowVersion: payload.rowVersion ?? null,
       rowVersion: payload.rowVersion ?? null,
       Lines: payload.lines.map((l) => ({
@@ -157,6 +197,8 @@ export class PurchaseInvoicesService {
         productionDate: l.productionDate ?? null,
         ExpiryDate: l.expiryDate ?? null,
         expiryDate: l.expiryDate ?? null,
+        SerialNo: l.serialNo ?? null,
+        serialNo: l.serialNo ?? null,
         Taxes: l.taxes?.map((t) => ({
           TaxRatePublicId: t.taxRatePublicId,
           taxRatePublicId: t.taxRatePublicId,

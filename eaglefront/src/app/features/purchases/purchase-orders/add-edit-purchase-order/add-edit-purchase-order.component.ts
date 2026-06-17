@@ -1,3 +1,4 @@
+import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
 import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -145,7 +146,7 @@ export class AddEditPurchaseOrderComponent {
   protected readonly uploadBusy = signal(false);
   protected readonly addingLine = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
+  protected readonly success = createTransientMessageSignal();
   protected readonly isCreate = signal(true);
   protected readonly orderPublicId = signal<string | null>(null);
   protected readonly documentNo = signal('');
@@ -203,7 +204,6 @@ export class AddEditPurchaseOrderComponent {
     Boolean(this.linkedPurchaseRequestPublicId()?.trim()),
   );
   protected readonly headerFieldsLocked = computed(() => this.isLinkedToPurchaseRequest());
-  protected readonly currencyFieldsLocked = computed(() => this.isLinkedToPurchaseRequest());
   protected readonly lineFieldsLocked = computed(() => this.isLinkedToPurchaseRequest());
 
   protected readonly branchFieldErrorKeys: Record<string, string> = {
@@ -292,8 +292,16 @@ export class AddEditPurchaseOrderComponent {
     this.isCreate.set(isNew || !pid);
     this.orderPublicId.set(pid && !isNew ? pid : null);
 
-    this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      if (this.isCreate() && !this.isLinkedToPurchaseRequest() && this.currencies().length > 0) {
+    this.auth.loadCurrentUser().pipe(
+      switchMap(() => {
+        if (!this.isCreate() || this.isLinkedToPurchaseRequest()) {
+          return EMPTY;
+        }
+        return this.reportCurrency.ensureContext();
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(() => {
+      if (this.currencies().length > 0) {
         this.applyDefaultCurrency(this.currencies());
       }
     });
@@ -337,6 +345,15 @@ export class AddEditPurchaseOrderComponent {
     return `${name} (${c.code})`;
   }
 
+  protected resolvedCurrencyLabel(): string {
+    const match = this.currencies().find((c) => c.publicId === this.currencyPublicId());
+    if (match) {
+      return this.currencyLabel(match);
+    }
+    const code = this.currencyCode().trim() || this.reportCurrency.defaultCurrencyCode()?.trim() || '';
+    return code ? this.reportCurrency.currencyLabel(code, this.i18n.lang()) : '—';
+  }
+
   protected defaultTaxLabel(): string {
     const tax = this.defaultTaxRate();
     if (!tax) return '—';
@@ -377,14 +394,6 @@ export class AddEditPurchaseOrderComponent {
     if (this.headerFieldsLocked()) return;
     this.includeTax.set(enabled);
     this.recalcAllLines();
-    this.markDirty();
-  }
-
-  protected onCurrencyChange(publicId: string): void {
-    if (this.currencyFieldsLocked()) return;
-    const currency = this.currencies().find((c) => c.publicId === publicId);
-    this.currencyPublicId.set(publicId);
-    this.currencyCode.set(currency?.code ?? '');
     this.markDirty();
   }
 
@@ -599,7 +608,6 @@ export class AddEditPurchaseOrderComponent {
       return;
     }
 
-    const wasCreate = this.isCreate();
     this.saving.set(true);
     if (thenPost) this.posting.set(true);
     this.error.set(null);
@@ -607,17 +615,12 @@ export class AddEditPurchaseOrderComponent {
 
     const afterSave = (publicId: string) => {
       this.isDirty.set(false);
-      this.success.set(
-        this.i18n.translate(thenPost ? 'purchaseOrderForm.postSuccess' : 'purchaseOrderForm.saveSuccess'),
-      );
+      this.orderPublicId.set(publicId);
       if (thenPost) {
-        void this.router.navigate(['/app/purchases/orders', publicId]);
-      } else if (wasCreate) {
-        this.isCreate.set(false);
-        void this.router.navigate(['/app/purchases/orders', publicId, 'edit'], { replaceUrl: true });
-      } else {
-        this.loadOrder(publicId);
+        void this.router.navigate(['/app/purchases/orders', publicId], { state: { print: true } });
+        return;
       }
+      void this.router.navigate(['/app/purchases/orders']);
     };
 
     const finalizeSave = () => {
@@ -625,7 +628,7 @@ export class AddEditPurchaseOrderComponent {
       this.posting.set(false);
     };
 
-    if (wasCreate) {
+    if (this.isCreate()) {
       this.api
         .createDraft(this.buildPayload())
         .pipe(
@@ -755,6 +758,7 @@ export class AddEditPurchaseOrderComponent {
       eligibleRequests: this.purchaseRequestsApi
         .listPaged({ pageNumber: 1, pageSize: 200, eligibleForOrder: true })
         .pipe(map((page) => page.items ?? []), catchError(() => of([]))),
+      reportCtx: this.reportCurrency.ensureContext().pipe(catchError(() => of(undefined))),
       catalog: this.loadProductCatalog(),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -784,14 +788,15 @@ export class AddEditPurchaseOrderComponent {
       userDefaultCurrencyCode(this.auth.user())?.trim() ||
       this.reportCurrency.defaultCurrencyCode()?.trim() ||
       '';
-    const matched = preferredCode
-      ? currencies.find((c) => c.code.trim().toUpperCase() === preferredCode.toUpperCase())
-      : null;
-    const currency = matched ?? currencies[0];
-    if (currency) {
-      this.currencyPublicId.set(currency.publicId);
-      this.currencyCode.set(currency.code);
+    if (!preferredCode) {
+      return;
     }
+    const matched = currencies.find((c) => c.code.trim().toUpperCase() === preferredCode.toUpperCase());
+    if (!matched) {
+      return;
+    }
+    this.currencyPublicId.set(matched.publicId);
+    this.currencyCode.set(matched.code);
   }
 
   private recalcAllLines(): void {
@@ -1036,11 +1041,10 @@ export class AddEditPurchaseOrderComponent {
     this.form.controls.branchPublicId.disable({ emitEvent: false });
     this.form.controls.warehousePublicId.disable({ emitEvent: false });
     this.form.controls.orderDate.disable({ emitEvent: false });
-    this.form.controls.expectedDeliveryDate.disable({ emitEvent: false });
-    this.form.controls.notesAr.disable({ emitEvent: false });
-    this.form.controls.notesEn.disable({ emitEvent: false });
-    // Exchange rate stays editable even when linked to a purchase request.
-    this.form.controls.exchangeRate.enable({ emitEvent: false });
+    this.form.controls.exchangeRate.disable({ emitEvent: false });
+    this.form.controls.expectedDeliveryDate.enable({ emitEvent: false });
+    this.form.controls.notesAr.enable({ emitEvent: false });
+    this.form.controls.notesEn.enable({ emitEvent: false });
   }
 
   private unlockHeaderFields(): void {

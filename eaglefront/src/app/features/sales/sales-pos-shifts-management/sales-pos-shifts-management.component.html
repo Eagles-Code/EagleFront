@@ -1,0 +1,89 @@
+<div class="spsm-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasPermission()) {
+    <div class="rep-banner rep-banner--warn">{{ 'salesPosShifts.noPermission' | translate }}</div>
+  } @else {
+    <header class="spsm-header">
+      <div>
+        <h1>{{ 'salesPosShifts.pageTitle' | translate }}</h1>
+        <p class="spsm-muted">{{ 'salesPosShifts.pageDescription' | translate }}</p>
+      </div>
+      <div class="spsm-header__actions">
+        <a class="rep-btn rep-btn--outline" routerLink="/app/sales/pos">{{ 'salesPosShifts.openPos' | translate }}</a>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="rep-banner rep-banner--error">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="rep-banner pos-banner--success">{{ success() }}</div>
+    }
+
+    <div class="spsm-toolbar surface-card">
+      <div class="spsm-filters" role="tablist">
+        <button type="button" class="spsm-chip" [class.spsm-chip--active]="statusFilter() === 'all'" (click)="setStatusFilter('all')">
+          {{ 'salesPosShifts.filterAll' | translate }}
+        </button>
+        <button type="button" class="spsm-chip" [class.spsm-chip--active]="statusFilter() === 'open'" (click)="setStatusFilter('open')">
+          {{ 'salesPosShifts.filterOpen' | translate }}
+        </button>
+        <button type="button" class="spsm-chip" [class.spsm-chip--active]="statusFilter() === 'closed'" (click)="setStatusFilter('closed')">
+          {{ 'salesPosShifts.filterClosed' | translate }}
+        </button>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <p class="spsm-muted">{{ 'salesPosShifts.loading' | translate }}</p>
+    } @else if (!items().length) {
+      <p class="spsm-muted">{{ 'salesPosShifts.empty' | translate }}</p>
+    } @else {
+      <div class="spsm-table-wrap surface-card">
+        <table class="spsm-table">
+          <thead>
+            <tr>
+              <th>{{ 'salesPosShifts.colCode' | translate }}</th>
+              <th>{{ 'salesPosShifts.colWarehouse' | translate }}</th>
+              <th>{{ 'salesPosShifts.colCashier' | translate }}</th>
+              <th>{{ 'salesPosShifts.colOpenedAt' | translate }}</th>
+              <th>{{ 'salesPosShifts.colClosedAt' | translate }}</th>
+              <th>{{ 'salesPosShifts.colOpeningBalance' | translate }}</th>
+              <th>{{ 'salesPosShifts.colStatus' | translate }}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of items(); track row.publicId) {
+              <tr>
+                <td>{{ row.code }}</td>
+                <td>{{ warehouseLabel(row) }}</td>
+                <td>{{ cashierLabel(row) }}</td>
+                <td>{{ row.openedAt | date: 'short' }}</td>
+                <td>{{ row.closedAt ? (row.closedAt | date: 'short') : '—' }}</td>
+                <td>{{ row.openingBalance | number: '1.2-2' }}</td>
+                <td>{{ statusLabel(row.status) }}</td>
+                <td>
+                  @if (row.status === ShiftStatus.Open) {
+                    <button type="button" class="rep-btn rep-btn--outline rep-btn--sm" [disabled]="busy()" (click)="closeShift(row)">
+                      {{ 'salesPosShifts.closeShift' | translate }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="spsm-pager">
+        <button type="button" class="rep-btn rep-btn--outline" [disabled]="pageNumber() <= 1" (click)="prevPage()">
+          {{ 'salesPosShifts.prevPage' | translate }}
+        </button>
+        <span class="spsm-muted">{{ pageNumber() }} / {{ totalPages() }}</span>
+        <button type="button" class="rep-btn rep-btn--outline" [disabled]="pageNumber() >= totalPages()" (click)="nextPage()">
+          {{ 'salesPosShifts.nextPage' | translate }}
+        </button>
+      </div>
+    }
+  }
+</div>

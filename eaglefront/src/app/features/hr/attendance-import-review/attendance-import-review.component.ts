@@ -1,3 +1,4 @@
+import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -54,7 +55,7 @@ export class AttendanceImportReviewComponent {
   protected readonly loading = signal(true);
   protected readonly acting = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
+  protected readonly success = createTransientMessageSignal();
   protected readonly confirmPost = signal(false);
 
   protected readonly lang = computed(() => this.i18n.lang());

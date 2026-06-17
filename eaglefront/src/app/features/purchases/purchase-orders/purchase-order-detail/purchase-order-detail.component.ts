@@ -1,3 +1,4 @@
+import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
 import { DecimalPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import {
@@ -66,8 +67,10 @@ export class PurchaseOrderDetailComponent {
   protected readonly uploadBusy = signal(false);
   protected readonly downloadBusyId = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
-  protected readonly message = signal<string | null>(null);
+  protected readonly message = createTransientMessageSignal();
   protected readonly detail = signal<PurchaseOrderDetailDto | null>(null);
+
+  private pendingPrint = false;
 
   protected readonly publicId = computed(() => this.route.snapshot.paramMap.get('publicId') ?? '');
 
@@ -77,6 +80,8 @@ export class PurchaseOrderDetailComponent {
   protected readonly statusBadgeClass = purchaseOrderStatusBadgeClass;
 
   constructor() {
+    const nav = this.router.getCurrentNavigation();
+    this.pendingPrint = nav?.extras?.state?.['print'] === true;
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
   }
 
@@ -162,7 +167,7 @@ export class PurchaseOrderDetailComponent {
   protected post(): void {
     const d = this.detail();
     if (!d || !this.canPost()) return;
-    this.runAction(() => this.api.post(d.publicId), 'purchaseOrderDetail.postSuccess');
+    this.runAction(() => this.api.post(d.publicId), 'purchaseOrderDetail.postSuccess', true);
   }
 
   protected startDelivery(): void {
@@ -240,7 +245,7 @@ export class PurchaseOrderDetailComponent {
       });
   }
 
-  private load(): void {
+  private load(options?: { printAfter?: boolean }): void {
     const publicId = this.publicId();
     if (!publicId || !this.hasViewPermission()) {
       this.loading.set(false);
@@ -258,10 +263,21 @@ export class PurchaseOrderDetailComponent {
         finalize(() => this.loading.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((detail) => this.detail.set(detail));
+      .subscribe((detail) => {
+        this.detail.set(detail);
+        const shouldPrint = (options?.printAfter || this.pendingPrint) && detail;
+        this.pendingPrint = false;
+        if (shouldPrint) {
+          this.print();
+        }
+      });
   }
 
-  private runAction(action: () => ReturnType<PurchaseOrdersService['post']>, successKey: string): void {
+  private runAction(
+    action: () => ReturnType<PurchaseOrdersService['post']>,
+    successKey: string,
+    printAfter = false,
+  ): void {
     this.actionBusy.set(true);
     this.error.set(null);
     action()
@@ -269,7 +285,7 @@ export class PurchaseOrderDetailComponent {
       .subscribe({
         next: () => {
           this.message.set(this.i18n.translate(successKey));
-          this.load();
+          this.load({ printAfter });
         },
         error: (err) => this.error.set(this.resolveError(err)),
       });

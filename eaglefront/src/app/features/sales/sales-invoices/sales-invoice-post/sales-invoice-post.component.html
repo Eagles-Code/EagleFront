@@ -1,0 +1,134 @@
+<div class="sip-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="sip-banner sip-banner--warn">{{ 'salesInvoiceManagement.noPermission' | translate }}</div>
+  } @else if (loading()) {
+    <p class="sip-loading">{{ 'salesInvoicePost.loading' | translate }}</p>
+  } @else if (detail(); as d) {
+    <header class="surface-card sip-topbar">
+      <div>
+        <a class="sip-back" routerLink="/app/sales/invoices/{{ d.publicId }}">
+          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+          {{ 'salesInvoicePost.back' | translate }}
+        </a>
+        <h1>{{ 'salesInvoicePost.pageTitle' | translate }}</h1>
+        <p class="sip-doc">#{{ d.documentNo }} · {{ formatDate(d.invoiceDate, i18n.lang()) }}</p>
+      </div>
+      <div class="sip-hero-total">
+        <span>{{ 'salesInvoicePost.invoiceTotal' | translate }}</span>
+        <strong>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="sip-banner sip-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="sip-layout">
+      <section class="surface-card sip-summary">
+        <h2>{{ 'salesInvoicePost.sectionSummary' | translate }}</h2>
+        <dl class="sip-dl">
+          <div><dt>{{ 'salesInvoicePost.customer' | translate }}</dt><dd>{{ customerName(d) }}</dd></div>
+          <div><dt>{{ 'salesInvoicePost.invoiceDate' | translate }}</dt><dd>{{ formatDate(d.invoiceDate, i18n.lang()) }}</dd></div>
+          <div><dt>{{ 'salesInvoicePost.settlementTerms' | translate }}</dt><dd>{{ settlementLabel(d) }}</dd></div>
+          <div><dt>{{ 'salesInvoicePost.netTotal' | translate }}</dt><dd>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+          <div><dt>{{ 'salesInvoicePost.paidAmount' | translate }}</dt><dd>{{ d.paidAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+          <div><dt>{{ 'salesInvoicePost.remainingAmount' | translate }}</dt><dd>{{ d.remainingAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+        </dl>
+      </section>
+
+      <section class="surface-card sip-splits">
+        <div class="sip-splits__head">
+          <h2>{{ 'salesInvoicePost.sectionPayments' | translate }}</h2>
+          <button type="button" class="sip-btn sip-btn--outline" (click)="addSplit()">
+            <span class="material-symbols-outlined" translate="no">add</span>
+            {{ 'salesInvoicePost.addSplit' | translate }}
+          </button>
+        </div>
+
+        <form class="sip-splits__list">
+          @for (split of splits.controls; track $index; let i = $index) {
+            <div class="sip-split-row" [formGroup]="split">
+              <label class="sip-field">
+                <span>{{ 'salesInvoicePost.colAmount' | translate }}</span>
+                <input type="number" min="0" step="0.01" formControlName="amount" class="sip-control" />
+              </label>
+              <label class="sip-field">
+                <span>{{ 'salesInvoicePost.colMethod' | translate }}</span>
+                <select
+                  class="sip-control"
+                  formControlName="paymentMethod"
+                  (change)="onMethodChange(i, $any($event.target).value)"
+                >
+                  <option [value]="SalesInvoicePaymentMethod.Cash">{{ 'salesInvoiceForm.paymentCash' | translate }}</option>
+                  <option [value]="SalesInvoicePaymentMethod.Card">{{ 'salesInvoiceForm.paymentCard' | translate }}</option>
+                  <option [value]="SalesInvoicePaymentMethod.Cheque">{{ 'salesInvoiceForm.paymentCheque' | translate }}</option>
+                </select>
+              </label>
+              @if (usesSafe(split.controls.paymentMethod.value)) {
+                <label class="sip-field sip-field--wide">
+                  <span>{{ 'salesInvoicePost.colSafe' | translate }}</span>
+                  <select class="sip-control" formControlName="safePublicId">
+                    <option value="">{{ 'salesInvoiceForm.selectSafe' | translate }}</option>
+                    @for (s of safes(); track s.publicId) {
+                      <option [value]="s.publicId">{{ safeLabel(s) }}</option>
+                    }
+                  </select>
+                </label>
+              }
+              @if (usesBank(split.controls.paymentMethod.value)) {
+                <label class="sip-field sip-field--wide">
+                  <span>{{ 'salesInvoicePost.colBank' | translate }}</span>
+                  <select class="sip-control" formControlName="bankAccountPublicId">
+                    <option value="">{{ 'salesInvoiceForm.selectBank' | translate }}</option>
+                    @for (b of banks(); track b.publicId) {
+                      <option [value]="b.publicId">{{ bankLabel(b) }}</option>
+                    }
+                  </select>
+                </label>
+              }
+              @if (requiresReference(split.controls.paymentMethod.value)) {
+                <label class="sip-field sip-field--wide">
+                  <span>{{ 'salesInvoicePost.colReference' | translate }}</span>
+                  <input type="text" class="sip-control" formControlName="paymentReferenceNo" />
+                </label>
+              }
+              @if (splits.length > 1) {
+                <button type="button" class="sip-remove" (click)="removeSplit(i)" [attr.title]="'salesInvoicePost.removeSplit' | translate">
+                  <span class="material-symbols-outlined" translate="no">delete</span>
+                </button>
+              }
+            </div>
+          }
+        </form>
+
+        <div class="sip-verify" [class.sip-verify--ok]="isBalanced()" [class.sip-verify--warn]="!isBalanced()">
+          <div class="sip-verify__row">
+            <span>{{ 'salesInvoicePost.invoiceTotal' | translate }}</span>
+            <strong>{{ invoiceTotal() | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+          </div>
+          <div class="sip-verify__row">
+            <span>{{ 'salesInvoicePost.distributedTotal' | translate }}</span>
+            <strong>{{ distributedTotal() | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+          </div>
+          <div class="sip-verify__row">
+            <span>{{ 'salesInvoicePost.difference' | translate }}</span>
+            <strong>{{ remainingToDistribute() | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+          </div>
+        </div>
+
+        <footer class="sip-actions">
+          <button type="button" class="sip-btn sip-btn--outline" (click)="back()">{{ 'salesInvoicePost.cancel' | translate }}</button>
+          <button
+            type="button"
+            class="sip-btn sip-btn--primary"
+            [disabled]="!canPost() || !isBalanced()"
+            (click)="confirmPost()"
+          >
+            <span class="material-symbols-outlined" translate="no">check_circle</span>
+            {{ 'salesInvoicePost.confirmPost' | translate }}
+          </button>
+        </footer>
+      </section>
+    </div>
+  }
+</div>

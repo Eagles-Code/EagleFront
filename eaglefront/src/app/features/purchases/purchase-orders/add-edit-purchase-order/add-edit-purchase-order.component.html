@@ -123,20 +123,9 @@
                 <span>{{ 'purchaseOrderForm.expectedDeliveryDate' | translate }}</span>
                 <input type="date" formControlName="expectedDeliveryDate" />
               </label>
-              <label class="itf-field itf-field--select">
+              <label class="itf-field">
                 <span>{{ 'purchaseOrderForm.currency' | translate }}</span>
-                <div class="itf-select-wrap">
-                  <select
-                    [value]="currencyPublicId()"
-                    [disabled]="currencyFieldsLocked()"
-                    (change)="onCurrencyChange($any($event.target).value)"
-                  >
-                    @for (c of currencies(); track c.publicId) {
-                      <option [value]="c.publicId">{{ currencyLabel(c) }}</option>
-                    }
-                  </select>
-                  <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
-                </div>
+                <div class="pof-currency-readonly">{{ resolvedCurrencyLabel() }}</div>
               </label>
               <label class="itf-field">
                 <span>{{ 'purchaseOrderForm.exchangeRate' | translate }}</span>

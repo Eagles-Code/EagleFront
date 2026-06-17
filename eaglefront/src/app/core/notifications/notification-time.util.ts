@@ -1,9 +1,21 @@
+/** API stores notification timestamps in UTC; legacy payloads may omit the Z suffix. */
+function parseNotificationUtc(iso: string): Date {
+  const trimmed = iso.trim();
+  if (!trimmed) {
+    return new Date(Number.NaN);
+  }
+  if (!/[zZ]$|[+-]\d{2}:\d{2}$/.test(trimmed)) {
+    return new Date(`${trimmed}Z`);
+  }
+  return new Date(trimmed);
+}
+
 export function formatNotificationRelativeTime(
   iso: string,
   lang: 'ar' | 'en',
   now = Date.now(),
 ): string {
-  const then = new Date(iso).getTime();
+  const then = parseNotificationUtc(iso).getTime();
   if (!Number.isFinite(then)) {
     return '';
   }
@@ -37,16 +49,16 @@ export function formatNotificationRelativeTime(
   return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', {
     dateStyle: 'medium',
     timeStyle: 'short',
-  }).format(new Date(iso));
+  }).format(parseNotificationUtc(iso));
 }
 
 export function formatNotificationDateTime(iso: string, lang: 'ar' | 'en'): string {
-  const then = new Date(iso).getTime();
+  const then = parseNotificationUtc(iso).getTime();
   if (!Number.isFinite(then)) {
     return '—';
   }
   return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', {
     dateStyle: 'medium',
     timeStyle: 'short',
-  }).format(new Date(iso));
+  }).format(parseNotificationUtc(iso));
 }

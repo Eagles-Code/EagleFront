@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -50,7 +51,7 @@ export class AddEditPublicHolidayComponent {
   protected readonly showFieldErrors = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
+  protected readonly success = createTransientMessageSignal();
   protected readonly branches = signal<BranchLookupItem[]>([]);
 
   protected readonly isCreate = signal(true);

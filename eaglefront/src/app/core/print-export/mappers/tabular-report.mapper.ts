@@ -20,6 +20,7 @@ export interface TabularReportMapperInput {
   totals?: PrintTotalLine[] | null;
   signatures?: PrintSignatureBlock[] | null;
   locale: LocaleId;
+  direction?: 'ltr' | 'rtl';
   templatePublicId?: string | null;
   documentKind?: string | null;
 }
@@ -46,7 +47,7 @@ export function mapTabularReportToDocument(input: TabularReportMapperInput): Pri
     totals: input.totals ?? null,
     signatures: input.signatures ?? null,
     locale,
-    direction: locale === 'en' ? 'ltr' : 'rtl',
+    direction: input.direction ?? (locale === 'en' ? 'ltr' : 'rtl'),
     templatePublicId: input.templatePublicId ?? null,
     documentKind: input.documentKind ?? null,
   };

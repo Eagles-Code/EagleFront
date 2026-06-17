@@ -1,0 +1,78 @@
+.slt-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+.slt-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(15 23 42 / 45%);
+}
+
+.slt-modal__panel {
+  position: relative;
+  width: min(100%, 28rem);
+  padding: 1.25rem;
+  border-radius: 1rem;
+  box-shadow: 0 24px 48px rgb(15 23 42 / 18%);
+}
+
+.slt-modal__header {
+  margin-bottom: 1rem;
+}
+
+.slt-modal__header h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.slt-modal__subtitle {
+  margin: 0.35rem 0 0;
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
+}
+
+.slt-modal__body {
+  display: grid;
+  gap: 1rem;
+}
+
+.slt-input {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.slt-serials {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.slt-muted {
+  margin: 0.35rem 0 0;
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
+}
+
+.slt-error {
+  margin: 0;
+  color: var(--color-error, #b91c1c);
+  font: var(--font-body-sm);
+}
+
+.slt-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}

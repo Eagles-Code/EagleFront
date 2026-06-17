@@ -1,0 +1,340 @@
+import { DecimalPipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import {
+  SalesInvoicePaymentMethod,
+  SalesSettlementTerms,
+  type SalesInvoiceDetailDto,
+  type SalesInvoicePaymentMethodValue,
+  type PostSalesInvoicePaymentSplit,
+} from '../../../../core/sales/sales-invoice.model';
+import {
+  authHasSalesInvoiceApprovePermission,
+  authHasSalesInvoiceViewPermission,
+} from '../../../../core/sales/sales-invoice-permissions';
+import { resolveSalesInvoiceError } from '../../../../core/sales/sales-invoice-error.util';
+import { SalesInvoicesService } from '../../../../core/sales/sales-invoices.service';
+import { SalesPrintService } from '../../../../core/sales/sales-print.service';
+import type { SafeLedgerLookupDto } from '../../../../core/models/ledger-dimension.model';
+import type { BankAccountLedgerLookupDto } from '../../../../core/models/ledger-dimension.model';
+import { SafesLookupService } from '../../../../core/treasury/safes-lookup.service';
+import { BankAccountsLookupService } from '../../../../core/treasury/bank-accounts-lookup.service';
+import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
+import {
+  canPostSalesInvoice,
+  clearSalesInvoicePostPrefs,
+  formatSalesInvoiceDate,
+  inferSettlementTerms,
+  loadSalesInvoicePostPrefs,
+  roundMoney,
+  settlementTermsLabelKey,
+} from '../sales-invoice.util';
+
+@Component({
+  selector: 'app-sales-invoice-post',
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe],
+  templateUrl: './sales-invoice-post.component.html',
+  styleUrls: [
+    './sales-invoice-post.component.scss',
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SalesInvoicePostComponent {
+  protected readonly SalesInvoicePaymentMethod = SalesInvoicePaymentMethod;
+  protected readonly SalesSettlementTerms = SalesSettlementTerms;
+
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(FormBuilder);
+  protected readonly i18n = inject(I18nService);
+  private readonly auth = inject(AuthService);
+  private readonly api = inject(SalesInvoicesService);
+  private readonly safesApi = inject(SafesLookupService);
+  private readonly banksApi = inject(BankAccountsLookupService);
+  private readonly printService = inject(SalesPrintService);
+
+  protected readonly loading = signal(true);
+  protected readonly posting = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly detail = signal<SalesInvoiceDetailDto | null>(null);
+  protected readonly safes = signal<SafeLedgerLookupDto[]>([]);
+  protected readonly banks = signal<BankAccountLedgerLookupDto[]>([]);
+
+  protected readonly splits = this.fb.array([
+    this.createSplitGroup(SalesInvoicePaymentMethod.Cash, 0),
+  ]);
+
+  protected readonly distributedTotal = computed(() =>
+    roundMoney(
+      this.splits.controls.reduce((sum, ctrl) => sum + (Number(ctrl.controls.amount.value) || 0), 0),
+    ),
+  );
+
+  protected readonly invoiceTotal = computed(() => this.detail()?.netTotal ?? 0);
+
+  protected readonly remainingToDistribute = computed(() =>
+    roundMoney(Math.max(0, this.invoiceTotal() - this.distributedTotal())),
+  );
+
+  protected readonly isBalanced = computed(
+    () => Math.abs(this.invoiceTotal() - this.distributedTotal()) < 0.01,
+  );
+
+  constructor() {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
+  }
+
+  protected hasViewPermission(): boolean {
+    return authHasSalesInvoiceViewPermission(this.auth);
+  }
+
+  protected hasApprovePermission(): boolean {
+    return authHasSalesInvoiceApprovePermission(this.auth);
+  }
+
+  protected canPost(): boolean {
+    const d = this.detail();
+    return !!d && canPostSalesInvoice(d.status) && this.hasApprovePermission() && !this.posting();
+  }
+
+  protected customerName(d: SalesInvoiceDetailDto): string {
+    const ar = d.customerNameAr?.trim();
+    const en = d.customerNameEn?.trim();
+    if (this.i18n.lang() === 'en') return en || ar || '—';
+    return ar || en || '—';
+  }
+
+  protected formatDate = formatSalesInvoiceDate;
+
+  protected settlementLabel(d: SalesInvoiceDetailDto): string {
+    return this.i18n.translate(settlementTermsLabelKey(inferSettlementTerms(d)));
+  }
+
+  protected safeLabel(s: SafeLedgerLookupDto): string {
+    const name = this.i18n.lang() === 'en' ? s.nameEn || s.nameAr : s.nameAr || s.nameEn;
+    return `${s.code} — ${name}`;
+  }
+
+  protected bankLabel(b: BankAccountLedgerLookupDto): string {
+    const name = this.i18n.lang() === 'en' ? b.nameEn || b.nameAr : b.nameAr || b.nameEn;
+    return `${b.code} — ${name}`;
+  }
+
+  protected usesSafe(method: SalesInvoicePaymentMethodValue): boolean {
+    return (
+      method === SalesInvoicePaymentMethod.Cash || method === SalesInvoicePaymentMethod.Cheque
+    );
+  }
+
+  protected usesBank(method: SalesInvoicePaymentMethodValue): boolean {
+    return method === SalesInvoicePaymentMethod.Card;
+  }
+
+  protected requiresReference(method: SalesInvoicePaymentMethodValue): boolean {
+    return (
+      method === SalesInvoicePaymentMethod.Card || method === SalesInvoicePaymentMethod.Cheque
+    );
+  }
+
+  protected addSplit(): void {
+    this.splits.push(this.createSplitGroup(SalesInvoicePaymentMethod.Cash, 0));
+  }
+
+  protected removeSplit(index: number): void {
+    if (this.splits.length <= 1) return;
+    this.splits.removeAt(index);
+  }
+
+  protected onMethodChange(index: number, method: SalesInvoicePaymentMethodValue): void {
+    const group = this.splits.at(index);
+    group.patchValue({
+      paymentMethod: method,
+      safePublicId: '',
+      bankAccountPublicId: '',
+      paymentReferenceNo: '',
+    });
+  }
+
+  protected back(): void {
+    const d = this.detail();
+    if (d) {
+      void this.router.navigate(['/app/sales/invoices', d.publicId]);
+      return;
+    }
+    void this.router.navigate(['/app/sales/invoices']);
+  }
+
+  protected confirmPost(): void {
+    const d = this.detail();
+    if (!d || !this.canPost()) return;
+
+    if (!this.isBalanced()) {
+      this.error.set(this.i18n.translate('salesInvoicePost.validationSplitMismatch'));
+      return;
+    }
+
+    for (const ctrl of this.splits.controls) {
+      const method = ctrl.controls.paymentMethod.value;
+      const amount = Number(ctrl.controls.amount.value) || 0;
+      if (amount <= 0) {
+        this.error.set(this.i18n.translate('salesInvoicePost.validationAmountRequired'));
+        return;
+      }
+      if (this.usesSafe(method) && !ctrl.controls.safePublicId.value.trim()) {
+        this.error.set(this.i18n.translate('salesInvoicePost.validationSafeRequired'));
+        return;
+      }
+      if (this.usesBank(method) && !ctrl.controls.bankAccountPublicId.value.trim()) {
+        this.error.set(this.i18n.translate('salesInvoicePost.validationBankRequired'));
+        return;
+      }
+      if (this.requiresReference(method) && !ctrl.controls.paymentReferenceNo.value.trim()) {
+        this.error.set(this.i18n.translate('salesInvoicePost.validationReferenceRequired'));
+        return;
+      }
+    }
+
+    const paymentSplits: PostSalesInvoicePaymentSplit[] = this.splits.controls.map((ctrl) => {
+      const v = ctrl.getRawValue();
+      return {
+        paymentMethod: v.paymentMethod,
+        amount: Number(v.amount) || 0,
+        safePublicId: this.usesSafe(v.paymentMethod) ? v.safePublicId.trim() || null : null,
+        bankAccountPublicId: this.usesBank(v.paymentMethod) ? v.bankAccountPublicId.trim() || null : null,
+        paymentReferenceNo: v.paymentReferenceNo?.trim() || null,
+      };
+    });
+
+    this.posting.set(true);
+    this.error.set(null);
+    this.api
+      .post(d.publicId, { paymentSplits, idempotencyKey: crypto.randomUUID() })
+      .pipe(finalize(() => this.posting.set(false)))
+      .subscribe({
+        next: () => {
+          clearSalesInvoicePostPrefs(d.publicId);
+          this.printService
+            .printInvoice(d.publicId, {
+              isDelivery: d.isDelivery,
+              layout: d.isDelivery ? 'receipt' : null,
+            })
+            .pipe(catchError(() => of(undefined)))
+            .subscribe(() => {
+              void this.router.navigate(['/app/sales/invoices', d.publicId]);
+            });
+        },
+        error: (err) => this.error.set(this.resolveError(err)),
+      });
+  }
+
+  private createSplitGroup(method: SalesInvoicePaymentMethodValue, amount: number) {
+    return this.fb.nonNullable.group({
+      paymentMethod: [method, Validators.required],
+      amount: [amount, [Validators.required, Validators.min(0.01)]],
+      safePublicId: [''],
+      bankAccountPublicId: [''],
+      paymentReferenceNo: [''],
+    });
+  }
+
+  private load(): void {
+    const publicId = this.route.snapshot.paramMap.get('publicId') ?? '';
+    if (!publicId || !this.hasViewPermission()) {
+      this.loading.set(false);
+      return;
+    }
+
+    this.loading.set(true);
+    this.error.set(null);
+    this.api
+      .getByPublicId(publicId)
+      .pipe(
+        catchError((err) => {
+          this.error.set(this.resolveError(err));
+          return of(null);
+        }),
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((detail) => {
+        this.detail.set(detail);
+        if (!detail) return;
+        if (!canPostSalesInvoice(detail.status)) {
+          void this.router.navigate(['/app/sales/invoices', publicId]);
+          return;
+        }
+        this.loadTreasuryLookups(detail.branchPublicId);
+        this.seedSplitsFromPrefs(detail);
+      });
+  }
+
+  private loadTreasuryLookups(branchPublicId: string): void {
+    const branchId = normalizeGuidString(branchPublicId) || branchPublicId;
+    forkJoin({
+      safes: this.safesApi.lookup(branchId).pipe(catchError(() => of([] as SafeLedgerLookupDto[]))),
+      banks: this.banksApi.lookup().pipe(catchError(() => of([] as BankAccountLedgerLookupDto[]))),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ safes, banks }) => {
+        this.safes.set(safes);
+        this.banks.set(banks);
+      });
+  }
+
+  private seedSplitsFromPrefs(detail: SalesInvoiceDetailDto): void {
+    const prefs = loadSalesInvoicePostPrefs(detail.publicId);
+    const amountDue = roundMoney(Math.max(0, detail.netTotal - detail.paidAmount));
+    const defaultAmount = amountDue > 0 ? amountDue : detail.netTotal;
+
+    this.splits.clear();
+    if (prefs && prefs.paidAmount > 0) {
+      this.splits.push(
+        this.createSplitGroup(
+          prefs.paymentMethod as SalesInvoicePaymentMethodValue,
+          prefs.paidAmount,
+        ),
+      );
+      const group = this.splits.at(0);
+      group.patchValue({
+        safePublicId: prefs.paymentSafePublicId ?? '',
+        bankAccountPublicId: prefs.paymentBankAccountPublicId ?? '',
+        paymentReferenceNo: prefs.paymentReferenceNo ?? '',
+      });
+      return;
+    }
+
+    if (inferSettlementTerms(detail) === SalesSettlementTerms.Cash || detail.paidAmount >= detail.netTotal) {
+      this.splits.push(this.createSplitGroup(SalesInvoicePaymentMethod.Cash, detail.netTotal));
+      return;
+    }
+
+    if (detail.paidAmount > 0.0001) {
+      this.splits.push(this.createSplitGroup(SalesInvoicePaymentMethod.Cash, detail.paidAmount));
+      const remaining = roundMoney(detail.netTotal - detail.paidAmount);
+      if (remaining > 0.01) {
+        this.splits.push(this.createSplitGroup(SalesInvoicePaymentMethod.Cash, remaining));
+      }
+      return;
+    }
+
+    this.splits.push(this.createSplitGroup(SalesInvoicePaymentMethod.Cash, defaultAmount));
+  }
+
+  private resolveError(err: unknown): string {
+    return resolveSalesInvoiceError(err, this.i18n, 'salesInvoicePost.loadError');
+  }
+}

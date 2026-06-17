@@ -1,0 +1,358 @@
+<div class="itf-page sqf-page">
+  @if (!canAccessPage()) {
+    <div class="itf-banner itf-banner--warn">{{ 'salesQuotationForm.noPermission' | translate }}</div>
+  } @else {
+    <div class="itf-top-bar">
+      <nav class="itf-breadcrumb" aria-label="مسار التنقل">
+        <a routerLink="/app/sales/quotations">{{ 'salesQuotationForm.breadcrumbList' | translate }}</a>
+        <span class="material-symbols-outlined itf-breadcrumb__chevron" translate="no">chevron_left</span>
+        <span class="itf-breadcrumb__current">{{ (isCreate() ? 'salesQuotationForm.breadcrumbNew' : 'salesQuotationForm.breadcrumbEdit') | translate }}</span>
+      </nav>
+      <div class="itf-top-bar__actions">
+        <button type="button" class="itf-btn itf-btn--outline" [disabled]="saving() || posting()" (click)="cancel()">
+          {{ 'salesQuotationForm.cancel' | translate }}
+        </button>
+        <button type="button" class="itf-btn itf-btn--primary" [disabled]="saving() || posting()" (click)="saveDraft()">
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'salesQuotationForm.saveDraft' | translate }}
+        </button>
+        @if (canApproveSend()) {
+          <button type="button" class="itf-btn itf-btn--outline" [disabled]="saving() || posting()" (click)="saveAndApproveSend()">
+            <span class="material-symbols-outlined" translate="no">send</span>
+            {{ 'salesQuotationForm.approveSend' | translate }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <header class="itf-page-header">
+      <h1 class="itf-page-title">{{ (isCreate() ? 'salesQuotationForm.pageTitleNew' : 'salesQuotationForm.pageTitleEdit') | translate }}</h1>
+      <p class="itf-page-subtitle">{{ 'salesQuotationForm.pageSubtitle' | translate }}</p>
+      @if (documentNo()) {
+        <p class="sqf-doc-no">#{{ documentNo() }}</p>
+      }
+    </header>
+
+    @if (error()) {
+      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="itf-banner itf-banner--ok" role="status">{{ success() }}</div>
+    }
+    @if (hasUnsavedChanges() && !loading()) {
+      <div class="itf-banner itf-banner--info" role="status">{{ 'salesQuotationForm.pendingSaveHint' | translate }}</div>
+    }
+
+    @if (loading()) {
+      <p class="itf-loading">{{ 'salesQuotationForm.loading' | translate }}</p>
+    } @else {
+      <form [formGroup]="form" class="sqf-form">
+        <div class="sqf-bento">
+          <section class="sqf-bento-card sqf-bento-card--customer">
+            <header class="sqf-bento-card__head">
+              <h2>{{ 'salesQuotationForm.sectionCustomerInfo' | translate }}</h2>
+            </header>
+            <div class="sqf-bento-grid sqf-bento-grid--customer">
+              <label class="itf-field itf-field--select">
+                <span>{{ 'salesQuotationForm.branch' | translate }}</span>
+                <div class="itf-select-wrap">
+                  <select formControlName="branchPublicId">
+                    <option value="">{{ 'salesQuotationForm.selectBranch' | translate }}</option>
+                    @for (b of branches(); track b.publicId) {
+                      <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+                    }
+                  </select>
+                  <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
+                </div>
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.branchPublicId"
+                  [errorKeys]="branchFieldErrorKeys"
+                />
+              </label>
+              <label class="itf-field itf-field--search sqf-customer-picker sqf-bento-span-2">
+                <span>{{ 'salesQuotationForm.customer' | translate }} *</span>
+                @if (selectedCustomer(); as c) {
+                  <div class="itf-stock-request-badge">
+                    <span>{{ customerOptionLabel(c) }}</span>
+                    <button type="button" class="itf-remove" (click)="clearCustomer()">
+                      <span class="material-symbols-outlined" translate="no">close</span>
+                    </button>
+                  </div>
+                } @else {
+                  <input
+                    type="search"
+                    class="itf-select-standalone"
+                    [value]="customerSearch()"
+                    (input)="onCustomerSearchInput($any($event.target).value)"
+                    (focus)="customerPickerOpen.set(true)"
+                    [attr.placeholder]="'salesQuotationForm.customerPlaceholder' | translate"
+                    autocomplete="off"
+                  />
+                  @if (customerPickerOpen() && filteredCustomerSuggestions().length > 0) {
+                    <ul class="itf-suggestions" role="listbox">
+                      @for (p of filteredCustomerSuggestions(); track p.publicId) {
+                        <li role="option">
+                          <button type="button" class="itf-suggestions__item" (mousedown)="selectCustomer(p)">
+                            <span class="itf-suggestions__primary">{{ customerOptionLabel(p) }}</span>
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                }
+              </label>
+              <label class="itf-field itf-field--select">
+                <span>{{ 'salesQuotationForm.warehouse' | translate }}</span>
+                <div class="itf-select-wrap">
+                  <select formControlName="warehousePublicId" [disabled]="!branchId()">
+                    <option value="">{{ 'salesQuotationForm.selectWarehouse' | translate }}</option>
+                    @for (w of warehouses(); track w.publicId) {
+                      <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
+                    }
+                  </select>
+                  <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">warehouse</span>
+                </div>
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.warehousePublicId"
+                  [errorKeys]="warehouseFieldErrorKeys"
+                />
+              </label>
+              <label class="itf-field">
+                <span>{{ 'salesQuotationForm.currency' | translate }}</span>
+                <div class="sqf-currency-readonly">{{ resolvedCurrencyLabel() }}</div>
+              </label>
+              <label class="itf-field">
+                <span>{{ 'salesQuotationForm.exchangeRate' | translate }}</span>
+                <input type="number" min="0.0001" step="any" formControlName="exchangeRate" />
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.exchangeRate"
+                  [errorKeys]="exchangeRateErrorKeys"
+                />
+              </label>
+            </div>
+          </section>
+
+          <section class="sqf-bento-card sqf-bento-card--dates">
+            <header class="sqf-bento-card__head">
+              <h2>{{ 'salesQuotationForm.sectionDatesValidity' | translate }}</h2>
+            </header>
+            <div class="sqf-dates-list">
+              <div class="sqf-dates-row">
+                <span>{{ 'salesQuotationForm.quotationDate' | translate }}</span>
+                <input type="date" formControlName="quotationDate" />
+              </div>
+              <div class="sqf-dates-row">
+                <span>{{ 'salesQuotationForm.validityDays' | translate }}</span>
+                <div class="sqf-validity-input">
+                  <input type="number" min="1" step="1" formControlName="validityDays" />
+                  <span>{{ 'salesQuotationForm.validityDaysSuffix' | translate }}</span>
+                </div>
+              </div>
+              <div class="sqf-dates-row sqf-dates-row--expiry">
+                <span>{{ 'salesQuotationForm.expiryDateLabel' | translate }}</span>
+                <strong>{{ formatValidUntilLabel() }}</strong>
+              </div>
+            </div>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.quotationDate"
+              [errorKeys]="quotationDateErrorKeys"
+            />
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.validityDays"
+              [errorKeys]="validityDaysErrorKeys"
+            />
+          </section>
+        </div>
+
+        <section class="itf-card itf-card--lines sqf-lines-card">
+          <header class="itf-card__head itf-lines-head">
+            <h2 class="itf-section-title">
+              <span class="material-symbols-outlined" translate="no">inventory_2</span>
+              {{ 'salesQuotationForm.sectionLines' | translate }}
+              <span class="itf-badge">{{ totalItems() }}</span>
+            </h2>
+          </header>
+
+          <div class="itf-add-form">
+            @if (!canPickProducts()) {
+              <p class="itf-add-form-hint">
+                <span class="material-symbols-outlined" translate="no">info</span>
+                {{ 'salesQuotationForm.needBranchWarehouse' | translate }}
+              </p>
+            }
+            <label class="itf-field itf-field--search">
+              <span>{{ 'salesQuotationForm.productSearch' | translate }}</span>
+              <input
+                #productSearchInput
+                type="search"
+                [value]="productSearch()"
+                (input)="onProductSearchInput($any($event.target).value)"
+                (focus)="productPickerOpen.set(true)"
+                (blur)="onProductSearchBlur()"
+                [disabled]="!canPickProducts()"
+                [attr.placeholder]="'salesQuotationForm.productSearchPlaceholder' | translate"
+                autocomplete="off"
+              />
+              @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
+                <ul class="itf-suggestions" role="listbox">
+                  @for (p of filteredProductSuggestions(); track p.publicId) {
+                    <li role="option">
+                      <button type="button" class="itf-suggestions__item" (mousedown)="selectProduct(p)">
+                        <span class="itf-suggestions__primary">{{ productOptionLabel(p) }}</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </label>
+            <label class="itf-field">
+              <span>{{ 'salesQuotationForm.qty' | translate }}</span>
+              <input type="number" min="0.0001" step="any" [value]="draftQty()" (input)="onDraftQtyInput($any($event.target).value)" />
+            </label>
+            <label class="itf-field">
+              <span>{{ 'salesQuotationForm.unitPrice' | translate }}</span>
+              <input type="number" min="0" step="any" [value]="draftUnitPrice()" (input)="onDraftUnitPriceInput($any($event.target).value)" />
+            </label>
+            <button type="button" class="itf-btn itf-btn--primary itf-add-btn" [disabled]="addingLine()" (click)="addLine()">
+              <span class="material-symbols-outlined" translate="no">add_circle</span>
+              {{ 'salesQuotationForm.addLine' | translate }}
+            </button>
+          </div>
+
+          @if (lines().length === 0) {
+            <p class="itf-empty-lines">{{ 'salesQuotationForm.noLines' | translate }}</p>
+          } @else {
+            <div class="itf-table-wrap">
+              <table class="itf-table sqf-lines-table">
+                <thead>
+                  <tr>
+                    <th class="sqf-col-image">{{ 'salesQuotationForm.colImage' | translate }}</th>
+                    <th class="sqf-col-no">{{ 'salesQuotationForm.colRowNo' | translate }}</th>
+                    <th>{{ 'salesQuotationForm.colProduct' | translate }}</th>
+                    <th>{{ 'salesQuotationForm.colQty' | translate }}</th>
+                    <th>{{ 'salesQuotationForm.colPrice' | translate }}</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of lines(); track line.id; let i = $index) {
+                    <tr>
+                      <td class="sqf-col-image">
+                        <span class="sqf-product-logo">
+                          @if (lineLogoSrc(line); as src) {
+                            <img [src]="src" [alt]="lineProductName(line)" loading="lazy" />
+                          } @else {
+                            <span class="material-symbols-outlined" translate="no">inventory_2</span>
+                          }
+                        </span>
+                      </td>
+                      <td class="sqf-col-no">{{ (i + 1).toString().padStart(2, '0') }}</td>
+                      <td>
+                        <strong>{{ lineProductName(line) }}</strong>
+                        <small>{{ line.productCode }}</small>
+                      </td>
+                      <td>
+                        <input
+                          class="itf-serial-input"
+                          type="number"
+                          min="0.0001"
+                          step="any"
+                          [value]="line.qty"
+                          (input)="onLineQtyInput(line, $any($event.target).value)"
+                          (blur)="onLineQtyBlur(line, $any($event.target).value)"
+                        />
+                      </td>
+                      <td>
+                        <input
+                          class="itf-serial-input sqf-price-input"
+                          type="number"
+                          min="0"
+                          step="any"
+                          [value]="line.unitPrice"
+                          (input)="onLineUnitPriceInput(line, $any($event.target).value)"
+                          (blur)="onLineUnitPriceBlur(line, $any($event.target).value)"
+                        />
+                      </td>
+                      <td>
+                        <button type="button" class="itf-remove" (click)="removeLine(line)">
+                          <span class="material-symbols-outlined" translate="no">delete</span>
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+
+        <section class="sqf-bento-card sqf-terms-section">
+          <div class="sqf-terms-section__head">
+            <div>
+              <h2>{{ 'salesQuotationForm.sectionTermsNotes' | translate }}</h2>
+              <p class="sqf-terms-section__hint">{{ 'salesQuotationForm.termsEditableHint' | translate }}</p>
+            </div>
+            <button type="button" class="itf-btn itf-btn--outline" (click)="restoreDefaultTerms()">
+              {{ 'salesQuotationForm.restoreDefaultTerms' | translate }}
+            </button>
+          </div>
+          <label class="itf-field">
+            <span>{{ 'salesQuotationForm.notesAr' | translate }}</span>
+            <textarea formControlName="notesAr" rows="6" [attr.placeholder]="'salesQuotationForm.termsNotesPlaceholder' | translate"></textarea>
+          </label>
+          <label class="itf-field">
+            <span>{{ 'salesQuotationForm.notesEn' | translate }}</span>
+            <textarea formControlName="notesEn" rows="4"></textarea>
+          </label>
+        </section>
+
+        <div class="sqf-footer-grid">
+          <div class="sqf-footer-main">
+            @if (canUploadAttachments()) {
+              <section class="sqf-attachments-banner">
+                <span class="material-symbols-outlined" translate="no">attach_file</span>
+                <div class="sqf-attachments-banner__text">
+                  <strong>{{ 'salesQuotationForm.attachments' | translate: { count: attachments().length } }}</strong>
+                  <p>{{ 'salesQuotationForm.attachmentsHint' | translate }}</p>
+                </div>
+                <button type="button" class="itf-btn itf-btn--outline" [disabled]="uploadBusy()" (click)="triggerAttachmentUpload()">
+                  {{ 'salesQuotationForm.upload' | translate }}
+                </button>
+                <input #attachmentInput type="file" hidden (change)="onAttachmentSelected($event)" />
+              </section>
+              @if (attachments().length > 0) {
+                <ul class="sqf-attachments-list">
+                  @for (att of attachments(); track att.publicId) {
+                    <li>
+                      <span class="material-symbols-outlined" translate="no">description</span>
+                      <span>{{ att.fileName }}</span>
+                    </li>
+                  }
+                </ul>
+              }
+            } @else {
+              <section class="sqf-attachments-banner sqf-attachments-banner--disabled">
+                <span class="material-symbols-outlined" translate="no">attach_file</span>
+                <p>{{ 'salesQuotationForm.attachmentsAfterSave' | translate }}</p>
+              </section>
+            }
+          </div>
+
+          <aside class="sqf-totals-hero">
+            <div class="sqf-totals-hero__glow" aria-hidden="true"></div>
+            <div class="sqf-totals-hero__content">
+              <span class="sqf-totals-hero__label">{{ 'salesQuotationForm.netTotal' | translate }}</span>
+              <strong class="sqf-totals-hero__amount">{{ totals().netTotal | number: '1.2-2' }}</strong>
+              <span class="sqf-totals-hero__currency">{{ currencyCode() }}</span>
+            </div>
+          </aside>
+        </div>
+      </form>
+    }
+  }
+</div>

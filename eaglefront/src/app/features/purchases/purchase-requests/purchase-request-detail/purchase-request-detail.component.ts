@@ -1,3 +1,4 @@
+import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
 import { DecimalPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import {
@@ -72,7 +73,7 @@ export class PurchaseRequestDetailComponent {
   protected readonly uploadBusy = signal(false);
   protected readonly downloadBusyId = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
-  protected readonly message = signal<string | null>(null);
+  protected readonly message = createTransientMessageSignal();
   protected readonly detail = signal<PurchaseRequestDetailDto | null>(null);
 
   protected readonly reviewForm = this.fb.nonNullable.group({

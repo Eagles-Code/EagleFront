@@ -1,0 +1,63 @@
+<div class="sps-modal" role="dialog" aria-modal="true">
+  <div class="sps-modal__backdrop"></div>
+  <div class="sps-modal__panel surface-card">
+    <header class="sps-modal__header">
+      <h2>{{ 'salesPos.shiftModal.title' | translate }}</h2>
+      <p class="sps-modal__subtitle">{{ 'salesPos.shiftModal.subtitle' | translate }}</p>
+    </header>
+
+    <form class="sps-modal__body" [formGroup]="form" (ngSubmit)="confirm()">
+      <label class="sps-field">
+        <span>{{ 'salesPos.shiftModal.safe' | translate }} *</span>
+        <select formControlName="safePublicId">
+          <option value="">{{ 'salesPos.shiftModal.selectSafe' | translate }}</option>
+          @for (s of safes(); track s.publicId) {
+            <option [value]="s.publicId">{{ safeLabel(s) }}</option>
+          }
+        </select>
+        @if (safesLoading()) {
+          <span class="sps-muted">{{ 'salesPos.shiftModal.loadingSafes' | translate }}</span>
+        }
+        <app-form-field-footer
+          [control]="form.controls.safePublicId"
+          [forceShow]="showFieldErrors()"
+          errorKey="salesPos.shiftModal.safeRequired"
+        />
+      </label>
+
+      <label class="sps-field">
+        <span>{{ 'salesPos.shiftModal.warehouse' | translate }} *</span>
+        <select formControlName="warehousePublicId">
+          <option value="">{{ 'salesPos.shiftModal.selectWarehouse' | translate }}</option>
+          @for (w of warehouses(); track w.publicId) {
+            <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
+          }
+        </select>
+        @if (warehousesLoading()) {
+          <span class="sps-muted">{{ 'salesPos.shiftModal.loadingWarehouses' | translate }}</span>
+        }
+        <app-form-field-footer
+          [control]="form.controls.warehousePublicId"
+          [forceShow]="showFieldErrors()"
+          errorKey="salesPos.shiftModal.warehouseRequired"
+        />
+      </label>
+
+      <label class="sps-field">
+        <span>{{ 'salesPos.shiftModal.openingBalance' | translate }}</span>
+        <input type="number" formControlName="openingBalance" min="0" step="0.01" />
+        <app-form-field-footer
+          [control]="form.controls.openingBalance"
+          [forceShow]="showFieldErrors()"
+          errorKey="salesPos.shiftModal.openingBalanceRequired"
+        />
+      </label>
+
+      <footer class="sps-modal__footer">
+        <button type="submit" class="rep-btn rep-btn--primary" [disabled]="busy()">
+          {{ 'salesPos.shiftModal.openShift' | translate }}
+        </button>
+      </footer>
+    </form>
+  </div>
+</div>

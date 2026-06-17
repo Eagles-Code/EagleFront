@@ -1,6 +1,6 @@
 /** Shared print layout CSS for preview, print, and DOM measurement. */
 export const PRINT_PREVIEW_LAYOUT_STYLES = `
-  .print-page { display: flex; flex-direction: column; width: 210mm; height: 297mm; max-height: 297mm; line-height: 1.45; box-sizing: border-box; }
+  .print-page { display: flex; flex-direction: column; width: 210mm; min-height: 297mm; line-height: 1.45; box-sizing: border-box; }
   .print-header { flex: 0 0 auto; margin: 0 0 6px; padding: 0; }
   .print-page--anchored-footer { min-height: 297mm; }
   .print-page--anchored-footer .print-body { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
@@ -43,6 +43,9 @@ export const PRINT_PREVIEW_LAYOUT_STYLES = `
   .total-line { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; font-size: 0.85rem; }
   .total-line--emphasis { font-weight: 700; font-size: 0.92rem; padding-top: 4px; margin-top: 2px; border-top: 1px dashed #d0d5dd; }
   .notes { margin: 0; font-size: 0.8rem; color: #555; }
+  .notes-body { display: block; margin-top: 4px; white-space: pre-wrap; line-height: 1.5; }
+  .cell-product-image { display: block; margin: 0 auto; width: 20mm; height: 20mm; max-width: 20mm; max-height: 20mm; object-fit: contain; }
+  .data-table td.cell-image { width: 24mm; max-width: 24mm; min-height: 0; height: auto; padding: 2px !important; }
   .signatures { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
   .signature-line { width: 10rem; border-bottom: 1px solid #999; margin-bottom: 4px; height: 1.75rem; }
 `;

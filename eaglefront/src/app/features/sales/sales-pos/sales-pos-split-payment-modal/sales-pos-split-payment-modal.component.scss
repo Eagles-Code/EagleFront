@@ -1,0 +1,125 @@
+.spp-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1150;
+  display: grid;
+  place-items: center;
+  padding: var(--space-md);
+}
+
+.spp-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.45);
+}
+
+.spp-modal__panel {
+  position: relative;
+  width: min(36rem, 100%);
+  max-height: min(92dvh, 44rem);
+  overflow: auto;
+  padding: var(--space-lg);
+  display: grid;
+  gap: var(--space-md);
+}
+
+.spp-modal__header h2 {
+  margin: 0;
+  font: var(--font-headline-sm);
+}
+
+.spp-modal__subtitle {
+  margin: var(--space-xs) 0 0;
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
+}
+
+.spp-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-low);
+}
+
+.spp-summary div {
+  display: grid;
+  gap: var(--space-xs);
+  font: var(--font-body-sm);
+}
+
+.spp-summary strong {
+  font: var(--font-title-md);
+}
+
+.spp-summary--warn strong {
+  color: var(--color-error);
+}
+
+.spp-splits {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.spp-split {
+  padding: var(--space-md);
+  display: grid;
+  gap: var(--space-sm);
+  border: 1px solid var(--color-outline-variant);
+}
+
+.spp-split__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: var(--font-label-md);
+}
+
+.spp-link {
+  border: none;
+  background: none;
+  color: var(--color-primary);
+  cursor: pointer;
+  font: var(--font-label-md);
+  text-decoration: underline;
+}
+
+.spp-field {
+  display: grid;
+  gap: var(--space-xs);
+  font: var(--font-body-sm);
+}
+
+.spp-field select,
+.spp-field input {
+  width: 100%;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.spp-field__row {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.spp-field__row input {
+  flex: 1;
+}
+
+.spp-error {
+  margin: 0;
+  color: var(--color-error);
+  font: var(--font-body-sm);
+}
+
+.spp-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}

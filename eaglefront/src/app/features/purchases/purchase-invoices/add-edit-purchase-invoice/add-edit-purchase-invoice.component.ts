@@ -1,3 +1,4 @@
+import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
 import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -6,10 +7,11 @@ import {
   ElementRef,
   ViewChild,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators, type AbstractControl } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
@@ -21,7 +23,9 @@ import {
   forkJoin,
   map,
   of,
+  startWith,
   switchMap,
+  tap,
 } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { BranchesService } from '../../../../core/branches/branches.service';
@@ -32,18 +36,20 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { BranchListItemDto } from '../../../../core/models/branch.model';
 import type { CodeLookupItem } from '../../../../core/models/code-lookup.model';
-import type { SafeLedgerLookupDto } from '../../../../core/models/ledger-dimension.model';
+import type { SafeListItemDto } from '../../../../core/models/safe.model';
 import type { PartnerListItemDto } from '../../../../core/models/partner.model';
 import { PartnerType } from '../../../../core/models/partner.model';
-import type { ProductDetailDto } from '../../../../core/models/product.model';
+import type { ProductDetailDto, ProductListItemDto } from '../../../../core/models/product.model';
 import type { UnitLookupItem } from '../../../../core/models/unit.model';
 import type { WarehouseLookupItem } from '../../../../core/models/warehouse.model';
 import { PartnersService } from '../../../../core/partners/partners.service';
 import {
   DocumentStatus,
+  PurchaseInvoicePaymentMethod,
   PurchaseSettlementTerms,
   type PurchaseInvoiceDetailDto,
   type PurchaseInvoiceDraftPayload,
+  type PurchaseInvoicePaymentMethodValue,
   type PurchaseSettlementTermsValue,
 } from '../../../../core/purchases/purchase-invoice.model';
 import {
@@ -54,6 +60,12 @@ import {
 import { resolvePurchaseInvoiceError } from '../../../../core/purchases/purchase-invoice-error.util';
 import { PurchaseInvoicesService } from '../../../../core/purchases/purchase-invoices.service';
 import {
+  DocumentStatus as PoDocumentStatus,
+  type PurchaseOrderDetailDto,
+  type PurchaseOrderListItemDto,
+} from '../../../../core/purchases/purchase-order.model';
+import { PurchaseOrdersService } from '../../../../core/purchases/purchase-orders.service';
+import {
   filterOpeningBalanceProducts,
   mergeLookupWithListBarcodes,
   toOpeningBalanceProductOption,
@@ -63,13 +75,12 @@ import { ProductsService } from '../../../../core/products/products.service';
 import { UnitsService } from '../../../../core/units/units.service';
 import { WarehousesService } from '../../../../core/warehouses/warehouses.service';
 import { SafesLookupService } from '../../../../core/treasury/safes-lookup.service';
+import { SafesService } from '../../../../core/treasury/safes.service';
+import { BankAccountsLookupService } from '../../../../core/treasury/bank-accounts-lookup.service';
+import type { BankAccountLedgerLookupDto, SafeLedgerLookupDto } from '../../../../core/models/ledger-dimension.model';
+import { hasDuplicateSerialNumbers } from '../../../../core/util/parse-serial-numbers';
 import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
 import { ReportCurrencyService } from '../../../accounting-reports/report-currency.service';
-import { userDefaultCurrencyCode } from '../../../accounting-reports/report-currency.util';
-import {
-  PurchaseInvoicePostModalComponent,
-  type PurchaseInvoicePostConfirm,
-} from '../purchase-invoice-post-modal/purchase-invoice-post-modal.component';
 import {
   calcDocumentTotals,
   calcPurchaseOrderLineAmounts,
@@ -77,6 +88,7 @@ import {
   roundMoney,
   type PurchaseOrderDefaultTaxRate,
 } from '../purchase-invoice.util';
+import { expandPurchaseOrderLineToDraftRows } from '../purchase-invoice-po.util';
 
 const PRODUCT_SEARCH_DEBOUNCE_MS = 300;
 const SUPPLIER_SEARCH_DEBOUNCE_MS = 300;
@@ -102,6 +114,15 @@ interface DraftLine {
   batchNo: string | null;
   productionDate: string | null;
   expiryDate: string | null;
+  hasSerial: boolean;
+  serialNo: string | null;
+}
+
+interface ProductUnitHint {
+  unitId: string;
+  nameAr: string;
+  nameEn: string;
+  code: string;
 }
 
 function newLocalLineId(): string {
@@ -116,7 +137,6 @@ function newLocalLineId(): string {
     TranslatePipe,
     DecimalPipe,
     FormFieldFooterComponent,
-    PurchaseInvoicePostModalComponent,
   ],
   templateUrl: './add-edit-purchase-invoice.component.html',
   styleUrls: [
@@ -130,6 +150,7 @@ export class AddEditPurchaseInvoiceComponent {
   @ViewChild('productSearchInput') private productSearchInput?: ElementRef<HTMLInputElement>;
 
   protected readonly PurchaseSettlementTerms = PurchaseSettlementTerms;
+  protected readonly PurchaseInvoicePaymentMethod = PurchaseInvoicePaymentMethod;
 
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -138,6 +159,7 @@ export class AddEditPurchaseInvoiceComponent {
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(PurchaseInvoicesService);
+  private readonly purchaseOrdersApi = inject(PurchaseOrdersService);
   private readonly branchesApi = inject(BranchesService);
   private readonly warehousesApi = inject(WarehousesService);
   private readonly productsApi = inject(ProductsService);
@@ -147,29 +169,34 @@ export class AddEditPurchaseInvoiceComponent {
   private readonly taxRatesApi = inject(TaxRatesService);
   private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly safesApi = inject(SafesLookupService);
+  private readonly safesBalanceApi = inject(SafesService);
+  private readonly banksApi = inject(BankAccountsLookupService);
 
   private readonly productSearchRequest = new Subject<string>();
   private readonly supplierSearchRequest = new Subject<string>();
+  private readonly safesLookupRequest = new Subject<string | undefined>();
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly posting = signal(false);
   protected readonly addingLine = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
+  protected readonly success = createTransientMessageSignal();
   protected readonly isCreate = signal(true);
   protected readonly invoicePublicId = signal<string | null>(null);
   protected readonly documentNo = signal('');
   protected readonly rowVersion = signal<string | null>(null);
   protected readonly lines = signal<DraftLine[]>([]);
-  protected readonly postModalOpen = signal(false);
-  protected readonly pendingPostAfterSave = signal(false);
 
   protected readonly branches = signal<BranchListItemDto[]>([]);
   protected readonly warehouses = signal<WarehouseLookupItem[]>([]);
   protected readonly units = signal<UnitLookupItem[]>([]);
+  private readonly productUnits = signal<Map<string, ProductUnitHint>>(new Map());
   protected readonly currencies = signal<CodeLookupItem[]>([]);
   protected readonly safes = signal<SafeLedgerLookupDto[]>([]);
+  protected readonly safesWithBalance = signal<SafeListItemDto[]>([]);
+  protected readonly safesLoading = signal(false);
+  protected readonly banks = signal<BankAccountLedgerLookupDto[]>([]);
   protected readonly currencyPublicId = signal('');
   protected readonly currencyCode = signal('');
   protected readonly includeTax = signal(false);
@@ -189,6 +216,12 @@ export class AddEditPurchaseInvoiceComponent {
   protected readonly supplierSearchLoading = signal(false);
   protected readonly selectedSupplier = signal<PartnerListItemDto | null>(null);
 
+  protected readonly linkedPurchaseOrderPublicId = signal<string | null>(null);
+  protected readonly linkedPurchaseOrderDocumentNo = signal('');
+  protected readonly eligiblePurchaseOrders = signal<PurchaseOrderListItemDto[]>([]);
+  protected readonly loadingPurchaseOrder = signal(false);
+  private skipPurchaseOrderLoad = false;
+
   protected readonly branchId = signal('');
   protected readonly warehousePublicId = signal('');
   protected readonly showFieldErrors = signal(false);
@@ -207,9 +240,54 @@ export class AddEditPurchaseInvoiceComponent {
 
   protected readonly hasUnsavedChanges = computed(() => this.isDirty());
   protected readonly canPostInvoice = computed(() => authHasPurchaseInvoiceApprovePermission(this.auth));
-  protected readonly isCashSettlement = computed(
-    () => this.form.controls.settlementTerms.value === PurchaseSettlementTerms.Cash,
+  protected readonly settlementTerms = signal<PurchaseSettlementTermsValue>(PurchaseSettlementTerms.Cash);
+  protected readonly paymentMethod = signal<PurchaseInvoicePaymentMethodValue>(
+    PurchaseInvoicePaymentMethod.Cash,
   );
+
+  protected readonly form = this.fb.nonNullable.group({
+    purchaseOrderPublicId: [''],
+    branchPublicId: ['', Validators.required],
+    warehousePublicId: ['', Validators.required],
+    invoiceDate: [this.todayIso(), Validators.required],
+    dueDate: [''],
+    supplierInvoiceNo: [''],
+    settlementTerms: [PurchaseSettlementTerms.Cash as PurchaseSettlementTermsValue, Validators.required],
+    paidAmount: [0, [Validators.min(0)]],
+    paymentMethod: [PurchaseInvoicePaymentMethod.Cash as PurchaseInvoicePaymentMethodValue, Validators.required],
+    paymentSafePublicId: [''],
+    paymentBankAccountPublicId: [''],
+    paymentInstrumentNo: [''],
+    exchangeRate: [1, [Validators.required, Validators.min(0.0001)]],
+    currencyPublicId: [''],
+    notesAr: [''],
+    notesEn: [''],
+  });
+
+  protected readonly paidAmount = toSignal(
+    this.form.controls.paidAmount.valueChanges.pipe(startWith(this.form.controls.paidAmount.value)),
+    { initialValue: 0 },
+  );
+  protected readonly isCashSettlement = computed(
+    () => this.settlementTerms() === PurchaseSettlementTerms.Cash,
+  );
+  protected readonly showPaymentSection = computed(() => true);
+  protected readonly requiresPaymentInstrument = computed(() => {
+    if (this.isCashSettlement()) {
+      return true;
+    }
+    return (Number(this.paidAmount()) || 0) > 0.0001;
+  });
+  protected readonly usesSafePayment = computed(
+    () => this.paymentMethod() === PurchaseInvoicePaymentMethod.Cash,
+  );
+  protected readonly usesBankPayment = computed(() => {
+    const method = this.paymentMethod();
+    return (
+      method === PurchaseInvoicePaymentMethod.Card ||
+      method === PurchaseInvoicePaymentMethod.Cheque
+    );
+  });
   protected readonly requiresBatchOnDraft = computed(() => this.selectedProductDetail()?.hasBatch === true);
 
   protected readonly filteredProductSuggestions = computed(() => {
@@ -235,24 +313,35 @@ export class AddEditPurchaseInvoiceComponent {
 
   protected readonly totals = computed(() => calcDocumentTotals(this.lines()));
   protected readonly remainingAmount = computed(() =>
-    roundMoney(Math.max(0, this.totals().netTotal - (Number(this.form.controls.paidAmount.value) || 0))),
+    roundMoney(Math.max(0, this.totals().netTotal - (Number(this.paidAmount()) || 0))),
   );
 
   protected readonly totalItems = computed(() => this.lines().length);
   protected readonly hasBatchLines = computed(() => this.lines().some((l) => l.hasBatch));
+  protected readonly hasSerialLines = computed(() => this.lines().some((l) => l.hasSerial));
+  protected readonly isLinkedToPurchaseOrder = computed(() =>
+    Boolean(this.linkedPurchaseOrderPublicId()?.trim()),
+  );
 
-  protected readonly form = this.fb.nonNullable.group({
-    branchPublicId: ['', Validators.required],
-    warehousePublicId: ['', Validators.required],
-    invoiceDate: [this.todayIso(), Validators.required],
-    dueDate: [''],
-    supplierInvoiceNo: [''],
-    settlementTerms: [PurchaseSettlementTerms.Cash as PurchaseSettlementTermsValue, Validators.required],
-    paidAmount: [0, [Validators.min(0)]],
-    paymentSafePublicId: [''],
-    exchangeRate: [1, [Validators.required, Validators.min(0.0001)]],
-    notesAr: [''],
-    notesEn: [''],
+  protected readonly draftUnitLabel = computed(() => {
+    const detail = this.selectedProductDetail();
+    if (!detail) {
+      return '—';
+    }
+    const productId = this.normalizeUnitId(detail.publicId);
+    const cached = this.productUnits().get(productId);
+    if (cached) {
+      const name = this.i18n.lang() === 'en' ? cached.nameEn : cached.nameAr;
+      if (name?.trim()) {
+        return name.trim();
+      }
+    }
+    const unitId = this.resolveProductUnitId(detail);
+    const unit = this.findUnit(unitId);
+    if (unit) {
+      return this.i18n.lang() === 'en' ? unit.nameEn : unit.nameAr;
+    }
+    return '—';
   });
 
   protected readonly lineDraft = this.fb.nonNullable.group({
@@ -269,14 +358,11 @@ export class AddEditPurchaseInvoiceComponent {
     this.isCreate.set(isNew || !pid);
     this.invoicePublicId.set(pid && !isNew ? pid : null);
 
-    this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      if (this.isCreate() && this.currencies().length > 0) {
-        this.applyDefaultCurrency(this.currencies());
-      }
-    });
     this.loadLookups();
     this.setupSearchStreams();
     this.setupFormWatchers();
+    this.setupSafesLookupEffect();
+    this.syncFieldDisabledStates();
 
     if (pid && !isNew) {
       this.loadInvoice(pid);
@@ -305,9 +391,71 @@ export class AddEditPurchaseInvoiceComponent {
     return `${name} (${c.code})`;
   }
 
+  protected resolvedCurrencyLabel(): string {
+    const match = this.findCurrencyByPublicId(this.currencyPublicId());
+    if (match) {
+      return this.currencyLabel(match);
+    }
+    const code =
+      this.currencyCode().trim() ||
+      this.reportCurrency.defaultCurrencyCode()?.trim() ||
+      '';
+    return code ? this.reportCurrency.currencyLabel(code, this.i18n.lang()) : '—';
+  }
+
+  protected resolvedBranchLabel(): string {
+    const raw = this.form.getRawValue().branchPublicId?.trim() || this.branchId().trim();
+    if (!raw) {
+      return '—';
+    }
+    const normalized = normalizeGuidString(raw);
+    const branch = this.branches().find(
+      (b) => b.publicId === raw || normalizeGuidString(b.publicId) === normalized,
+    );
+    return branch ? this.branchLabel(branch) : '—';
+  }
+
+  protected resolvedWarehouseLabel(): string {
+    const raw =
+      this.form.getRawValue().warehousePublicId?.trim() || this.warehousePublicId().trim();
+    if (!raw) {
+      return '—';
+    }
+    const normalized = normalizeGuidString(raw);
+    const warehouse = this.warehouses().find(
+      (w) => w.publicId === raw || normalizeGuidString(w.publicId) === normalized,
+    );
+    return warehouse ? this.warehouseLabel(warehouse) : '—';
+  }
+
+  protected resolvedInvoiceDateLabel(): string {
+    return this.form.getRawValue().invoiceDate?.trim() || '—';
+  }
+
+  protected resolvedExchangeRateLabel(): string {
+    const rate = this.form.getRawValue().exchangeRate;
+    return Number.isFinite(rate) ? String(rate) : '—';
+  }
+
   protected safeLabel(s: SafeLedgerLookupDto): string {
     const name = this.i18n.lang() === 'en' ? s.nameEn || s.nameAr : s.nameAr || s.nameEn;
+    const balanceRow = this.safesWithBalance().find(
+      (row) => this.normalizeUnitId(row.publicId) === this.normalizeUnitId(s.publicId),
+    );
+    if (balanceRow) {
+      const balance = balanceRow.currentBalance.toLocaleString(this.i18n.lang() === 'en' ? 'en' : 'ar', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+      const currency = balanceRow.currencyCode?.trim() || this.currencyCode();
+      return `${s.code} — ${name} (${balance} ${currency})`;
+    }
     return `${s.code} — ${name}`;
+  }
+
+  protected bankLabel(b: BankAccountLedgerLookupDto): string {
+    const name = this.i18n.lang() === 'en' ? b.nameEn || b.nameAr : b.nameAr || b.nameEn;
+    return `${b.code} — ${name}`;
   }
 
   protected defaultTaxLabel(): string {
@@ -326,12 +474,33 @@ export class AddEditPurchaseInvoiceComponent {
     return `${name} (${p.code})`;
   }
 
+  protected purchaseOrderOptionLabel(po: PurchaseOrderListItemDto): string {
+    const supplier = this.i18n.lang() === 'en' ? po.supplierNameEn : po.supplierNameAr;
+    return `${po.documentNo} — ${supplier}`;
+  }
+
   protected lineProductName(line: DraftLine): string {
     return this.i18n.lang() === 'en' ? line.productNameEn : line.productNameAr;
   }
 
   protected lineUnitLabel(line: DraftLine): string {
-    return this.i18n.lang() === 'en' ? line.unitNameEn : line.unitNameAr;
+    const cached = this.productUnits().get(this.normalizeUnitId(line.productPublicId));
+    if (cached) {
+      const name = this.i18n.lang() === 'en' ? cached.nameEn : cached.nameAr;
+      if (name?.trim()) {
+        return name.trim();
+      }
+    }
+    const unit = this.findUnit(line.unitPublicId);
+    if (unit) {
+      return this.i18n.lang() === 'en' ? unit.nameEn : unit.nameAr;
+    }
+    const fromLine = this.i18n.lang() === 'en' ? line.unitNameEn : line.unitNameAr;
+    if (fromLine?.trim()) {
+      return fromLine.trim();
+    }
+    const names = this.resolveUnitNames(line.unitPublicId, line.productPublicId);
+    return this.i18n.lang() === 'en' ? names.nameEn : names.nameAr;
   }
 
   protected cancel(): void {
@@ -343,52 +512,56 @@ export class AddEditPurchaseInvoiceComponent {
   }
 
   protected saveAndPost(): void {
+    if (!this.validatePaidAmountForPost()) {
+      return;
+    }
+    if (!this.validatePaymentForPost()) {
+      return;
+    }
+    if (!this.validateTreasuryBalanceForPost()) {
+      return;
+    }
     this.persistDraft(true);
   }
 
-  protected closePostModal(): void {
-    this.postModalOpen.set(false);
-    this.pendingPostAfterSave.set(false);
-    this.posting.set(false);
-  }
-
-  protected onPostConfirmed(result: PurchaseInvoicePostConfirm): void {
-    const pid = this.invoicePublicId();
-    if (!pid) {
-      this.closePostModal();
-      return;
+  protected onPaymentMethodChange(method: PurchaseInvoicePaymentMethodValue): void {
+    this.paymentMethod.set(method);
+    this.form.patchValue(
+      {
+        paymentMethod: method,
+        paymentSafePublicId: '',
+        paymentBankAccountPublicId: '',
+        paymentInstrumentNo: '',
+      },
+      { emitEvent: false },
+    );
+    if (method === PurchaseInvoicePaymentMethod.Cash) {
+      this.refreshSafesLookup();
     }
-    this.postModalOpen.set(false);
-    this.posting.set(true);
-    this.error.set(null);
-
-    const payload = this.buildPayload(result.settlementTerms, result.settlementTerms === PurchaseSettlementTerms.Cash);
-    this.api
-      .updateDraft(pid, payload)
-      .pipe(
-        switchMap(() =>
-          this.api.post(pid, {
-            paymentSafePublicId: result.paymentSafePublicId,
-          }),
-        ),
-        finalize(() => {
-          this.posting.set(false);
-          this.pendingPostAfterSave.set(false);
-        }),
-      )
-      .subscribe({
-        next: () => {
-          this.isDirty.set(false);
-          this.success.set(this.i18n.translate('purchaseInvoiceForm.postSuccess'));
-          void this.router.navigate(['/app/purchases/invoices', pid]);
-        },
-        error: (err: unknown) => this.error.set(this.resolveError(err)),
-      });
+    this.markDirty();
   }
 
   protected onSettlementTermsChange(terms: PurchaseSettlementTermsValue): void {
-    this.form.patchValue({ settlementTerms: terms });
+    this.settlementTerms.set(terms);
+    if (terms === PurchaseSettlementTerms.Credit) {
+      this.form.patchValue(
+        {
+          settlementTerms: terms,
+          paidAmount: 0,
+          paymentSafePublicId: '',
+          paymentBankAccountPublicId: '',
+          paymentInstrumentNo: '',
+        },
+        { emitEvent: false },
+      );
+      this.form.controls.paidAmount.setValue(0);
+      this.refreshSafesLookup();
+    } else {
+      this.form.patchValue({ settlementTerms: terms }, { emitEvent: false });
+      this.refreshSafesLookup();
+    }
     this.syncPaidAmountForSettlement();
+    this.syncDueDateDisabledState();
     this.markDirty();
   }
 
@@ -398,17 +571,17 @@ export class AddEditPurchaseInvoiceComponent {
     this.markDirty();
   }
 
-  protected onCurrencyChange(publicId: string): void {
-    const currency = this.currencies().find((c) => c.publicId === publicId);
-    this.currencyPublicId.set(publicId);
-    this.currencyCode.set(currency?.code ?? '');
-    this.markDirty();
-  }
-
   protected onPaidAmountInput(value: string): void {
     const n = Number(value);
     if (!Number.isFinite(n) || n < 0) return;
-    this.form.patchValue({ paidAmount: n }, { emitEvent: false });
+    this.form.controls.paidAmount.setValue(n);
+    if (
+      !this.isCashSettlement() &&
+      n > 0.0001 &&
+      this.paymentMethod() === PurchaseInvoicePaymentMethod.Cash
+    ) {
+      this.refreshSafesLookup();
+    }
     this.markDirty();
   }
 
@@ -425,7 +598,8 @@ export class AddEditPurchaseInvoiceComponent {
 
   protected selectProduct(p: OpeningBalanceProductOption): void {
     this.productId.set(p.publicId);
-    this.lineDraft.patchValue({ productPublicId: p.publicId });
+    this.lineDraft.patchValue({ productPublicId: p.publicId, unitPublicId: '' });
+    this.selectedProductDetail.set(null);
     this.productSearch.set(this.productOptionLabel(p));
     this.productPickerOpen.set(false);
     this.loadProductDetail(p.publicId);
@@ -492,16 +666,6 @@ export class AddEditPurchaseInvoiceComponent {
     this.updateLine(line.id, { discountAmount });
   }
 
-  protected onLineUnitChange(line: DraftLine, unitPublicId: string): void {
-    const unitId = this.normalizeUnitId(unitPublicId);
-    const unit = this.units().find((u) => this.normalizeUnitId(u.publicId) === unitId);
-    this.updateLine(line.id, {
-      unitPublicId: unitId,
-      unitNameAr: unit?.nameAr ?? line.unitNameAr,
-      unitNameEn: unit?.nameEn ?? line.unitNameEn,
-    });
-  }
-
   protected onLineBatchNoBlur(line: DraftLine, raw: string): void {
     this.updateLine(line.id, { batchNo: raw.trim() || null });
   }
@@ -512,6 +676,10 @@ export class AddEditPurchaseInvoiceComponent {
 
   protected onLineExpiryDateBlur(line: DraftLine, raw: string): void {
     this.updateLine(line.id, { expiryDate: raw.trim() || null });
+  }
+
+  protected onLineSerialBlur(line: DraftLine, raw: string): void {
+    this.updateLine(line.id, { serialNo: raw.trim() || null });
   }
 
   protected removeLine(line: DraftLine): void {
@@ -559,15 +727,61 @@ export class AddEditPurchaseInvoiceComponent {
       expiryDate = this.draftExpiryDate().trim() || null;
     }
 
-    const unitId =
-      this.normalizeUnitId(this.lineDraft.controls.unitPublicId.value) ||
-      this.normalizeUnitId(detail.baseUnitPublicId);
-    const unit = this.units().find((u) => this.normalizeUnitId(u.publicId) === unitId);
+    const unitId = this.resolveProductUnitId(detail);
+    if (!unitId) {
+      this.error.set(this.i18n.translate('purchaseInvoiceForm.selectUnit'));
+      this.addingLine.set(false);
+      return;
+    }
+    this.mergeProductUnitFromDetail(detail);
+    const unitNames = this.resolveUnitNames(unitId, detail.publicId);
+    const rate = this.effectiveTaxRatePercent();
+
+    if (detail.hasSerial) {
+      const rowCount = Math.max(1, Math.floor(qty));
+      const discountPerRow = roundMoney(discountAmount / rowCount);
+      const newRows: DraftLine[] = [];
+      for (let i = 0; i < rowCount; i += 1) {
+        const isLast = i === rowCount - 1;
+        const rowDiscount = isLast
+          ? roundMoney(discountAmount - discountPerRow * (rowCount - 1))
+          : discountPerRow;
+        const amounts = calcPurchaseOrderLineAmounts(1, unitCost, rowDiscount, rate);
+        newRows.push({
+          id: newLocalLineId(),
+          productPublicId: detail.publicId,
+          productCode: detail.code,
+          productNameAr: detail.nameAr,
+          productNameEn: detail.nameEn,
+          productVariantPublicId: null,
+          unitPublicId: unitId,
+          unitNameAr: unitNames.nameAr,
+          unitNameEn: unitNames.nameEn,
+          qty: 1,
+          unitCost,
+          discountAmount: rowDiscount,
+          ...amounts,
+          hasBatch: detail.hasBatch,
+          batchNo,
+          productionDate,
+          expiryDate,
+          hasSerial: true,
+          serialNo: null,
+        });
+      }
+      this.lines.update((rows) => [...rows, ...newRows]);
+      this.markDirty();
+      this.syncPaidAmountForSettlement();
+      this.resetLineDraft();
+      this.addingLine.set(false);
+      return;
+    }
+
     const amounts = calcPurchaseOrderLineAmounts(
       qty,
       unitCost,
       discountAmount,
-      this.effectiveTaxRatePercent(),
+      rate,
     );
 
     const line: DraftLine = {
@@ -578,8 +792,8 @@ export class AddEditPurchaseInvoiceComponent {
       productNameEn: detail.nameEn,
       productVariantPublicId: null,
       unitPublicId: unitId,
-      unitNameAr: unit?.nameAr ?? '',
-      unitNameEn: unit?.nameEn ?? '',
+      unitNameAr: unitNames.nameAr,
+      unitNameEn: unitNames.nameEn,
       qty,
       unitCost,
       discountAmount,
@@ -588,6 +802,8 @@ export class AddEditPurchaseInvoiceComponent {
       batchNo,
       productionDate,
       expiryDate,
+      hasSerial: false,
+      serialNo: null,
     };
 
     this.lines.update((rows) => [...rows, line]);
@@ -605,6 +821,230 @@ export class AddEditPurchaseInvoiceComponent {
     return normalizeGuidString(id ?? '');
   }
 
+  private resolveProductUnitId(detail: ProductDetailDto): string {
+    return (
+      this.normalizeUnitId(detail.purchaseUnitPublicId) ||
+      this.normalizeUnitId(detail.baseUnitPublicId)
+    );
+  }
+
+  private mergeProductBaseUnitsFromList(items: ProductListItemDto[]): void {
+    if (items.length === 0) {
+      return;
+    }
+    this.productUnits.update((map) => {
+      const next = new Map(map);
+      for (const item of items) {
+        const productId = this.normalizeUnitId(item.publicId);
+        const unitId = this.normalizeUnitId(item.baseUnitPublicId);
+        if (!productId || !unitId || next.has(productId)) {
+          continue;
+        }
+        next.set(productId, {
+          unitId,
+          nameAr: item.baseUnitNameAr?.trim() ?? '',
+          nameEn: item.baseUnitNameEn?.trim() ?? '',
+          code: item.baseUnitCode?.trim() ?? '',
+        });
+      }
+      return next;
+    });
+  }
+
+  private mergeProductUnitFromDetail(detail: ProductDetailDto): void {
+    const productId = this.normalizeUnitId(detail.publicId);
+    const unitId = this.resolveProductUnitId(detail);
+    if (!productId || !unitId) {
+      return;
+    }
+    const unit = this.findUnit(unitId);
+    const existing = this.productUnits().get(productId);
+    const sameUnit = existing && this.normalizeUnitId(existing.unitId) === unitId;
+    const hint: ProductUnitHint = {
+      unitId,
+      nameAr: unit?.nameAr?.trim() || (sameUnit ? existing.nameAr : '') || '',
+      nameEn: unit?.nameEn?.trim() || (sameUnit ? existing.nameEn : '') || '',
+      code: unit?.code?.trim() || (sameUnit ? existing.code : '') || unitId.slice(0, 8),
+    };
+    this.productUnits.update((map) => new Map(map).set(productId, hint));
+    this.ensureUnitInLookup(hint);
+    if (!unit) {
+      this.ensureUnitInLookupById(unitId, productId);
+    }
+  }
+
+  private alignLineToProductUnit(line: DraftLine): DraftLine {
+    const cached = this.productUnits().get(this.normalizeUnitId(line.productPublicId));
+    if (!cached) {
+      return line;
+    }
+    return {
+      ...line,
+      unitPublicId: cached.unitId,
+      unitNameAr: cached.nameAr?.trim() || '—',
+      unitNameEn: cached.nameEn?.trim() || '—',
+    };
+  }
+
+  private enrichLinesWithProductUnits(lines: DraftLine[]): void {
+    const productIds = [...new Set(lines.map((l) => l.productPublicId).filter(Boolean))];
+    if (productIds.length === 0) {
+      return;
+    }
+    forkJoin(
+      productIds.map((pid) =>
+        this.productsApi.getByPublicId(pid).pipe(catchError(() => of(null))),
+      ),
+    )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((products) => {
+        for (const product of products) {
+          if (product) {
+            this.mergeProductUnitFromDetail(product);
+          }
+        }
+        this.lines.update((rows) => rows.map((line) => this.alignLineToProductUnit(line)));
+      });
+  }
+
+  private ensureUnitInLookup(hint: ProductUnitHint): void {
+    const unitId = this.normalizeUnitId(hint.unitId);
+    if (!unitId || this.findUnit(unitId)) {
+      return;
+    }
+    this.units.update((rows) => [
+      ...rows,
+      {
+        publicId: unitId,
+        code: hint.code || unitId.slice(0, 8),
+        nameAr: hint.nameAr || '—',
+        nameEn: hint.nameEn || '—',
+        isActive: true,
+      },
+    ]);
+  }
+
+  private ensureUnitInLookupById(unitId: string, productPublicId: string): void {
+    const normalized = this.normalizeUnitId(unitId);
+    if (!normalized) {
+      return;
+    }
+    if (this.findUnit(normalized)) {
+      return;
+    }
+    const hint = this.productUnits().get(this.normalizeUnitId(productPublicId));
+    if (hint && this.normalizeUnitId(hint.unitId) === normalized) {
+      this.ensureUnitInLookup(hint);
+      return;
+    }
+    this.unitsApi
+      .getByPublicId(normalized)
+      .pipe(catchError(() => of(null)))
+      .subscribe((unit) => {
+        if (!unit) {
+          return;
+        }
+        this.ensureUnitInLookup({
+          unitId: unit.publicId,
+          nameAr: unit.nameAr,
+          nameEn: unit.nameEn,
+          code: unit.code,
+        });
+        const productId = this.normalizeUnitId(productPublicId);
+        if (productId) {
+          const unitId = this.normalizeUnitId(unit.publicId);
+          this.productUnits.update((map) => {
+            const next = new Map(map);
+            const existing = next.get(productId);
+            if (!existing || this.normalizeUnitId(existing.unitId) === unitId) {
+              next.set(productId, {
+                unitId,
+                nameAr: unit.nameAr,
+                nameEn: unit.nameEn,
+                code: unit.code,
+              });
+            }
+            return next;
+          });
+          this.lines.update((rows) => rows.map((line) => this.alignLineToProductUnit(line)));
+        }
+      });
+  }
+
+  private findUnit(unitId: string): UnitLookupItem | undefined {
+    const normalized = this.normalizeUnitId(unitId);
+    return this.units().find((u) => this.normalizeUnitId(u.publicId) === normalized);
+  }
+
+  private resolveUnitNames(
+    unitId: string,
+    productPublicId: string,
+    unit?: UnitLookupItem,
+  ): { nameAr: string; nameEn: string } {
+    const resolved = unit ?? this.findUnit(unitId);
+    if (resolved) {
+      return { nameAr: resolved.nameAr, nameEn: resolved.nameEn };
+    }
+    const hint = this.productUnits().get(this.normalizeUnitId(productPublicId));
+    if (hint && this.normalizeUnitId(hint.unitId) === this.normalizeUnitId(unitId)) {
+      return { nameAr: hint.nameAr || '—', nameEn: hint.nameEn || '—' };
+    }
+    return { nameAr: '—', nameEn: '—' };
+  }
+
+  private seedUnitFromLine(
+    line: Pick<DraftLine, 'productPublicId' | 'unitPublicId' | 'unitNameAr' | 'unitNameEn'>,
+  ): void {
+    const unitId = this.normalizeUnitId(line.unitPublicId);
+    const productId = this.normalizeUnitId(line.productPublicId);
+    if (!unitId) {
+      return;
+    }
+
+    const nameAr = line.unitNameAr?.trim() ?? '';
+    const nameEn = line.unitNameEn?.trim() ?? '';
+
+    if (productId && (nameAr || nameEn)) {
+      this.productUnits.update((map) => {
+        const next = new Map(map);
+        const existing = next.get(productId);
+        if (!existing || this.normalizeUnitId(existing.unitId) === unitId) {
+          next.set(productId, {
+            unitId,
+            nameAr: nameAr || existing?.nameAr || '',
+            nameEn: nameEn || existing?.nameEn || '',
+            code: existing?.code || unitId.slice(0, 8),
+          });
+        }
+        return next;
+      });
+    }
+
+    if (this.findUnit(unitId)) {
+      return;
+    }
+
+    const hint = productId ? this.productUnits().get(productId) : undefined;
+    if (hint && this.normalizeUnitId(hint.unitId) === unitId) {
+      this.ensureUnitInLookup(hint);
+      return;
+    }
+
+    if (nameAr || nameEn) {
+      this.ensureUnitInLookup({
+        unitId,
+        nameAr: nameAr || '—',
+        nameEn: nameEn || '—',
+        code: unitId.slice(0, 8),
+      });
+      return;
+    }
+
+    if (productId) {
+      this.ensureUnitInLookupById(unitId, productId);
+    }
+  }
+
   private persistDraft(thenPost: boolean): void {
     if (!this.canAccessPage()) return;
     if (!this.selectedSupplier()?.publicId) {
@@ -617,6 +1057,7 @@ export class AddEditPurchaseInvoiceComponent {
       return;
     }
     if (!this.validateCreditDueDate()) return;
+    if (!this.validateSerialLines()) return;
     if (this.lines().length === 0) {
       this.error.set(this.i18n.translate('purchaseInvoiceForm.needsLines'));
       return;
@@ -635,11 +1076,9 @@ export class AddEditPurchaseInvoiceComponent {
     const afterSave = (publicId: string) => {
       this.invoicePublicId.set(publicId);
       this.isCreate.set(false);
+      this.refreshEligiblePurchaseOrders();
       if (thenPost) {
-        this.pendingPostAfterSave.set(true);
-        this.postModalOpen.set(true);
-        this.saving.set(false);
-        this.posting.set(false);
+        this.executePost(publicId);
         return;
       }
       this.isDirty.set(false);
@@ -681,8 +1120,136 @@ export class AddEditPurchaseInvoiceComponent {
     });
   }
 
+  private executePost(publicId: string): void {
+    this.saving.set(false);
+    this.posting.set(true);
+    this.error.set(null);
+    this.api
+      .post(publicId, this.buildPostPayload())
+      .pipe(
+        finalize(() => {
+          this.posting.set(false);
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.isDirty.set(false);
+          this.success.set(this.i18n.translate('purchaseInvoiceForm.postSuccess'));
+          void this.router.navigate(['/app/purchases/invoices', publicId]);
+        },
+        error: (err: unknown) => this.error.set(this.resolveError(err)),
+      });
+  }
+
+  private validateTreasuryBalanceForPost(): boolean {
+    if (!this.requiresPaymentInstrument() || !this.usesSafePayment()) {
+      return true;
+    }
+    const paid = this.paymentAmountForPost();
+    if (paid <= 0.0001) {
+      return true;
+    }
+    const balances = this.safesWithBalance();
+    if (balances.length === 0) {
+      return true;
+    }
+    const safeId = this.form.controls.paymentSafePublicId.value.trim();
+    const safe = safeId
+      ? balances.find((row) => this.normalizeUnitId(row.publicId) === this.normalizeUnitId(safeId))
+      : balances.find((row) => row.isMain) ?? balances[0];
+    if (!safe) {
+      return true;
+    }
+    if (safe.currentBalance + 0.0001 < paid) {
+      this.error.set(
+        this.i18n.translate('purchaseInvoiceErrors.insufficientCashWithAmounts', {
+          balance: safe.currentBalance.toFixed(2),
+          required: paid.toFixed(2),
+          currency: safe.currencyCode?.trim() || this.currencyCode(),
+        }),
+      );
+      return false;
+    }
+    return true;
+  }
+
+  private paymentAmountForPost(): number {
+    if (this.isCashSettlement()) {
+      return this.totals().netTotal;
+    }
+    return Number(this.form.controls.paidAmount.value) || 0;
+  }
+
+  private validatePaidAmountForPost(): boolean {
+    if (this.isCashSettlement()) {
+      return true;
+    }
+    const paid = Number(this.form.controls.paidAmount.value) || 0;
+    const net = this.totals().netTotal;
+    if (paid > net + 0.0001) {
+      this.error.set(this.i18n.translate('purchaseInvoiceForm.validationPaidAmountExceedsTotal'));
+      return false;
+    }
+    return true;
+  }
+
+  private validatePaymentForPost(): boolean {
+    if (!this.requiresPaymentInstrument()) {
+      return true;
+    }
+    const method = this.form.controls.paymentMethod.value;
+    if (method === PurchaseInvoicePaymentMethod.Cash) {
+      if (!this.form.controls.paymentSafePublicId.value.trim()) {
+        this.error.set(this.i18n.translate('purchaseInvoiceForm.validationSafeRequired'));
+        return false;
+      }
+      return true;
+    }
+    if (
+      method === PurchaseInvoicePaymentMethod.Card ||
+      method === PurchaseInvoicePaymentMethod.Cheque
+    ) {
+      if (!this.form.controls.paymentBankAccountPublicId.value.trim()) {
+        this.error.set(this.i18n.translate('purchaseInvoiceForm.validationBankRequired'));
+        return false;
+      }
+      if (!this.form.controls.paymentInstrumentNo.value.trim()) {
+        this.error.set(
+          this.i18n.translate(
+            method === PurchaseInvoicePaymentMethod.Card
+              ? 'purchaseInvoiceForm.validationCardNoRequired'
+              : 'purchaseInvoiceForm.validationChequeNoRequired',
+          ),
+        );
+        return false;
+      }
+      return true;
+    }
+    this.error.set(this.i18n.translate('purchaseInvoiceForm.validationPaymentMethodRequired'));
+    return false;
+  }
+
+  private buildPostPayload() {
+    if (!this.requiresPaymentInstrument()) {
+      return {};
+    }
+    const method = this.form.controls.paymentMethod.value;
+    if (method === PurchaseInvoicePaymentMethod.Cash) {
+      return {
+        paymentMethod: method,
+        paymentSafePublicId: this.form.controls.paymentSafePublicId.value.trim() || null,
+      };
+    }
+    return {
+      paymentMethod: method,
+      paymentBankAccountPublicId:
+        this.form.controls.paymentBankAccountPublicId.value.trim() || null,
+      paymentInstrumentNo: this.form.controls.paymentInstrumentNo.value.trim() || null,
+    };
+  }
+
   private validateCreditDueDate(): boolean {
-    if (this.form.controls.settlementTerms.value !== PurchaseSettlementTerms.Credit) {
+    if (this.settlementTerms() !== PurchaseSettlementTerms.Credit) {
       return true;
     }
     if (this.remainingAmount() <= 0) {
@@ -691,6 +1258,21 @@ export class AddEditPurchaseInvoiceComponent {
     if (!this.form.controls.dueDate.value?.trim()) {
       this.error.set(this.i18n.translate('purchaseInvoiceForm.validationDueDateRequired'));
       this.revealFieldErrors();
+      return false;
+    }
+    return true;
+  }
+
+  private validateSerialLines(): boolean {
+    const serials = this.lines()
+      .filter((l) => l.hasSerial)
+      .map((l) => l.serialNo?.trim() ?? '');
+    if (serials.some((s) => !s)) {
+      this.error.set(this.i18n.translate('purchaseInvoiceForm.validationSerialRequired'));
+      return false;
+    }
+    if (hasDuplicateSerialNumbers(serials)) {
+      this.error.set(this.i18n.translate('purchaseInvoiceForm.validationSerialDuplicate'));
       return false;
     }
     return true;
@@ -710,7 +1292,11 @@ export class AddEditPurchaseInvoiceComponent {
           return this.productsApi
             .listPaged({ pageNumber: 1, pageSize: 25, search: trimmed, includeInactive: false })
             .pipe(
-              map((page) => (page.items ?? []).map((row) => toOpeningBalanceProductOption(row))),
+              map((page) => {
+                const items = page.items ?? [];
+                this.mergeProductBaseUnitsFromList(items);
+                return items.map((row) => toOpeningBalanceProductOption(row));
+              }),
               catchError(() => of([] as OpeningBalanceProductOption[])),
               finalize(() => this.productCatalogLoading.set(false)),
             );
@@ -749,6 +1335,17 @@ export class AddEditPurchaseInvoiceComponent {
   }
 
   private setupFormWatchers(): void {
+    this.form.controls.currencyPublicId.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((publicId) => {
+        const currency = this.findCurrencyByPublicId(publicId);
+        if (!currency) {
+          return;
+        }
+        this.currencyCode.set(currency.code);
+        this.currencyPublicId.set(normalizeGuidString(currency.publicId) || currency.publicId);
+      });
+
     this.form.controls.branchPublicId.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((branchId) => {
@@ -756,7 +1353,8 @@ export class AddEditPurchaseInvoiceComponent {
         this.form.patchValue({ warehousePublicId: '', paymentSafePublicId: '' }, { emitEvent: false });
         this.warehousePublicId.set('');
         this.loadWarehousesForBranch(branchId);
-        this.loadSafesForBranch(branchId);
+        this.loadBanks();
+        this.syncFieldDisabledStates();
         this.markDirty();
       });
 
@@ -767,18 +1365,92 @@ export class AddEditPurchaseInvoiceComponent {
         this.markDirty();
       });
 
+    this.form.controls.purchaseOrderPublicId.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((poId) => {
+        if (this.skipPurchaseOrderLoad) return;
+        const trimmed = poId?.trim() ?? '';
+        if (!trimmed) {
+          if (this.linkedPurchaseOrderPublicId()) {
+            this.unlockHeaderFields();
+            this.markDirty();
+          }
+          return;
+        }
+        if (trimmed === this.linkedPurchaseOrderPublicId()) return;
+        this.loadAndApplyPurchaseOrder(trimmed);
+      });
+
     this.form.controls.settlementTerms.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.syncPaidAmountForSettlement());
+      .subscribe((terms) => {
+        this.settlementTerms.set(terms);
+        this.syncDueDateDisabledState();
+        this.syncPaidAmountForSettlement();
+      });
+
+    this.form.controls.paymentMethod.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((method) => {
+        this.paymentMethod.set(method);
+      });
 
     this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.markDirty());
   }
 
+  private syncFieldDisabledStates(): void {
+    this.syncWarehouseDisabledState();
+    this.syncPurchaseOrderDisabledState();
+    this.syncDueDateDisabledState();
+  }
+
+  private syncWarehouseDisabledState(): void {
+    const ctrl = this.form.controls.warehousePublicId;
+    const branchSelected = Boolean(this.branchId().trim());
+    const branchLocked = this.form.controls.branchPublicId.disabled;
+    if (!branchSelected || branchLocked) {
+      ctrl.disable({ emitEvent: false });
+      return;
+    }
+    ctrl.enable({ emitEvent: false });
+  }
+
+  private syncPurchaseOrderDisabledState(): void {
+    const ctrl = this.form.controls.purchaseOrderPublicId;
+    if (this.loadingPurchaseOrder()) {
+      ctrl.disable({ emitEvent: false });
+      return;
+    }
+    ctrl.enable({ emitEvent: false });
+  }
+
+  private syncDueDateDisabledState(): void {
+    const ctrl = this.form.controls.dueDate;
+    if (this.isCashSettlement()) {
+      ctrl.disable({ emitEvent: false });
+      return;
+    }
+    ctrl.enable({ emitEvent: false });
+  }
+
   private syncPaidAmountForSettlement(): void {
     const net = this.totals().netTotal;
-    if (this.form.controls.settlementTerms.value === PurchaseSettlementTerms.Cash) {
-      this.form.patchValue({ paidAmount: net }, { emitEvent: false });
+    if (this.settlementTerms() === PurchaseSettlementTerms.Cash) {
+      this.form.controls.paidAmount.setValue(net);
     }
+  }
+
+  private refreshEligiblePurchaseOrders(): void {
+    this.api
+      .listEligiblePurchaseOrders(this.invoicePublicId() ?? undefined)
+      .pipe(catchError(() => of([] as PurchaseOrderListItemDto[])))
+      .subscribe((items) => {
+        this.eligiblePurchaseOrders.set(items);
+        const linkedId = this.linkedPurchaseOrderPublicId();
+        if (linkedId) {
+          this.ensurePurchaseOrderInList(linkedId, this.linkedPurchaseOrderDocumentNo());
+        }
+      });
   }
 
   private loadLookups(): void {
@@ -791,34 +1463,147 @@ export class AddEditPurchaseInvoiceComponent {
       taxRates: this.taxRatesApi
         .listPaged({ pageNumber: 1, pageSize: 100, includeInactive: false })
         .pipe(map((page) => page.items ?? []), catchError(() => of([]))),
+      eligibleOrders: this.api
+        .listEligiblePurchaseOrders(this.invoicePublicId() ?? undefined)
+        .pipe(catchError(() => of([] as PurchaseOrderListItemDto[]))),
+      userReady:
+        this.auth.user()?.systemUiPreferences != null
+          ? of(undefined)
+          : this.auth.loadCurrentUser().pipe(
+              map(() => undefined),
+              catchError(() => of(undefined)),
+            ),
       catalog: this.loadProductCatalog(),
     })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ branches, units, currencies, taxRates, catalog }) => {
+      .pipe(
+        switchMap((partial) =>
+          this.reportCurrency.prepareDocumentCurrencyContext(partial.currencies).pipe(
+            map((ctx) => ({
+              ...partial,
+              currencies: ctx.currencies,
+              defaultCurrency: ctx.defaultCurrency,
+            })),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ branches, units, currencies, taxRates, eligibleOrders, catalog, defaultCurrency }) => {
         this.branches.set(branches.items ?? []);
         this.units.set(units);
         this.currencies.set(currencies);
+        this.eligiblePurchaseOrders.set(eligibleOrders);
         this.productOptions.set(catalog);
         this.defaultTaxRate.set(resolveDefaultTaxRate(taxRates));
-        if (this.isCreate()) {
-          this.applyDefaultCurrency(currencies);
-        }
+        this.loadBanks();
+        queueMicrotask(() => {
+          this.assignDocumentDefaultCurrency(defaultCurrency);
+          this.syncBranchIdFromForm();
+        });
       });
   }
 
-  private applyDefaultCurrency(currencies: CodeLookupItem[]): void {
-    const preferredCode =
-      userDefaultCurrencyCode(this.auth.user())?.trim() ||
-      this.reportCurrency.defaultCurrencyCode()?.trim() ||
+  private setupSafesLookupEffect(): void {
+    this.safesLookupRequest
+      .pipe(
+        tap(() => this.safesLoading.set(true)),
+        switchMap((branchArg) =>
+          forkJoin({
+            lookup: this.safesApi.lookup(branchArg).pipe(catchError(() => of([] as SafeLedgerLookupDto[]))),
+            balances: branchArg
+              ? this.safesBalanceApi
+                  .listPaged({
+                    pageNumber: 1,
+                    pageSize: 100,
+                    branchPublicId: branchArg,
+                    includeInactive: false,
+                  })
+                  .pipe(
+                    map((page) => page.items ?? []),
+                    catchError(() => of([] as SafeListItemDto[])),
+                  )
+              : of([] as SafeListItemDto[]),
+          }).pipe(
+            finalize(() => this.safesLoading.set(false)),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ lookup, balances }) => {
+        this.safes.set(lookup);
+        this.safesWithBalance.set(balances);
+      });
+
+    effect(() => {
+      const branchId = this.branchId().trim();
+      const branchArg = branchId ? normalizeGuidString(branchId) || branchId : undefined;
+      this.safesLookupRequest.next(branchArg);
+    });
+  }
+
+  private refreshSafesLookup(): void {
+    this.syncBranchIdFromForm();
+    const branchId = this.branchId().trim();
+    const branchArg = branchId ? normalizeGuidString(branchId) || branchId : undefined;
+    this.safesLookupRequest.next(branchArg);
+  }
+
+  private syncBranchIdFromForm(): void {
+    const branch =
+      this.form.controls.branchPublicId.value?.trim() ||
+      this.form.getRawValue().branchPublicId?.trim() ||
       '';
-    const matched = preferredCode
-      ? currencies.find((c) => c.code.trim().toUpperCase() === preferredCode.toUpperCase())
-      : null;
-    const currency = matched ?? currencies[0];
-    if (currency) {
-      this.currencyPublicId.set(currency.publicId);
-      this.currencyCode.set(currency.code);
+    if (branch !== this.branchId()) {
+      this.branchId.set(branch);
     }
+  }
+
+  private assignDocumentDefaultCurrency(currency: CodeLookupItem | null): void {
+    if (!this.isCreate() || this.isLinkedToPurchaseOrder() || !currency) {
+      return;
+    }
+    this.setCurrencyFromLookup(currency);
+  }
+  private findCurrencyByPublicId(publicId: string | null | undefined): CodeLookupItem | undefined {
+    const id = publicId?.trim();
+    if (!id) {
+      return undefined;
+    }
+    const normalized = normalizeGuidString(id);
+    return this.currencies().find(
+      (c) => c.publicId === id || normalizeGuidString(c.publicId) === normalized,
+    );
+  }
+
+  private setCurrencyFromLookup(currency: CodeLookupItem): void {
+    const id = normalizeGuidString(currency.publicId) || currency.publicId;
+    this.currencyPublicId.set(id);
+    this.currencyCode.set(currency.code);
+    this.form.controls.currencyPublicId.setValue(id, { emitEvent: false });
+  }
+
+  private setCurrencyFromSource(publicId: string, code: string): void {
+    const trimmedId = publicId.trim();
+    const trimmedCode = code.trim();
+    const existing = this.findCurrencyByPublicId(trimmedId);
+    if (existing) {
+      this.setCurrencyFromLookup(existing);
+      return;
+    }
+
+    const normalizedId = normalizeGuidString(trimmedId) || trimmedId;
+    const fallback: CodeLookupItem = {
+      publicId: normalizedId,
+      code: trimmedCode,
+      nameAr: trimmedCode,
+      nameEn: trimmedCode,
+    };
+    this.currencies.update((rows) => {
+      if (rows.some((c) => normalizeGuidString(c.publicId) === normalizedId)) {
+        return rows;
+      }
+      return [...rows, fallback];
+    });
+    this.setCurrencyFromLookup(fallback);
   }
 
   private recalcAllLines(): void {
@@ -845,7 +1630,10 @@ export class AddEditPurchaseInvoiceComponent {
         .listPaged({ pageNumber: 1, pageSize: PRODUCT_CATALOG_PAGE_SIZE, includeInactive: false })
         .pipe(map((page) => page.items ?? []), catchError(() => of([]))),
     }).pipe(
-      map(({ lookup, list }) => mergeLookupWithListBarcodes(lookup, list)),
+      map(({ lookup, list }) => {
+        this.mergeProductBaseUnitsFromList(list);
+        return mergeLookupWithListBarcodes(lookup, list);
+      }),
       catchError(() => of([] as OpeningBalanceProductOption[])),
     );
   }
@@ -861,15 +1649,11 @@ export class AddEditPurchaseInvoiceComponent {
       .subscribe((items) => this.warehouses.set(items));
   }
 
-  private loadSafesForBranch(branchPublicId: string): void {
-    if (!branchPublicId?.trim()) {
-      this.safes.set([]);
-      return;
-    }
-    this.safesApi
-      .lookup(branchPublicId)
-      .pipe(catchError(() => of([])), takeUntilDestroyed(this.destroyRef))
-      .subscribe((items) => this.safes.set(items));
+  private loadBanks(): void {
+    this.banksApi
+      .lookup()
+      .pipe(catchError(() => of([] as BankAccountLedgerLookupDto[])), takeUntilDestroyed(this.destroyRef))
+      .subscribe((items) => this.banks.set(items));
   }
 
   private loadInvoice(publicId: string): void {
@@ -894,13 +1678,11 @@ export class AddEditPurchaseInvoiceComponent {
     this.documentNo.set(detail.documentNo);
     this.rowVersion.set(detail.rowVersion ?? null);
     this.isCreate.set(false);
-    this.currencyPublicId.set(detail.currencyPublicId);
-    this.currencyCode.set(detail.currencyCode);
+    this.setCurrencyFromSource(detail.currencyPublicId, detail.currencyCode);
     this.includeTax.set(detail.taxAmount > 0);
     this.branchId.set(detail.branchPublicId);
     this.warehousePublicId.set(detail.warehousePublicId);
     this.loadWarehousesForBranch(detail.branchPublicId);
-    this.loadSafesForBranch(detail.branchPublicId);
 
     this.selectedSupplier.set({
       publicId: detail.supplierPartnerPublicId,
@@ -917,6 +1699,7 @@ export class AddEditPurchaseInvoiceComponent {
     this.supplierSearch.set(name ?? '');
 
     this.form.patchValue({
+      purchaseOrderPublicId: detail.purchaseOrderPublicId ?? '',
       branchPublicId: detail.branchPublicId,
       warehousePublicId: detail.warehousePublicId,
       invoiceDate: detail.invoiceDate.slice(0, 10),
@@ -929,39 +1712,215 @@ export class AddEditPurchaseInvoiceComponent {
       notesAr: detail.notesAr ?? '',
       notesEn: detail.notesEn ?? '',
     });
+    this.settlementTerms.set(detail.settlementTerms);
 
     this.lines.set(
-      detail.lines.map((line) => ({
-        id: line.publicId,
-        productPublicId: line.productPublicId,
-        productCode: line.productCode,
-        productNameAr: line.productNameAr,
-        productNameEn: line.productNameEn,
-        productVariantPublicId: line.productVariantPublicId ?? null,
-        unitPublicId: line.unitPublicId,
-        unitNameAr: line.unitNameAr,
-        unitNameEn: line.unitNameEn,
-        qty: line.qty,
-        unitCost: line.unitCost,
-        discountAmount: line.discountAmount,
-        lineTotal: line.lineTotal,
-        taxAmount: line.taxAmount,
-        netLineTotal: line.netLineTotal,
-        hasBatch: Boolean(line.batchNo?.trim() || line.productionDate || line.expiryDate),
-        batchNo: line.batchNo ?? null,
-        productionDate: line.productionDate?.slice(0, 10) ?? null,
-        expiryDate: line.expiryDate?.slice(0, 10) ?? null,
-      })),
+      detail.lines.map((line) => {
+        const unitId = this.normalizeUnitId(line.unitPublicId);
+        const unit = this.findUnit(unitId);
+        const names = this.resolveUnitNames(unitId, line.productPublicId, unit);
+        return {
+          id: line.publicId,
+          productPublicId: line.productPublicId,
+          productCode: line.productCode,
+          productNameAr: line.productNameAr,
+          productNameEn: line.productNameEn,
+          productVariantPublicId: line.productVariantPublicId ?? null,
+          unitPublicId: unitId,
+          unitNameAr: line.unitNameAr?.trim() || names.nameAr,
+          unitNameEn: line.unitNameEn?.trim() || names.nameEn,
+          qty: line.qty,
+          unitCost: line.unitCost,
+          discountAmount: line.discountAmount,
+          lineTotal: line.lineTotal,
+          taxAmount: line.taxAmount,
+          netLineTotal: line.netLineTotal,
+          hasBatch: Boolean(line.batchNo?.trim() || line.productionDate || line.expiryDate),
+          batchNo: line.batchNo ?? null,
+          productionDate: line.productionDate?.slice(0, 10) ?? null,
+          expiryDate: line.expiryDate?.slice(0, 10) ?? null,
+          hasSerial: Boolean(line.serialNo?.trim()),
+          serialNo: line.serialNo ?? null,
+        };
+      }),
     );
+    for (const line of this.lines()) {
+      this.seedUnitFromLine(line);
+    }
+    this.enrichLinesWithProductUnits(this.lines());
+
+    if (detail.purchaseOrderPublicId) {
+      this.linkedPurchaseOrderPublicId.set(detail.purchaseOrderPublicId);
+      this.linkedPurchaseOrderDocumentNo.set(detail.purchaseOrderDocumentNo ?? '');
+      this.ensurePurchaseOrderInList(detail.purchaseOrderPublicId, detail.purchaseOrderDocumentNo);
+      this.refreshEligiblePurchaseOrders();
+      this.lockHeaderFields();
+    } else {
+      this.unlockHeaderFields();
+    }
 
     this.isDirty.set(false);
+  }
+
+  private loadAndApplyPurchaseOrder(publicId: string): void {
+    this.loadingPurchaseOrder.set(true);
+    this.syncPurchaseOrderDisabledState();
+    this.error.set(null);
+    this.purchaseOrdersApi
+      .getByPublicId(publicId)
+      .pipe(finalize(() => {
+        this.loadingPurchaseOrder.set(false);
+        this.syncPurchaseOrderDisabledState();
+      }))
+      .subscribe({
+        next: (detail) => {
+          this.linkedPurchaseOrderPublicId.set(detail.publicId);
+          this.linkedPurchaseOrderDocumentNo.set(detail.documentNo);
+          this.ensurePurchaseOrderInList(detail.publicId, detail.documentNo);
+          this.applyPurchaseOrderDetail(detail);
+          this.lockHeaderFields();
+          this.markDirty();
+        },
+        error: (err) => this.error.set(this.resolveError(err)),
+      });
+  }
+
+  private applyPurchaseOrderDetail(detail: PurchaseOrderDetailDto): void {
+    this.skipPurchaseOrderLoad = true;
+    this.branchId.set(detail.branchPublicId);
+    this.warehousePublicId.set(detail.warehousePublicId);
+    this.loadWarehousesForBranch(detail.branchPublicId);
+    this.setCurrencyFromSource(detail.currencyPublicId, detail.currencyCode);
+    this.includeTax.set(detail.taxAmount > 0);
+
+    this.selectedSupplier.set({
+      publicId: detail.supplierPartnerPublicId,
+      code: '',
+      partnerType: PartnerType.Supplier,
+      nameAr: detail.supplierNameAr,
+      nameEn: detail.supplierNameEn,
+      countryPublicId: null,
+      openingBalance: 0,
+      openingBalanceType: 1,
+      isActive: true,
+    });
+    const supplierName = this.i18n.lang() === 'en' ? detail.supplierNameEn : detail.supplierNameAr;
+    this.supplierSearch.set(supplierName ?? '');
+
+    this.form.patchValue(
+      {
+        purchaseOrderPublicId: detail.publicId,
+        branchPublicId: detail.branchPublicId,
+        warehousePublicId: detail.warehousePublicId,
+        invoiceDate: detail.orderDate.slice(0, 10),
+        exchangeRate: detail.exchangeRate > 0 ? detail.exchangeRate : 1,
+        notesAr: detail.notesAr ?? '',
+        notesEn: detail.notesEn ?? '',
+      },
+      { emitEvent: false },
+    );
+    this.skipPurchaseOrderLoad = false;
+
+    const productIds = [...new Set(detail.lines.map((l) => l.productPublicId))];
+    if (productIds.length === 0) {
+      this.lines.set([]);
+      this.syncPaidAmountForSettlement();
+      return;
+    }
+
+    forkJoin(
+      productIds.map((pid) =>
+        this.productsApi.getByPublicId(pid).pipe(catchError(() => of(null))),
+      ),
+    ).subscribe((products) => {
+      const productById = new Map(
+        products
+          .filter((p): p is NonNullable<typeof p> => p != null)
+          .map((p) => [this.normalizeUnitId(p.publicId), p]),
+      );
+      for (const product of products) {
+        if (product) {
+          this.mergeProductUnitFromDetail(product);
+        }
+      }
+      const rate = this.effectiveTaxRatePercent();
+      const rows = detail.lines.flatMap((line) => {
+        const product = productById.get(this.normalizeUnitId(line.productPublicId));
+        if (!product) return [];
+        return expandPurchaseOrderLineToDraftRows(line, product, rate, newLocalLineId);
+      });
+      this.lines.set(rows.map((row) => this.alignLineToProductUnit({
+        ...row,
+        unitPublicId: this.normalizeUnitId(row.unitPublicId),
+      })));
+      this.syncPaidAmountForSettlement();
+    });
+  }
+
+  private ensurePurchaseOrderInList(publicId: string, documentNo?: string | null): void {
+    const exists = this.eligiblePurchaseOrders().some((po) => po.publicId === publicId);
+    if (exists) return;
+    this.eligiblePurchaseOrders.update((rows) => [
+      ...rows,
+      {
+        publicId,
+        documentNo: documentNo ?? publicId,
+        orderDate: '',
+        branchPublicId: '',
+        branchNameAr: '',
+        branchNameEn: '',
+        supplierPartnerPublicId: '',
+        supplierNameAr: '',
+        supplierNameEn: '',
+        netTotal: 0,
+        currencyCode: '',
+        status: PoDocumentStatus.Posted,
+        lineCount: 0,
+      },
+    ]);
+  }
+
+  private lockHeaderFields(): void {
+    this.form.controls.branchPublicId.disable({ emitEvent: false });
+    this.form.controls.warehousePublicId.disable({ emitEvent: false });
+    this.form.controls.invoiceDate.disable({ emitEvent: false });
+    this.form.controls.exchangeRate.disable({ emitEvent: false });
+    this.form.controls.notesAr.enable({ emitEvent: false });
+    this.form.controls.notesEn.enable({ emitEvent: false });
+    this.form.controls.supplierInvoiceNo.enable({ emitEvent: false });
+    this.form.controls.settlementTerms.enable({ emitEvent: false });
+    this.form.controls.paidAmount.enable({ emitEvent: false });
+    this.form.controls.paymentSafePublicId.enable({ emitEvent: false });
+    this.form.controls.dueDate.enable({ emitEvent: false });
+    this.syncFieldDisabledStates();
+  }
+
+  private unlockHeaderFields(): void {
+    this.linkedPurchaseOrderPublicId.set(null);
+    this.linkedPurchaseOrderDocumentNo.set('');
+    this.form.controls.branchPublicId.enable({ emitEvent: false });
+    this.form.controls.warehousePublicId.enable({ emitEvent: false });
+    this.form.controls.invoiceDate.enable({ emitEvent: false });
+    this.form.controls.exchangeRate.enable({ emitEvent: false });
+    this.form.controls.notesAr.enable({ emitEvent: false });
+    this.form.controls.notesEn.enable({ emitEvent: false });
+    this.form.controls.supplierInvoiceNo.enable({ emitEvent: false });
+    this.form.controls.settlementTerms.enable({ emitEvent: false });
+    this.form.controls.paidAmount.enable({ emitEvent: false });
+    this.form.controls.paymentSafePublicId.enable({ emitEvent: false });
+    this.form.controls.dueDate.enable({ emitEvent: false });
+    this.syncFieldDisabledStates();
   }
 
   private loadProductDetail(publicId: string): void {
     this.productsApi.getByPublicId(publicId).subscribe({
       next: (detail) => {
+        if (this.normalizeUnitId(this.productId()) !== this.normalizeUnitId(detail.publicId)) {
+          return;
+        }
         this.selectedProductDetail.set(detail);
-        const unitId = this.normalizeUnitId(detail.baseUnitPublicId);
+        this.mergeProductUnitFromDetail(detail);
+        const unitId = this.resolveProductUnitId(detail);
         this.lineDraft.patchValue({ unitPublicId: unitId });
         if (detail.purchasePrice != null && detail.purchasePrice > 0) {
           this.draftUnitCost.set(String(detail.purchasePrice));
@@ -986,6 +1945,7 @@ export class AddEditPurchaseInvoiceComponent {
         | 'batchNo'
         | 'productionDate'
         | 'expiryDate'
+        | 'serialNo'
       >
     >,
   ): void {
@@ -993,6 +1953,9 @@ export class AddEditPurchaseInvoiceComponent {
     this.lines.update((rows) =>
       rows.map((l) => {
         if (l.id !== lineId) return l;
+        if (l.hasSerial && patch.qty !== undefined && patch.qty !== 1) {
+          return l;
+        }
         const qty = patch.qty ?? l.qty;
         const unitCost = patch.unitCost ?? l.unitCost;
         const discountAmount = patch.discountAmount ?? l.discountAmount;
@@ -1018,6 +1981,8 @@ export class AddEditPurchaseInvoiceComponent {
     const settlementTerms = settlementOverride ?? v.settlementTerms;
     const isCash = settlementTerms === PurchaseSettlementTerms.Cash;
     const paidAmount = isCash || forceCashPaid ? totals.netTotal : Number(v.paidAmount) || 0;
+    const purchaseOrderPublicId =
+      (this.linkedPurchaseOrderPublicId() ?? v.purchaseOrderPublicId?.trim()) || null;
 
     return {
       branchPublicId: v.branchPublicId,
@@ -1039,6 +2004,7 @@ export class AddEditPurchaseInvoiceComponent {
       extraAmount: 0,
       netTotal: totals.netTotal,
       paidAmount,
+      purchaseOrderPublicId,
       rowVersion: this.rowVersion(),
       lines: this.lines().map((l) => ({
         productPublicId: l.productPublicId,
@@ -1053,6 +2019,7 @@ export class AddEditPurchaseInvoiceComponent {
         batchNo: l.batchNo,
         productionDate: l.productionDate ? this.isoDateTime(l.productionDate) : null,
         expiryDate: l.expiryDate ? this.isoDateTime(l.expiryDate) : null,
+        serialNo: l.serialNo,
         taxes: this.currentLineTaxes(l),
       })),
     };
@@ -1101,6 +2068,6 @@ export class AddEditPurchaseInvoiceComponent {
   }
 
   private resolveError(err: unknown): string {
-    return resolvePurchaseInvoiceError(err, this.i18n, 'purchaseInvoiceForm.loadError');
+    return resolvePurchaseInvoiceError(err, this.i18n, 'purchaseInvoiceForm.actionFailed');
   }
 }

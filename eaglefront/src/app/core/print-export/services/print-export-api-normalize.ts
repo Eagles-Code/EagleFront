@@ -16,10 +16,16 @@ function normalizePrintPreviewLayout(raw: unknown): PrintPreviewLayout | null {
 
   const r = raw as Record<string, unknown>;
   const rowHtmlsRaw = (pick<unknown[]>(r, 'rowHtmls', 'RowHtmls') ?? []) as unknown[];
+  const headerBrand = String(pick(r, 'headerBrandHtml', 'HeaderBrandHtml') ?? '');
+  const titleBlock = String(pick(r, 'titleBlockHtml', 'TitleBlockHtml') ?? '');
+  const filtersHtml = String(pick(r, 'filtersHtml', 'FiltersHtml') ?? '');
+  const legacyHeader = String(pick(r, 'headerHtml', 'HeaderHtml') ?? '');
+  const headerHtml = [headerBrand, titleBlock, filtersHtml, legacyHeader].filter(Boolean).join('');
+
   return {
     pageStyle: String(pick(r, 'pageStyle', 'PageStyle') ?? ''),
     tableStyle: String(pick(r, 'tableStyle', 'TableStyle') ?? ''),
-    headerHtml: String(pick(r, 'headerHtml', 'HeaderHtml') ?? ''),
+    headerHtml,
     footerContactHtml: String(pick(r, 'footerContactHtml', 'FooterContactHtml') ?? ''),
     showPageNumber: Boolean(pick(r, 'showPageNumber', 'ShowPageNumber') ?? true),
     summaryHtml: (pick<string | null>(r, 'summaryHtml', 'SummaryHtml') ?? null) || null,
@@ -35,10 +41,19 @@ function normalizePrintPreviewLayout(raw: unknown): PrintPreviewLayout | null {
   };
 }
 
+export function extractPrintPreviewLayoutRaw(raw: unknown): Record<string, unknown> | null {
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
+  const layout = (raw as Record<string, unknown>)['layout'] ?? (raw as Record<string, unknown>)['Layout'];
+  return layout && typeof layout === 'object' ? (layout as Record<string, unknown>) : null;
+}
+
 export function normalizePrintPreviewResponse(raw: unknown): PrintPreviewResponse {
   const r = raw as Record<string, unknown>;
   const pagesRaw = (pick<unknown[]>(r, 'pages', 'Pages') ?? []) as unknown[];
-  const layout = normalizePrintPreviewLayout(pick(r, 'layout', 'Layout'));
+  const layoutRaw = extractPrintPreviewLayoutRaw(raw);
+  const layout = normalizePrintPreviewLayout(layoutRaw ?? pick(r, 'layout', 'Layout'));
   return {
     pageCount: Number(pick(r, 'pageCount', 'PageCount') ?? pagesRaw.length),
     pages: pagesRaw.map((p) => {
@@ -51,6 +66,7 @@ export function normalizePrintPreviewResponse(raw: unknown): PrintPreviewRespons
     direction: String(pick(r, 'direction', 'Direction') ?? layout?.direction ?? 'ltr'),
     locale: String(pick(r, 'locale', 'Locale') ?? layout?.locale ?? 'ar'),
     layout,
+    layoutRaw,
   };
 }
 

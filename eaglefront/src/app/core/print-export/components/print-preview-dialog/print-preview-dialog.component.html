@@ -89,7 +89,12 @@
         } @else if (state().error) {
           <p class="pp-error">{{ state().error }}</p>
         } @else if (pageHtml()) {
-          <div class="pp-canvas" [style.transform]="'scale(' + state().zoom + ')'">
+          <div
+            class="pp-canvas"
+            [class.pp-canvas--thermal]="pageDimensions().isThermal"
+            [style.width]="pageDimensions().widthMm + 'mm'"
+            [style.transform]="'scale(' + state().zoom + ')'"
+          >
             <div [innerHTML]="pageHtml()"></div>
           </div>
         }

@@ -157,6 +157,8 @@ export function normalizeJournalEntryDetail(raw: unknown): JournalEntryDetailDto
       ['ReversalEntryPublicId'],
     ),
     entryPurpose: parseEntryPurpose(o['entryPurpose'] ?? o['EntryPurpose']),
+    notesAr: strNull(o, 'notesAr', 'NotesAr'),
+    notesEn: strNull(o, 'notesEn', 'NotesEn'),
     lines,
   };
 }

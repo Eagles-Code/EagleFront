@@ -1,0 +1,75 @@
+@if (open()) {
+<div class="slt-modal" role="dialog" aria-modal="true" (keydown.escape)="dismiss()">
+  <div class="slt-modal__backdrop" (click)="dismiss()"></div>
+  <div class="slt-modal__panel surface-card" (click)="$event.stopPropagation()">
+    <header class="slt-modal__header">
+      <h2>{{ 'salesPos.trackingModal.title' | translate }}</h2>
+      <p class="slt-modal__subtitle">{{ productLabel() }}</p>
+    </header>
+
+    <form class="slt-modal__body" [formGroup]="form" (ngSubmit)="confirm()">
+      @if (needsBatch()) {
+        <app-form-field
+          [control]="form.controls.batchPublicId"
+          label="salesPos.trackingModal.batch"
+          inputId="slt-batch"
+          [required]="true"
+          [forceShow]="showFieldErrors()"
+          [errorKeys]="{ required: 'salesPos.trackingModal.batchRequired' }"
+        >
+          <select id="slt-batch" class="slt-input" formControlName="batchPublicId" [disabled]="batchesLoading()">
+            <option value="">{{ 'salesPos.trackingModal.selectBatch' | translate }}</option>
+            @for (b of batches(); track b.publicId) {
+              <option [value]="b.publicId">{{ batchLabel(b) }}</option>
+            }
+          </select>
+          @if (batchesLoading()) {
+            <p class="slt-muted">{{ 'salesPos.trackingModal.loadingBatches' | translate }}</p>
+          }
+        </app-form-field>
+      }
+
+      @if (needsSerial()) {
+        <div class="slt-serials">
+          @for (ctrl of form.controls.serialNumbers.controls; track $index) {
+            <app-form-field
+              [control]="ctrl"
+              [label]="'salesPos.trackingModal.serialNo'"
+              [labelParams]="{ n: $index + 1 }"
+              [inputId]="'slt-serial-' + $index"
+              [required]="true"
+              [forceShow]="showFieldErrors()"
+              [errorKeys]="{
+                required: 'salesPos.trackingModal.serialRequired',
+                duplicate: 'salesPos.trackingModal.serialDuplicate',
+                warehouse: 'salesPos.trackingModal.serialInvalid'
+              }"
+            >
+              <input
+                [id]="'slt-serial-' + $index"
+                class="slt-input"
+                type="text"
+                [formControl]="$any(ctrl)"
+                autocomplete="off"
+              />
+            </app-form-field>
+          }
+        </div>
+      }
+
+      @if (formError()) {
+        <p class="slt-error" role="alert">{{ formError() }}</p>
+      }
+
+      <footer class="slt-modal__footer">
+        <button type="button" class="app-btn app-btn--outline" [disabled]="validating()" (click)="dismiss()">
+          {{ 'salesPos.trackingModal.cancel' | translate }}
+        </button>
+        <button type="submit" class="app-btn app-btn--primary" [disabled]="validating()">
+          {{ validating() ? ('salesPos.trackingModal.validating' | translate) : ('salesPos.trackingModal.confirm' | translate) }}
+        </button>
+      </footer>
+    </form>
+  </div>
+</div>
+}

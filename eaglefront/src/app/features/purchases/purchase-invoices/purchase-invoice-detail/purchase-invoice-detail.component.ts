@@ -1,3 +1,4 @@
+import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
 import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -9,14 +10,12 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, finalize, of, switchMap } from 'rxjs';
+import { catchError, finalize, of } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import {
-  PurchaseSettlementTerms,
   type PurchaseInvoiceDetailDto,
-  type PurchaseInvoiceDraftPayload,
   type PurchaseInvoiceLineDto,
 } from '../../../../core/purchases/purchase-invoice.model';
 import {
@@ -27,10 +26,6 @@ import {
 import { PrintExportFacade } from '../../../../core/print-export/services/print-export-facade.service';
 import { resolvePurchaseInvoiceError } from '../../../../core/purchases/purchase-invoice-error.util';
 import { PurchaseInvoicesService } from '../../../../core/purchases/purchase-invoices.service';
-import {
-  PurchaseInvoicePostModalComponent,
-  type PurchaseInvoicePostConfirm,
-} from '../purchase-invoice-post-modal/purchase-invoice-post-modal.component';
 import { buildPurchaseInvoicePrintDocument } from '../purchase-invoice-print.util';
 import {
   canEditPurchaseInvoice,
@@ -43,7 +38,7 @@ import {
 
 @Component({
   selector: 'app-purchase-invoice-detail',
-  imports: [RouterLink, TranslatePipe, DecimalPipe, PurchaseInvoicePostModalComponent],
+  imports: [RouterLink, TranslatePipe, DecimalPipe],
   templateUrl: './purchase-invoice-detail.component.html',
   styleUrl: './purchase-invoice-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,9 +55,8 @@ export class PurchaseInvoiceDetailComponent {
   protected readonly loading = signal(true);
   protected readonly actionBusy = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly message = signal<string | null>(null);
+  protected readonly message = createTransientMessageSignal();
   protected readonly detail = signal<PurchaseInvoiceDetailDto | null>(null);
-  protected readonly postModalOpen = signal(false);
 
   protected readonly publicId = computed(() => this.route.snapshot.paramMap.get('publicId') ?? '');
 
@@ -130,6 +124,21 @@ export class PurchaseInvoiceDetailComponent {
     return d.lines.some((l) => l.batchNo?.trim() || l.productionDate || l.expiryDate);
   }
 
+  protected hasSerialColumns(d: PurchaseInvoiceDetailDto): boolean {
+    return d.lines.some((l) => l.serialNo?.trim());
+  }
+
+  protected trackingColumnsCount(d: PurchaseInvoiceDetailDto): number {
+    let count = 0;
+    if (this.hasSerialColumns(d)) {
+      count += 1;
+    }
+    if (this.hasBatchColumns(d)) {
+      count += 3;
+    }
+    return count;
+  }
+
   protected back(): void {
     void this.router.navigateByUrl('/app/purchases/invoices');
   }
@@ -144,86 +153,29 @@ export class PurchaseInvoiceDetailComponent {
     });
   }
 
-  protected openPostModal(): void {
-    if (!this.canPost()) return;
-    this.postModalOpen.set(true);
-  }
-
-  protected closePostModal(): void {
-    this.postModalOpen.set(false);
-  }
-
-  protected onPostConfirmed(result: PurchaseInvoicePostConfirm): void {
+  protected postInvoice(): void {
     const d = this.detail();
-    if (!d) return;
-    this.postModalOpen.set(false);
+    if (!d || !this.canPost()) {
+      return;
+    }
+    this.runAction(() => this.api.post(d.publicId, {}), 'purchaseInvoiceDetail.postSuccess');
+  }
+
+  private runAction(
+    action: () => ReturnType<PurchaseInvoicesService['post']>,
+    successKey: string,
+  ): void {
     this.actionBusy.set(true);
     this.error.set(null);
-
-    const payload = this.buildPostUpdatePayload(d, result);
-    this.api
-      .updateDraft(d.publicId, payload)
-      .pipe(
-        switchMap(() =>
-          this.api.post(d.publicId, {
-            paymentSafePublicId: result.paymentSafePublicId,
-          }),
-        ),
-        finalize(() => this.actionBusy.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
+    action()
+      .pipe(finalize(() => this.actionBusy.set(false)))
       .subscribe({
         next: () => {
-          this.message.set(this.i18n.translate('purchaseInvoiceDetail.postSuccess'));
+          this.message.set(this.i18n.translate(successKey));
           this.load();
         },
         error: (err) => this.error.set(this.resolveError(err)),
       });
-  }
-
-  private buildPostUpdatePayload(
-    d: PurchaseInvoiceDetailDto,
-    result: PurchaseInvoicePostConfirm,
-  ): PurchaseInvoiceDraftPayload {
-    const isCash = result.settlementTerms === PurchaseSettlementTerms.Cash;
-    const paidAmount = isCash ? d.netTotal : d.paidAmount;
-    return {
-      branchPublicId: d.branchPublicId,
-      warehousePublicId: d.warehousePublicId,
-      supplierPartnerPublicId: d.supplierPartnerPublicId,
-      currencyPublicId: d.currencyPublicId,
-      settlementTerms: result.settlementTerms,
-      invoiceDate: d.invoiceDate,
-      dueDate: d.dueDate,
-      supplierInvoiceNo: d.supplierInvoiceNo,
-      notesAr: d.notesAr,
-      notesEn: d.notesEn,
-      exchangeRate: d.exchangeRate,
-      subTotal: d.subTotal,
-      discountType: d.discountType,
-      discountValue: d.discountValue,
-      discountAmount: d.discountAmount,
-      taxAmount: d.taxAmount,
-      extraAmount: d.extraAmount,
-      netTotal: d.netTotal,
-      paidAmount,
-      rowVersion: d.rowVersion,
-      lines: d.lines.map((l) => ({
-        productPublicId: l.productPublicId,
-        productVariantPublicId: l.productVariantPublicId,
-        unitPublicId: l.unitPublicId,
-        qty: l.qty,
-        unitCost: l.unitCost,
-        lineTotal: l.lineTotal,
-        discountAmount: l.discountAmount,
-        taxAmount: l.taxAmount,
-        netLineTotal: l.netLineTotal,
-        batchPublicId: l.batchPublicId,
-        batchNo: l.batchNo,
-        productionDate: l.productionDate,
-        expiryDate: l.expiryDate,
-      })),
-    };
   }
 
   private load(): void {

@@ -210,11 +210,25 @@ export class UserDetailsComponent {
   private patchActive(r: UserManagementRow, isActive: boolean): void {
     this.actionBusy.set(true);
     this.error.set(null);
-    this.usersApi
-      .updateUser(r.publicId, { isActive })
+    const request$ = isActive
+      ? this.usersApi.updateUser(r.publicId, {
+          userName: r.userName,
+          fullNameAr: r.fullNameAr,
+          fullNameEn: r.fullNameEn,
+          email: r.email,
+          phone: r.phone,
+          isLocked: r.isLocked,
+          isActive: true,
+        })
+      : this.usersApi.deactivateUser(r.publicId);
+    request$
       .pipe(finalize(() => this.actionBusy.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (dto) => this.row.set(mapUserListItemToRow(dto)),
+        next: () =>
+          this.row.set({
+            ...r,
+            accountStatus: isActive ? (r.isLocked ? 'locked' : 'active') : 'inactive',
+          }),
         error: (err: unknown) => this.error.set(this.resolveError(err)),
       });
   }

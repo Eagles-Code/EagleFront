@@ -1,3 +1,4 @@
+import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -53,7 +54,7 @@ export class HrApprovalsComponent {
   protected readonly pageSize = 10;
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
+  protected readonly success = createTransientMessageSignal();
   protected readonly allRows = signal<HrApprovalRow[]>([]);
   protected readonly pageIndex = signal(0);
   protected readonly search = signal('');

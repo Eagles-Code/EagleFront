@@ -19,12 +19,16 @@ import {
   authCanExportPdf,
   authCanPrintReport,
 } from '../../print-export-permissions';
-import { paginatePrintPreviewLayout } from '../../print-preview-dynamic-paginator';
+import { finalizePrintPreview } from '../../print-preview-finalize.util';
 import {
   buildPrintablePreviewHtml,
   printHtmlDocument,
-  rewritePrintPreviewAssetUrls,
 } from '../../print-preview-html.util';
+import {
+  A4_PRINT_DIMENSIONS,
+  resolvePrintPreviewPageDimensions,
+  type PrintPageDimensions,
+} from '../../print-page-dimensions.util';
 import { ExportService } from '../../services/export.service';
 import { PrintService } from '../../services/print.service';
 import { PrintPreviewDialogService } from './print-preview-dialog.service';
@@ -47,6 +51,7 @@ export class PrintPreviewDialogComponent {
 
   protected readonly state = this.dialog.state;
   protected readonly pageHtml = signal<SafeHtml | null>(null);
+  protected readonly pageDimensions = signal<PrintPageDimensions>(A4_PRINT_DIMENSIONS);
   protected readonly exportBusy = signal(false);
   protected readonly actionError = signal<string | null>(null);
 
@@ -67,8 +72,9 @@ export class PrintPreviewDialogComponent {
         return;
       }
 
+      const document = s.document;
       this.printService
-        .generatePreview(s.document)
+        .generatePreview(this.printRequestDocument(document, s.templatePublicId))
         .pipe(
           finalize(() => this.dialog.setLoading(false)),
           catchError(() => {
@@ -78,16 +84,16 @@ export class PrintPreviewDialogComponent {
           takeUntilDestroyed(this.destroyRef),
         )
         .subscribe((rawPreview) => {
-          if (!rawPreview) {
+          if (!rawPreview || !s.document) {
             return;
           }
 
-          const preview =
-            rawPreview.pages.length > 0
-              ? rawPreview
-              : rawPreview.layout
-                ? paginatePrintPreviewLayout(rawPreview.layout)
-                : rawPreview;
+          const preview = finalizePrintPreview(
+            rawPreview,
+            s.document,
+            rawPreview.layoutRaw ?? null,
+          );
+
           this.dialog.setPreview(preview);
           this.updatePageHtml();
         });
@@ -111,7 +117,7 @@ export class PrintPreviewDialogComponent {
   }
 
   protected isRtl(): boolean {
-    return this.i18n.lang() !== 'en';
+    return (this.state().preview?.direction ?? this.state().document?.direction ?? 'ltr') === 'rtl';
   }
 
   protected close(): void {
@@ -152,7 +158,7 @@ export class PrintPreviewDialogComponent {
     this.exportBusy.set(true);
 
     this.exportService
-      .exportPdf(s.document, s.fileName)
+      .exportPdf(this.printRequestDocument(s.document, s.templatePublicId), s.fileName)
       .pipe(
         catchError((err) => {
           this.actionError.set(this.formatExportError(err));
@@ -183,16 +189,36 @@ export class PrintPreviewDialogComponent {
     printHtmlDocument(html);
   }
 
+  private printRequestDocument(
+    document: import('../../models/print-document.model').PrintDocumentRequest,
+    templatePublicId: string | null,
+  ) {
+    return {
+      ...document,
+      templatePublicId: templatePublicId ?? document.templatePublicId ?? null,
+    };
+  }
+
   private updatePageHtml(): void {
     const s = this.state();
-    const page = s.preview?.pages[s.pageIndex];
+    const preview = s.preview;
+    if (preview) {
+      this.pageDimensions.set(resolvePrintPreviewPageDimensions(preview));
+    } else {
+      this.pageDimensions.set(A4_PRINT_DIMENSIONS);
+    }
+
+    const page = preview?.pages[s.pageIndex];
     if (!page?.html) {
       this.pageHtml.set(null);
       return;
     }
 
-    const html = rewritePrintPreviewAssetUrls(page.html);
-    const wrapped = `<div class="print-preview-doc" dir="${s.preview?.direction ?? 'ltr'}">${html}</div>`;
+    const html = page.html;
+    const dir = preview?.direction ?? s.document?.direction ?? 'ltr';
+    const dims = this.pageDimensions();
+    const thermalClass = dims.isThermal ? ' print-preview-doc--thermal' : '';
+    const wrapped = `<div class="print-preview-doc${thermalClass}" dir="${dir}" style="--pp-page-width:${dims.widthMm}mm;--pp-page-min-height:${dims.isThermal ? 'auto' : dims.heightMm + 'mm'}">${html}</div>`;
     this.pageHtml.set(this.sanitizer.bypassSecurityTrustHtml(wrapped));
   }
 

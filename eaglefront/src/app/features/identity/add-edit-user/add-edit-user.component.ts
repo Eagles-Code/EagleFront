@@ -82,6 +82,7 @@ export class AddEditUserComponent {
   });
 
   protected readonly isActive = signal(true);
+  protected readonly isLocked = signal(false);
   protected readonly availableRoles = signal<RoleSummary[]>([]);
   protected readonly selectedRoleIds = signal<ReadonlySet<string>>(new Set());
   protected readonly selectedBranchIds = signal<ReadonlySet<string>>(new Set());
@@ -300,6 +301,14 @@ export class AddEditUserComponent {
           branchPublicIds: branchPublicIds.length ? branchPublicIds : undefined,
         })
         .pipe(
+          switchMap((createdId) => {
+            if (!branchPublicIds.length) {
+              return of(createdId);
+            }
+            return this.usersApi
+              .setUserBranchAccess(createdId, branchPublicIds)
+              .pipe(switchMap(() => of(createdId)));
+          }),
           finalize(() => {
             this.saving.set(false);
             this.restoreFormAfterSave();
@@ -307,7 +316,7 @@ export class AddEditUserComponent {
           takeUntilDestroyed(this.destroyRef),
         )
         .subscribe({
-          next: (created) => void this.router.navigateByUrl(`/app/user-management/${created.publicId}`),
+          next: (createdId) => void this.router.navigateByUrl(`/app/user-management/${createdId}`),
           error: (err: unknown) => this.error.set(this.resolveError(err)),
         });
       return;
@@ -320,15 +329,21 @@ export class AddEditUserComponent {
     }
     this.usersApi
       .updateUser(id, {
+        userName: raw.userName.trim(),
         fullNameAr: raw.fullNameAr.trim(),
         fullNameEn: raw.fullNameEn.trim(),
         phone: raw.phone.trim(),
         email: raw.email.trim(),
         isActive: this.isActive(),
-        rolePublicIds: rolePublicIds.length ? rolePublicIds : undefined,
-        branchPublicIds: branchPublicIds.length ? branchPublicIds : undefined,
+        isLocked: this.isLocked(),
       })
       .pipe(
+        switchMap(() =>
+          forkJoin([
+            this.usersApi.assignUserRoles(id, rolePublicIds),
+            this.usersApi.setUserBranchAccess(id, branchPublicIds),
+          ]),
+        ),
         finalize(() => {
           this.saving.set(false);
           this.restoreFormAfterSave();
@@ -372,6 +387,7 @@ export class AddEditUserComponent {
     });
     this.form.controls.userName.disable({ emitEvent: false });
     this.isActive.set(row.accountStatus !== 'inactive');
+    this.isLocked.set(row.isLocked);
     this.selectedRoleIds.set(this.resolveSelectedRolePublicIds(dto));
     const branchIds = dto.branchPublicIds;
     if (Array.isArray(branchIds) && branchIds.length) {

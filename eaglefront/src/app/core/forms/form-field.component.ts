@@ -11,7 +11,7 @@ import { FormFieldFooterComponent } from './form-field-footer.component';
     <div class="app-field">
       @if (label(); as labelKey) {
         <label class="app-field__label" [attr.for]="inputId()">
-          {{ labelKey | translate }}
+          {{ labelKey | translate: labelParams() }}
           @if (required()) {
             <span class="app-field__required" aria-hidden="true">*</span>
           }
@@ -33,6 +33,7 @@ import { FormFieldFooterComponent } from './form-field-footer.component';
 export class FormFieldComponent {
   readonly control = input.required<AbstractControl | null>();
   readonly label = input<string | null>(null);
+  readonly labelParams = input<Record<string, string | number>>({});
   readonly inputId = input<string | null>(null);
   readonly required = input(false);
   readonly maxLength = input<number | null>(null);

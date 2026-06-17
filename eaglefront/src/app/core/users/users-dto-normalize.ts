@@ -1,3 +1,4 @@
+import type { RoleSummary } from '../models/identity.model';
 import type { PagedResult } from '../models/api-response.model';
 import { normalizeGuidString } from '../organizations/organization-dto-normalize';
 import type { UserListItemDto } from '../models/users.model';
@@ -21,6 +22,45 @@ function bool(o: Record<string, unknown>, camel: string, pascal: string, default
   return String(v).toLowerCase() === 'true';
 }
 
+function extractBranchPublicIds(o: Record<string, unknown>): string[] | null | undefined {
+  const direct = o['branchPublicIds'] ?? o['BranchPublicIds'];
+  if (Array.isArray(direct) && direct.length) {
+    return direct.map((id) => normalizeGuidString(String(id))).filter(Boolean);
+  }
+  const access = o['branchAccess'] ?? o['BranchAccess'];
+  if (!Array.isArray(access)) {
+    return null;
+  }
+  const ids = access
+    .map((item) => {
+      const rec = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+      return normalizeGuidString(str(rec, 'branchPublicId', 'BranchPublicId'));
+    })
+    .filter(Boolean);
+  return ids.length ? ids : null;
+}
+
+function normalizeUserRoles(raw: unknown): RoleSummary[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return raw.map((item): RoleSummary => {
+    if (typeof item === 'string') {
+      const code = item.trim();
+      return { rolePublicId: code, code, nameAr: code, nameEn: code };
+    }
+    const rec = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    const rolePublicId = normalizeGuidString(str(rec, 'rolePublicId', 'RolePublicId'))
+      || normalizeGuidString(str(rec, 'publicId', 'PublicId'));
+    return {
+      rolePublicId,
+      code: str(rec, 'code', 'Code'),
+      nameAr: str(rec, 'nameAr', 'NameAr'),
+      nameEn: str(rec, 'nameEn', 'NameEn'),
+    };
+  });
+}
+
 export function normalizeUserListItem(raw: unknown): UserListItemDto {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const fullNameAr = str(o, 'fullNameAr', 'FullNameAr');
@@ -35,9 +75,9 @@ export function normalizeUserListItem(raw: unknown): UserListItemDto {
     phone: str(o, 'phone', 'Phone'),
     isActive: bool(o, 'isActive', 'IsActive', true),
     isLocked: bool(o, 'isLocked', 'IsLocked', false),
-    roles: (o['roles'] ?? o['Roles'] ?? []) as UserListItemDto['roles'],
+    roles: normalizeUserRoles(o['roles'] ?? o['Roles']),
     lastLoginAt: str(o, 'lastLoginAt', 'LastLoginAt') || null,
-    branchPublicIds: (o['branchPublicIds'] ?? o['BranchPublicIds'] ?? null) as string[] | null | undefined,
+    branchPublicIds: extractBranchPublicIds(o),
   };
 }
 

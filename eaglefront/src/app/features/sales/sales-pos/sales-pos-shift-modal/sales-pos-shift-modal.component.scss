@@ -1,0 +1,64 @@
+.sps-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  padding: var(--space-md);
+}
+
+.sps-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.5);
+}
+
+.sps-modal__panel {
+  position: relative;
+  width: min(24rem, 100%);
+  padding: var(--space-lg);
+  display: grid;
+  gap: var(--space-md);
+}
+
+.sps-modal__header h2 {
+  margin: 0;
+  font: var(--font-headline-sm);
+}
+
+.sps-modal__subtitle {
+  margin: var(--space-xs) 0 0;
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
+}
+
+.sps-modal__body {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.sps-field {
+  display: grid;
+  gap: var(--space-xs);
+  font: var(--font-body-sm);
+}
+
+.sps-field select,
+.sps-field input {
+  width: 100%;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.sps-muted {
+  color: var(--color-on-surface-variant);
+}
+
+.sps-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+}

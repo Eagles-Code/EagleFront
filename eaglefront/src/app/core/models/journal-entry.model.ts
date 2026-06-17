@@ -56,6 +56,8 @@ export interface JournalEntryDetailDto {
   /** PublicId of the posted reversal entry when this original was reversed. */
   reversalEntryPublicId: string | null;
   entryPurpose: JournalEntryPurpose;
+  notesAr?: string | null;
+  notesEn?: string | null;
   lines: JournalEntryLineDetailDto[];
 }
 

@@ -1,11 +1,46 @@
 import type { AccountChartRowDto } from '../../core/models/account.model';
 import type { CodeLookupItem } from '../../core/models/code-lookup.model';
 import type { CurrentUser } from '../../core/models/identity.model';
+import { normalizeGuidString } from '../../core/organizations/organization-dto-normalize';
 import { accountCurrencyCode } from '../accounts/account-currency.util';
 
 export function userDefaultCurrencyCode(user: CurrentUser | null | undefined): string | null {
   const code = user?.systemUiPreferences?.defaultCurrencyCode?.trim();
   return code || null;
+}
+
+/** Organization default (by public id) then codes from org / user system prefs. */
+export function resolveDefaultCurrencyLookupItem(
+  currencies: readonly CodeLookupItem[],
+  options: {
+    preferredPublicId?: string | null;
+    orgCurrencyCode?: string | null;
+    userCurrencyCode?: string | null;
+  },
+): CodeLookupItem | null {
+  const preferredPublicId = options.preferredPublicId?.trim();
+  if (preferredPublicId) {
+    const normalized = normalizeGuidString(preferredPublicId);
+    const byId = currencies.find(
+      (c) => normalizeGuidString(c.publicId) === normalized || c.publicId === preferredPublicId,
+    );
+    if (byId) {
+      return byId;
+    }
+  }
+
+  for (const rawCode of [options.orgCurrencyCode, options.userCurrencyCode]) {
+    const code = rawCode?.trim();
+    if (!code) {
+      continue;
+    }
+    const byCode = currencies.find((c) => c.code.trim().toUpperCase() === code.toUpperCase());
+    if (byCode) {
+      return byCode;
+    }
+  }
+
+  return null;
 }
 
 export function currencyDisplayLabel(code: string | null | undefined, lang: string): string {

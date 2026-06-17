@@ -108,6 +108,12 @@
               <dd>{{ referenceDisplay(e) }}</dd>
             </div>
           }
+          @if (journalNotesDisplay(e); as notes) {
+            <div class="jed-meta-grid__full">
+              <dt>{{ 'journalEntryDetails.metaNotes' | translate }}</dt>
+              <dd>{{ notes }}</dd>
+            </div>
+          }
           @if (e.reversedEntryPublicId) {
             <div class="jed-meta-grid__full">
               <dt>{{ 'journalEntryDetails.metaReversedEntry' | translate }}</dt>

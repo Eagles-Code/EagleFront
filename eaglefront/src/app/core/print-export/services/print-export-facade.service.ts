@@ -83,7 +83,7 @@ export class PrintExportFacade {
     return {
       ...document,
       locale,
-      direction: locale === 'en' ? 'ltr' : 'rtl',
+      direction: document.direction ?? (locale === 'en' ? 'ltr' : 'rtl'),
       templatePublicId: options.templatePublicId ?? document.templatePublicId ?? null,
       documentKind: options.documentKind ?? document.documentKind ?? null,
     };

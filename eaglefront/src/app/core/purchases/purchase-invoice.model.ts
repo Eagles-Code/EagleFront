@@ -28,6 +28,16 @@ export const PurchaseSettlementTerms = {
 export type PurchaseSettlementTermsValue =
   (typeof PurchaseSettlementTerms)[keyof typeof PurchaseSettlementTerms];
 
+/** TreasuryEnums.PaymentMethodType — subset used on purchase invoice post. */
+export const PurchaseInvoicePaymentMethod = {
+  Cash: 1,
+  Card: 3,
+  Cheque: 5,
+} as const;
+
+export type PurchaseInvoicePaymentMethodValue =
+  (typeof PurchaseInvoicePaymentMethod)[keyof typeof PurchaseInvoicePaymentMethod];
+
 export interface PurchaseInvoiceListItemDto {
   publicId: string;
   documentNo: string;
@@ -65,6 +75,7 @@ export interface PurchaseInvoiceLineDto {
   batchNo?: string | null;
   productionDate?: string | null;
   expiryDate?: string | null;
+  serialNo?: string | null;
 }
 
 export interface PurchaseInvoiceDetailDto {
@@ -99,6 +110,8 @@ export interface PurchaseInvoiceDetailDto {
   remainingAmount: number;
   notesAr?: string | null;
   notesEn?: string | null;
+  purchaseOrderPublicId?: string | null;
+  purchaseOrderDocumentNo?: string | null;
   postedAt?: string | null;
   rowVersion?: string | null;
   lines: PurchaseInvoiceLineDto[];
@@ -136,6 +149,7 @@ export interface PurchaseInvoiceLineInput {
   batchNo?: string | null;
   productionDate?: string | null;
   expiryDate?: string | null;
+  serialNo?: string | null;
   taxes?: { taxRatePublicId: string; taxRateSnapshot: number; taxAmount: number }[];
 }
 
@@ -162,11 +176,15 @@ export interface PurchaseInvoiceDraftPayload {
   taxAccountPublicId?: string | null;
   discountAccountPublicId?: string | null;
   purchaseAccountPublicId?: string | null;
+  purchaseOrderPublicId?: string | null;
   lines: PurchaseInvoiceLineInput[];
   rowVersion?: string | null;
 }
 
 export interface PostPurchaseInvoicePayload {
   paymentSafePublicId?: string | null;
+  paymentBankAccountPublicId?: string | null;
+  paymentMethod?: PurchaseInvoicePaymentMethodValue | null;
+  paymentInstrumentNo?: string | null;
   idempotencyKey?: string | null;
 }

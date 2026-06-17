@@ -11,6 +11,23 @@ function apiData<T>(res: ApiResponse<T>): T | null | undefined {
   return res.data !== undefined ? res.data : r.Data;
 }
 
+/** Throws `ApiBusinessError` when `succeeded` is false. Allows empty success payloads (void endpoints). */
+export function unwrapVoidApiResponse(res: ApiResponse<unknown>): void {
+  if (apiSucceeded(res)) {
+    return;
+  }
+  throw new ApiBusinessError(res.message ?? 'Request failed', res.validationErrors, res.errors);
+}
+
+/** Throws `ApiBusinessError` when `succeeded` is false. Allows `data: null` on success. */
+export function unwrapNullableApiResponse<T>(res: ApiResponse<T>): T | null {
+  const data = apiData(res);
+  if (apiSucceeded(res)) {
+    return data ?? null;
+  }
+  throw new ApiBusinessError(res.message ?? 'Request failed', res.validationErrors, res.errors);
+}
+
 /** Throws `ApiBusinessError` when `succeeded` is false or `data` is null. */
 export function unwrapApiResponse<T>(res: ApiResponse<T>): T {
   const data = apiData(res);

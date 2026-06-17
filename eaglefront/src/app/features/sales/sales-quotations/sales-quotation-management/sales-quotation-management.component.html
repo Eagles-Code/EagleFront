@@ -1,0 +1,226 @@
+<div class="sqm-page">
+  @if (!hasViewPermission()) {
+    <div class="sqm-banner sqm-banner--warn" role="status">
+      {{ 'salesQuotationManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="sqm-masthead">
+      <div class="sqm-masthead__intro">
+        <h1 class="sqm-title">{{ 'salesQuotationManagement.pageTitle' | translate }}</h1>
+        <p class="sqm-subtitle">{{ 'salesQuotationManagement.pageDescription' | translate }}</p>
+      </div>
+      <div class="sqm-masthead__actions">
+        <app-print-export-toolbar
+          resourceCode="sales.quotation"
+          [disabled]="rows().length === 0"
+          (printClick)="printList()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
+        @if (hasCreatePermission()) {
+          <button type="button" class="sqm-btn sqm-btn--primary" (click)="createQuotation()">
+            <span class="material-symbols-outlined" translate="no">add</span>
+            {{ 'salesQuotationManagement.addNew' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="sqm-banner sqm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="sqm-stats" aria-label="ملخص عروض الأسعار">
+      <article class="sqm-stat-card sqm-stat-card--total">
+        <div class="sqm-stat-card__icon-badge sqm-stat-card__icon-badge--light" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">request_quote</span>
+        </div>
+        <div>
+          <p class="sqm-stat-card__label">{{ 'salesQuotationManagement.statTotal' | translate }}</p>
+          <p class="sqm-stat-card__value">{{ summary()?.totalCount ?? totalCount() }}</p>
+        </div>
+      </article>
+
+      <article class="sqm-stat-card sqm-stat-card--pending">
+        <div class="sqm-stat-card__pin" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">pending_actions</span>
+        </div>
+        <div class="sqm-stat-card__body">
+          <p class="sqm-stat-card__label">{{ 'salesQuotationManagement.statPending' | translate }}</p>
+          <p class="sqm-stat-card__value">{{ summary()?.pendingCount ?? 0 }}</p>
+        </div>
+      </article>
+
+      <article class="sqm-stat-card sqm-stat-card--expired">
+        <div class="sqm-stat-card__icon-badge sqm-stat-card__icon-badge--danger" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">event_busy</span>
+        </div>
+        <div>
+          <p class="sqm-stat-card__label">{{ 'salesQuotationManagement.statExpired' | translate }}</p>
+          <p class="sqm-stat-card__value">{{ summary()?.expiredCount ?? 0 }}</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="sqm-table-panel">
+      <div class="sqm-table-toolbar">
+        <div class="sqm-status-filters" role="tablist">
+          @for (filter of statusFilters; track filter) {
+            <button
+              type="button"
+              class="sqm-status-chip"
+              [class.sqm-status-chip--active]="draftStatusFilter() === filter"
+              (click)="setStatusFilter(filter)"
+            >
+              {{ statusFilterKey(filter) | translate }}
+            </button>
+          }
+        </div>
+        <div class="sqm-table-toolbar__filters">
+          <span class="sqm-filters__label">{{ 'salesQuotationManagement.filterBy' | translate }}</span>
+          <select
+            class="sqm-select"
+            [value]="draftBranchId()"
+            (change)="draftBranchId.set($any($event.target).value)"
+          >
+            <option value="">{{ 'salesQuotationManagement.allBranches' | translate }}</option>
+            @for (b of branches(); track b.publicId) {
+              <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+            }
+          </select>
+          <input
+            type="date"
+            class="sqm-input"
+            [value]="draftFromDate()"
+            (change)="draftFromDate.set($any($event.target).value)"
+            [attr.aria-label]="'salesQuotationManagement.dateFrom' | translate"
+          />
+          <input
+            type="date"
+            class="sqm-input"
+            [value]="draftToDate()"
+            (change)="draftToDate.set($any($event.target).value)"
+            [attr.aria-label]="'salesQuotationManagement.dateTo' | translate"
+          />
+          <input
+            type="search"
+            class="sqm-input sqm-input--search"
+            [value]="draftSearch()"
+            (input)="draftSearch.set($any($event.target).value)"
+            [attr.placeholder]="'salesQuotationManagement.searchPlaceholder' | translate"
+          />
+          <button type="button" class="sqm-btn sqm-btn--primary sqm-btn--compact" (click)="applyFilters()">
+            {{ 'salesQuotationManagement.applyFilters' | translate }}
+          </button>
+        </div>
+      </div>
+
+      @if (loading()) {
+        <p class="sqm-loading">{{ 'salesQuotationManagement.loading' | translate }}</p>
+      } @else if (rows().length === 0) {
+        <p class="sqm-empty">{{ 'salesQuotationManagement.empty' | translate }}</p>
+      } @else {
+        <div class="sqm-table-scroll">
+          <table class="sqm-table">
+            <thead>
+              <tr>
+                <th>{{ 'salesQuotationManagement.colDocumentNo' | translate }}</th>
+                <th>{{ 'salesQuotationManagement.colQuotationDate' | translate }}</th>
+                <th>{{ 'salesQuotationManagement.colCustomer' | translate }}</th>
+                <th>{{ 'salesQuotationManagement.colValidUntil' | translate }}</th>
+                <th>{{ 'salesQuotationManagement.colTotal' | translate }}</th>
+                <th>{{ 'salesQuotationManagement.colStatus' | translate }}</th>
+                <th class="sqm-th-actions">{{ 'salesQuotationManagement.colActions' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.publicId) {
+                <tr>
+                  <td class="sqm-code">#{{ row.documentNo }}</td>
+                  <td>{{ formatDate(row.quotationDate) }}</td>
+                  <td>
+                    <div class="sqm-customer">
+                      <span class="sqm-customer__avatar" aria-hidden="true">{{ customerAvatarInitials(row) }}</span>
+                      <span>{{ customerName(row) }}</span>
+                    </div>
+                  </td>
+                  <td>{{ formatDate(row.validUntil) }}</td>
+                  <td>{{ row.netTotal | number: '1.2-2' }} {{ row.currencyCode }}</td>
+                  <td>
+                    <span class="sqm-badge" [class]="displayStatusClass(row)">{{ displayStatusLabel(row) }}</span>
+                  </td>
+                  <td class="sqm-actions">
+                    @if (hasPrintPermission()) {
+                      <button
+                        type="button"
+                        class="sqm-icon-btn"
+                        [disabled]="printBusyId() === row.publicId"
+                        (click)="printRow(row, $event)"
+                        [attr.title]="'salesQuotationManagement.actionPrint' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">print</span>
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="sqm-icon-btn"
+                      (click)="openQuotation(row)"
+                      [attr.title]="'salesQuotationManagement.actionView' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">visibility</span>
+                    </button>
+                    @if (canEditRow(row)) {
+                      <button
+                        type="button"
+                        class="sqm-icon-btn"
+                        (click)="editQuotation(row, $event)"
+                        [attr.title]="'salesQuotationManagement.actionEdit' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">edit</span>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <footer class="app-pagination app-pagination--in-card">
+          <span class="app-pagination__summary">{{
+            'salesQuotationManagement.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}</span>
+          <nav class="app-pagination__nav" aria-label="ترقيم الصفحات">
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx <= 0"
+              (click)="goPage(pageSlice().idx)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_left</span>
+            </button>
+            @for (p of pageNumbers(); track p) {
+              <button
+                type="button"
+                class="app-pagination__btn"
+                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
+                (click)="goPage(p)"
+              >
+                {{ p }}
+              </button>
+            }
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx >= totalPages() - 1"
+              (click)="goPage(pageSlice().idx + 2)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_right</span>
+            </button>
+          </nav>
+        </footer>
+      }
+    </section>
+  }
+</div>

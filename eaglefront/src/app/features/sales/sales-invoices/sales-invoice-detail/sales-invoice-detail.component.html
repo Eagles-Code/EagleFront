@@ -1,0 +1,170 @@
+<div class="sid-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="sid-banner sid-banner--warn">{{ 'salesInvoiceManagement.noPermission' | translate }}</div>
+  } @else {
+    <header class="surface-card sid-topbar">
+      <div>
+        <button type="button" class="sid-back" (click)="back()">
+          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+          {{ 'salesInvoiceDetail.backToList' | translate }}
+        </button>
+        <h1>
+          {{ 'salesInvoiceDetail.pageTitle' | translate }}
+          @if (detail(); as d) {
+            <span>#{{ d.documentNo }}</span>
+          }
+        </h1>
+      </div>
+      <div class="sid-topbar__actions">
+        @if (detail() && hasPrintPermission()) {
+          <button type="button" class="sid-btn sid-btn--outline" (click)="print()">
+            <span class="material-symbols-outlined" translate="no">print</span>
+            {{ 'salesInvoiceDetail.actionPrint' | translate }}
+          </button>
+        }
+        @if (canEdit()) {
+          <a class="sid-btn sid-btn--outline" [routerLink]="['/app/sales/invoices', detail()?.publicId, 'edit']">
+            <span class="material-symbols-outlined" translate="no">edit</span>
+            {{ 'salesInvoiceDetail.actionEdit' | translate }}
+          </a>
+        }
+        @if (canPost()) {
+          <button type="button" class="sid-btn sid-btn--primary" (click)="goPost()">
+            <span class="material-symbols-outlined" translate="no">check_circle</span>
+            {{ 'salesInvoiceDetail.actionPost' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="sid-banner sid-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="sid-loading">{{ 'salesInvoiceDetail.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <main class="sid-grid">
+        <section class="surface-card sid-info">
+          <div class="sid-info__head">
+            <h2>{{ 'salesInvoiceDetail.sectionInfo' | translate }}</h2>
+            <span class="sim-badge" [class]="statusClass(d)">{{ statusLabel(d) }}</span>
+          </div>
+          <dl class="sid-dl">
+            <div><dt>{{ 'salesInvoiceDetail.branch' | translate }}</dt><dd>{{ branchName(d) }}</dd></div>
+            <div><dt>{{ 'salesInvoiceDetail.warehouse' | translate }}</dt><dd>{{ warehouseName(d) }}</dd></div>
+            <div><dt>{{ 'salesInvoiceDetail.invoiceDate' | translate }}</dt><dd>{{ formatDate(d.invoiceDate) }}</dd></div>
+            <div><dt>{{ 'salesInvoiceDetail.dueDate' | translate }}</dt><dd>{{ formatDate(d.dueDate) }}</dd></div>
+            <div><dt>{{ 'salesInvoiceDetail.customer' | translate }}</dt><dd>{{ customerName(d) }}</dd></div>
+            <div><dt>{{ 'salesInvoiceDetail.settlementTerms' | translate }}</dt><dd>{{ settlementLabel(d) }}</dd></div>
+            <div><dt>{{ 'salesInvoiceDetail.currency' | translate }}</dt><dd>{{ d.currencyCode }} ({{ d.exchangeRate }})</dd></div>
+            @if (d.isDelivery) {
+              <div><dt>{{ 'salesInvoiceForm.delivery' | translate }}</dt><dd>{{ 'salesInvoiceForm.deliveryYes' | translate }}</dd></div>
+            }
+            @if (d.extraAmount > 0) {
+              <div><dt>{{ 'salesInvoiceForm.deliveryFee' | translate }}</dt><dd>{{ d.extraAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+            }
+            <div><dt>{{ 'salesInvoiceDetail.paidAmount' | translate }}</dt><dd>{{ d.paidAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+            <div><dt>{{ 'salesInvoiceDetail.remainingAmount' | translate }}</dt><dd>{{ d.remainingAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+          </dl>
+          @if (d.notesAr || d.notesEn) {
+            <div class="sid-notes">
+              <h3>{{ 'salesInvoiceDetail.notes' | translate }}</h3>
+              <p>{{ i18n.lang() === 'en' ? d.notesEn || d.notesAr : d.notesAr || d.notesEn }}</p>
+            </div>
+          }
+        </section>
+
+        <section class="surface-card sid-lines">
+          <h2>{{ 'salesInvoiceDetail.sectionLines' | translate }}</h2>
+          @if (d.lines.length === 0) {
+            <p class="sid-muted">{{ 'salesInvoiceDetail.noLines' | translate }}</p>
+          } @else {
+            <div class="sid-table-wrap">
+              <table class="sid-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'salesInvoiceForm.colProduct' | translate }}</th>
+                    <th>{{ 'salesInvoiceForm.colUnit' | translate }}</th>
+                    <th>{{ 'salesInvoiceForm.colQty' | translate }}</th>
+                    <th>{{ 'salesInvoiceForm.colUnitPrice' | translate }}</th>
+                    <th>{{ 'salesInvoiceForm.colDiscount' | translate }}</th>
+                    <th>{{ 'salesInvoiceForm.colTax' | translate }}</th>
+                    <th>{{ 'salesInvoiceForm.colNet' | translate }}</th>
+                    @if (hasSerialColumns(d)) {
+                      <th>{{ 'salesInvoiceForm.colSerialNo' | translate }}</th>
+                    }
+                    @if (hasBatchColumns(d)) {
+                      <th>{{ 'salesInvoiceForm.colBatchNo' | translate }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of d.lines; track line.publicId) {
+                    <tr>
+                      <td>
+                        <strong>{{ lineProductName(line) }}</strong>
+                        <small>{{ line.productCode }}</small>
+                      </td>
+                      <td>{{ lineUnitName(line) }}</td>
+                      <td>{{ line.qty | number: '1.2-2' }}</td>
+                      <td>{{ line.unitPrice | number: '1.2-2' }}</td>
+                      <td>{{ line.discountAmount | number: '1.2-2' }}</td>
+                      <td>{{ line.taxAmount | number: '1.2-2' }}</td>
+                      <td class="sid-line-price">{{ line.netLineTotal | number: '1.2-2' }}</td>
+                      @if (hasSerialColumns(d)) {
+                        <td>{{ line.serialNumbers?.join(', ') || '—' }}</td>
+                      }
+                      @if (hasBatchColumns(d)) {
+                        <td>{{ line.batchNo || '—' }}</td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+
+        <aside class="sid-side">
+          <section class="surface-card sid-totals-hero">
+            <div class="sid-totals-hero__glow" aria-hidden="true"></div>
+            <div class="sid-totals-hero__content">
+              <div class="sid-totals__row">
+                <span>{{ 'salesInvoiceForm.subTotal' | translate }}</span>
+                <strong>{{ d.subTotal | number: '1.2-2' }}</strong>
+              </div>
+              <div class="sid-totals__row">
+                <span>{{ 'salesInvoiceForm.discount' | translate }}</span>
+                <strong>{{ d.discountAmount | number: '1.2-2' }}</strong>
+              </div>
+              <div class="sid-totals__row">
+                <span>{{ 'salesInvoiceForm.tax' | translate }}</span>
+                <strong>{{ d.taxAmount | number: '1.2-2' }}</strong>
+              </div>
+              @if (d.extraAmount > 0) {
+                <div class="sid-totals__row">
+                  <span>{{ 'salesInvoiceForm.deliveryFee' | translate }}</span>
+                  <strong>{{ d.extraAmount | number: '1.2-2' }}</strong>
+                </div>
+              }
+              <p class="sid-totals-hero__label">{{ 'salesInvoiceForm.netTotal' | translate }}</p>
+              <p class="sid-totals-hero__amount">
+                {{ d.netTotal | number: '1.2-2' }}
+                <span class="sid-totals-hero__currency">{{ d.currencyCode }}</span>
+              </p>
+              <div class="sid-totals__row sid-totals__row--muted">
+                <span>{{ 'salesInvoiceDetail.paidAmount' | translate }}</span>
+                <strong>{{ d.paidAmount | number: '1.2-2' }}</strong>
+              </div>
+              <div class="sid-totals__row sid-totals__row--muted">
+                <span>{{ 'salesInvoiceDetail.remainingAmount' | translate }}</span>
+                <strong>{{ d.remainingAmount | number: '1.2-2' }}</strong>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </main>
+    }
+  }
+</div>

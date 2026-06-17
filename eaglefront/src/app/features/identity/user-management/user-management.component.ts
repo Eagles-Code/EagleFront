@@ -194,8 +194,18 @@ export class UserManagementComponent {
       return;
     }
     this.rowBusyPublicId.set(row.publicId);
-    this.usersApi
-      .updateUser(row.publicId, { isActive: activating })
+    const request$ = activating
+      ? this.usersApi.updateUser(row.publicId, {
+          userName: row.userName,
+          fullNameAr: row.fullNameAr,
+          fullNameEn: row.fullNameEn,
+          email: row.email,
+          phone: row.phone,
+          isLocked: row.isLocked,
+          isActive: true,
+        })
+      : this.usersApi.deactivateUser(row.publicId);
+    request$
       .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => this.refreshData(),

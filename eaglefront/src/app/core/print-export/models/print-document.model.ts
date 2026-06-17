@@ -1,5 +1,5 @@
 export type PrintAlign = 'start' | 'center' | 'end';
-export type PrintColumnFormat = 'text' | 'number' | 'currency' | 'date';
+export type PrintColumnFormat = 'text' | 'number' | 'currency' | 'date' | 'image';
 export type PrintExportFormat = 'pdf' | 'excel' | 'csv';
 
 export interface PrintFilterEntry {
@@ -83,6 +83,7 @@ export interface PrintPreviewResponse {
   direction: string;
   locale: string;
   layout?: PrintPreviewLayout | null;
+  layoutRaw?: Record<string, unknown> | null;
 }
 
 export interface PrintExportOptions {

@@ -18,6 +18,10 @@
   padding: 0;
 }
 
+.pp-dialog:has(.pp-canvas--thermal) {
+  width: min(420px, 100%);
+}
+
 .pp-header {
   display: flex;
   align-items: center;
@@ -153,28 +157,32 @@
 .pp-canvas {
   transform-origin: top center;
   margin: 0 auto;
-  width: 210mm;
+  width: var(--pp-canvas-width, 210mm);
   max-width: 100%;
+}
+
+.pp-canvas--thermal {
+  --pp-canvas-width: 80mm;
 }
 
 :host ::ng-deep .print-preview-doc {
   background: var(--color-surface, #fff);
   box-shadow: var(--shadow-elev-1, 0 2px 8px rgb(0 0 0 / 0.12));
   padding: 0;
-  width: 210mm;
-  height: 297mm;
-  max-height: 297mm;
-  overflow: hidden;
+  width: var(--pp-page-width, 210mm);
+  max-width: 100%;
+  min-height: var(--pp-page-min-height, 297mm);
+  overflow: visible;
   color: var(--color-on-surface, #111);
 
   .print-page {
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    width: 210mm;
-    height: 297mm;
-    max-height: 297mm;
-    overflow: hidden;
+    width: var(--pp-page-width, 210mm);
+    max-width: 100%;
+    min-height: var(--pp-page-min-height, 297mm);
+    overflow: visible;
     font-family: var(--font-family-ar, system-ui, sans-serif);
     line-height: 1.45;
   }
@@ -187,7 +195,7 @@
   }
 
   .print-page--anchored-footer {
-    min-height: 297mm;
+    min-height: var(--pp-page-min-height, 297mm);
   }
 
   .print-page--anchored-footer .print-footer {
@@ -405,6 +413,24 @@
     text-align: right !important;
   }
 
+  .data-table td.cell-image {
+    width: 24mm;
+    max-width: 24mm;
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 2px !important;
+  }
+
+  .cell-product-image {
+    display: block;
+    margin: 0 auto;
+    width: 20mm;
+    height: 20mm;
+    max-width: 20mm;
+    max-height: 20mm;
+    object-fit: contain;
+  }
+
   .data-table th {
     background: var(--color-surface-container-low, #f0f2f5);
     font-weight: 600;
@@ -454,6 +480,13 @@
     color: var(--color-on-surface-variant, #555);
   }
 
+  .notes-body {
+    display: block;
+    margin-top: 4px;
+    white-space: pre-wrap;
+    line-height: 1.5;
+  }
+
   .signatures {
     display: flex;
     flex-wrap: wrap;
@@ -489,6 +522,44 @@
   .page-number {
     margin-inline-start: auto;
     white-space: nowrap;
+  }
+
+  &.print-preview-doc--thermal {
+    .header-brand-row {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .header-brand-row__company {
+      margin-left: 0;
+      max-width: 100%;
+      text-align: center;
+      direction: inherit;
+    }
+
+    .company-name {
+      text-align: center;
+      font-size: 0.9rem;
+    }
+
+    .report-title {
+      font-size: 0.95rem;
+    }
+
+    .print-filters {
+      font-size: 0.72rem;
+    }
+
+    .data-table th,
+    .data-table td {
+      padding: 1px 3px;
+      font-size: 0.72rem;
+    }
+
+    .totals {
+      width: 100%;
+    }
   }
 }
 

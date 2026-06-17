@@ -1,3 +1,4 @@
+import { parseApiEnum, pickField } from '../api/parse-api-enum';
 import type { PagedResult } from '../models/api-response.model';
 import {
   SequenceResetPolicy,
@@ -8,6 +9,12 @@ import {
   type SequenceResetPolicyValue,
 } from '../models/sequence.model';
 import { normalizeGuidString } from '../organizations/organization-dto-normalize';
+
+const RESET_POLICY_BY_NAME: Record<string, SequenceResetPolicyValue> = {
+  None: SequenceResetPolicy.None,
+  Yearly: SequenceResetPolicy.Yearly,
+  Monthly: SequenceResetPolicy.Monthly,
+};
 
 function str(o: Record<string, unknown>, camel: string, pascal: string): string {
   const v = o[camel] ?? o[pascal];
@@ -67,15 +74,11 @@ function nullableGuid(o: Record<string, unknown>, camel: string, pascal: string)
 }
 
 function resetPolicy(o: Record<string, unknown>): SequenceResetPolicyValue {
-  const v = o['resetPolicy'] ?? o['ResetPolicy'];
-  const n = typeof v === 'number' ? v : Number(v);
-  if (n === SequenceResetPolicy.Yearly) {
-    return SequenceResetPolicy.Yearly;
-  }
-  if (n === SequenceResetPolicy.Monthly) {
-    return SequenceResetPolicy.Monthly;
-  }
-  return SequenceResetPolicy.None;
+  return parseApiEnum(
+    pickField(o, 'resetPolicy', 'ResetPolicy'),
+    RESET_POLICY_BY_NAME,
+    SequenceResetPolicy.None,
+  );
 }
 
 function branchFields(o: Record<string, unknown>): { branchPublicId: string | null; branchCode: string | null } {

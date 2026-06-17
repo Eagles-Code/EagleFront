@@ -38,16 +38,17 @@ export interface UsersListQuery {
   rolePublicId?: string | null;
 }
 
-/** `PATCH users/{publicId}` — shape depends on API; common Eagle-style fields. */
+/** `PUT users/{publicId}` — see Eagle `UpdateUserBody`. */
 export interface UserUpdatePayload {
+  userName: string;
   fullNameAr?: string;
   fullNameEn?: string;
   phone?: string;
   email?: string;
+  preferredLanguageId?: number | null;
+  isLocked?: boolean;
   isActive?: boolean;
-  /** If supported by API (see docs/01 Auth-Identity). */
-  rolePublicIds?: string[];
-  branchPublicIds?: string[];
+  newPassword?: string;
 }
 
 /** `POST users` — convention aligned with list row fields; confirm against API docs. */

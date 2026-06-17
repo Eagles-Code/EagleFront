@@ -1,3 +1,4 @@
+import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -93,7 +94,7 @@ export class AddEditEmployeeComponent {
   protected readonly saving = signal(false);
   protected readonly showFieldErrors = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
+  protected readonly success = createTransientMessageSignal();
   protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
   protected readonly activeTab = signal<EmployeeFormTabId>('general');

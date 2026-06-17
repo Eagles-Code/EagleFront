@@ -1,8 +1,6 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { ApiBusinessError } from '../errors/api-business.error';
 import type { I18nService } from '../i18n/i18n.service';
-import type { ApiResponse } from '../models/api-response.model';
 import { resolveApiError } from '../api/resolve-api-error.util';
+import { translateFirstApiErrorCode } from '../api/translate-api-error-code.util';
 
 const PURCHASE_INVOICE_ERROR_KEYS: Record<string, string> = {
   'PurchaseInvoice.NotFound': 'purchaseInvoiceErrors.notFound',
@@ -21,63 +19,29 @@ const PURCHASE_INVOICE_ERROR_KEYS: Record<string, string> = {
   'PurchaseInvoice.SafeAccountMissing': 'purchaseInvoiceErrors.safeAccountMissing',
   'PurchaseInvoice.JournalUnbalanced': 'purchaseInvoiceErrors.journalUnbalanced',
   'PurchaseInvoice.PostingDayClosed': 'purchaseInvoiceErrors.postingDayClosed',
+  'PurchaseInvoice.PaymentInstrumentRequired': 'purchaseInvoiceErrors.paymentInstrumentRequired',
+  'PurchaseOrder.AlreadyLinkedToInvoice': 'purchaseInvoiceErrors.purchaseOrderAlreadyLinked',
+  'Treasury.InsufficientCash': 'purchaseInvoiceErrors.insufficientCash',
+  'Treasury.CashInstrumentCurrencyMismatch': 'purchaseInvoiceErrors.safeCurrencyMismatch',
+  'Treasury.BankNotFound': 'purchaseInvoiceErrors.bankNotFound',
+  'Treasury.SafeNotFound': 'purchaseInvoiceErrors.safeMissing',
+  'Treasury.PaymentAmountInvalid': 'purchaseInvoiceErrors.paymentAmountInvalid',
+  'Sequence.NotFound': 'purchaseInvoiceErrors.sequenceNotFound',
+  'Sequence.Inactive': 'purchaseInvoiceErrors.sequenceInactive',
   'Inventory.ConcurrencyConflict': 'purchaseInvoiceErrors.concurrencyConflict',
+  'General.Forbidden': 'purchaseInvoiceErrors.forbidden',
+  'General.BadRequest': 'purchaseInvoiceErrors.badRequest',
 };
 
-function apiErrorCodeFromBody(body: unknown): string | null {
-  if (!body || typeof body !== 'object') {
-    return null;
-  }
-  const o = body as ApiResponse<unknown> & { Code?: string | null };
-  const code = o.code ?? o.Code;
-  if (typeof code === 'string' && code.trim()) {
-    return code.trim();
-  }
-  const errs = (o as { errors?: unknown; Errors?: unknown }).errors ?? (o as { Errors?: unknown }).Errors;
-  if (Array.isArray(errs)) {
-    const match = errs
-      .map((x) => String(x).trim())
-      .find((x) => /^[A-Za-z][\w.]*$/.test(x) && x.includes('.'));
-    if (match) {
-      return match;
-    }
-  }
-  return null;
-}
-
-function translatePurchaseInvoiceCode(i18n: I18nService, code: string): string | null {
-  const key = PURCHASE_INVOICE_ERROR_KEYS[code];
-  if (!key) {
-    return null;
-  }
-  const translated = i18n.translate(key);
-  return translated !== key ? translated : null;
-}
+const PURCHASE_INVOICE_ERROR_PREFIXES = ['purchaseInvoiceErrors', 'journalEntryShared.errors'];
 
 export function resolvePurchaseInvoiceError(err: unknown, i18n: I18nService, fallbackKey: string): string {
-  if (err instanceof ApiBusinessError) {
-    if (err.errors?.length) {
-      for (const raw of err.errors) {
-        const translated = translatePurchaseInvoiceCode(i18n, String(raw).trim());
-        if (translated) {
-          return translated;
-        }
-      }
-    }
-    const fromCode = translatePurchaseInvoiceCode(i18n, err.message.trim());
-    if (fromCode) {
-      return fromCode;
-    }
-  }
-
-  if (err instanceof HttpErrorResponse) {
-    const code = apiErrorCodeFromBody(err.error);
-    if (code) {
-      const translated = translatePurchaseInvoiceCode(i18n, code);
-      if (translated) {
-        return translated;
-      }
-    }
+  const translated = translateFirstApiErrorCode(i18n, err, {
+    explicitKeys: PURCHASE_INVOICE_ERROR_KEYS,
+    keyPrefixes: PURCHASE_INVOICE_ERROR_PREFIXES,
+  });
+  if (translated) {
+    return translated;
   }
 
   return resolveApiError(err, i18n, { fallbackKey });

@@ -21,6 +21,25 @@ export function productLogoSrc(logoUrl: string | null | undefined): string | nul
   return `${base}${path}`;
 }
 
+/** Relative path for print cells so the server can render <img src="/uploads/...">. */
+export function productLogoPrintPath(logoUrl: string | null | undefined): string | null {
+  const url = logoUrl?.trim();
+  if (!url) {
+    return null;
+  }
+  if (url.startsWith('/')) {
+    return url;
+  }
+  if (/^https?:\/\//i.test(url)) {
+    try {
+      return new URL(url).pathname;
+    } catch {
+      return null;
+    }
+  }
+  return `/${url}`;
+}
+
 export function productDisplayName(
   row: Pick<ProductListItemDto, 'nameAr' | 'nameEn'>,
   lang: string,

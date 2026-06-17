@@ -1,16 +1,34 @@
 import { environment } from '../../../environments/environment';
 import type { PrintPreviewResponse } from './models/print-document.model';
+import {
+  resolvePrintPreviewPageDimensions,
+  type PrintPageDimensions,
+} from './print-page-dimensions.util';
 import { PRINT_PREVIEW_LAYOUT_STYLES } from './print-preview-layout.styles';
 
-const PRINT_DOCUMENT_STYLES = `
+function buildPrintDocumentStyles(dimensions: PrintPageDimensions): string {
+  const pageSize =
+    dimensions.isThermal
+      ? `${dimensions.widthMm}mm auto`
+      : 'A4';
+  const docMinHeight = dimensions.isThermal ? 'auto' : `${dimensions.heightMm}mm`;
+
+  return `
   * { box-sizing: border-box; }
-  @page { size: A4; margin: 0; }
+  @page { size: ${pageSize}; margin: 0; }
   body { margin: 0; padding: 0; font-family: system-ui, sans-serif; color: #111; }
-  .print-preview-doc { background: #fff; padding: 0; width: 210mm; height: 297mm; max-height: 297mm; overflow: hidden; page-break-after: always; }
+  .print-preview-doc {
+    background: #fff;
+    padding: 0;
+    width: ${dimensions.widthMm}mm;
+    min-height: ${docMinHeight};
+    page-break-after: always;
+  }
   .print-preview-doc:last-child { page-break-after: auto; }
   ${PRINT_PREVIEW_LAYOUT_STYLES}
   @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 `;
+}
 
 /** Rewrites relative API asset paths so preview images load from the API host. */
 export function rewritePrintPreviewAssetUrls(html: string): string {
@@ -23,12 +41,62 @@ export function rewritePrintPreviewAssetUrls(html: string): string {
   });
 }
 
+const UPLOADS_URL_IN_CELL =
+  /(<td[^>]*>)\s*((?:https?:\/\/[^\s<]+)?\/uploads\/[^\s<]+)\s*(<\/td>)/gi;
+
+/** Fallback: turn bare upload URLs inside table cells into product image tags. */
+export function enhancePrintPreviewHtml(html: string): string {
+    return html.replace(UPLOADS_URL_IN_CELL, (_match, open: string, url: string, close: string) => {
+    const src = rewritePrintPreviewAssetUrls(`src="${url}"`).replace(/^src="/, '').replace(/"$/, '');
+    const tdOpen = /class="/i.test(open) ? open : open.replace('<td', '<td class="cell-image"');
+    return `${tdOpen}<img class="cell-product-image" src="${src}" alt="" />${close}`;
+  });
+}
+
+export function preparePrintPreviewHtml(html: string): string {
+  return enhancePrintPreviewHtml(rewritePrintPreviewAssetUrls(html));
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+export function buildClientNotesHtml(notes: string, locale: string): string {
+  const label = locale === 'en' ? 'Quotation terms' : 'شروط العرض';
+  const body = escapeHtml(notes).replace(/\r\n/g, '\n').replace(/\n/g, '<br />');
+  return `<div class="notes"><strong>${escapeHtml(label)}:</strong> <div class="notes-body">${body}</div></div>`;
+}
+
+export function appendNotesToPreviewHtml(html: string, notes: string, locale: string): string {
+  if (!notes.trim() || /class="notes"/i.test(html)) {
+    return html;
+  }
+
+  const notesHtml = buildClientNotesHtml(notes, locale);
+  const marker = '<div class="print-body__spacer"';
+  if (html.includes(marker)) {
+    return html.replace(marker, `${notesHtml}${marker}`);
+  }
+
+  const footerMarker = '<div class="print-footer">';
+  if (html.includes(footerMarker)) {
+    return html.replace(footerMarker, `${notesHtml}${footerMarker}`);
+  }
+
+  return `${html}${notesHtml}`;
+}
+
 export function buildPrintablePreviewHtml(preview: PrintPreviewResponse, title: string): string {
   const dir = preview.direction ?? 'ltr';
+  const dimensions = resolvePrintPreviewPageDimensions(preview);
   const pages = preview.pages
     .map(
       (page) =>
-        `<div class="print-preview-doc" dir="${dir}">${rewritePrintPreviewAssetUrls(page.html)}</div>`,
+        `<div class="print-preview-doc" dir="${dir}">${preparePrintPreviewHtml(page.html)}</div>`,
     )
     .join('');
 
@@ -37,7 +105,7 @@ export function buildPrintablePreviewHtml(preview: PrintPreviewResponse, title: 
 <head>
   <meta charset="utf-8" />
   <title>${escapeHtml(title)}</title>
-  <style>${PRINT_DOCUMENT_STYLES}</style>
+  <style>${buildPrintDocumentStyles(dimensions)}</style>
 </head>
 <body>${pages}</body>
 </html>`;
@@ -75,12 +143,4 @@ export function printHtmlDocument(html: string): void {
     win.print();
     setTimeout(cleanup, 60_000);
   }, 250);
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }

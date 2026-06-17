@@ -1,0 +1,120 @@
+<div class="spp-modal" role="dialog" aria-modal="true">
+  <div class="spp-modal__backdrop" (click)="dismiss()"></div>
+  <div class="spp-modal__panel surface-card">
+    <header class="spp-modal__header">
+      <h2>{{ 'salesPos.paymentModal.title' | translate }}</h2>
+      <p class="spp-modal__subtitle">
+        {{ 'salesPos.paymentModal.subtitle' | translate: { total: netTotal(), currency: currencyCode() } }}
+      </p>
+    </header>
+
+    <form class="spp-modal__body" [formGroup]="form" (ngSubmit)="confirm()">
+      <div class="spp-summary">
+        <div>
+          <span>{{ 'salesPos.paymentModal.distributed' | translate }}</span>
+          <strong>{{ distributedTotal() | number: '1.2-2' }}</strong>
+        </div>
+        <div [class.spp-summary--warn]="Math.abs(remaining()) > 0.009">
+          <span>{{ 'salesPos.paymentModal.remaining' | translate }}</span>
+          <strong>{{ remaining() | number: '1.2-2' }}</strong>
+        </div>
+      </div>
+
+      <div class="spp-splits" formArrayName="splits">
+        @for (row of splits.controls; track $index) {
+          <div class="spp-split surface-card" [formGroupName]="$index">
+            <div class="spp-split__head">
+              <span>{{ 'salesPos.paymentModal.split' | translate: { n: $index + 1 } }}</span>
+              @if (splits.length > 1) {
+                <button type="button" class="spp-link" (click)="removeSplit($index)">
+                  {{ 'salesPos.paymentModal.removeSplit' | translate }}
+                </button>
+              }
+            </div>
+
+            <label class="spp-field">
+              <span>{{ 'salesPos.paymentModal.method' | translate }}</span>
+              <select formControlName="paymentMethod">
+                <option [ngValue]="SalesInvoicePaymentMethod.Cash">{{ 'salesPos.paymentModal.methodCash' | translate }}</option>
+                <option [ngValue]="SalesInvoicePaymentMethod.Card">{{ 'salesPos.paymentModal.methodCard' | translate }}</option>
+                <option [ngValue]="SalesInvoicePaymentMethod.Cheque">{{ 'salesPos.paymentModal.methodCheque' | translate }}</option>
+              </select>
+            </label>
+
+            <label class="spp-field">
+              <span>{{ 'salesPos.paymentModal.amount' | translate }}</span>
+              <div class="spp-field__row">
+                <input type="number" formControlName="amount" min="0" step="0.01" />
+                <button type="button" class="rep-btn rep-btn--outline" (click)="fillRemaining($index)">
+                  {{ 'salesPos.paymentModal.fillRemaining' | translate }}
+                </button>
+              </div>
+              <app-form-field-footer
+                [control]="row.controls.amount"
+                [forceShow]="showFieldErrors()"
+                errorKey="salesPos.paymentModal.amountRequired"
+              />
+            </label>
+
+            @if (usesSafe(row.controls.paymentMethod.value)) {
+              <label class="spp-field">
+                <span>{{ 'salesPos.paymentModal.safe' | translate }}</span>
+                <select formControlName="safePublicId">
+                  <option value="">{{ 'salesPos.paymentModal.selectSafe' | translate }}</option>
+                  @for (s of safes(); track s.publicId) {
+                    <option [value]="s.publicId">{{ safeLabel(s) }}</option>
+                  }
+                </select>
+                <app-form-field-footer
+                  [control]="row.controls.safePublicId"
+                  [forceShow]="showFieldErrors()"
+                  errorKey="salesPos.paymentModal.safeRequired"
+                />
+              </label>
+            }
+            @if (usesBank(row.controls.paymentMethod.value)) {
+              <label class="spp-field">
+                <span>{{ 'salesPos.paymentModal.bank' | translate }}</span>
+                <select formControlName="bankAccountPublicId">
+                  <option value="">{{ 'salesPos.paymentModal.selectBank' | translate }}</option>
+                  @for (b of banks(); track b.publicId) {
+                    <option [value]="b.publicId">{{ bankLabel(b) }}</option>
+                  }
+                </select>
+                <app-form-field-footer
+                  [control]="row.controls.bankAccountPublicId"
+                  [forceShow]="showFieldErrors()"
+                  errorKey="salesPos.paymentModal.bankRequired"
+                />
+              </label>
+            }
+
+            @if (requiresReference(row.controls.paymentMethod.value)) {
+              <label class="spp-field">
+                <span>{{ 'salesPos.paymentModal.reference' | translate }}</span>
+                <input type="text" formControlName="paymentReferenceNo" autocomplete="off" />
+              </label>
+            }
+          </div>
+        }
+      </div>
+
+      <button type="button" class="rep-btn rep-btn--outline" (click)="addSplit()">
+        {{ 'salesPos.paymentModal.addSplit' | translate }}
+      </button>
+
+      @if (Math.abs(remaining()) > 0.009 && showFieldErrors()) {
+        <p class="spp-error">{{ 'salesPos.paymentModal.amountMismatch' | translate }}</p>
+      }
+
+      <footer class="spp-modal__footer">
+        <button type="button" class="rep-btn" (click)="dismiss()" [disabled]="busy()">
+          {{ 'salesPos.paymentModal.cancel' | translate }}
+        </button>
+        <button type="submit" class="rep-btn rep-btn--primary" [disabled]="busy()">
+          {{ 'salesPos.paymentModal.confirm' | translate }}
+        </button>
+      </footer>
+    </form>
+  </div>
+</div>

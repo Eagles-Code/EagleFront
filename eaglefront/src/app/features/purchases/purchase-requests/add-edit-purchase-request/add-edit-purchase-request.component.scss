@@ -33,6 +33,13 @@
   cursor: default;
 }
 
+.itf-unit-readonly {
+  display: inline-block;
+  font: var(--font-body-sm);
+  color: #334155;
+  white-space: nowrap;
+}
+
 .prf-totals {
   margin: var(--space-lg);
   padding: var(--space-md) var(--space-lg);

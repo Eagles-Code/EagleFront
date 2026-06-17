@@ -2,6 +2,10 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ApiBusinessError } from '../errors/api-business.error';
 import type { I18nService } from '../i18n/i18n.service';
 import type { ApiResponse } from '../models/api-response.model';
+import {
+  looksLikeApiErrorCode,
+  translateFirstApiErrorCode,
+} from './translate-api-error-code.util';
 
 function apiErrorMessageFromBody(body: unknown): string | null {
   if (!body || typeof body !== 'object') {
@@ -42,10 +46,21 @@ export function resolveApiError(
     if (fromValidation) {
       return fromValidation;
     }
-    if (err.errors?.length) {
-      return err.errors.join(' · ');
+    const fromCode = translateFirstApiErrorCode(i18n, err, {
+      keyPrefixes: ['journalEntryShared.errors', 'apiErrors'],
+    });
+    if (fromCode) {
+      return fromCode;
     }
-    if (err.message?.trim()) {
+    if (err.errors?.length) {
+      const human = err.errors
+        .map((x) => String(x).trim())
+        .filter((x) => x && !looksLikeApiErrorCode(x));
+      if (human.length) {
+        return human.join(' · ');
+      }
+    }
+    if (err.message?.trim() && !looksLikeApiErrorCode(err.message)) {
       return err.message;
     }
     return i18n.translate(fallbackKey);
@@ -58,8 +73,14 @@ export function resolveApiError(
         return translated;
       }
     }
+    const fromCode = translateFirstApiErrorCode(i18n, err, {
+      keyPrefixes: ['journalEntryShared.errors', 'apiErrors'],
+    });
+    if (fromCode) {
+      return fromCode;
+    }
     const fromBody = apiErrorMessageFromBody(err.error);
-    if (fromBody) {
+    if (fromBody && !looksLikeApiErrorCode(fromBody)) {
       return fromBody;
     }
     if (err.status === 0) {

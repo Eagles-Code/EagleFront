@@ -1,3 +1,4 @@
+import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -122,7 +123,7 @@ export class AddEditProductComponent {
   protected readonly detailLoading = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
+  protected readonly success = createTransientMessageSignal();
   protected readonly activeTab = signal<ProductFormTabId>('basic');
   protected readonly logoPreviewUrl = signal<string | null>(null);
   protected readonly inventoryLoading = signal(false);

@@ -1,0 +1,380 @@
+<div class="pos-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasPermission()) {
+    <div class="rep-banner rep-banner--warn">{{ 'salesPos.noPermission' | translate }}</div>
+  } @else {
+    <header class="pos-header">
+      <div>
+        <h1 class="pos-header__title">{{ 'salesPos.pageTitle' | translate }}</h1>
+        @if (shift(); as s) {
+          <p class="pos-header__meta">
+            {{ 'salesPos.shiftLabel' | translate: { code: s.code } }}
+            · {{ 'salesPos.warehouseLabel' | translate: { name: shiftWarehouseLabel() } }}
+            @if (draft(); as d) {
+              · {{ d.documentNo }}
+            }
+          </p>
+        }
+      </div>
+      <div class="pos-header__actions">
+        <a class="rep-btn rep-btn--outline" routerLink="/app/sales/shifts">{{ 'salesPos.manageShifts' | translate }}</a>
+        <a class="rep-btn rep-btn--outline" routerLink="/app/sales/invoices">{{ 'salesPos.backToInvoices' | translate }}</a>
+        @if (shift()) {
+          <button type="button" class="rep-btn rep-btn--outline" [disabled]="busy()" (click)="closeShift()">
+            {{ 'salesPos.closeShift' | translate }}
+          </button>
+        }
+        <button type="button" class="rep-btn rep-btn--outline" [disabled]="busy() || !cartLines().length" (click)="saveDraft()">
+          {{ 'salesPos.save' | translate }}
+        </button>
+        <button type="button" class="rep-btn rep-btn--outline" [disabled]="busy()" (click)="suspendSale()">
+          {{ 'salesPos.suspend' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="pos-alert pos-alert--error" role="alert">
+        <p class="pos-alert__text">{{ error() }}</p>
+        @if (sequenceSetupRequired()) {
+          <a class="rep-btn rep-btn--outline pos-alert__action" routerLink="/app/sequences">
+            {{ 'salesPos.errors.sequenceSetupRequired' | translate }}
+          </a>
+        }
+      </div>
+    }
+    @if (success()) {
+      <div class="pos-alert pos-alert--success" role="status">{{ success() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="pos-muted">{{ 'salesPos.loading' | translate }}</p>
+    } @else {
+      <div class="pos-layout">
+        <section class="pos-catalog surface-card">
+          <div class="pos-search">
+            <label class="pos-search__field">
+              <span class="material-symbols-outlined" translate="no">barcode_scanner</span>
+              <input
+                #barcodeInput
+                type="text"
+                [value]="barcode()"
+                [placeholder]="'salesPos.barcodePlaceholder' | translate"
+                (input)="onBarcodeInput($any($event.target).value)"
+                (keydown)="onBarcodeKeydown($event)"
+                autocomplete="off"
+              />
+            </label>
+          </div>
+
+          <div class="pos-chips" role="tablist">
+            <button
+              type="button"
+              class="pos-chip"
+              [class.pos-chip--active]="selectedCategoryId() === 'all'"
+              (click)="selectCategory('all')"
+            >
+              {{ 'salesPos.allCategories' | translate }}
+            </button>
+            @for (cat of categories(); track cat.publicId) {
+              <button
+                type="button"
+                class="pos-chip"
+                [class.pos-chip--active]="selectedCategoryId() === cat.publicId"
+                (click)="selectCategory(cat.publicId)"
+              >
+                {{ i18n.lang() === 'en' ? cat.nameEn || cat.nameAr : cat.nameAr || cat.nameEn }}
+              </button>
+            }
+          </div>
+
+          @if (productsLoading()) {
+            <p class="pos-muted">{{ 'salesPos.loadingProducts' | translate }}</p>
+          } @else if (!filteredProducts().length) {
+            <p class="pos-muted">{{ 'salesPos.noProducts' | translate }}</p>
+          } @else {
+            <div class="pos-grid">
+              @for (p of filteredProducts(); track p.publicId) {
+                <button type="button" class="pos-product" [disabled]="busy()" (click)="addProductFromGrid(p)">
+                  @if (productLogo(p); as logo) {
+                    <img class="pos-product__image" [src]="logo" [alt]="productLabel(p)" />
+                  } @else {
+                    <div class="pos-product__placeholder">
+                      <span class="material-symbols-outlined" translate="no">inventory_2</span>
+                    </div>
+                  }
+                  <span class="pos-product__name">{{ productLabel(p) }}</span>
+                  <span class="pos-product__price">{{ p.salePrice | number: '1.2-2' }}</span>
+                </button>
+              }
+            </div>
+          }
+        </section>
+
+        <aside class="pos-cart surface-card">
+          <div class="pos-cart__section">
+            <h2>{{ 'salesPos.customer' | translate }}</h2>
+            <label class="pos-field pos-field--search">
+              <input
+                type="text"
+                [value]="customerSearch()"
+                [placeholder]="'salesPos.customerSearch' | translate"
+                (input)="onCustomerSearch($any($event.target).value)"
+                (focus)="customerPickerOpen.set(true)"
+                autocomplete="off"
+              />
+              @if (customerPickerOpen() && customerOptions().length) {
+                <div class="pos-suggest">
+                  @for (c of customerOptions(); track c.publicId) {
+                    <button type="button" (click)="selectCustomer(c)">{{ customerOptionLabel(c) }}</button>
+                  }
+                </div>
+              }
+            </label>
+          </div>
+
+          <div class="pos-cart__section">
+            <div class="pos-cart__section-head">
+              <h2>{{ 'salesPos.cartLines' | translate }}</h2>
+              <span class="pos-muted">{{ cartLines().length }}</span>
+            </div>
+            @if (cartLines().length === 0) {
+              <p class="pos-muted">{{ 'salesPos.emptyCart' | translate }}</p>
+            } @else {
+              <div class="pos-lines">
+                @for (line of cartLines(); track line.id) {
+                  <div class="pos-line">
+                    <div class="pos-line__head">
+                      <strong>{{ lineLabel(line) }}</strong>
+                      <button type="button" class="pos-line__remove" [disabled]="busy()" (click)="removeLine(line)">
+                        <span class="material-symbols-outlined" translate="no">close</span>
+                      </button>
+                    </div>
+                    @if (lineSerialLabel(line); as serials) {
+                      <p class="pos-line__meta">
+                        <span>{{ 'salesPos.serialNo' | translate }}</span> {{ serials }}
+                      </p>
+                    }
+                    @if (lineBatchLabel(line); as batchNo) {
+                      <p class="pos-line__meta">
+                        <span>{{ 'salesPos.batchNo' | translate }}</span> {{ batchNo }}
+                      </p>
+                    }
+                    <div class="pos-line__fields">
+                      <label>
+                        <span>{{ 'salesPos.qty' | translate }}</span>
+                        <input
+                          type="number"
+                          min="0.01"
+                          step="any"
+                          [value]="line.qty"
+                          [readonly]="lineIsSerial(line)"
+                          [disabled]="lineIsSerial(line)"
+                          (change)="onLineQtyChange(line, $any($event.target).value)"
+                        />
+                      </label>
+                      <label>
+                        <span>{{ 'salesPos.price' | translate }}</span>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          [value]="line.unitPrice"
+                          (change)="onLinePriceChange(line, $any($event.target).value)"
+                        />
+                      </label>
+                      <div class="pos-line__total">
+                        <span>{{ 'salesPos.lineTotal' | translate }}</span>
+                        <strong>{{ line.netLineTotal | number: '1.2-2' }}</strong>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="pos-cart__section pos-delivery">
+            <label class="pos-toggle">
+              <input type="checkbox" [checked]="isDelivery()" (change)="onDeliveryToggle($any($event.target).checked)" />
+              <span>{{ 'salesPos.delivery' | translate }}</span>
+            </label>
+            @if (isDelivery()) {
+              <label class="pos-field">
+                <span>{{ 'salesPos.deliveryFee' | translate }}</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  [value]="deliveryFee()"
+                  (change)="onDeliveryFeeInput($any($event.target).value)"
+                />
+              </label>
+              <label class="pos-field">
+                <span>{{ 'salesPos.deliveryDriver' | translate }}</span>
+                <select [value]="deliveryDriverId()" (change)="onDriverChange($any($event.target).value)">
+                  <option value="">{{ 'salesPos.selectDriver' | translate }}</option>
+                  @for (d of drivers(); track d.publicId) {
+                    <option [value]="d.publicId">{{ driverLabel(d) }}</option>
+                  }
+                </select>
+              </label>
+            }
+          </div>
+
+          <div class="pos-cart__section pos-payment-prefs">
+            <h2>{{ 'salesInvoiceForm.settlementTerms' | translate }}</h2>
+            <label class="pos-toggle">
+              <input type="checkbox" [checked]="includeTax()" (change)="onIncludeTaxChange($any($event.target).checked)" />
+              <span>
+                {{ 'salesInvoiceForm.taxableInvoice' | translate }}
+                @if (defaultTaxRate(); as tax) {
+                  <small>({{ defaultTaxLabel() }} — {{ tax.rate }}%)</small>
+                }
+              </span>
+            </label>
+            <div class="pos-chips">
+              <button
+                type="button"
+                class="pos-chip"
+                [class.pos-chip--active]="settlementTerms() === SalesSettlementTerms.Cash"
+                (click)="onSettlementTermsChange(SalesSettlementTerms.Cash)"
+              >
+                {{ 'salesInvoiceForm.settlementCash' | translate }}
+              </button>
+              <button
+                type="button"
+                class="pos-chip"
+                [class.pos-chip--active]="settlementTerms() === SalesSettlementTerms.Credit"
+                (click)="onSettlementTermsChange(SalesSettlementTerms.Credit)"
+              >
+                {{ 'salesInvoiceForm.settlementCredit' | translate }}
+              </button>
+            </div>
+            @if (!isCashSettlement()) {
+              <label class="pos-field">
+                <span>{{ 'salesInvoiceForm.paidAmount' | translate }}</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  [value]="paidAmount()"
+                  (change)="onPaidAmountInput($any($event.target).value)"
+                />
+              </label>
+            }
+            <div class="pos-payment-prefs__instrument">
+              <label class="pos-field">
+                <span>{{ 'salesInvoiceForm.totalDiscount' | translate }}</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  [value]="headerDiscount()"
+                  (input)="onHeaderDiscountInput($any($event.target).value)"
+                />
+              </label>
+              <span class="pos-payment-prefs__label">{{ 'salesInvoiceForm.paymentInstrument' | translate }}</span>
+              <div class="pos-chips">
+                <button
+                  type="button"
+                  class="pos-chip"
+                  [class.pos-chip--active]="paymentMethod() === SalesInvoicePaymentMethod.Cash"
+                  (click)="onPaymentMethodChange(SalesInvoicePaymentMethod.Cash)"
+                >
+                  {{ 'salesInvoiceForm.paymentCash' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="pos-chip"
+                  [class.pos-chip--active]="paymentMethod() === SalesInvoicePaymentMethod.Card"
+                  (click)="onPaymentMethodChange(SalesInvoicePaymentMethod.Card)"
+                >
+                  {{ 'salesInvoiceForm.paymentCard' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="pos-chip"
+                  [class.pos-chip--active]="paymentMethod() === SalesInvoicePaymentMethod.Cheque"
+                  (click)="onPaymentMethodChange(SalesInvoicePaymentMethod.Cheque)"
+                >
+                  {{ 'salesInvoiceForm.paymentCheque' | translate }}
+                </button>
+              </div>
+              @if (paymentMethod() === SalesInvoicePaymentMethod.Card || paymentMethod() === SalesInvoicePaymentMethod.Cheque) {
+                <label class="pos-field">
+                  <span>{{ 'salesPos.paymentModal.reference' | translate }}</span>
+                  <input
+                    type="text"
+                    [value]="paymentReferenceNo()"
+                    [attr.placeholder]="'salesInvoiceForm.paymentReferencePlaceholder' | translate"
+                    (input)="onPaymentReferenceInput($any($event.target).value)"
+                    autocomplete="off"
+                  />
+                </label>
+              }
+              <p class="pos-muted">{{ 'salesInvoiceForm.paymentPrefsHint' | translate }}</p>
+            </div>
+          </div>
+
+          <div class="pos-totals">
+            <div><span>{{ 'salesPos.subTotal' | translate }}</span><span>{{ totals().subTotal | number: '1.2-2' }}</span></div>
+            @if (includeTax()) {
+              <div><span>{{ 'salesPos.tax' | translate }}</span><span>{{ totals().taxAmount | number: '1.2-2' }}</span></div>
+            }
+            @if (headerDiscount() > 0) {
+              <div><span>{{ 'salesInvoiceForm.totalDiscount' | translate }}</span><span>-{{ headerDiscount() | number: '1.2-2' }}</span></div>
+            }
+            @if (isDelivery()) {
+              <div><span>{{ 'salesPos.deliveryFee' | translate }}</span><span>{{ totals().extraAmount | number: '1.2-2' }}</span></div>
+            }
+            <div class="pos-totals__net">
+              <span>{{ 'salesPos.netTotal' | translate }}</span>
+              <strong>{{ totals().netTotal | number: '1.2-2' }} {{ currencyCode() }}</strong>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="rep-btn rep-btn--primary pos-pay"
+            [disabled]="busy() || !canPay()"
+            (click)="openPayment()"
+          >
+            {{ 'salesPos.pay' | translate }}
+          </button>
+        </aside>
+      </div>
+    }
+  }
+</div>
+
+@if (showShiftModal()) {
+  <app-sales-pos-shift-modal
+    [branchPublicId]="branchPublicId()"
+    [busy]="busy()"
+    (confirmed)="onShiftConfirmed($event)"
+  />
+}
+
+@if (showPaymentModal() && draft()) {
+  <app-sales-pos-split-payment-modal
+    [netTotal]="totals().netTotal"
+    [currencyCode]="currencyCode()"
+    [branchPublicId]="branchPublicId()"
+    [busy]="busy()"
+    [defaultPaymentMethod]="paymentMethod()"
+    [defaultPaymentReferenceNo]="paymentReferenceNo()"
+    (cancelled)="showPaymentModal.set(false)"
+    (confirmed)="onPaymentConfirmed($event)"
+  />
+}
+
+@if (trackingContext(); as ctx) {
+  <app-sales-line-tracking-modal
+    [product]="ctx.tracking"
+    [warehousePublicId]="warehousePublicId()"
+    [qty]="ctx.qty"
+    [reservedSerialNumbers]="reservedSerialNumbers()"
+    (cancelled)="onTrackingCancelled()"
+    (confirmed)="onTrackingConfirmed($event)"
+  />
+}

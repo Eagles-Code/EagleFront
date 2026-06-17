@@ -14,6 +14,26 @@ import type {
 } from '../models/users.model';
 import { normalizePagedUserListResult, normalizeUserListItem } from './users-dto-normalize';
 
+function toUserUpdateBody(p: UserUpdatePayload): Record<string, unknown> {
+  const o: Record<string, unknown> = {
+    UserName: p.userName.trim(),
+    FullNameAr: p.fullNameAr?.trim() ?? null,
+    FullNameEn: p.fullNameEn?.trim() ?? null,
+    Email: p.email?.trim() ?? null,
+    Phone: p.phone?.trim() ?? null,
+    IsLocked: p.isLocked ?? false,
+    IsActive: p.isActive ?? true,
+  };
+  const pwd = p.newPassword?.trim();
+  if (pwd) {
+    o['NewPassword'] = pwd;
+  }
+  if (p.preferredLanguageId != null) {
+    o['PreferredLanguageId'] = p.preferredLanguageId;
+  }
+  return o;
+}
+
 @Injectable({ providedIn: 'root' })
 export class UsersService {
   private readonly http = inject(HttpClient);
@@ -66,16 +86,83 @@ export class UsersService {
       .pipe(map(unwrapApiResponse), map((raw) => normalizeUserListItem(raw)));
   }
 
-  /** `POST /api/users` — create user; requires elevated permission (often Core.User.Edit). */
-  createUser(body: UserCreatePayload): Observable<UserListItemDto> {
-    return this.http.post<ApiResponse<UserListItemDto>>('users', body).pipe(map(unwrapApiResponse));
+  /** `POST /api/users` — create user; requires `Core.User.Create`. */
+  createUser(body: UserCreatePayload): Observable<string> {
+    return this.http.post<ApiResponse<unknown>>('users', body).pipe(
+      map(unwrapApiResponse),
+      map((raw) => {
+        if (typeof raw === 'string') {
+          return raw;
+        }
+        if (raw && typeof raw === 'object' && 'publicId' in raw) {
+          return String((raw as UserListItemDto).publicId);
+        }
+        throw new ApiBusinessError('Unexpected create user response', null, null);
+      }),
+    );
   }
 
-  /** `PATCH /api/users/{publicId}` — update profile fields or `isActive`. */
-  updateUser(publicId: string, body: UserUpdatePayload): Observable<UserListItemDto> {
+  /** `PUT /api/users/{publicId}` — update profile; requires `Core.User.Edit`. */
+  updateUser(publicId: string, body: UserUpdatePayload): Observable<void> {
     return this.http
-      .patch<ApiResponse<UserListItemDto>>(`users/${encodeURIComponent(publicId)}`, body)
-      .pipe(map(unwrapApiResponse));
+      .put<ApiResponse<unknown>>(`users/${encodeURIComponent(publicId)}`, toUserUpdateBody(body))
+      .pipe(
+        map((res) => {
+          if (res.succeeded) {
+            return;
+          }
+          throw new ApiBusinessError(res.message ?? 'Request failed', res.validationErrors, res.errors);
+        }),
+      );
+  }
+
+  /** `PUT /api/users/{publicId}/roles` — requires `Core.User.Edit`. */
+  assignUserRoles(publicId: string, rolePublicIds: readonly string[]): Observable<void> {
+    return this.http
+      .put<ApiResponse<unknown>>(`users/${encodeURIComponent(publicId)}/roles`, {
+        RolePublicIds: rolePublicIds,
+      })
+      .pipe(
+        map((res) => {
+          if (res.succeeded) {
+            return;
+          }
+          throw new ApiBusinessError(res.message ?? 'Request failed', res.validationErrors, res.errors);
+        }),
+      );
+  }
+
+  /** `PUT /api/users/{publicId}/branch-access` — requires `Core.PartnerAccess.Edit`. */
+  setUserBranchAccess(publicId: string, branchPublicIds: readonly string[]): Observable<void> {
+    return this.http
+      .put<ApiResponse<unknown>>(`users/${encodeURIComponent(publicId)}/branch-access`, {
+        Items: branchPublicIds.map((branchPublicId) => ({
+          BranchPublicId: branchPublicId,
+          CanManage: false,
+        })),
+      })
+      .pipe(
+        map((res) => {
+          if (res.succeeded) {
+            return;
+          }
+          throw new ApiBusinessError(res.message ?? 'Request failed', res.validationErrors, res.errors);
+        }),
+      );
+  }
+
+  /** `POST /api/users/{publicId}/deactivate` — requires `Core.User.Edit`. */
+  deactivateUser(publicId: string): Observable<void> {
+    return this.http
+      .post<ApiResponse<unknown>>(`users/${encodeURIComponent(publicId)}/deactivate`, {})
+      .pipe(
+        map((res) => {
+          if (res.succeeded) {
+            return;
+          }
+          throw new ApiBusinessError(res.message ?? 'Request failed', res.validationErrors, res.errors);
+        }),
+      );
   }
 
   /** `DELETE /api/users/{publicId}` — remove user; success may return no payload body. */

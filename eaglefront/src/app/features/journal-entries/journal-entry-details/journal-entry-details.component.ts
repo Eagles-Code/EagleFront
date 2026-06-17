@@ -273,6 +273,15 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
     return type || id || '—';
   }
 
+  protected journalNotesDisplay(e: JournalEntryDetailDto): string | null {
+    const ar = e.notesAr?.trim();
+    const en = e.notesEn?.trim();
+    if (this.i18n.lang() === 'en') {
+      return en || ar || null;
+    }
+    return ar || en || null;
+  }
+
   protected canLinkReversalEntry(publicId: string | null | undefined): boolean {
     return isGuidLike(publicId);
   }
@@ -322,6 +331,13 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
       filters.push({
         label: this.i18n.translate('journalEntryDetails.metaReference'),
         value: this.referenceDisplay(detail),
+      });
+    }
+    const notes = this.journalNotesDisplay(detail);
+    if (notes) {
+      filters.push({
+        label: this.i18n.translate('journalEntryDetails.metaNotes'),
+        value: notes,
       });
     }
     if (detail.reversedEntryPublicId) {

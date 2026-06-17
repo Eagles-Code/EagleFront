@@ -1,3 +1,4 @@
+import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
 import { HttpErrorResponse } from '@angular/common/http';
 import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
 import {
@@ -62,7 +63,7 @@ export class AddEditSequenceComponent {
   protected readonly showFieldErrors = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
+  protected readonly success = createTransientMessageSignal();
 
   protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);

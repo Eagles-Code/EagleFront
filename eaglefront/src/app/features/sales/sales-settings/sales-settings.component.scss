@@ -1,0 +1,64 @@
+.ss-page {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.ss-banner--success {
+  background: var(--color-tertiary-container);
+}
+
+.ss-sections {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.ss-section {
+  padding: var(--space-lg);
+  display: grid;
+  gap: var(--space-md);
+}
+
+.ss-section__head h2 {
+  margin: 0 0 var(--space-xs);
+  font: var(--font-headline-sm);
+}
+
+.ss-section__head p {
+  margin: 0;
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-sm);
+}
+
+.ss-form {
+  display: grid;
+  gap: var(--space-md);
+  max-width: 32rem;
+}
+
+.ss-field {
+  display: grid;
+  gap: var(--space-xs);
+  font: var(--font-body-sm);
+}
+
+.ss-field input,
+.ss-field select {
+  width: 100%;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.ss-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font: var(--font-label-md);
+}
+
+.ss-muted {
+  color: var(--color-on-surface-variant);
+}

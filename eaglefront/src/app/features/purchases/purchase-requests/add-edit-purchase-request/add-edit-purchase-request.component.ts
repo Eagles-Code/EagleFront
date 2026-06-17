@@ -1,3 +1,4 @@
+import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
 import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -37,7 +38,7 @@ import type { CostCenterLookupDto } from '../../../../core/models/cost-center.mo
 import type { CodeLookupItem } from '../../../../core/models/code-lookup.model';
 import type { PartnerListItemDto } from '../../../../core/models/partner.model';
 import { PartnerType } from '../../../../core/models/partner.model';
-import type { ProductDetailDto } from '../../../../core/models/product.model';
+import type { ProductDetailDto, ProductListItemDto } from '../../../../core/models/product.model';
 import type { UnitLookupItem } from '../../../../core/models/unit.model';
 import type { WarehouseLookupItem } from '../../../../core/models/warehouse.model';
 import { PartnersService } from '../../../../core/partners/partners.service';
@@ -76,6 +77,13 @@ import {
 const PRODUCT_SEARCH_DEBOUNCE_MS = 300;
 const SUPPLIER_SEARCH_DEBOUNCE_MS = 300;
 const PRODUCT_CATALOG_PAGE_SIZE = 200;
+
+interface ProductUnitHint {
+  unitId: string;
+  nameAr: string;
+  nameEn: string;
+  code: string;
+}
 
 interface DraftLine {
   id: string;
@@ -137,7 +145,7 @@ export class AddEditPurchaseRequestComponent {
   protected readonly saving = signal(false);
   protected readonly addingLine = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
+  protected readonly success = createTransientMessageSignal();
   protected readonly isCreate = signal(true);
   protected readonly requestPublicId = signal<string | null>(null);
   protected readonly documentNo = signal('');
@@ -164,7 +172,9 @@ export class AddEditPurchaseRequestComponent {
   protected readonly productOptions = signal<OpeningBalanceProductOption[]>([]);
   protected readonly apiProductHints = signal<OpeningBalanceProductOption[]>([]);
   protected readonly productCatalogLoading = signal(false);
+  protected readonly productDetailLoading = signal(false);
   protected readonly selectedProductDetail = signal<ProductDetailDto | null>(null);
+  private readonly productBaseUnits = signal<Map<string, ProductUnitHint>>(new Map());
 
   protected readonly supplierSearch = signal('');
   protected readonly supplierPickerOpen = signal(false);
@@ -325,7 +335,15 @@ export class AddEditPurchaseRequestComponent {
   }
 
   protected lineUnitLabel(line: DraftLine): string {
-    return this.i18n.lang() === 'en' ? line.unitNameEn : line.unitNameAr;
+    const stored = this.i18n.lang() === 'en' ? line.unitNameEn : line.unitNameAr;
+    if (stored?.trim()) {
+      return stored;
+    }
+    const unit = this.findUnit(line.unitPublicId);
+    if (unit) {
+      return this.i18n.lang() === 'en' ? unit.nameEn : unit.nameAr;
+    }
+    return '—';
   }
 
   protected cancel(): void {
@@ -455,11 +473,13 @@ export class AddEditPurchaseRequestComponent {
 
   protected selectProduct(p: OpeningBalanceProductOption): void {
     this.productId.set(p.publicId);
-    this.lineDraft.patchValue({ productPublicId: p.publicId });
+    this.lineDraft.patchValue({ productPublicId: p.publicId, unitPublicId: '' });
+    this.selectedProductDetail.set(null);
     this.clearControlError(this.lineDraft.controls.productPublicId, 'required');
     this.productSearch.set(this.productOptionLabel(p));
     this.productPickerOpen.set(false);
     this.apiProductHints.set([]);
+    this.applyProductUnitHint(p.publicId);
     this.loadProductDetail(p.publicId);
   }
 
@@ -543,6 +563,11 @@ export class AddEditPurchaseRequestComponent {
       this.addingLine.set(false);
       return;
     }
+    if (this.normalizeUnitId(detail.publicId) !== this.normalizeUnitId(this.productId())) {
+      this.error.set(this.i18n.translate('purchaseRequestForm.productLoading'));
+      this.addingLine.set(false);
+      return;
+    }
 
     const qty = Number(this.draftQty());
     const unitCost = Number(this.draftUnitCost());
@@ -559,8 +584,14 @@ export class AddEditPurchaseRequestComponent {
 
     const unitId =
       this.normalizeUnitId(this.lineDraft.controls.unitPublicId.value) ||
-      this.normalizeUnitId(detail.baseUnitPublicId);
-    const unit = this.units().find((u) => this.normalizeUnitId(u.publicId) === unitId);
+      this.resolveProductUnitId(detail);
+    if (!unitId) {
+      this.setControlError(this.lineDraft.controls.unitPublicId, 'required');
+      this.addingLine.set(false);
+      return;
+    }
+    const unit = this.findUnit(unitId);
+    const unitNames = this.resolveUnitNames(unitId, detail.publicId, unit);
     const amounts = calcLineAmounts(qty, unitCost, this.effectiveTaxRatePercent());
 
     const line: DraftLine = {
@@ -571,8 +602,8 @@ export class AddEditPurchaseRequestComponent {
       productNameEn: detail.nameEn,
       productVariantPublicId: null,
       unitPublicId: unitId,
-      unitNameAr: unit?.nameAr ?? '',
-      unitNameEn: unit?.nameEn ?? '',
+      unitNameAr: unitNames.nameAr,
+      unitNameEn: unitNames.nameEn,
       qty,
       unitCost,
       ...amounts,
@@ -597,6 +628,13 @@ export class AddEditPurchaseRequestComponent {
     return normalizeGuidString(id ?? '');
   }
 
+  private resolveProductUnitId(detail: ProductDetailDto): string {
+    return (
+      this.normalizeUnitId(detail.purchaseUnitPublicId) ||
+      this.normalizeUnitId(detail.baseUnitPublicId)
+    );
+  }
+
   private setupSearchStreams(): void {
     this.productSearchRequest
       .pipe(
@@ -611,7 +649,11 @@ export class AddEditPurchaseRequestComponent {
           return this.productsApi
             .listPaged({ pageNumber: 1, pageSize: 25, search: trimmed, includeInactive: false })
             .pipe(
-              map((page) => (page.items ?? []).map((row) => toOpeningBalanceProductOption(row))),
+              map((page) => {
+                const items = page.items ?? [];
+                this.mergeProductBaseUnitsFromList(items);
+                return items.map((row) => toOpeningBalanceProductOption(row));
+              }),
               catchError(() => of([] as OpeningBalanceProductOption[])),
               finalize(() => this.productCatalogLoading.set(false)),
             );
@@ -751,9 +793,111 @@ export class AddEditPurchaseRequestComponent {
         .listPaged({ pageNumber: 1, pageSize: PRODUCT_CATALOG_PAGE_SIZE, includeInactive: false })
         .pipe(map((page) => page.items ?? []), catchError(() => of([]))),
     }).pipe(
-      map(({ lookup, list }) => mergeLookupWithListBarcodes(lookup, list)),
+      map(({ lookup, list }) => {
+        this.mergeProductBaseUnitsFromList(list);
+        return mergeLookupWithListBarcodes(lookup, list);
+      }),
       catchError(() => of([] as OpeningBalanceProductOption[])),
     );
+  }
+
+  private mergeProductBaseUnitsFromList(items: ProductListItemDto[]): void {
+    if (items.length === 0) {
+      return;
+    }
+    this.productBaseUnits.update((map) => {
+      const next = new Map(map);
+      for (const item of items) {
+        const productId = this.normalizeUnitId(item.publicId);
+        const unitId = this.normalizeUnitId(item.baseUnitPublicId);
+        if (!productId || !unitId) {
+          continue;
+        }
+        next.set(productId, {
+          unitId,
+          nameAr: item.baseUnitNameAr?.trim() ?? '',
+          nameEn: item.baseUnitNameEn?.trim() ?? '',
+          code: item.baseUnitCode?.trim() ?? '',
+        });
+      }
+      return next;
+    });
+  }
+
+  private applyProductUnitHint(productPublicId: string): void {
+    const hint = this.productBaseUnits().get(this.normalizeUnitId(productPublicId));
+    if (!hint) {
+      return;
+    }
+    this.ensureUnitInLookup(hint);
+    this.lineDraft.patchValue({ unitPublicId: hint.unitId });
+  }
+
+  private ensureUnitInLookup(hint: ProductUnitHint): void {
+    const unitId = this.normalizeUnitId(hint.unitId);
+    if (!unitId || this.findUnit(unitId)) {
+      return;
+    }
+    this.units.update((rows) => [
+      ...rows,
+      {
+        publicId: unitId,
+        code: hint.code || unitId.slice(0, 8),
+        nameAr: hint.nameAr || '—',
+        nameEn: hint.nameEn || '—',
+        isActive: true,
+      },
+    ]);
+  }
+
+  private ensureUnitInLookupById(unitId: string, productPublicId: string): void {
+    const normalized = this.normalizeUnitId(unitId);
+    if (!normalized) {
+      return;
+    }
+    if (this.findUnit(normalized)) {
+      return;
+    }
+    const hint = this.productBaseUnits().get(this.normalizeUnitId(productPublicId));
+    if (hint && this.normalizeUnitId(hint.unitId) === normalized) {
+      this.ensureUnitInLookup(hint);
+      return;
+    }
+    this.unitsApi
+      .getByPublicId(normalized)
+      .pipe(catchError(() => of(null)))
+      .subscribe((unit) => {
+        if (!unit) {
+          return;
+        }
+        this.ensureUnitInLookup({
+          unitId: unit.publicId,
+          nameAr: unit.nameAr,
+          nameEn: unit.nameEn,
+          code: unit.code,
+        });
+      });
+  }
+
+  private findUnit(unitId: string): UnitLookupItem | undefined {
+    const normalized = this.normalizeUnitId(unitId);
+    return this.units().find((u) => this.normalizeUnitId(u.publicId) === normalized);
+  }
+
+  private resolveUnitNames(
+    unitId: string,
+    productPublicId: string,
+    unit?: UnitLookupItem,
+  ): { nameAr: string; nameEn: string } {
+    const resolved = unit ?? this.findUnit(unitId);
+    if (resolved) {
+      return { nameAr: resolved.nameAr, nameEn: resolved.nameEn };
+    }
+    const hint = this.productBaseUnits().get(this.normalizeUnitId(productPublicId));
+    if (hint && this.normalizeUnitId(hint.unitId) === this.normalizeUnitId(unitId)) {
+      return { nameAr: hint.nameAr || '—', nameEn: hint.nameEn || '—' };
+    }
+    return { nameAr: '—', nameEn: '—' };
   }
 
   private loadWarehousesForBranch(branchPublicId: string): void {
@@ -823,39 +967,52 @@ export class AddEditPurchaseRequestComponent {
     });
 
     this.lines.set(
-      detail.lines.map((line) => ({
-        id: line.publicId,
-        productPublicId: line.productPublicId,
-        productCode: line.productCode,
-        productNameAr: line.productNameAr,
-        productNameEn: line.productNameEn,
-        productVariantPublicId: line.productVariantPublicId ?? null,
-        unitPublicId: line.unitPublicId,
-        unitNameAr: line.unitNameAr,
-        unitNameEn: line.unitNameEn,
-        qty: line.qty,
-        unitCost: line.unitCost,
-        lineTotal: line.lineTotal,
-        taxAmount: line.taxAmount,
-        netLineTotal: line.netLineTotal,
-      })),
+      detail.lines.map((line) => {
+        const unitId = this.normalizeUnitId(line.unitPublicId);
+        const unit = this.findUnit(unitId);
+        const names = this.resolveUnitNames(unitId, line.productPublicId, unit);
+        return {
+          id: line.publicId,
+          productPublicId: line.productPublicId,
+          productCode: line.productCode,
+          productNameAr: line.productNameAr,
+          productNameEn: line.productNameEn,
+          productVariantPublicId: line.productVariantPublicId ?? null,
+          unitPublicId: unitId,
+          unitNameAr: line.unitNameAr?.trim() || names.nameAr,
+          unitNameEn: line.unitNameEn?.trim() || names.nameEn,
+          qty: line.qty,
+          unitCost: line.unitCost,
+          lineTotal: line.lineTotal,
+          taxAmount: line.taxAmount,
+          netLineTotal: line.netLineTotal,
+        };
+      }),
     );
     this.isDirty.set(false);
   }
 
   private loadProductDetail(publicId: string): void {
-    this.productsApi.getByPublicId(publicId).subscribe({
-      next: (detail) => {
-        this.selectedProductDetail.set(detail);
-        const unitId = this.normalizeUnitId(detail.baseUnitPublicId);
-        this.lineDraft.patchValue({ unitPublicId: unitId });
-        if (detail.purchasePrice != null && detail.purchasePrice > 0) {
-          this.draftUnitCost.set(String(detail.purchasePrice));
-          this.lineDraft.patchValue({ unitCost: detail.purchasePrice });
-        }
-      },
-      error: (err) => this.error.set(this.resolveError(err)),
-    });
+    this.productDetailLoading.set(true);
+    this.productsApi
+      .getByPublicId(publicId)
+      .pipe(finalize(() => this.productDetailLoading.set(false)))
+      .subscribe({
+        next: (detail) => {
+          if (this.normalizeUnitId(this.productId()) !== this.normalizeUnitId(detail.publicId)) {
+            return;
+          }
+          this.selectedProductDetail.set(detail);
+          const unitId = this.resolveProductUnitId(detail);
+          this.lineDraft.patchValue({ unitPublicId: unitId });
+          this.ensureUnitInLookupById(unitId, detail.publicId);
+          if (detail.purchasePrice != null && detail.purchasePrice > 0) {
+            this.draftUnitCost.set(String(detail.purchasePrice));
+            this.lineDraft.patchValue({ unitCost: detail.purchasePrice });
+          }
+        },
+        error: (err) => this.error.set(this.resolveError(err)),
+      });
   }
 
   private updateLine(lineId: string, patch: Partial<Pick<DraftLine, 'qty' | 'unitCost' | 'unitPublicId' | 'unitNameAr' | 'unitNameEn'>>): void {

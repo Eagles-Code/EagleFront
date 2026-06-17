@@ -1,6 +1,6 @@
 import type { PrintPreviewLayout, PrintPreviewResponse } from './models/print-document.model';
 import { PRINT_PREVIEW_LAYOUT_STYLES } from './print-preview-layout.styles';
-import { rewritePrintPreviewAssetUrls } from './print-preview-html.util';
+import { preparePrintPreviewHtml } from './print-preview-html.util';
 
 const CONTENT_GAP_PX = 6;
 
@@ -49,8 +49,15 @@ export function paginatePrintPreviewLayout(layout: PrintPreviewLayout): PrintPre
 function prepareLayoutHtml(layout: PrintPreviewLayout): PrintPreviewLayout {
   return {
     ...layout,
-    headerHtml: rewritePrintPreviewAssetUrls(layout.headerHtml),
-    rowHtmls: layout.rowHtmls.map((row) => rewritePrintPreviewAssetUrls(row)),
+    headerHtml: preparePrintPreviewHtml(layout.headerHtml),
+    rowHtmls: layout.rowHtmls.map((row) => preparePrintPreviewHtml(row)),
+    summaryHtml: layout.summaryHtml ? preparePrintPreviewHtml(layout.summaryHtml) : null,
+    tableFooterRowHtml: layout.tableFooterRowHtml
+      ? preparePrintPreviewHtml(layout.tableFooterRowHtml)
+      : null,
+    totalsHtml: layout.totalsHtml ? preparePrintPreviewHtml(layout.totalsHtml) : null,
+    notesHtml: layout.notesHtml ? preparePrintPreviewHtml(layout.notesHtml) : null,
+    signaturesHtml: layout.signaturesHtml ? preparePrintPreviewHtml(layout.signaturesHtml) : null,
   };
 }
 

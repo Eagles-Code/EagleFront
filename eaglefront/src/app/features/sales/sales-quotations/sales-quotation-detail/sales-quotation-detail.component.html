@@ -1,0 +1,202 @@
+<div class="sqd-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="sqd-banner sqd-banner--warn">{{ 'salesQuotationManagement.noPermission' | translate }}</div>
+  } @else {
+    <header class="surface-card sqd-topbar">
+      <div>
+        <button type="button" class="sqd-back" (click)="back()">
+          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+          {{ 'salesQuotationDetail.backToList' | translate }}
+        </button>
+        <h1>
+          {{ 'salesQuotationDetail.pageTitle' | translate }}
+          @if (detail(); as d) {
+            <span>#{{ d.documentNo }}</span>
+          }
+        </h1>
+      </div>
+      <div class="sqd-topbar__actions">
+        @if (detail() && hasPrintPermission()) {
+          <button type="button" class="sqd-btn sqd-btn--outline" (click)="print()">
+            <span class="material-symbols-outlined" translate="no">print</span>
+            {{ 'salesQuotationDetail.actionPrint' | translate }}
+          </button>
+          <app-print-export-toolbar
+            resourceCode="sales.quotation"
+            [hidePrint]="true"
+            [disabled]="loading()"
+            (printClick)="print()"
+            (exportPdfClick)="exportPdf()"
+            (exportExcelClick)="exportExcel()"
+            (exportCsvClick)="exportCsv()"
+          />
+        }
+        @if (canEdit()) {
+          <a class="sqd-btn sqd-btn--outline" [routerLink]="['/app/sales/quotations', detail()?.publicId, 'edit']">
+            <span class="material-symbols-outlined" translate="no">edit</span>
+            {{ 'salesQuotationDetail.actionEdit' | translate }}
+          </a>
+        }
+        @if (canPost()) {
+          <button type="button" class="sqd-btn sqd-btn--primary" [disabled]="actionBusy()" (click)="post()">
+            <span class="material-symbols-outlined" translate="no">send</span>
+            {{ 'salesQuotationDetail.actionApproveSend' | translate }}
+          </button>
+        }
+        @if (canCancel()) {
+          <button type="button" class="sqd-btn sqd-btn--danger" [disabled]="actionBusy()" (click)="cancelQuotation()">
+            <span class="material-symbols-outlined" translate="no">block</span>
+            {{ 'salesQuotationDetail.actionCancel' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="sqd-banner sqd-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (message()) {
+      <div class="sqd-banner sqd-banner--ok" role="status">{{ message() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="sqd-loading">{{ 'salesQuotationDetail.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <main class="sqd-main">
+        <div class="sqd-bento">
+          <section class="surface-card sqd-bento-card sqd-bento-card--customer">
+            <header class="sqd-bento-card__head">
+              <h2>{{ 'salesQuotationForm.sectionCustomerInfo' | translate }}</h2>
+            </header>
+            <dl class="sqd-meta">
+              <div><dt>{{ 'salesQuotationDetail.customer' | translate }}</dt><dd>{{ customerName(d) }}</dd></div>
+              <div><dt>{{ 'salesQuotationDetail.branch' | translate }}</dt><dd>{{ branchName(d) }}</dd></div>
+              <div><dt>{{ 'salesQuotationDetail.warehouse' | translate }}</dt><dd>{{ warehouseName(d) }}</dd></div>
+              <div><dt>{{ 'salesQuotationDetail.currency' | translate }}</dt><dd>{{ d.currencyCode }} ({{ d.exchangeRate }})</dd></div>
+            </dl>
+          </section>
+
+          <section class="surface-card sqd-bento-card sqd-bento-card--dates">
+            <header class="sqd-bento-card__head">
+              <h2>{{ 'salesQuotationForm.sectionDatesValidity' | translate }}</h2>
+            </header>
+            <dl class="sqd-dates">
+              <div><dt>{{ 'salesQuotationDetail.quotationDate' | translate }}</dt><dd>{{ formatDate(d.quotationDate) }}</dd></div>
+              <div><dt>{{ 'salesQuotationForm.expiryDateLabel' | translate }}</dt><dd class="sqd-dates__expiry">{{ formatDate(d.validUntil) }}</dd></div>
+            </dl>
+          </section>
+        </div>
+
+        <section class="surface-card sqd-lines">
+          <h2>{{ 'salesQuotationForm.sectionLines' | translate }}</h2>
+          @if (d.lines.length === 0) {
+            <p class="sqd-muted">{{ 'salesQuotationDetail.noLines' | translate }}</p>
+          } @else {
+            <div class="sqd-table-wrap">
+              <table class="sqd-table">
+                <thead>
+                  <tr>
+                    <th class="sqd-col-image">{{ 'salesQuotationForm.colImage' | translate }}</th>
+                    <th class="sqd-col-no">{{ 'salesQuotationForm.colRowNo' | translate }}</th>
+                    <th>{{ 'salesQuotationForm.colProduct' | translate }}</th>
+                    <th>{{ 'salesQuotationForm.colQty' | translate }}</th>
+                    <th>{{ 'salesQuotationForm.colPrice' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of d.lines; track line.publicId; let i = $index) {
+                    <tr>
+                      <td class="sqd-col-image">
+                        <span class="sqd-product-logo">
+                          @if (lineLogoSrc(line); as src) {
+                            <img [src]="src" [alt]="lineProductName(line)" loading="lazy" />
+                          } @else {
+                            <span class="material-symbols-outlined" translate="no">inventory_2</span>
+                          }
+                        </span>
+                      </td>
+                      <td class="sqd-col-no">{{ (i + 1).toString().padStart(2, '0') }}</td>
+                      <td>
+                        <strong>{{ lineProductName(line) }}</strong>
+                        <small>{{ line.productCode }}</small>
+                      </td>
+                      <td>{{ line.qty | number: '1.2-2' }}</td>
+                      <td class="sqd-line-price">{{ line.unitPrice | number: '1.2-2' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+
+        @if (quotationTerms(d); as terms) {
+          <section class="surface-card sqd-terms">
+            <h2>{{ 'salesQuotationDetail.notes' | translate }}</h2>
+            <p>{{ terms }}</p>
+          </section>
+        }
+
+        <div class="sqd-footer-grid">
+          <div class="sqd-footer-main">
+            <section class="surface-card sqd-attachments">
+              <div class="sqd-attachments__head">
+                <h2>{{ 'salesQuotationDetail.attachments' | translate: { count: d.attachments.length } }}</h2>
+                @if (canUploadAttachment()) {
+                  <button type="button" class="sqd-btn sqd-btn--outline" [disabled]="uploadBusy()" (click)="triggerUpload()">
+                    <span class="material-symbols-outlined" translate="no">upload</span>
+                    {{ 'salesQuotationDetail.upload' | translate }}
+                  </button>
+                  <input #fileInput type="file" hidden (change)="onFileSelected($event)" />
+                }
+              </div>
+              @if (d.attachments.length === 0) {
+                <p class="sqd-muted">{{ 'salesQuotationDetail.noAttachments' | translate }}</p>
+              } @else {
+                <div class="sqd-files">
+                  @for (att of d.attachments; track att.publicId) {
+                    <div class="sqd-file">
+                      <span class="material-symbols-outlined" translate="no">description</span>
+                      <div>
+                        <strong>{{ att.fileName }}</strong>
+                        <small>{{ formatFileSize(att.fileSize) }}</small>
+                      </div>
+                      <button
+                        type="button"
+                        [disabled]="downloadBusyId() === att.publicId"
+                        (click)="download(att)"
+                        [attr.aria-label]="'salesQuotationDetail.download' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">download</span>
+                      </button>
+                      @if (canUploadAttachment()) {
+                        <button
+                          type="button"
+                          class="sqd-danger"
+                          [disabled]="downloadBusyId() === att.publicId"
+                          (click)="deleteAttachment(att)"
+                          [attr.aria-label]="'salesQuotationDetail.deleteAttachment' | translate"
+                        >
+                          <span class="material-symbols-outlined" translate="no">delete</span>
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </section>
+          </div>
+
+          <aside class="sqd-totals-hero">
+            <div class="sqd-totals-hero__glow" aria-hidden="true"></div>
+            <div class="sqd-totals-hero__content">
+              <span class="sqd-totals-hero__label">{{ 'salesQuotationForm.netTotal' | translate }}</span>
+              <strong class="sqd-totals-hero__amount">{{ d.netTotal | number: '1.2-2' }}</strong>
+              <span class="sqd-totals-hero__currency">{{ d.currencyCode }}</span>
+            </div>
+          </aside>
+        </div>
+      </main>
+    }
+  }
+</div>

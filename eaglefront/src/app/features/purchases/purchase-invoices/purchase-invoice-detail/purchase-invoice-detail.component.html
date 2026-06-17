@@ -29,7 +29,7 @@
           </a>
         }
         @if (canPost()) {
-          <button type="button" class="pid-btn pid-btn--primary" [disabled]="actionBusy()" (click)="openPostModal()">
+          <button type="button" class="pid-btn pid-btn--primary" [disabled]="actionBusy()" (click)="postInvoice()">
             <span class="material-symbols-outlined" translate="no">check_circle</span>
             {{ 'purchaseInvoiceDetail.actionPost' | translate }}
           </button>
@@ -90,6 +90,9 @@
                     <th>{{ 'purchaseInvoiceForm.colDiscount' | translate }}</th>
                     <th>{{ 'purchaseInvoiceForm.colTax' | translate }}</th>
                     <th>{{ 'purchaseInvoiceForm.colNet' | translate }}</th>
+                    @if (hasSerialColumns(d)) {
+                      <th>{{ 'purchaseInvoiceForm.colSerialNo' | translate }}</th>
+                    }
                     @if (hasBatchColumns(d)) {
                       <th>{{ 'purchaseInvoiceForm.colBatchNo' | translate }}</th>
                       <th>{{ 'purchaseInvoiceForm.colProductionDate' | translate }}</th>
@@ -110,6 +113,9 @@
                       <td>{{ line.discountAmount | number: '1.2-2' }}</td>
                       <td>{{ line.taxAmount | number: '1.2-2' }}</td>
                       <td>{{ line.netLineTotal | number: '1.2-2' }}</td>
+                      @if (hasSerialColumns(d)) {
+                        <td>{{ line.serialNo?.trim() || '—' }}</td>
+                      }
                       @if (hasBatchColumns(d)) {
                         <td>{{ line.batchNo || '—' }}</td>
                         <td>{{ formatDate(line.productionDate, i18n.lang()) }}</td>
@@ -120,12 +126,12 @@
                 </tbody>
                 <tfoot>
                   <tr>
-                    <td [attr.colspan]="hasBatchColumns(d) ? 4 : 4">{{ 'purchaseInvoiceForm.subTotal' | translate }}</td>
+                    <td colspan="4">{{ 'purchaseInvoiceForm.subTotal' | translate }}</td>
                     <td>{{ d.discountAmount | number: '1.2-2' }}</td>
                     <td>{{ d.taxAmount | number: '1.2-2' }}</td>
                     <td>{{ d.netTotal | number: '1.2-2' }}</td>
-                    @if (hasBatchColumns(d)) {
-                      <td colspan="3"></td>
+                    @if (trackingColumnsCount(d) > 0) {
+                      <td [attr.colspan]="trackingColumnsCount(d)"></td>
                     }
                   </tr>
                 </tfoot>
@@ -165,16 +171,5 @@
         </aside>
       </main>
     }
-  }
-
-  @if (postModalOpen() && detail(); as d) {
-    <app-purchase-invoice-post-modal
-      [netTotal]="d.netTotal"
-      [currencyCode]="d.currencyCode"
-      [branchPublicId]="d.branchPublicId"
-      [initialSettlementTerms]="d.settlementTerms"
-      (cancelled)="closePostModal()"
-      (confirmed)="onPostConfirmed($event)"
-    />
   }
 </div>

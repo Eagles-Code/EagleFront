@@ -105,6 +105,8 @@ export interface PurchaseOrdersListQuery {
   search?: string | null;
   fromUtc?: string | null;
   toUtc?: string | null;
+  availableForInvoiceLink?: boolean;
+  forInvoicePublicId?: string | null;
 }
 
 export interface PurchaseOrderLineInput {

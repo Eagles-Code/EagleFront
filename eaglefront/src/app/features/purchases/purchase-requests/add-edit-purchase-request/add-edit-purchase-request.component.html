@@ -205,7 +205,9 @@
                 <select [formControl]="lineDraft.controls.unitPublicId">
                   <option value="">{{ 'purchaseRequestForm.selectUnit' | translate }}</option>
                   @for (u of units(); track u.publicId) {
-                    <option [value]="u.publicId">{{ i18n.lang() === 'en' ? u.nameEn : u.nameAr }}</option>
+                    <option [value]="normalizeUnitId(u.publicId)">
+                      {{ i18n.lang() === 'en' ? u.nameEn : u.nameAr }}
+                    </option>
                   }
                 </select>
               </div>
@@ -228,7 +230,12 @@
                 [errorKeys]="lineDraftUnitCostErrorKeys"
               />
             </label>
-            <button type="button" class="itf-btn itf-btn--primary itf-add-btn" [disabled]="addingLine()" (click)="addLine()">
+            <button
+              type="button"
+              class="itf-btn itf-btn--primary itf-add-btn"
+              [disabled]="addingLine() || productDetailLoading()"
+              (click)="addLine()"
+            >
               <span class="material-symbols-outlined" translate="no">add</span>
               {{ 'purchaseRequestForm.addLine' | translate }}
             </button>
@@ -257,11 +264,7 @@
                         <small>{{ line.productCode }}</small>
                       </td>
                       <td class="itf-col-unit">
-                        <select class="itf-unit-select" [value]="line.unitPublicId" (change)="onLineUnitChange(line, $any($event.target).value)">
-                          @for (u of units(); track u.publicId) {
-                            <option [value]="u.publicId">{{ i18n.lang() === 'en' ? u.nameEn : u.nameAr }}</option>
-                          }
-                        </select>
+                        <span class="itf-unit-readonly">{{ lineUnitLabel(line) }}</span>
                       </td>
                       <td>
                         <input

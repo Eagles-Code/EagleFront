@@ -180,6 +180,88 @@ export const routes: Routes = [
           ).then((m) => m.PurchaseRequestManagementComponent),
       },
       {
+        path: 'sales/invoices/new',
+        loadComponent: () =>
+          import(
+            './features/sales/sales-invoices/add-edit-sales-invoice/add-edit-sales-invoice.component'
+          ).then((m) => m.AddEditSalesInvoiceComponent),
+      },
+      {
+        path: 'sales/invoices/:publicId/edit',
+        loadComponent: () =>
+          import(
+            './features/sales/sales-invoices/add-edit-sales-invoice/add-edit-sales-invoice.component'
+          ).then((m) => m.AddEditSalesInvoiceComponent),
+      },
+      {
+        path: 'sales/invoices/:publicId/post',
+        loadComponent: () =>
+          import('./features/sales/sales-invoices/sales-invoice-post/sales-invoice-post.component').then(
+            (m) => m.SalesInvoicePostComponent,
+          ),
+      },
+      {
+        path: 'sales/invoices/:publicId',
+        loadComponent: () =>
+          import(
+            './features/sales/sales-invoices/sales-invoice-detail/sales-invoice-detail.component'
+          ).then((m) => m.SalesInvoiceDetailComponent),
+      },
+      {
+        path: 'sales/invoices',
+        loadComponent: () =>
+          import(
+            './features/sales/sales-invoices/sales-invoice-management/sales-invoice-management.component'
+          ).then((m) => m.SalesInvoiceManagementComponent),
+      },
+      {
+        path: 'sales/pos',
+        loadComponent: () =>
+          import('./features/sales/sales-pos/sales-pos.component').then((m) => m.SalesPosComponent),
+      },
+      {
+        path: 'sales/shifts',
+        loadComponent: () =>
+          import('./features/sales/sales-pos-shifts-management/sales-pos-shifts-management.component').then(
+            (m) => m.SalesPosShiftsManagementComponent,
+          ),
+      },
+      {
+        path: 'sales/settings',
+        loadComponent: () =>
+          import('./features/sales/sales-settings/sales-settings.component').then(
+            (m) => m.SalesSettingsComponent,
+          ),
+      },
+      {
+        path: 'sales/quotations/new',
+        loadComponent: () =>
+          import(
+            './features/sales/sales-quotations/add-edit-sales-quotation/add-edit-sales-quotation.component'
+          ).then((m) => m.AddEditSalesQuotationComponent),
+      },
+      {
+        path: 'sales/quotations/:publicId/edit',
+        loadComponent: () =>
+          import(
+            './features/sales/sales-quotations/add-edit-sales-quotation/add-edit-sales-quotation.component'
+          ).then((m) => m.AddEditSalesQuotationComponent),
+      },
+      {
+        path: 'sales/quotations/:publicId',
+        loadComponent: () =>
+          import(
+            './features/sales/sales-quotations/sales-quotation-detail/sales-quotation-detail.component'
+          ).then((m) => m.SalesQuotationDetailComponent),
+      },
+      {
+        path: 'sales/quotations',
+        loadComponent: () =>
+          import(
+            './features/sales/sales-quotations/sales-quotation-management/sales-quotation-management.component'
+          ).then((m) => m.SalesQuotationManagementComponent),
+      },
+      {
         path: 'tax-rates/new',
         loadComponent: () =>
           import('./features/tax-rates/add-edit-tax-rate/add-edit-tax-rate.component').then(

@@ -1,6 +1,8 @@
 import { PURCHASE_REQUEST_PERMISSIONS } from '../../core/purchases/purchase-request-permissions';
 import { PURCHASE_ORDER_PERMISSIONS } from '../../core/purchases/purchase-order-permissions';
 import { PURCHASE_INVOICE_PERMISSIONS } from '../../core/purchases/purchase-invoice-permissions';
+import { SALES_QUOTATION_PERMISSIONS } from '../../core/sales/sales-quotation-permissions';
+import { SALES_INVOICE_PERMISSIONS } from '../../core/sales/sales-invoice-permissions';
 import { INVENTORY_BALANCE_PERMISSIONS } from '../../core/inventory/inventory-balance-permissions';
 import { INVENTORY_BATCH_PERMISSIONS } from '../../core/inventory/inventory-batch-permissions';
 import { INVENTORY_MOVEMENT_PERMISSIONS } from '../../core/inventory/inventory-movement-permissions';
@@ -148,6 +150,41 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         path: '/app/purchases/invoices',
         labelKey: 'shell.nav.items.purchaseInvoices',
         viewPermission: PURCHASE_INVOICE_PERMISSIONS.view,
+      },
+    ],
+  },
+  {
+    id: 'sales',
+    labelKey: 'shell.nav.sections.sales',
+    items: [
+      {
+        path: '/app/sales/invoices',
+        labelKey: 'shell.nav.items.salesInvoices',
+        viewPermission: SALES_INVOICE_PERMISSIONS.view,
+      },
+      {
+        path: '/app/sales/pos',
+        labelKey: 'shell.nav.items.salesPos',
+        viewPermission: SALES_INVOICE_PERMISSIONS.create,
+      },
+      {
+        path: '/app/sales/shifts',
+        labelKey: 'shell.nav.items.posShifts',
+        viewPermission: SALES_INVOICE_PERMISSIONS.create,
+      },
+      {
+        path: '/app/sales/quotations',
+        labelKey: 'shell.nav.items.salesQuotations',
+        viewPermission: SALES_QUOTATION_PERMISSIONS.view,
+      },
+      {
+        path: '/app/sales/settings',
+        labelKey: 'shell.nav.items.salesSettings',
+        viewPermissions: [
+          SALES_INVOICE_PERMISSIONS.view,
+          'Core.DeviceSettings.View',
+          'core.device-settings.view',
+        ],
       },
     ],
   },

@@ -45,7 +45,10 @@ export function buildPurchaseInvoicePrintDocument(
     },
   ];
 
-  const hasBatchLines = detail.lines.some((l) => l.batchNo?.trim());
+  const hasBatchLines = detail.lines.some(
+    (l) => l.batchNo?.trim() || l.productionDate || l.expiryDate,
+  );
+  const hasSerialLines = detail.lines.some((l) => l.serialNo?.trim());
 
   const columns = [
     { key: 'product', header: i18n.translate('purchaseInvoiceForm.colProduct'), order: 0, visible: true },
@@ -69,24 +72,35 @@ export function buildPurchaseInvoicePrintDocument(
     { key: 'net', header: i18n.translate('purchaseInvoiceForm.colNet'), order: 6, visible: true, align: 'end' as const },
   ];
 
+  let nextOrder = 7;
+  if (hasSerialLines) {
+    columns.push({
+      key: 'serialNo',
+      header: i18n.translate('purchaseInvoiceForm.colSerialNo'),
+      order: nextOrder,
+      visible: true,
+    });
+    nextOrder += 1;
+  }
+
   if (hasBatchLines) {
     columns.push(
       {
         key: 'batchNo',
         header: i18n.translate('purchaseInvoiceForm.colBatchNo'),
-        order: 7,
+        order: nextOrder,
         visible: true,
       },
       {
         key: 'productionDate',
         header: i18n.translate('purchaseInvoiceForm.colProductionDate'),
-        order: 8,
+        order: nextOrder + 1,
         visible: true,
       },
       {
         key: 'expiryDate',
         header: i18n.translate('purchaseInvoiceForm.colExpiryDate'),
-        order: 9,
+        order: nextOrder + 2,
         visible: true,
       },
     );
@@ -107,6 +121,9 @@ export function buildPurchaseInvoicePrintDocument(
         line.taxAmount.toFixed(2),
         line.netLineTotal.toFixed(2),
       ];
+      if (hasSerialLines) {
+        cells.push(line.serialNo?.trim() || '—');
+      }
       if (hasBatchLines) {
         cells.push(
           line.batchNo?.trim() || '—',

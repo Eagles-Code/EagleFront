@@ -82,6 +82,7 @@ function normalizeLine(raw: unknown): PurchaseInvoiceLineDto {
     batchNo: strNull(o, 'batchNo', 'BatchNo'),
     productionDate: strNull(o, 'productionDate', 'ProductionDate'),
     expiryDate: strNull(o, 'expiryDate', 'ExpiryDate'),
+    serialNo: strNull(o, 'serialNo', 'SerialNo'),
   };
 }
 
@@ -168,6 +169,8 @@ export function normalizePurchaseInvoiceDetail(raw: unknown): PurchaseInvoiceDet
     remainingAmount: num(o, 'remainingAmount', 'RemainingAmount', 0),
     notesAr: strNull(o, 'notesAr', 'NotesAr'),
     notesEn: strNull(o, 'notesEn', 'NotesEn'),
+    purchaseOrderPublicId: strNull(o, 'purchaseOrderPublicId', 'PurchaseOrderPublicId'),
+    purchaseOrderDocumentNo: strNull(o, 'purchaseOrderDocumentNo', 'PurchaseOrderDocumentNo'),
     postedAt: strNull(o, 'postedAt', 'PostedAt'),
     rowVersion,
     lines: linesRaw.map(normalizeLine),

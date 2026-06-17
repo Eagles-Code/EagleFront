@@ -1,3 +1,4 @@
+import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -69,7 +70,7 @@ export class PayrollRunDetailsComponent {
   protected readonly loading = signal(true);
   protected readonly actionBusy = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
+  protected readonly success = createTransientMessageSignal();
   protected readonly detail = signal<PayrollRunDetailDto | null>(null);
   protected readonly items = signal<PayrollItemListItemDto[]>([]);
   protected readonly byEmployee = signal<PayrollItemsByEmployeeDto[]>([]);

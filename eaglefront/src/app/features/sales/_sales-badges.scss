@@ -1,0 +1,50 @@
+.sim-badge {
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font: var(--font-label-bold);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.sim-badge--draft {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.sim-badge--paid {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.sim-badge--partial {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.sim-badge--unpaid {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.sim-badge--unknown {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.sif-chip {
+  border: 1px solid #c4c6cf;
+  background: #fff;
+  border-radius: 999px;
+  padding: 0.45rem 1rem;
+  cursor: pointer;
+  font: var(--font-label-sm);
+  color: #43474e;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+
+  &--active {
+    background: #1a365d;
+    color: #fff;
+    border-color: #1a365d;
+  }
+}

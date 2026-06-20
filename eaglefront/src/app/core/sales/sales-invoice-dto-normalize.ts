@@ -1,11 +1,13 @@
 import { parseApiEnum, pickField } from '../api/parse-api-enum';
 import type { PagedResult } from '../models/api-response.model';
 import { normalizeGuidString } from '../organizations/organization-dto-normalize';
+import { normalizeDocumentAttachmentBase } from '../document-attachment/document-attachment-normalize.util';
 import type {
   ApprovalStatusValue,
   DocumentStatusValue,
   PaymentStatusValue,
   SalesInvoiceDetailDto,
+  SalesInvoiceAttachmentDto,
   SalesInvoiceLineDto,
   SalesInvoiceListItemDto,
   SalesInvoicePrintDto,
@@ -94,10 +96,14 @@ function normalizeLine(raw: unknown): SalesInvoiceLineDto {
     qty: num(o, 'qty', 'Qty', 0),
     deliveredQty: num(o, 'deliveredQty', 'DeliveredQty', 0) || undefined,
     returnedQty: num(o, 'returnedQty', 'ReturnedQty', 0) || undefined,
-    returnableQty:
-      (o['returnableQty'] ?? o['ReturnableQty']) != null
-        ? num(o, 'returnableQty', 'ReturnableQty', 0)
-        : undefined,
+    returnableQty: (() => {
+      if (o['returnableQty'] ?? o['ReturnableQty'] != null) {
+        return num(o, 'returnableQty', 'ReturnableQty', 0);
+      }
+      const delivered = num(o, 'deliveredQty', 'DeliveredQty', num(o, 'qty', 'Qty', 0));
+      const returned = num(o, 'returnedQty', 'ReturnedQty', 0);
+      return Math.max(0, delivered - returned);
+    })(),
     unitPrice: num(o, 'unitPrice', 'UnitPrice', 0),
     lineTotal: num(o, 'lineTotal', 'LineTotal', 0),
     discountAmount: num(o, 'discountAmount', 'DiscountAmount', 0),
@@ -132,9 +138,19 @@ export function normalizeSalesInvoiceListItem(raw: unknown): SalesInvoiceListIte
   };
 }
 
+function normalizeAttachment(raw: unknown): SalesInvoiceAttachmentDto {
+  const base = normalizeDocumentAttachmentBase(raw);
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const parentId =
+    normalizeGuidString(str(o, 'salesInvoicePublicId', 'SalesInvoicePublicId')) ||
+    str(o, 'salesInvoicePublicId', 'SalesInvoicePublicId');
+  return { ...base, salesInvoicePublicId: parentId };
+}
+
 export function normalizeSalesInvoiceDetail(raw: unknown): SalesInvoiceDetailDto {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const linesRaw = o['lines'] ?? o['Lines'];
+  const attachRaw = (o['attachments'] ?? o['Attachments'] ?? []) as unknown[];
   const driverPid = strNull(o, 'deliveryDriverEmployeePublicId', 'DeliveryDriverEmployeePublicId');
   const rowVersionRaw = o['rowVersion'] ?? o['RowVersion'];
   return {
@@ -184,6 +200,7 @@ export function normalizeSalesInvoiceDetail(raw: unknown): SalesInvoiceDetailDto
     postedAt: strNull(o, 'postedAt', 'PostedAt'),
     rowVersion: rowVersionRaw != null ? String(rowVersionRaw) : null,
     lines: Array.isArray(linesRaw) ? linesRaw.map(normalizeLine) : [],
+    attachments: attachRaw.map(normalizeAttachment),
   };
 }
 

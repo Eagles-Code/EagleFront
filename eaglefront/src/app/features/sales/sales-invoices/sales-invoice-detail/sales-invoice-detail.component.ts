@@ -1,8 +1,10 @@
+import { HttpClient } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -10,10 +12,19 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, of, switchMap, EMPTY } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
+import {
+  downloadDocumentAttachment,
+  mapAttachmentsFromDetail,
+} from '../../../../core/document-attachment/document-attachment-actions.util';
+import {
+  DocumentAttachmentsSectionComponent,
+  type DocumentAttachmentItem,
+} from '../../../../core/document-attachment/document-attachments-section.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { SalesPrintService } from '../../../../core/sales/sales-print.service';
 import {
+  DocumentStatus,
   type SalesInvoiceDetailDto,
   type SalesInvoiceLineDto,
   type SalesInvoiceNavigationQuery,
@@ -39,7 +50,7 @@ import {
 
 @Component({
   selector: 'app-sales-invoice-detail',
-  imports: [RouterLink, TranslatePipe, DecimalPipe],
+  imports: [RouterLink, TranslatePipe, DecimalPipe, DocumentAttachmentsSectionComponent],
   templateUrl: './sales-invoice-detail.component.html',
   styleUrls: [
     '../../_sales-badges.scss',
@@ -52,6 +63,7 @@ export class SalesInvoiceDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(SalesInvoicesService);
+  private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   private readonly printService = inject(SalesPrintService);
   private readonly destroyRef = inject(DestroyRef);
@@ -63,6 +75,17 @@ export class SalesInvoiceDetailComponent {
   protected readonly detail = signal<SalesInvoiceDetailDto | null>(null);
   protected readonly previousPublicId = signal<string | null>(null);
   protected readonly nextPublicId = signal<string | null>(null);
+  protected readonly attachmentUploadBusy = signal(false);
+  protected readonly attachmentDownloadBusyId = signal<string | null>(null);
+
+  protected readonly attachments = computed(() => {
+    const d = this.detail();
+    return d ? mapAttachmentsFromDetail(d.attachments ?? []) : [];
+  });
+
+  protected readonly canEditAttachments = computed(
+    () => this.detail()?.status === DocumentStatus.Draft,
+  );
 
   private listContext: SalesInvoiceNavigationQuery = {};
 
@@ -178,6 +201,58 @@ export class SalesInvoiceDetailComponent {
       .printInvoice(d.publicId, { fileName: `sales-invoice-${d.documentNo}` })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe();
+  }
+
+  protected onAttachmentUpload(file: File): void {
+    const d = this.detail();
+    if (!d || !this.canEditAttachments() || !this.hasEditPermission()) return;
+    this.attachmentUploadBusy.set(true);
+    this.error.set(null);
+    this.api
+      .uploadAttachment(d.publicId, file, file.name)
+      .pipe(
+        finalize(() => this.attachmentUploadBusy.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => this.reloadDetail(d.publicId),
+        error: (err) => this.error.set(this.resolveError(err)),
+      });
+  }
+
+  protected onAttachmentDelete(attachmentPublicId: string): void {
+    const d = this.detail();
+    if (!d || !this.canEditAttachments() || !this.hasEditPermission()) return;
+    this.attachmentUploadBusy.set(true);
+    this.error.set(null);
+    this.api
+      .deleteAttachment(d.publicId, attachmentPublicId)
+      .pipe(
+        finalize(() => this.attachmentUploadBusy.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => this.reloadDetail(d.publicId),
+        error: (err) => this.error.set(this.resolveError(err)),
+      });
+  }
+
+  protected onAttachmentDownload(item: DocumentAttachmentItem): void {
+    const d = this.detail();
+    if (!d) return;
+    this.attachmentDownloadBusyId.set(item.publicId);
+    downloadDocumentAttachment(
+      this.http,
+      this.api.attachmentDownloadPath(d.publicId, item.publicId),
+      item.fileName,
+    )
+      .pipe(
+        finalize(() => this.attachmentDownloadBusyId.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        error: (err) => this.error.set(this.resolveError(err)),
+      });
   }
 
   protected goPost(): void {

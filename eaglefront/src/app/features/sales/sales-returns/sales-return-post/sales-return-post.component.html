@@ -140,6 +140,8 @@
                   } @else {
                     <option [value]="SalesReturnRefundMethod.BankTransfer">{{ 'salesReturnPost.methodBank' | translate }}</option>
                     <option [value]="SalesReturnRefundMethod.Card">{{ 'salesReturnPost.methodCard' | translate }}</option>
+                    <option [value]="SalesReturnRefundMethod.Instapay">{{ 'salesInvoiceForm.paymentInstapay' | translate }}</option>
+                    <option [value]="SalesReturnRefundMethod.Cheque">{{ 'salesInvoiceForm.paymentCheque' | translate }}</option>
                   }
                 </select>
               </label>
@@ -154,15 +156,25 @@
                   </select>
                 </label>
               }
-              @if (usesBank(split.controls.paymentMethod.value)) {
+              @if (usesBank(split.controls.paymentMethod.value) || usesCheque(split.controls.paymentMethod.value)) {
                 <label class="srp-field srp-field--wide">
-                  <span>{{ 'salesReturnPost.colBank' | translate }}</span>
+                  <span>{{
+                    usesCheque(split.controls.paymentMethod.value)
+                      ? ('paymentMethod.chequeBank' | translate)
+                      : ('salesReturnPost.colBank' | translate)
+                  }}</span>
                   <select class="srp-control" formControlName="bankAccountPublicId">
                     <option value="">{{ 'salesReturnForm.selectBank' | translate }}</option>
                     @for (b of banks(); track b.publicId) {
                       <option [value]="b.publicId">{{ bankLabel(b) }}</option>
                     }
                   </select>
+                </label>
+              }
+              @if (requiresReference(split.controls.paymentMethod.value)) {
+                <label class="srp-field srp-field--wide">
+                  <span>{{ 'salesInvoicePost.colReference' | translate }}</span>
+                  <input type="text" class="srp-control" formControlName="paymentReferenceNo" />
                 </label>
               }
               @if (splits.length > 1) {

@@ -1,0 +1,159 @@
+:host.doc-att--compact .doc-att-upload-block {
+  margin-bottom: 0;
+}
+
+:host.doc-att--compact .doc-att-upload {
+  min-height: 10rem;
+  padding: var(--space-lg, 1rem);
+}
+
+.doc-att-upload-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md, 0.75rem);
+  margin-bottom: var(--space-lg, 1rem);
+}
+
+.doc-att-upload__label {
+  font: var(--font-label-md, 600 0.875rem/1.4 inherit);
+  color: var(--color-on-surface, inherit);
+}
+
+.doc-att-upload {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm, 0.5rem);
+  min-height: 12rem;
+  padding: var(--space-xl, 1.5rem);
+  border: 2px dashed color-mix(in srgb, var(--color-outline-variant, #cbd5e1) 85%, var(--color-primary, #2563eb));
+  border-radius: var(--radius-md, 0.5rem);
+  background: var(--color-surface-container-low, #f8fafc);
+  text-align: center;
+  color: var(--color-on-surface-variant, #64748b);
+}
+
+.doc-att-upload--clickable {
+  cursor: pointer;
+}
+
+.doc-att-upload--disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.doc-att-upload .material-symbols-outlined {
+  font-size: 2.75rem;
+  color: var(--color-primary, #2563eb);
+}
+
+.doc-att-upload__spinner {
+  animation: doc-att-spin 0.9s linear infinite;
+}
+
+@keyframes doc-att-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.doc-att-upload__hint {
+  font: var(--font-body-md, 400 0.9375rem/1.5 inherit);
+  color: var(--color-on-surface, inherit);
+}
+
+.doc-att-upload small {
+  font: var(--font-body-sm, 400 0.8125rem/1.4 inherit);
+  color: var(--color-on-surface-variant, #64748b);
+}
+
+.doc-att-upload__error {
+  margin: 0;
+  color: var(--color-error, #dc2626);
+  font-size: 0.875rem;
+}
+
+.doc-att-upload__empty {
+  margin: 0;
+  color: var(--color-on-surface-variant, #64748b);
+  font-size: 0.875rem;
+}
+
+.doc-att-upload__files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm, 0.5rem);
+}
+
+.doc-att-upload__file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md, 0.75rem);
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--color-outline-variant, #e2e8f0);
+  border-radius: var(--radius-sm, 0.375rem);
+  background: var(--color-surface, #fff);
+}
+
+.doc-att-upload__file-icon {
+  font-size: 1.75rem !important;
+  color: var(--color-primary, #2563eb);
+}
+
+.doc-att-upload__file-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.doc-att-upload__file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--color-on-surface, inherit);
+}
+
+.doc-att-upload__file-size {
+  font-size: 0.8125rem;
+  color: var(--color-on-surface-variant, #64748b);
+}
+
+.doc-att-upload__file-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.doc-att-upload__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm, 0.375rem);
+  background: transparent;
+  color: var(--color-on-surface-variant, #64748b);
+  cursor: pointer;
+}
+
+.doc-att-upload__icon-btn:hover:not(:disabled) {
+  background: var(--color-surface-container, #f1f5f9);
+  color: var(--color-primary, #2563eb);
+}
+
+.doc-att-upload__icon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.doc-att-upload__icon-btn--danger:hover:not(:disabled) {
+  color: var(--color-error, #dc2626);
+}

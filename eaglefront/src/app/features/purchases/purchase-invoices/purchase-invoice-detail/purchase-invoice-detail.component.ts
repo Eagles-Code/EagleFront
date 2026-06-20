@@ -1,4 +1,5 @@
 import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
+import { HttpClient } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -12,11 +13,21 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
+import {
+  downloadDocumentAttachment,
+  mapAttachmentsFromDetail,
+} from '../../../../core/document-attachment/document-attachment-actions.util';
+import {
+  DocumentAttachmentsSectionComponent,
+  type DocumentAttachmentItem,
+} from '../../../../core/document-attachment/document-attachments-section.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import {
+  DocumentStatus,
   type PurchaseInvoiceDetailDto,
   type PurchaseInvoiceLineDto,
+  PurchaseSettlementTerms,
 } from '../../../../core/purchases/purchase-invoice.model';
 import {
   authHasPurchaseInvoiceApprovePermission,
@@ -35,10 +46,14 @@ import {
   formatPurchaseInvoiceDate,
   settlementTermsLabelKey,
 } from '../purchase-invoice.util';
+import {
+  PurchaseInvoicePostModalComponent,
+  type PurchaseInvoicePostConfirm,
+} from '../purchase-invoice-post-modal/purchase-invoice-post-modal.component';
 
 @Component({
   selector: 'app-purchase-invoice-detail',
-  imports: [RouterLink, TranslatePipe, DecimalPipe],
+  imports: [RouterLink, TranslatePipe, DecimalPipe, PurchaseInvoicePostModalComponent, DocumentAttachmentsSectionComponent],
   templateUrl: './purchase-invoice-detail.component.html',
   styleUrl: './purchase-invoice-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,6 +63,7 @@ export class PurchaseInvoiceDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(PurchaseInvoicesService);
+  private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   private readonly printExport = inject(PrintExportFacade);
   private readonly destroyRef = inject(DestroyRef);
@@ -57,8 +73,20 @@ export class PurchaseInvoiceDetailComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly message = createTransientMessageSignal();
   protected readonly detail = signal<PurchaseInvoiceDetailDto | null>(null);
+  protected readonly postModalOpen = signal(false);
+  protected readonly attachmentUploadBusy = signal(false);
+  protected readonly attachmentDownloadBusyId = signal<string | null>(null);
 
   protected readonly publicId = computed(() => this.route.snapshot.paramMap.get('publicId') ?? '');
+
+  protected readonly attachments = computed(() => {
+    const d = this.detail();
+    return d ? mapAttachmentsFromDetail(d.attachments ?? []) : [];
+  });
+
+  protected readonly canEditAttachments = computed(
+    () => this.detail()?.status === DocumentStatus.Draft,
+  );
 
   protected readonly formatDate = formatPurchaseInvoiceDate;
   protected readonly settlementTermsLabelKey = settlementTermsLabelKey;
@@ -158,7 +186,73 @@ export class PurchaseInvoiceDetailComponent {
     if (!d || !this.canPost()) {
       return;
     }
-    this.runAction(() => this.api.post(d.publicId, {}), 'purchaseInvoiceDetail.postSuccess');
+    this.postModalOpen.set(true);
+  }
+
+  protected closePostModal(): void {
+    this.postModalOpen.set(false);
+  }
+
+  protected confirmPostInvoice(confirm: PurchaseInvoicePostConfirm): void {
+    const d = this.detail();
+    if (!d) return;
+    this.postModalOpen.set(false);
+    const needsPayment =
+      d.settlementTerms === PurchaseSettlementTerms.Cash || (d.paidAmount ?? 0) > 0.0001;
+    this.runAction(
+      () =>
+        this.api.post(d.publicId, {
+          paymentMethod: needsPayment ? confirm.paymentMethod ?? undefined : undefined,
+          paymentSafePublicId: confirm.paymentSafePublicId,
+          paymentBankAccountPublicId: confirm.paymentBankAccountPublicId,
+          paymentInstrumentNo: confirm.paymentInstrumentNo,
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      'purchaseInvoiceDetail.postSuccess',
+    );
+  }
+
+  protected onAttachmentUpload(file: File): void {
+    const d = this.detail();
+    if (!d || !this.canEditAttachments() || !this.hasEditPermission()) return;
+    this.attachmentUploadBusy.set(true);
+    this.error.set(null);
+    this.api
+      .uploadAttachment(d.publicId, file, file.name)
+      .pipe(finalize(() => this.attachmentUploadBusy.set(false)))
+      .subscribe({
+        next: () => this.load(),
+        error: (err) => this.error.set(this.resolveError(err)),
+      });
+  }
+
+  protected onAttachmentDelete(attachmentPublicId: string): void {
+    const d = this.detail();
+    if (!d || !this.canEditAttachments() || !this.hasEditPermission()) return;
+    this.attachmentUploadBusy.set(true);
+    this.error.set(null);
+    this.api
+      .deleteAttachment(d.publicId, attachmentPublicId)
+      .pipe(finalize(() => this.attachmentUploadBusy.set(false)))
+      .subscribe({
+        next: () => this.load(),
+        error: (err) => this.error.set(this.resolveError(err)),
+      });
+  }
+
+  protected onAttachmentDownload(item: DocumentAttachmentItem): void {
+    const d = this.detail();
+    if (!d) return;
+    this.attachmentDownloadBusyId.set(item.publicId);
+    downloadDocumentAttachment(
+      this.http,
+      this.api.attachmentDownloadPath(d.publicId, item.publicId),
+      item.fileName,
+    )
+      .pipe(finalize(() => this.attachmentDownloadBusyId.set(null)))
+      .subscribe({
+        error: (err) => this.error.set(this.resolveError(err)),
+      });
   }
 
   private runAction(

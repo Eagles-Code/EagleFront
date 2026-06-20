@@ -47,6 +47,8 @@ import {
   PAYROLL_SYSTEM_SETTING_KEYS,
   SystemSettingsService,
 } from '../../core/system-settings/system-settings.service';
+import { BankAccountsLookupService } from '../../core/treasury/bank-accounts-lookup.service';
+import type { BankAccountLedgerLookupDto } from '../../core/models/ledger-dimension.model';
 import { formatReportMoney } from '../accounting-reports/report-currency.util';
 import { accountDisplayName } from '../accounts/account-tree.util';
 import { formatReportError } from '../accounting-reports/report-errors.util';
@@ -78,6 +80,7 @@ export class AccountingSettingsComponent {
   private readonly fiscalYearsApi = inject(FiscalYearsService);
   private readonly warehousesApi = inject(WarehousesService);
   private readonly systemSettingsApi = inject(SystemSettingsService);
+  private readonly banksLookupApi = inject(BankAccountsLookupService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
 
@@ -89,6 +92,7 @@ export class AccountingSettingsComponent {
   protected readonly organizationPublicId = signal<string | null>(null);
   protected readonly orgDetail = signal<OrganizationDetailDto | null>(null);
   protected readonly accounts = signal<AccountLookupDto[]>([]);
+  protected readonly bankOptions = signal<BankAccountLedgerLookupDto[]>([]);
   protected readonly currencies = signal<CodeLookupItem[]>([]);
   protected readonly currencyDetail = signal<CurrencyDetailDto | null>(null);
   protected readonly fiscalYear = signal<FiscalYearDetailDto | null>(null);
@@ -117,6 +121,10 @@ export class AccountingSettingsComponent {
     maintenanceCogsAccountPublicId: [''],
     maintenanceInventoryAccountPublicId: [''],
     openingBalancesCounterpartAccountPublicId: [''],
+    defaultNotesReceivableAccountPublicId: [''],
+    defaultNotesPayableAccountPublicId: [''],
+    defaultCardBankAccountPublicId: [''],
+    defaultInstapayBankAccountPublicId: [''],
     autoPostSalesInvoices: [true],
     autoPostPurchaseInvoices: [true],
     autoPostPayroll: [true],
@@ -203,12 +211,21 @@ export class AccountingSettingsComponent {
   }
 
   protected selectedAccountLabel(controlName: string): string {
-    const id = this.form.get(controlName)?.value;
+    const id = normalizeGuidString(String(this.form.get(controlName)?.value ?? ''));
     if (!id) {
       return '';
     }
-    const acc = this.accounts().find((a) => a.publicId === id);
+    const acc = this.accounts().find((a) => normalizeGuidString(a.publicId) === id);
     return acc ? this.accountLabel(acc) : '';
+  }
+
+  protected selectedBankLabel(controlName: string): string {
+    const id = normalizeGuidString(String(this.form.get(controlName)?.value ?? ''));
+    if (!id) {
+      return '';
+    }
+    const bank = this.bankOptions().find((b) => normalizeGuidString(b.publicId) === id);
+    return bank ? this.bankLabel(bank) : '';
   }
 
   protected currencyOptionLabel(c: CodeLookupItem): string {
@@ -277,6 +294,10 @@ export class AccountingSettingsComponent {
       maintenanceInventoryAccountPublicId: raw.maintenanceInventoryAccountPublicId || null,
       openingBalancesCounterpartAccountPublicId:
         raw.openingBalancesCounterpartAccountPublicId || null,
+      defaultNotesReceivableAccountPublicId: raw.defaultNotesReceivableAccountPublicId || null,
+      defaultNotesPayableAccountPublicId: raw.defaultNotesPayableAccountPublicId || null,
+      defaultCardBankAccountPublicId: raw.defaultCardBankAccountPublicId || null,
+      defaultInstapayBankAccountPublicId: raw.defaultInstapayBankAccountPublicId || null,
       autoPostSalesInvoices: this.accountingDtoAutoPostSales,
     });
 
@@ -465,10 +486,12 @@ export class AccountingSettingsComponent {
       warehouses: this.warehousesApi
         .listPaged({ pageNumber: 1, pageSize: 100, includeInactive: false })
         .pipe(catchError(() => of({ items: [] }))),
+      banks: this.banksLookupApi.lookup().pipe(catchError(() => of([]))),
     })
       .pipe(
-        switchMap(({ settings, systemSettings, accounts, orgDetail, currencies, fiscalYear, warehouses }) => {
+        switchMap(({ settings, systemSettings, accounts, orgDetail, currencies, fiscalYear, warehouses, banks }) => {
           this.accounts.set(accounts);
+          this.bankOptions.set(banks);
           this.orgDetail.set(orgDetail);
           const merged = orgDetail
             ? mergeOrganizationCurrencyLookup(currencies, orgDetail)
@@ -658,6 +681,15 @@ export class AccountingSettingsComponent {
       maintenanceInventoryAccountPublicId: dto.maintenanceInventoryAccountPublicId ?? '',
       openingBalancesCounterpartAccountPublicId:
         dto.openingBalancesCounterpartAccountPublicId ?? '',
+      defaultNotesReceivableAccountPublicId: dto.defaultNotesReceivableAccountPublicId ?? '',
+      defaultNotesPayableAccountPublicId: dto.defaultNotesPayableAccountPublicId ?? '',
+      defaultCardBankAccountPublicId: dto.defaultCardBankAccountPublicId ?? '',
+      defaultInstapayBankAccountPublicId: dto.defaultInstapayBankAccountPublicId ?? '',
     });
+  }
+
+  protected bankLabel(b: BankAccountLedgerLookupDto): string {
+    const name = this.i18n.lang() === 'en' ? b.nameEn || b.nameAr : b.nameAr || b.nameEn;
+    return `${b.code} — ${name}`;
   }
 }

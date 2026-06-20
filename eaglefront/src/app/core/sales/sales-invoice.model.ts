@@ -32,6 +32,7 @@ export const SalesInvoicePaymentMethod = {
   Cash: 1,
   Card: 3,
   Cheque: 5,
+  Instapay: 6,
 } as const;
 
 export type SalesInvoicePaymentMethodValue =
@@ -101,6 +102,15 @@ export interface SalesInvoiceLineDto {
   serialNumbers?: string[];
 }
 
+export interface SalesInvoiceAttachmentDto {
+  publicId: string;
+  salesInvoicePublicId: string;
+  fileName: string;
+  filePath: string;
+  fileSize: number;
+  uploadedAt: string;
+}
+
 export interface SalesInvoiceDetailDto {
   publicId: string;
   documentNo: string;
@@ -136,6 +146,7 @@ export interface SalesInvoiceDetailDto {
   postedAt?: string | null;
   rowVersion?: string | null;
   lines: SalesInvoiceLineDto[];
+  attachments: SalesInvoiceAttachmentDto[];
 }
 
 export interface SalesInvoicesSummaryDto {

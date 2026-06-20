@@ -1,3 +1,4 @@
+import { HttpClient } from '@angular/common/http';
 import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
 import { DecimalPipe } from '@angular/common';
 import {
@@ -26,6 +27,14 @@ import {
   switchMap,
 } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
+import {
+  downloadDocumentAttachment,
+  mapAttachmentsFromDetail,
+} from '../../../../core/document-attachment/document-attachment-actions.util';
+import {
+  DocumentAttachmentsSectionComponent,
+  type DocumentAttachmentItem,
+} from '../../../../core/document-attachment/document-attachments-section.component';
 import { BranchesService } from '../../../../core/branches/branches.service';
 import { CurrencyLookupService } from '../../../../core/currencies/currency-lookup.service';
 import { EmployeesService } from '../../../../core/hr/employees.service';
@@ -73,6 +82,16 @@ import { InventorySerialsService } from '../../../../core/inventory/inventory-se
 import { ProductsService } from '../../../../core/products/products.service';
 import { UnitsService } from '../../../../core/units/units.service';
 import { WarehousesService } from '../../../../core/warehouses/warehouses.service';
+import { BankAccountsLookupService } from '../../../../core/treasury/bank-accounts-lookup.service';
+import { AccountingSettingsService } from '../../../../core/accounting/accounting-settings.service';
+import { OrganizationService } from '../../../../core/organizations/organization.service';
+import type { BankAccountLedgerLookupDto } from '../../../../core/models/ledger-dimension.model';
+import type { AccountingSettingDetailDto } from '../../../../core/models/accounting-setting.model';
+import {
+  usesBankPayment,
+  usesChequePayment,
+  resolveDefaultBankPublicId,
+} from '../../../../core/treasury/payment-method.util';
 import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
 import { ReportCurrencyService } from '../../../accounting-reports/report-currency.service';
 import {
@@ -137,6 +156,7 @@ function newLocalLineId(): string {
     DecimalPipe,
     FormFieldFooterComponent,
     SalesLineTrackingModalComponent,
+    DocumentAttachmentsSectionComponent,
   ],
   templateUrl: './add-edit-sales-invoice.component.html',
   styleUrls: [
@@ -171,6 +191,10 @@ export class AddEditSalesInvoiceComponent {
   private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly salesPrint = inject(SalesPrintService);
   private readonly serialsApi = inject(InventorySerialsService);
+  private readonly banksApi = inject(BankAccountsLookupService);
+  private readonly settingsApi = inject(AccountingSettingsService);
+  private readonly orgApi = inject(OrganizationService);
+  private readonly http = inject(HttpClient);
 
   private readonly productSearchRequest = new Subject<string>();
   private readonly customerSearchRequest = new Subject<string>();
@@ -185,6 +209,9 @@ export class AddEditSalesInvoiceComponent {
   protected readonly documentNo = signal('');
   protected readonly rowVersion = signal<string | null>(null);
   protected readonly lines = signal<DraftLine[]>([]);
+  protected readonly attachments = signal<DocumentAttachmentItem[]>([]);
+  protected readonly attachmentUploadBusy = signal(false);
+  protected readonly attachmentDownloadBusyId = signal<string | null>(null);
 
   protected readonly branches = signal<BranchListItemDto[]>([]);
   protected readonly warehouses = signal<WarehouseLookupItem[]>([]);
@@ -209,6 +236,8 @@ export class AddEditSalesInvoiceComponent {
   protected readonly customerSearch = signal('');
   protected readonly customerPickerOpen = signal(false);
   protected readonly customerOptions = signal<PartnerListItemDto[]>([]);
+  protected readonly banks = signal<BankAccountLedgerLookupDto[]>([]);
+  protected readonly accountingSettings = signal<AccountingSettingDetailDto | null>(null);
   protected readonly customerSearchLoading = signal(false);
   protected readonly selectedCustomer = signal<PartnerListItemDto | null>(null);
 
@@ -256,6 +285,7 @@ export class AddEditSalesInvoiceComponent {
     settlementTerms: [SalesSettlementTerms.Cash as SalesSettlementTermsValue, Validators.required],
     paidAmount: [0, [Validators.min(0)]],
     paymentMethod: [SalesInvoicePaymentMethod.Cash as SalesInvoicePaymentMethodValue],
+    paymentBankAccountPublicId: [''],
     paymentInstrumentNo: [''],
     salesPersonUserPublicId: [''],
     isDelivery: [false],
@@ -291,6 +321,7 @@ export class AddEditSalesInvoiceComponent {
   protected readonly filteredCustomerSuggestions = computed(() => this.customerOptions().slice(0, 20));
   protected readonly canPickProducts = computed(() => Boolean(this.branchId().trim() && this.warehousePublicId().trim()));
   protected readonly hasUnsavedChanges = computed(() => this.isDirty());
+  protected readonly canUploadAttachments = computed(() => Boolean(this.invoicePublicId() && !this.isCreate()));
   protected readonly canApprove = computed(() => authHasSalesInvoiceApprovePermission(this.auth));
 
   protected readonly branchFieldErrorKeys: Record<string, string> = {
@@ -307,6 +338,8 @@ export class AddEditSalesInvoiceComponent {
   };
 
   protected readonly isCashSettlement = computed(() => this.settlementTerms() === SalesSettlementTerms.Cash);
+  protected readonly usesBankPayment = computed(() => usesBankPayment(this.paymentMethod()));
+  protected readonly usesChequePayment = computed(() => usesChequePayment(this.paymentMethod()));
   protected readonly isDeliveryOn = toSignal(
     this.form.controls.isDelivery.valueChanges.pipe(startWith(this.form.controls.isDelivery.value)),
     { initialValue: this.form.controls.isDelivery.value },
@@ -479,6 +512,58 @@ export class AddEditSalesInvoiceComponent {
     this.success.set(this.i18n.translate('salesInvoiceForm.shareCopied'));
   }
 
+  protected onAttachmentUpload(file: File): void {
+    const pid = this.invoicePublicId();
+    if (!pid || !this.canUploadAttachments()) return;
+    this.attachmentUploadBusy.set(true);
+    this.error.set(null);
+    this.api
+      .uploadAttachment(pid, file, file.name)
+      .pipe(
+        finalize(() => this.attachmentUploadBusy.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => this.reloadAttachments(pid),
+        error: (err) => this.error.set(this.resolveError(err)),
+      });
+  }
+
+  protected onAttachmentDelete(attachmentPublicId: string): void {
+    const pid = this.invoicePublicId();
+    if (!pid || !this.canUploadAttachments()) return;
+    this.attachmentUploadBusy.set(true);
+    this.error.set(null);
+    this.api
+      .deleteAttachment(pid, attachmentPublicId)
+      .pipe(
+        finalize(() => this.attachmentUploadBusy.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => this.reloadAttachments(pid),
+        error: (err) => this.error.set(this.resolveError(err)),
+      });
+  }
+
+  protected onAttachmentDownload(item: DocumentAttachmentItem): void {
+    const pid = this.invoicePublicId();
+    if (!pid) return;
+    this.attachmentDownloadBusyId.set(item.publicId);
+    downloadDocumentAttachment(
+      this.http,
+      this.api.attachmentDownloadPath(pid, item.publicId),
+      item.fileName,
+    )
+      .pipe(
+        finalize(() => this.attachmentDownloadBusyId.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        error: (err) => this.error.set(this.resolveError(err)),
+      });
+  }
+
   protected onBarcodeInput(value: string): void {
     this.barcode.set(value);
   }
@@ -534,8 +619,21 @@ export class AddEditSalesInvoiceComponent {
 
   protected onPaymentMethodChange(method: SalesInvoicePaymentMethodValue): void {
     this.paymentMethod.set(method);
-    this.form.patchValue({ paymentMethod: method, paymentInstrumentNo: '' }, { emitEvent: false });
+    const defaultBank = resolveDefaultBankPublicId(method, this.accountingSettings());
+    this.form.patchValue(
+      {
+        paymentMethod: method,
+        paymentBankAccountPublicId: defaultBank ?? '',
+        paymentInstrumentNo: '',
+      },
+      { emitEvent: false },
+    );
     this.markDirty();
+  }
+
+  protected bankLabel(b: BankAccountLedgerLookupDto): string {
+    const name = this.i18n.lang() === 'en' ? b.nameEn || b.nameAr : b.nameAr || b.nameEn;
+    return `${b.code} — ${name}`;
   }
 
   protected onCustomerSearchInput(value: string): void {
@@ -914,7 +1012,8 @@ export class AddEditSalesInvoiceComponent {
           settlementTerms: this.settlementTerms(),
           paymentMethod: this.form.controls.paymentMethod.value,
           paymentSafePublicId: null,
-          paymentBankAccountPublicId: null,
+          paymentBankAccountPublicId:
+            this.form.controls.paymentBankAccountPublicId.value.trim() || null,
           paymentReferenceNo: this.form.controls.paymentInstrumentNo.value.trim() || null,
           paidAmount: Number(this.form.controls.paidAmount.value) || 0,
         });
@@ -1119,6 +1218,15 @@ export class AddEditSalesInvoiceComponent {
         .listPaged({ pageNumber: 1, pageSize: 200, includeInactive: false })
         .pipe(catchError(() => of({ items: [] }))),
       catalog: this.loadProductCatalog(),
+      banks: this.banksApi.lookup().pipe(catchError(() => of([] as BankAccountLedgerLookupDto[]))),
+      settings: this.orgApi.getLookup().pipe(
+        map((orgs) => orgs[0]?.publicId ?? ''),
+        switchMap((orgId) =>
+          orgId
+            ? this.settingsApi.getByOrganization(orgId).pipe(catchError(() => of(null)))
+            : of(null),
+        ),
+      ),
     })
       .pipe(
         switchMap((partial) =>
@@ -1128,12 +1236,14 @@ export class AddEditSalesInvoiceComponent {
         ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(({ branches, units, currencies, taxRates, users, catalog, defaultCurrency }) => {
+      .subscribe(({ branches, units, currencies, taxRates, users, catalog, defaultCurrency, banks, settings }) => {
         this.branches.set(branches.items ?? []);
         this.units.set(units);
         this.currencies.set(currencies);
         this.salesUsers.set(users.items ?? []);
         this.productOptions.set(catalog);
+        this.banks.set(banks);
+        this.accountingSettings.set(settings);
         this.defaultTaxRate.set(resolveDefaultTaxRate(taxRates));
         if (this.isCreate() && defaultCurrency) {
           this.currencyPublicId.set(defaultCurrency.publicId);
@@ -1425,8 +1535,19 @@ export class AddEditSalesInvoiceComponent {
       verified[l.id] = !l.hasSerial || l.serialNumbers.filter(Boolean).length > 0;
     }
     this.serialLineVerified.set(verified);
+    this.attachments.set(mapAttachmentsFromDetail(detail.attachments ?? []));
     this.syncDueDateState();
     this.isDirty.set(false);
+  }
+
+  private reloadAttachments(publicId: string): void {
+    this.api
+      .getByPublicId(publicId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (detail) => this.attachments.set(mapAttachmentsFromDetail(detail.attachments ?? [])),
+        error: (err) => this.error.set(this.resolveError(err)),
+      });
   }
 
   private recalcAllLines(): void {

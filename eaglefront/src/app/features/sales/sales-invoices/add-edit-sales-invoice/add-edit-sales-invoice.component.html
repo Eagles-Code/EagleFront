@@ -130,17 +130,50 @@
                 </label>
               }
 
-              <div class="sif-payment-prefs">
+              <div class="doc-att-partner-split">
+                <div class="sif-payment-prefs doc-att-partner-split__partner">
                 <span class="itf-field__label">{{ 'salesInvoiceForm.paymentInstrument' | translate }}</span>
                 <div class="sif-segment">
                   <button type="button" class="sif-chip" [class.sif-chip--active]="paymentMethod() === SalesInvoicePaymentMethod.Cash" (click)="onPaymentMethodChange(SalesInvoicePaymentMethod.Cash)">{{ 'salesInvoiceForm.paymentCash' | translate }}</button>
                   <button type="button" class="sif-chip" [class.sif-chip--active]="paymentMethod() === SalesInvoicePaymentMethod.Card" (click)="onPaymentMethodChange(SalesInvoicePaymentMethod.Card)">{{ 'salesInvoiceForm.paymentCard' | translate }}</button>
+                  <button type="button" class="sif-chip" [class.sif-chip--active]="paymentMethod() === SalesInvoicePaymentMethod.Instapay" (click)="onPaymentMethodChange(SalesInvoicePaymentMethod.Instapay)">{{ 'salesInvoiceForm.paymentInstapay' | translate }}</button>
                   <button type="button" class="sif-chip" [class.sif-chip--active]="paymentMethod() === SalesInvoicePaymentMethod.Cheque" (click)="onPaymentMethodChange(SalesInvoicePaymentMethod.Cheque)">{{ 'salesInvoiceForm.paymentCheque' | translate }}</button>
                 </div>
+                @if (usesBankPayment() || usesChequePayment()) {
+                  <label class="itf-field">
+                    <span>{{
+                      usesChequePayment()
+                        ? ('paymentMethod.chequeBank' | translate)
+                        : ('purchaseInvoiceForm.paymentBank' | translate)
+                    }}</span>
+                    <select formControlName="paymentBankAccountPublicId">
+                      <option value="">{{ 'purchaseInvoiceForm.selectBank' | translate }}</option>
+                      @for (b of banks(); track b.publicId) {
+                        <option [value]="b.publicId">{{ bankLabel(b) }}</option>
+                      }
+                    </select>
+                  </label>
+                }
                 @if (paymentMethod() === SalesInvoicePaymentMethod.Card || paymentMethod() === SalesInvoicePaymentMethod.Cheque) {
+                  <input type="text" formControlName="paymentInstrumentNo" [attr.placeholder]="'salesInvoiceForm.paymentReferencePlaceholder' | translate" />
+                } @else if (paymentMethod() === SalesInvoicePaymentMethod.Instapay) {
                   <input type="text" formControlName="paymentInstrumentNo" [attr.placeholder]="'salesInvoiceForm.paymentReferencePlaceholder' | translate" />
                 }
                 <p class="sif-hint">{{ 'salesInvoiceForm.paymentPrefsHint' | translate }}</p>
+                </div>
+                <app-document-attachments-section
+                  class="doc-att-partner-split__attachments"
+                  i18nPrefix="salesInvoiceForm"
+                  [compact]="true"
+                  [attachments]="attachments()"
+                  [canEdit]="canUploadAttachments()"
+                  [pendingSave]="!canUploadAttachments()"
+                  [uploadBusy]="attachmentUploadBusy()"
+                  [downloadBusyId]="attachmentDownloadBusyId()"
+                  (uploadRequested)="onAttachmentUpload($event)"
+                  (deleteRequested)="onAttachmentDelete($event)"
+                  (downloadRequested)="onAttachmentDownload($event)"
+                />
               </div>
             </div>
           </section>

@@ -28,6 +28,13 @@ import {
 } from '../../../../core/sales/sales-return-permissions';
 import { resolveSalesReturnError } from '../../../../core/sales/sales-return-error.util';
 import { SalesReturnsService } from '../../../../core/sales/sales-returns.service';
+import {
+  usesBankPayment,
+  usesChequePayment,
+  usesSafePayment,
+  requiresPaymentReference,
+  requiresMandatoryPaymentReference,
+} from '../../../../core/treasury/payment-method.util';
 import { SafesLookupService } from '../../../../core/treasury/safes-lookup.service';
 import { BankAccountsLookupService } from '../../../../core/treasury/bank-accounts-lookup.service';
 import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
@@ -145,12 +152,20 @@ export class SalesReturnPostComponent {
   }
 
   protected usesSafe(method: SalesReturnRefundMethodValue | number): boolean {
-    return Number(method) === SalesReturnRefundMethod.Cash;
+    return usesSafePayment(Number(method) as SalesReturnRefundMethodValue);
   }
 
   protected usesBank(method: SalesReturnRefundMethodValue | number): boolean {
     const m = Number(method);
-    return m === SalesReturnRefundMethod.BankTransfer || m === SalesReturnRefundMethod.Card;
+    return m === SalesReturnRefundMethod.BankTransfer || usesBankPayment(m);
+  }
+
+  protected usesCheque(method: SalesReturnRefundMethodValue | number): boolean {
+    return usesChequePayment(Number(method) as SalesReturnRefundMethodValue);
+  }
+
+  protected requiresReference(method: SalesReturnRefundMethodValue | number): boolean {
+    return requiresPaymentReference(Number(method) as SalesReturnRefundMethodValue);
   }
 
   protected addSplit(): void {
@@ -206,8 +221,15 @@ export class SalesReturnPostComponent {
         this.error.set(this.i18n.translate('salesReturnPost.validationSafeRequired'));
         return;
       }
-      if (this.usesBank(method) && !ctrl.controls.bankAccountPublicId.value.trim()) {
+      if ((this.usesBank(method) || this.usesCheque(method)) && !ctrl.controls.bankAccountPublicId.value.trim()) {
         this.error.set(this.i18n.translate('salesReturnPost.validationBankRequired'));
+        return;
+      }
+      if (
+        requiresMandatoryPaymentReference(method) &&
+        !ctrl.controls.paymentReferenceNo.value.trim()
+      ) {
+        this.error.set(this.i18n.translate('salesReturnPost.validationReferenceRequired'));
         return;
       }
     }
@@ -219,7 +241,11 @@ export class SalesReturnPostComponent {
         paymentMethod: method,
         amount: Number(v.amount) || 0,
         safePublicId: this.usesSafe(method) ? v.safePublicId.trim() || null : null,
-        bankAccountPublicId: this.usesBank(method) ? v.bankAccountPublicId.trim() || null : null,
+        bankAccountPublicId:
+          this.usesBank(method) || this.usesCheque(method)
+            ? v.bankAccountPublicId.trim() || null
+            : null,
+        paymentReferenceNo: v.paymentReferenceNo.trim() || null,
       };
     });
 
@@ -246,6 +272,7 @@ export class SalesReturnPostComponent {
       amount: [amount, [Validators.required, Validators.min(0.01)]],
       safePublicId: [''],
       bankAccountPublicId: [''],
+      paymentReferenceNo: [''],
     });
   }
 

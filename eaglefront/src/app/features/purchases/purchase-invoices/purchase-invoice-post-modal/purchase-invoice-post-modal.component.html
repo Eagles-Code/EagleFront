@@ -26,50 +26,113 @@
     </div>
 
     <form class="pipm-form" [formGroup]="form" (ngSubmit)="confirm()">
-      <fieldset class="pipm-field pipm-field--full">
-        <legend class="pipm-field__label">{{ 'purchaseInvoicePostModal.paymentMethod' | translate }}</legend>
-        <div class="pipm-method-cards">
-          <label class="pipm-method-card" [class.pipm-method-card--active]="isCash()">
-            <input
-              type="radio"
-              name="settlementTerms"
-              [value]="PurchaseSettlementTerms.Cash"
-              formControlName="settlementTerms"
-            />
-            <span class="material-symbols-outlined" translate="no">payments</span>
-            <span>{{ 'purchaseInvoiceForm.settlementCash' | translate }}</span>
-          </label>
-          <label
-            class="pipm-method-card"
-            [class.pipm-method-card--active]="!isCash()"
-          >
-            <input
-              type="radio"
-              name="settlementTerms"
-              [value]="PurchaseSettlementTerms.Credit"
-              formControlName="settlementTerms"
-            />
-            <span class="material-symbols-outlined" translate="no">credit_score</span>
-            <span>{{ 'purchaseInvoiceForm.settlementCredit' | translate }}</span>
-          </label>
+      @if (requiresPayment()) {
+        <div class="pipm-amount pipm-amount--paid">
+          <span class="pipm-amount__label">{{ 'purchaseInvoicePostModal.paymentAmountLabel' | translate }}</span>
+          <strong class="pipm-amount__value">{{ paymentAmount() | number: '1.2-2' }} {{ currencyCode() }}</strong>
         </div>
-      </fieldset>
 
-      @if (isCash()) {
-        <label class="pipm-field pipm-field--full">
-          <span class="pipm-field__label">{{ 'purchaseInvoicePostModal.safe' | translate }} *</span>
-          <select class="pipm-input" formControlName="paymentSafePublicId" [disabled]="safesLoading()">
-            <option value="">{{ 'purchaseInvoicePostModal.selectSafe' | translate }}</option>
-            @for (s of safes(); track s.publicId) {
-              <option [value]="s.publicId">{{ safeLabel(s) }}</option>
-            }
-          </select>
-          <app-form-field-footer
-            [forceShow]="showFieldErrors()"
-            [control]="form.controls.paymentSafePublicId"
-            [errorKeys]="{ required: 'purchaseInvoicePostModal.validationSafeRequired' }"
-          />
-        </label>
+        <fieldset class="pipm-field pipm-field--full">
+          <legend class="pipm-field__label">{{ 'purchaseInvoicePostModal.paymentMethod' | translate }}</legend>
+          <div class="pipm-method-cards pipm-method-cards--chips">
+            <button
+              type="button"
+              class="pipm-chip"
+              [class.pipm-chip--active]="form.controls.paymentMethod.value === PurchaseInvoicePaymentMethod.Cash"
+              (click)="onPaymentMethodChange(PurchaseInvoicePaymentMethod.Cash)"
+            >
+              {{ 'purchaseInvoiceForm.paymentCash' | translate }}
+            </button>
+            <button
+              type="button"
+              class="pipm-chip"
+              [class.pipm-chip--active]="form.controls.paymentMethod.value === PurchaseInvoicePaymentMethod.Card"
+              (click)="onPaymentMethodChange(PurchaseInvoicePaymentMethod.Card)"
+            >
+              {{ 'purchaseInvoiceForm.paymentCard' | translate }}
+            </button>
+            <button
+              type="button"
+              class="pipm-chip"
+              [class.pipm-chip--active]="form.controls.paymentMethod.value === PurchaseInvoicePaymentMethod.Instapay"
+              (click)="onPaymentMethodChange(PurchaseInvoicePaymentMethod.Instapay)"
+            >
+              {{ 'purchaseInvoiceForm.paymentInstapay' | translate }}
+            </button>
+            <button
+              type="button"
+              class="pipm-chip"
+              [class.pipm-chip--active]="form.controls.paymentMethod.value === PurchaseInvoicePaymentMethod.Cheque"
+              (click)="onPaymentMethodChange(PurchaseInvoicePaymentMethod.Cheque)"
+            >
+              {{ 'purchaseInvoiceForm.paymentCheque' | translate }}
+            </button>
+          </div>
+        </fieldset>
+
+        @if (usesSafe(form.controls.paymentMethod.value)) {
+          <label class="pipm-field pipm-field--full">
+            <span class="pipm-field__label">{{ 'purchaseInvoicePostModal.safe' | translate }} *</span>
+            <select class="pipm-input" formControlName="paymentSafePublicId" [disabled]="safesLoading()">
+              <option value="">{{ 'purchaseInvoicePostModal.selectSafe' | translate }}</option>
+              @for (s of safes(); track s.publicId) {
+                <option [value]="s.publicId">{{ safeLabel(s) }}</option>
+              }
+            </select>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.paymentSafePublicId"
+              [errorKeys]="{ required: 'purchaseInvoicePostModal.validationSafeRequired' }"
+            />
+          </label>
+        }
+
+        @if (usesBank(form.controls.paymentMethod.value) || usesCheque(form.controls.paymentMethod.value)) {
+          <label class="pipm-field pipm-field--full">
+            <span class="pipm-field__label">{{
+              usesCheque(form.controls.paymentMethod.value)
+                ? ('paymentMethod.chequeBank' | translate)
+                : ('purchaseInvoiceForm.paymentBank' | translate)
+            }} *</span>
+            <select class="pipm-input" formControlName="paymentBankAccountPublicId">
+              <option value="">{{ 'purchaseInvoiceForm.selectBank' | translate }}</option>
+              @for (b of banks(); track b.publicId) {
+                <option [value]="b.publicId">{{ bankLabel(b) }}</option>
+              }
+            </select>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.paymentBankAccountPublicId"
+              [errorKeys]="{ required: 'purchaseInvoicePostModal.validationBankRequired' }"
+            />
+          </label>
+        }
+
+        @if (
+          form.controls.paymentMethod.value === PurchaseInvoicePaymentMethod.Card ||
+          usesCheque(form.controls.paymentMethod.value)
+        ) {
+          <label class="pipm-field pipm-field--full">
+            <span class="pipm-field__label">{{
+              form.controls.paymentMethod.value === PurchaseInvoicePaymentMethod.Card
+                ? ('purchaseInvoiceForm.paymentCardNo' | translate)
+                : ('purchaseInvoiceForm.paymentChequeNo' | translate)
+            }} *</span>
+            <input type="text" class="pipm-input" formControlName="paymentInstrumentNo" autocomplete="off" />
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.paymentInstrumentNo"
+              [errorKeys]="{ required: 'purchaseInvoicePostModal.validationReferenceRequired' }"
+            />
+          </label>
+        } @else if (form.controls.paymentMethod.value === PurchaseInvoicePaymentMethod.Instapay) {
+          <label class="pipm-field pipm-field--full">
+            <span class="pipm-field__label">{{ 'salesInvoiceForm.paymentReferencePlaceholder' | translate }}</span>
+            <input type="text" class="pipm-input" formControlName="paymentInstrumentNo" autocomplete="off" />
+          </label>
+        }
+      } @else {
+        <p class="pipm-credit-note">{{ 'purchaseInvoicePostModal.creditNoPaymentNote' | translate }}</p>
       }
 
       <div class="pipm-alert" role="alert">

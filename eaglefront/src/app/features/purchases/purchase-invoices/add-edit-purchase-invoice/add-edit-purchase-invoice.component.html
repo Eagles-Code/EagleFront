@@ -212,6 +212,155 @@
                 </div>
               </label>
             </div>
+
+            @if (showPaymentSection()) {
+              <div class="doc-att-partner-split">
+                <section class="itf-card pif-payment-card pif-payment-card--inline doc-att-partner-split__partner">
+                  <h2 class="itf-section-title">{{ 'purchaseInvoiceForm.sectionPayment' | translate }}</h2>
+                  @if (!isCashSettlement()) {
+                    <label class="itf-field pif-payment-field pif-payment-field--paid-first">
+                      <span>{{ 'purchaseInvoiceForm.paidAmount' | translate }}</span>
+                      <div class="pif-paid-input">
+                        <span class="pif-paid-input__currency">{{ currencyCode() }}</span>
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          formControlName="paidAmount"
+                          [attr.max]="totals().netTotal"
+                          (input)="onPaidAmountInput($any($event.target).value)"
+                        />
+                      </div>
+                    </label>
+                    <p class="pif-credit-payment-hint">{{ 'purchaseInvoiceForm.creditPartialPaymentHint' | translate }}</p>
+                  }
+                  <div class="itf-field itf-field--wide">
+                    <span>{{ 'purchaseInvoiceForm.paymentInstrument' | translate }}</span>
+                    <div class="pif-payment-methods" role="group">
+                      <button
+                        type="button"
+                        class="pif-payment-methods__btn"
+                        [class.pif-payment-methods__btn--active]="paymentMethod() === PurchaseInvoicePaymentMethod.Cash"
+                        (click)="onPaymentMethodChange(PurchaseInvoicePaymentMethod.Cash)"
+                      >
+                        {{ 'purchaseInvoiceForm.paymentCash' | translate }}
+                      </button>
+                      <button
+                        type="button"
+                        class="pif-payment-methods__btn"
+                        [class.pif-payment-methods__btn--active]="paymentMethod() === PurchaseInvoicePaymentMethod.Card"
+                        (click)="onPaymentMethodChange(PurchaseInvoicePaymentMethod.Card)"
+                      >
+                        {{ 'purchaseInvoiceForm.paymentCard' | translate }}
+                      </button>
+                      <button
+                        type="button"
+                        class="pif-payment-methods__btn"
+                        [class.pif-payment-methods__btn--active]="paymentMethod() === PurchaseInvoicePaymentMethod.Instapay"
+                        (click)="onPaymentMethodChange(PurchaseInvoicePaymentMethod.Instapay)"
+                      >
+                        {{ 'purchaseInvoiceForm.paymentInstapay' | translate }}
+                      </button>
+                      <button
+                        type="button"
+                        class="pif-payment-methods__btn"
+                        [class.pif-payment-methods__btn--active]="paymentMethod() === PurchaseInvoicePaymentMethod.Cheque"
+                        (click)="onPaymentMethodChange(PurchaseInvoicePaymentMethod.Cheque)"
+                      >
+                        {{ 'purchaseInvoiceForm.paymentCheque' | translate }}
+                      </button>
+                    </div>
+                  </div>
+                  @if (isCashSettlement() && usesSafePayment()) {
+                    <p class="pif-credit-payment-hint">{{ 'purchaseInvoiceForm.cashTreasuryHint' | translate }}</p>
+                  }
+                  <div class="pif-payment-fields">
+                    @if (usesSafePayment()) {
+                      <label class="itf-field itf-field--select pif-payment-field">
+                        <span>{{ 'purchaseInvoiceForm.paymentSafe' | translate }}</span>
+                        <div class="itf-select-wrap pif-payment-select-wrap">
+                          <select formControlName="paymentSafePublicId">
+                            <option value="">{{ (safesLoading() ? 'purchaseInvoiceForm.loadingSafes' : 'purchaseInvoiceForm.selectSafe') | translate }}</option>
+                            @for (s of safes(); track s.publicId) {
+                              <option [value]="s.publicId">{{ safeLabel(s) }}</option>
+                            }
+                          </select>
+                          <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
+                        </div>
+                      </label>
+                    }
+                    @if (usesBankPayment() || usesChequePayment()) {
+                      <label class="itf-field itf-field--select pif-payment-field">
+                        <span>{{
+                          usesChequePayment()
+                            ? ('paymentMethod.chequeBank' | translate)
+                            : ('purchaseInvoiceForm.paymentBank' | translate)
+                        }}</span>
+                        <div class="itf-select-wrap pif-payment-select-wrap">
+                          <select formControlName="paymentBankAccountPublicId">
+                            <option value="">{{ 'purchaseInvoiceForm.selectBank' | translate }}</option>
+                            @for (b of banks(); track b.publicId) {
+                              <option [value]="b.publicId">{{ bankLabel(b) }}</option>
+                            }
+                          </select>
+                          <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
+                        </div>
+                      </label>
+                      @if (paymentMethod() === PurchaseInvoicePaymentMethod.Card || usesChequePayment()) {
+                        <label class="itf-field pif-payment-field">
+                          <span>{{
+                            (paymentMethod() === PurchaseInvoicePaymentMethod.Card
+                              ? 'purchaseInvoiceForm.paymentCardNo'
+                              : 'purchaseInvoiceForm.paymentChequeNo') | translate
+                          }}</span>
+                          <input
+                            type="text"
+                            class="pif-instrument-input"
+                            formControlName="paymentInstrumentNo"
+                            [attr.placeholder]="
+                              (paymentMethod() === PurchaseInvoicePaymentMethod.Card
+                                ? 'purchaseInvoiceForm.paymentCardNoPlaceholder'
+                                : 'purchaseInvoiceForm.paymentChequeNoPlaceholder') | translate
+                            "
+                            autocomplete="off"
+                          />
+                        </label>
+                      }
+                    }
+                    @if (isCashSettlement()) {
+                      <label class="itf-field pif-payment-field">
+                        <span>{{ 'purchaseInvoiceForm.paidAmount' | translate }}</span>
+                        <div class="pif-paid-input">
+                          <span class="pif-paid-input__currency">{{ currencyCode() }}</span>
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            formControlName="paidAmount"
+                            readonly
+                            (input)="onPaidAmountInput($any($event.target).value)"
+                          />
+                        </div>
+                      </label>
+                    }
+                  </div>
+                  <p class="pif-post-hint">{{ 'purchaseInvoiceForm.postHint' | translate }}</p>
+                </section>
+                <app-document-attachments-section
+                  class="doc-att-partner-split__attachments"
+                  i18nPrefix="purchaseInvoiceForm"
+                  [compact]="true"
+                  [attachments]="attachments()"
+                  [canEdit]="canUploadAttachments()"
+                  [pendingSave]="!canUploadAttachments()"
+                  [uploadBusy]="attachmentUploadBusy()"
+                  [downloadBusyId]="attachmentDownloadBusyId()"
+                  (uploadRequested)="onAttachmentUpload($event)"
+                  (deleteRequested)="onAttachmentDelete($event)"
+                  (downloadRequested)="onAttachmentDownload($event)"
+                />
+              </div>
+            }
           </section>
 
           <section class="itf-card itf-card--lines pif-lines-card">
@@ -401,126 +550,6 @@
         </div>
 
         <aside class="pif-sidebar">
-          @if (showPaymentSection()) {
-            <section class="itf-card pif-payment-card">
-              <h2 class="itf-section-title">{{ 'purchaseInvoiceForm.sectionPayment' | translate }}</h2>
-              @if (!isCashSettlement()) {
-                <label class="itf-field pif-payment-field pif-payment-field--paid-first">
-                  <span>{{ 'purchaseInvoiceForm.paidAmount' | translate }}</span>
-                  <div class="pif-paid-input">
-                    <span class="pif-paid-input__currency">{{ currencyCode() }}</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="any"
-                      formControlName="paidAmount"
-                      [attr.max]="totals().netTotal"
-                      (input)="onPaidAmountInput($any($event.target).value)"
-                    />
-                  </div>
-                </label>
-                <p class="pif-credit-payment-hint">{{ 'purchaseInvoiceForm.creditPartialPaymentHint' | translate }}</p>
-              }
-              <div class="itf-field itf-field--wide">
-                <span>{{ 'purchaseInvoiceForm.paymentInstrument' | translate }}</span>
-                <div class="pif-payment-methods" role="group">
-                  <button
-                    type="button"
-                    class="pif-payment-methods__btn"
-                    [class.pif-payment-methods__btn--active]="paymentMethod() === PurchaseInvoicePaymentMethod.Cash"
-                    (click)="onPaymentMethodChange(PurchaseInvoicePaymentMethod.Cash)"
-                  >
-                    {{ 'purchaseInvoiceForm.paymentCash' | translate }}
-                  </button>
-                  <button
-                    type="button"
-                    class="pif-payment-methods__btn"
-                    [class.pif-payment-methods__btn--active]="paymentMethod() === PurchaseInvoicePaymentMethod.Card"
-                    (click)="onPaymentMethodChange(PurchaseInvoicePaymentMethod.Card)"
-                  >
-                    {{ 'purchaseInvoiceForm.paymentCard' | translate }}
-                  </button>
-                  <button
-                    type="button"
-                    class="pif-payment-methods__btn"
-                    [class.pif-payment-methods__btn--active]="paymentMethod() === PurchaseInvoicePaymentMethod.Cheque"
-                    (click)="onPaymentMethodChange(PurchaseInvoicePaymentMethod.Cheque)"
-                  >
-                    {{ 'purchaseInvoiceForm.paymentCheque' | translate }}
-                  </button>
-                </div>
-              </div>
-              @if (isCashSettlement() && usesSafePayment()) {
-                <p class="pif-credit-payment-hint">{{ 'purchaseInvoiceForm.cashTreasuryHint' | translate }}</p>
-              }
-              <div class="pif-payment-fields">
-                @if (usesSafePayment()) {
-                  <label class="itf-field itf-field--select pif-payment-field">
-                    <span>{{ 'purchaseInvoiceForm.paymentSafe' | translate }}</span>
-                    <div class="itf-select-wrap pif-payment-select-wrap">
-                      <select formControlName="paymentSafePublicId">
-                        <option value="">{{ (safesLoading() ? 'purchaseInvoiceForm.loadingSafes' : 'purchaseInvoiceForm.selectSafe') | translate }}</option>
-                        @for (s of safes(); track s.publicId) {
-                          <option [value]="s.publicId">{{ safeLabel(s) }}</option>
-                        }
-                      </select>
-                      <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
-                    </div>
-                  </label>
-                }
-                @if (usesBankPayment()) {
-                  <label class="itf-field itf-field--select pif-payment-field">
-                    <span>{{ 'purchaseInvoiceForm.paymentBank' | translate }}</span>
-                    <div class="itf-select-wrap pif-payment-select-wrap">
-                      <select formControlName="paymentBankAccountPublicId">
-                        <option value="">{{ 'purchaseInvoiceForm.selectBank' | translate }}</option>
-                        @for (b of banks(); track b.publicId) {
-                          <option [value]="b.publicId">{{ bankLabel(b) }}</option>
-                        }
-                      </select>
-                      <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
-                    </div>
-                  </label>
-                  <label class="itf-field pif-payment-field">
-                    <span>{{
-                      (paymentMethod() === PurchaseInvoicePaymentMethod.Card
-                        ? 'purchaseInvoiceForm.paymentCardNo'
-                        : 'purchaseInvoiceForm.paymentChequeNo') | translate
-                    }}</span>
-                    <input
-                      type="text"
-                      class="pif-instrument-input"
-                      formControlName="paymentInstrumentNo"
-                      [attr.placeholder]="
-                        (paymentMethod() === PurchaseInvoicePaymentMethod.Card
-                          ? 'purchaseInvoiceForm.paymentCardNoPlaceholder'
-                          : 'purchaseInvoiceForm.paymentChequeNoPlaceholder') | translate
-                      "
-                      autocomplete="off"
-                    />
-                  </label>
-                }
-                @if (isCashSettlement()) {
-                  <label class="itf-field pif-payment-field">
-                    <span>{{ 'purchaseInvoiceForm.paidAmount' | translate }}</span>
-                    <div class="pif-paid-input">
-                      <span class="pif-paid-input__currency">{{ currencyCode() }}</span>
-                      <input
-                        type="number"
-                        min="0"
-                        step="any"
-                        formControlName="paidAmount"
-                        readonly
-                        (input)="onPaidAmountInput($any($event.target).value)"
-                      />
-                    </div>
-                  </label>
-                }
-              </div>
-              <p class="pif-post-hint">{{ 'purchaseInvoiceForm.postHint' | translate }}</p>
-            </section>
-          }
-
           <section class="itf-card pif-notes-card">
             <h2 class="itf-section-title">{{ 'purchaseInvoiceForm.sectionNotes' | translate }}</h2>
             <label class="itf-field">

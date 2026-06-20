@@ -23,6 +23,12 @@ import {
 import type { SalesInvoicePaymentSplitInput } from '../../../../core/sales/sales-invoice.model';
 import { SafesLookupService } from '../../../../core/treasury/safes-lookup.service';
 import { BankAccountsLookupService } from '../../../../core/treasury/bank-accounts-lookup.service';
+import {
+  usesBankPayment,
+  usesChequePayment,
+  usesSafePayment,
+  requiresPaymentReference,
+} from '../../../../core/treasury/payment-method.util';
 import type { SafeLedgerLookupDto } from '../../../../core/models/ledger-dimension.model';
 import type { BankAccountLedgerLookupDto } from '../../../../core/models/ledger-dimension.model';
 
@@ -141,15 +147,19 @@ export class SalesPosSplitPaymentModalComponent {
   }
 
   protected usesSafe(method: SalesInvoicePaymentMethodValue): boolean {
-    return this.isCash(method) || this.isCheque(method);
+    return usesSafePayment(method);
   }
 
   protected usesBank(method: SalesInvoicePaymentMethodValue): boolean {
-    return this.isCard(method);
+    return usesBankPayment(method);
+  }
+
+  protected usesCheque(method: SalesInvoicePaymentMethodValue): boolean {
+    return usesChequePayment(method);
   }
 
   protected requiresReference(method: SalesInvoicePaymentMethodValue): boolean {
-    return this.isCard(method) || this.isCheque(method);
+    return requiresPaymentReference(method);
   }
 
   protected safeLabel(row: SafeLedgerLookupDto): string {
@@ -206,7 +216,7 @@ export class SalesPosSplitPaymentModalComponent {
         invalid = true;
         continue;
       }
-      if (this.usesBank(method) && !bankId) {
+      if ((this.usesBank(method) || this.usesCheque(method)) && !bankId) {
         row.controls.bankAccountPublicId.setErrors({ required: true });
         invalid = true;
         continue;
@@ -220,7 +230,8 @@ export class SalesPosSplitPaymentModalComponent {
         paymentMethod: method,
         amount,
         safePublicId: this.usesSafe(method) ? safeId : null,
-        bankAccountPublicId: this.usesBank(method) ? bankId : null,
+        bankAccountPublicId:
+          this.usesBank(method) || this.usesCheque(method) ? bankId : null,
         paymentReferenceNo: ref,
       });
     }

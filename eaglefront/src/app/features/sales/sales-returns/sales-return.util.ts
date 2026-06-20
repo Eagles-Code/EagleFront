@@ -137,6 +137,30 @@ export function customerInitials(nameAr: string, nameEn: string, lang: LocaleId)
   return name.slice(0, 2).toUpperCase();
 }
 
+export function resolveSalesInvoiceLineReturnable(line: {
+  qty: number;
+  deliveredQty?: number;
+  returnedQty?: number;
+  returnableQty?: number;
+}): { soldQty: number; returnableQty: number } {
+  const soldQty = line.deliveredQty ?? line.qty;
+  const returnedQty = line.returnedQty ?? 0;
+  const returnableQty =
+    line.returnableQty != null ? line.returnableQty : Math.max(0, soldQty - returnedQty);
+  return { soldQty, returnableQty };
+}
+
+export function clampReturnQty(raw: number, returnableQty: number): number {
+  const maxQty = Math.max(0, returnableQty);
+  return Math.min(Math.max(0, raw), maxQty);
+}
+
+export function formatSerialNumbersLabel(serialNumbers: readonly string[] | undefined | null): string | null {
+  const items = serialNumbers?.map((s) => s.trim()).filter(Boolean) ?? [];
+  if (items.length === 0) return null;
+  return items.join('، ');
+}
+
 export function calcProportionalReturnLineAmounts(
   soldQty: number,
   returnQty: number,

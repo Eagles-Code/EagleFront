@@ -66,6 +66,7 @@
                 >
                   <option [value]="SalesInvoicePaymentMethod.Cash">{{ 'salesInvoiceForm.paymentCash' | translate }}</option>
                   <option [value]="SalesInvoicePaymentMethod.Card">{{ 'salesInvoiceForm.paymentCard' | translate }}</option>
+                  <option [value]="SalesInvoicePaymentMethod.Instapay">{{ 'salesInvoiceForm.paymentInstapay' | translate }}</option>
                   <option [value]="SalesInvoicePaymentMethod.Cheque">{{ 'salesInvoiceForm.paymentCheque' | translate }}</option>
                 </select>
               </label>
@@ -80,9 +81,13 @@
                   </select>
                 </label>
               }
-              @if (usesBank(split.controls.paymentMethod.value)) {
+              @if (usesBank(split.controls.paymentMethod.value) || usesCheque(split.controls.paymentMethod.value)) {
                 <label class="sip-field sip-field--wide">
-                  <span>{{ 'salesInvoicePost.colBank' | translate }}</span>
+                  <span>{{
+                    usesCheque(split.controls.paymentMethod.value)
+                      ? ('paymentMethod.chequeBank' | translate)
+                      : ('salesInvoicePost.colBank' | translate)
+                  }}</span>
                   <select class="sip-control" formControlName="bankAccountPublicId">
                     <option value="">{{ 'salesInvoiceForm.selectBank' | translate }}</option>
                     @for (b of banks(); track b.publicId) {

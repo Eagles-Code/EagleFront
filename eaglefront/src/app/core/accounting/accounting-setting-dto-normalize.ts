@@ -61,6 +61,22 @@ export function normalizeAccountingSettingDetail(raw: unknown): AccountingSettin
       'openingBalancesCounterpartAccountPublicId',
       'OpeningBalancesCounterpartAccountPublicId',
     ),
+    defaultNotesReceivableAccountPublicId: strNull(
+      o,
+      'defaultNotesReceivableAccountPublicId',
+      'DefaultNotesReceivableAccountPublicId',
+    ),
+    defaultNotesPayableAccountPublicId: strNull(
+      o,
+      'defaultNotesPayableAccountPublicId',
+      'DefaultNotesPayableAccountPublicId',
+    ),
+    defaultCardBankAccountPublicId: strNull(o, 'defaultCardBankAccountPublicId', 'DefaultCardBankAccountPublicId'),
+    defaultInstapayBankAccountPublicId: strNull(
+      o,
+      'defaultInstapayBankAccountPublicId',
+      'DefaultInstapayBankAccountPublicId',
+    ),
     autoPostSalesInvoices: bool(o, 'autoPostSalesInvoices', 'AutoPostSalesInvoices', true),
   };
 }

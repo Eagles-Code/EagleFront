@@ -53,6 +53,34 @@
             <h2>{{ 'purchaseInvoiceDetail.sectionInfo' | translate }}</h2>
             <span class="pim-badge" [class]="statusClass(d)">{{ statusLabel(d) }}</span>
           </div>
+          <div class="doc-att-partner-split doc-att-partner-split--detail">
+            <div class="doc-att-partner-split__partner doc-att-payment-summary">
+              <p class="doc-att-partner-split__partner-label">{{ 'purchaseInvoiceForm.paymentInstrument' | translate }}</p>
+              <p class="doc-att-partner-split__partner-value">{{ settlementTermsLabelKey(d.settlementTerms) | translate }}</p>
+              <div class="doc-att-payment-summary__rows">
+                <div>
+                  <span>{{ 'purchaseInvoiceDetail.paidAmount' | translate }}</span>
+                  <strong>{{ d.paidAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+                </div>
+                <div>
+                  <span>{{ 'purchaseInvoiceDetail.remainingAmount' | translate }}</span>
+                  <strong>{{ d.remainingAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+                </div>
+              </div>
+            </div>
+            <app-document-attachments-section
+              class="doc-att-partner-split__attachments"
+              i18nPrefix="purchaseInvoiceDetail"
+              [compact]="true"
+              [attachments]="attachments()"
+              [canEdit]="canEditAttachments() && hasEditPermission()"
+              [uploadBusy]="attachmentUploadBusy()"
+              [downloadBusyId]="attachmentDownloadBusyId()"
+              (uploadRequested)="onAttachmentUpload($event)"
+              (deleteRequested)="onAttachmentDelete($event)"
+              (downloadRequested)="onAttachmentDownload($event)"
+            />
+          </div>
           <dl class="pid-dl">
             <div><dt>{{ 'purchaseInvoiceDetail.branch' | translate }}</dt><dd>{{ branchName(d) }}</dd></div>
             <div><dt>{{ 'purchaseInvoiceDetail.warehouse' | translate }}</dt><dd>{{ warehouseName(d) }}</dd></div>
@@ -60,10 +88,7 @@
             <div><dt>{{ 'purchaseInvoiceDetail.dueDate' | translate }}</dt><dd>{{ formatDate(d.dueDate, i18n.lang()) }}</dd></div>
             <div><dt>{{ 'purchaseInvoiceDetail.supplierInvoiceNo' | translate }}</dt><dd>{{ d.supplierInvoiceNo || '—' }}</dd></div>
             <div><dt>{{ 'purchaseInvoiceDetail.supplier' | translate }}</dt><dd>{{ supplierName(d) }}</dd></div>
-            <div><dt>{{ 'purchaseInvoiceDetail.settlementTerms' | translate }}</dt><dd>{{ settlementTermsLabelKey(d.settlementTerms) | translate }}</dd></div>
             <div><dt>{{ 'purchaseInvoiceDetail.currency' | translate }}</dt><dd>{{ d.currencyCode }} ({{ d.exchangeRate }})</dd></div>
-            <div><dt>{{ 'purchaseInvoiceDetail.paidAmount' | translate }}</dt><dd>{{ d.paidAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
-            <div><dt>{{ 'purchaseInvoiceDetail.remainingAmount' | translate }}</dt><dd>{{ d.remainingAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
             <div><dt>{{ 'purchaseInvoiceDetail.netTotal' | translate }}</dt><dd>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
           </dl>
           @if (d.notesAr || d.notesEn) {
@@ -173,3 +198,15 @@
     }
   }
 </div>
+
+@if (postModalOpen() && detail(); as d) {
+  <app-purchase-invoice-post-modal
+    [netTotal]="d.netTotal"
+    [paidAmount]="d.paidAmount"
+    [currencyCode]="d.currencyCode"
+    [branchPublicId]="d.branchPublicId"
+    [settlementTerms]="d.settlementTerms"
+    (cancelled)="closePostModal()"
+    (confirmed)="confirmPostInvoice($event)"
+  />
+}

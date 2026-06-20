@@ -152,6 +152,41 @@ export const routes: Routes = [
           ).then((m) => m.PurchaseInvoiceManagementComponent),
       },
       {
+        path: 'purchases/returns/new',
+        loadComponent: () =>
+          import(
+            './features/purchases/purchase-returns/add-edit-purchase-return/add-edit-purchase-return.component'
+          ).then((m) => m.AddEditPurchaseReturnComponent),
+      },
+      {
+        path: 'purchases/returns/:publicId/edit',
+        loadComponent: () =>
+          import(
+            './features/purchases/purchase-returns/add-edit-purchase-return/add-edit-purchase-return.component'
+          ).then((m) => m.AddEditPurchaseReturnComponent),
+      },
+      {
+        path: 'purchases/returns/:publicId/post',
+        loadComponent: () =>
+          import('./features/purchases/purchase-returns/purchase-return-post/purchase-return-post.component').then(
+            (m) => m.PurchaseReturnPostComponent,
+          ),
+      },
+      {
+        path: 'purchases/returns/:publicId',
+        loadComponent: () =>
+          import(
+            './features/purchases/purchase-returns/purchase-return-detail/purchase-return-detail.component'
+          ).then((m) => m.PurchaseReturnDetailComponent),
+      },
+      {
+        path: 'purchases/returns',
+        loadComponent: () =>
+          import(
+            './features/purchases/purchase-returns/purchase-return-management/purchase-return-management.component'
+          ).then((m) => m.PurchaseReturnManagementComponent),
+      },
+      {
         path: 'purchases/requests/new',
         loadComponent: () =>
           import(

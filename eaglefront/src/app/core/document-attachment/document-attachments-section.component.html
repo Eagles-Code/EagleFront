@@ -1,0 +1,78 @@
+<div class="doc-att-upload-block">
+  <span class="doc-att-upload__label">
+    {{ i18nPrefix() + '.attachments' | translate: { count: attachments().length } }}
+  </span>
+
+  @if (validationMessage(); as code) {
+    <p class="doc-att-upload__error" role="alert">
+      {{ i18nPrefix() + (code === 'size' ? '.attachmentTooLarge' : '.attachmentInvalidType') | translate }}
+    </p>
+  }
+
+  @if (canEdit() || pendingSave()) {
+    <div
+      class="doc-att-upload"
+      [class.doc-att-upload--disabled]="pendingSave() || uploadBusy()"
+      [class.doc-att-upload--clickable]="canEdit() && !uploadBusy()"
+      [attr.role]="canEdit() && !uploadBusy() ? 'button' : null"
+      [attr.tabindex]="canEdit() && !uploadBusy() ? 0 : null"
+      (click)="onDropzoneClick()"
+      (keydown.enter)="onDropzoneClick()"
+      (keydown.space)="onDropzoneKeydown($event)"
+    >
+      @if (uploadBusy()) {
+        <span class="material-symbols-outlined doc-att-upload__spinner" translate="no">progress_activity</span>
+        <span class="doc-att-upload__hint">{{ i18nPrefix() + '.upload' | translate }}…</span>
+      } @else if (pendingSave()) {
+        <span class="material-symbols-outlined" translate="no">upload_file</span>
+        <span class="doc-att-upload__hint">{{ i18nPrefix() + '.attachmentsAfterSave' | translate }}</span>
+        <small>{{ i18nPrefix() + '.attachmentFormatHint' | translate }}</small>
+      } @else {
+        <span class="material-symbols-outlined" translate="no">upload_file</span>
+        <span class="doc-att-upload__hint">{{ i18nPrefix() + '.attachmentDropHint' | translate }}</span>
+        <small>{{ i18nPrefix() + '.attachmentFormatHint' | translate }}</small>
+      }
+      <input #fileInput type="file" hidden [accept]="attachmentAccept()" (change)="onFileSelected($event)" />
+    </div>
+  }
+
+  @if (attachments().length > 0) {
+    <ul class="doc-att-upload__files">
+      @for (att of attachments(); track att.publicId) {
+        <li class="doc-att-upload__file">
+          <span class="material-symbols-outlined doc-att-upload__file-icon" translate="no">
+            {{ isPdfFile(att.fileName) ? 'picture_as_pdf' : 'image' }}
+          </span>
+          <div class="doc-att-upload__file-meta">
+            <span class="doc-att-upload__file-name">{{ att.fileName }}</span>
+            <span class="doc-att-upload__file-size">{{ formatFileSize(att.fileSize) }}</span>
+          </div>
+          <div class="doc-att-upload__file-actions">
+            <button
+              type="button"
+              class="doc-att-upload__icon-btn"
+              [disabled]="downloadBusyId() === att.publicId"
+              [attr.title]="i18nPrefix() + '.download' | translate"
+              (click)="onDownload(att); $event.stopPropagation()"
+            >
+              <span class="material-symbols-outlined" translate="no">download</span>
+            </button>
+            @if (canEdit()) {
+              <button
+                type="button"
+                class="doc-att-upload__icon-btn doc-att-upload__icon-btn--danger"
+                [disabled]="uploadBusy() || downloadBusyId() === att.publicId"
+                [attr.title]="i18nPrefix() + '.deleteAttachment' | translate"
+                (click)="onDelete(att.publicId); $event.stopPropagation()"
+              >
+                <span class="material-symbols-outlined" translate="no">delete</span>
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  } @else if (!canEdit() && !pendingSave()) {
+    <p class="doc-att-upload__empty">{{ i18nPrefix() + '.attachmentsEmpty' | translate }}</p>
+  }
+</div>

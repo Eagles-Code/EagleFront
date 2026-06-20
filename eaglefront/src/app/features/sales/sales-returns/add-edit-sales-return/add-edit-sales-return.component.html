@@ -86,6 +86,18 @@
                 </label>
               }
             </div>
+            <app-document-attachments-section
+              i18nPrefix="salesReturnForm"
+              [compact]="true"
+              [attachments]="attachments()"
+              [canEdit]="canUploadAttachments()"
+              [pendingSave]="!canUploadAttachments()"
+              [uploadBusy]="attachmentUploadBusy()"
+              [downloadBusyId]="attachmentDownloadBusyId()"
+              (uploadRequested)="onAttachmentUpload($event)"
+              (deleteRequested)="onAttachmentDelete($event)"
+              (downloadRequested)="onAttachmentDownload($event)"
+            />
             <div class="srf-meta-row">
               <label class="itf-field">
                 <span>{{ 'salesReturnForm.returnDate' | translate }}</span>
@@ -129,8 +141,10 @@
                 <table class="srf-table">
                   <thead>
                     <tr>
+                      <th class="srf-table__check">{{ 'salesReturnForm.colSelect' | translate }}</th>
                       <th>{{ 'salesReturnForm.colProduct' | translate }}</th>
                       <th>{{ 'salesReturnForm.colUnit' | translate }}</th>
+                      <th>{{ 'salesReturnForm.colSerial' | translate }}</th>
                       <th class="srf-table__num">{{ 'salesReturnForm.colSoldQty' | translate }}</th>
                       <th class="srf-table__num">{{ 'salesReturnForm.colReturnableQty' | translate }}</th>
                       <th class="srf-table__num">{{ 'salesReturnForm.colReturnQty' | translate }}</th>
@@ -140,12 +154,28 @@
                   </thead>
                   <tbody>
                     @for (line of lines(); track line.id) {
-                      <tr [class.srf-row--active]="line.returnQty > 0">
+                      <tr [class.srf-row--active]="line.selected" [class.srf-row--inactive]="!line.selected">
+                        <td class="srf-table__check">
+                          <input
+                            type="checkbox"
+                            [checked]="line.selected"
+                            [disabled]="line.returnableQty <= 0"
+                            (change)="onLineSelectedChange(line.id, $any($event.target).checked)"
+                            [attr.aria-label]="lineProductName(line)"
+                          />
+                        </td>
                         <td>
                           <strong>{{ lineProductName(line) }}</strong>
                           <small>{{ line.productCode }}</small>
                         </td>
                         <td>{{ lineUnitName(line) }}</td>
+                        <td class="srf-table__serial">
+                          @if (lineSerialLabel(line); as serial) {
+                            <span>{{ serial }}</span>
+                          } @else {
+                            <span class="srf-muted">—</span>
+                          }
+                        </td>
                         <td class="srf-table__num">{{ line.soldQty | number: '1.2-2' }}</td>
                         <td class="srf-table__num">{{ line.returnableQty | number: '1.2-2' }}</td>
                         <td class="srf-table__num">
@@ -156,6 +186,7 @@
                             [max]="line.returnableQty"
                             step="0.01"
                             [value]="line.returnQty"
+                            [disabled]="!line.selected || line.returnableQty <= 0"
                             (input)="onReturnQtyChange(line.id, $any($event.target).value)"
                           />
                         </td>

@@ -212,4 +212,25 @@ export class PurchaseInvoicesService {
       lines: payload.lines,
     };
   }
+
+  uploadAttachment(publicId: string, file: File, displayName?: string | null): Observable<void> {
+    const form = new FormData();
+    form.append('File', file);
+    if (displayName?.trim()) form.append('DisplayName', displayName.trim());
+    return this.http
+      .post<unknown>(`${this.base}/${encodeURIComponent(publicId)}/attachments`, form)
+      .pipe(map(() => undefined));
+  }
+
+  deleteAttachment(publicId: string, attachmentPublicId: string): Observable<void> {
+    return this.http
+      .delete<unknown>(
+        `${this.base}/${encodeURIComponent(publicId)}/attachments/${encodeURIComponent(attachmentPublicId)}`,
+      )
+      .pipe(map(() => undefined));
+  }
+
+  attachmentDownloadPath(publicId: string, attachmentPublicId: string): string {
+    return `${this.base}/${encodeURIComponent(publicId)}/attachments/${encodeURIComponent(attachmentPublicId)}`;
+  }
 }

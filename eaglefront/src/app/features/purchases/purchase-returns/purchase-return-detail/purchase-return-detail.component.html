@@ -1,0 +1,157 @@
+<div class="prd-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="prd-banner prd-banner--warn">{{ 'purchaseReturnManagement.noPermission' | translate }}</div>
+  } @else {
+    <header class="surface-card prd-topbar">
+      <div>
+        <button type="button" class="prd-back" (click)="back()">
+          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+          {{ 'purchaseReturnDetail.backToList' | translate }}
+        </button>
+        <h1>
+          {{ 'purchaseReturnDetail.pageTitle' | translate }}
+          @if (detail(); as d) {
+            <span>#{{ d.documentNo }}</span>
+          }
+        </h1>
+      </div>
+      <div class="prd-topbar__actions">
+        @if (detail() && hasPrintPermission()) {
+          <button type="button" class="prd-btn prd-btn--outline" (click)="print()">
+            <span class="material-symbols-outlined" translate="no">print</span>
+            {{ 'purchaseReturnDetail.actionPrint' | translate }}
+          </button>
+        }
+        @if (canEdit()) {
+          <a class="prd-btn prd-btn--outline" [routerLink]="['/app/purchases/returns', detail()?.publicId, 'edit']">
+            <span class="material-symbols-outlined" translate="no">edit</span>
+            {{ 'purchaseReturnDetail.actionEdit' | translate }}
+          </a>
+        }
+        @if (canPost()) {
+          <button type="button" class="prd-btn prd-btn--primary" (click)="goPost()">
+            <span class="material-symbols-outlined" translate="no">check_circle</span>
+            {{ 'purchaseReturnDetail.actionPost' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="prd-banner prd-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="prd-loading">{{ 'purchaseReturnDetail.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <main class="prd-grid">
+        <section class="surface-card prd-info">
+          <div class="prd-info__head">
+            <h2>{{ 'purchaseReturnDetail.sectionInfo' | translate }}</h2>
+            <span class="prm-badge" [class]="statusClass(d)">{{ statusLabel(d) }}</span>
+          </div>
+          <app-document-attachments-section
+            i18nPrefix="purchaseReturnDetail"
+            [compact]="true"
+            [attachments]="attachments()"
+            [canEdit]="canEditAttachments() && hasEditPermission()"
+            [uploadBusy]="attachmentUploadBusy()"
+            [downloadBusyId]="attachmentDownloadBusyId()"
+            (uploadRequested)="onAttachmentUpload($event)"
+            (deleteRequested)="onAttachmentDelete($event)"
+            (downloadRequested)="onAttachmentDownload($event)"
+          />
+          <dl class="prd-dl">
+            <div><dt>{{ 'purchaseReturnDetail.branch' | translate }}</dt><dd>{{ branchName(d) }}</dd></div>
+            <div><dt>{{ 'purchaseReturnDetail.warehouse' | translate }}</dt><dd>{{ warehouseName(d) }}</dd></div>
+            <div><dt>{{ 'purchaseReturnDetail.returnDate' | translate }}</dt><dd>{{ formatDate(d.returnDate) }}</dd></div>
+            <div><dt>{{ 'purchaseReturnDetail.supplier' | translate }}</dt><dd>{{ supplierName(d) }}</dd></div>
+            <div>
+              <dt>{{ 'purchaseReturnDetail.originalInvoice' | translate }}</dt>
+              <dd>
+                @if (d.originalPurchaseInvoicePublicId) {
+                  <a class="prd-link" [routerLink]="['/app/purchases/invoices', d.originalPurchaseInvoicePublicId]">
+                    #{{ d.originalPurchaseInvoiceDocumentNo }}
+                  </a>
+                } @else {
+                  —
+                }
+              </dd>
+            </div>
+            <div><dt>{{ 'purchaseReturnDetail.settlementTerms' | translate }}</dt><dd>{{ settlementTermsLabel(d) }}</dd></div>
+            <div><dt>{{ 'purchaseReturnDetail.reason' | translate }}</dt><dd>{{ returnReason(d) }}</dd></div>
+            <div><dt>{{ 'purchaseReturnDetail.currency' | translate }}</dt><dd>{{ d.currencyCode }}</dd></div>
+            <div><dt>{{ 'purchaseReturnDetail.refundAmount' | translate }}</dt><dd>{{ d.refundAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+          </dl>
+        </section>
+
+        <section class="surface-card prd-lines">
+          <h2>{{ 'purchaseReturnDetail.sectionLines' | translate }}</h2>
+          @if (d.lines.length === 0) {
+            <p class="prd-muted">{{ 'purchaseReturnDetail.noLines' | translate }}</p>
+          } @else {
+            <div class="prd-table-wrap">
+              <table class="prd-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'purchaseReturnForm.colProduct' | translate }}</th>
+                    <th>{{ 'purchaseReturnForm.colUnit' | translate }}</th>
+                    <th>{{ 'purchaseReturnForm.colReturnQty' | translate }}</th>
+                    <th>{{ 'purchaseReturnForm.colUnitCost' | translate }}</th>
+                    <th>{{ 'purchaseReturnForm.colDiscount' | translate }}</th>
+                    <th>{{ 'purchaseReturnForm.colTax' | translate }}</th>
+                    <th>{{ 'purchaseReturnForm.colNet' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of d.lines; track line.publicId) {
+                    <tr>
+                      <td>
+                        <strong>{{ lineProductName(line) }}</strong>
+                        <small>{{ line.productCode }}</small>
+                      </td>
+                      <td>{{ lineUnitName(line) }}</td>
+                      <td>{{ line.qty | number: '1.2-2' }}</td>
+                      <td>{{ line.unitCost | number: '1.2-2' }}</td>
+                      <td>{{ line.discountAmount | number: '1.2-2' }}</td>
+                      <td>{{ line.taxAmount | number: '1.2-2' }}</td>
+                      <td class="prd-line-price">{{ line.netLineTotal | number: '1.2-2' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+
+        <aside class="prd-side">
+          <section class="surface-card prd-totals-hero">
+            <div class="prd-totals-hero__content">
+              <div class="prd-totals__row">
+                <span>{{ 'purchaseReturnForm.subTotal' | translate }}</span>
+                <strong>{{ d.subTotal | number: '1.2-2' }}</strong>
+              </div>
+              <div class="prd-totals__row">
+                <span>{{ 'purchaseReturnForm.discount' | translate }}</span>
+                <strong>{{ d.discountAmount | number: '1.2-2' }}</strong>
+              </div>
+              <div class="prd-totals__row">
+                <span>{{ 'purchaseReturnForm.tax' | translate }}</span>
+                <strong>{{ d.taxAmount | number: '1.2-2' }}</strong>
+              </div>
+              <p class="prd-totals-hero__label">{{ 'purchaseReturnForm.netTotal' | translate }}</p>
+              <p class="prd-totals-hero__amount">
+                {{ d.netTotal | number: '1.2-2' }}
+                <span class="prd-totals-hero__currency">{{ d.currencyCode }}</span>
+              </p>
+              <div class="prd-totals__row prd-totals__row--muted">
+                <span>{{ 'purchaseReturnDetail.refundAmount' | translate }}</span>
+                <strong>{{ d.refundAmount | number: '1.2-2' }}</strong>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </main>
+    }
+  }
+</div>

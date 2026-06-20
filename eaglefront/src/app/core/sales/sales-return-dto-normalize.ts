@@ -1,9 +1,11 @@
 import { parseApiEnum, pickField } from '../api/parse-api-enum';
 import type { PagedResult } from '../models/api-response.model';
 import { normalizeGuidString } from '../organizations/organization-dto-normalize';
+import { normalizeDocumentAttachmentBase } from '../document-attachment/document-attachment-normalize.util';
 import { DocumentStatus, PaymentStatus } from './sales-invoice.model';
 import type { DocumentStatusValue, PaymentStatusValue } from './sales-invoice.model';
 import type {
+  SalesReturnAttachmentDto,
   SalesReturnDetailDto,
   SalesReturnJournalPreviewLineDto,
   SalesReturnLineDto,
@@ -126,9 +128,19 @@ export function normalizeSalesReturnListItem(raw: unknown): SalesReturnListItemD
   };
 }
 
+function normalizeAttachment(raw: unknown): SalesReturnAttachmentDto {
+  const base = normalizeDocumentAttachmentBase(raw);
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const parentId =
+    normalizeGuidString(str(o, 'salesReturnPublicId', 'SalesReturnPublicId')) ||
+    str(o, 'salesReturnPublicId', 'SalesReturnPublicId');
+  return { ...base, salesReturnPublicId: parentId };
+}
+
 export function normalizeSalesReturnDetail(raw: unknown): SalesReturnDetailDto {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const linesRaw = o['lines'] ?? o['Lines'];
+  const attachRaw = (o['attachments'] ?? o['Attachments'] ?? []) as unknown[];
   const origInvPid = strNull(o, 'originalSalesInvoicePublicId', 'OriginalSalesInvoicePublicId');
   return {
     publicId: normalizeGuidString(str(o, 'publicId', 'PublicId')) || str(o, 'publicId', 'PublicId'),
@@ -169,6 +181,7 @@ export function normalizeSalesReturnDetail(raw: unknown): SalesReturnDetailDto {
     postedAt: strNull(o, 'postedAt', 'PostedAt'),
     rowVersion: normalizeRowVersion(o['rowVersion'] ?? o['RowVersion']),
     lines: Array.isArray(linesRaw) ? linesRaw.map(normalizeLine) : [],
+    attachments: attachRaw.map(normalizeAttachment),
   };
 }
 

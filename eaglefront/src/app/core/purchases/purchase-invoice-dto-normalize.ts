@@ -1,9 +1,11 @@
 import { parseApiEnum, pickField } from '../api/parse-api-enum';
 import type { PagedResult } from '../models/api-response.model';
 import { normalizeGuidString } from '../organizations/organization-dto-normalize';
+import { normalizeDocumentAttachmentBase } from '../document-attachment/document-attachment-normalize.util';
 import type {
   DocumentStatusValue,
   PaymentStatusValue,
+  PurchaseInvoiceAttachmentDto,
   PurchaseInvoiceDetailDto,
   PurchaseInvoiceLineDto,
   PurchaseInvoiceListItemDto,
@@ -72,6 +74,16 @@ function normalizeLine(raw: unknown): PurchaseInvoiceLineDto {
     unitNameAr: str(o, 'unitNameAr', 'UnitNameAr'),
     unitNameEn: str(o, 'unitNameEn', 'UnitNameEn'),
     qty: num(o, 'qty', 'Qty', 0),
+    receivedQty: num(o, 'receivedQty', 'ReceivedQty', num(o, 'qty', 'Qty', 0)),
+    returnedQty: num(o, 'returnedQty', 'ReturnedQty', 0),
+    returnableQty: (() => {
+      if (o['returnableQty'] ?? o['ReturnableQty'] != null) {
+        return num(o, 'returnableQty', 'ReturnableQty', 0);
+      }
+      const received = num(o, 'receivedQty', 'ReceivedQty', num(o, 'qty', 'Qty', 0));
+      const returned = num(o, 'returnedQty', 'ReturnedQty', 0);
+      return Math.max(0, received - returned);
+    })(),
     unitCost: num(o, 'unitCost', 'UnitCost', 0),
     lineTotal: num(o, 'lineTotal', 'LineTotal', 0),
     discountAmount: num(o, 'discountAmount', 'DiscountAmount', 0),
@@ -113,9 +125,19 @@ export function normalizePurchaseInvoiceListItem(raw: unknown): PurchaseInvoiceL
   };
 }
 
+function normalizeAttachment(raw: unknown): PurchaseInvoiceAttachmentDto {
+  const base = normalizeDocumentAttachmentBase(raw);
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const parentId =
+    normalizeGuidString(str(o, 'purchaseInvoicePublicId', 'PurchaseInvoicePublicId')) ||
+    str(o, 'purchaseInvoicePublicId', 'PurchaseInvoicePublicId');
+  return { ...base, purchaseInvoicePublicId: parentId };
+}
+
 export function normalizePurchaseInvoiceDetail(raw: unknown): PurchaseInvoiceDetailDto {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const linesRaw = (o['lines'] ?? o['Lines'] ?? []) as unknown[];
+  const attachRaw = (o['attachments'] ?? o['Attachments'] ?? []) as unknown[];
   const rv = o['rowVersion'] ?? o['RowVersion'];
   let rowVersion: string | null = null;
   if (typeof rv === 'string') rowVersion = rv;
@@ -174,6 +196,7 @@ export function normalizePurchaseInvoiceDetail(raw: unknown): PurchaseInvoiceDet
     postedAt: strNull(o, 'postedAt', 'PostedAt'),
     rowVersion,
     lines: linesRaw.map(normalizeLine),
+    attachments: attachRaw.map(normalizeAttachment),
   };
 }
 

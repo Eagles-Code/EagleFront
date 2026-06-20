@@ -50,6 +50,17 @@
             <h2>{{ 'salesReturnDetail.sectionInfo' | translate }}</h2>
             <span class="srm-badge" [class]="statusClass(d)">{{ statusLabel(d) }}</span>
           </div>
+          <app-document-attachments-section
+            i18nPrefix="salesReturnDetail"
+            [compact]="true"
+            [attachments]="attachments()"
+            [canEdit]="canEditAttachments() && hasEditPermission()"
+            [uploadBusy]="attachmentUploadBusy()"
+            [downloadBusyId]="attachmentDownloadBusyId()"
+            (uploadRequested)="onAttachmentUpload($event)"
+            (deleteRequested)="onAttachmentDelete($event)"
+            (downloadRequested)="onAttachmentDownload($event)"
+          />
           <dl class="srd-dl">
             <div><dt>{{ 'salesReturnDetail.branch' | translate }}</dt><dd>{{ branchName(d) }}</dd></div>
             <div><dt>{{ 'salesReturnDetail.warehouse' | translate }}</dt><dd>{{ warehouseName(d) }}</dd></div>

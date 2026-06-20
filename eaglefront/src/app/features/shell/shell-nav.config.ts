@@ -1,6 +1,7 @@
 import { PURCHASE_REQUEST_PERMISSIONS } from '../../core/purchases/purchase-request-permissions';
 import { PURCHASE_ORDER_PERMISSIONS } from '../../core/purchases/purchase-order-permissions';
 import { PURCHASE_INVOICE_PERMISSIONS } from '../../core/purchases/purchase-invoice-permissions';
+import { PURCHASE_RETURN_PERMISSIONS } from '../../core/purchases/purchase-return-permissions';
 import { SALES_QUOTATION_PERMISSIONS } from '../../core/sales/sales-quotation-permissions';
 import { SALES_INVOICE_PERMISSIONS } from '../../core/sales/sales-invoice-permissions';
 import { SALES_RETURN_PERMISSIONS } from '../../core/sales/sales-return-permissions';
@@ -151,6 +152,11 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         path: '/app/purchases/invoices',
         labelKey: 'shell.nav.items.purchaseInvoices',
         viewPermission: PURCHASE_INVOICE_PERMISSIONS.view,
+      },
+      {
+        path: '/app/purchases/returns',
+        labelKey: 'shell.nav.items.purchaseReturns',
+        viewPermission: PURCHASE_RETURN_PERMISSIONS.view,
       },
     ],
   },

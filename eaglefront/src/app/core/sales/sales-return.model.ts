@@ -11,6 +11,8 @@ export const SalesReturnRefundMethod = {
   Cash: 1,
   BankTransfer: 2,
   Card: 3,
+  Cheque: 5,
+  Instapay: 6,
 } as const;
 
 export type SalesReturnRefundMethodValue =
@@ -57,6 +59,15 @@ export interface SalesReturnLineDto {
   returnableQty?: number | null;
 }
 
+export interface SalesReturnAttachmentDto {
+  publicId: string;
+  salesReturnPublicId: string;
+  fileName: string;
+  filePath: string;
+  fileSize: number;
+  uploadedAt: string;
+}
+
 export interface SalesReturnDetailDto {
   publicId: string;
   documentNo: string;
@@ -86,6 +97,7 @@ export interface SalesReturnDetailDto {
   postedAt?: string | null;
   rowVersion?: string | null;
   lines: SalesReturnLineDto[];
+  attachments: SalesReturnAttachmentDto[];
 }
 
 export interface SalesReturnReasonBreakdownDto {
@@ -152,6 +164,7 @@ export interface PostSalesReturnRefundSplit {
   amount: number;
   safePublicId?: string | null;
   bankAccountPublicId?: string | null;
+  paymentReferenceNo?: string | null;
 }
 
 export interface PostSalesReturnPayload {

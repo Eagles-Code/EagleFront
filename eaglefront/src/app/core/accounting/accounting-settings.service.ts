@@ -19,6 +19,10 @@ function toUpsertBody(p: AccountingSettingUpsertPayload): Record<string, unknown
     MaintenanceCogsAccountPublicId: p.maintenanceCogsAccountPublicId,
     MaintenanceInventoryAccountPublicId: p.maintenanceInventoryAccountPublicId,
     OpeningBalancesCounterpartAccountPublicId: p.openingBalancesCounterpartAccountPublicId,
+    DefaultNotesReceivableAccountPublicId: p.defaultNotesReceivableAccountPublicId,
+    DefaultNotesPayableAccountPublicId: p.defaultNotesPayableAccountPublicId,
+    DefaultCardBankAccountPublicId: p.defaultCardBankAccountPublicId,
+    DefaultInstapayBankAccountPublicId: p.defaultInstapayBankAccountPublicId,
     AutoPostSalesInvoices: p.autoPostSalesInvoices,
   };
 }

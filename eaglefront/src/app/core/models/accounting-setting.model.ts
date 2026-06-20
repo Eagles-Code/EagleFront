@@ -9,6 +9,10 @@ export interface AccountingSettingDetailDto {
   maintenanceCogsAccountPublicId: string | null;
   maintenanceInventoryAccountPublicId: string | null;
   openingBalancesCounterpartAccountPublicId: string | null;
+  defaultNotesReceivableAccountPublicId: string | null;
+  defaultNotesPayableAccountPublicId: string | null;
+  defaultCardBankAccountPublicId: string | null;
+  defaultInstapayBankAccountPublicId: string | null;
   autoPostSalesInvoices: boolean;
 }
 
@@ -21,5 +25,9 @@ export interface AccountingSettingUpsertPayload {
   maintenanceCogsAccountPublicId: string | null;
   maintenanceInventoryAccountPublicId: string | null;
   openingBalancesCounterpartAccountPublicId: string | null;
+  defaultNotesReceivableAccountPublicId: string | null;
+  defaultNotesPayableAccountPublicId: string | null;
+  defaultCardBankAccountPublicId: string | null;
+  defaultInstapayBankAccountPublicId: string | null;
   autoPostSalesInvoices: boolean;
 }

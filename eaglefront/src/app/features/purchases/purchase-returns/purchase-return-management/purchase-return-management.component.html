@@ -1,0 +1,294 @@
+<div class="prm-page">
+  @if (!hasViewPermission()) {
+    <div class="prm-banner prm-banner--warn" role="status">
+      {{ 'purchaseReturnManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="prm-masthead">
+      <div class="prm-masthead__intro">
+        <h1 class="prm-title">{{ 'purchaseReturnManagement.pageTitle' | translate }}</h1>
+        <p class="prm-subtitle">{{ 'purchaseReturnManagement.pageDescription' | translate }}</p>
+      </div>
+      <div class="prm-masthead__actions">
+        <app-print-export-toolbar
+          resourceCode="purchases.return"
+          [disabled]="rows().length === 0"
+          (printClick)="printList()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
+        @if (hasCreatePermission()) {
+          <button type="button" class="prm-btn prm-btn--primary" (click)="createReturn()">
+            <span class="material-symbols-outlined" translate="no">add</span>
+            {{ 'purchaseReturnManagement.addNew' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="prm-stats" aria-label="ملخص مرتجعات المشتريات">
+      <article class="prm-stat-card prm-stat-card--primary">
+        <div class="prm-stat-card__icon prm-stat-card__icon--light" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">assignment_return</span>
+        </div>
+        <div>
+          <p class="prm-stat-card__label">{{ 'purchaseReturnManagement.statTotal' | translate }}</p>
+          <p class="prm-stat-card__value">{{ summary()?.totalCount ?? totalCount() }}</p>
+        </div>
+      </article>
+      <article class="prm-stat-card">
+        <div class="prm-stat-card__icon prm-stat-card__icon--draft" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">edit_note</span>
+        </div>
+        <div>
+          <p class="prm-stat-card__label">{{ 'purchaseReturnManagement.statDraft' | translate }}</p>
+          <p class="prm-stat-card__value">{{ summary()?.draftCount ?? 0 }}</p>
+        </div>
+      </article>
+      <article class="prm-stat-card">
+        <div class="prm-stat-card__icon prm-stat-card__icon--posted" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">check_circle</span>
+        </div>
+        <div>
+          <p class="prm-stat-card__label">{{ 'purchaseReturnManagement.statPosted' | translate }}</p>
+          <p class="prm-stat-card__value">{{ summary()?.postedCount ?? 0 }}</p>
+        </div>
+      </article>
+      <article class="prm-stat-card">
+        <div class="prm-stat-card__icon" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">payments</span>
+        </div>
+        <div>
+          <p class="prm-stat-card__label">{{ 'purchaseReturnManagement.statPostedValue' | translate }}</p>
+          <p class="prm-stat-card__value">{{ summary()?.totalPostedValue ?? 0 | number: '1.2-2' }}</p>
+        </div>
+      </article>
+    </section>
+
+    @if (reasonBreakdown().length > 0) {
+      <section class="surface-card prm-reasons" aria-label="توزيع أسباب الإرجاع">
+        <h2 class="prm-reasons__title">{{ 'purchaseReturnManagement.reasonBreakdown' | translate }}</h2>
+        <ul class="prm-reasons__list">
+          @for (item of reasonBreakdown(); track item.reasonKey) {
+            <li class="prm-reason-row">
+              <div class="prm-reason-row__head">
+                <span>{{ breakdownLabel(item, i18n.lang()) }}</span>
+                <span class="prm-reason-row__meta">
+                  {{ item.documentCount }} · {{ item.totalNetValue | number: '1.2-2' }}
+                  ({{ item.percent | number: '1.0-1' }}%)
+                </span>
+              </div>
+              <div class="prm-reason-row__track" aria-hidden="true">
+                <span class="prm-reason-row__bar" [style.width]="reasonBarWidth(item.percent)"></span>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section class="surface-card prm-panel">
+      <div class="prm-toolbar">
+        <div class="prm-status-filters" role="tablist">
+          @for (filter of statusFilters; track filter) {
+            <button
+              type="button"
+              class="prm-status-chip"
+              [class.prm-status-chip--active]="draftStatusFilter() === filter"
+              (click)="setStatusFilter(filter)"
+            >
+              {{ statusFilterKey(filter) | translate }}
+            </button>
+          }
+        </div>
+        <div class="prm-toolbar__filters">
+          <span class="prm-filters__label">{{ 'purchaseReturnManagement.filterBy' | translate }}</span>
+          <label class="prm-supplier-filter">
+            @if (draftSupplierId()) {
+              <div class="prm-supplier-badge">
+                <span>{{ draftSupplierSearch() }}</span>
+                <button type="button" class="prm-supplier-badge__clear" (click)="clearSupplier()">
+                  <span class="material-symbols-outlined" translate="no">close</span>
+                </button>
+              </div>
+            } @else {
+              <input
+                type="search"
+                class="prm-control"
+                [value]="draftSupplierSearch()"
+                (input)="onSupplierSearchInput($any($event.target).value)"
+                (focus)="supplierPickerOpen.set(true)"
+                [attr.placeholder]="'purchaseReturnManagement.supplierPlaceholder' | translate"
+                autocomplete="off"
+              />
+              @if (supplierPickerOpen() && supplierOptions().length > 0) {
+                <ul class="prm-suggestions" role="listbox">
+                  @for (p of supplierOptions(); track p.publicId) {
+                    <li role="option">
+                      <button type="button" class="prm-suggestions__item" (mousedown)="selectSupplier(p)">
+                        {{ supplierOptionLabel(p) }}
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+          </label>
+          <input
+            type="date"
+            class="prm-control"
+            [value]="draftFromDate()"
+            (change)="draftFromDate.set($any($event.target).value)"
+            [attr.aria-label]="'purchaseReturnManagement.dateFrom' | translate"
+          />
+          <input
+            type="date"
+            class="prm-control"
+            [value]="draftToDate()"
+            (change)="draftToDate.set($any($event.target).value)"
+            [attr.aria-label]="'purchaseReturnManagement.dateTo' | translate"
+          />
+          <button type="button" class="prm-btn prm-btn--primary" (click)="applyFilters()">
+            {{ 'purchaseReturnManagement.applyFilters' | translate }}
+          </button>
+        </div>
+      </div>
+
+      @if (loading()) {
+        <p class="prm-empty">{{ 'purchaseReturnManagement.loading' | translate }}</p>
+      } @else if (rows().length === 0) {
+        <p class="prm-empty">{{ 'purchaseReturnManagement.empty' | translate }}</p>
+      } @else {
+        <div class="prm-table-wrap">
+          <table class="prm-table">
+            <thead>
+              <tr>
+                <th>{{ 'purchaseReturnManagement.colReturnNo' | translate }}</th>
+                <th>{{ 'purchaseReturnManagement.colInvoiceRef' | translate }}</th>
+                <th>{{ 'purchaseReturnManagement.colSupplier' | translate }}</th>
+                <th>{{ 'purchaseReturnManagement.colDate' | translate }}</th>
+                <th>{{ 'purchaseReturnManagement.colReason' | translate }}</th>
+                <th class="prm-table__num">{{ 'purchaseReturnManagement.colAmount' | translate }}</th>
+                <th>{{ 'purchaseReturnManagement.colStatus' | translate }}</th>
+                <th>{{ 'purchaseReturnManagement.colActions' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.publicId) {
+                <tr>
+                  <td class="prm-code">#{{ row.documentNo }}</td>
+                  <td>
+                    @if (row.originalPurchaseInvoicePublicId) {
+                      <a
+                        class="prm-link"
+                        [routerLink]="['/app/purchases/invoices', row.originalPurchaseInvoicePublicId]"
+                        (click)="$event.stopPropagation()"
+                      >
+                        #{{ row.originalPurchaseInvoiceDocumentNo }}
+                      </a>
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td>
+                    <div class="prm-supplier">
+                      <span class="prm-supplier__avatar" aria-hidden="true">{{ supplierAvatarInitials(row) }}</span>
+                      <span>{{ supplierName(row) }}</span>
+                    </div>
+                  </td>
+                  <td>{{ formatDate(row.returnDate) }}</td>
+                  <td>{{ returnReason(row) }}</td>
+                  <td class="prm-table__num">{{ row.refundAmount | number: '1.2-2' }} {{ row.currencyCode }}</td>
+                  <td>
+                    <span class="prm-badge" [class]="statusClass(row)">{{ statusLabel(row) }}</span>
+                  </td>
+                  <td class="prm-actions">
+                    <button
+                      type="button"
+                      class="prm-icon-btn"
+                      (click)="openReturn(row)"
+                      [attr.title]="'purchaseReturnManagement.actionView' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">visibility</span>
+                    </button>
+                    @if (canEditRow(row)) {
+                      <button
+                        type="button"
+                        class="prm-icon-btn"
+                        (click)="editReturn(row, $event)"
+                        [attr.title]="'purchaseReturnManagement.actionEdit' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">edit</span>
+                      </button>
+                    }
+                    @if (canDeleteRow(row)) {
+                      <button
+                        type="button"
+                        class="prm-icon-btn prm-icon-btn--danger"
+                        [disabled]="deletingId() === row.publicId"
+                        (click)="deleteReturn(row, $event)"
+                        [attr.title]="'purchaseReturnManagement.actionDelete' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">delete</span>
+                      </button>
+                    }
+                    @if (hasPrintPermission() && !canEditRow(row)) {
+                      <button
+                        type="button"
+                        class="prm-icon-btn"
+                        [disabled]="printBusyId() === row.publicId"
+                        (click)="printRow(row, $event)"
+                        [attr.title]="'purchaseReturnManagement.actionPrint' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">print</span>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <footer class="prm-pagination app-pagination app-pagination--in-card">
+          <span class="app-pagination__summary">{{
+            'purchaseReturnManagement.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}</span>
+          <nav class="app-pagination__nav" aria-label="ترقيم الصفحات">
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx <= 0"
+              (click)="goPage(pageSlice().idx)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_left</span>
+            </button>
+            @for (p of pageNumbers(); track p) {
+              <button
+                type="button"
+                class="app-pagination__btn"
+                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
+                (click)="goPage(p)"
+              >
+                {{ p }}
+              </button>
+            }
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx >= totalPages() - 1"
+              (click)="goPage(pageSlice().idx + 2)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_right</span>
+            </button>
+          </nav>
+        </footer>
+      }
+    </section>
+  }
+</div>

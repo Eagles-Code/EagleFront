@@ -75,13 +75,40 @@
             <h2>{{ 'salesInvoiceDetail.sectionInfo' | translate }}</h2>
             <span class="sim-badge" [class]="statusClass(d)">{{ statusLabel(d) }}</span>
           </div>
+          <div class="doc-att-partner-split doc-att-partner-split--detail">
+            <div class="doc-att-partner-split__partner doc-att-payment-summary">
+              <p class="doc-att-partner-split__partner-label">{{ 'salesInvoiceForm.paymentInstrument' | translate }}</p>
+              <p class="doc-att-partner-split__partner-value">{{ settlementLabel(d) }}</p>
+              <div class="doc-att-payment-summary__rows">
+                <div>
+                  <span>{{ 'salesInvoiceDetail.paidAmount' | translate }}</span>
+                  <strong>{{ d.paidAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+                </div>
+                <div>
+                  <span>{{ 'salesInvoiceDetail.remainingAmount' | translate }}</span>
+                  <strong>{{ d.remainingAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+                </div>
+              </div>
+            </div>
+            <app-document-attachments-section
+              class="doc-att-partner-split__attachments"
+              i18nPrefix="salesInvoiceDetail"
+              [compact]="true"
+              [attachments]="attachments()"
+              [canEdit]="canEditAttachments() && hasEditPermission()"
+              [uploadBusy]="attachmentUploadBusy()"
+              [downloadBusyId]="attachmentDownloadBusyId()"
+              (uploadRequested)="onAttachmentUpload($event)"
+              (deleteRequested)="onAttachmentDelete($event)"
+              (downloadRequested)="onAttachmentDownload($event)"
+            />
+          </div>
           <dl class="sid-dl">
             <div><dt>{{ 'salesInvoiceDetail.branch' | translate }}</dt><dd>{{ branchName(d) }}</dd></div>
             <div><dt>{{ 'salesInvoiceDetail.warehouse' | translate }}</dt><dd>{{ warehouseName(d) }}</dd></div>
             <div><dt>{{ 'salesInvoiceDetail.invoiceDate' | translate }}</dt><dd>{{ formatDate(d.invoiceDate) }}</dd></div>
             <div><dt>{{ 'salesInvoiceDetail.dueDate' | translate }}</dt><dd>{{ formatDate(d.dueDate) }}</dd></div>
             <div><dt>{{ 'salesInvoiceDetail.customer' | translate }}</dt><dd>{{ customerName(d) }}</dd></div>
-            <div><dt>{{ 'salesInvoiceDetail.settlementTerms' | translate }}</dt><dd>{{ settlementLabel(d) }}</dd></div>
             <div><dt>{{ 'salesInvoiceDetail.currency' | translate }}</dt><dd>{{ d.currencyCode }} ({{ d.exchangeRate }})</dd></div>
             @if (d.isDelivery) {
               <div><dt>{{ 'salesInvoiceForm.delivery' | translate }}</dt><dd>{{ 'salesInvoiceForm.deliveryYes' | translate }}</dd></div>
@@ -89,8 +116,6 @@
             @if (d.extraAmount > 0) {
               <div><dt>{{ 'salesInvoiceForm.deliveryFee' | translate }}</dt><dd>{{ d.extraAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
             }
-            <div><dt>{{ 'salesInvoiceDetail.paidAmount' | translate }}</dt><dd>{{ d.paidAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
-            <div><dt>{{ 'salesInvoiceDetail.remainingAmount' | translate }}</dt><dd>{{ d.remainingAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
           </dl>
           @if (d.notesAr || d.notesEn) {
             <div class="sid-notes">

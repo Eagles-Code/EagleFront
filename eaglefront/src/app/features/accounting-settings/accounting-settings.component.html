@@ -227,6 +227,102 @@
             </label>
           </section>
 
+          <section class="surface-card acs-card">
+            <header class="acs-card__head acs-card__head--stack">
+              <span class="material-symbols-outlined" translate="no">payments</span>
+              <div>
+                <h2 class="acs-card__title">{{ 'accountingSettings.paymentMethodsTitle' | translate }}</h2>
+                <p class="acs-card__desc">{{ 'accountingSettings.paymentMethodsDesc' | translate }}</p>
+              </div>
+            </header>
+            <div class="acs-columns-3">
+              <label class="acs-account-field">
+                <span class="acs-account-field__label">{{ 'accountingSettings.notesReceivable' | translate }}</span>
+                <div class="acs-account-field__box">
+                  <select class="acs-account-field__select" formControlName="defaultNotesReceivableAccountPublicId">
+                    <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                    @for (a of accounts(); track a.publicId) {
+                      <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+                    }
+                  </select>
+                  @if (selectedAccountLabel('defaultNotesReceivableAccountPublicId'); as lbl) {
+                    <span class="acs-account-field__display">{{ lbl }}</span>
+                  } @else {
+                    <span class="acs-account-field__placeholder">{{
+                      'accountingSettings.accountNone' | translate
+                    }}</span>
+                  }
+                  <span class="material-symbols-outlined acs-account-field__chevron" translate="no"
+                    >expand_more</span
+                  >
+                </div>
+              </label>
+              <label class="acs-account-field">
+                <span class="acs-account-field__label">{{ 'accountingSettings.notesPayable' | translate }}</span>
+                <div class="acs-account-field__box">
+                  <select class="acs-account-field__select" formControlName="defaultNotesPayableAccountPublicId">
+                    <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                    @for (a of accounts(); track a.publicId) {
+                      <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+                    }
+                  </select>
+                  @if (selectedAccountLabel('defaultNotesPayableAccountPublicId'); as lbl) {
+                    <span class="acs-account-field__display">{{ lbl }}</span>
+                  } @else {
+                    <span class="acs-account-field__placeholder">{{
+                      'accountingSettings.accountNone' | translate
+                    }}</span>
+                  }
+                  <span class="material-symbols-outlined acs-account-field__chevron" translate="no"
+                    >expand_more</span
+                  >
+                </div>
+              </label>
+              <label class="acs-account-field">
+                <span class="acs-account-field__label">{{ 'accountingSettings.defaultCardBank' | translate }}</span>
+                <div class="acs-account-field__box">
+                  <select class="acs-account-field__select" formControlName="defaultCardBankAccountPublicId">
+                    <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                    @for (b of bankOptions(); track b.publicId) {
+                      <option [value]="b.publicId">{{ bankLabel(b) }}</option>
+                    }
+                  </select>
+                  @if (selectedBankLabel('defaultCardBankAccountPublicId'); as lbl) {
+                    <span class="acs-account-field__display">{{ lbl }}</span>
+                  } @else {
+                    <span class="acs-account-field__placeholder">{{
+                      'accountingSettings.accountNone' | translate
+                    }}</span>
+                  }
+                  <span class="material-symbols-outlined acs-account-field__chevron" translate="no"
+                    >expand_more</span
+                  >
+                </div>
+              </label>
+              <label class="acs-account-field">
+                <span class="acs-account-field__label">{{ 'accountingSettings.defaultInstapayBank' | translate }}</span>
+                <div class="acs-account-field__box">
+                  <select class="acs-account-field__select" formControlName="defaultInstapayBankAccountPublicId">
+                    <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                    @for (b of bankOptions(); track b.publicId) {
+                      <option [value]="b.publicId">{{ bankLabel(b) }}</option>
+                    }
+                  </select>
+                  @if (selectedBankLabel('defaultInstapayBankAccountPublicId'); as lbl) {
+                    <span class="acs-account-field__display">{{ lbl }}</span>
+                  } @else {
+                    <span class="acs-account-field__placeholder">{{
+                      'accountingSettings.accountNone' | translate
+                    }}</span>
+                  }
+                  <span class="material-symbols-outlined acs-account-field__chevron" translate="no"
+                    >expand_more</span
+                  >
+                </div>
+              </label>
+            </div>
+          </section>
+
           <section class="surface-card acs-card acs-card--defaults">
             <header class="acs-card__head">
               <span class="material-symbols-outlined" translate="no">list_alt</span>

@@ -1,0 +1,210 @@
+<div class="prp-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="prp-banner prp-banner--warn">{{ 'purchaseReturnManagement.noPermission' | translate }}</div>
+  } @else if (loading()) {
+    <p class="prp-loading">{{ 'purchaseReturnPost.loading' | translate }}</p>
+  } @else if (detail(); as d) {
+    <header class="surface-card prp-topbar">
+      <div>
+        <a class="prp-back" routerLink="/app/purchases/returns/{{ d.publicId }}">
+          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+          {{ 'purchaseReturnPost.back' | translate }}
+        </a>
+        <h1>{{ 'purchaseReturnPost.pageTitle' | translate }}</h1>
+        <p class="prp-doc">#{{ d.documentNo }} · {{ formatDate(d.returnDate, i18n.lang()) }}</p>
+      </div>
+      <div class="prp-hero-total">
+        <span>{{ 'purchaseReturnPost.refundTotal' | translate }}</span>
+        <strong>{{ d.refundAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="prp-banner prp-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="prp-layout">
+      <section class="surface-card prp-journal">
+        <div class="prp-journal__head">
+          <h2>{{ 'purchaseReturnPost.sectionJournal' | translate }}</h2>
+          @if (preview(); as p) {
+            <span class="prp-balance" [class.prp-balance--ok]="p.isBalanced" [class.prp-balance--warn]="!p.isBalanced">
+              {{ p.isBalanced ? ('purchaseReturnPost.balanced' | translate) : ('purchaseReturnPost.unbalanced' | translate) }}
+            </span>
+          }
+        </div>
+
+        @if (previewLoading()) {
+          <p class="prp-muted">{{ 'purchaseReturnPost.previewLoading' | translate }}</p>
+        } @else if (journalLines().length === 0) {
+          <p class="prp-muted">{{ 'purchaseReturnPost.noJournalLines' | translate }}</p>
+        } @else {
+          <div class="prp-table-wrap">
+            <table class="prp-table">
+              <thead>
+                <tr>
+                  <th>{{ 'purchaseReturnPost.colAccount' | translate }}</th>
+                  <th class="prp-table__num">{{ 'purchaseReturnPost.colDebit' | translate }}</th>
+                  <th class="prp-table__num">{{ 'purchaseReturnPost.colCredit' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of journalLines(); track $index) {
+                  <tr [class.prp-row--inventory]="line.isInventorySection">
+                    <td>
+                      <strong>{{ line.accountCode }}</strong>
+                      <span>{{ accountName(line) }}</span>
+                    </td>
+                    <td class="prp-table__num">{{ line.debit | number: '1.2-2' }}</td>
+                    <td class="prp-table__num">{{ line.credit | number: '1.2-2' }}</td>
+                  </tr>
+                }
+              </tbody>
+              @if (preview(); as p) {
+                <tfoot>
+                  <tr>
+                    <th>{{ 'purchaseReturnPost.totals' | translate }}</th>
+                    <th class="prp-table__num">{{ p.totalDebit | number: '1.2-2' }}</th>
+                    <th class="prp-table__num">{{ p.totalCredit | number: '1.2-2' }}</th>
+                  </tr>
+                </tfoot>
+              }
+            </table>
+          </div>
+        }
+
+        @if (preview()?.inventoryNoticeAr || preview()?.inventoryNoticeEn) {
+          <p class="prp-notice">
+            {{ i18n.lang() === 'en' ? preview()!.inventoryNoticeEn || preview()!.inventoryNoticeAr : preview()!.inventoryNoticeAr || preview()!.inventoryNoticeEn }}
+          </p>
+        }
+      </section>
+
+      <section class="surface-card prp-refund">
+        <h2>{{ 'purchaseReturnPost.sectionConfirm' | translate }}</h2>
+        <dl class="prp-dl">
+          <div><dt>{{ 'purchaseReturnPost.supplier' | translate }}</dt><dd>{{ supplierName(d) }}</dd></div>
+          <div><dt>{{ 'purchaseReturnPost.returnDate' | translate }}</dt><dd>{{ formatDate(d.returnDate, i18n.lang()) }}</dd></div>
+          <div><dt>{{ 'purchaseReturnPost.settlementTerms' | translate }}</dt><dd>{{ settlementTermsLabel(d) }}</dd></div>
+          <div><dt>{{ 'purchaseReturnPost.reason' | translate }}</dt><dd>{{ returnReason(d) }}</dd></div>
+          <div><dt>{{ 'purchaseReturnPost.netTotal' | translate }}</dt><dd>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+          <div><dt>{{ 'purchaseReturnPost.refundTotal' | translate }}</dt><dd>{{ d.refundAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+        </dl>
+
+        @if (isCashRefund()) {
+          <form [formGroup]="form" class="prp-safe-form">
+            <div class="prp-method-chips">
+              <span class="prp-field__label">{{ 'purchaseReturnPost.refundMethod' | translate }}</span>
+              <div class="prp-chips">
+                <button
+                  type="button"
+                  class="prp-chip"
+                  [class.prp-chip--active]="form.controls.refundPaymentMethod.value === PurchaseInvoicePaymentMethod.Cash"
+                  (click)="onRefundMethodChange(PurchaseInvoicePaymentMethod.Cash)"
+                >
+                  {{ 'purchaseInvoiceForm.paymentCash' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="prp-chip"
+                  [class.prp-chip--active]="form.controls.refundPaymentMethod.value === PurchaseInvoicePaymentMethod.Card"
+                  (click)="onRefundMethodChange(PurchaseInvoicePaymentMethod.Card)"
+                >
+                  {{ 'purchaseInvoiceForm.paymentCard' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="prp-chip"
+                  [class.prp-chip--active]="form.controls.refundPaymentMethod.value === PurchaseInvoicePaymentMethod.Instapay"
+                  (click)="onRefundMethodChange(PurchaseInvoicePaymentMethod.Instapay)"
+                >
+                  {{ 'purchaseInvoiceForm.paymentInstapay' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="prp-chip"
+                  [class.prp-chip--active]="form.controls.refundPaymentMethod.value === PurchaseInvoicePaymentMethod.Cheque"
+                  (click)="onRefundMethodChange(PurchaseInvoicePaymentMethod.Cheque)"
+                >
+                  {{ 'purchaseInvoiceForm.paymentCheque' | translate }}
+                </button>
+              </div>
+            </div>
+
+            @if (usesSafe(form.controls.refundPaymentMethod.value)) {
+              <label class="prp-field prp-field--wide">
+                <span>{{ 'purchaseReturnPost.refundSafe' | translate }} *</span>
+                <select class="prp-control" formControlName="refundSafePublicId">
+                  <option value="">{{ 'purchaseReturnForm.selectSafe' | translate }}</option>
+                  @for (s of safes(); track s.publicId) {
+                    <option [value]="s.publicId">{{ safeLabel(s) }}</option>
+                  }
+                </select>
+              </label>
+            }
+
+            @if (usesBank(form.controls.refundPaymentMethod.value) || usesCheque(form.controls.refundPaymentMethod.value)) {
+              <label class="prp-field prp-field--wide">
+                <span>{{
+                  usesCheque(form.controls.refundPaymentMethod.value)
+                    ? ('paymentMethod.chequeBank' | translate)
+                    : ('purchaseInvoiceForm.paymentBank' | translate)
+                }} *</span>
+                <select class="prp-control" formControlName="refundBankAccountPublicId">
+                  <option value="">{{ 'purchaseInvoiceForm.selectBank' | translate }}</option>
+                  @for (b of banks(); track b.publicId) {
+                    <option [value]="b.publicId">{{ bankLabel(b) }}</option>
+                  }
+                </select>
+              </label>
+            }
+
+            @if (
+              form.controls.refundPaymentMethod.value === PurchaseInvoicePaymentMethod.Card ||
+              usesCheque(form.controls.refundPaymentMethod.value)
+            ) {
+              <label class="prp-field prp-field--wide">
+                <span>{{
+                  form.controls.refundPaymentMethod.value === PurchaseInvoicePaymentMethod.Card
+                    ? ('purchaseInvoiceForm.paymentCardNo' | translate)
+                    : ('purchaseInvoiceForm.paymentChequeNo' | translate)
+                }} *</span>
+                <input
+                  type="text"
+                  class="prp-control"
+                  formControlName="refundPaymentInstrumentNo"
+                  [attr.placeholder]="'salesInvoiceForm.paymentReferencePlaceholder' | translate"
+                />
+              </label>
+            } @else if (form.controls.refundPaymentMethod.value === PurchaseInvoicePaymentMethod.Instapay) {
+              <label class="prp-field prp-field--wide">
+                <span>{{ 'salesInvoiceForm.paymentReferencePlaceholder' | translate }}</span>
+                <input
+                  type="text"
+                  class="prp-control"
+                  formControlName="refundPaymentInstrumentNo"
+                  [attr.placeholder]="'salesInvoiceForm.paymentReferencePlaceholder' | translate"
+                />
+              </label>
+            }
+          </form>
+        } @else {
+          <p class="prp-credit-note">{{ 'purchaseReturnPost.creditRefundNote' | translate }}</p>
+        }
+
+        <footer class="prp-actions">
+          <button type="button" class="prp-btn prp-btn--outline" (click)="back()">{{ 'purchaseReturnPost.cancel' | translate }}</button>
+          <button
+            type="button"
+            class="prp-btn prp-btn--primary"
+            [disabled]="!canPost()"
+            (click)="confirmPost()"
+          >
+            <span class="material-symbols-outlined" translate="no">check_circle</span>
+            {{ 'purchaseReturnPost.confirmPost' | translate }}
+          </button>
+        </footer>
+      </section>
+    </div>
+  }
+</div>

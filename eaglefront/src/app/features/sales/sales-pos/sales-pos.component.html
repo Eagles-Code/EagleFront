@@ -294,13 +294,21 @@
                 <button
                   type="button"
                   class="pos-chip"
+                  [class.pos-chip--active]="paymentMethod() === SalesInvoicePaymentMethod.Instapay"
+                  (click)="onPaymentMethodChange(SalesInvoicePaymentMethod.Instapay)"
+                >
+                  {{ 'salesInvoiceForm.paymentInstapay' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="pos-chip"
                   [class.pos-chip--active]="paymentMethod() === SalesInvoicePaymentMethod.Cheque"
                   (click)="onPaymentMethodChange(SalesInvoicePaymentMethod.Cheque)"
                 >
                   {{ 'salesInvoiceForm.paymentCheque' | translate }}
                 </button>
               </div>
-              @if (paymentMethod() === SalesInvoicePaymentMethod.Card || paymentMethod() === SalesInvoicePaymentMethod.Cheque) {
+              @if (paymentMethod() === SalesInvoicePaymentMethod.Card || paymentMethod() === SalesInvoicePaymentMethod.Cheque || paymentMethod() === SalesInvoicePaymentMethod.Instapay) {
                 <label class="pos-field">
                   <span>{{ 'salesPos.paymentModal.reference' | translate }}</span>
                   <input

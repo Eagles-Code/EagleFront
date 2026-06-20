@@ -37,6 +37,7 @@
               <select formControlName="paymentMethod">
                 <option [ngValue]="SalesInvoicePaymentMethod.Cash">{{ 'salesPos.paymentModal.methodCash' | translate }}</option>
                 <option [ngValue]="SalesInvoicePaymentMethod.Card">{{ 'salesPos.paymentModal.methodCard' | translate }}</option>
+                <option [ngValue]="SalesInvoicePaymentMethod.Instapay">{{ 'salesInvoiceForm.paymentInstapay' | translate }}</option>
                 <option [ngValue]="SalesInvoicePaymentMethod.Cheque">{{ 'salesPos.paymentModal.methodCheque' | translate }}</option>
               </select>
             </label>
@@ -72,9 +73,13 @@
                 />
               </label>
             }
-            @if (usesBank(row.controls.paymentMethod.value)) {
+            @if (usesBank(row.controls.paymentMethod.value) || usesCheque(row.controls.paymentMethod.value)) {
               <label class="spp-field">
-                <span>{{ 'salesPos.paymentModal.bank' | translate }}</span>
+                <span>{{
+                  usesCheque(row.controls.paymentMethod.value)
+                    ? ('paymentMethod.chequeBank' | translate)
+                    : ('salesPos.paymentModal.bank' | translate)
+                }}</span>
                 <select formControlName="bankAccountPublicId">
                   <option value="">{{ 'salesPos.paymentModal.selectBank' | translate }}</option>
                   @for (b of banks(); track b.publicId) {

@@ -33,6 +33,7 @@ export const PurchaseInvoicePaymentMethod = {
   Cash: 1,
   Card: 3,
   Cheque: 5,
+  Instapay: 6,
 } as const;
 
 export type PurchaseInvoicePaymentMethodValue =
@@ -65,6 +66,9 @@ export interface PurchaseInvoiceLineDto {
   unitNameAr: string;
   unitNameEn: string;
   qty: number;
+  receivedQty?: number;
+  returnedQty?: number;
+  returnableQty?: number;
   unitCost: number;
   lineTotal: number;
   discountAmount: number;
@@ -76,6 +80,15 @@ export interface PurchaseInvoiceLineDto {
   productionDate?: string | null;
   expiryDate?: string | null;
   serialNo?: string | null;
+}
+
+export interface PurchaseInvoiceAttachmentDto {
+  publicId: string;
+  purchaseInvoicePublicId: string;
+  fileName: string;
+  filePath: string;
+  fileSize: number;
+  uploadedAt: string;
 }
 
 export interface PurchaseInvoiceDetailDto {
@@ -115,6 +128,7 @@ export interface PurchaseInvoiceDetailDto {
   postedAt?: string | null;
   rowVersion?: string | null;
   lines: PurchaseInvoiceLineDto[];
+  attachments: PurchaseInvoiceAttachmentDto[];
 }
 
 export interface PurchaseInvoicesSummaryDto {

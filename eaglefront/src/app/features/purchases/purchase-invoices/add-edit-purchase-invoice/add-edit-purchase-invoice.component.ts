@@ -1,4 +1,5 @@
 import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
+import { HttpClient } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -28,6 +29,14 @@ import {
   tap,
 } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
+import {
+  downloadDocumentAttachment,
+  mapAttachmentsFromDetail,
+} from '../../../../core/document-attachment/document-attachment-actions.util';
+import {
+  DocumentAttachmentsSectionComponent,
+  type DocumentAttachmentItem,
+} from '../../../../core/document-attachment/document-attachments-section.component';
 import { BranchesService } from '../../../../core/branches/branches.service';
 import { CurrencyLookupService } from '../../../../core/currencies/currency-lookup.service';
 import { TaxRatesService } from '../../../../core/tax-rates/tax-rates.service';
@@ -77,6 +86,10 @@ import { WarehousesService } from '../../../../core/warehouses/warehouses.servic
 import { SafesLookupService } from '../../../../core/treasury/safes-lookup.service';
 import { SafesService } from '../../../../core/treasury/safes.service';
 import { BankAccountsLookupService } from '../../../../core/treasury/bank-accounts-lookup.service';
+import { AccountingSettingsService } from '../../../../core/accounting/accounting-settings.service';
+import { OrganizationService } from '../../../../core/organizations/organization.service';
+import { resolveDefaultBankPublicId } from '../../../../core/treasury/payment-method.util';
+import type { AccountingSettingDetailDto } from '../../../../core/models/accounting-setting.model';
 import type { BankAccountLedgerLookupDto, SafeLedgerLookupDto } from '../../../../core/models/ledger-dimension.model';
 import { hasDuplicateSerialNumbers } from '../../../../core/util/parse-serial-numbers';
 import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
@@ -137,6 +150,7 @@ function newLocalLineId(): string {
     TranslatePipe,
     DecimalPipe,
     FormFieldFooterComponent,
+    DocumentAttachmentsSectionComponent,
   ],
   templateUrl: './add-edit-purchase-invoice.component.html',
   styleUrls: [
@@ -171,6 +185,9 @@ export class AddEditPurchaseInvoiceComponent {
   private readonly safesApi = inject(SafesLookupService);
   private readonly safesBalanceApi = inject(SafesService);
   private readonly banksApi = inject(BankAccountsLookupService);
+  private readonly settingsApi = inject(AccountingSettingsService);
+  private readonly orgApi = inject(OrganizationService);
+  private readonly http = inject(HttpClient);
 
   private readonly productSearchRequest = new Subject<string>();
   private readonly supplierSearchRequest = new Subject<string>();
@@ -187,6 +204,9 @@ export class AddEditPurchaseInvoiceComponent {
   protected readonly documentNo = signal('');
   protected readonly rowVersion = signal<string | null>(null);
   protected readonly lines = signal<DraftLine[]>([]);
+  protected readonly attachments = signal<DocumentAttachmentItem[]>([]);
+  protected readonly attachmentUploadBusy = signal(false);
+  protected readonly attachmentDownloadBusyId = signal<string | null>(null);
 
   protected readonly branches = signal<BranchListItemDto[]>([]);
   protected readonly warehouses = signal<WarehouseLookupItem[]>([]);
@@ -197,6 +217,7 @@ export class AddEditPurchaseInvoiceComponent {
   protected readonly safesWithBalance = signal<SafeListItemDto[]>([]);
   protected readonly safesLoading = signal(false);
   protected readonly banks = signal<BankAccountLedgerLookupDto[]>([]);
+  protected readonly accountingSettings = signal<AccountingSettingDetailDto | null>(null);
   protected readonly currencyPublicId = signal('');
   protected readonly currencyCode = signal('');
   protected readonly includeTax = signal(false);
@@ -239,6 +260,7 @@ export class AddEditPurchaseInvoiceComponent {
   );
 
   protected readonly hasUnsavedChanges = computed(() => this.isDirty());
+  protected readonly canUploadAttachments = computed(() => Boolean(this.invoicePublicId() && !this.isCreate()));
   protected readonly canPostInvoice = computed(() => authHasPurchaseInvoiceApprovePermission(this.auth));
   protected readonly settlementTerms = signal<PurchaseSettlementTermsValue>(PurchaseSettlementTerms.Cash);
   protected readonly paymentMethod = signal<PurchaseInvoicePaymentMethodValue>(
@@ -285,9 +307,12 @@ export class AddEditPurchaseInvoiceComponent {
     const method = this.paymentMethod();
     return (
       method === PurchaseInvoicePaymentMethod.Card ||
-      method === PurchaseInvoicePaymentMethod.Cheque
+      method === PurchaseInvoicePaymentMethod.Instapay
     );
   });
+  protected readonly usesChequePayment = computed(
+    () => this.paymentMethod() === PurchaseInvoicePaymentMethod.Cheque,
+  );
   protected readonly requiresBatchOnDraft = computed(() => this.selectedProductDetail()?.hasBatch === true);
 
   protected readonly filteredProductSuggestions = computed(() => {
@@ -507,6 +532,58 @@ export class AddEditPurchaseInvoiceComponent {
     void this.router.navigate(['/app/purchases/invoices']);
   }
 
+  protected onAttachmentUpload(file: File): void {
+    const pid = this.invoicePublicId();
+    if (!pid || !this.canUploadAttachments()) return;
+    this.attachmentUploadBusy.set(true);
+    this.error.set(null);
+    this.api
+      .uploadAttachment(pid, file, file.name)
+      .pipe(
+        finalize(() => this.attachmentUploadBusy.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => this.reloadAttachments(pid),
+        error: (err) => this.error.set(this.resolveError(err)),
+      });
+  }
+
+  protected onAttachmentDelete(attachmentPublicId: string): void {
+    const pid = this.invoicePublicId();
+    if (!pid || !this.canUploadAttachments()) return;
+    this.attachmentUploadBusy.set(true);
+    this.error.set(null);
+    this.api
+      .deleteAttachment(pid, attachmentPublicId)
+      .pipe(
+        finalize(() => this.attachmentUploadBusy.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => this.reloadAttachments(pid),
+        error: (err) => this.error.set(this.resolveError(err)),
+      });
+  }
+
+  protected onAttachmentDownload(item: DocumentAttachmentItem): void {
+    const pid = this.invoicePublicId();
+    if (!pid) return;
+    this.attachmentDownloadBusyId.set(item.publicId);
+    downloadDocumentAttachment(
+      this.http,
+      this.api.attachmentDownloadPath(pid, item.publicId),
+      item.fileName,
+    )
+      .pipe(
+        finalize(() => this.attachmentDownloadBusyId.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        error: (err) => this.error.set(this.resolveError(err)),
+      });
+  }
+
   protected saveDraft(): void {
     this.persistDraft(false);
   }
@@ -526,11 +603,12 @@ export class AddEditPurchaseInvoiceComponent {
 
   protected onPaymentMethodChange(method: PurchaseInvoicePaymentMethodValue): void {
     this.paymentMethod.set(method);
+    const defaultBank = resolveDefaultBankPublicId(method, this.accountingSettings());
     this.form.patchValue(
       {
         paymentMethod: method,
         paymentSafePublicId: '',
-        paymentBankAccountPublicId: '',
+        paymentBankAccountPublicId: defaultBank ?? '',
         paymentInstrumentNo: '',
       },
       { emitEvent: false },
@@ -1207,13 +1285,18 @@ export class AddEditPurchaseInvoiceComponent {
     }
     if (
       method === PurchaseInvoicePaymentMethod.Card ||
-      method === PurchaseInvoicePaymentMethod.Cheque
+      method === PurchaseInvoicePaymentMethod.Cheque ||
+      method === PurchaseInvoicePaymentMethod.Instapay
     ) {
       if (!this.form.controls.paymentBankAccountPublicId.value.trim()) {
         this.error.set(this.i18n.translate('purchaseInvoiceForm.validationBankRequired'));
         return false;
       }
-      if (!this.form.controls.paymentInstrumentNo.value.trim()) {
+      if (
+        (method === PurchaseInvoicePaymentMethod.Card ||
+          method === PurchaseInvoicePaymentMethod.Cheque) &&
+        !this.form.controls.paymentInstrumentNo.value.trim()
+      ) {
         this.error.set(
           this.i18n.translate(
             method === PurchaseInvoicePaymentMethod.Card
@@ -1650,10 +1733,22 @@ export class AddEditPurchaseInvoiceComponent {
   }
 
   private loadBanks(): void {
-    this.banksApi
-      .lookup()
-      .pipe(catchError(() => of([] as BankAccountLedgerLookupDto[])), takeUntilDestroyed(this.destroyRef))
-      .subscribe((items) => this.banks.set(items));
+    forkJoin({
+      banks: this.banksApi.lookup().pipe(catchError(() => of([] as BankAccountLedgerLookupDto[]))),
+      settings: this.orgApi.getLookup().pipe(
+        map((orgs) => orgs[0]?.publicId ?? ''),
+        switchMap((orgId) =>
+          orgId
+            ? this.settingsApi.getByOrganization(orgId).pipe(catchError(() => of(null)))
+            : of(null),
+        ),
+      ),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ banks, settings }) => {
+        this.banks.set(banks);
+        this.accountingSettings.set(settings);
+      });
   }
 
   private loadInvoice(publicId: string): void {
@@ -1759,7 +1854,18 @@ export class AddEditPurchaseInvoiceComponent {
       this.unlockHeaderFields();
     }
 
+    this.attachments.set(mapAttachmentsFromDetail(detail.attachments ?? []));
     this.isDirty.set(false);
+  }
+
+  private reloadAttachments(publicId: string): void {
+    this.api
+      .getByPublicId(publicId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (detail) => this.attachments.set(mapAttachmentsFromDetail(detail.attachments ?? [])),
+        error: (err) => this.error.set(this.resolveError(err)),
+      });
   }
 
   private loadAndApplyPurchaseOrder(publicId: string): void {

@@ -1,0 +1,241 @@
+<div class="purchase-return-screen itf-page prf-page">
+  @if (!canAccessPage()) {
+    <div class="itf-banner itf-banner--warn">{{ 'purchaseReturnForm.noPermission' | translate }}</div>
+  } @else {
+    <nav class="itf-breadcrumb" aria-label="مسار التنقل">
+      <a routerLink="/app/purchases/returns">{{ 'purchaseReturnForm.breadcrumbList' | translate }}</a>
+      <span class="material-symbols-outlined itf-breadcrumb__chevron" translate="no">chevron_left</span>
+      <span class="itf-breadcrumb__current">{{ (isCreate() ? 'purchaseReturnForm.breadcrumbNew' : 'purchaseReturnForm.breadcrumbEdit') | translate }}</span>
+    </nav>
+
+    <div class="prf-hero">
+      <header class="itf-page-header">
+        <h1 class="itf-page-title">{{ (isCreate() ? 'purchaseReturnForm.pageTitleNew' : 'purchaseReturnForm.pageTitleEdit') | translate }}</h1>
+        <p class="itf-page-subtitle">{{ 'purchaseReturnForm.pageSubtitle' | translate }}</p>
+        @if (documentNo()) {
+          <p class="prf-doc-no">#{{ documentNo() }}</p>
+        }
+      </header>
+      <div class="prf-hero__actions">
+        <button type="button" class="itf-btn itf-btn--outline" [disabled]="saving()" (click)="saveDraft()">
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'purchaseReturnForm.saveDraft' | translate }}
+        </button>
+        <button type="button" class="itf-btn itf-btn--primary" [disabled]="saving()" (click)="saveAndPost()">
+          <span class="material-symbols-outlined" translate="no">send</span>
+          {{ 'purchaseReturnForm.continueToPost' | translate }}
+        </button>
+        <button type="button" class="itf-btn itf-btn--ghost" [disabled]="saving()" (click)="cancel()">
+          {{ 'purchaseReturnForm.cancel' | translate }}
+        </button>
+      </div>
+    </div>
+
+    @if (error()) {
+      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="itf-loading">{{ 'purchaseReturnForm.loading' | translate }}</p>
+    } @else {
+      <form [formGroup]="form" class="prf-layout">
+        <div class="prf-main">
+          <section class="prf-card">
+            <h2 class="prf-card__title">{{ 'purchaseReturnForm.sectionInvoice' | translate }}</h2>
+            <div class="prf-invoice-picker">
+              @if (selectedInvoice(); as invoice) {
+                <div class="prf-invoice-selected">
+                  <div>
+                    <strong>#{{ invoice.documentNo }}</strong>
+                    <span>{{ supplierName(invoice) }}</span>
+                    <small>{{ formatDate(invoice.invoiceDate, i18n.lang()) }}</small>
+                    <small class="prf-settlement">{{ settlementTermsLabel(invoice.settlementTerms) }}</small>
+                  </div>
+                  @if (isCreate()) {
+                    <button type="button" class="itf-remove" (click)="clearInvoice()">
+                      <span class="material-symbols-outlined" translate="no">close</span>
+                    </button>
+                  }
+                </div>
+              } @else {
+                <label class="itf-field itf-field--search">
+                  <span>{{ 'purchaseReturnForm.searchInvoice' | translate }} *</span>
+                  <input
+                    type="search"
+                    class="itf-select-standalone"
+                    [value]="invoiceSearch()"
+                    (input)="onInvoiceSearchInput($any($event.target).value)"
+                    (focus)="invoicePickerOpen.set(true)"
+                    [attr.placeholder]="'purchaseReturnForm.searchInvoicePlaceholder' | translate"
+                    autocomplete="off"
+                  />
+                  @if (invoicePickerOpen() && invoiceOptions().length > 0) {
+                    <ul class="itf-suggestions" role="listbox">
+                      @for (opt of invoiceOptions(); track opt.publicId) {
+                        <li role="option">
+                          <button type="button" class="itf-suggestions__item" (mousedown)="selectInvoiceOption(opt)">
+                            <span class="itf-suggestions__primary">#{{ opt.documentNo }}</span>
+                            <span class="itf-suggestions__secondary">{{ opt.supplierName }}</span>
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                  @if (invoiceSearchLoading()) {
+                    <small class="prf-hint">{{ 'purchaseReturnForm.searching' | translate }}</small>
+                  }
+                </label>
+              }
+            </div>
+            <app-document-attachments-section
+              i18nPrefix="purchaseReturnForm"
+              [compact]="true"
+              [attachments]="attachments()"
+              [canEdit]="canUploadAttachments()"
+              [pendingSave]="!canUploadAttachments()"
+              [uploadBusy]="attachmentUploadBusy()"
+              [downloadBusyId]="attachmentDownloadBusyId()"
+              (uploadRequested)="onAttachmentUpload($event)"
+              (deleteRequested)="onAttachmentDelete($event)"
+              (downloadRequested)="onAttachmentDownload($event)"
+            />
+            <div class="prf-meta-row">
+              <label class="itf-field">
+                <span>{{ 'purchaseReturnForm.returnDate' | translate }}</span>
+                <input type="date" formControlName="returnDate" />
+              </label>
+            </div>
+          </section>
+
+          <section class="prf-card">
+            <h2 class="prf-card__title">{{ 'purchaseReturnForm.sectionReason' | translate }}</h2>
+            <div class="prf-reason-grid">
+              <label class="itf-field">
+                <span>{{ 'purchaseReturnForm.reason' | translate }} *</span>
+                <select [value]="selectedReasonKey()" (change)="selectedReasonKey.set($any($event.target).value)">
+                  <option value="">{{ 'purchaseReturnForm.selectReason' | translate }}</option>
+                  @for (key of reasonKeys; track key) {
+                    <option [value]="key">{{ reasonLabel(key) }}</option>
+                  }
+                </select>
+              </label>
+              <label class="itf-field prf-notes-field">
+                <span>{{ 'purchaseReturnForm.notes' | translate }}</span>
+                <textarea
+                  rows="3"
+                  [value]="notes()"
+                  (input)="notes.set($any($event.target).value)"
+                  [attr.placeholder]="'purchaseReturnForm.notesPlaceholder' | translate"
+                ></textarea>
+              </label>
+            </div>
+          </section>
+
+          <section class="prf-card prf-lines-card">
+            <h2 class="prf-card__title">{{ 'purchaseReturnForm.sectionLines' | translate }}</h2>
+            @if (!selectedInvoice()) {
+              <p class="prf-muted">{{ 'purchaseReturnForm.selectInvoiceFirst' | translate }}</p>
+            } @else if (lines().length === 0) {
+              <p class="prf-muted">{{ 'purchaseReturnForm.noReturnableLines' | translate }}</p>
+            } @else {
+              <div class="prf-table-wrap">
+                <table class="prf-table">
+                  <thead>
+                    <tr>
+                      <th class="prf-table__check">{{ 'purchaseReturnForm.colSelect' | translate }}</th>
+                      <th>{{ 'purchaseReturnForm.colProduct' | translate }}</th>
+                      <th>{{ 'purchaseReturnForm.colUnit' | translate }}</th>
+                      <th>{{ 'purchaseReturnForm.colSerial' | translate }}</th>
+                      <th class="prf-table__num">{{ 'purchaseReturnForm.colReceivedQty' | translate }}</th>
+                      <th class="prf-table__num">{{ 'purchaseReturnForm.colReturnableQty' | translate }}</th>
+                      <th class="prf-table__num">{{ 'purchaseReturnForm.colReturnQty' | translate }}</th>
+                      <th class="prf-table__num">{{ 'purchaseReturnForm.colUnitCost' | translate }}</th>
+                      <th class="prf-table__num">{{ 'purchaseReturnForm.colNet' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (line of lines(); track line.id) {
+                      <tr [class.prf-row--active]="line.selected" [class.prf-row--inactive]="!line.selected">
+                        <td class="prf-table__check">
+                          <input
+                            type="checkbox"
+                            [checked]="line.selected"
+                            [disabled]="line.returnableQty <= 0"
+                            (change)="onLineSelectedChange(line.id, $any($event.target).checked)"
+                            [attr.aria-label]="lineProductName(line)"
+                          />
+                        </td>
+                        <td>
+                          <strong>{{ lineProductName(line) }}</strong>
+                          <small>{{ line.productCode }}</small>
+                        </td>
+                        <td>{{ lineUnitName(line) }}</td>
+                        <td class="prf-table__serial">
+                          @if (lineSerialLabel(line); as serial) {
+                            <span>{{ serial }}</span>
+                          } @else {
+                            <span class="prf-muted">—</span>
+                          }
+                        </td>
+                        <td class="prf-table__num">{{ line.receivedQty | number: '1.2-2' }}</td>
+                        <td class="prf-table__num">{{ line.returnableQty | number: '1.2-2' }}</td>
+                        <td class="prf-table__num">
+                          <input
+                            type="number"
+                            class="prf-qty-input"
+                            min="0"
+                            [max]="line.returnableQty"
+                            step="0.01"
+                            [value]="line.returnQty"
+                            [disabled]="!line.selected || line.returnableQty <= 0"
+                            (input)="onReturnQtyChange(line.id, $any($event.target).value)"
+                          />
+                        </td>
+                        <td class="prf-table__num">{{ line.unitCost | number: '1.2-2' }}</td>
+                        <td class="prf-table__num">{{ line.netLineTotal | number: '1.2-2' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+        </div>
+
+        <aside class="prf-aside">
+          <section class="prf-summary-card">
+            <h2>{{ 'purchaseReturnForm.sectionTotals' | translate }}</h2>
+            @if (selectedInvoice()) {
+              <p class="prf-summary-settlement">{{ settlementTermsLabel(settlementTerms()) }}</p>
+            }
+            <div class="prf-totals">
+              <div class="prf-totals__row">
+                <span>{{ 'purchaseReturnForm.subTotal' | translate }}</span>
+                <strong>{{ totals().subTotal | number: '1.2-2' }}</strong>
+              </div>
+              <div class="prf-totals__row">
+                <span>{{ 'purchaseReturnForm.discount' | translate }}</span>
+                <strong>{{ totals().discountAmount | number: '1.2-2' }}</strong>
+              </div>
+              <div class="prf-totals__row">
+                <span>{{ 'purchaseReturnForm.tax' | translate }}</span>
+                <strong>{{ totals().taxAmount | number: '1.2-2' }}</strong>
+              </div>
+              <div class="prf-totals__row">
+                <span>{{ 'purchaseReturnForm.netTotal' | translate }}</span>
+                <strong>{{ totals().netTotal | number: '1.2-2' }}</strong>
+              </div>
+              <div class="prf-totals__row prf-totals__row--hero">
+                <span>{{ 'purchaseReturnForm.refundTotal' | translate }}</span>
+                <strong>{{ totals().refundAmount | number: '1.2-2' }} {{ currencyCode() }}</strong>
+              </div>
+              @if (!isCashSettlement()) {
+                <p class="prf-credit-note">{{ 'purchaseReturnForm.creditRefundNote' | translate }}</p>
+              }
+            </div>
+          </section>
+        </aside>
+      </form>
+    }
+  }
+</div>

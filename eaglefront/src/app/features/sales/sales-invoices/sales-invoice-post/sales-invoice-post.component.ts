@@ -10,7 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { catchError, finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
@@ -32,6 +32,16 @@ import type { SafeLedgerLookupDto } from '../../../../core/models/ledger-dimensi
 import type { BankAccountLedgerLookupDto } from '../../../../core/models/ledger-dimension.model';
 import { SafesLookupService } from '../../../../core/treasury/safes-lookup.service';
 import { BankAccountsLookupService } from '../../../../core/treasury/bank-accounts-lookup.service';
+import { AccountingSettingsService } from '../../../../core/accounting/accounting-settings.service';
+import { OrganizationService } from '../../../../core/organizations/organization.service';
+import type { AccountingSettingDetailDto } from '../../../../core/models/accounting-setting.model';
+import {
+  usesBankPayment,
+  usesChequePayment,
+  usesSafePayment,
+  requiresMandatoryPaymentReference,
+  resolveDefaultBankPublicId,
+} from '../../../../core/treasury/payment-method.util';
 import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
 import {
   canPostSalesInvoice,
@@ -65,6 +75,8 @@ export class SalesInvoicePostComponent {
   private readonly api = inject(SalesInvoicesService);
   private readonly safesApi = inject(SafesLookupService);
   private readonly banksApi = inject(BankAccountsLookupService);
+  private readonly settingsApi = inject(AccountingSettingsService);
+  private readonly orgApi = inject(OrganizationService);
   private readonly printService = inject(SalesPrintService);
 
   protected readonly loading = signal(true);
@@ -73,6 +85,7 @@ export class SalesInvoicePostComponent {
   protected readonly detail = signal<SalesInvoiceDetailDto | null>(null);
   protected readonly safes = signal<SafeLedgerLookupDto[]>([]);
   protected readonly banks = signal<BankAccountLedgerLookupDto[]>([]);
+  protected readonly accountingSettings = signal<AccountingSettingDetailDto | null>(null);
 
   protected readonly splits = this.fb.array([
     this.createSplitGroup(SalesInvoicePaymentMethod.Cash, 0),
@@ -149,19 +162,19 @@ export class SalesInvoicePostComponent {
   }
 
   protected usesSafe(method: SalesInvoicePaymentMethodValue): boolean {
-    return (
-      method === SalesInvoicePaymentMethod.Cash || method === SalesInvoicePaymentMethod.Cheque
-    );
+    return usesSafePayment(method);
   }
 
   protected usesBank(method: SalesInvoicePaymentMethodValue): boolean {
-    return method === SalesInvoicePaymentMethod.Card;
+    return usesBankPayment(method);
+  }
+
+  protected usesCheque(method: SalesInvoicePaymentMethodValue): boolean {
+    return usesChequePayment(method);
   }
 
   protected requiresReference(method: SalesInvoicePaymentMethodValue): boolean {
-    return (
-      method === SalesInvoicePaymentMethod.Card || method === SalesInvoicePaymentMethod.Cheque
-    );
+    return requiresMandatoryPaymentReference(method);
   }
 
   protected addSplit(): void {
@@ -174,11 +187,12 @@ export class SalesInvoicePostComponent {
   }
 
   protected onMethodChange(index: number, method: SalesInvoicePaymentMethodValue): void {
+    const defaultBank = resolveDefaultBankPublicId(method, this.accountingSettings());
     const group = this.splits.at(index);
     group.patchValue({
       paymentMethod: method,
       safePublicId: '',
-      bankAccountPublicId: '',
+      bankAccountPublicId: defaultBank ?? '',
       paymentReferenceNo: '',
     });
   }
@@ -215,7 +229,7 @@ export class SalesInvoicePostComponent {
           this.error.set(this.i18n.translate('salesInvoicePost.validationSafeRequired'));
           return;
         }
-        if (this.usesBank(method) && !ctrl.controls.bankAccountPublicId.value.trim()) {
+        if ((this.usesBank(method) || this.usesCheque(method)) && !ctrl.controls.bankAccountPublicId.value.trim()) {
           this.error.set(this.i18n.translate('salesInvoicePost.validationBankRequired'));
           return;
         }
@@ -234,9 +248,10 @@ export class SalesInvoicePostComponent {
               paymentMethod: v.paymentMethod,
               amount: Number(v.amount) || 0,
               safePublicId: this.usesSafe(v.paymentMethod) ? v.safePublicId.trim() || null : null,
-              bankAccountPublicId: this.usesBank(v.paymentMethod)
-                ? v.bankAccountPublicId.trim() || null
-                : null,
+              bankAccountPublicId:
+                this.usesBank(v.paymentMethod) || this.usesCheque(v.paymentMethod)
+                  ? v.bankAccountPublicId.trim() || null
+                  : null,
               paymentReferenceNo: v.paymentReferenceNo?.trim() || null,
             };
           })
@@ -315,11 +330,20 @@ export class SalesInvoicePostComponent {
     forkJoin({
       safes: this.safesApi.lookup(branchId).pipe(catchError(() => of([] as SafeLedgerLookupDto[]))),
       banks: this.banksApi.lookup().pipe(catchError(() => of([] as BankAccountLedgerLookupDto[]))),
+      settings: this.orgApi.getLookup().pipe(
+        map((orgs) => orgs[0]?.publicId ?? ''),
+        switchMap((orgId) =>
+          orgId
+            ? this.settingsApi.getByOrganization(orgId).pipe(catchError(() => of(null)))
+            : of(null),
+        ),
+      ),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ safes, banks }) => {
+      .subscribe(({ safes, banks, settings }) => {
         this.safes.set(safes);
         this.banks.set(banks);
+        this.accountingSettings.set(settings);
       });
   }
 
@@ -341,9 +365,13 @@ export class SalesInvoicePostComponent {
         ),
       );
       const group = this.splits.at(0);
+      const defaultBank = resolveDefaultBankPublicId(
+        prefs.paymentMethod as SalesInvoicePaymentMethodValue,
+        this.accountingSettings(),
+      );
       group.patchValue({
         safePublicId: prefs.paymentSafePublicId ?? '',
-        bankAccountPublicId: prefs.paymentBankAccountPublicId ?? '',
+        bankAccountPublicId: prefs.paymentBankAccountPublicId ?? defaultBank ?? '',
         paymentReferenceNo: prefs.paymentReferenceNo ?? '',
       });
       return;

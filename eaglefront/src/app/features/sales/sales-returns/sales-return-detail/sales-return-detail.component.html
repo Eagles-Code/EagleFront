@@ -1,0 +1,145 @@
+<div class="srd-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="srd-banner srd-banner--warn">{{ 'salesReturnManagement.noPermission' | translate }}</div>
+  } @else {
+    <header class="surface-card srd-topbar">
+      <div>
+        <button type="button" class="srd-back" (click)="back()">
+          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+          {{ 'salesReturnDetail.backToList' | translate }}
+        </button>
+        <h1>
+          {{ 'salesReturnDetail.pageTitle' | translate }}
+          @if (detail(); as d) {
+            <span>#{{ d.documentNo }}</span>
+          }
+        </h1>
+      </div>
+      <div class="srd-topbar__actions">
+        @if (detail() && hasPrintPermission()) {
+          <button type="button" class="srd-btn srd-btn--outline" (click)="print()">
+            <span class="material-symbols-outlined" translate="no">print</span>
+            {{ 'salesReturnDetail.actionPrint' | translate }}
+          </button>
+        }
+        @if (canEdit()) {
+          <a class="srd-btn srd-btn--outline" [routerLink]="['/app/sales/returns', detail()?.publicId, 'edit']">
+            <span class="material-symbols-outlined" translate="no">edit</span>
+            {{ 'salesReturnDetail.actionEdit' | translate }}
+          </a>
+        }
+        @if (canPost()) {
+          <button type="button" class="srd-btn srd-btn--primary" (click)="goPost()">
+            <span class="material-symbols-outlined" translate="no">check_circle</span>
+            {{ 'salesReturnDetail.actionPost' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="srd-banner srd-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="srd-loading">{{ 'salesReturnDetail.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <main class="srd-grid">
+        <section class="surface-card srd-info">
+          <div class="srd-info__head">
+            <h2>{{ 'salesReturnDetail.sectionInfo' | translate }}</h2>
+            <span class="srm-badge" [class]="statusClass(d)">{{ statusLabel(d) }}</span>
+          </div>
+          <dl class="srd-dl">
+            <div><dt>{{ 'salesReturnDetail.branch' | translate }}</dt><dd>{{ branchName(d) }}</dd></div>
+            <div><dt>{{ 'salesReturnDetail.warehouse' | translate }}</dt><dd>{{ warehouseName(d) }}</dd></div>
+            <div><dt>{{ 'salesReturnDetail.returnDate' | translate }}</dt><dd>{{ formatDate(d.returnDate) }}</dd></div>
+            <div><dt>{{ 'salesReturnDetail.customer' | translate }}</dt><dd>{{ customerName(d) }}</dd></div>
+            <div>
+              <dt>{{ 'salesReturnDetail.originalInvoice' | translate }}</dt>
+              <dd>
+                @if (d.originalSalesInvoicePublicId) {
+                  <a class="srd-link" [routerLink]="['/app/sales/invoices', d.originalSalesInvoicePublicId]">
+                    #{{ d.originalSalesInvoiceDocumentNo }}
+                  </a>
+                } @else {
+                  —
+                }
+              </dd>
+            </div>
+            <div><dt>{{ 'salesReturnDetail.reason' | translate }}</dt><dd>{{ returnReason(d) }}</dd></div>
+            <div><dt>{{ 'salesReturnDetail.currency' | translate }}</dt><dd>{{ d.currencyCode }}</dd></div>
+            <div><dt>{{ 'salesReturnDetail.refundAmount' | translate }}</dt><dd>{{ d.refundAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+          </dl>
+        </section>
+
+        <section class="surface-card srd-lines">
+          <h2>{{ 'salesReturnDetail.sectionLines' | translate }}</h2>
+          @if (d.lines.length === 0) {
+            <p class="srd-muted">{{ 'salesReturnDetail.noLines' | translate }}</p>
+          } @else {
+            <div class="srd-table-wrap">
+              <table class="srd-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'salesReturnForm.colProduct' | translate }}</th>
+                    <th>{{ 'salesReturnForm.colUnit' | translate }}</th>
+                    <th>{{ 'salesReturnForm.colReturnQty' | translate }}</th>
+                    <th>{{ 'salesReturnForm.colUnitPrice' | translate }}</th>
+                    <th>{{ 'salesReturnForm.colDiscount' | translate }}</th>
+                    <th>{{ 'salesReturnForm.colTax' | translate }}</th>
+                    <th>{{ 'salesReturnForm.colNet' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of d.lines; track line.publicId) {
+                    <tr>
+                      <td>
+                        <strong>{{ lineProductName(line) }}</strong>
+                        <small>{{ line.productCode }}</small>
+                      </td>
+                      <td>{{ lineUnitName(line) }}</td>
+                      <td>{{ line.qty | number: '1.2-2' }}</td>
+                      <td>{{ line.unitPrice | number: '1.2-2' }}</td>
+                      <td>{{ line.discountAmount | number: '1.2-2' }}</td>
+                      <td>{{ line.taxAmount | number: '1.2-2' }}</td>
+                      <td class="srd-line-price">{{ line.netLineTotal | number: '1.2-2' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+
+        <aside class="srd-side">
+          <section class="surface-card srd-totals-hero">
+            <div class="srd-totals-hero__content">
+              <div class="srd-totals__row">
+                <span>{{ 'salesReturnForm.subTotal' | translate }}</span>
+                <strong>{{ d.subTotal | number: '1.2-2' }}</strong>
+              </div>
+              <div class="srd-totals__row">
+                <span>{{ 'salesReturnForm.discount' | translate }}</span>
+                <strong>{{ d.discountAmount | number: '1.2-2' }}</strong>
+              </div>
+              <div class="srd-totals__row">
+                <span>{{ 'salesReturnForm.tax' | translate }}</span>
+                <strong>{{ d.taxAmount | number: '1.2-2' }}</strong>
+              </div>
+              <p class="srd-totals-hero__label">{{ 'salesReturnForm.netTotal' | translate }}</p>
+              <p class="srd-totals-hero__amount">
+                {{ d.netTotal | number: '1.2-2' }}
+                <span class="srd-totals-hero__currency">{{ d.currencyCode }}</span>
+              </p>
+              <div class="srd-totals__row srd-totals__row--muted">
+                <span>{{ 'salesReturnDetail.refundAmount' | translate }}</span>
+                <strong>{{ d.refundAmount | number: '1.2-2' }}</strong>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </main>
+    }
+  }
+</div>

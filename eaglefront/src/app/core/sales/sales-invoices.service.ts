@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, catchError, concatMap, from, map, of, toArray } from 'rxjs';
 import { unwrapApiResponse } from '../api/unwrap-api-response';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
 import {
@@ -14,6 +14,8 @@ import type {
   SalesInvoiceDetailDto,
   SalesInvoiceDraftPayload,
   SalesInvoiceListItemDto,
+  SalesInvoiceNavigationDto,
+  SalesInvoiceNavigationQuery,
   SalesInvoicePrintDto,
   SalesInvoicesListQuery,
   SalesInvoicesSummaryDto,
@@ -51,6 +53,77 @@ export class SalesInvoicesService {
     return this.http
       .get<ApiResponse<unknown>>(`${this.base}/${encodeURIComponent(publicId)}`)
       .pipe(map(unwrapApiResponse), map((raw) => normalizeSalesInvoiceDetail(raw)));
+  }
+
+  getNavigation(
+    publicId: string,
+    query: SalesInvoiceNavigationQuery = {},
+  ): Observable<SalesInvoiceNavigationDto> {
+    let params = new HttpParams();
+    if (query.branchPublicId?.trim()) {
+      params = params.set('BranchPublicId', query.branchPublicId.trim());
+    }
+    if (query.status != null) params = params.set('Status', String(query.status));
+    if (query.paymentStatus != null) params = params.set('PaymentStatus', String(query.paymentStatus));
+    if (query.fromUtc?.trim()) params = params.set('FromUtc', query.fromUtc.trim());
+    if (query.toUtc?.trim()) params = params.set('ToUtc', query.toUtc.trim());
+    return this.http
+      .get<ApiResponse<unknown>>(`${this.base}/${encodeURIComponent(publicId)}/navigation`, { params })
+      .pipe(
+        map(unwrapApiResponse),
+        map((raw) => {
+          const o = (raw ?? {}) as Record<string, unknown>;
+          const prev = o['previousPublicId'] ?? o['PreviousPublicId'];
+          const next = o['nextPublicId'] ?? o['NextPublicId'];
+          return {
+            previousPublicId: typeof prev === 'string' && prev.trim() ? prev.trim() : null,
+            nextPublicId: typeof next === 'string' && next.trim() ? next.trim() : null,
+          };
+        }),
+      );
+  }
+
+  /** Post draft invoices one-by-one; continues after individual failures. */
+  postDraftsSequential(
+    publicIds: string[],
+  ): Observable<{ succeeded: string[]; failed: { publicId: string; error: unknown }[] }> {
+    if (!publicIds.length) {
+      return of({ succeeded: [], failed: [] });
+    }
+    return from(publicIds).pipe(
+      concatMap((publicId) =>
+        this.post(publicId, { idempotencyKey: crypto.randomUUID() }).pipe(
+          map(() => ({ ok: true as const, publicId })),
+          catchError((error) => of({ ok: false as const, publicId, error })),
+        ),
+      ),
+      toArray(),
+      map((results) => ({
+        succeeded: results.filter((r) => r.ok).map((r) => r.publicId),
+        failed: results
+          .filter((r): r is { ok: false; publicId: string; error: unknown } => !r.ok)
+          .map((r) => ({ publicId: r.publicId, error: r.error })),
+      })),
+    );
+  }
+
+  listAllMatching(query: Omit<SalesInvoicesListQuery, 'pageNumber' | 'pageSize'>): Observable<SalesInvoiceListItemDto[]> {
+    const pageSize = 100;
+    const fetchPage = (pageNumber: number): Observable<PagedResult<SalesInvoiceListItemDto>> =>
+      this.listPaged({ ...query, pageNumber, pageSize });
+    return fetchPage(1).pipe(
+      concatMap((first) => {
+        const totalPages = Math.max(1, Math.ceil((first.totalCount ?? 0) / pageSize));
+        if (totalPages <= 1) {
+          return of(first.items ?? []);
+        }
+        return from(Array.from({ length: totalPages - 1 }, (_, i) => i + 2)).pipe(
+          concatMap((pageNumber) => fetchPage(pageNumber).pipe(map((res) => res.items ?? []))),
+          toArray(),
+          map((restPages) => [...(first.items ?? []), ...restPages.flat()]),
+        );
+      }),
+    );
   }
 
   getPrint(publicId: string, layout?: string | null): Observable<SalesInvoicePrintDto> {

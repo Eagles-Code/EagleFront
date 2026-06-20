@@ -241,6 +241,16 @@
   }
 }
 
+.sip-credit-hint {
+  margin: 0 0 var(--space-md);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  background: #eff6ff;
+  color: #1e40af;
+  font: var(--font-body-sm);
+  line-height: 1.5;
+}
+
 .sip-banner {
   padding: var(--space-md);
   border-radius: var(--radius-md);

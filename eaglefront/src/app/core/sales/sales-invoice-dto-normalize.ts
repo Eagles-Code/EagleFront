@@ -92,6 +92,12 @@ function normalizeLine(raw: unknown): SalesInvoiceLineDto {
     unitNameAr: str(o, 'unitNameAr', 'UnitNameAr'),
     unitNameEn: str(o, 'unitNameEn', 'UnitNameEn'),
     qty: num(o, 'qty', 'Qty', 0),
+    deliveredQty: num(o, 'deliveredQty', 'DeliveredQty', 0) || undefined,
+    returnedQty: num(o, 'returnedQty', 'ReturnedQty', 0) || undefined,
+    returnableQty:
+      (o['returnableQty'] ?? o['ReturnableQty']) != null
+        ? num(o, 'returnableQty', 'ReturnableQty', 0)
+        : undefined,
     unitPrice: num(o, 'unitPrice', 'UnitPrice', 0),
     lineTotal: num(o, 'lineTotal', 'LineTotal', 0),
     discountAmount: num(o, 'discountAmount', 'DiscountAmount', 0),
@@ -212,6 +218,9 @@ export function normalizeSalesInvoicePrint(raw: unknown): SalesInvoicePrintDto {
     ),
     invoiceDate: str(o, 'invoiceDate', 'InvoiceDate'),
     dueDate: strNull(o, 'dueDate', 'DueDate'),
+    createdAt: strNull(o, 'createdAt', 'CreatedAt'),
+    createdByNameAr: strNull(o, 'createdByNameAr', 'CreatedByNameAr'),
+    createdByNameEn: strNull(o, 'createdByNameEn', 'CreatedByNameEn'),
     layout: strNull(o, 'layout', 'Layout'),
     customerCode: strNull(o, 'customerCode', 'CustomerCode'),
     customerNameAr: strNull(o, 'customerNameAr', 'CustomerNameAr'),

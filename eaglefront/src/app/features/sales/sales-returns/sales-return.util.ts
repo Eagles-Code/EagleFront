@@ -1,0 +1,160 @@
+import {
+  DocumentStatus,
+  type DocumentStatusValue,
+} from '../../../core/sales/sales-invoice.model';
+import type { LocaleId } from '../../../core/i18n/locale.util';
+import { AR_MESSAGES, EN_MESSAGES } from '../../../core/i18n/messages/ui.messages';
+import { resolveMessage } from '../../../core/i18n/resolve-message';
+import type {
+  SalesReturnListItemDto,
+  SalesReturnReasonBreakdownDto,
+} from '../../../core/sales/sales-return.model';
+import { roundMoney as quotationRoundMoney } from '../sales-quotations/sales-quotation.util';
+
+export type SalesReturnStatusFilter = 'all' | 'draft' | 'posted';
+
+export const SALES_RETURN_STATUS_FILTERS: SalesReturnStatusFilter[] = ['all', 'draft', 'posted'];
+
+export const SALES_RETURN_REASON_KEYS = [
+  'defective',
+  'wrongItem',
+  'damaged',
+  'customerRequest',
+  'expired',
+  'other',
+] as const;
+
+export type SalesReturnReasonKey = (typeof SALES_RETURN_REASON_KEYS)[number];
+
+export function salesReturnStatusFilterKey(filter: SalesReturnStatusFilter): string {
+  return `salesReturnManagement.filter.${filter}`;
+}
+
+export function listQueryFromReturnStatusFilter(filter: SalesReturnStatusFilter): DocumentStatusValue | null {
+  switch (filter) {
+    case 'draft':
+      return DocumentStatus.Draft;
+    case 'posted':
+      return DocumentStatus.Posted;
+    default:
+      return null;
+  }
+}
+
+export function displayReturnStatusLabelKey(status: DocumentStatusValue): string {
+  if (status === DocumentStatus.Draft) {
+    return 'salesReturnManagement.status.draft';
+  }
+  if (status === DocumentStatus.Posted) {
+    return 'salesReturnManagement.status.posted';
+  }
+  return 'salesReturnManagement.status.other';
+}
+
+export function displayReturnStatusBadgeClass(status: DocumentStatusValue): string {
+  if (status === DocumentStatus.Draft) {
+    return 'srm-badge--draft';
+  }
+  if (status === DocumentStatus.Posted) {
+    return 'srm-badge--posted';
+  }
+  return 'srm-badge--unknown';
+}
+
+export function canEditSalesReturn(status: DocumentStatusValue): boolean {
+  return status === DocumentStatus.Draft;
+}
+
+export function canPostSalesReturn(status: DocumentStatusValue): boolean {
+  return status === DocumentStatus.Draft;
+}
+
+export function canDeleteSalesReturn(status: DocumentStatusValue): boolean {
+  return status === DocumentStatus.Draft;
+}
+
+export function formatSalesReturnDate(dateLike: string | null | undefined, lang: LocaleId): string {
+  if (!dateLike?.trim()) {
+    return '—';
+  }
+  const d = new Date(dateLike);
+  if (Number.isNaN(d.getTime())) {
+    return '—';
+  }
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
+  return d.toLocaleDateString(locale, { year: 'numeric', month: '2-digit', day: '2-digit' });
+}
+
+export function roundMoney(value: number): number {
+  return quotationRoundMoney(value);
+}
+
+export function salesReturnReasonLabelKey(key: string): string {
+  return `salesReturnForm.reasons.${key}`;
+}
+
+export function resolveReasonBilingual(
+  reasonKey: SalesReturnReasonKey | string,
+  lang: LocaleId,
+): { reasonAr: string; reasonEn: string } {
+  const ar = resolveMessage(AR_MESSAGES, salesReturnReasonLabelKey(reasonKey));
+  const en = resolveMessage(EN_MESSAGES, salesReturnReasonLabelKey(reasonKey));
+  return {
+    reasonAr: ar || reasonKey,
+    reasonEn: en || reasonKey,
+  };
+}
+
+export function reasonLabel(
+  row: Pick<SalesReturnListItemDto, 'reasonAr' | 'reasonEn'>,
+  lang: LocaleId,
+): string {
+  const ar = row.reasonAr?.trim();
+  const en = row.reasonEn?.trim();
+  if (lang === 'en') return en || ar || '—';
+  return ar || en || '—';
+}
+
+export function reasonBreakdownLabel(item: SalesReturnReasonBreakdownDto, lang: LocaleId): string {
+  const preset = item.reasonKey?.trim();
+  if (preset && SALES_RETURN_REASON_KEYS.includes(preset as SalesReturnReasonKey)) {
+    return String(
+      resolveMessage(lang === 'ar' ? AR_MESSAGES : EN_MESSAGES, salesReturnReasonLabelKey(preset)) ?? preset,
+    );
+  }
+  const ar = item.reasonAr?.trim();
+  const en = item.reasonEn?.trim();
+  if (lang === 'en') return en || ar || item.reasonKey || '—';
+  return ar || en || item.reasonKey || '—';
+}
+
+export function customerInitials(nameAr: string, nameEn: string, lang: LocaleId): string {
+  const name = (lang === 'ar' ? nameAr : nameEn) || nameAr || nameEn || '?';
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase();
+}
+
+export function calcProportionalReturnLineAmounts(
+  soldQty: number,
+  returnQty: number,
+  source: { lineTotal: number; discountAmount: number; taxAmount: number; netLineTotal: number },
+): {
+  lineTotal: number;
+  discountAmount: number;
+  taxAmount: number;
+  netLineTotal: number;
+} {
+  if (returnQty <= 0 || soldQty <= 0) {
+    return { lineTotal: 0, discountAmount: 0, taxAmount: 0, netLineTotal: 0 };
+  }
+  const ratio = Math.min(1, returnQty / soldQty);
+  return {
+    lineTotal: roundMoney(source.lineTotal * ratio),
+    discountAmount: roundMoney(source.discountAmount * ratio),
+    taxAmount: roundMoney(source.taxAmount * ratio),
+    netLineTotal: roundMoney(source.netLineTotal * ratio),
+  };
+}

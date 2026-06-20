@@ -80,19 +80,38 @@ function formFromMap(map: Map<string, string | null>, prefix: 'org' | 'device'):
   };
 }
 
-function mergeEffective(org: SalesPrintSettingsForm, device: SalesPrintSettingsForm): SalesPrintSettingsForm {
-  const pick = <K extends keyof SalesPrintSettingsForm>(key: K, deviceHas: boolean): SalesPrintSettingsForm[K] =>
-    deviceHas ? device[key] : org[key];
-  const deviceHas = (v: string | number) => v !== '' && v != null;
+function mergeEffective(
+  org: SalesPrintSettingsForm,
+  device: SalesPrintSettingsForm,
+  deviceOverrideKeys: ReadonlySet<string>,
+): SalesPrintSettingsForm {
+  const deviceHas = (key: string) => deviceOverrideKeys.has(key);
   return {
-    printerType: pick('printerType', deviceHas(device.printerType)),
+    printerType: deviceHas(SALES_DEVICE_PRINT_SETTING_KEYS.printerType)
+      ? device.printerType
+      : org.printerType,
     a4PrinterName: device.a4PrinterName.trim() ? device.a4PrinterName : org.a4PrinterName,
     thermalPrinterName: device.thermalPrinterName.trim() ? device.thermalPrinterName : org.thermalPrinterName,
-    printBehavior: device.printBehavior ? device.printBehavior : org.printBehavior,
-    invoicePrintCopies: device.invoicePrintCopies > 0 ? device.invoicePrintCopies : org.invoicePrintCopies,
-    deliveryInvoicePrintCopies:
-      device.deliveryInvoicePrintCopies > 0 ? device.deliveryInvoicePrintCopies : org.deliveryInvoicePrintCopies,
+    printBehavior: deviceHas(SALES_DEVICE_PRINT_SETTING_KEYS.printBehavior)
+      ? device.printBehavior
+      : org.printBehavior,
+    invoicePrintCopies: deviceHas(SALES_DEVICE_PRINT_SETTING_KEYS.invoicePrintCopies)
+      ? device.invoicePrintCopies
+      : org.invoicePrintCopies,
+    deliveryInvoicePrintCopies: deviceHas(SALES_DEVICE_PRINT_SETTING_KEYS.deliveryInvoicePrintCopies)
+      ? device.deliveryInvoicePrintCopies
+      : org.deliveryInvoicePrintCopies,
   };
+}
+
+function deviceOverrideKeysFromEffective(items: EffectiveDeviceSettingRow[]): Set<string> {
+  const keys = new Set<string>();
+  for (const row of items) {
+    if (row.scope.toLowerCase() === 'device' && row.key) {
+      keys.add(row.key);
+    }
+  }
+  return keys;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -123,10 +142,11 @@ export class SalesSettingsService {
         const deviceMap = this.toKeyMapFromEffective(device, Object.values(SALES_DEVICE_PRINT_SETTING_KEYS));
         const organization = formFromMap(orgMap, 'org');
         const deviceForm = formFromMap(deviceMap, 'device');
+        const deviceOverrideKeys = deviceOverrideKeysFromEffective(device);
         return {
           organization,
           device: deviceForm,
-          effective: mergeEffective(organization, deviceForm),
+          effective: mergeEffective(organization, deviceForm, deviceOverrideKeys),
         };
       }),
     );

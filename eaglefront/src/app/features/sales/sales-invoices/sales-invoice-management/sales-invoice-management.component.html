@@ -18,6 +18,24 @@
           (exportExcelClick)="exportExcel()"
           (exportCsvClick)="exportCsv()"
         />
+        @if (hasApprovePermission()) {
+          <button
+            type="button"
+            class="sim-btn sim-btn--outline"
+            [disabled]="batchPosting() || postableOnPage().length === 0"
+            (click)="approveVisibleDrafts()"
+          >
+            {{ 'salesInvoiceManagement.approveVisible' | translate: { count: postableOnPage().length } }}
+          </button>
+          <button
+            type="button"
+            class="sim-btn sim-btn--outline"
+            [disabled]="batchPosting()"
+            (click)="approveTodayDrafts()"
+          >
+            {{ 'salesInvoiceManagement.approveToday' | translate }}
+          </button>
+        }
         @if (hasCreatePermission()) {
           <button type="button" class="sim-btn sim-btn--primary" (click)="createInvoice()">
             <span class="material-symbols-outlined" translate="no">add</span>
@@ -29,6 +47,9 @@
 
     @if (error()) {
       <div class="sim-banner sim-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="sim-banner sim-banner--success" role="status">{{ success() }}</div>
     }
 
     <section class="sim-stats" aria-label="ملخص فواتير المبيعات">

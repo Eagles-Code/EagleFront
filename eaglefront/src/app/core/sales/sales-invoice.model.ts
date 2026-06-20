@@ -87,6 +87,9 @@ export interface SalesInvoiceLineDto {
   unitNameAr: string;
   unitNameEn: string;
   qty: number;
+  deliveredQty?: number;
+  returnedQty?: number;
+  returnableQty?: number;
   unitPrice: number;
   lineTotal: number;
   discountAmount: number;
@@ -153,6 +156,20 @@ export interface SalesInvoicesListQuery {
   search?: string | null;
   fromUtc?: string | null;
   toUtc?: string | null;
+}
+
+/** Filters passed from the invoice list to detail prev/next navigation. */
+export interface SalesInvoiceNavigationQuery {
+  branchPublicId?: string | null;
+  status?: DocumentStatusValue | null;
+  paymentStatus?: PaymentStatusValue | null;
+  fromUtc?: string | null;
+  toUtc?: string | null;
+}
+
+export interface SalesInvoiceNavigationDto {
+  previousPublicId: string | null;
+  nextPublicId: string | null;
 }
 
 export interface SalesInvoiceLineTaxInput {
@@ -240,9 +257,12 @@ export interface SalesInvoicePrintDto {
   status: DocumentStatusValue;
   approvalStatus: ApprovalStatusValue;
   paymentStatus: PaymentStatusValue;
-  invoiceDate: string;
-  dueDate?: string | null;
-  layout?: string | null;
+    invoiceDate: string;
+    dueDate?: string | null;
+    createdAt?: string | null;
+    createdByNameAr?: string | null;
+    createdByNameEn?: string | null;
+    layout?: string | null;
   customerCode?: string | null;
   customerNameAr?: string | null;
   customerNameEn?: string | null;

@@ -46,8 +46,11 @@ import { OrganizationService } from '../../../core/organizations/organization.se
 import { PartnersService } from '../../../core/partners/partners.service';
 import { ProductsService } from '../../../core/products/products.service';
 import { resolveSalesInvoiceError, isSalesSequenceConfigurationError } from '../../../core/sales/sales-invoice-error.util';
-import { authHasSalesInvoiceCreatePermission } from '../../../core/sales/sales-invoice-permissions';
-import type { SalesInvoiceDetailDto } from '../../../core/sales/sales-invoice.model';
+import {
+  authHasSalesInvoiceApprovePermission,
+  authHasSalesInvoiceCreatePermission,
+} from '../../../core/sales/sales-invoice-permissions';
+import type { SalesInvoiceDetailDto, SalesInvoicePaymentSplitInput } from '../../../core/sales/sales-invoice.model';
 import {
   SalesInvoicePaymentMethod,
   SalesSettlementTerms,
@@ -56,6 +59,8 @@ import {
 } from '../../../core/sales/sales-invoice.model';
 import { SalesInvoicesService } from '../../../core/sales/sales-invoices.service';
 import { SalesPrintService } from '../../../core/sales/sales-print.service';
+import { SalesSettingsService } from '../../../core/sales/sales-settings.service';
+import { SalesPrintBehavior } from '../../../core/sales/sales-invoice.model';
 import type { OpenPosShiftPayload, ProductSaleScanResultDto, SalesLineTrackingProductInfo, SalesLineTrackingResult, SalesPosShiftDto } from '../../../core/sales/sales-pos.model';
 import { SalesPosService } from '../../../core/sales/sales-pos.service';
 import { SalesPosShiftsService } from '../../../core/sales/sales-pos-shifts.service';
@@ -137,6 +142,7 @@ export class SalesPosComponent {
   private readonly shiftsApi = inject(SalesPosShiftsService);
   private readonly invoicesApi = inject(SalesInvoicesService);
   private readonly printService = inject(SalesPrintService);
+  private readonly salesSettings = inject(SalesSettingsService);
   private readonly productsApi = inject(ProductsService);
   private readonly categoriesApi = inject(CategoriesService);
   private readonly partnersApi = inject(PartnersService);
@@ -206,7 +212,13 @@ export class SalesPosComponent {
     };
   });
   protected readonly isCashSettlement = computed(() => this.settlementTerms() === SalesSettlementTerms.Cash);
-  protected readonly canPay = computed(() => !!this.draft() && !this.isDirty() && this.cartLines().length > 0);
+  protected readonly canPay = computed(
+    () =>
+      this.hasApprovePermission() &&
+      !!this.draft() &&
+      !this.isDirty() &&
+      this.cartLines().length > 0,
+  );
 
   protected readonly filteredProducts = computed(() => {
     const cat = this.selectedCategoryId();
@@ -262,6 +274,10 @@ export class SalesPosComponent {
 
   protected hasPermission(): boolean {
     return authHasSalesInvoiceCreatePermission(this.auth);
+  }
+
+  protected hasApprovePermission(): boolean {
+    return authHasSalesInvoiceApprovePermission(this.auth);
   }
 
   protected productLabel(p: ProductListItemDto): string {
@@ -465,15 +481,16 @@ export class SalesPosComponent {
           return EMPTY;
         }),
       )
-      .subscribe((detail) => {
-        this.draft.set(detail);
-        this.syncCartServerLineIds(detail);
-        this.isDirty.set(false);
-        this.success.set(this.i18n.translate('salesPos.saveSuccess'));
+      .subscribe((invoicePublicId) => {
+        this.completeSaveAndStartNew(invoicePublicId);
       });
   }
 
   protected openPayment(): void {
+    if (!this.hasApprovePermission()) {
+      this.error.set(this.i18n.translate('salesPos.errors.approveRequired'));
+      return;
+    }
     if (!this.cartLines().length) {
       this.error.set(this.i18n.translate('salesPos.errors.emptyCart'));
       return;
@@ -518,7 +535,7 @@ export class SalesPosComponent {
     });
   }
 
-  protected onPaymentConfirmed(splits: import('../../../core/sales/sales-invoice.model').SalesInvoicePaymentSplitInput[]): void {
+  protected onPaymentConfirmed(splits: SalesInvoicePaymentSplitInput[]): void {
     const draft = this.draft();
     if (!draft) return;
     const invoicePublicId = draft.publicId;
@@ -916,6 +933,26 @@ export class SalesPosComponent {
     this.barcode.set('');
   }
 
+  private completeSaveAndStartNew(invoicePublicId: string): void {
+    const isDelivery = this.isDelivery();
+    this.resetSession();
+    this.success.set(this.i18n.translate('salesPos.saveSuccess'));
+    this.barcodeInput()?.nativeElement.focus();
+
+    this.salesSettings
+      .loadEffectiveSettings()
+      .pipe(
+        switchMap((settings) => {
+          if (settings.effective.printBehavior === SalesPrintBehavior.None) {
+            return of(undefined);
+          }
+          return this.printService.printInvoice(invoicePublicId, { isDelivery, layout: 'receipt' });
+        }),
+        catchError(() => of(undefined)),
+      )
+      .subscribe();
+  }
+
   private validateForSave(): boolean {
     if (!this.selectedCustomer()) {
       this.error.set(this.i18n.translate('salesPos.errors.customerRequired'));
@@ -960,7 +997,7 @@ export class SalesPosComponent {
     return true;
   }
 
-  private persistCart(): Observable<SalesInvoiceDetailDto> {
+  private persistCart(): Observable<string> {
     const customer = this.selectedCustomer()!;
     const existing = this.draft();
     const needNewDraft = !existing || existing.customerPartnerPublicId !== customer.publicId;
@@ -970,7 +1007,7 @@ export class SalesPosComponent {
       switchMap(() => (needNewDraft ? this.createDraft$() : of(existing!.publicId))),
       switchMap((invoicePublicId) => this.syncLines$(invoicePublicId).pipe(switchMap(() => of(invoicePublicId)))),
       switchMap((invoicePublicId) =>
-        this.updateHeader$(invoicePublicId).pipe(switchMap(() => this.posApi.getDraft(invoicePublicId))),
+        this.updateHeader$(invoicePublicId).pipe(switchMap(() => of(invoicePublicId))),
       ),
     );
   }

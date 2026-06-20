@@ -1,0 +1,199 @@
+<div class="sales-return-screen itf-page srf-page">
+  @if (!canAccessPage()) {
+    <div class="itf-banner itf-banner--warn">{{ 'salesReturnForm.noPermission' | translate }}</div>
+  } @else {
+    <nav class="itf-breadcrumb" aria-label="مسار التنقل">
+      <a routerLink="/app/sales/returns">{{ 'salesReturnForm.breadcrumbList' | translate }}</a>
+      <span class="material-symbols-outlined itf-breadcrumb__chevron" translate="no">chevron_left</span>
+      <span class="itf-breadcrumb__current">{{ (isCreate() ? 'salesReturnForm.breadcrumbNew' : 'salesReturnForm.breadcrumbEdit') | translate }}</span>
+    </nav>
+
+    <div class="srf-hero">
+      <header class="itf-page-header">
+        <h1 class="itf-page-title">{{ (isCreate() ? 'salesReturnForm.pageTitleNew' : 'salesReturnForm.pageTitleEdit') | translate }}</h1>
+        <p class="itf-page-subtitle">{{ 'salesReturnForm.pageSubtitle' | translate }}</p>
+        @if (documentNo()) {
+          <p class="sqf-doc-no">#{{ documentNo() }}</p>
+        }
+      </header>
+      <div class="srf-hero__actions">
+        <button type="button" class="itf-btn itf-btn--outline" [disabled]="saving()" (click)="saveDraft()">
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'salesReturnForm.saveDraft' | translate }}
+        </button>
+        <button type="button" class="itf-btn itf-btn--primary" [disabled]="saving()" (click)="saveAndPost()">
+          <span class="material-symbols-outlined" translate="no">send</span>
+          {{ 'salesReturnForm.continueToPost' | translate }}
+        </button>
+        <button type="button" class="itf-btn itf-btn--ghost" [disabled]="saving()" (click)="cancel()">
+          {{ 'salesReturnForm.cancel' | translate }}
+        </button>
+      </div>
+    </div>
+
+    @if (error()) {
+      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="itf-loading">{{ 'salesReturnForm.loading' | translate }}</p>
+    } @else {
+      <form [formGroup]="form" class="srf-layout">
+        <div class="srf-main">
+          <section class="srf-card">
+            <h2 class="srf-card__title">{{ 'salesReturnForm.sectionInvoice' | translate }}</h2>
+            <div class="srf-invoice-picker">
+              @if (selectedInvoice(); as invoice) {
+                <div class="srf-invoice-selected">
+                  <div>
+                    <strong>#{{ invoice.documentNo }}</strong>
+                    <span>{{ customerName(invoice) }}</span>
+                    <small>{{ formatDate(invoice.invoiceDate, i18n.lang()) }}</small>
+                  </div>
+                  @if (isCreate()) {
+                    <button type="button" class="itf-remove" (click)="clearInvoice()">
+                      <span class="material-symbols-outlined" translate="no">close</span>
+                    </button>
+                  }
+                </div>
+              } @else {
+                <label class="itf-field itf-field--search">
+                  <span>{{ 'salesReturnForm.searchInvoice' | translate }} *</span>
+                  <input
+                    type="search"
+                    class="itf-select-standalone"
+                    [value]="invoiceSearch()"
+                    (input)="onInvoiceSearchInput($any($event.target).value)"
+                    (focus)="invoicePickerOpen.set(true)"
+                    [attr.placeholder]="'salesReturnForm.searchInvoicePlaceholder' | translate"
+                    autocomplete="off"
+                  />
+                  @if (invoicePickerOpen() && invoiceOptions().length > 0) {
+                    <ul class="itf-suggestions" role="listbox">
+                      @for (opt of invoiceOptions(); track opt.publicId) {
+                        <li role="option">
+                          <button type="button" class="itf-suggestions__item" (mousedown)="selectInvoiceOption(opt)">
+                            <span class="itf-suggestions__primary">#{{ opt.documentNo }}</span>
+                            <span class="itf-suggestions__secondary">{{ opt.customerName }}</span>
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                  @if (invoiceSearchLoading()) {
+                    <small class="srf-hint">{{ 'salesReturnForm.searching' | translate }}</small>
+                  }
+                </label>
+              }
+            </div>
+            <div class="srf-meta-row">
+              <label class="itf-field">
+                <span>{{ 'salesReturnForm.returnDate' | translate }}</span>
+                <input type="date" formControlName="returnDate" />
+              </label>
+            </div>
+          </section>
+
+          <section class="srf-card">
+            <h2 class="srf-card__title">{{ 'salesReturnForm.sectionReason' | translate }}</h2>
+            <div class="srf-reason-grid">
+              <label class="itf-field">
+                <span>{{ 'salesReturnForm.reason' | translate }} *</span>
+                <select [value]="selectedReasonKey()" (change)="selectedReasonKey.set($any($event.target).value)">
+                  <option value="">{{ 'salesReturnForm.selectReason' | translate }}</option>
+                  @for (key of reasonKeys; track key) {
+                    <option [value]="key">{{ reasonLabel(key) }}</option>
+                  }
+                </select>
+              </label>
+              <label class="itf-field srf-notes-field">
+                <span>{{ 'salesReturnForm.notes' | translate }}</span>
+                <textarea
+                  rows="3"
+                  [value]="notes()"
+                  (input)="notes.set($any($event.target).value)"
+                  [attr.placeholder]="'salesReturnForm.notesPlaceholder' | translate"
+                ></textarea>
+              </label>
+            </div>
+          </section>
+
+          <section class="srf-card srf-lines-card">
+            <h2 class="srf-card__title">{{ 'salesReturnForm.sectionLines' | translate }}</h2>
+            @if (!selectedInvoice()) {
+              <p class="srf-muted">{{ 'salesReturnForm.selectInvoiceFirst' | translate }}</p>
+            } @else if (lines().length === 0) {
+              <p class="srf-muted">{{ 'salesReturnForm.noReturnableLines' | translate }}</p>
+            } @else {
+              <div class="srf-table-wrap">
+                <table class="srf-table">
+                  <thead>
+                    <tr>
+                      <th>{{ 'salesReturnForm.colProduct' | translate }}</th>
+                      <th>{{ 'salesReturnForm.colUnit' | translate }}</th>
+                      <th class="srf-table__num">{{ 'salesReturnForm.colSoldQty' | translate }}</th>
+                      <th class="srf-table__num">{{ 'salesReturnForm.colReturnableQty' | translate }}</th>
+                      <th class="srf-table__num">{{ 'salesReturnForm.colReturnQty' | translate }}</th>
+                      <th class="srf-table__num">{{ 'salesReturnForm.colUnitPrice' | translate }}</th>
+                      <th class="srf-table__num">{{ 'salesReturnForm.colNet' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (line of lines(); track line.id) {
+                      <tr [class.srf-row--active]="line.returnQty > 0">
+                        <td>
+                          <strong>{{ lineProductName(line) }}</strong>
+                          <small>{{ line.productCode }}</small>
+                        </td>
+                        <td>{{ lineUnitName(line) }}</td>
+                        <td class="srf-table__num">{{ line.soldQty | number: '1.2-2' }}</td>
+                        <td class="srf-table__num">{{ line.returnableQty | number: '1.2-2' }}</td>
+                        <td class="srf-table__num">
+                          <input
+                            type="number"
+                            class="srf-qty-input"
+                            min="0"
+                            [max]="line.returnableQty"
+                            step="0.01"
+                            [value]="line.returnQty"
+                            (input)="onReturnQtyChange(line.id, $any($event.target).value)"
+                          />
+                        </td>
+                        <td class="srf-table__num">{{ line.unitPrice | number: '1.2-2' }}</td>
+                        <td class="srf-table__num">{{ line.netLineTotal | number: '1.2-2' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+        </div>
+
+        <aside class="srf-aside">
+          <section class="srf-summary-card">
+            <h2>{{ 'salesReturnForm.sectionTotals' | translate }}</h2>
+            <div class="srf-totals">
+              <div class="srf-totals__row">
+                <span>{{ 'salesReturnForm.subTotal' | translate }}</span>
+                <strong>{{ totals().subTotal | number: '1.2-2' }}</strong>
+              </div>
+              <div class="srf-totals__row">
+                <span>{{ 'salesReturnForm.discount' | translate }}</span>
+                <strong>{{ totals().discountAmount | number: '1.2-2' }}</strong>
+              </div>
+              <div class="srf-totals__row">
+                <span>{{ 'salesReturnForm.tax' | translate }}</span>
+                <strong>{{ totals().taxAmount | number: '1.2-2' }}</strong>
+              </div>
+              <div class="srf-totals__row srf-totals__row--hero">
+                <span>{{ 'salesReturnForm.refundTotal' | translate }}</span>
+                <strong>{{ totals().refundAmount | number: '1.2-2' }} {{ currencyCode() }}</strong>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </form>
+    }
+  }
+</div>

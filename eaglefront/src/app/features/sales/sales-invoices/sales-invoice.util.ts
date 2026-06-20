@@ -1,3 +1,4 @@
+import type { ParamMap } from '@angular/router';
 import {
   DocumentStatus,
   PaymentStatus,
@@ -5,6 +6,7 @@ import {
   type DocumentStatusValue,
   type PaymentStatusValue,
   type SalesInvoiceListItemDto,
+  type SalesInvoiceNavigationQuery,
   type SalesSettlementTermsValue,
 } from '../../../core/sales/sales-invoice.model';
 import type { LocaleId } from '../../../core/i18n/locale.util';
@@ -235,4 +237,40 @@ export function clearSalesInvoicePostPrefs(publicId: string): void {
   } catch {
     /* ignore */
   }
+}
+
+export function salesInvoiceNavigationQueryFromParamMap(params: ParamMap): SalesInvoiceNavigationQuery {
+  const statusRaw = params.get('listStatus');
+  const paymentRaw = params.get('listPaymentStatus');
+  return {
+    branchPublicId: params.get('listBranch')?.trim() || null,
+    status: statusRaw ? (Number(statusRaw) as DocumentStatusValue) : null,
+    paymentStatus: paymentRaw ? (Number(paymentRaw) as PaymentStatusValue) : null,
+    fromUtc: params.get('listFrom')?.trim() ? `${params.get('listFrom')!.trim()}T00:00:00Z` : null,
+    toUtc: params.get('listTo')?.trim() ? `${params.get('listTo')!.trim()}T23:59:59Z` : null,
+  };
+}
+
+export function salesInvoiceListContextQueryParams(
+  branchId: string,
+  fromDate: string,
+  toDate: string,
+  statusFilter: SalesInvoiceStatusFilter,
+): Record<string, string> {
+  const filterQuery = listQueryFromStatusFilter(statusFilter);
+  const params: Record<string, string> = {};
+  if (branchId.trim()) params['listBranch'] = branchId.trim();
+  if (fromDate.trim()) params['listFrom'] = fromDate.trim();
+  if (toDate.trim()) params['listTo'] = toDate.trim();
+  if (filterQuery.status != null) params['listStatus'] = String(filterQuery.status);
+  if (filterQuery.paymentStatus != null) params['listPaymentStatus'] = String(filterQuery.paymentStatus);
+  return params;
+}
+
+export function todayLocalDateIso(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }

@@ -40,7 +40,9 @@ import {
   formatCompactMoney,
   formatSalesInvoiceDate,
   listQueryFromStatusFilter,
+  salesInvoiceListContextQueryParams,
   salesInvoiceStatusFilterKey,
+  todayLocalDateIso,
   type SalesInvoiceStatusFilter,
 } from '../sales-invoice.util';
 
@@ -74,7 +76,9 @@ export class SalesInvoiceManagementComponent extends BaseReportComponent {
   protected readonly pageSize = 10;
   protected readonly pageIndex = signal(0);
   protected readonly loading = signal(false);
+  protected readonly batchPosting = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly success = signal<string | null>(null);
   protected readonly rows = signal<SalesInvoiceListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly summary = signal<SalesInvoicesSummaryDto | null>(null);
@@ -101,6 +105,10 @@ export class SalesInvoiceManagementComponent extends BaseReportComponent {
   });
 
   protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.totalCount() / this.pageSize)));
+
+  protected readonly postableOnPage = computed(() =>
+    this.rows().filter((row) => this.canPostRow(row)),
+  );
 
   protected readonly pageNumbers = computed(() => {
     const n = this.totalPages();
@@ -235,7 +243,9 @@ export class SalesInvoiceManagementComponent extends BaseReportComponent {
   }
 
   protected openInvoice(row: SalesInvoiceListItemDto): void {
-    void this.router.navigate(['/app/sales/invoices', row.publicId]);
+    void this.router.navigate(['/app/sales/invoices', row.publicId], {
+      queryParams: this.currentListContextParams(),
+    });
   }
 
   protected editInvoice(row: SalesInvoiceListItemDto, event: Event): void {
@@ -254,6 +264,104 @@ export class SalesInvoiceManagementComponent extends BaseReportComponent {
 
   protected canPostRow(row: SalesInvoiceListItemDto): boolean {
     return canPostSalesInvoice(row.status) && this.hasApprovePermission();
+  }
+
+  protected approveVisibleDrafts(): void {
+    const targets = this.postableOnPage();
+    if (!targets.length || this.batchPosting()) return;
+    if (!window.confirm(this.i18n.translate('salesInvoiceManagement.confirmApproveVisible', { count: targets.length }))) {
+      return;
+    }
+    this.runBatchPost(targets.map((r) => r.publicId));
+  }
+
+  protected approveTodayDrafts(): void {
+    if (this.batchPosting()) return;
+    const today = todayLocalDateIso();
+    const filterQuery = listQueryFromStatusFilter('draft');
+    this.batchPosting.set(true);
+    this.error.set(null);
+    this.success.set(null);
+    this.api
+      .listAllMatching({
+        branchPublicId: this.appliedBranchId() || null,
+        status: filterQuery.status,
+        paymentStatus: filterQuery.paymentStatus,
+        fromUtc: `${today}T00:00:00Z`,
+        toUtc: `${today}T23:59:59Z`,
+      })
+      .pipe(
+        switchMap((items) => {
+          const ids = items.filter((row) => canPostSalesInvoice(row.status)).map((r) => r.publicId);
+          if (!ids.length) {
+            this.success.set(this.i18n.translate('salesInvoiceManagement.batchApproveNone'));
+            return of({ succeeded: [], failed: [] });
+          }
+          if (!window.confirm(this.i18n.translate('salesInvoiceManagement.confirmApproveToday', { count: ids.length }))) {
+            return of({ succeeded: [], failed: [] });
+          }
+          return this.api.postDraftsSequential(ids);
+        }),
+        finalize(() => this.batchPosting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((result) => {
+        this.applyBatchResult(result);
+        this.requestLoad();
+      });
+  }
+
+  private runBatchPost(publicIds: string[]): void {
+    this.batchPosting.set(true);
+    this.error.set(null);
+    this.success.set(null);
+    this.api
+      .postDraftsSequential(publicIds)
+      .pipe(
+        finalize(() => this.batchPosting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((result) => {
+        this.applyBatchResult(result);
+        this.requestLoad();
+      });
+  }
+
+  private applyBatchResult(result: {
+    succeeded: string[];
+    failed: { publicId: string; error: unknown }[];
+  }): void {
+    if (result.succeeded.length > 0) {
+      this.success.set(
+        this.i18n.translate('salesInvoiceManagement.batchApproveSuccess', {
+          count: result.succeeded.length,
+        }),
+      );
+    }
+    if (result.failed.length > 0) {
+      const first = resolveSalesInvoiceError(
+        result.failed[0].error,
+        this.i18n,
+        'salesInvoiceManagement.batchApproveFailed',
+      );
+      this.error.set(
+        this.i18n.translate('salesInvoiceManagement.batchApprovePartial', {
+          failed: result.failed.length,
+          message: first,
+        }),
+      );
+    } else if (result.succeeded.length === 0 && !this.success()) {
+      this.success.set(this.i18n.translate('salesInvoiceManagement.batchApproveNone'));
+    }
+  }
+
+  private currentListContextParams(): Record<string, string> {
+    return salesInvoiceListContextQueryParams(
+      this.appliedBranchId(),
+      this.appliedFromDate(),
+      this.appliedToDate(),
+      this.appliedStatusFilter(),
+    );
   }
 
   protected printList(): void {

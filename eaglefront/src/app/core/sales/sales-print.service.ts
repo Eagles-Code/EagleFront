@@ -3,17 +3,25 @@ import { Observable, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs'
 import { I18nService } from '../i18n/i18n.service';
 import type { LocaleId } from '../i18n/locale.util';
 import { mapTabularReportToDocument } from '../print-export/mappers/tabular-report.mapper';
-import type { PrintDocumentRequest } from '../print-export/models/print-document.model';
+import type { PrintColumnDefinition, PrintDocumentRequest } from '../print-export/models/print-document.model';
 import { PrintExportFacade } from '../print-export/services/print-export-facade.service';
 import { PrintService } from '../print-export/services/print.service';
 import { finalizePrintPreview } from '../print-export/print-preview-finalize.util';
+import {
+  formatUtcLocalDate,
+  formatUtcLocalTime,
+} from '../i18n/format-utc-local.util';
 import {
   buildPrintablePreviewHtml,
   printHtmlDocument,
 } from '../print-export/print-preview-html.util';
 import { PRINT_TEMPLATE_DEFAULTS } from '../print-export/print-template-defaults';
 import type { PrintDocumentKind } from '../print-export/print-document-kinds';
-import { SalesPrintBehavior, SalesPrinterType } from './sales-invoice.model';
+import {
+  SalesPrintBehavior,
+  SalesPrinterType,
+  type SalesPrinterTypeValue,
+} from './sales-invoice.model';
 import type { SalesInvoicePrintDto } from './sales-invoice.model';
 import { SalesInvoicesService } from './sales-invoices.service';
 import { SalesSettingsService } from './sales-settings.service';
@@ -33,55 +41,73 @@ export class SalesPrintService {
   private readonly i18n = inject(I18nService);
 
   printInvoice(publicId: string, options: SalesInvoicePrintOptions = {}): Observable<void> {
-    return forkJoin({
-      settings: this.settingsApi.loadEffectiveSettings(),
-      printDto: this.invoicesApi.getPrint(publicId, options.layout),
-    }).pipe(
-      switchMap(({ settings, printDto }) => {
+    return this.settingsApi.loadEffectiveSettings().pipe(
+      switchMap((settings) => {
         const effective = settings.effective;
         if (effective.printBehavior === SalesPrintBehavior.None) {
           return of(undefined);
         }
 
+        const layout = this.resolveLayout(effective.printerType, options.layout);
         const copies = options.isDelivery
           ? effective.deliveryInvoicePrintCopies
           : effective.invoicePrintCopies;
-        const printKind = this.resolvePrintKind(effective.printerType, options.layout);
-        const document = this.buildPrintDocument(printDto, printKind);
-        const fileName = options.fileName?.trim() || printDto.documentNo || 'sales-invoice';
-        const exportOptions = {
-          resourceCode: 'sales.invoice',
-          fileName,
-          documentKind: printKind.documentKind,
-          templatePublicId: printKind.templatePublicId,
-        };
+        const printKind = this.resolvePrintKind(effective.printerType, layout);
+        const isThermal = printKind.documentKind === 'thermal-receipt';
 
-        if (effective.printBehavior === SalesPrintBehavior.Preview) {
-          this.printExport.preview(document, exportOptions);
-          return of(undefined);
-        }
+        return forkJoin({
+          printDto: this.invoicesApi.getPrint(publicId, layout),
+        }).pipe(
+          switchMap(({ printDto }) => {
+            const document = this.buildPrintDocument(printDto, printKind, isThermal);
+            const fileName = options.fileName?.trim() || printDto.documentNo || 'sales-invoice';
+            const exportOptions = {
+              resourceCode: 'sales.invoice',
+              fileName,
+              documentKind: printKind.documentKind,
+              templatePublicId: printKind.templatePublicId,
+            };
 
-        return this.printService.generatePreview(document).pipe(
-          map((rawPreview) => finalizePrintPreview(rawPreview, document, rawPreview.layoutRaw ?? null)),
-          tap((preview) => {
-            const html = buildPrintablePreviewHtml(preview, fileName);
-            for (let i = 0; i < copies; i += 1) {
-              printHtmlDocument(html);
+            if (effective.printBehavior === SalesPrintBehavior.Preview) {
+              this.printExport.preview(document, exportOptions);
+              return of(undefined);
             }
+
+            return this.printService.generatePreview(document).pipe(
+              map((rawPreview) => finalizePrintPreview(rawPreview, document, rawPreview.layoutRaw ?? null)),
+              tap((preview) => {
+                const html = buildPrintablePreviewHtml(preview, fileName);
+                for (let i = 0; i < copies; i += 1) {
+                  printHtmlDocument(html);
+                }
+              }),
+              map(() => undefined),
+              catchError(() => of(undefined)),
+            );
           }),
-          map(() => undefined),
-          catchError(() => of(undefined)),
         );
       }),
     );
   }
 
+  private resolveLayout(
+    printerType: SalesPrinterTypeValue,
+    explicitLayout?: string | null,
+  ): string | null {
+    if (explicitLayout?.trim()) {
+      return explicitLayout.trim();
+    }
+    return printerType === SalesPrinterType.A4 ? 'a4' : 'receipt';
+  }
+
   private resolvePrintKind(
-    printerType: string | null | undefined,
+    printerType: SalesPrinterTypeValue,
     layout?: string | null,
   ): { documentKind: PrintDocumentKind; templatePublicId: string | null } {
+    const normalizedLayout = layout?.trim().toLowerCase();
     const useThermal =
-      printerType === SalesPrinterType.Thermal || layout?.trim().toLowerCase() === 'receipt';
+      printerType !== SalesPrinterType.A4 &&
+      (printerType === SalesPrinterType.Thermal || normalizedLayout === 'receipt');
     if (useThermal) {
       return {
         documentKind: 'thermal-receipt',
@@ -94,6 +120,7 @@ export class SalesPrintService {
   buildPrintDocument(
     printDto: SalesInvoicePrintDto,
     printKind?: { documentKind: PrintDocumentKind; templatePublicId: string | null },
+    isThermal = printKind?.documentKind === 'thermal-receipt',
   ): PrintDocumentRequest {
     const lang = this.i18n.lang() as LocaleId;
     const branchName = (lang === 'en' ? printDto.branchNameEn : printDto.branchNameAr) || '—';
@@ -101,88 +128,20 @@ export class SalesPrintService {
     const customerName = (lang === 'en' ? printDto.customerNameEn : printDto.customerNameAr) || '—';
     const notes = (lang === 'en' ? printDto.notesEn : printDto.notesAr) || null;
 
-    const filters: { label: string; value: string }[] = [
-      { label: this.i18n.translate('salesInvoiceForm.customer'), value: customerName },
-      { label: this.i18n.translate('salesInvoiceForm.invoiceDate'), value: printDto.invoiceDate },
-      { label: this.i18n.translate('salesInvoiceForm.branch'), value: branchName },
-      { label: this.i18n.translate('salesInvoiceForm.warehouse'), value: warehouseName },
-      { label: this.i18n.translate('salesInvoiceForm.currency'), value: printDto.currencyCode ?? '—' },
-    ];
-
-    if (printDto.dueDate) {
-      filters.push({
-        label: this.i18n.translate('salesInvoiceForm.dueDate'),
-        value: printDto.dueDate,
-      });
-    }
+    const filters = isThermal
+      ? this.buildThermalHeaderFilters(printDto, lang)
+      : this.buildA4HeaderFilters(printDto, lang, branchName, warehouseName, customerName);
 
     const hasSerials = (printDto.lines ?? []).some((l) => (l.serialNumbers?.length ?? 0) > 0);
-    const columns = [
-      { key: 'product', header: this.i18n.translate('salesInvoiceForm.colProduct'), order: 0, visible: true },
-      { key: 'qty', header: this.i18n.translate('salesInvoiceForm.colQty'), order: 1, visible: true, align: 'end' as const },
-      {
-        key: 'unitPrice',
-        header: this.i18n.translate('salesInvoiceForm.colUnitPrice'),
-        order: 2,
-        visible: true,
-        align: 'end' as const,
-      },
-      {
-        key: 'discount',
-        header: this.i18n.translate('salesInvoiceForm.colDiscount'),
-        order: 3,
-        visible: true,
-        align: 'end' as const,
-      },
-      {
-        key: 'tax',
-        header: this.i18n.translate('salesInvoiceForm.colTax'),
-        order: 4,
-        visible: true,
-        align: 'end' as const,
-      },
-      {
-        key: 'net',
-        header: this.i18n.translate('salesInvoiceForm.colNet'),
-        order: 5,
-        visible: true,
-        align: 'end' as const,
-      },
-    ];
-
-    if (hasSerials) {
-      columns.push({
-        key: 'serials',
-        header: this.i18n.translate('salesInvoiceForm.colSerialNo'),
-        order: 6,
-        visible: true,
-      });
-    }
+    const columns = isThermal
+      ? this.buildThermalColumns(hasSerials)
+      : this.buildA4Columns(hasSerials);
 
     const lineProductName = (line: SalesInvoicePrintDto['lines'][number]): string =>
       lang === 'en' ? line.productNameEn : line.productNameAr;
 
-    return {
-      ...mapTabularReportToDocument({
-        title: this.i18n.translate('salesInvoiceDetail.printTitle'),
-        subtitle: `#${printDto.documentNo}`,
-        filters,
-        columns,
-        rows: (printDto.lines ?? []).map((line) => {
-          const cells = [
-            lineProductName(line),
-            String(line.qty),
-            line.unitPrice.toFixed(2),
-            line.discountAmount.toFixed(2),
-            line.taxAmount.toFixed(2),
-            line.netLineTotal.toFixed(2),
-          ];
-          if (hasSerials) {
-            cells.push((line.serialNumbers ?? []).join(', ') || '—');
-          }
-          return { cells };
-        }),
-        totals: [
+    const totals = isThermal
+      ? [
           {
             label: this.i18n.translate('salesInvoiceForm.netTotal'),
             value: `${printDto.netTotal.toFixed(2)} ${printDto.currencyCode ?? ''}`.trim(),
@@ -196,12 +155,210 @@ export class SalesPrintService {
             label: this.i18n.translate('salesInvoiceForm.remainingAmount'),
             value: `${printDto.remainingAmount.toFixed(2)} ${printDto.currencyCode ?? ''}`.trim(),
           },
-        ],
+        ]
+      : [
+          {
+            label: this.i18n.translate('salesInvoiceForm.netTotal'),
+            value: `${printDto.netTotal.toFixed(2)} ${printDto.currencyCode ?? ''}`.trim(),
+            emphasize: true,
+          },
+          {
+            label: this.i18n.translate('salesInvoiceForm.paidAmount'),
+            value: `${printDto.paidAmount.toFixed(2)} ${printDto.currencyCode ?? ''}`.trim(),
+          },
+          {
+            label: this.i18n.translate('salesInvoiceForm.remainingAmount'),
+            value: `${printDto.remainingAmount.toFixed(2)} ${printDto.currencyCode ?? ''}`.trim(),
+          },
+        ];
+
+    return {
+      ...mapTabularReportToDocument({
+        title: this.i18n.translate('salesInvoiceDetail.printTitle'),
+        subtitle: `#${printDto.documentNo}`,
+        filters,
+        columns,
+        rows: (printDto.lines ?? []).map((line) => {
+          const cells = isThermal
+            ? [
+                lineProductName(line),
+                String(line.qty),
+                line.unitPrice.toFixed(2),
+                line.netLineTotal.toFixed(2),
+              ]
+            : [
+                lineProductName(line),
+                String(line.qty),
+                line.unitPrice.toFixed(2),
+                line.discountAmount.toFixed(2),
+                line.taxAmount.toFixed(2),
+                line.netLineTotal.toFixed(2),
+              ];
+          if (hasSerials) {
+            cells.push((line.serialNumbers ?? []).join(', ') || '—');
+          }
+          return { cells };
+        }),
+        totals,
         locale: lang,
         documentKind: printKind?.documentKind ?? 'sales-invoice',
       }),
       notes,
       templatePublicId: printKind?.templatePublicId ?? null,
     };
+  }
+
+  private buildA4HeaderFilters(
+    printDto: SalesInvoicePrintDto,
+    lang: LocaleId,
+    branchName: string,
+    warehouseName: string,
+    customerName: string,
+  ): { label: string; value: string }[] {
+    const createdBy =
+      (lang === 'en'
+        ? printDto.createdByNameEn || printDto.createdByNameAr
+        : printDto.createdByNameAr || printDto.createdByNameEn) || '—';
+    const filters: { label: string; value: string }[] = [
+      { label: this.i18n.translate('salesInvoiceForm.customer'), value: customerName },
+      { label: this.i18n.translate('salesInvoiceForm.createdBy'), value: createdBy },
+      {
+        label: this.i18n.translate('salesInvoiceForm.createdAt'),
+        value: formatUtcLocalDate(printDto.createdAt, lang),
+      },
+      {
+        label: this.i18n.translate('salesInvoiceForm.createdTime'),
+        value: formatUtcLocalTime(printDto.createdAt, lang),
+      },
+      { label: this.i18n.translate('salesInvoiceForm.invoiceDate'), value: printDto.invoiceDate },
+      { label: this.i18n.translate('salesInvoiceForm.branch'), value: branchName },
+      { label: this.i18n.translate('salesInvoiceForm.warehouse'), value: warehouseName },
+      { label: this.i18n.translate('salesInvoiceForm.currency'), value: printDto.currencyCode ?? '—' },
+    ];
+    if (printDto.dueDate) {
+      filters.push({
+        label: this.i18n.translate('salesInvoiceForm.dueDate'),
+        value: printDto.dueDate,
+      });
+    }
+    return filters;
+  }
+
+  private buildThermalHeaderFilters(
+    printDto: SalesInvoicePrintDto,
+    lang: LocaleId,
+  ): { label: string; value: string }[] {
+    const customerName = (lang === 'en' ? printDto.customerNameEn : printDto.customerNameAr) || '—';
+    const createdBy =
+      (lang === 'en'
+        ? printDto.createdByNameEn || printDto.createdByNameAr
+        : printDto.createdByNameAr || printDto.createdByNameEn) || '—';
+    return [
+      { label: this.i18n.translate('salesInvoiceForm.customer'), value: customerName },
+      { label: this.i18n.translate('salesInvoiceForm.createdBy'), value: createdBy },
+      {
+        label: this.i18n.translate('salesInvoiceForm.createdAt'),
+        value: formatUtcLocalDate(printDto.createdAt, lang),
+      },
+      {
+        label: this.i18n.translate('salesInvoiceForm.createdTime'),
+        value: formatUtcLocalTime(printDto.createdAt, lang),
+      },
+    ];
+  }
+
+  private buildA4Columns(hasSerials: boolean): PrintColumnDefinition[] {
+    const columns: PrintColumnDefinition[] = [
+      { key: 'product', header: this.i18n.translate('salesInvoiceForm.colProduct'), order: 0, visible: true },
+      { key: 'qty', header: this.i18n.translate('salesInvoiceForm.colQty'), order: 1, visible: true, align: 'end' },
+      {
+        key: 'unitPrice',
+        header: this.i18n.translate('salesInvoiceForm.colUnitPrice'),
+        order: 2,
+        visible: true,
+        align: 'end',
+      },
+      {
+        key: 'discount',
+        header: this.i18n.translate('salesInvoiceForm.colDiscount'),
+        order: 3,
+        visible: true,
+        align: 'end',
+      },
+      {
+        key: 'tax',
+        header: this.i18n.translate('salesInvoiceForm.colTax'),
+        order: 4,
+        visible: true,
+        align: 'end',
+      },
+      {
+        key: 'net',
+        header: this.i18n.translate('salesInvoiceForm.colNet'),
+        order: 5,
+        visible: true,
+        align: 'end',
+      },
+    ];
+    if (hasSerials) {
+      columns.push({
+        key: 'serials',
+        header: this.i18n.translate('salesInvoiceForm.colSerialNo'),
+        order: 6,
+        visible: true,
+      });
+    }
+    return columns;
+  }
+
+  private buildThermalColumns(hasSerials: boolean): PrintColumnDefinition[] {
+    const columns: PrintColumnDefinition[] = [
+      {
+        key: 'product',
+        header: this.i18n.translate('salesInvoiceForm.colProduct'),
+        order: 0,
+        visible: true,
+        width: hasSerials ? 22 : 33,
+        wrap: true,
+      },
+      {
+        key: 'qty',
+        header: this.i18n.translate('salesInvoiceForm.colQty'),
+        order: 1,
+        visible: true,
+        align: 'end',
+        width: 8,
+        wrap: false,
+      },
+      {
+        key: 'unitPrice',
+        header: this.i18n.translate('salesInvoiceForm.colUnitPrice'),
+        order: 2,
+        visible: true,
+        align: 'end',
+        width: hasSerials ? 14 : 15,
+        wrap: false,
+      },
+      {
+        key: 'net',
+        header: this.i18n.translate('salesInvoiceForm.colNet'),
+        order: 3,
+        visible: true,
+        align: 'end',
+        width: hasSerials ? 13 : 16,
+        wrap: false,
+      },
+    ];
+    if (hasSerials) {
+      columns.push({
+        key: 'serials',
+        header: this.i18n.translate('salesInvoiceForm.colSerialNo'),
+        order: 4,
+        visible: true,
+        width: 15,
+        wrap: true,
+      });
+    }
+    return columns;
   }
 }

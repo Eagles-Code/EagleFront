@@ -413,9 +413,10 @@
     text-align: right !important;
   }
 
+  .data-table th.cell-image,
   .data-table td.cell-image {
-    width: 24mm;
-    max-width: 24mm;
+    width: 24mm !important;
+    max-width: 24mm !important;
     min-height: 0 !important;
     height: auto !important;
     padding: 2px !important;
@@ -525,6 +526,41 @@
   }
 
   &.print-preview-doc--thermal {
+    min-height: auto !important;
+    height: auto;
+
+    .print-page {
+      min-height: auto !important;
+      height: auto;
+    }
+
+    .print-body {
+      flex: 0 0 auto !important;
+      min-height: auto !important;
+    }
+
+    .print-body__spacer {
+      display: none !important;
+      height: 0 !important;
+      flex: 0 0 0 !important;
+    }
+
+    .print-page--anchored-footer,
+    .print-page--thermal-compact {
+      min-height: auto !important;
+      height: auto;
+    }
+
+    .print-page--anchored-footer .print-footer,
+    .print-page--thermal-compact .print-footer {
+      margin-top: 0 !important;
+    }
+
+    .print-body__content .print-footer {
+      margin-top: 4px;
+      padding-top: 4px;
+    }
+
     .header-brand-row {
       flex-direction: column;
       align-items: center;
@@ -540,25 +576,76 @@
 
     .company-name {
       text-align: center;
-      font-size: 0.9rem;
+      font-size: 6.5pt;
+      font-weight: 700;
     }
 
     .report-title {
-      font-size: 0.95rem;
+      font-size: 6.5pt;
+      font-weight: 700;
     }
 
     .print-filters {
-      font-size: 0.72rem;
+      font-size: 6.5pt;
+      font-weight: 700;
+    }
+
+    .data-table {
+      table-layout: fixed;
+      width: 100%;
+      max-width: 100%;
     }
 
     .data-table th,
     .data-table td {
-      padding: 1px 3px;
-      font-size: 0.72rem;
+      padding: 1px 1px;
+      font-size: 6.5pt !important;
+      font-weight: 700;
+      line-height: 1.15;
+      box-sizing: border-box;
+    }
+
+    .data-table th:nth-child(1),
+    .data-table td:nth-child(1) {
+      text-align: start;
+      white-space: normal;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      overflow: hidden;
+    }
+
+    .data-table th:nth-child(2),
+    .data-table td:nth-child(2),
+    .data-table th:nth-child(3),
+    .data-table td:nth-child(3),
+    .data-table th:nth-child(4),
+    .data-table td:nth-child(4) {
+      text-align: end;
+      white-space: nowrap;
+      word-break: normal;
+      overflow: visible;
+      padding-inline: 0;
+    }
+
+    .data-table th:nth-child(5),
+    .data-table td:nth-child(5) {
+      white-space: normal;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+      font-size: 6pt !important;
+      padding-inline: 0;
+      overflow: hidden;
     }
 
     .totals {
       width: 100%;
+      font-size: 6.5pt;
+      font-weight: 700;
+    }
+
+    .print-footer {
+      font-size: 6.5pt;
+      font-weight: 700;
     }
   }
 }

@@ -4,7 +4,8 @@ import {
   resolvePrintPreviewPageDimensions,
   type PrintPageDimensions,
 } from './print-page-dimensions.util';
-import { PRINT_PREVIEW_LAYOUT_STYLES } from './print-preview-layout.styles';
+import { PRINT_PREVIEW_LAYOUT_STYLES, THERMAL_PRINT_LAYOUT_STYLES } from './print-preview-layout.styles';
+import { optimizeThermalReceiptHtml } from './thermal-receipt-print.util';
 
 function buildPrintDocumentStyles(dimensions: PrintPageDimensions): string {
   const pageSize =
@@ -12,6 +13,8 @@ function buildPrintDocumentStyles(dimensions: PrintPageDimensions): string {
       ? `${dimensions.widthMm}mm auto`
       : 'A4';
   const docMinHeight = dimensions.isThermal ? 'auto' : `${dimensions.heightMm}mm`;
+
+  const thermalStyles = dimensions.isThermal ? THERMAL_PRINT_LAYOUT_STYLES : '';
 
   return `
   * { box-sizing: border-box; }
@@ -26,6 +29,7 @@ function buildPrintDocumentStyles(dimensions: PrintPageDimensions): string {
   }
   .print-preview-doc:last-child { page-break-after: auto; }
   ${PRINT_PREVIEW_LAYOUT_STYLES}
+  ${thermalStyles}
   @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 `;
 }
@@ -53,8 +57,9 @@ export function enhancePrintPreviewHtml(html: string): string {
   });
 }
 
-export function preparePrintPreviewHtml(html: string): string {
-  return enhancePrintPreviewHtml(rewritePrintPreviewAssetUrls(html));
+export function preparePrintPreviewHtml(html: string, options?: { thermal?: boolean }): string {
+  const prepared = enhancePrintPreviewHtml(rewritePrintPreviewAssetUrls(html));
+  return options?.thermal ? optimizeThermalReceiptHtml(prepared) : prepared;
 }
 
 function escapeHtml(value: string): string {
@@ -96,7 +101,7 @@ export function buildPrintablePreviewHtml(preview: PrintPreviewResponse, title: 
   const pages = preview.pages
     .map(
       (page) =>
-        `<div class="print-preview-doc" dir="${dir}">${preparePrintPreviewHtml(page.html)}</div>`,
+        `<div class="print-preview-doc${dimensions.isThermal ? ' print-preview-doc--thermal' : ''}" dir="${dir}">${preparePrintPreviewHtml(page.html, { thermal: dimensions.isThermal })}</div>`,
     )
     .join('');
 

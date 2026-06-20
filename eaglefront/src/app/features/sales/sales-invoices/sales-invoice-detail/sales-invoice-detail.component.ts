@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, finalize, of } from 'rxjs';
+import { catchError, finalize, forkJoin, of, switchMap, EMPTY } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
@@ -16,6 +16,7 @@ import { SalesPrintService } from '../../../../core/sales/sales-print.service';
 import {
   type SalesInvoiceDetailDto,
   type SalesInvoiceLineDto,
+  type SalesInvoiceNavigationQuery,
 } from '../../../../core/sales/sales-invoice.model';
 import {
   authHasSalesInvoiceApprovePermission,
@@ -32,6 +33,7 @@ import {
   displayStatusLabelKey,
   formatSalesInvoiceDate,
   inferSettlementTerms,
+  salesInvoiceNavigationQueryFromParamMap,
   settlementTermsLabelKey,
 } from '../sales-invoice.util';
 
@@ -55,11 +57,24 @@ export class SalesInvoiceDetailComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(true);
+  protected readonly posting = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly success = signal<string | null>(null);
   protected readonly detail = signal<SalesInvoiceDetailDto | null>(null);
+  protected readonly previousPublicId = signal<string | null>(null);
+  protected readonly nextPublicId = signal<string | null>(null);
+
+  private listContext: SalesInvoiceNavigationQuery = {};
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      this.listContext = salesInvoiceNavigationQueryFromParamMap(params);
+      const d = this.detail();
+      if (d) {
+        this.loadNavigation(d.publicId);
+      }
+    });
   }
 
   protected hasViewPermission(): boolean {
@@ -86,6 +101,11 @@ export class SalesInvoiceDetailComponent {
   protected canPost(): boolean {
     const d = this.detail();
     return !!d && canPostSalesInvoice(d.status) && this.hasApprovePermission();
+  }
+
+  protected needsPaymentScreen(): boolean {
+    const d = this.detail();
+    return !!d && d.paidAmount > 0.01;
   }
 
   protected statusLabel(d: SalesInvoiceDetailDto): string {
@@ -139,6 +159,18 @@ export class SalesInvoiceDetailComponent {
     void this.router.navigateByUrl('/app/sales/invoices');
   }
 
+  protected goPrevious(): void {
+    const id = this.previousPublicId();
+    if (!id) return;
+    void this.router.navigate(['/app/sales/invoices', id], { queryParams: this.route.snapshot.queryParams });
+  }
+
+  protected goNext(): void {
+    const id = this.nextPublicId();
+    if (!id) return;
+    void this.router.navigate(['/app/sales/invoices', id], { queryParams: this.route.snapshot.queryParams });
+  }
+
   protected print(): void {
     const d = this.detail();
     if (!d || !this.hasPrintPermission()) return;
@@ -154,25 +186,86 @@ export class SalesInvoiceDetailComponent {
     void this.router.navigate(['/app/sales/invoices', d.publicId, 'post']);
   }
 
+  protected confirmPost(): void {
+    const d = this.detail();
+    if (!d || !this.canPost()) return;
+    if (this.needsPaymentScreen()) {
+      this.goPost();
+      return;
+    }
+
+    this.posting.set(true);
+    this.error.set(null);
+    this.success.set(null);
+    this.api
+      .post(d.publicId, { idempotencyKey: crypto.randomUUID() })
+      .pipe(
+        switchMap(() =>
+          this.printService
+            .printInvoice(d.publicId, {
+              isDelivery: d.isDelivery,
+              layout: d.isDelivery ? 'receipt' : null,
+            })
+            .pipe(catchError(() => of(undefined))),
+        ),
+        catchError((err) => {
+          this.error.set(this.resolveError(err));
+          return EMPTY;
+        }),
+        finalize(() => this.posting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        this.success.set(this.i18n.translate('salesInvoiceDetail.postSuccess'));
+        this.reloadDetail(d.publicId);
+      });
+  }
+
   private load(): void {
     const publicId = this.route.snapshot.paramMap.get('publicId') ?? '';
+    this.listContext = salesInvoiceNavigationQueryFromParamMap(this.route.snapshot.queryParamMap);
     if (!publicId || !this.hasViewPermission()) {
       this.loading.set(false);
       return;
     }
+    this.reloadDetail(publicId);
+  }
+
+  private reloadDetail(publicId: string): void {
     this.loading.set(true);
     this.error.set(null);
-    this.api
-      .getByPublicId(publicId)
-      .pipe(
+    forkJoin({
+      detail: this.api.getByPublicId(publicId).pipe(
         catchError((err) => {
           this.error.set(this.resolveError(err));
           return of(null);
         }),
+      ),
+      navigation: this.api.getNavigation(publicId, this.listContext).pipe(catchError(() => of(null))),
+    })
+      .pipe(
         finalize(() => this.loading.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((detail) => this.detail.set(detail));
+      .subscribe(({ detail, navigation }) => {
+        this.detail.set(detail);
+        this.previousPublicId.set(navigation?.previousPublicId ?? null);
+        this.nextPublicId.set(navigation?.nextPublicId ?? null);
+        const posted = this.route.snapshot.queryParamMap.get('posted');
+        if (posted === '1' && detail) {
+          this.success.set(this.i18n.translate('salesInvoiceDetail.postSuccess'));
+        }
+      });
+  }
+
+  private loadNavigation(publicId: string): void {
+    this.api
+      .getNavigation(publicId, this.listContext)
+      .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
+      .subscribe((navigation) => {
+        this.previousPublicId.set(navigation?.previousPublicId ?? null);
+        this.nextPublicId.set(navigation?.nextPublicId ?? null);
+      });
   }
 
   private resolveError(err: unknown): string {

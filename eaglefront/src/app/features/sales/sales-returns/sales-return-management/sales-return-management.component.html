@@ -1,0 +1,294 @@
+<div class="srm-page">
+  @if (!hasViewPermission()) {
+    <div class="srm-banner srm-banner--warn" role="status">
+      {{ 'salesReturnManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="srm-masthead">
+      <div class="srm-masthead__intro">
+        <h1 class="srm-title">{{ 'salesReturnManagement.pageTitle' | translate }}</h1>
+        <p class="srm-subtitle">{{ 'salesReturnManagement.pageDescription' | translate }}</p>
+      </div>
+      <div class="srm-masthead__actions">
+        <app-print-export-toolbar
+          resourceCode="sales.return"
+          [disabled]="rows().length === 0"
+          (printClick)="printList()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
+        @if (hasCreatePermission()) {
+          <button type="button" class="srm-btn srm-btn--primary" (click)="createReturn()">
+            <span class="material-symbols-outlined" translate="no">add</span>
+            {{ 'salesReturnManagement.addNew' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="srm-banner srm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="srm-stats" aria-label="ملخص مرتجعات المبيعات">
+      <article class="srm-stat-card srm-stat-card--primary">
+        <div class="srm-stat-card__icon srm-stat-card__icon--light" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">assignment_return</span>
+        </div>
+        <div>
+          <p class="srm-stat-card__label">{{ 'salesReturnManagement.statTotal' | translate }}</p>
+          <p class="srm-stat-card__value">{{ summary()?.totalCount ?? totalCount() }}</p>
+        </div>
+      </article>
+      <article class="srm-stat-card">
+        <div class="srm-stat-card__icon srm-stat-card__icon--draft" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">edit_note</span>
+        </div>
+        <div>
+          <p class="srm-stat-card__label">{{ 'salesReturnManagement.statDraft' | translate }}</p>
+          <p class="srm-stat-card__value">{{ summary()?.draftCount ?? 0 }}</p>
+        </div>
+      </article>
+      <article class="srm-stat-card">
+        <div class="srm-stat-card__icon srm-stat-card__icon--posted" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">check_circle</span>
+        </div>
+        <div>
+          <p class="srm-stat-card__label">{{ 'salesReturnManagement.statPosted' | translate }}</p>
+          <p class="srm-stat-card__value">{{ summary()?.postedCount ?? 0 }}</p>
+        </div>
+      </article>
+      <article class="srm-stat-card">
+        <div class="srm-stat-card__icon" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">payments</span>
+        </div>
+        <div>
+          <p class="srm-stat-card__label">{{ 'salesReturnManagement.statPostedValue' | translate }}</p>
+          <p class="srm-stat-card__value">{{ summary()?.totalPostedValue ?? 0 | number: '1.2-2' }}</p>
+        </div>
+      </article>
+    </section>
+
+    @if (reasonBreakdown().length > 0) {
+      <section class="surface-card srm-reasons" aria-label="توزيع أسباب الإرجاع">
+        <h2 class="srm-reasons__title">{{ 'salesReturnManagement.reasonBreakdown' | translate }}</h2>
+        <ul class="srm-reasons__list">
+          @for (item of reasonBreakdown(); track item.reasonKey) {
+            <li class="srm-reason-row">
+              <div class="srm-reason-row__head">
+                <span>{{ breakdownLabel(item, i18n.lang()) }}</span>
+                <span class="srm-reason-row__meta">
+                  {{ item.documentCount }} · {{ item.totalNetValue | number: '1.2-2' }}
+                  ({{ item.percent | number: '1.0-1' }}%)
+                </span>
+              </div>
+              <div class="srm-reason-row__track" aria-hidden="true">
+                <span class="srm-reason-row__bar" [style.width]="reasonBarWidth(item.percent)"></span>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section class="surface-card srm-panel">
+      <div class="srm-toolbar">
+        <div class="srm-status-filters" role="tablist">
+          @for (filter of statusFilters; track filter) {
+            <button
+              type="button"
+              class="srm-status-chip"
+              [class.srm-status-chip--active]="draftStatusFilter() === filter"
+              (click)="setStatusFilter(filter)"
+            >
+              {{ statusFilterKey(filter) | translate }}
+            </button>
+          }
+        </div>
+        <div class="srm-toolbar__filters">
+          <span class="srm-filters__label">{{ 'salesReturnManagement.filterBy' | translate }}</span>
+          <label class="srm-customer-filter">
+            @if (draftCustomerId()) {
+              <div class="srm-customer-badge">
+                <span>{{ draftCustomerSearch() }}</span>
+                <button type="button" class="srm-customer-badge__clear" (click)="clearCustomer()">
+                  <span class="material-symbols-outlined" translate="no">close</span>
+                </button>
+              </div>
+            } @else {
+              <input
+                type="search"
+                class="srm-control"
+                [value]="draftCustomerSearch()"
+                (input)="onCustomerSearchInput($any($event.target).value)"
+                (focus)="customerPickerOpen.set(true)"
+                [attr.placeholder]="'salesReturnManagement.customerPlaceholder' | translate"
+                autocomplete="off"
+              />
+              @if (customerPickerOpen() && customerOptions().length > 0) {
+                <ul class="srm-suggestions" role="listbox">
+                  @for (p of customerOptions(); track p.publicId) {
+                    <li role="option">
+                      <button type="button" class="srm-suggestions__item" (mousedown)="selectCustomer(p)">
+                        {{ customerOptionLabel(p) }}
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+          </label>
+          <input
+            type="date"
+            class="srm-control"
+            [value]="draftFromDate()"
+            (change)="draftFromDate.set($any($event.target).value)"
+            [attr.aria-label]="'salesReturnManagement.dateFrom' | translate"
+          />
+          <input
+            type="date"
+            class="srm-control"
+            [value]="draftToDate()"
+            (change)="draftToDate.set($any($event.target).value)"
+            [attr.aria-label]="'salesReturnManagement.dateTo' | translate"
+          />
+          <button type="button" class="srm-btn srm-btn--primary" (click)="applyFilters()">
+            {{ 'salesReturnManagement.applyFilters' | translate }}
+          </button>
+        </div>
+      </div>
+
+      @if (loading()) {
+        <p class="srm-empty">{{ 'salesReturnManagement.loading' | translate }}</p>
+      } @else if (rows().length === 0) {
+        <p class="srm-empty">{{ 'salesReturnManagement.empty' | translate }}</p>
+      } @else {
+        <div class="srm-table-wrap">
+          <table class="srm-table">
+            <thead>
+              <tr>
+                <th>{{ 'salesReturnManagement.colReturnNo' | translate }}</th>
+                <th>{{ 'salesReturnManagement.colInvoiceRef' | translate }}</th>
+                <th>{{ 'salesReturnManagement.colCustomer' | translate }}</th>
+                <th>{{ 'salesReturnManagement.colDate' | translate }}</th>
+                <th>{{ 'salesReturnManagement.colReason' | translate }}</th>
+                <th class="srm-table__num">{{ 'salesReturnManagement.colAmount' | translate }}</th>
+                <th>{{ 'salesReturnManagement.colStatus' | translate }}</th>
+                <th>{{ 'salesReturnManagement.colActions' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.publicId) {
+                <tr>
+                  <td class="srm-code">#{{ row.documentNo }}</td>
+                  <td>
+                    @if (row.originalSalesInvoicePublicId) {
+                      <a
+                        class="srm-link"
+                        [routerLink]="['/app/sales/invoices', row.originalSalesInvoicePublicId]"
+                        (click)="$event.stopPropagation()"
+                      >
+                        #{{ row.originalSalesInvoiceDocumentNo }}
+                      </a>
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td>
+                    <div class="srm-customer">
+                      <span class="srm-customer__avatar" aria-hidden="true">{{ customerAvatarInitials(row) }}</span>
+                      <span>{{ customerName(row) }}</span>
+                    </div>
+                  </td>
+                  <td>{{ formatDate(row.returnDate) }}</td>
+                  <td>{{ returnReason(row) }}</td>
+                  <td class="srm-table__num">{{ row.refundAmount | number: '1.2-2' }} {{ row.currencyCode }}</td>
+                  <td>
+                    <span class="srm-badge" [class]="statusClass(row)">{{ statusLabel(row) }}</span>
+                  </td>
+                  <td class="srm-actions">
+                    <button
+                      type="button"
+                      class="srm-icon-btn"
+                      (click)="openReturn(row)"
+                      [attr.title]="'salesReturnManagement.actionView' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">visibility</span>
+                    </button>
+                    @if (canEditRow(row)) {
+                      <button
+                        type="button"
+                        class="srm-icon-btn"
+                        (click)="editReturn(row, $event)"
+                        [attr.title]="'salesReturnManagement.actionEdit' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">edit</span>
+                      </button>
+                    }
+                    @if (canDeleteRow(row)) {
+                      <button
+                        type="button"
+                        class="srm-icon-btn srm-icon-btn--danger"
+                        [disabled]="deletingId() === row.publicId"
+                        (click)="deleteReturn(row, $event)"
+                        [attr.title]="'salesReturnManagement.actionDelete' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">delete</span>
+                      </button>
+                    }
+                    @if (hasPrintPermission() && !canEditRow(row)) {
+                      <button
+                        type="button"
+                        class="srm-icon-btn"
+                        [disabled]="printBusyId() === row.publicId"
+                        (click)="printRow(row, $event)"
+                        [attr.title]="'salesReturnManagement.actionPrint' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">print</span>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <footer class="srm-pagination app-pagination app-pagination--in-card">
+          <span class="app-pagination__summary">{{
+            'salesReturnManagement.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}</span>
+          <nav class="app-pagination__nav" aria-label="ترقيم الصفحات">
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx <= 0"
+              (click)="goPage(pageSlice().idx)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_left</span>
+            </button>
+            @for (p of pageNumbers(); track p) {
+              <button
+                type="button"
+                class="app-pagination__btn"
+                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
+                (click)="goPage(p)"
+              >
+                {{ p }}
+              </button>
+            }
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx >= totalPages() - 1"
+              (click)="goPage(pageSlice().idx + 2)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_right</span>
+            </button>
+          </nav>
+        </footer>
+      }
+    </section>
+  }
+</div>

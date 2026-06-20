@@ -16,6 +16,28 @@
         </h1>
       </div>
       <div class="sid-topbar__actions">
+        <div class="sid-nav">
+          <button
+            type="button"
+            class="sid-btn sid-btn--outline"
+            [disabled]="!previousPublicId()"
+            (click)="goPrevious()"
+            [attr.title]="'salesInvoiceDetail.actionPrevious' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">chevron_right</span>
+            {{ 'salesInvoiceDetail.actionPrevious' | translate }}
+          </button>
+          <button
+            type="button"
+            class="sid-btn sid-btn--outline"
+            [disabled]="!nextPublicId()"
+            (click)="goNext()"
+            [attr.title]="'salesInvoiceDetail.actionNext' | translate"
+          >
+            {{ 'salesInvoiceDetail.actionNext' | translate }}
+            <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          </button>
+        </div>
         @if (detail() && hasPrintPermission()) {
           <button type="button" class="sid-btn sid-btn--outline" (click)="print()">
             <span class="material-symbols-outlined" translate="no">print</span>
@@ -29,7 +51,7 @@
           </a>
         }
         @if (canPost()) {
-          <button type="button" class="sid-btn sid-btn--primary" (click)="goPost()">
+          <button type="button" class="sid-btn sid-btn--primary" [disabled]="posting()" (click)="confirmPost()">
             <span class="material-symbols-outlined" translate="no">check_circle</span>
             {{ 'salesInvoiceDetail.actionPost' | translate }}
           </button>
@@ -39,6 +61,9 @@
 
     @if (error()) {
       <div class="sid-banner sid-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="sid-banner sid-banner--success" role="status">{{ success() }}</div>
     }
 
     @if (loading()) {

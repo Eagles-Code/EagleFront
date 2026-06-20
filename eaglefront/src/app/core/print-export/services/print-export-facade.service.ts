@@ -12,6 +12,10 @@ import {
 import { ExportService } from './export.service';
 import { PrintService } from './print.service';
 import { PrintPreviewDialogService } from '../components/print-preview-dialog/print-preview-dialog.service';
+import {
+  authHasSalesInvoiceCreatePermission,
+  authHasSalesInvoicePrintPermission,
+} from '../../sales/sales-invoice-permissions';
 
 @Injectable({ providedIn: 'root' })
 export class PrintExportFacade {
@@ -92,6 +96,13 @@ export class PrintExportFacade {
   private canOpenPreview(resourceCode: string): boolean {
     if (authCanPrintReport(this.auth, resourceCode)) {
       return true;
+    }
+
+    if (resourceCode === 'sales.invoice') {
+      return (
+        authHasSalesInvoicePrintPermission(this.auth) ||
+        authHasSalesInvoiceCreatePermission(this.auth)
+      );
     }
 
     if (resourceCode === 'inventory.transfer') {

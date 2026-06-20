@@ -215,6 +215,41 @@ export const routes: Routes = [
           ).then((m) => m.SalesInvoiceManagementComponent),
       },
       {
+        path: 'sales/returns/new',
+        loadComponent: () =>
+          import(
+            './features/sales/sales-returns/add-edit-sales-return/add-edit-sales-return.component'
+          ).then((m) => m.AddEditSalesReturnComponent),
+      },
+      {
+        path: 'sales/returns/:publicId/edit',
+        loadComponent: () =>
+          import(
+            './features/sales/sales-returns/add-edit-sales-return/add-edit-sales-return.component'
+          ).then((m) => m.AddEditSalesReturnComponent),
+      },
+      {
+        path: 'sales/returns/:publicId/post',
+        loadComponent: () =>
+          import('./features/sales/sales-returns/sales-return-post/sales-return-post.component').then(
+            (m) => m.SalesReturnPostComponent,
+          ),
+      },
+      {
+        path: 'sales/returns/:publicId',
+        loadComponent: () =>
+          import(
+            './features/sales/sales-returns/sales-return-detail/sales-return-detail.component'
+          ).then((m) => m.SalesReturnDetailComponent),
+      },
+      {
+        path: 'sales/returns',
+        loadComponent: () =>
+          import(
+            './features/sales/sales-returns/sales-return-management/sales-return-management.component'
+          ).then((m) => m.SalesReturnManagementComponent),
+      },
+      {
         path: 'sales/pos',
         loadComponent: () =>
           import('./features/sales/sales-pos/sales-pos.component').then((m) => m.SalesPosComponent),

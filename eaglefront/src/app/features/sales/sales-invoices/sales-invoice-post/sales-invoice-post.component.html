@@ -39,13 +39,18 @@
       <section class="surface-card sip-splits">
         <div class="sip-splits__head">
           <h2>{{ 'salesInvoicePost.sectionPayments' | translate }}</h2>
-          <button type="button" class="sip-btn sip-btn--outline" (click)="addSplit()">
-            <span class="material-symbols-outlined" translate="no">add</span>
-            {{ 'salesInvoicePost.addSplit' | translate }}
-          </button>
+          @if (!isCreditWithoutCollection()) {
+            <button type="button" class="sip-btn sip-btn--outline" (click)="addSplit()">
+              <span class="material-symbols-outlined" translate="no">add</span>
+              {{ 'salesInvoicePost.addSplit' | translate }}
+            </button>
+          }
         </div>
 
-        <form class="sip-splits__list">
+        @if (isCreditWithoutCollection()) {
+          <p class="sip-credit-hint">{{ 'salesInvoicePost.creditPostHint' | translate }}</p>
+        } @else {
+          <form class="sip-splits__list">
           @for (split of splits.controls; track $index; let i = $index) {
             <div class="sip-split-row" [formGroup]="split">
               <label class="sip-field">
@@ -103,8 +108,8 @@
 
         <div class="sip-verify" [class.sip-verify--ok]="isBalanced()" [class.sip-verify--warn]="!isBalanced()">
           <div class="sip-verify__row">
-            <span>{{ 'salesInvoicePost.invoiceTotal' | translate }}</span>
-            <strong>{{ invoiceTotal() | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+            <span>{{ 'salesInvoicePost.collectAtPost' | translate }}</span>
+            <strong>{{ paymentDueAtPost() | number: '1.2-2' }} {{ d.currencyCode }}</strong>
           </div>
           <div class="sip-verify__row">
             <span>{{ 'salesInvoicePost.distributedTotal' | translate }}</span>
@@ -115,6 +120,7 @@
             <strong>{{ remainingToDistribute() | number: '1.2-2' }} {{ d.currencyCode }}</strong>
           </div>
         </div>
+        }
 
         <footer class="sip-actions">
           <button type="button" class="sip-btn sip-btn--outline" (click)="back()">{{ 'salesInvoicePost.cancel' | translate }}</button>

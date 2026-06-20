@@ -333,14 +333,16 @@
             </div>
           </div>
 
-          <button
-            type="button"
-            class="rep-btn rep-btn--primary pos-pay"
-            [disabled]="busy() || !canPay()"
-            (click)="openPayment()"
-          >
-            {{ 'salesPos.pay' | translate }}
-          </button>
+          @if (hasApprovePermission()) {
+            <button
+              type="button"
+              class="rep-btn rep-btn--primary pos-pay"
+              [disabled]="busy() || !canPay()"
+              (click)="openPayment()"
+            >
+              {{ 'salesPos.pay' | translate }}
+            </button>
+          }
         </aside>
       </div>
     }

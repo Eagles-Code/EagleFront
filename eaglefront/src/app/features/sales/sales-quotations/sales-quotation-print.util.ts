@@ -70,14 +70,14 @@ export function buildSalesQuotationPrintDocument(
       subtitle: `#${detail.documentNo}`,
       filters,
       columns: [
-        { key: 'rowNo', header: i18n.translate('salesQuotationForm.colRowNo'), order: 0, visible: true, align: 'center', width: 36 },
+        { key: 'rowNo', header: i18n.translate('salesQuotationForm.colRowNo'), order: 0, visible: true, align: 'center', width: 10 },
         {
           key: 'image',
           header: i18n.translate('salesQuotationForm.colImage'),
           order: 1,
           visible: true,
           align: 'center',
-          width: 96,
+          width: 24,
           format: 'image',
         },
         { key: 'product', header: i18n.translate('salesQuotationForm.colProduct'), order: 2, visible: true },

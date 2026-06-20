@@ -10,6 +10,7 @@ import {
   buildClientNotesHtml,
   preparePrintPreviewHtml,
 } from './print-preview-html.util';
+import { optimizeThermalReceiptHtml } from './thermal-receipt-print.util';
 
 function escapeHtml(value: string): string {
   return value
@@ -44,6 +45,38 @@ function isUploadAssetPath(value: string): boolean {
   return v.startsWith('/uploads/') || (/^https?:\/\//i.test(v) && /\/uploads\//i.test(v));
 }
 
+const IMAGE_COLUMN_WIDTH_MM = 24;
+
+function buildClientTableColumnWidthStyle(
+  column: { key: string; format?: string; width?: number | null },
+  columns: { key: string; format?: string; width?: number | null }[],
+): string {
+  if (isImageColumn(column.key, column.format)) {
+    return `width:${IMAGE_COLUMN_WIDTH_MM}mm;max-width:${IMAGE_COLUMN_WIDTH_MM}mm;min-width:${IMAGE_COLUMN_WIDTH_MM}mm`;
+  }
+
+  const explicit = columns.reduce((sum, col) => {
+    if (isImageColumn(col.key, col.format)) {
+      return sum + IMAGE_COLUMN_WIDTH_MM;
+    }
+    return sum + (col.width != null && col.width > 0 ? col.width : 0);
+  }, 0);
+
+  if (column.width != null && column.width > 0) {
+    return `width:${column.width}mm;max-width:${column.width}mm;min-width:${column.width}mm`;
+  }
+
+  const flexCount = columns.filter(
+    (col) => !isImageColumn(col.key, col.format) && (col.width == null || col.width <= 0),
+  ).length;
+  if (flexCount <= 0) {
+    return '';
+  }
+  const remaining = Math.max(10, 194 - explicit);
+  const widthMm = remaining / flexCount;
+  return `width:${widthMm}mm;max-width:${widthMm}mm;min-width:${widthMm}mm`;
+}
+
 function buildClientTableRowHtml(
   document: PrintDocumentRequest,
   row: PrintRow,
@@ -68,7 +101,7 @@ function buildClientTableRowHtml(
         return `<td class="cell-image" style="text-align:center;vertical-align:middle;padding:2px;width:24mm;max-width:24mm">${inner}</td>`;
       }
 
-      return `<td style="text-align:${cellAlignStyle(col.align)};vertical-align:middle;word-break:break-word;line-height:1.25;box-sizing:border-box">${inner}</td>`;
+      return `<td style="text-align:${cellAlignStyle(col.align)};vertical-align:middle;word-break:break-word;line-height:1.25;box-sizing:border-box;${buildClientTableColumnWidthStyle(col, columns)}">${inner}</td>`;
     })
     .join('');
 
@@ -122,6 +155,7 @@ export function finalizePrintPreview(
 ): PrintPreviewResponse {
   const notes = document.notes?.trim() ?? '';
   const locale = document.locale ?? rawPreview.locale ?? 'ar';
+  const isThermal = document.documentKind === 'thermal-receipt';
 
   const base =
     rawPreview.pages.length > 0
@@ -138,7 +172,9 @@ export function finalizePrintPreview(
 
     return {
       ...page,
-      html: preparePrintPreviewHtml(html),
+      html: isThermal
+        ? optimizeThermalReceiptHtml(preparePrintPreviewHtml(html, { thermal: true }))
+        : preparePrintPreviewHtml(html),
     };
   });
 

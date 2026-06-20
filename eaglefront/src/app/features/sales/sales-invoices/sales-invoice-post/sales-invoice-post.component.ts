@@ -84,15 +84,29 @@ export class SalesInvoicePostComponent {
     ),
   );
 
+  protected readonly paymentDueAtPost = computed(() => {
+    const d = this.detail();
+    return d ? roundMoney(Math.max(0, d.paidAmount)) : 0;
+  });
+
+  protected readonly isCreditWithoutCollection = computed(() => {
+    const d = this.detail();
+    return !!d && inferSettlementTerms(d) === SalesSettlementTerms.Credit && this.paymentDueAtPost() < 0.01;
+  });
+
   protected readonly invoiceTotal = computed(() => this.detail()?.netTotal ?? 0);
 
   protected readonly remainingToDistribute = computed(() =>
-    roundMoney(Math.max(0, this.invoiceTotal() - this.distributedTotal())),
+    roundMoney(Math.max(0, this.paymentDueAtPost() - this.distributedTotal())),
   );
 
-  protected readonly isBalanced = computed(
-    () => Math.abs(this.invoiceTotal() - this.distributedTotal()) < 0.01,
-  );
+  protected readonly isBalanced = computed(() => {
+    const due = this.paymentDueAtPost();
+    if (due < 0.01) {
+      return true;
+    }
+    return Math.abs(due - this.distributedTotal()) < 0.01;
+  });
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
@@ -182,47 +196,59 @@ export class SalesInvoicePostComponent {
     const d = this.detail();
     if (!d || !this.canPost()) return;
 
-    if (!this.isBalanced()) {
+    const due = this.paymentDueAtPost();
+
+    if (due > 0.01 && !this.isBalanced()) {
       this.error.set(this.i18n.translate('salesInvoicePost.validationSplitMismatch'));
       return;
     }
 
-    for (const ctrl of this.splits.controls) {
-      const method = ctrl.controls.paymentMethod.value;
-      const amount = Number(ctrl.controls.amount.value) || 0;
-      if (amount <= 0) {
-        this.error.set(this.i18n.translate('salesInvoicePost.validationAmountRequired'));
-        return;
-      }
-      if (this.usesSafe(method) && !ctrl.controls.safePublicId.value.trim()) {
-        this.error.set(this.i18n.translate('salesInvoicePost.validationSafeRequired'));
-        return;
-      }
-      if (this.usesBank(method) && !ctrl.controls.bankAccountPublicId.value.trim()) {
-        this.error.set(this.i18n.translate('salesInvoicePost.validationBankRequired'));
-        return;
-      }
-      if (this.requiresReference(method) && !ctrl.controls.paymentReferenceNo.value.trim()) {
-        this.error.set(this.i18n.translate('salesInvoicePost.validationReferenceRequired'));
-        return;
+    if (due > 0.01) {
+      for (const ctrl of this.splits.controls) {
+        const method = ctrl.controls.paymentMethod.value;
+        const amount = Number(ctrl.controls.amount.value) || 0;
+        if (amount <= 0) {
+          this.error.set(this.i18n.translate('salesInvoicePost.validationAmountRequired'));
+          return;
+        }
+        if (this.usesSafe(method) && !ctrl.controls.safePublicId.value.trim()) {
+          this.error.set(this.i18n.translate('salesInvoicePost.validationSafeRequired'));
+          return;
+        }
+        if (this.usesBank(method) && !ctrl.controls.bankAccountPublicId.value.trim()) {
+          this.error.set(this.i18n.translate('salesInvoicePost.validationBankRequired'));
+          return;
+        }
+        if (this.requiresReference(method) && !ctrl.controls.paymentReferenceNo.value.trim()) {
+          this.error.set(this.i18n.translate('salesInvoicePost.validationReferenceRequired'));
+          return;
+        }
       }
     }
 
-    const paymentSplits: PostSalesInvoicePaymentSplit[] = this.splits.controls.map((ctrl) => {
-      const v = ctrl.getRawValue();
-      return {
-        paymentMethod: v.paymentMethod,
-        amount: Number(v.amount) || 0,
-        safePublicId: this.usesSafe(v.paymentMethod) ? v.safePublicId.trim() || null : null,
-        bankAccountPublicId: this.usesBank(v.paymentMethod) ? v.bankAccountPublicId.trim() || null : null,
-        paymentReferenceNo: v.paymentReferenceNo?.trim() || null,
-      };
-    });
+    const paymentSplits: PostSalesInvoicePaymentSplit[] =
+      due > 0.01
+        ? this.splits.controls.map((ctrl) => {
+            const v = ctrl.getRawValue();
+            return {
+              paymentMethod: v.paymentMethod,
+              amount: Number(v.amount) || 0,
+              safePublicId: this.usesSafe(v.paymentMethod) ? v.safePublicId.trim() || null : null,
+              bankAccountPublicId: this.usesBank(v.paymentMethod)
+                ? v.bankAccountPublicId.trim() || null
+                : null,
+              paymentReferenceNo: v.paymentReferenceNo?.trim() || null,
+            };
+          })
+        : [];
 
     this.posting.set(true);
     this.error.set(null);
     this.api
-      .post(d.publicId, { paymentSplits, idempotencyKey: crypto.randomUUID() })
+      .post(d.publicId, {
+        paymentSplits: paymentSplits.length > 0 ? paymentSplits : undefined,
+        idempotencyKey: crypto.randomUUID(),
+      })
       .pipe(finalize(() => this.posting.set(false)))
       .subscribe({
         next: () => {
@@ -234,7 +260,9 @@ export class SalesInvoicePostComponent {
             })
             .pipe(catchError(() => of(undefined)))
             .subscribe(() => {
-              void this.router.navigate(['/app/sales/invoices', d.publicId]);
+              void this.router.navigate(['/app/sales/invoices', d.publicId], {
+                queryParams: { posted: '1' },
+              });
             });
         },
         error: (err) => this.error.set(this.resolveError(err)),
@@ -297,10 +325,14 @@ export class SalesInvoicePostComponent {
 
   private seedSplitsFromPrefs(detail: SalesInvoiceDetailDto): void {
     const prefs = loadSalesInvoicePostPrefs(detail.publicId);
-    const amountDue = roundMoney(Math.max(0, detail.netTotal - detail.paidAmount));
-    const defaultAmount = amountDue > 0 ? amountDue : detail.netTotal;
+    const collectNow = roundMoney(Math.max(0, detail.paidAmount));
 
     this.splits.clear();
+
+    if (collectNow < 0.01) {
+      return;
+    }
+
     if (prefs && prefs.paidAmount > 0) {
       this.splits.push(
         this.createSplitGroup(
@@ -317,21 +349,12 @@ export class SalesInvoicePostComponent {
       return;
     }
 
-    if (inferSettlementTerms(detail) === SalesSettlementTerms.Cash || detail.paidAmount >= detail.netTotal) {
+    if (inferSettlementTerms(detail) === SalesSettlementTerms.Cash) {
       this.splits.push(this.createSplitGroup(SalesInvoicePaymentMethod.Cash, detail.netTotal));
       return;
     }
 
-    if (detail.paidAmount > 0.0001) {
-      this.splits.push(this.createSplitGroup(SalesInvoicePaymentMethod.Cash, detail.paidAmount));
-      const remaining = roundMoney(detail.netTotal - detail.paidAmount);
-      if (remaining > 0.01) {
-        this.splits.push(this.createSplitGroup(SalesInvoicePaymentMethod.Cash, remaining));
-      }
-      return;
-    }
-
-    this.splits.push(this.createSplitGroup(SalesInvoicePaymentMethod.Cash, defaultAmount));
+    this.splits.push(this.createSplitGroup(SalesInvoicePaymentMethod.Cash, collectNow));
   }
 
   private resolveError(err: unknown): string {

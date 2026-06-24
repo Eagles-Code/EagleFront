@@ -31,6 +31,7 @@ export type SalesSettlementTermsValue =
 export const SalesInvoicePaymentMethod = {
   Cash: 1,
   Card: 3,
+  Wallet: 4,
   Cheque: 5,
   Instapay: 6,
 } as const;
@@ -237,6 +238,7 @@ export interface SalesInvoicePaymentSplitInput {
   amount: number;
   safePublicId?: string | null;
   bankAccountPublicId?: string | null;
+  electronicWalletPublicId?: string | null;
   paymentReferenceNo?: string | null;
 }
 

@@ -108,6 +108,10 @@ export class UserManagementComponent {
     return this.auth.hasPermission('Core.User.View');
   }
 
+  protected hasCreatePermission(): boolean {
+    return this.auth.hasPermission('Core.User.Create');
+  }
+
   protected hasEditPermission(): boolean {
     return this.auth.hasPermission('Core.User.Edit');
   }
@@ -160,7 +164,7 @@ export class UserManagementComponent {
   }
 
   protected addUser(): void {
-    if (!this.hasEditPermission()) {
+    if (!this.hasCreatePermission()) {
       return;
     }
     void this.router.navigateByUrl('/app/user-management/new');

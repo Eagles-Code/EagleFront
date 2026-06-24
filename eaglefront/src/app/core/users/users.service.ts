@@ -14,6 +14,22 @@ import type {
 } from '../models/users.model';
 import { normalizePagedUserListResult, normalizeUserListItem } from './users-dto-normalize';
 
+function toCreateBody(p: UserCreatePayload): Record<string, unknown> {
+  const o: Record<string, unknown> = {
+    UserName: p.userName.trim(),
+    Password: p.password,
+    Email: p.email.trim(),
+    Phone: p.phone.trim(),
+    FullNameAr: p.fullNameAr.trim(),
+    FullNameEn: p.fullNameEn.trim(),
+    IsActive: p.isActive ?? true,
+  };
+  if (p.rolePublicIds?.length) {
+    o['RolePublicIds'] = [...p.rolePublicIds];
+  }
+  return o;
+}
+
 function toUserUpdateBody(p: UserUpdatePayload): Record<string, unknown> {
   const o: Record<string, unknown> = {
     UserName: p.userName.trim(),
@@ -88,7 +104,7 @@ export class UsersService {
 
   /** `POST /api/users` — create user; requires `Core.User.Create`. */
   createUser(body: UserCreatePayload): Observable<string> {
-    return this.http.post<ApiResponse<unknown>>('users', body).pipe(
+    return this.http.post<ApiResponse<unknown>>('users', toCreateBody(body)).pipe(
       map(unwrapApiResponse),
       map((raw) => {
         if (typeof raw === 'string') {

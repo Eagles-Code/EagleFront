@@ -1,0 +1,338 @@
+<div class="aee-canvas" [attr.data-locale]="i18n.lang()">
+  <div class="aee-page">
+    @if (!canAccessPage()) {
+      <div class="aee-banner aee-banner--warn" role="status">
+        {{ 'expenseForm.noPermission' | translate }}
+      </div>
+    } @else {
+      <header class="aee-masthead">
+        <div class="aee-masthead__intro">
+          <h1 class="aee-masthead__title">{{ titleKey() | translate }}</h1>
+          <p class="aee-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
+        </div>
+        <div class="aee-masthead__actions">
+          @if (hasPrintPermission() && (canSave() || canApproveAndPost())) {
+            <label class="aee-print-option">
+              <input
+                type="checkbox"
+                [checked]="printAfterSave()"
+                (change)="printAfterSave.set($any($event.target).checked)"
+              />
+              <span>{{ 'expenseForm.printAfterSave' | translate }}</span>
+            </label>
+          }
+          @if (canSave()) {
+            <button
+              type="button"
+              class="aee-btn aee-btn--primary"
+              [disabled]="saving() || posting()"
+              (click)="saveExpense()"
+            >
+              <span class="material-symbols-outlined" translate="no">save</span>
+              {{ (saving() ? 'expenseForm.saving' : 'expenseForm.save') | translate }}
+            </button>
+          }
+          <button type="button" class="aee-btn aee-btn--outline" [disabled]="saving() || posting()" (click)="cancel()">
+            <span class="material-symbols-outlined" translate="no">close</span>
+            {{ 'expenseForm.cancelOperation' | translate }}
+          </button>
+        </div>
+      </header>
+
+      @if (error()) {
+        <div class="aee-banner aee-banner--error" role="alert">{{ error() }}</div>
+      }
+      @if (success()) {
+        <div class="aee-banner aee-banner--ok" role="status">{{ success() }}</div>
+      }
+      @if (isReadOnly()) {
+        <div class="aee-banner aee-banner--warn" role="status">{{ 'expenseForm.readOnlyPosted' | translate }}</div>
+      }
+
+      @if (catalogLoading() || detailLoading()) {
+        <p class="aee-loading">{{ 'expenseForm.loading' | translate }}</p>
+      } @else {
+        <div class="aee-grid">
+          <div class="aee-grid__main">
+            <section class="aee-panel aee-panel--draft" [formGroup]="form">
+              <header class="aee-panel__head">
+                <span class="aee-panel__icon aee-panel__icon--draft">
+                  <span class="material-symbols-outlined" translate="no">edit_note</span>
+                </span>
+                <h2 class="aee-panel__title">{{ 'expenseForm.sectionDraft' | translate }}</h2>
+              </header>
+
+              <div class="aee-form-grid">
+                <label class="aee-field aee-field--span-2">
+                  <span class="aee-field__label">{{ 'expenseForm.category' | translate }}</span>
+                  <div class="aee-select-wrap">
+                    <select class="aee-control aee-control--select" formControlName="expenseCategoryPublicId" [disabled]="isReadOnly()">
+                      <option value="">{{ 'expenseForm.selectCategoryPlaceholder' | translate }}</option>
+                      @for (c of categories(); track c.publicId) {
+                        <option [value]="c.publicId">{{ categoryLabel(c) }}</option>
+                      }
+                    </select>
+                    <span class="material-symbols-outlined aee-select-wrap__chevron" translate="no">expand_more</span>
+                  </div>
+                  <app-form-field-footer
+                    [forceShow]="showFieldErrors()"
+                    [control]="form.controls.expenseCategoryPublicId"
+                    [errorKeys]="{ required: 'expenseForm.validationCategoryRequired' }"
+                  />
+                </label>
+
+                <label class="aee-field aee-field--span-2">
+                  <span class="aee-field__label">{{ 'expenseForm.branch' | translate }}</span>
+                  <div class="aee-select-wrap">
+                    <select class="aee-control aee-control--select" formControlName="branchPublicId" [disabled]="isReadOnly()">
+                      <option value="">{{ 'expenseForm.selectBranch' | translate }}</option>
+                      @for (b of branches(); track b.publicId) {
+                        <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+                      }
+                    </select>
+                    <span class="material-symbols-outlined aee-select-wrap__chevron" translate="no">expand_more</span>
+                  </div>
+                  <app-form-field-footer
+                    [forceShow]="showFieldErrors()"
+                    [control]="form.controls.branchPublicId"
+                    [errorKeys]="{ required: 'expenseForm.validationBranchRequired' }"
+                  />
+                </label>
+
+                <label class="aee-field">
+                  <span class="aee-field__label">{{ 'expenseForm.amount' | translate }}</span>
+                  <input
+                    class="aee-control aee-control--amount"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    formControlName="amount"
+                    [disabled]="isReadOnly()"
+                  />
+                </label>
+
+                <label class="aee-field">
+                  <span class="aee-field__label">{{ 'expenseForm.currency' | translate }}</span>
+                  <div class="aee-select-wrap">
+                    <select class="aee-control aee-control--select" formControlName="currencyPublicId" [disabled]="isReadOnly()">
+                      <option value="">{{ 'expenseForm.selectCurrency' | translate }}</option>
+                      @for (c of currenciesForSelect(); track c.publicId) {
+                        <option [value]="c.publicId">{{ currencyLabel(c) }}</option>
+                      }
+                    </select>
+                    <span class="material-symbols-outlined aee-select-wrap__chevron" translate="no">expand_more</span>
+                  </div>
+                </label>
+
+                <app-form-field-footer
+                  class="aee-field aee-field--span-2"
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.amount"
+                  [errorKeys]="{ required: 'expenseForm.validationAmountRequired', min: 'expenseForm.validationAmountMin' }"
+                />
+
+                @if (showExchangeRate()) {
+                  <label class="aee-field aee-field--span-2">
+                    <span class="aee-field__label">{{ 'expenseForm.exchangeRate' | translate }}</span>
+                    <input
+                      class="aee-control"
+                      type="number"
+                      step="0.0001"
+                      min="0"
+                      formControlName="exchangeRate"
+                      [disabled]="isReadOnly()"
+                    />
+                  </label>
+                }
+
+                <label class="aee-field aee-field--span-2">
+                  <span class="aee-field__label">{{ 'expenseForm.description' | translate }}</span>
+                  <textarea
+                    class="aee-control aee-control--textarea"
+                    rows="3"
+                    formControlName="description"
+                    [placeholder]="'expenseForm.descriptionPlaceholder' | translate"
+                    [disabled]="isReadOnly()"
+                  ></textarea>
+                </label>
+
+                <div class="aee-field aee-field--span-2">
+                  <label
+                    class="aee-upload"
+                    [class.aee-upload--disabled]="!canUploadAttachments() || uploading()"
+                  >
+                    <input
+                      type="file"
+                      class="aee-upload__input"
+                      (change)="onFileSelected($event)"
+                      [disabled]="!canUploadAttachments() || uploading()"
+                    />
+                    <span class="material-symbols-outlined aee-upload__icon" translate="no">upload_file</span>
+                    <p class="aee-upload__title">{{ 'expenseForm.uploadZoneTitle' | translate }}</p>
+                    <p class="aee-upload__hint">{{ 'expenseForm.uploadZoneHint' | translate }}</p>
+                  </label>
+                </div>
+
+                @if (pendingAttachments().length) {
+                  <ul class="aee-attachments aee-field--span-2">
+                    @for (file of pendingAttachments(); track $index) {
+                      <li class="aee-attachments__item">
+                        <span>{{ file.name }}</span>
+                        @if (!isReadOnly()) {
+                          <button type="button" class="aee-link-btn" (click)="removePendingAttachment($index)">
+                            {{ 'expenseForm.deleteAttachment' | translate }}
+                          </button>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+
+                @if (attachments().length) {
+                  <ul class="aee-attachments aee-field--span-2">
+                    @for (att of attachments(); track att.publicId) {
+                      <li class="aee-attachments__item">
+                        <span>{{ att.fileName }}</span>
+                        @if (!isReadOnly()) {
+                          <button type="button" class="aee-link-btn" (click)="deleteAttachment(att)">
+                            {{ 'expenseForm.deleteAttachment' | translate }}
+                          </button>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            </section>
+
+            <div class="aee-totals-bar">
+              <div class="aee-totals-bar__primary">
+                <span class="aee-totals-bar__icon-wrap">
+                  <span class="material-symbols-outlined" translate="no">account_balance_wallet</span>
+                </span>
+                <div>
+                  <p class="aee-totals-bar__label">{{ 'expenseForm.currentExpenseTotal' | translate }}</p>
+                  <p class="aee-totals-bar__amount">{{ totalAmountLabel() }}</p>
+                </div>
+              </div>
+              <div class="aee-totals-bar__meta">
+                <p class="aee-totals-bar__label">{{ 'expenseForm.expectedEntryNo' | translate }}</p>
+                <p class="aee-totals-bar__jv">{{ expectedEntryLabel() }}</p>
+              </div>
+            </div>
+          </div>
+
+          @if (showPaymentPanel()) {
+            <aside class="aee-grid__side">
+              <section class="aee-panel aee-panel--payment" [formGroup]="paymentForm">
+                <header class="aee-panel__head">
+                  <span class="aee-panel__icon aee-panel__icon--payment">
+                    <span class="material-symbols-outlined" translate="no">payments</span>
+                  </span>
+                  <h2 class="aee-panel__title">{{ 'expenseForm.paymentSection' | translate }}</h2>
+                </header>
+
+                <div class="aee-panel__body aee-panel__body--grow">
+                  <label class="aee-field">
+                    <span class="aee-field__label">{{ 'expenseForm.paymentDate' | translate }}</span>
+                    <div class="aee-select-wrap aee-select-wrap--date">
+                      <input class="aee-control" type="date" formControlName="paymentDate" />
+                      <span class="material-symbols-outlined aee-select-wrap__chevron" translate="no">calendar_today</span>
+                    </div>
+                  </label>
+
+                  <app-payment-method-fields
+                    presentation="expense"
+                    [form]="paymentForm"
+                    [branchPublicId]="branchPublicId()"
+                    [currencyPublicId]="form.controls.currencyPublicId.value"
+                    [accountingSettings]="accountingSettings()"
+                    [showFieldErrors]="showPaymentFieldErrors()"
+                    [autoApplyDefaults]="!paymentDraftLoaded()"
+                  />
+
+                  <dl class="aee-summary-box">
+                    <div class="aee-summary-box__row">
+                      <dt>{{ 'expenseForm.summaryBranch' | translate }}</dt>
+                      <dd>{{ selectedBranchLabel() || '—' }}</dd>
+                    </div>
+                    <div class="aee-summary-box__row">
+                      <dt>{{ 'expenseForm.summaryCategory' | translate }}</dt>
+                      <dd>{{ selectedCategoryLabel() || '—' }}</dd>
+                    </div>
+                    <div class="aee-summary-box__row aee-summary-box__total">
+                      <dt>{{ 'expenseForm.summaryTotal' | translate }}</dt>
+                      <dd>{{ totalAmountLabel() }}</dd>
+                    </div>
+                  </dl>
+                </div>
+
+                <div class="aee-panel__footer">
+                  @if (hasApprovePermission()) {
+                    <button
+                      type="button"
+                      class="aee-btn aee-btn--primary aee-btn--block"
+                      [disabled]="!canApproveAndPost()"
+                      (click)="approveAndPost()"
+                    >
+                      <span class="material-symbols-outlined" translate="no">send</span>
+                      {{ (posting() ? 'expenseForm.posting' : 'expenseForm.approveAndPost') | translate }}
+                    </button>
+                    <p class="aee-post-hint">{{ 'expenseForm.postHint' | translate }}</p>
+                  }
+                </div>
+              </section>
+            </aside>
+          }
+        </div>
+
+        <section class="aee-journal">
+          <header class="aee-journal__head">
+            <div class="aee-journal__title-wrap">
+              <span class="material-symbols-outlined" translate="no">list_alt</span>
+              <h3>{{ 'expenseForm.journalPreviewTitle' | translate }}</h3>
+            </div>
+            <span class="aee-journal__badge">{{ 'expenseForm.autoGenerate' | translate }}</span>
+          </header>
+          <div class="aee-journal__table-wrap">
+            <table class="aee-journal__table">
+              <thead>
+                <tr>
+                  <th>{{ 'expenseForm.journalColCode' | translate }}</th>
+                  <th>{{ 'expenseForm.journalColName' | translate }}</th>
+                  <th>{{ 'expenseForm.journalColCostCenter' | translate }}</th>
+                  <th class="aee-journal__num">{{ 'expenseForm.journalColDebit' | translate }}</th>
+                  <th class="aee-journal__num">{{ 'expenseForm.journalColCredit' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="aee-journal__mono">—</td>
+                  <td>{{ selectedCategoryLabel() || ('expenseForm.journalExpenseLine' | translate) }}</td>
+                  <td>{{ selectedBranchLabel() || '—' }}</td>
+                  <td class="aee-journal__num aee-journal__mono">{{ journalDebitAmount() }}</td>
+                  <td class="aee-journal__num aee-journal__mono">—</td>
+                </tr>
+                <tr>
+                  <td class="aee-journal__mono">—</td>
+                  <td>{{ journalCreditLineLabel() }}</td>
+                  <td>—</td>
+                  <td class="aee-journal__num aee-journal__mono">—</td>
+                  <td class="aee-journal__num aee-journal__mono">{{ journalCreditAmount() }}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="3">{{ 'expenseForm.journalBalancedTotal' | translate }}</td>
+                  <td class="aee-journal__num aee-journal__mono">{{ journalDebitAmount() }}</td>
+                  <td class="aee-journal__num aee-journal__mono">{{ journalCreditAmount() }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+      }
+    }
+  </div>
+</div>

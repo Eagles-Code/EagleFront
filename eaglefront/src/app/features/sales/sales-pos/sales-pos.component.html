@@ -302,12 +302,34 @@
                 <button
                   type="button"
                   class="pos-chip"
+                  [class.pos-chip--active]="paymentMethod() === SalesInvoicePaymentMethod.Wallet"
+                  (click)="onPaymentMethodChange(SalesInvoicePaymentMethod.Wallet)"
+                >
+                  {{ 'paymentMethod.wallet' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="pos-chip"
                   [class.pos-chip--active]="paymentMethod() === SalesInvoicePaymentMethod.Cheque"
                   (click)="onPaymentMethodChange(SalesInvoicePaymentMethod.Cheque)"
                 >
                   {{ 'salesInvoiceForm.paymentCheque' | translate }}
                 </button>
               </div>
+              @if (showWalletPicker()) {
+                <label class="pos-field">
+                  <span>{{ 'paymentMethod.walletAccount' | translate }}</span>
+                  <select
+                    [value]="paymentElectronicWalletPublicId()"
+                    (change)="onPaymentWalletChange($any($event.target).value)"
+                  >
+                    <option value="">{{ 'paymentMethod.selectWallet' | translate }}</option>
+                    @for (w of wallets(); track w.publicId) {
+                      <option [value]="w.publicId">{{ walletLabel(w) }}</option>
+                    }
+                  </select>
+                </label>
+              }
               @if (paymentMethod() === SalesInvoicePaymentMethod.Card || paymentMethod() === SalesInvoicePaymentMethod.Cheque || paymentMethod() === SalesInvoicePaymentMethod.Instapay) {
                 <label class="pos-field">
                   <span>{{ 'salesPos.paymentModal.reference' | translate }}</span>
@@ -373,6 +395,7 @@
     [busy]="busy()"
     [defaultPaymentMethod]="paymentMethod()"
     [defaultPaymentReferenceNo]="paymentReferenceNo()"
+    [defaultElectronicWalletPublicId]="paymentElectronicWalletPublicId()"
     (cancelled)="showPaymentModal.set(false)"
     (confirmed)="onPaymentConfirmed($event)"
   />

@@ -77,6 +77,11 @@ export function normalizeAccountingSettingDetail(raw: unknown): AccountingSettin
       'defaultInstapayBankAccountPublicId',
       'DefaultInstapayBankAccountPublicId',
     ),
+    defaultElectronicWalletPublicId: strNull(
+      o,
+      'defaultElectronicWalletPublicId',
+      'DefaultElectronicWalletPublicId',
+    ),
     autoPostSalesInvoices: bool(o, 'autoPostSalesInvoices', 'AutoPostSalesInvoices', true),
   };
 }

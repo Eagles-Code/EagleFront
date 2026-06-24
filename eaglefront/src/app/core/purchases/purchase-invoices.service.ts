@@ -98,6 +98,10 @@ export class PurchaseInvoicesService {
       body['PaymentBankAccountPublicId'] = payload.paymentBankAccountPublicId.trim();
       body['paymentBankAccountPublicId'] = payload.paymentBankAccountPublicId.trim();
     }
+    if (payload?.paymentElectronicWalletPublicId?.trim()) {
+      body['PaymentElectronicWalletPublicId'] = payload.paymentElectronicWalletPublicId.trim();
+      body['paymentElectronicWalletPublicId'] = payload.paymentElectronicWalletPublicId.trim();
+    }
     if (payload?.paymentMethod != null) {
       body['PaymentMethod'] = payload.paymentMethod;
       body['paymentMethod'] = payload.paymentMethod;

@@ -211,8 +211,16 @@ export class AddEditUserComponent {
       });
   }
 
-  protected hasEditPermission(): boolean {
-    return this.auth.hasPermission('Core.User.Edit');
+  protected hasSavePermission(): boolean {
+    return this.isCreate()
+      ? this.auth.hasPermission('Core.User.Create')
+      : this.auth.hasPermission('Core.User.Edit');
+  }
+
+  protected canAccessPage(): boolean {
+    return this.isCreate()
+      ? this.auth.hasPermission('Core.User.Create')
+      : this.auth.hasPermission('Core.User.View');
   }
 
   protected branchLabel(b: BranchLookupItem): string {
@@ -274,7 +282,7 @@ export class AddEditUserComponent {
   }
 
   protected submit(): void {
-    if (!this.hasEditPermission()) {
+    if (!this.hasSavePermission()) {
       return;
     }
     this.error.set(null);
@@ -298,7 +306,6 @@ export class AddEditUserComponent {
           fullNameEn: raw.fullNameEn.trim(),
           isActive: this.isActive(),
           rolePublicIds: rolePublicIds.length ? rolePublicIds : undefined,
-          branchPublicIds: branchPublicIds.length ? branchPublicIds : undefined,
         })
         .pipe(
           switchMap((createdId) => {
@@ -316,7 +323,12 @@ export class AddEditUserComponent {
           takeUntilDestroyed(this.destroyRef),
         )
         .subscribe({
-          next: (createdId) => void this.router.navigateByUrl(`/app/user-management/${createdId}`),
+          next: (createdId) => {
+            const dest = this.auth.hasPermission('Core.User.View')
+              ? `/app/user-management/${createdId}`
+              : '/app/user-management';
+            void this.router.navigateByUrl(dest);
+          },
           error: (err: unknown) => this.error.set(this.resolveError(err)),
         });
       return;
@@ -453,11 +465,33 @@ export class AddEditUserComponent {
       return err.message;
     }
     if (err instanceof HttpErrorResponse) {
+      const fromBody = this.messageFromApiBody(err.error);
+      if (fromBody) {
+        return fromBody;
+      }
       if (err.status === 403) {
-        return this.i18n.translate('userManagement.errorForbidden');
+        return this.i18n.translate(
+          this.isCreate() ? 'userForm.errorForbiddenCreate' : 'userForm.errorForbiddenEdit',
+        );
       }
       return this.i18n.translate('login.errors.network');
     }
     return this.i18n.translate('login.errors.generic');
+  }
+
+  private messageFromApiBody(body: unknown): string | null {
+    if (!body || typeof body !== 'object') {
+      return null;
+    }
+    const o = body as { message?: unknown; errors?: unknown };
+    const message = typeof o.message === 'string' ? o.message.trim() : '';
+    if (message) {
+      return message;
+    }
+    if (Array.isArray(o.errors)) {
+      const msgs = o.errors.map((x) => String(x).trim()).filter(Boolean);
+      return msgs.length ? msgs.join(' ') : null;
+    }
+    return null;
   }
 }

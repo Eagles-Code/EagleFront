@@ -83,14 +83,20 @@ import { ProductsService } from '../../../../core/products/products.service';
 import { UnitsService } from '../../../../core/units/units.service';
 import { WarehousesService } from '../../../../core/warehouses/warehouses.service';
 import { BankAccountsLookupService } from '../../../../core/treasury/bank-accounts-lookup.service';
+import { ElectronicWalletsLookupService } from '../../../../core/treasury/electronic-wallets-lookup.service';
 import { AccountingSettingsService } from '../../../../core/accounting/accounting-settings.service';
 import { OrganizationService } from '../../../../core/organizations/organization.service';
-import type { BankAccountLedgerLookupDto } from '../../../../core/models/ledger-dimension.model';
+import type {
+  BankAccountLedgerLookupDto,
+  ElectronicWalletLedgerLookupDto,
+} from '../../../../core/models/ledger-dimension.model';
 import type { AccountingSettingDetailDto } from '../../../../core/models/accounting-setting.model';
 import {
   usesBankPayment,
   usesChequePayment,
+  usesWalletPayment,
   resolveDefaultBankPublicId,
+  resolveDefaultWalletPublicId,
 } from '../../../../core/treasury/payment-method.util';
 import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
 import { ReportCurrencyService } from '../../../accounting-reports/report-currency.service';
@@ -192,6 +198,7 @@ export class AddEditSalesInvoiceComponent {
   private readonly salesPrint = inject(SalesPrintService);
   private readonly serialsApi = inject(InventorySerialsService);
   private readonly banksApi = inject(BankAccountsLookupService);
+  private readonly walletsApi = inject(ElectronicWalletsLookupService);
   private readonly settingsApi = inject(AccountingSettingsService);
   private readonly orgApi = inject(OrganizationService);
   private readonly http = inject(HttpClient);
@@ -237,6 +244,7 @@ export class AddEditSalesInvoiceComponent {
   protected readonly customerPickerOpen = signal(false);
   protected readonly customerOptions = signal<PartnerListItemDto[]>([]);
   protected readonly banks = signal<BankAccountLedgerLookupDto[]>([]);
+  protected readonly wallets = signal<ElectronicWalletLedgerLookupDto[]>([]);
   protected readonly accountingSettings = signal<AccountingSettingDetailDto | null>(null);
   protected readonly customerSearchLoading = signal(false);
   protected readonly selectedCustomer = signal<PartnerListItemDto | null>(null);
@@ -286,6 +294,7 @@ export class AddEditSalesInvoiceComponent {
     paidAmount: [0, [Validators.min(0)]],
     paymentMethod: [SalesInvoicePaymentMethod.Cash as SalesInvoicePaymentMethodValue],
     paymentBankAccountPublicId: [''],
+    paymentElectronicWalletPublicId: [''],
     paymentInstrumentNo: [''],
     salesPersonUserPublicId: [''],
     isDelivery: [false],
@@ -340,6 +349,7 @@ export class AddEditSalesInvoiceComponent {
   protected readonly isCashSettlement = computed(() => this.settlementTerms() === SalesSettlementTerms.Cash);
   protected readonly usesBankPayment = computed(() => usesBankPayment(this.paymentMethod()));
   protected readonly usesChequePayment = computed(() => usesChequePayment(this.paymentMethod()));
+  protected readonly usesWalletPayment = computed(() => usesWalletPayment(this.paymentMethod()));
   protected readonly isDeliveryOn = toSignal(
     this.form.controls.isDelivery.valueChanges.pipe(startWith(this.form.controls.isDelivery.value)),
     { initialValue: this.form.controls.isDelivery.value },
@@ -620,15 +630,22 @@ export class AddEditSalesInvoiceComponent {
   protected onPaymentMethodChange(method: SalesInvoicePaymentMethodValue): void {
     this.paymentMethod.set(method);
     const defaultBank = resolveDefaultBankPublicId(method, this.accountingSettings());
+    const defaultWallet = resolveDefaultWalletPublicId(method, this.accountingSettings());
     this.form.patchValue(
       {
         paymentMethod: method,
         paymentBankAccountPublicId: defaultBank ?? '',
+        paymentElectronicWalletPublicId: defaultWallet ?? '',
         paymentInstrumentNo: '',
       },
       { emitEvent: false },
     );
     this.markDirty();
+  }
+
+  protected walletLabel(w: ElectronicWalletLedgerLookupDto): string {
+    const name = this.i18n.lang() === 'en' ? w.nameEn || w.nameAr : w.nameAr || w.nameEn;
+    return `${w.code} — ${name}`;
   }
 
   protected bankLabel(b: BankAccountLedgerLookupDto): string {
@@ -1014,6 +1031,8 @@ export class AddEditSalesInvoiceComponent {
           paymentSafePublicId: null,
           paymentBankAccountPublicId:
             this.form.controls.paymentBankAccountPublicId.value.trim() || null,
+          paymentElectronicWalletPublicId:
+            this.form.controls.paymentElectronicWalletPublicId.value.trim() || null,
           paymentReferenceNo: this.form.controls.paymentInstrumentNo.value.trim() || null,
           paidAmount: Number(this.form.controls.paidAmount.value) || 0,
         });
@@ -1219,6 +1238,7 @@ export class AddEditSalesInvoiceComponent {
         .pipe(catchError(() => of({ items: [] }))),
       catalog: this.loadProductCatalog(),
       banks: this.banksApi.lookup().pipe(catchError(() => of([] as BankAccountLedgerLookupDto[]))),
+      wallets: this.walletsApi.lookup().pipe(catchError(() => of([] as ElectronicWalletLedgerLookupDto[]))),
       settings: this.orgApi.getLookup().pipe(
         map((orgs) => orgs[0]?.publicId ?? ''),
         switchMap((orgId) =>
@@ -1236,13 +1256,14 @@ export class AddEditSalesInvoiceComponent {
         ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(({ branches, units, currencies, taxRates, users, catalog, defaultCurrency, banks, settings }) => {
+      .subscribe(({ branches, units, currencies, taxRates, users, catalog, defaultCurrency, banks, wallets, settings }) => {
         this.branches.set(branches.items ?? []);
         this.units.set(units);
         this.currencies.set(currencies);
         this.salesUsers.set(users.items ?? []);
         this.productOptions.set(catalog);
         this.banks.set(banks);
+        this.wallets.set(wallets);
         this.accountingSettings.set(settings);
         this.defaultTaxRate.set(resolveDefaultTaxRate(taxRates));
         if (this.isCreate() && defaultCurrency) {

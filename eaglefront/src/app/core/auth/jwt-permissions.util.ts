@@ -1,13 +1,16 @@
 import { permissionsMatch } from '../permissions/permission-catalog';
 
-/** Extracts `permission` claims from a JWT payload (no signature verification). */
-export function extractJwtPermissionCodes(accessToken: string): string[] {
-  const payload = decodeJwtPayload(accessToken);
-  if (!payload) {
-    return [];
-  }
+function isPermissionClaimKey(key: string): boolean {
+  const k = key.toLowerCase();
+  return (
+    k === 'permission' ||
+    k === 'permissions' ||
+    k.endsWith('/permission') ||
+    k.endsWith('/permissions')
+  );
+}
 
-  const raw = payload['permission'] ?? payload['permissions'];
+function flattenPermissionClaimValue(raw: unknown): string[] {
   if (Array.isArray(raw)) {
     return raw.map((v) => String(v).trim()).filter(Boolean);
   }
@@ -20,9 +23,30 @@ export function extractJwtPermissionCodes(accessToken: string): string[] {
   return [];
 }
 
+/** Extracts `permission` claims from a JWT payload (no signature verification). */
+export function extractJwtPermissionCodes(accessToken: string): string[] {
+  const payload = decodeJwtPayload(accessToken);
+  if (!payload) {
+    return [];
+  }
+
+  const codes: string[] = [];
+  for (const [key, raw] of Object.entries(payload)) {
+    if (isPermissionClaimKey(key)) {
+      codes.push(...flattenPermissionClaimValue(raw));
+    }
+  }
+  return [...new Set(codes)];
+}
+
 export function jwtHasPermission(accessToken: string, expectedPermission: string): boolean {
   const granted = extractJwtPermissionCodes(accessToken);
   return granted.some((p) => permissionsMatch(expectedPermission, p));
+}
+
+/** True when the access token still carries permission claims (legacy JWT shape). */
+export function jwtEmbedsPermissionClaims(accessToken: string): boolean {
+  return extractJwtPermissionCodes(accessToken).length > 0;
 }
 
 function decodeJwtPayload(accessToken: string): Record<string, unknown> | null {

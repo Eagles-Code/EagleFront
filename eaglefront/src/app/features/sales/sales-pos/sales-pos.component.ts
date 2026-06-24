@@ -27,6 +27,7 @@ import {
   forkJoin,
   from,
   last,
+  map,
   of,
   switchMap,
   firstValueFrom,
@@ -43,6 +44,14 @@ import { PartnerType } from '../../../core/models/partner.model';
 import type { ProductDetailDto, ProductListItemDto } from '../../../core/models/product.model';
 import type { OrganizationDetailDto } from '../../../core/models/organization.model';
 import { OrganizationService } from '../../../core/organizations/organization.service';
+import { AccountingSettingsService } from '../../../core/accounting/accounting-settings.service';
+import { ElectronicWalletsLookupService } from '../../../core/treasury/electronic-wallets-lookup.service';
+import {
+  resolveDefaultWalletPublicId,
+  usesWalletPayment as isWalletPaymentMethod,
+} from '../../../core/treasury/payment-method.util';
+import type { AccountingSettingDetailDto } from '../../../core/models/accounting-setting.model';
+import type { ElectronicWalletLedgerLookupDto } from '../../../core/models/ledger-dimension.model';
 import { PartnersService } from '../../../core/partners/partners.service';
 import { ProductsService } from '../../../core/products/products.service';
 import { resolveSalesInvoiceError, isSalesSequenceConfigurationError } from '../../../core/sales/sales-invoice-error.util';
@@ -148,6 +157,8 @@ export class SalesPosComponent {
   private readonly partnersApi = inject(PartnersService);
   private readonly employeesApi = inject(EmployeesService);
   private readonly orgApi = inject(OrganizationService);
+  private readonly settingsApi = inject(AccountingSettingsService);
+  private readonly walletsApi = inject(ElectronicWalletsLookupService);
   private readonly taxRatesApi = inject(TaxRatesService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -197,6 +208,9 @@ export class SalesPosComponent {
   protected readonly settlementTerms = signal<SalesSettlementTermsValue>(SalesSettlementTerms.Cash);
   protected readonly paymentMethod = signal<SalesInvoicePaymentMethodValue>(SalesInvoicePaymentMethod.Cash);
   protected readonly paymentReferenceNo = signal('');
+  protected readonly paymentElectronicWalletPublicId = signal('');
+  protected readonly wallets = signal<ElectronicWalletLedgerLookupDto[]>([]);
+  protected readonly accountingSettings = signal<AccountingSettingDetailDto | null>(null);
   protected readonly paidAmount = signal(0);
   protected readonly includeTax = signal(false);
   protected readonly defaultTaxRate = signal<SalesQuotationDefaultTaxRate | null>(null);
@@ -212,6 +226,7 @@ export class SalesPosComponent {
     };
   });
   protected readonly isCashSettlement = computed(() => this.settlementTerms() === SalesSettlementTerms.Cash);
+  protected readonly showWalletPicker = computed(() => isWalletPaymentMethod(this.paymentMethod()));
   protected readonly canPay = computed(
     () =>
       this.hasApprovePermission() &&
@@ -230,6 +245,22 @@ export class SalesPosComponent {
     effect(() => {
       if (this.settlementTerms() === SalesSettlementTerms.Cash) {
         this.paidAmount.set(this.totals().netTotal);
+      }
+    });
+
+    effect(() => {
+      const method = this.paymentMethod();
+      const settings = this.accountingSettings();
+      const wallets = this.wallets();
+      if (!isWalletPaymentMethod(method) || wallets.length === 0) {
+        return;
+      }
+      if (this.paymentElectronicWalletPublicId().trim()) {
+        return;
+      }
+      const defaultWallet = resolveDefaultWalletPublicId(method, settings);
+      if (defaultWallet) {
+        this.paymentElectronicWalletPublicId.set(defaultWallet);
       }
     });
 
@@ -401,12 +432,24 @@ export class SalesPosComponent {
   protected onPaymentMethodChange(method: SalesInvoicePaymentMethodValue): void {
     this.paymentMethod.set(method);
     this.paymentReferenceNo.set('');
+    const defaultWallet = resolveDefaultWalletPublicId(method, this.accountingSettings());
+    this.paymentElectronicWalletPublicId.set(isWalletPaymentMethod(method) ? (defaultWallet ?? '') : '');
     this.markDirty();
   }
 
   protected onPaymentReferenceInput(value: string): void {
     this.paymentReferenceNo.set(value);
     this.markDirty();
+  }
+
+  protected onPaymentWalletChange(value: string): void {
+    this.paymentElectronicWalletPublicId.set(value);
+    this.markDirty();
+  }
+
+  protected walletLabel(w: ElectronicWalletLedgerLookupDto): string {
+    const name = this.i18n.lang() === 'en' ? w.nameEn || w.nameAr : w.nameAr || w.nameEn;
+    return `${w.code} — ${name}`;
   }
 
   protected onPaidAmountInput(value: string): void {
@@ -497,6 +540,10 @@ export class SalesPosComponent {
     }
     if (this.isDirty() || !this.draft()) {
       this.error.set(this.i18n.translate('salesPos.errors.saveRequiredForPay'));
+      return;
+    }
+    if (this.showWalletPicker() && !this.paymentElectronicWalletPublicId().trim()) {
+      this.error.set(this.i18n.translate('paymentMethod.validationWalletRequired'));
       return;
     }
     this.showPaymentModal.set(true);
@@ -610,11 +657,22 @@ export class SalesPosComponent {
       customers: this.partnersApi
         .listPaged({ pageNumber: 1, pageSize: 1, partnerType: PartnerType.Customer })
         .pipe(catchError(() => of({ items: [] as PartnerListItemDto[], totalCount: 0, pageNumber: 1, pageSize: 20 }))),
+      wallets: this.walletsApi.lookup().pipe(catchError(() => of([] as ElectronicWalletLedgerLookupDto[]))),
+      settings: this.orgApi.getLookup().pipe(
+        map((orgs) => orgs[0]?.publicId ?? ''),
+        switchMap((orgId) =>
+          orgId
+            ? this.settingsApi.getByOrganization(orgId).pipe(catchError(() => of(null)))
+            : of(null),
+        ),
+      ),
     })
       .pipe(finalize(() => this.loading.set(false)))
-      .subscribe(({ categories, drivers, shift, org, taxRates, customers }) => {
+      .subscribe(({ categories, drivers, shift, org, taxRates, customers, wallets, settings }) => {
         this.categories.set(categories);
         this.drivers.set(drivers);
+        this.wallets.set(wallets);
+        this.accountingSettings.set(settings);
         this.defaultTaxRate.set(resolveDefaultTaxRate(taxRates.items ?? []));
         if (shift) {
           this.applyShift(shift);
@@ -927,6 +985,7 @@ export class SalesPosComponent {
     this.settlementTerms.set(SalesSettlementTerms.Cash);
     this.paymentMethod.set(SalesInvoicePaymentMethod.Cash);
     this.paymentReferenceNo.set('');
+    this.paymentElectronicWalletPublicId.set('');
     this.paidAmount.set(0);
     this.includeTax.set(false);
     this.headerDiscount.set(0);

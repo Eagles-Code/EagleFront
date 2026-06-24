@@ -1,0 +1,64 @@
+<div class="ep-page" [attr.data-locale]="i18n.lang()">
+  <header class="ep-masthead">
+    <div class="ep-masthead__intro">
+      <p class="ep-masthead__breadcrumb">{{ 'expensePost.breadcrumb' | translate }}</p>
+      <h1 class="ep-masthead__title">{{ 'expensePost.pageTitle' | translate }}</h1>
+      <p class="ep-masthead__subtitle">{{ 'expensePost.pageSubtitle' | translate }}</p>
+    </div>
+    <div class="ep-masthead__actions">
+      <a routerLink="/app/treasury/expenses" class="ep-btn ep-btn--outline">
+        {{ 'expensePost.backToList' | translate }}
+      </a>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="ep-banner ep-banner--error" role="alert">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <p class="ep-loading">{{ 'expensePost.loading' | translate }}</p>
+  } @else if (detail(); as d) {
+    <div class="ep-layout">
+      <aside class="surface-card ep-card ep-payment" [formGroup]="paymentForm">
+        <h2 class="ep-card__title">
+          <span class="material-symbols-outlined" translate="no">payments</span>
+          {{ 'expensePost.paymentSection' | translate }}
+        </h2>
+        <label class="ep-field">
+          <span class="ep-field__label">{{ 'expensePost.paymentDate' | translate }}</span>
+          <input class="ep-input" type="date" formControlName="paymentDate" />
+        </label>
+        <app-payment-method-fields
+          [form]="paymentForm"
+          [branchPublicId]="d.branchPublicId"
+          [currencyPublicId]="d.currencyPublicId"
+          [accountingSettings]="accountingSettings()"
+          [showFieldErrors]="showFieldErrors()"
+        />
+        <button type="button" class="ep-btn ep-btn--primary ep-btn--block" [disabled]="!canPost()" (click)="post()">
+          <span class="material-symbols-outlined" translate="no">task_alt</span>
+          {{ (posting() ? 'expensePost.posting' : 'expensePost.approve') | translate }}
+        </button>
+        <p class="ep-warning">{{ 'expensePost.warning' | translate }}</p>
+      </aside>
+
+      <section class="surface-card ep-card ep-summary">
+        <h2 class="ep-card__title">
+          <span class="material-symbols-outlined" translate="no">summarize</span>
+          {{ 'expensePost.summarySection' | translate }}
+        </h2>
+        <dl class="ep-summary__list">
+          <div><dt>{{ 'expensePost.documentNo' | translate }}</dt><dd>{{ d.documentNo }}</dd></div>
+          <div><dt>{{ 'expensePost.branch' | translate }}</dt><dd>{{ branchName(d) }}</dd></div>
+          <div><dt>{{ 'expensePost.category' | translate }}</dt><dd>{{ categoryName(d) }}</dd></div>
+          <div><dt>{{ 'expensePost.amount' | translate }}</dt><dd class="ep-summary__amount">{{ money(d.amount, d.currencyCode) }}</dd></div>
+          <div><dt>{{ 'expensePost.date' | translate }}</dt><dd>{{ formatDate(d.createdAt, i18n.lang()) }}</dd></div>
+          @if (d.description) {
+            <div class="ep-summary__row--full"><dt>{{ 'expensePost.description' | translate }}</dt><dd>{{ d.description }}</dd></div>
+          }
+        </dl>
+      </section>
+    </div>
+  }
+</div>

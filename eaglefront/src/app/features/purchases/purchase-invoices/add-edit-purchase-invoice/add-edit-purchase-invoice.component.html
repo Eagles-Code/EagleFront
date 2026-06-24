@@ -264,6 +264,14 @@
                       <button
                         type="button"
                         class="pif-payment-methods__btn"
+                        [class.pif-payment-methods__btn--active]="paymentMethod() === PurchaseInvoicePaymentMethod.Wallet"
+                        (click)="onPaymentMethodChange(PurchaseInvoicePaymentMethod.Wallet)"
+                      >
+                        {{ 'paymentMethod.wallet' | translate }}
+                      </button>
+                      <button
+                        type="button"
+                        class="pif-payment-methods__btn"
                         [class.pif-payment-methods__btn--active]="paymentMethod() === PurchaseInvoicePaymentMethod.Cheque"
                         (click)="onPaymentMethodChange(PurchaseInvoicePaymentMethod.Cheque)"
                       >
@@ -326,6 +334,20 @@
                           />
                         </label>
                       }
+                    }
+                    @if (usesWalletPayment()) {
+                      <label class="itf-field itf-field--select pif-payment-field">
+                        <span>{{ 'paymentMethod.walletAccount' | translate }}</span>
+                        <div class="itf-select-wrap pif-payment-select-wrap">
+                          <select formControlName="paymentElectronicWalletPublicId">
+                            <option value="">{{ 'paymentMethod.selectWallet' | translate }}</option>
+                            @for (w of wallets(); track w.publicId) {
+                              <option [value]="w.publicId">{{ walletLabel(w) }}</option>
+                            }
+                          </select>
+                          <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
+                        </div>
+                      </label>
                     }
                     @if (isCashSettlement()) {
                       <label class="itf-field pif-payment-field">

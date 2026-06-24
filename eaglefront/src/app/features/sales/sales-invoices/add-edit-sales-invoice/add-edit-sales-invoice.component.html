@@ -137,6 +137,7 @@
                   <button type="button" class="sif-chip" [class.sif-chip--active]="paymentMethod() === SalesInvoicePaymentMethod.Cash" (click)="onPaymentMethodChange(SalesInvoicePaymentMethod.Cash)">{{ 'salesInvoiceForm.paymentCash' | translate }}</button>
                   <button type="button" class="sif-chip" [class.sif-chip--active]="paymentMethod() === SalesInvoicePaymentMethod.Card" (click)="onPaymentMethodChange(SalesInvoicePaymentMethod.Card)">{{ 'salesInvoiceForm.paymentCard' | translate }}</button>
                   <button type="button" class="sif-chip" [class.sif-chip--active]="paymentMethod() === SalesInvoicePaymentMethod.Instapay" (click)="onPaymentMethodChange(SalesInvoicePaymentMethod.Instapay)">{{ 'salesInvoiceForm.paymentInstapay' | translate }}</button>
+                  <button type="button" class="sif-chip" [class.sif-chip--active]="paymentMethod() === SalesInvoicePaymentMethod.Wallet" (click)="onPaymentMethodChange(SalesInvoicePaymentMethod.Wallet)">{{ 'paymentMethod.wallet' | translate }}</button>
                   <button type="button" class="sif-chip" [class.sif-chip--active]="paymentMethod() === SalesInvoicePaymentMethod.Cheque" (click)="onPaymentMethodChange(SalesInvoicePaymentMethod.Cheque)">{{ 'salesInvoiceForm.paymentCheque' | translate }}</button>
                 </div>
                 @if (usesBankPayment() || usesChequePayment()) {
@@ -150,6 +151,17 @@
                       <option value="">{{ 'purchaseInvoiceForm.selectBank' | translate }}</option>
                       @for (b of banks(); track b.publicId) {
                         <option [value]="b.publicId">{{ bankLabel(b) }}</option>
+                      }
+                    </select>
+                  </label>
+                }
+                @if (usesWalletPayment()) {
+                  <label class="itf-field">
+                    <span>{{ 'paymentMethod.walletAccount' | translate }}</span>
+                    <select formControlName="paymentElectronicWalletPublicId">
+                      <option value="">{{ 'paymentMethod.selectWallet' | translate }}</option>
+                      @for (w of wallets(); track w.publicId) {
+                        <option [value]="w.publicId">{{ walletLabel(w) }}</option>
                       }
                     </select>
                   </label>

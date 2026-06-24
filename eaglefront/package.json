@@ -5,6 +5,7 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "build:iis": "ng build --configuration iis && node scripts/prepare-iis.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "serve:ssr:eaglefront": "node dist/eaglefront/server/server.mjs"

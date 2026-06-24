@@ -1,0 +1,24 @@
+@import '../shared/treasury-list';
+
+.em-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  font: var(--font-label-sm);
+}
+
+.em-badge--draft {
+  background: var(--color-surface-container-highest);
+  color: var(--color-on-surface-variant);
+}
+
+.em-badge--posted {
+  background: color-mix(in srgb, var(--color-tertiary) 16%, transparent);
+  color: var(--color-tertiary);
+}
+
+.em-badge--cancelled {
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+}

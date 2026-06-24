@@ -103,18 +103,25 @@ export class AuthService {
     return perms.some((p) => permissionsMatch(permission, p));
   }
 
-  /** Permissions enforced by the API are read from JWT claims, not `/identity/me`. */
+  /**
+   * API permission check. Prefers JWT claims when present; otherwise — or when the token
+   * carries only a partial permission set — falls back to `/identity/me` for this session.
+   */
   tokenHasPermission(permission: string): boolean {
     const token = this.tokenStore.getAccessToken();
     if (!token?.trim()) {
       return false;
     }
-    return jwtHasPermission(token, permission);
+    if (jwtHasPermission(token, permission)) {
+      return true;
+    }
+    return this.hasPermission(permission);
   }
 
   /**
-   * Profile lists a permission but the access token was issued before it was granted.
-   * User must sign in again so the JWT includes new `permission` claims.
+   * Stale-session hint when profile and token disagree and neither source grants access.
+   * A profile grant from `/identity/me` is trusted for UI — re-login alone cannot fix a
+   * token that omits permissions the API already resolves server-side.
    */
   needsReloginForApiPermission(permission: string): boolean {
     return this.hasPermission(permission) && !this.tokenHasPermission(permission);

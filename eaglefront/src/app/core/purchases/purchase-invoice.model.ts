@@ -32,6 +32,7 @@ export type PurchaseSettlementTermsValue =
 export const PurchaseInvoicePaymentMethod = {
   Cash: 1,
   Card: 3,
+  Wallet: 4,
   Cheque: 5,
   Instapay: 6,
 } as const;
@@ -198,6 +199,7 @@ export interface PurchaseInvoiceDraftPayload {
 export interface PostPurchaseInvoicePayload {
   paymentSafePublicId?: string | null;
   paymentBankAccountPublicId?: string | null;
+  paymentElectronicWalletPublicId?: string | null;
   paymentMethod?: PurchaseInvoicePaymentMethodValue | null;
   paymentInstrumentNo?: string | null;
   idempotencyKey?: string | null;

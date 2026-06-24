@@ -4,6 +4,7 @@ import {
   Component,
   DestroyRef,
   afterNextRender,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -22,7 +23,7 @@ import { CurrenciesService } from '../../core/currencies/currencies.service';
 import { CurrencyLookupService } from '../../core/currencies/currency-lookup.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import type { AccountLookupDto } from '../../core/models/account.model';
+import type { AccountChartRowDto, AccountLookupDto } from '../../core/models/account.model';
 import type { AccountingSettingDetailDto } from '../../core/models/accounting-setting.model';
 import type { CodeLookupItem } from '../../core/models/code-lookup.model';
 import type { CurrencyDetailDto } from '../../core/models/currency.model';
@@ -44,14 +45,22 @@ import { OrganizationService } from '../../core/organizations/organization.servi
 import { WarehousesService } from '../../core/warehouses/warehouses.service';
 import {
   ACCOUNTING_AUTO_POST_SETTING_KEYS,
+  LEDGER_PARENT_SETTING_KEYS,
   PAYROLL_SYSTEM_SETTING_KEYS,
   SystemSettingsService,
 } from '../../core/system-settings/system-settings.service';
 import { BankAccountsLookupService } from '../../core/treasury/bank-accounts-lookup.service';
+import { ElectronicWalletsLookupService } from '../../core/treasury/electronic-wallets-lookup.service';
 import type { BankAccountLedgerLookupDto } from '../../core/models/ledger-dimension.model';
+import type { ElectronicWalletLedgerLookupDto } from '../../core/models/ledger-dimension.model';
 import { formatReportMoney } from '../accounting-reports/report-currency.util';
 import { accountDisplayName } from '../accounts/account-tree.util';
 import { formatReportError } from '../accounting-reports/report-errors.util';
+import {
+  filterCustomerLedgerParentAccounts,
+  filterSupplierLedgerParentAccounts,
+  filterTreasuryLedgerParentAccounts,
+} from '../treasury/treasury-ledger.util';
 
 const DECIMAL_PLACE_OPTIONS = [0, 1, 2, 3, 4, 5, 6] as const;
 
@@ -81,6 +90,7 @@ export class AccountingSettingsComponent {
   private readonly warehousesApi = inject(WarehousesService);
   private readonly systemSettingsApi = inject(SystemSettingsService);
   private readonly banksLookupApi = inject(BankAccountsLookupService);
+  private readonly walletsLookupApi = inject(ElectronicWalletsLookupService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
 
@@ -92,7 +102,9 @@ export class AccountingSettingsComponent {
   protected readonly organizationPublicId = signal<string | null>(null);
   protected readonly orgDetail = signal<OrganizationDetailDto | null>(null);
   protected readonly accounts = signal<AccountLookupDto[]>([]);
+  protected readonly chartAccounts = signal<AccountChartRowDto[]>([]);
   protected readonly bankOptions = signal<BankAccountLedgerLookupDto[]>([]);
+  protected readonly walletOptions = signal<ElectronicWalletLedgerLookupDto[]>([]);
   protected readonly currencies = signal<CodeLookupItem[]>([]);
   protected readonly currencyDetail = signal<CurrencyDetailDto | null>(null);
   protected readonly fiscalYear = signal<FiscalYearDetailDto | null>(null);
@@ -110,7 +122,22 @@ export class AccountingSettingsComponent {
   private initialAutoPostPurchases = true;
   private initialAutoPostPayroll = true;
   private initialPayrollExpenseAccountPublicId = '';
+  private initialCashLedgerParentAccountPublicId = '';
+  private initialBankLedgerParentAccountPublicId = '';
+  private initialWalletLedgerParentAccountPublicId = '';
+  private initialCustomerLedgerParentAccountPublicId = '';
+  private initialSupplierLedgerParentAccountPublicId = '';
   private accountingDtoAutoPostSales = true;
+
+  protected readonly treasuryLedgerParentAccounts = computed(() =>
+    filterTreasuryLedgerParentAccounts(this.chartAccounts()),
+  );
+  protected readonly customerLedgerParentAccounts = computed(() =>
+    filterCustomerLedgerParentAccounts(this.chartAccounts()),
+  );
+  protected readonly supplierLedgerParentAccounts = computed(() =>
+    filterSupplierLedgerParentAccounts(this.chartAccounts()),
+  );
 
   protected readonly form = this.fb.nonNullable.group({
     defaultSalesRevenueAccountPublicId: [''],
@@ -125,10 +152,16 @@ export class AccountingSettingsComponent {
     defaultNotesPayableAccountPublicId: [''],
     defaultCardBankAccountPublicId: [''],
     defaultInstapayBankAccountPublicId: [''],
+    defaultElectronicWalletPublicId: [''],
     autoPostSalesInvoices: [true],
     autoPostPurchaseInvoices: [true],
     autoPostPayroll: [true],
     payrollExpenseAccountPublicId: [''],
+    cashLedgerParentAccountPublicId: [''],
+    bankLedgerParentAccountPublicId: [''],
+    walletLedgerParentAccountPublicId: [''],
+    customerLedgerParentAccountPublicId: [''],
+    supplierLedgerParentAccountPublicId: [''],
     defaultCurrencyPublicId: [''],
     currencyDecimalPlaces: [2],
     fiscalYearStartDate: [''],
@@ -219,6 +252,24 @@ export class AccountingSettingsComponent {
     return acc ? this.accountLabel(acc) : '';
   }
 
+  protected chartAccountLabel(a: AccountChartRowDto): string {
+    const name = accountDisplayName(a, this.lang());
+    return a.code ? `${a.code} - ${name}` : name;
+  }
+
+  protected selectedChartAccountLabel(controlName: string): string {
+    const id = normalizeGuidString(String(this.form.get(controlName)?.value ?? ''));
+    if (!id) {
+      return '';
+    }
+    const row = this.chartAccounts().find((a) => normalizeGuidString(a.publicId) === id);
+    return row ? this.chartAccountLabel(row) : '';
+  }
+
+  protected treasuryLedgerParentsDisabled(): boolean {
+    return !this.hasEditPermission() || !this.canEditCoreSettings();
+  }
+
   protected selectedBankLabel(controlName: string): string {
     const id = normalizeGuidString(String(this.form.get(controlName)?.value ?? ''));
     if (!id) {
@@ -226,6 +277,20 @@ export class AccountingSettingsComponent {
     }
     const bank = this.bankOptions().find((b) => normalizeGuidString(b.publicId) === id);
     return bank ? this.bankLabel(bank) : '';
+  }
+
+  protected selectedWalletLabel(controlName: string): string {
+    const id = normalizeGuidString(String(this.form.get(controlName)?.value ?? ''));
+    if (!id) {
+      return '';
+    }
+    const wallet = this.walletOptions().find((w) => normalizeGuidString(w.publicId) === id);
+    return wallet ? this.walletLabel(wallet) : '';
+  }
+
+  protected walletLabel(w: ElectronicWalletLedgerLookupDto): string {
+    const name = this.lang() === 'en' ? w.nameEn || w.nameAr : w.nameAr || w.nameEn;
+    return `${w.code} — ${name}`;
   }
 
   protected currencyOptionLabel(c: CodeLookupItem): string {
@@ -298,6 +363,7 @@ export class AccountingSettingsComponent {
       defaultNotesPayableAccountPublicId: raw.defaultNotesPayableAccountPublicId || null,
       defaultCardBankAccountPublicId: raw.defaultCardBankAccountPublicId || null,
       defaultInstapayBankAccountPublicId: raw.defaultInstapayBankAccountPublicId || null,
+      defaultElectronicWalletPublicId: raw.defaultElectronicWalletPublicId || null,
       autoPostSalesInvoices: this.accountingDtoAutoPostSales,
     });
 
@@ -397,6 +463,56 @@ export class AccountingSettingsComponent {
           )
         : of(undefined);
 
+    const cashLedgerParent$ =
+      raw.cashLedgerParentAccountPublicId !== this.initialCashLedgerParentAccountPublicId
+        ? this.wrapSystemSettingUpdate(
+            this.systemSettingsApi.updateByKey(
+              LEDGER_PARENT_SETTING_KEYS.cash,
+              raw.cashLedgerParentAccountPublicId.trim() || null,
+            ),
+          )
+        : of(undefined);
+
+    const bankLedgerParent$ =
+      raw.bankLedgerParentAccountPublicId !== this.initialBankLedgerParentAccountPublicId
+        ? this.wrapSystemSettingUpdate(
+            this.systemSettingsApi.updateByKey(
+              LEDGER_PARENT_SETTING_KEYS.banks,
+              raw.bankLedgerParentAccountPublicId.trim() || null,
+            ),
+          )
+        : of(undefined);
+
+    const walletLedgerParent$ =
+      raw.walletLedgerParentAccountPublicId !== this.initialWalletLedgerParentAccountPublicId
+        ? this.wrapSystemSettingUpdate(
+            this.systemSettingsApi.updateByKey(
+              LEDGER_PARENT_SETTING_KEYS.wallets,
+              raw.walletLedgerParentAccountPublicId.trim() || null,
+            ),
+          )
+        : of(undefined);
+
+    const customerLedgerParent$ =
+      raw.customerLedgerParentAccountPublicId !== this.initialCustomerLedgerParentAccountPublicId
+        ? this.wrapSystemSettingUpdate(
+            this.systemSettingsApi.updateByKey(
+              LEDGER_PARENT_SETTING_KEYS.customers,
+              raw.customerLedgerParentAccountPublicId.trim() || null,
+            ),
+          )
+        : of(undefined);
+
+    const supplierLedgerParent$ =
+      raw.supplierLedgerParentAccountPublicId !== this.initialSupplierLedgerParentAccountPublicId
+        ? this.wrapSystemSettingUpdate(
+            this.systemSettingsApi.updateByKey(
+              LEDGER_PARENT_SETTING_KEYS.suppliers,
+              raw.supplierLedgerParentAccountPublicId.trim() || null,
+            ),
+          )
+        : of(undefined);
+
     settings$
       .pipe(
         switchMap((dto) =>
@@ -410,6 +526,11 @@ export class AccountingSettingsComponent {
             purchasesAuto: purchasesAuto$,
             payrollAuto: payrollAuto$,
             payrollAccount: payrollAccount$,
+            cashLedgerParent: cashLedgerParent$,
+            bankLedgerParent: bankLedgerParent$,
+            walletLedgerParent: walletLedgerParent$,
+            customerLedgerParent: customerLedgerParent$,
+            supplierLedgerParent: supplierLedgerParent$,
           }),
         ),
         switchMap(() => this.reloadAfterSave(orgId)),
@@ -473,6 +594,7 @@ export class AccountingSettingsComponent {
       settings: this.settingsApi.getByOrganization(orgId).pipe(catchError(() => of(null))),
       systemSettings: this.systemSettingsApi.lookup().pipe(catchError(() => of([]))),
       accounts: this.accountsApi.lookup(true, true).pipe(catchError(() => of([]))),
+      chartAccounts: this.accountsApi.getChart(true).pipe(catchError(() => of([]))),
       orgDetail: this.orgApi.getDetail(orgId).pipe(catchError(() => of(null))),
       currencies: this.currencyLookupApi.getLookup().pipe(catchError(() => of([]))),
       fiscalYear: this.fiscalYearsApi.getCurrent().pipe(
@@ -487,11 +609,14 @@ export class AccountingSettingsComponent {
         .listPaged({ pageNumber: 1, pageSize: 100, includeInactive: false })
         .pipe(catchError(() => of({ items: [] }))),
       banks: this.banksLookupApi.lookup().pipe(catchError(() => of([]))),
+      wallets: this.walletsLookupApi.lookup().pipe(catchError(() => of([]))),
     })
       .pipe(
-        switchMap(({ settings, systemSettings, accounts, orgDetail, currencies, fiscalYear, warehouses, banks }) => {
+        switchMap(({ settings, systemSettings, accounts, chartAccounts, orgDetail, currencies, fiscalYear, warehouses, banks, wallets }) => {
           this.accounts.set(accounts);
+          this.chartAccounts.set(chartAccounts);
           this.bankOptions.set(banks);
+          this.walletOptions.set(wallets);
           this.orgDetail.set(orgDetail);
           const merged = orgDetail
             ? mergeOrganizationCurrencyLookup(currencies, orgDetail)
@@ -502,6 +627,7 @@ export class AccountingSettingsComponent {
             this.patchSettingsForm(settings);
           }
           this.patchAutoPostSystemSettings(systemSettings);
+          this.patchLedgerParentSystemSettings(systemSettings);
           this.patchCurrencyRulesForm(orgDetail, fiscalYear, warehouses.items);
           const currencyId = normalizeGuidString(orgDetail?.defaultCurrencyPublicId ?? '');
           return currencyId
@@ -527,6 +653,7 @@ export class AccountingSettingsComponent {
     return forkJoin({
       settings: this.settingsApi.getByOrganization(orgId),
       systemSettings: this.systemSettingsApi.lookup().pipe(catchError(() => of([]))),
+      chartAccounts: this.accountsApi.getChart(true).pipe(catchError(() => of([]))),
       orgDetail: this.orgApi.getDetail(orgId),
       fiscalYear: this.fiscalYearsApi.getCurrent().pipe(
         catchError((err) => {
@@ -540,9 +667,11 @@ export class AccountingSettingsComponent {
         .listPaged({ pageNumber: 1, pageSize: 100, includeInactive: false })
         .pipe(catchError(() => of({ items: [] as WarehouseListItemDto[] }))),
     }).pipe(
-      switchMap(({ settings, systemSettings, orgDetail, fiscalYear, warehouses }) => {
+      switchMap(({ settings, systemSettings, chartAccounts, orgDetail, fiscalYear, warehouses }) => {
+        this.chartAccounts.set(chartAccounts);
         this.patchSettingsForm(settings);
         this.patchAutoPostSystemSettings(systemSettings);
+        this.patchLedgerParentSystemSettings(systemSettings);
         this.orgDetail.set(orgDetail);
         this.fiscalYear.set(fiscalYear);
         this.patchCurrencyRulesForm(orgDetail, fiscalYear, warehouses.items);
@@ -669,6 +798,37 @@ export class AccountingSettingsComponent {
     );
   }
 
+  private patchLedgerParentSystemSettings(items: { key: string; value: string | null }[]): void {
+    const cashRow = items.find((i) => i.key === LEDGER_PARENT_SETTING_KEYS.cash);
+    const bankRow = items.find((i) => i.key === LEDGER_PARENT_SETTING_KEYS.banks);
+    const walletRow = items.find((i) => i.key === LEDGER_PARENT_SETTING_KEYS.wallets);
+    const customerRow = items.find((i) => i.key === LEDGER_PARENT_SETTING_KEYS.customers);
+    const supplierRow = items.find((i) => i.key === LEDGER_PARENT_SETTING_KEYS.suppliers);
+
+    const cashId = normalizeGuidString(cashRow?.value ?? '') || cashRow?.value || '';
+    const bankId = normalizeGuidString(bankRow?.value ?? '') || bankRow?.value || '';
+    const walletId = normalizeGuidString(walletRow?.value ?? '') || walletRow?.value || '';
+    const customerId = normalizeGuidString(customerRow?.value ?? '') || customerRow?.value || '';
+    const supplierId = normalizeGuidString(supplierRow?.value ?? '') || supplierRow?.value || '';
+
+    this.initialCashLedgerParentAccountPublicId = cashId;
+    this.initialBankLedgerParentAccountPublicId = bankId;
+    this.initialWalletLedgerParentAccountPublicId = walletId;
+    this.initialCustomerLedgerParentAccountPublicId = customerId;
+    this.initialSupplierLedgerParentAccountPublicId = supplierId;
+
+    this.form.patchValue(
+      {
+        cashLedgerParentAccountPublicId: cashId,
+        bankLedgerParentAccountPublicId: bankId,
+        walletLedgerParentAccountPublicId: walletId,
+        customerLedgerParentAccountPublicId: customerId,
+        supplierLedgerParentAccountPublicId: supplierId,
+      },
+      { emitEvent: false },
+    );
+  }
+
   private patchSettingsForm(dto: AccountingSettingDetailDto): void {
     this.accountingDtoAutoPostSales = dto.autoPostSalesInvoices;
     this.form.patchValue({
@@ -685,6 +845,7 @@ export class AccountingSettingsComponent {
       defaultNotesPayableAccountPublicId: dto.defaultNotesPayableAccountPublicId ?? '',
       defaultCardBankAccountPublicId: dto.defaultCardBankAccountPublicId ?? '',
       defaultInstapayBankAccountPublicId: dto.defaultInstapayBankAccountPublicId ?? '',
+      defaultElectronicWalletPublicId: dto.defaultElectronicWalletPublicId ?? '',
     });
   }
 

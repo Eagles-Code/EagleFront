@@ -30,6 +30,7 @@ export const LEDGER_PARENT_SETTING_KEYS = {
   suppliers: 'Accounting.SupplierLedgerParentAccountPublicId',
   banks: 'Accounting.BankLedgerParentAccountPublicId',
   cash: 'Accounting.CashLedgerParentAccountPublicId',
+  wallets: 'Accounting.WalletLedgerParentAccountPublicId',
 } as const;
 
 function normalizeLookupItem(raw: unknown): SystemSettingLookupItem {

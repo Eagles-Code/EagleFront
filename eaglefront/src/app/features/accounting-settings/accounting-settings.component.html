@@ -320,7 +320,168 @@
                   >
                 </div>
               </label>
+              <label class="acs-account-field">
+                <span class="acs-account-field__label">{{ 'accountingSettings.defaultElectronicWallet' | translate }}</span>
+                <div class="acs-account-field__box">
+                  <select class="acs-account-field__select" formControlName="defaultElectronicWalletPublicId">
+                    <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                    @for (w of walletOptions(); track w.publicId) {
+                      <option [value]="w.publicId">{{ walletLabel(w) }}</option>
+                    }
+                  </select>
+                  @if (selectedWalletLabel('defaultElectronicWalletPublicId'); as lbl) {
+                    <span class="acs-account-field__display">{{ lbl }}</span>
+                  } @else {
+                    <span class="acs-account-field__placeholder">{{
+                      'accountingSettings.accountNone' | translate
+                    }}</span>
+                  }
+                  <span class="material-symbols-outlined acs-account-field__chevron" translate="no"
+                    >expand_more</span
+                  >
+                </div>
+              </label>
             </div>
+          </section>
+
+          <section class="surface-card acs-card">
+            <header class="acs-card__head acs-card__head--stack">
+              <span class="material-symbols-outlined" translate="no">account_tree</span>
+              <div>
+                <h2 class="acs-card__title">{{ 'accountingSettings.treasuryLedgerParentsTitle' | translate }}</h2>
+                <p class="acs-card__desc">{{ 'accountingSettings.treasuryLedgerParentsDesc' | translate }}</p>
+              </div>
+            </header>
+            <div class="acs-columns-3">
+              <label class="acs-account-field">
+                <span class="acs-account-field__label">{{ 'accountingSettings.cashLedgerParent' | translate }}</span>
+                <div class="acs-account-field__box">
+                  <select
+                    class="acs-account-field__select"
+                    formControlName="cashLedgerParentAccountPublicId"
+                    [disabled]="treasuryLedgerParentsDisabled()"
+                  >
+                    <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                    @for (a of treasuryLedgerParentAccounts(); track a.publicId) {
+                      <option [value]="a.publicId">{{ chartAccountLabel(a) }}</option>
+                    }
+                  </select>
+                  @if (selectedChartAccountLabel('cashLedgerParentAccountPublicId'); as lbl) {
+                    <span class="acs-account-field__display">{{ lbl }}</span>
+                  } @else {
+                    <span class="acs-account-field__placeholder">{{
+                      'accountingSettings.accountNone' | translate
+                    }}</span>
+                  }
+                  <span class="material-symbols-outlined acs-account-field__chevron" translate="no"
+                    >expand_more</span
+                  >
+                </div>
+              </label>
+              <label class="acs-account-field">
+                <span class="acs-account-field__label">{{ 'accountingSettings.bankLedgerParent' | translate }}</span>
+                <div class="acs-account-field__box">
+                  <select
+                    class="acs-account-field__select"
+                    formControlName="bankLedgerParentAccountPublicId"
+                    [disabled]="treasuryLedgerParentsDisabled()"
+                  >
+                    <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                    @for (a of treasuryLedgerParentAccounts(); track a.publicId) {
+                      <option [value]="a.publicId">{{ chartAccountLabel(a) }}</option>
+                    }
+                  </select>
+                  @if (selectedChartAccountLabel('bankLedgerParentAccountPublicId'); as lbl) {
+                    <span class="acs-account-field__display">{{ lbl }}</span>
+                  } @else {
+                    <span class="acs-account-field__placeholder">{{
+                      'accountingSettings.accountNone' | translate
+                    }}</span>
+                  }
+                  <span class="material-symbols-outlined acs-account-field__chevron" translate="no"
+                    >expand_more</span
+                  >
+                </div>
+              </label>
+              <label class="acs-account-field">
+                <span class="acs-account-field__label">{{ 'accountingSettings.walletLedgerParent' | translate }}</span>
+                <div class="acs-account-field__box">
+                  <select
+                    class="acs-account-field__select"
+                    formControlName="walletLedgerParentAccountPublicId"
+                    [disabled]="treasuryLedgerParentsDisabled()"
+                  >
+                    <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                    @for (a of treasuryLedgerParentAccounts(); track a.publicId) {
+                      <option [value]="a.publicId">{{ chartAccountLabel(a) }}</option>
+                    }
+                  </select>
+                  @if (selectedChartAccountLabel('walletLedgerParentAccountPublicId'); as lbl) {
+                    <span class="acs-account-field__display">{{ lbl }}</span>
+                  } @else {
+                    <span class="acs-account-field__placeholder">{{
+                      'accountingSettings.accountNone' | translate
+                    }}</span>
+                  }
+                  <span class="material-symbols-outlined acs-account-field__chevron" translate="no"
+                    >expand_more</span
+                  >
+                </div>
+              </label>
+            </div>
+            <div class="acs-columns-3">
+              <label class="acs-account-field">
+                <span class="acs-account-field__label">{{ 'accountingSettings.customerLedgerParent' | translate }}</span>
+                <div class="acs-account-field__box">
+                  <select
+                    class="acs-account-field__select"
+                    formControlName="customerLedgerParentAccountPublicId"
+                    [disabled]="treasuryLedgerParentsDisabled()"
+                  >
+                    <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                    @for (a of customerLedgerParentAccounts(); track a.publicId) {
+                      <option [value]="a.publicId">{{ chartAccountLabel(a) }}</option>
+                    }
+                  </select>
+                  @if (selectedChartAccountLabel('customerLedgerParentAccountPublicId'); as lbl) {
+                    <span class="acs-account-field__display">{{ lbl }}</span>
+                  } @else {
+                    <span class="acs-account-field__placeholder">{{
+                      'accountingSettings.accountNone' | translate
+                    }}</span>
+                  }
+                  <span class="material-symbols-outlined acs-account-field__chevron" translate="no"
+                    >expand_more</span
+                  >
+                </div>
+              </label>
+              <label class="acs-account-field">
+                <span class="acs-account-field__label">{{ 'accountingSettings.supplierLedgerParent' | translate }}</span>
+                <div class="acs-account-field__box">
+                  <select
+                    class="acs-account-field__select"
+                    formControlName="supplierLedgerParentAccountPublicId"
+                    [disabled]="treasuryLedgerParentsDisabled()"
+                  >
+                    <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                    @for (a of supplierLedgerParentAccounts(); track a.publicId) {
+                      <option [value]="a.publicId">{{ chartAccountLabel(a) }}</option>
+                    }
+                  </select>
+                  @if (selectedChartAccountLabel('supplierLedgerParentAccountPublicId'); as lbl) {
+                    <span class="acs-account-field__display">{{ lbl }}</span>
+                  } @else {
+                    <span class="acs-account-field__placeholder">{{
+                      'accountingSettings.accountNone' | translate
+                    }}</span>
+                  }
+                  <span class="material-symbols-outlined acs-account-field__chevron" translate="no"
+                    >expand_more</span
+                  >
+                </div>
+              </label>
+            </div>
+            <p class="acs-card__desc">{{ 'accountingSettings.ledgerParentsExistingNote' | translate }}</p>
           </section>
 
           <section class="surface-card acs-card acs-card--defaults">

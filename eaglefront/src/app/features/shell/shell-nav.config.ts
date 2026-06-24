@@ -30,6 +30,9 @@ import {
 import { LEGAL_RECORDS_NAV_PERMISSION_ALIASES } from '../../core/hr/legal-records-permissions';
 import { HR_REPORT_NAV_PERMISSION_ALIASES } from '../../core/reports/hr-report-permissions';
 import { EXPENSE_CATEGORY_PERMISSIONS } from '../../core/treasury/expense-categories-permissions';
+import { EXPENSE_PERMISSIONS } from '../../core/treasury/expenses-permissions';
+import { CHEQUE_PERMISSIONS } from '../../core/treasury/cheques-permissions';
+import { ELECTRONIC_WALLET_PERMISSIONS } from '../../core/treasury/electronic-wallets-permissions';
 
 export interface ShellNavItem {
   path: string;
@@ -281,6 +284,26 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         path: '/app/treasury/expense-categories',
         labelKey: 'shell.nav.items.expenseCategories',
         viewPermission: EXPENSE_CATEGORY_PERMISSIONS.view,
+      },
+      {
+        path: '/app/treasury/expenses',
+        labelKey: 'shell.nav.items.expenses',
+        viewPermission: EXPENSE_PERMISSIONS.view,
+      },
+      {
+        path: '/app/treasury/cheques/receivable',
+        labelKey: 'shell.nav.items.chequesReceivable',
+        viewPermission: CHEQUE_PERMISSIONS.view,
+      },
+      {
+        path: '/app/treasury/cheques/payable',
+        labelKey: 'shell.nav.items.chequesPayable',
+        viewPermission: CHEQUE_PERMISSIONS.view,
+      },
+      {
+        path: '/app/treasury/electronic-wallets',
+        labelKey: 'shell.nav.items.electronicWallets',
+        viewPermission: ELECTRONIC_WALLET_PERMISSIONS.view,
       },
     ],
   },

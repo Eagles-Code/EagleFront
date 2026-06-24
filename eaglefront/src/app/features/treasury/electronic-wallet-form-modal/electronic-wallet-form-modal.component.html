@@ -1,0 +1,214 @@
+<div class="bafm-overlay" role="dialog" aria-modal="true" (click)="dismiss()">
+  <div class="bafm-dialog surface-card" (click)="$event.stopPropagation()">
+    @if (!canAccessForm()) {
+      <div class="bafm-banner bafm-banner--warn" role="status">
+        {{ 'electronicWalletForm.noPermission' | translate }}
+      </div>
+      <footer class="bafm-footer">
+        <button type="button" class="bafm-btn bafm-btn--ghost" (click)="dismiss()">
+          {{ 'electronicWalletForm.cancel' | translate }}
+        </button>
+      </footer>
+    } @else {
+      <header class="bafm-head">
+        <div class="bafm-head__brand">
+          <span class="bafm-head__icon" aria-hidden="true">
+            <span class="material-symbols-outlined" translate="no">account_balance</span>
+          </span>
+          <div>
+            <h2 class="bafm-head__title">{{ titleKey() | translate }}</h2>
+            <p class="bafm-head__subtitle">{{ subtitleKey() | translate }}</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="bafm-head__close"
+          (click)="dismiss()"
+          [disabled]="saving()"
+          [attr.aria-label]="'electronicWalletForm.closeAria' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">close</span>
+        </button>
+      </header>
+
+      @if (error()) {
+        <div class="bafm-banner bafm-banner--error" role="alert">{{ error() }}</div>
+      }
+      @if (success()) {
+        <div class="bafm-banner bafm-banner--ok" role="status">{{ success() }}</div>
+      }
+
+      @if (catalogLoading()) {
+        <p class="bafm-loading">{{ 'electronicWalletForm.loadingCatalogs' | translate }}</p>
+      } @else {
+        @if (detailLoading()) {
+          <p class="bafm-loading">{{ 'electronicWalletForm.loadingDetail' | translate }}</p>
+        }
+
+        <form class="bafm-form" [formGroup]="form" (ngSubmit)="save()">
+          <div class="bafm-grid">
+            @if (isCreate()) {
+              <label class="bafm-field bafm-field--full">
+                <span class="bafm-field__label">{{ 'electronicWalletForm.walletCode' | translate }}</span>
+                @if (nextCodeLoading()) {
+                  <input
+                    type="text"
+                    class="bafm-input bafm-input--readonly"
+                    [value]="'electronicWalletForm.loadingNextCode' | translate"
+                    readonly
+                    aria-busy="true"
+                  />
+                } @else {
+                  <input type="text" class="bafm-input bafm-input--readonly" formControlName="code" readonly />
+                }
+                <span class="bafm-field__hint">{{ 'electronicWalletForm.codePreviewHint' | translate }}</span>
+              </label>
+            } @else {
+              <label class="bafm-field bafm-field--full">
+                <span class="bafm-field__label">{{ 'electronicWalletForm.walletCode' | translate }}</span>
+                <input type="text" class="bafm-input bafm-input--readonly" formControlName="code" readonly />
+                <span class="bafm-field__hint">{{ 'electronicWalletForm.codeHint' | translate }}</span>
+              </label>
+            }
+
+            <label class="bafm-field">
+              <span class="bafm-field__label">{{ 'electronicWalletForm.nameAr' | translate }} *</span>
+              <input
+                type="text"
+                class="bafm-input"
+                formControlName="nameAr"
+                dir="rtl"
+                [attr.maxlength]="250"
+                [attr.placeholder]="'electronicWalletForm.nameArPlaceholder' | translate"
+              />
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.nameAr"
+                [maxLength]="250"
+                [errorKeys]="{
+                  required: 'electronicWalletForm.validation.nameArRequired',
+                  arabicOnly: 'forms.validation.arabicOnly',
+                  maxlength: 'forms.validation.maxLength'
+                }"
+              />
+            </label>
+
+            <label class="bafm-field">
+              <span class="bafm-field__label">{{ 'electronicWalletForm.nameEn' | translate }} *</span>
+              <input
+                type="text"
+                class="bafm-input"
+                formControlName="nameEn"
+                dir="ltr"
+                [attr.maxlength]="250"
+                [attr.placeholder]="'electronicWalletForm.nameEnPlaceholder' | translate"
+              />
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.nameEn"
+                [maxLength]="250"
+                [errorKeys]="{
+                  required: 'electronicWalletForm.validation.nameEnRequired',
+                  englishOnly: 'forms.validation.englishOnly',
+                  maxlength: 'forms.validation.maxLength'
+                }"
+              />
+            </label>
+
+            <label class="bafm-field">
+              <span class="bafm-field__label">{{ 'electronicWalletForm.currency' | translate }} *</span>
+              <select class="bafm-input" formControlName="currencyPublicId">
+                <option value="">{{ 'electronicWalletForm.currencyPlaceholder' | translate }}</option>
+                @for (c of currencies(); track c.publicId) {
+                  <option [value]="c.publicId">{{ currencyLabel(c) }}</option>
+                }
+              </select>
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.currencyPublicId"
+                [hint]="!isCreate() ? 'electronicWalletForm.currencyReadOnlyHint' : null"
+                [errorKeys]="{ required: 'electronicWalletForm.validation.currencyRequired' }"
+              />
+            </label>
+
+            <label class="bafm-field">
+              <span class="bafm-field__label">{{ 'electronicWalletForm.openingBalance' | translate }}</span>
+              <div class="bafm-input-suffix">
+                <input
+                  type="number"
+                  class="bafm-input"
+                  formControlName="openingBalance"
+                  step="0.01"
+                  min="0"
+                />
+                @if (selectedCurrencyCode(); as code) {
+                  <span class="bafm-input-suffix__tag">{{ code }}</span>
+                }
+              </div>
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.openingBalance"
+                [hint]="'electronicWalletForm.openingBalanceHint'"
+                [errorKeys]="{ min: 'electronicWalletForm.validation.openingBalanceMin' }"
+              />
+            </label>
+
+            @if (!isCreate() && currentBalance() !== null) {
+              <label class="bafm-field">
+                <span class="bafm-field__label">{{ 'electronicWalletForm.currentBalance' | translate }}</span>
+                <div class="bafm-input-lock">
+                  <span class="material-symbols-outlined bafm-input-lock__icon" translate="no">lock</span>
+                  <input
+                    type="text"
+                    class="bafm-input bafm-input--readonly"
+                    [value]="currentBalanceDisplay()"
+                    readonly
+                  />
+                </div>
+                <span class="bafm-field__hint">{{ 'electronicWalletForm.currentBalanceHint' | translate }}</span>
+              </label>
+            }
+
+            @if (!isCreate() && ledgerLabel()) {
+              <label class="bafm-field bafm-field--full">
+                <span class="bafm-field__label">{{ 'electronicWalletForm.ledgerAccount' | translate }}</span>
+                <div class="bafm-input-lock">
+                  <span class="material-symbols-outlined bafm-input-lock__icon" translate="no">account_tree</span>
+                  <input type="text" class="bafm-input bafm-input--readonly" [value]="ledgerLabel()" readonly />
+                </div>
+                <span class="bafm-field__hint">{{ 'electronicWalletForm.ledgerAccountHint' | translate }}</span>
+              </label>
+            }
+
+            @if (!isCreate()) {
+              <div class="bafm-field bafm-field--full bafm-toggle-row">
+                <div class="app-toggle-row__text">
+                  <span class="app-toggle-row__label">{{ 'electronicWalletForm.activityStatus' | translate }}</span>
+                  <span class="app-toggle-row__hint">{{ activityStatusHint() }}</span>
+                </div>
+                <label class="app-switch">
+                  <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+                  <span class="app-switch__track" aria-hidden="true"></span>
+                </label>
+              </div>
+            }
+          </div>
+
+          <footer class="bafm-footer">
+            <button type="button" class="bafm-btn bafm-btn--ghost" [disabled]="saving()" (click)="dismiss()">
+              {{ 'electronicWalletForm.cancel' | translate }}
+            </button>
+            <button
+              type="submit"
+              class="bafm-btn bafm-btn--primary"
+              [disabled]="!hasSavePermission() || saving() || catalogLoading() || detailLoading()"
+            >
+              {{ 'electronicWalletForm.save' | translate }}
+            </button>
+          </footer>
+        </form>
+      }
+    }
+  </div>
+</div>
+

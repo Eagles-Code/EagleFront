@@ -207,6 +207,7 @@ export interface SalesInvoicePostPrefs {
   paymentMethod: number;
   paymentSafePublicId: string | null;
   paymentBankAccountPublicId: string | null;
+  paymentElectronicWalletPublicId: string | null;
   paymentReferenceNo: string | null;
   paidAmount: number;
 }

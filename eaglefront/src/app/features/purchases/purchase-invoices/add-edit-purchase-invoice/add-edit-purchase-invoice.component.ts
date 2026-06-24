@@ -86,11 +86,20 @@ import { WarehousesService } from '../../../../core/warehouses/warehouses.servic
 import { SafesLookupService } from '../../../../core/treasury/safes-lookup.service';
 import { SafesService } from '../../../../core/treasury/safes.service';
 import { BankAccountsLookupService } from '../../../../core/treasury/bank-accounts-lookup.service';
+import { ElectronicWalletsLookupService } from '../../../../core/treasury/electronic-wallets-lookup.service';
 import { AccountingSettingsService } from '../../../../core/accounting/accounting-settings.service';
 import { OrganizationService } from '../../../../core/organizations/organization.service';
-import { resolveDefaultBankPublicId } from '../../../../core/treasury/payment-method.util';
+import {
+  resolveDefaultBankPublicId,
+  resolveDefaultWalletPublicId,
+  usesWalletPayment,
+} from '../../../../core/treasury/payment-method.util';
 import type { AccountingSettingDetailDto } from '../../../../core/models/accounting-setting.model';
-import type { BankAccountLedgerLookupDto, SafeLedgerLookupDto } from '../../../../core/models/ledger-dimension.model';
+import type {
+  BankAccountLedgerLookupDto,
+  ElectronicWalletLedgerLookupDto,
+  SafeLedgerLookupDto,
+} from '../../../../core/models/ledger-dimension.model';
 import { hasDuplicateSerialNumbers } from '../../../../core/util/parse-serial-numbers';
 import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
 import { ReportCurrencyService } from '../../../accounting-reports/report-currency.service';
@@ -185,6 +194,7 @@ export class AddEditPurchaseInvoiceComponent {
   private readonly safesApi = inject(SafesLookupService);
   private readonly safesBalanceApi = inject(SafesService);
   private readonly banksApi = inject(BankAccountsLookupService);
+  private readonly walletsApi = inject(ElectronicWalletsLookupService);
   private readonly settingsApi = inject(AccountingSettingsService);
   private readonly orgApi = inject(OrganizationService);
   private readonly http = inject(HttpClient);
@@ -217,6 +227,7 @@ export class AddEditPurchaseInvoiceComponent {
   protected readonly safesWithBalance = signal<SafeListItemDto[]>([]);
   protected readonly safesLoading = signal(false);
   protected readonly banks = signal<BankAccountLedgerLookupDto[]>([]);
+  protected readonly wallets = signal<ElectronicWalletLedgerLookupDto[]>([]);
   protected readonly accountingSettings = signal<AccountingSettingDetailDto | null>(null);
   protected readonly currencyPublicId = signal('');
   protected readonly currencyCode = signal('');
@@ -279,6 +290,7 @@ export class AddEditPurchaseInvoiceComponent {
     paymentMethod: [PurchaseInvoicePaymentMethod.Cash as PurchaseInvoicePaymentMethodValue, Validators.required],
     paymentSafePublicId: [''],
     paymentBankAccountPublicId: [''],
+    paymentElectronicWalletPublicId: [''],
     paymentInstrumentNo: [''],
     exchangeRate: [1, [Validators.required, Validators.min(0.0001)]],
     currencyPublicId: [''],
@@ -313,6 +325,7 @@ export class AddEditPurchaseInvoiceComponent {
   protected readonly usesChequePayment = computed(
     () => this.paymentMethod() === PurchaseInvoicePaymentMethod.Cheque,
   );
+  protected readonly usesWalletPayment = computed(() => usesWalletPayment(this.paymentMethod()));
   protected readonly requiresBatchOnDraft = computed(() => this.selectedProductDetail()?.hasBatch === true);
 
   protected readonly filteredProductSuggestions = computed(() => {
@@ -483,6 +496,11 @@ export class AddEditPurchaseInvoiceComponent {
     return `${b.code} — ${name}`;
   }
 
+  protected walletLabel(w: ElectronicWalletLedgerLookupDto): string {
+    const name = this.i18n.lang() === 'en' ? w.nameEn || w.nameAr : w.nameAr || w.nameEn;
+    return `${w.code} — ${name}`;
+  }
+
   protected defaultTaxLabel(): string {
     const tax = this.defaultTaxRate();
     if (!tax) return '—';
@@ -604,11 +622,13 @@ export class AddEditPurchaseInvoiceComponent {
   protected onPaymentMethodChange(method: PurchaseInvoicePaymentMethodValue): void {
     this.paymentMethod.set(method);
     const defaultBank = resolveDefaultBankPublicId(method, this.accountingSettings());
+    const defaultWallet = resolveDefaultWalletPublicId(method, this.accountingSettings());
     this.form.patchValue(
       {
         paymentMethod: method,
         paymentSafePublicId: '',
         paymentBankAccountPublicId: defaultBank ?? '',
+        paymentElectronicWalletPublicId: defaultWallet ?? '',
         paymentInstrumentNo: '',
       },
       { emitEvent: false },
@@ -628,6 +648,7 @@ export class AddEditPurchaseInvoiceComponent {
           paidAmount: 0,
           paymentSafePublicId: '',
           paymentBankAccountPublicId: '',
+          paymentElectronicWalletPublicId: '',
           paymentInstrumentNo: '',
         },
         { emitEvent: false },
@@ -1283,6 +1304,13 @@ export class AddEditPurchaseInvoiceComponent {
       }
       return true;
     }
+    if (usesWalletPayment(method)) {
+      if (!this.form.controls.paymentElectronicWalletPublicId.value.trim()) {
+        this.error.set(this.i18n.translate('paymentMethod.validationWalletRequired'));
+        return false;
+      }
+      return true;
+    }
     if (
       method === PurchaseInvoicePaymentMethod.Card ||
       method === PurchaseInvoicePaymentMethod.Cheque ||
@@ -1321,6 +1349,14 @@ export class AddEditPurchaseInvoiceComponent {
       return {
         paymentMethod: method,
         paymentSafePublicId: this.form.controls.paymentSafePublicId.value.trim() || null,
+      };
+    }
+    if (usesWalletPayment(method)) {
+      return {
+        paymentMethod: method,
+        paymentElectronicWalletPublicId:
+          this.form.controls.paymentElectronicWalletPublicId.value.trim() || null,
+        paymentInstrumentNo: this.form.controls.paymentInstrumentNo.value.trim() || null,
       };
     }
     return {
@@ -1735,6 +1771,7 @@ export class AddEditPurchaseInvoiceComponent {
   private loadBanks(): void {
     forkJoin({
       banks: this.banksApi.lookup().pipe(catchError(() => of([] as BankAccountLedgerLookupDto[]))),
+      wallets: this.walletsApi.lookup().pipe(catchError(() => of([] as ElectronicWalletLedgerLookupDto[]))),
       settings: this.orgApi.getLookup().pipe(
         map((orgs) => orgs[0]?.publicId ?? ''),
         switchMap((orgId) =>
@@ -1745,8 +1782,9 @@ export class AddEditPurchaseInvoiceComponent {
       ),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ banks, settings }) => {
+      .subscribe(({ banks, wallets, settings }) => {
         this.banks.set(banks);
+        this.wallets.set(wallets);
         this.accountingSettings.set(settings);
       });
   }

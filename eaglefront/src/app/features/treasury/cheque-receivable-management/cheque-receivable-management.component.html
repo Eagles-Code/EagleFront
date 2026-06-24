@@ -1,0 +1,178 @@
+<div class="bm-page">
+  @if (!hasViewPermission()) {
+    <div class="bm-banner bm-banner--warn" role="status">
+      {{ 'chequeManagement.receivableNoPermission' | translate }}
+    </div>
+  } @else {
+    <header class="bm-masthead">
+      <div class="bm-masthead__intro">
+        <h1 class="bm-masthead__title">{{ 'chequeManagement.receivableTitle' | translate }}</h1>
+        <p class="bm-masthead__breadcrumb">{{ 'chequeManagement.receivableBreadcrumb' | translate }}</p>
+        <p class="bm-masthead__description">{{ 'chequeManagement.receivableDescription' | translate }}</p>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="bm-stats" role="group" [attr.aria-label]="'chequeManagement.statsAria' | translate">
+      <div class="surface-card bm-stat">
+        <div class="bm-stat__icon-wrap">
+          <span class="material-symbols-outlined" translate="no">receipt_long</span>
+        </div>
+        <div class="bm-stat__text">
+          <span class="bm-stat__label">{{ 'chequeManagement.statTotal' | translate }}</span>
+          <span class="bm-stat__value">{{ statCountDisplay() }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bm-toolbar surface-card">
+      <div class="bm-toolbar__filters">
+        <button
+          type="button"
+          class="bm-icon-btn"
+          [disabled]="loading()"
+          (click)="refresh()"
+          [attr.aria-label]="'chequeManagement.refresh' | translate"
+        >
+          <span class="material-symbols-outlined" [class.bm-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="surface-card bm-table-card" [class.bm-table-card--busy]="loading()">
+      <div class="bm-table-scroll">
+        <table class="bm-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'chequeManagement.colNumber' | translate }}</th>
+              <th scope="col">{{ 'chequeManagement.colAmount' | translate }}</th>
+              <th scope="col">{{ 'chequeManagement.colIssueDate' | translate }}</th>
+              <th scope="col">{{ 'chequeManagement.colStatus' | translate }}</th>
+              <th scope="col">{{ 'chequeManagement.colPartner' | translate }}</th>
+              <th scope="col" class="bm-table__th-actions">{{ 'chequeManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="6" class="bm-table__empty">{{ 'chequeManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr>
+                <td class="bm-table__mono">{{ row.instrumentNumber }}</td>
+                <td class="bm-table__mono bm-table__balance">{{ money(row.amount) }}</td>
+                <td>{{ formatChequeDate(row.issueDate, i18n.lang()) }}</td>
+                <td>
+                  <span [class]="chequeStatusPillClass(row.status)">
+                    <span class="bm-pill__dot" aria-hidden="true"></span>
+                    {{ chequeStatusLabelKey(row.status) | translate }}
+                  </span>
+                </td>
+                <td>{{ partnerLabel(row) }}</td>
+                <td class="bm-table__actions">
+                  @if (hasDepositPermission() && canDepositCheque(row.direction, row.status)) {
+                    <button
+                      type="button"
+                      class="bm-icon-btn bm-icon-btn--ghost"
+                      (click)="openDeposit(row)"
+                      [attr.title]="'chequeManagement.deposit' | translate"
+                      [attr.aria-label]="'chequeManagement.deposit' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">account_balance</span>
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="app-pagination app-pagination--in-card">
+      <p class="app-pagination__summary">
+        {{
+          'chequeManagement.pagination'
+            | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+        }}
+      </p>
+      <nav class="app-pagination__nav" [attr.aria-label]="'chequeManagement.paginationNav' | translate">
+        <button
+          type="button"
+          class="app-pagination__btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
+          (click)="goPage(pageSlice().idx - 1)"
+          [attr.aria-label]="'chequeManagement.paginationPrev' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+        </button>
+        @for (p of pageNumbers(); track p) {
+          <button
+            type="button"
+            class="app-pagination__btn"
+            [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
+            [disabled]="loading()"
+            (click)="goPage(p - 1)"
+            [attr.aria-label]="'chequeManagement.paginationPage' | translate: { page: p }"
+          >
+            {{ p }}
+          </button>
+        }
+        <button
+          type="button"
+          class="app-pagination__btn"
+          [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+          (click)="goPage(pageSlice().idx + 1)"
+          [attr.aria-label]="'chequeManagement.paginationNext' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_right</span>
+        </button>
+      </nav>
+    </div>
+  }
+
+  @if (modalOpen()) {
+    <div class="chq-overlay" role="dialog" aria-modal="true" (click)="closeModal()">
+      <div class="chq-dialog surface-card" (click)="$event.stopPropagation()">
+        <header class="chq-head">
+          <h2 class="chq-head__title">{{ 'chequeManagement.depositModalTitle' | translate }}</h2>
+          <button
+            type="button"
+            class="chq-head__close"
+            [disabled]="modalBusy()"
+            (click)="closeModal()"
+            [attr.aria-label]="'chequeManagement.cancel' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">close</span>
+          </button>
+        </header>
+        <form class="chq-form" [formGroup]="depositForm" (ngSubmit)="confirmDeposit()">
+          <label class="chq-field">
+            <span class="chq-field__label">{{ 'chequeManagement.settlementBank' | translate }}</span>
+            <select formControlName="bankAccountPublicId">
+              @for (b of banks(); track b.publicId) {
+                <option [value]="b.publicId">{{ bankLabel(b) }}</option>
+              }
+            </select>
+          </label>
+          <label class="chq-field">
+            <span class="chq-field__label">{{ 'chequeManagement.settlementDate' | translate }}</span>
+            <input type="date" formControlName="settlementDate" />
+          </label>
+          <footer class="chq-footer">
+            <button type="button" class="bm-btn bm-btn--ghost" (click)="closeModal()">
+              {{ 'chequeManagement.cancel' | translate }}
+            </button>
+            <button type="submit" class="bm-btn bm-btn--primary" [disabled]="modalBusy()">
+              {{ 'chequeManagement.confirmDeposit' | translate }}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+</div>

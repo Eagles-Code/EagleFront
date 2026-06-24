@@ -1,0 +1,119 @@
+<div class="pmf-root" [class.pmf-root--expense]="isExpensePresentation()" [formGroup]="form()">
+  @if (isExpensePresentation()) {
+    <div class="pmf-field">
+      <span class="pmf-field__label">{{ 'paymentMethod.selectMethod' | translate }}</span>
+      <div
+        class="pmf-segments pmf-segments--all"
+        role="group"
+        [attr.aria-label]="'paymentMethod.selectMethod' | translate"
+      >
+        @for (method of paymentMethods; track method) {
+          <button
+            type="button"
+            class="pmf-segment"
+            [class.pmf-segment--active]="isMethodActive(method)"
+            (click)="onMethodChange(method)"
+          >
+            <span class="material-symbols-outlined" translate="no">{{ segmentIcon(method) }}</span>
+            <span>{{ methodLabel(method) }}</span>
+          </button>
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="pmf-methods" role="group" [attr.aria-label]="'paymentMethod.selectMethod' | translate">
+      @for (method of paymentMethods; track method) {
+        <button
+          type="button"
+          class="pmf-method"
+          [class.pmf-method--active]="isMethodActive(method)"
+          (click)="onMethodChange(method)"
+        >
+          {{ methodLabel(method) }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (usesSafe(currentMethod())) {
+    <div class="pmf-field">
+      <label class="pmf-field__label" for="pmf-safe">{{ treasuryAccountLabel() }}</label>
+      <div class="pmf-select-wrap">
+        <select id="pmf-safe" class="pmf-field__select" formControlName="safePublicId">
+          <option value="">{{ 'paymentMethod.selectSafe' | translate }}</option>
+          @for (s of safesForSelect(); track s.publicId) {
+            <option [value]="s.publicId">{{ safeLabel(s) }}</option>
+          }
+        </select>
+        <span class="material-symbols-outlined pmf-select-wrap__icon" translate="no">account_balance_wallet</span>
+      </div>
+      <app-form-field-footer
+        [forceShow]="showFieldErrors()"
+        [control]="form().controls['safePublicId']"
+        [errorKeys]="{ required: 'paymentMethod.validationSafeRequired' }"
+      />
+    </div>
+  }
+
+  @if (usesBank(currentMethod())) {
+    <div class="pmf-field">
+      <label class="pmf-field__label" for="pmf-bank">
+        {{ isExpensePresentation() ? ('expenseForm.treasuryBankLabel' | translate) : (usesCheque(currentMethod()) ? ('paymentMethod.chequeBank' | translate) : ('paymentMethod.bank' | translate)) }}
+      </label>
+      <div class="pmf-select-wrap">
+        <select id="pmf-bank" class="pmf-field__select" formControlName="bankAccountPublicId">
+          <option value="">{{ 'paymentMethod.selectBank' | translate }}</option>
+          @for (b of banksForSelect(); track b.publicId) {
+            <option [value]="b.publicId">{{ bankLabel(b) }}</option>
+          }
+        </select>
+        <span class="material-symbols-outlined pmf-select-wrap__icon" translate="no">account_balance</span>
+      </div>
+      <app-form-field-footer
+        [forceShow]="showFieldErrors()"
+        [control]="form().controls['bankAccountPublicId']"
+        [errorKeys]="{ required: 'paymentMethod.validationBankRequired' }"
+      />
+    </div>
+  }
+
+  @if (usesWallet(currentMethod())) {
+    <div class="pmf-field">
+      <label class="pmf-field__label" for="pmf-wallet">{{ 'paymentMethod.walletAccount' | translate }}</label>
+      <div class="pmf-select-wrap">
+        <select id="pmf-wallet" class="pmf-field__select" formControlName="electronicWalletPublicId">
+          <option value="">{{ 'paymentMethod.selectWallet' | translate }}</option>
+          @for (w of walletsForSelect(); track w.publicId) {
+            <option [value]="w.publicId">{{ walletLabel(w) }}</option>
+          }
+        </select>
+        <span class="material-symbols-outlined pmf-select-wrap__icon" translate="no">account_balance_wallet</span>
+      </div>
+      <app-form-field-footer
+        [forceShow]="showFieldErrors()"
+        [control]="form().controls['electronicWalletPublicId']"
+        [errorKeys]="{ required: 'paymentMethod.validationWalletRequired' }"
+      />
+    </div>
+  }
+
+  @if (showsReference(currentMethod())) {
+    <div class="pmf-field">
+      <label class="pmf-field__label" for="pmf-ref">{{ referenceLabel(currentMethod()) }}</label>
+      <input
+        id="pmf-ref"
+        type="text"
+        class="pmf-field__input"
+        formControlName="paymentReferenceNo"
+        [attr.placeholder]="'expenseForm.referencePlaceholder' | translate"
+      />
+      @if (referenceRequired(currentMethod())) {
+        <app-form-field-footer
+          [forceShow]="showFieldErrors()"
+          [control]="form().controls['paymentReferenceNo']"
+          [errorKeys]="{ required: 'paymentMethod.validationReferenceRequired' }"
+        />
+      }
+    </div>
+  }
+</div>

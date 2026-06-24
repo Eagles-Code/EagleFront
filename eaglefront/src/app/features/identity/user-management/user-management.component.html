@@ -12,7 +12,7 @@
       <button
         type="button"
         class="um-btn um-btn--primary"
-        [disabled]="!hasEditPermission()"
+        [disabled]="!hasCreatePermission()"
         (click)="addUser()"
         [attr.aria-label]="'userManagement.addUserAria' | translate"
       >

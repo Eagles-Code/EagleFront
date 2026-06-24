@@ -13,9 +13,13 @@
     </span>
   </nav>
 
-  @if (!hasEditPermission()) {
+  @if (!hasSavePermission()) {
     <div class="identity-banner identity-banner--warn" role="status">
-      {{ 'userForm.noEditPermission' | translate }}
+      @if (isCreate()) {
+        {{ 'userForm.noCreatePermission' | translate }}
+      } @else {
+        {{ 'userForm.noEditPermission' | translate }}
+      }
     </div>
   }
 
@@ -56,7 +60,7 @@
           type="button"
           class="identity-btn identity-btn--primary"
           (click)="submit()"
-          [disabled]="saving() || !hasEditPermission()"
+          [disabled]="saving() || !hasSavePermission()"
         >
           {{ saving() ? ('userForm.saving' | translate) : ('userForm.save' | translate) }}
         </button>

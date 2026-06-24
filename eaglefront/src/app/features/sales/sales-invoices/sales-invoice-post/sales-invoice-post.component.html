@@ -67,6 +67,7 @@
                   <option [value]="SalesInvoicePaymentMethod.Cash">{{ 'salesInvoiceForm.paymentCash' | translate }}</option>
                   <option [value]="SalesInvoicePaymentMethod.Card">{{ 'salesInvoiceForm.paymentCard' | translate }}</option>
                   <option [value]="SalesInvoicePaymentMethod.Instapay">{{ 'salesInvoiceForm.paymentInstapay' | translate }}</option>
+                  <option [value]="SalesInvoicePaymentMethod.Wallet">{{ 'paymentMethod.wallet' | translate }}</option>
                   <option [value]="SalesInvoicePaymentMethod.Cheque">{{ 'salesInvoiceForm.paymentCheque' | translate }}</option>
                 </select>
               </label>
@@ -92,6 +93,17 @@
                     <option value="">{{ 'salesInvoiceForm.selectBank' | translate }}</option>
                     @for (b of banks(); track b.publicId) {
                       <option [value]="b.publicId">{{ bankLabel(b) }}</option>
+                    }
+                  </select>
+                </label>
+              }
+              @if (usesWallet(split.controls.paymentMethod.value)) {
+                <label class="sip-field sip-field--wide">
+                  <span>{{ 'paymentMethod.walletAccount' | translate }}</span>
+                  <select class="sip-control" formControlName="electronicWalletPublicId">
+                    <option value="">{{ 'paymentMethod.selectWallet' | translate }}</option>
+                    @for (w of wallets(); track w.publicId) {
+                      <option [value]="w.publicId">{{ walletLabel(w) }}</option>
                     }
                   </select>
                 </label>

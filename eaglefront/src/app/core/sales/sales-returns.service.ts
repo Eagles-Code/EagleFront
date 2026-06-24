@@ -134,6 +134,10 @@ export class SalesReturnsService {
         safePublicId: s.safePublicId ?? null,
         BankAccountPublicId: s.bankAccountPublicId ?? null,
         bankAccountPublicId: s.bankAccountPublicId ?? null,
+        ElectronicWalletPublicId: s.electronicWalletPublicId ?? null,
+        electronicWalletPublicId: s.electronicWalletPublicId ?? null,
+        PaymentReferenceNo: s.paymentReferenceNo ?? null,
+        paymentReferenceNo: s.paymentReferenceNo ?? null,
       }));
       body['refundSplits'] = body['RefundSplits'];
     }

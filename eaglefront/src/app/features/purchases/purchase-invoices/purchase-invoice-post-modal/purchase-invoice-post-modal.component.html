@@ -62,6 +62,14 @@
             <button
               type="button"
               class="pipm-chip"
+              [class.pipm-chip--active]="form.controls.paymentMethod.value === PurchaseInvoicePaymentMethod.Wallet"
+              (click)="onPaymentMethodChange(PurchaseInvoicePaymentMethod.Wallet)"
+            >
+              {{ 'paymentMethod.wallet' | translate }}
+            </button>
+            <button
+              type="button"
+              class="pipm-chip"
               [class.pipm-chip--active]="form.controls.paymentMethod.value === PurchaseInvoicePaymentMethod.Cheque"
               (click)="onPaymentMethodChange(PurchaseInvoicePaymentMethod.Cheque)"
             >
@@ -104,6 +112,23 @@
               [forceShow]="showFieldErrors()"
               [control]="form.controls.paymentBankAccountPublicId"
               [errorKeys]="{ required: 'purchaseInvoicePostModal.validationBankRequired' }"
+            />
+          </label>
+        }
+
+        @if (usesWallet(form.controls.paymentMethod.value)) {
+          <label class="pipm-field pipm-field--full">
+            <span class="pipm-field__label">{{ 'paymentMethod.walletAccount' | translate }} *</span>
+            <select class="pipm-input" formControlName="paymentElectronicWalletPublicId">
+              <option value="">{{ 'paymentMethod.selectWallet' | translate }}</option>
+              @for (w of wallets(); track w.publicId) {
+                <option [value]="w.publicId">{{ walletLabel(w) }}</option>
+              }
+            </select>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.paymentElectronicWalletPublicId"
+              [errorKeys]="{ required: 'paymentMethod.validationWalletRequired' }"
             />
           </label>
         }

@@ -23,6 +23,7 @@ function toUpsertBody(p: AccountingSettingUpsertPayload): Record<string, unknown
     DefaultNotesPayableAccountPublicId: p.defaultNotesPayableAccountPublicId,
     DefaultCardBankAccountPublicId: p.defaultCardBankAccountPublicId,
     DefaultInstapayBankAccountPublicId: p.defaultInstapayBankAccountPublicId,
+    DefaultElectronicWalletPublicId: p.defaultElectronicWalletPublicId,
     AutoPostSalesInvoices: p.autoPostSalesInvoices,
   };
 }

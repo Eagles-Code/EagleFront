@@ -32,6 +32,7 @@ import type { SafeLedgerLookupDto } from '../../../../core/models/ledger-dimensi
 import type { BankAccountLedgerLookupDto } from '../../../../core/models/ledger-dimension.model';
 import { SafesLookupService } from '../../../../core/treasury/safes-lookup.service';
 import { BankAccountsLookupService } from '../../../../core/treasury/bank-accounts-lookup.service';
+import { ElectronicWalletsLookupService } from '../../../../core/treasury/electronic-wallets-lookup.service';
 import { AccountingSettingsService } from '../../../../core/accounting/accounting-settings.service';
 import { OrganizationService } from '../../../../core/organizations/organization.service';
 import type { AccountingSettingDetailDto } from '../../../../core/models/accounting-setting.model';
@@ -39,9 +40,12 @@ import {
   usesBankPayment,
   usesChequePayment,
   usesSafePayment,
+  usesWalletPayment,
   requiresMandatoryPaymentReference,
   resolveDefaultBankPublicId,
+  resolveDefaultWalletPublicId,
 } from '../../../../core/treasury/payment-method.util';
+import type { ElectronicWalletLedgerLookupDto } from '../../../../core/models/ledger-dimension.model';
 import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
 import {
   canPostSalesInvoice,
@@ -75,6 +79,7 @@ export class SalesInvoicePostComponent {
   private readonly api = inject(SalesInvoicesService);
   private readonly safesApi = inject(SafesLookupService);
   private readonly banksApi = inject(BankAccountsLookupService);
+  private readonly walletsApi = inject(ElectronicWalletsLookupService);
   private readonly settingsApi = inject(AccountingSettingsService);
   private readonly orgApi = inject(OrganizationService);
   private readonly printService = inject(SalesPrintService);
@@ -85,6 +90,7 @@ export class SalesInvoicePostComponent {
   protected readonly detail = signal<SalesInvoiceDetailDto | null>(null);
   protected readonly safes = signal<SafeLedgerLookupDto[]>([]);
   protected readonly banks = signal<BankAccountLedgerLookupDto[]>([]);
+  protected readonly wallets = signal<ElectronicWalletLedgerLookupDto[]>([]);
   protected readonly accountingSettings = signal<AccountingSettingDetailDto | null>(null);
 
   protected readonly splits = this.fb.array([
@@ -173,6 +179,15 @@ export class SalesInvoicePostComponent {
     return usesChequePayment(method);
   }
 
+  protected usesWallet(method: SalesInvoicePaymentMethodValue): boolean {
+    return usesWalletPayment(method);
+  }
+
+  protected walletLabel(w: ElectronicWalletLedgerLookupDto): string {
+    const name = this.i18n.lang() === 'en' ? w.nameEn || w.nameAr : w.nameAr || w.nameEn;
+    return `${w.code} — ${name}`;
+  }
+
   protected requiresReference(method: SalesInvoicePaymentMethodValue): boolean {
     return requiresMandatoryPaymentReference(method);
   }
@@ -188,11 +203,13 @@ export class SalesInvoicePostComponent {
 
   protected onMethodChange(index: number, method: SalesInvoicePaymentMethodValue): void {
     const defaultBank = resolveDefaultBankPublicId(method, this.accountingSettings());
+    const defaultWallet = resolveDefaultWalletPublicId(method, this.accountingSettings());
     const group = this.splits.at(index);
     group.patchValue({
       paymentMethod: method,
       safePublicId: '',
       bankAccountPublicId: defaultBank ?? '',
+      electronicWalletPublicId: defaultWallet ?? '',
       paymentReferenceNo: '',
     });
   }
@@ -233,6 +250,10 @@ export class SalesInvoicePostComponent {
           this.error.set(this.i18n.translate('salesInvoicePost.validationBankRequired'));
           return;
         }
+        if (this.usesWallet(method) && !ctrl.controls.electronicWalletPublicId.value.trim()) {
+          this.error.set(this.i18n.translate('paymentMethod.validationWalletRequired'));
+          return;
+        }
         if (this.requiresReference(method) && !ctrl.controls.paymentReferenceNo.value.trim()) {
           this.error.set(this.i18n.translate('salesInvoicePost.validationReferenceRequired'));
           return;
@@ -252,6 +273,9 @@ export class SalesInvoicePostComponent {
                 this.usesBank(v.paymentMethod) || this.usesCheque(v.paymentMethod)
                   ? v.bankAccountPublicId.trim() || null
                   : null,
+              electronicWalletPublicId: this.usesWallet(v.paymentMethod)
+                ? v.electronicWalletPublicId.trim() || null
+                : null,
               paymentReferenceNo: v.paymentReferenceNo?.trim() || null,
             };
           })
@@ -290,6 +314,7 @@ export class SalesInvoicePostComponent {
       amount: [amount, [Validators.required, Validators.min(0.01)]],
       safePublicId: [''],
       bankAccountPublicId: [''],
+      electronicWalletPublicId: [''],
       paymentReferenceNo: [''],
     });
   }
@@ -330,6 +355,7 @@ export class SalesInvoicePostComponent {
     forkJoin({
       safes: this.safesApi.lookup(branchId).pipe(catchError(() => of([] as SafeLedgerLookupDto[]))),
       banks: this.banksApi.lookup().pipe(catchError(() => of([] as BankAccountLedgerLookupDto[]))),
+      wallets: this.walletsApi.lookup().pipe(catchError(() => of([] as ElectronicWalletLedgerLookupDto[]))),
       settings: this.orgApi.getLookup().pipe(
         map((orgs) => orgs[0]?.publicId ?? ''),
         switchMap((orgId) =>
@@ -340,9 +366,10 @@ export class SalesInvoicePostComponent {
       ),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ safes, banks, settings }) => {
+      .subscribe(({ safes, banks, wallets, settings }) => {
         this.safes.set(safes);
         this.banks.set(banks);
+        this.wallets.set(wallets);
         this.accountingSettings.set(settings);
       });
   }
@@ -369,9 +396,14 @@ export class SalesInvoicePostComponent {
         prefs.paymentMethod as SalesInvoicePaymentMethodValue,
         this.accountingSettings(),
       );
+      const defaultWallet = resolveDefaultWalletPublicId(
+        prefs.paymentMethod as SalesInvoicePaymentMethodValue,
+        this.accountingSettings(),
+      );
       group.patchValue({
         safePublicId: prefs.paymentSafePublicId ?? '',
         bankAccountPublicId: prefs.paymentBankAccountPublicId ?? defaultBank ?? '',
+        electronicWalletPublicId: prefs.paymentElectronicWalletPublicId ?? defaultWallet ?? '',
         paymentReferenceNo: prefs.paymentReferenceNo ?? '',
       });
       return;

@@ -867,6 +867,55 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'treasury/expenses/new',
+        loadComponent: () =>
+          import('./features/treasury/add-edit-expense/add-edit-expense.component').then(
+            (m) => m.AddEditExpenseComponent,
+          ),
+      },
+      {
+        path: 'treasury/expenses/:publicId/post',
+        loadComponent: () =>
+          import('./features/treasury/add-edit-expense/add-edit-expense.component').then(
+            (m) => m.AddEditExpenseComponent,
+          ),
+      },
+      {
+        path: 'treasury/expenses/:publicId/edit',
+        loadComponent: () =>
+          import('./features/treasury/add-edit-expense/add-edit-expense.component').then(
+            (m) => m.AddEditExpenseComponent,
+          ),
+      },
+      {
+        path: 'treasury/expenses',
+        loadComponent: () =>
+          import('./features/treasury/expense-management/expense-management.component').then(
+            (m) => m.ExpenseManagementComponent,
+          ),
+      },
+      {
+        path: 'treasury/cheques/receivable',
+        loadComponent: () =>
+          import('./features/treasury/cheque-receivable-management/cheque-receivable-management.component').then(
+            (m) => m.ChequeReceivableManagementComponent,
+          ),
+      },
+      {
+        path: 'treasury/cheques/payable',
+        loadComponent: () =>
+          import('./features/treasury/cheque-payable-management/cheque-payable-management.component').then(
+            (m) => m.ChequePayableManagementComponent,
+          ),
+      },
+      {
+        path: 'treasury/electronic-wallets',
+        loadComponent: () =>
+          import('./features/treasury/electronic-wallet-management/electronic-wallet-management.component').then(
+            (m) => m.ElectronicWalletManagementComponent,
+          ),
+      },
+      {
         path: 'hr/job-titles/new',
         loadComponent: () =>
           import('./features/hr/add-edit-job-title/add-edit-job-title.component').then(

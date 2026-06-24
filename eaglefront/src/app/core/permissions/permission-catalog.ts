@@ -260,6 +260,12 @@ export const PERMISSION_RESOURCE_CATALOG: readonly ResourcePermissionDefinition[
     nameAr: 'مدفوعات الفواتير',
     nameEn: 'Invoice payments',
   },
+  {
+    resourceCode: 'treasury.cheque',
+    moduleKey: 'Treasury',
+    nameAr: 'الشيكات',
+    nameEn: 'Cheques',
+  },
   { resourceCode: 'hr.department', moduleKey: 'HR', nameAr: 'الأقسام', nameEn: 'Departments' },
   { resourceCode: 'hr.job-title', moduleKey: 'HR', nameAr: 'المسميات الوظيفية', nameEn: 'Job titles' },
   { resourceCode: 'hr.employee', moduleKey: 'HR', nameAr: 'الموظفون', nameEn: 'Employees' },

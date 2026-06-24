@@ -137,6 +137,7 @@
                 >
                   @if (refundChannel() === 'safe') {
                     <option [value]="SalesReturnRefundMethod.Cash">{{ 'salesReturnPost.methodCash' | translate }}</option>
+                    <option [value]="SalesReturnRefundMethod.Wallet">{{ 'paymentMethod.wallet' | translate }}</option>
                   } @else {
                     <option [value]="SalesReturnRefundMethod.BankTransfer">{{ 'salesReturnPost.methodBank' | translate }}</option>
                     <option [value]="SalesReturnRefundMethod.Card">{{ 'salesReturnPost.methodCard' | translate }}</option>
@@ -152,6 +153,17 @@
                     <option value="">{{ 'salesReturnForm.selectSafe' | translate }}</option>
                     @for (s of safes(); track s.publicId) {
                       <option [value]="s.publicId">{{ safeLabel(s) }}</option>
+                    }
+                  </select>
+                </label>
+              }
+              @if (usesWallet(split.controls.paymentMethod.value)) {
+                <label class="srp-field srp-field--wide">
+                  <span>{{ 'paymentMethod.wallet' | translate }}</span>
+                  <select class="srp-control" formControlName="electronicWalletPublicId">
+                    <option value="">{{ 'paymentMethod.selectWallet' | translate }}</option>
+                    @for (w of wallets(); track w.publicId) {
+                      <option [value]="w.publicId">{{ walletLabel(w) }}</option>
                     }
                   </select>
                 </label>

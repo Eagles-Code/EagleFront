@@ -34,11 +34,15 @@
 
             <label class="spp-field">
               <span>{{ 'salesPos.paymentModal.method' | translate }}</span>
-              <select formControlName="paymentMethod">
-                <option [ngValue]="SalesInvoicePaymentMethod.Cash">{{ 'salesPos.paymentModal.methodCash' | translate }}</option>
-                <option [ngValue]="SalesInvoicePaymentMethod.Card">{{ 'salesPos.paymentModal.methodCard' | translate }}</option>
-                <option [ngValue]="SalesInvoicePaymentMethod.Instapay">{{ 'salesInvoiceForm.paymentInstapay' | translate }}</option>
-                <option [ngValue]="SalesInvoicePaymentMethod.Cheque">{{ 'salesPos.paymentModal.methodCheque' | translate }}</option>
+              <select
+                formControlName="paymentMethod"
+                (change)="onSplitMethodChange($index, $any($event.target).value)"
+              >
+                <option [value]="SalesInvoicePaymentMethod.Cash">{{ 'salesPos.paymentModal.methodCash' | translate }}</option>
+                <option [value]="SalesInvoicePaymentMethod.Card">{{ 'salesPos.paymentModal.methodCard' | translate }}</option>
+                <option [value]="SalesInvoicePaymentMethod.Instapay">{{ 'salesInvoiceForm.paymentInstapay' | translate }}</option>
+                <option [value]="SalesInvoicePaymentMethod.Cheque">{{ 'salesPos.paymentModal.methodCheque' | translate }}</option>
+                <option [value]="SalesInvoicePaymentMethod.Wallet">{{ 'paymentMethod.wallet' | translate }}</option>
               </select>
             </label>
 
@@ -57,7 +61,7 @@
               />
             </label>
 
-            @if (usesSafe(row.controls.paymentMethod.value)) {
+            @if (usesSafe(splitMethodAt($index))) {
               <label class="spp-field">
                 <span>{{ 'salesPos.paymentModal.safe' | translate }}</span>
                 <select formControlName="safePublicId">
@@ -73,10 +77,10 @@
                 />
               </label>
             }
-            @if (usesBank(row.controls.paymentMethod.value) || usesCheque(row.controls.paymentMethod.value)) {
+            @if (usesBank(splitMethodAt($index)) || usesCheque(splitMethodAt($index))) {
               <label class="spp-field">
                 <span>{{
-                  usesCheque(row.controls.paymentMethod.value)
+                  usesCheque(splitMethodAt($index))
                     ? ('paymentMethod.chequeBank' | translate)
                     : ('salesPos.paymentModal.bank' | translate)
                 }}</span>
@@ -93,8 +97,24 @@
                 />
               </label>
             }
+            @if (usesWallet(splitMethodAt($index))) {
+              <label class="spp-field">
+                <span>{{ 'paymentMethod.walletAccount' | translate }}</span>
+                <select formControlName="electronicWalletPublicId">
+                  <option value="">{{ 'paymentMethod.selectWallet' | translate }}</option>
+                  @for (w of wallets(); track w.publicId) {
+                    <option [value]="w.publicId">{{ walletLabel(w) }}</option>
+                  }
+                </select>
+                <app-form-field-footer
+                  [control]="row.controls.electronicWalletPublicId"
+                  [forceShow]="showFieldErrors()"
+                  errorKey="paymentMethod.validationWalletRequired"
+                />
+              </label>
+            }
 
-            @if (requiresReference(row.controls.paymentMethod.value)) {
+            @if (requiresReference(splitMethodAt($index))) {
               <label class="spp-field">
                 <span>{{ 'salesPos.paymentModal.reference' | translate }}</span>
                 <input type="text" formControlName="paymentReferenceNo" autocomplete="off" />

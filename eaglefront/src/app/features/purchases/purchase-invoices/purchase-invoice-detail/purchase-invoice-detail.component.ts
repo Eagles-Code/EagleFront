@@ -205,6 +205,7 @@ export class PurchaseInvoiceDetailComponent {
           paymentMethod: needsPayment ? confirm.paymentMethod ?? undefined : undefined,
           paymentSafePublicId: confirm.paymentSafePublicId,
           paymentBankAccountPublicId: confirm.paymentBankAccountPublicId,
+          paymentElectronicWalletPublicId: confirm.paymentElectronicWalletPublicId,
           paymentInstrumentNo: confirm.paymentInstrumentNo,
           idempotencyKey: crypto.randomUUID(),
         }),

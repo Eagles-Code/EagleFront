@@ -13,6 +13,7 @@ export interface AccountingSettingDetailDto {
   defaultNotesPayableAccountPublicId: string | null;
   defaultCardBankAccountPublicId: string | null;
   defaultInstapayBankAccountPublicId: string | null;
+  defaultElectronicWalletPublicId: string | null;
   autoPostSalesInvoices: boolean;
 }
 
@@ -29,5 +30,6 @@ export interface AccountingSettingUpsertPayload {
   defaultNotesPayableAccountPublicId: string | null;
   defaultCardBankAccountPublicId: string | null;
   defaultInstapayBankAccountPublicId: string | null;
+  defaultElectronicWalletPublicId: string | null;
   autoPostSalesInvoices: boolean;
 }

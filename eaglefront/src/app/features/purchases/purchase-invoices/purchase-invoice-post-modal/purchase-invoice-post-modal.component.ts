@@ -28,19 +28,24 @@ import {
   type PurchaseSettlementTermsValue,
 } from '../../../../core/purchases/purchase-invoice.model';
 import { BankAccountsLookupService } from '../../../../core/treasury/bank-accounts-lookup.service';
+import { ElectronicWalletsLookupService } from '../../../../core/treasury/electronic-wallets-lookup.service';
 import { SafesLookupService } from '../../../../core/treasury/safes-lookup.service';
 import {
   usesBankPayment,
   usesChequePayment,
   usesSafePayment,
+  usesWalletPayment,
   requiresMandatoryPaymentReference,
   resolveDefaultBankPublicId,
+  resolveDefaultWalletPublicId,
 } from '../../../../core/treasury/payment-method.util';
+import type { ElectronicWalletLedgerLookupDto } from '../../../../core/models/ledger-dimension.model';
 
 export interface PurchaseInvoicePostConfirm {
   paymentMethod: PurchaseInvoicePaymentMethodValue | null;
   paymentSafePublicId: string | null;
   paymentBankAccountPublicId: string | null;
+  paymentElectronicWalletPublicId: string | null;
   paymentInstrumentNo: string | null;
 }
 
@@ -73,12 +78,14 @@ export class PurchaseInvoicePostModalComponent {
   protected readonly i18n = inject(I18nService);
   private readonly safesApi = inject(SafesLookupService);
   private readonly banksApi = inject(BankAccountsLookupService);
+  private readonly walletsApi = inject(ElectronicWalletsLookupService);
   private readonly settingsApi = inject(AccountingSettingsService);
   private readonly orgApi = inject(OrganizationService);
 
   protected readonly safesLoading = signal(false);
   protected readonly safes = signal<SafeLedgerLookupDto[]>([]);
   protected readonly banks = signal<BankAccountLedgerLookupDto[]>([]);
+  protected readonly wallets = signal<ElectronicWalletLedgerLookupDto[]>([]);
   protected readonly accountingSettings = signal<AccountingSettingDetailDto | null>(null);
   protected readonly showFieldErrors = signal(false);
 
@@ -86,6 +93,7 @@ export class PurchaseInvoicePostModalComponent {
     paymentMethod: [PurchaseInvoicePaymentMethod.Cash as PurchaseInvoicePaymentMethodValue],
     paymentSafePublicId: [''],
     paymentBankAccountPublicId: [''],
+    paymentElectronicWalletPublicId: [''],
     paymentInstrumentNo: [''],
   });
 
@@ -112,11 +120,13 @@ export class PurchaseInvoicePostModalComponent {
       const method = this.initialPaymentMethod();
       const settings = this.accountingSettings();
       const defaultBank = resolveDefaultBankPublicId(method, settings);
+      const defaultWallet = resolveDefaultWalletPublicId(method, settings);
       this.form.patchValue(
         {
           paymentMethod: method,
           paymentSafePublicId: this.initialSafeId()?.trim() ?? '',
           paymentBankAccountPublicId: this.initialBankId()?.trim() || defaultBank || '',
+          paymentElectronicWalletPublicId: defaultWallet ?? '',
           paymentInstrumentNo: this.initialInstrumentNo()?.trim() ?? '',
         },
         { emitEvent: false },
@@ -129,6 +139,7 @@ export class PurchaseInvoicePostModalComponent {
       forkJoin({
         safes: this.safesApi.lookup(branchId).pipe(catchError(() => of([] as SafeLedgerLookupDto[]))),
         banks: this.banksApi.lookup().pipe(catchError(() => of([] as BankAccountLedgerLookupDto[]))),
+        wallets: this.walletsApi.lookup().pipe(catchError(() => of([] as ElectronicWalletLedgerLookupDto[]))),
         settings: this.orgApi.getLookup().pipe(
           map((orgs) => orgs[0]?.publicId ?? ''),
           switchMap((orgId) =>
@@ -140,14 +151,19 @@ export class PurchaseInvoicePostModalComponent {
       })
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next: ({ safes, banks, settings }) => {
+          next: ({ safes, banks, wallets, settings }) => {
             this.safes.set(safes);
             this.banks.set(banks);
+            this.wallets.set(wallets);
             this.accountingSettings.set(settings);
             this.safesLoading.set(false);
             const bankDefault = resolveDefaultBankPublicId(this.form.controls.paymentMethod.value, settings);
+            const walletDefault = resolveDefaultWalletPublicId(this.form.controls.paymentMethod.value, settings);
             if (bankDefault && !this.form.controls.paymentBankAccountPublicId.value.trim()) {
               this.form.controls.paymentBankAccountPublicId.setValue(bankDefault, { emitEvent: false });
+            }
+            if (walletDefault && !this.form.controls.paymentElectronicWalletPublicId.value.trim()) {
+              this.form.controls.paymentElectronicWalletPublicId.setValue(walletDefault, { emitEvent: false });
             }
           },
           error: () => this.safesLoading.set(false),
@@ -177,12 +193,23 @@ export class PurchaseInvoicePostModalComponent {
     return usesChequePayment(method);
   }
 
+  protected usesWallet(method: PurchaseInvoicePaymentMethodValue | number): boolean {
+    return usesWalletPayment(method);
+  }
+
+  protected walletLabel(row: ElectronicWalletLedgerLookupDto): string {
+    const name = this.i18n.lang() === 'en' ? row.nameEn || row.nameAr : row.nameAr || row.nameEn;
+    return `${row.code} — ${name}`;
+  }
+
   protected onPaymentMethodChange(method: PurchaseInvoicePaymentMethodValue): void {
     const defaultBank = resolveDefaultBankPublicId(method, this.accountingSettings());
+    const defaultWallet = resolveDefaultWalletPublicId(method, this.accountingSettings());
     this.form.patchValue({
       paymentMethod: method,
       paymentSafePublicId: '',
       paymentBankAccountPublicId: defaultBank ?? '',
+      paymentElectronicWalletPublicId: defaultWallet ?? '',
       paymentInstrumentNo: '',
     });
   }
@@ -198,6 +225,7 @@ export class PurchaseInvoicePostModalComponent {
         paymentMethod: null,
         paymentSafePublicId: null,
         paymentBankAccountPublicId: null,
+        paymentElectronicWalletPublicId: null,
         paymentInstrumentNo: null,
       });
       return;
@@ -206,6 +234,7 @@ export class PurchaseInvoicePostModalComponent {
     const method = this.form.controls.paymentMethod.value;
     const safeId = this.form.controls.paymentSafePublicId.value.trim() || null;
     const bankId = this.form.controls.paymentBankAccountPublicId.value.trim() || null;
+    const walletId = this.form.controls.paymentElectronicWalletPublicId.value.trim() || null;
     const instrumentNo = this.form.controls.paymentInstrumentNo.value.trim() || null;
 
     if (this.usesSafe(method) && !safeId) {
@@ -218,6 +247,11 @@ export class PurchaseInvoicePostModalComponent {
       this.form.controls.paymentBankAccountPublicId.setErrors({ required: true });
       return;
     }
+    if (this.usesWallet(method) && !walletId) {
+      this.form.controls.paymentElectronicWalletPublicId.markAsTouched();
+      this.form.controls.paymentElectronicWalletPublicId.setErrors({ required: true });
+      return;
+    }
     if (requiresMandatoryPaymentReference(method) && !instrumentNo) {
       this.form.controls.paymentInstrumentNo.markAsTouched();
       this.form.controls.paymentInstrumentNo.setErrors({ required: true });
@@ -228,6 +262,7 @@ export class PurchaseInvoicePostModalComponent {
       paymentMethod: method,
       paymentSafePublicId: this.usesSafe(method) ? safeId : null,
       paymentBankAccountPublicId: this.usesBank(method) || this.usesCheque(method) ? bankId : null,
+      paymentElectronicWalletPublicId: this.usesWallet(method) ? walletId : null,
       paymentInstrumentNo: instrumentNo,
     });
   }

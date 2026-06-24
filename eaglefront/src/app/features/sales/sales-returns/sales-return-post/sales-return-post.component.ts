@@ -32,11 +32,14 @@ import {
   usesBankPayment,
   usesChequePayment,
   usesSafePayment,
+  usesWalletPayment,
   requiresPaymentReference,
   requiresMandatoryPaymentReference,
 } from '../../../../core/treasury/payment-method.util';
 import { SafesLookupService } from '../../../../core/treasury/safes-lookup.service';
 import { BankAccountsLookupService } from '../../../../core/treasury/bank-accounts-lookup.service';
+import { ElectronicWalletsLookupService } from '../../../../core/treasury/electronic-wallets-lookup.service';
+import type { ElectronicWalletLedgerLookupDto } from '../../../../core/models/ledger-dimension.model';
 import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
 import { canPostSalesReturn, formatSalesReturnDate, reasonLabel, roundMoney } from '../sales-return.util';
 
@@ -61,6 +64,7 @@ export class SalesReturnPostComponent {
   private readonly api = inject(SalesReturnsService);
   private readonly safesApi = inject(SafesLookupService);
   private readonly banksApi = inject(BankAccountsLookupService);
+  private readonly walletsApi = inject(ElectronicWalletsLookupService);
 
   protected readonly loading = signal(true);
   protected readonly posting = signal(false);
@@ -70,6 +74,7 @@ export class SalesReturnPostComponent {
   protected readonly preview = signal<SalesReturnPostPreviewDto | null>(null);
   protected readonly safes = signal<SafeLedgerLookupDto[]>([]);
   protected readonly banks = signal<BankAccountLedgerLookupDto[]>([]);
+  protected readonly wallets = signal<ElectronicWalletLedgerLookupDto[]>([]);
   protected readonly refundChannel = signal<RefundChannel>('safe');
 
   protected readonly splits = this.fb.array([
@@ -142,6 +147,11 @@ export class SalesReturnPostComponent {
     return `${b.code} — ${name}`;
   }
 
+  protected walletLabel(w: ElectronicWalletLedgerLookupDto): string {
+    const name = this.i18n.lang() === 'en' ? w.nameEn || w.nameAr : w.nameAr || w.nameEn;
+    return `${w.code} — ${name}`;
+  }
+
   protected setRefundChannel(channel: RefundChannel): void {
     this.refundChannel.set(channel);
     const defaultMethod =
@@ -162,6 +172,10 @@ export class SalesReturnPostComponent {
 
   protected usesCheque(method: SalesReturnRefundMethodValue | number): boolean {
     return usesChequePayment(Number(method) as SalesReturnRefundMethodValue);
+  }
+
+  protected usesWallet(method: SalesReturnRefundMethodValue | number): boolean {
+    return usesWalletPayment(Number(method) as SalesReturnRefundMethodValue);
   }
 
   protected requiresReference(method: SalesReturnRefundMethodValue | number): boolean {
@@ -188,6 +202,7 @@ export class SalesReturnPostComponent {
       paymentMethod: parsed,
       safePublicId: '',
       bankAccountPublicId: '',
+      electronicWalletPublicId: '',
     });
     this.refreshPreview();
   }
@@ -225,6 +240,10 @@ export class SalesReturnPostComponent {
         this.error.set(this.i18n.translate('salesReturnPost.validationBankRequired'));
         return;
       }
+      if (this.usesWallet(method) && !ctrl.controls.electronicWalletPublicId.value.trim()) {
+        this.error.set(this.i18n.translate('paymentMethod.validationWalletRequired'));
+        return;
+      }
       if (
         requiresMandatoryPaymentReference(method) &&
         !ctrl.controls.paymentReferenceNo.value.trim()
@@ -245,6 +264,7 @@ export class SalesReturnPostComponent {
           this.usesBank(method) || this.usesCheque(method)
             ? v.bankAccountPublicId.trim() || null
             : null,
+        electronicWalletPublicId: this.usesWallet(method) ? v.electronicWalletPublicId.trim() || null : null,
         paymentReferenceNo: v.paymentReferenceNo.trim() || null,
       };
     });
@@ -272,6 +292,7 @@ export class SalesReturnPostComponent {
       amount: [amount, [Validators.required, Validators.min(0.01)]],
       safePublicId: [''],
       bankAccountPublicId: [''],
+      electronicWalletPublicId: [''],
       paymentReferenceNo: [''],
     });
   }
@@ -313,11 +334,13 @@ export class SalesReturnPostComponent {
     forkJoin({
       safes: this.safesApi.lookup(branchId).pipe(catchError(() => of([] as SafeLedgerLookupDto[]))),
       banks: this.banksApi.lookup().pipe(catchError(() => of([] as BankAccountLedgerLookupDto[]))),
+      wallets: this.walletsApi.lookup().pipe(catchError(() => of([] as ElectronicWalletLedgerLookupDto[]))),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ safes, banks }) => {
+      .subscribe(({ safes, banks, wallets }) => {
         this.safes.set(safes);
         this.banks.set(banks);
+        this.wallets.set(wallets);
       });
   }
 

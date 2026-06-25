@@ -1,7 +1,9 @@
 <div class="doc-att-upload-block">
-  <span class="doc-att-upload__label">
-    {{ i18nPrefix() + '.attachments' | translate: { count: attachments().length } }}
-  </span>
+  @if (!hideLabel()) {
+    <span class="doc-att-upload__label">
+      {{ i18nPrefix() + '.attachments' | translate: { count: attachments().length } }}
+    </span>
+  }
 
   @if (validationMessage(); as code) {
     <p class="doc-att-upload__error" role="alert">

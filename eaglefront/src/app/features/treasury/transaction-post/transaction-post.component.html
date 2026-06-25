@@ -1,0 +1,99 @@
+<div class="tp-page" [attr.data-locale]="i18n.lang()">
+  @if (loading()) {
+    <p class="tp-loading">{{ 'transactionPost.loading' | translate }}</p>
+  } @else {
+    @if (error()) {
+      <div class="tp-banner tp-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (postedJournalId()) {
+      <div class="tp-banner tp-banner--ok" role="status">
+        {{ 'transactionPost.success' | translate }}
+        <a class="tp-link" [routerLink]="['/app/journal-entries', postedJournalId()]">
+          {{ 'transactionPost.viewJournal' | translate }}
+        </a>
+      </div>
+    }
+
+    @if (detail(); as d) {
+      <header class="tp-masthead">
+        <div class="tp-masthead__intro">
+          <h1 class="tp-masthead__title">{{ 'transactionPost.title' | translate }}</h1>
+          <p class="tp-masthead__subtitle">{{ d.documentNo }}</p>
+        </div>
+        <div class="tp-masthead__actions">
+          @if (hasPrintPermission()) {
+            <button type="button" class="tp-btn tp-btn--outline" (click)="printTransaction()">
+              <span class="material-symbols-outlined" translate="no">print</span>
+              {{ 'addEditTransaction.print' | translate }}
+            </button>
+          }
+          <button type="button" class="tp-btn tp-btn--outline" (click)="back()">
+            {{ 'transactionPost.back' | translate }}
+          </button>
+        </div>
+      </header>
+
+      <div class="tp-layout">
+        <section class="surface-card tp-card tp-summary">
+          <h2 class="tp-card__title">
+            <span class="material-symbols-outlined" translate="no">summarize</span>
+            {{ 'transactionPost.summaryTitle' | translate }}
+          </h2>
+          <dl class="tp-summary__list">
+            <div>
+              <dt>{{ 'transactionPost.type' | translate }}</dt>
+              <dd>{{ typeLabelKey(d.transactionType) | translate }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'transactionPost.method' | translate }}</dt>
+              <dd>{{ methodLabelKey(d.paymentMethodType) | translate }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'transactionPost.date' | translate }}</dt>
+              <dd>{{ formatDate(d.transactionDate, i18n.lang()) }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'transactionPost.amount' | translate }}</dt>
+              <dd class="tp-summary__amount">{{ money(d.amount, d.currencyCode) }}</dd>
+            </div>
+          </dl>
+
+          @if (needsAdjustmentDirection()) {
+            <div class="tp-adjustment" [formGroup]="postForm">
+              <label class="tp-check">
+                <input type="checkbox" formControlName="adjustmentIncreasesCash" />
+                {{ 'transactionPost.adjustmentIncreases' | translate }}
+              </label>
+            </div>
+          }
+
+          <p class="tp-hint">{{ 'transactionPost.autoGlHint' | translate }}</p>
+
+          <button type="button" class="tp-btn tp-btn--primary tp-btn--block" [disabled]="!canPost()" (click)="post()">
+            <span class="material-symbols-outlined" translate="no">task_alt</span>
+            {{ (posting() ? 'transactionPost.posting' : 'transactionPost.submit') | translate }}
+          </button>
+        </section>
+
+        @if (attachmentItems().length) {
+          <section class="surface-card tp-card tp-attachments">
+            <h2 class="tp-card__title">
+              <span class="material-symbols-outlined" translate="no">attach_file</span>
+              {{ 'transactionPost.attachmentsTitle' | translate }}
+            </h2>
+            <app-document-attachments-section
+              i18nPrefix="addEditTransaction"
+              [hideLabel]="true"
+              [compact]="true"
+              [attachments]="attachmentItems()"
+              [canEdit]="false"
+              [downloadBusyId]="attachmentDownloadBusyId()"
+              (downloadRequested)="onAttachmentDownload($event)"
+            />
+          </section>
+        }
+      </div>
+    }
+  }
+</div>

@@ -1,0 +1,90 @@
+@use '../../../core/forms/form-controls' as form;
+
+$treasury-select-arrow-space: 2.75rem;
+$treasury-search-icon-space: 2.25rem;
+$treasury-amount-prefix-space: 2.75rem;
+
+@mixin treasury-control-base {
+  @include form.eagle-form-control-base;
+  min-height: 2.75rem;
+  width: 100%;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-background, #f7fafc);
+  text-align: start;
+  color: var(--color-on-surface);
+
+  &::placeholder {
+    color: color-mix(in srgb, var(--color-on-surface-variant) 72%, transparent);
+  }
+
+  &:focus {
+    background: var(--color-background, #f7fafc);
+  }
+}
+
+@mixin treasury-select-addon {
+  @include form.eagle-form-select-rules;
+  padding-inline-end: $treasury-select-arrow-space;
+  cursor: pointer;
+}
+
+@mixin treasury-select-arrow-rtl {
+  [dir='rtl'] &,
+  :host-context([dir='rtl']) &,
+  :host-context([data-locale='ar']) &,
+  [data-locale='ar'] & {
+    background-position:
+      1.35rem calc(50% + 0.1rem),
+      1rem calc(50% + 0.1rem);
+  }
+}
+
+@mixin treasury-search-addon {
+  padding-inline-start: calc(var(--space-md) + #{$treasury-search-icon-space});
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='%23555f71'%3E%3Cpath d='M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 1.15rem;
+  background-position: var(--space-md) center;
+
+  [dir='rtl'] &,
+  :host-context([dir='rtl']) & {
+    background-position: calc(100% - var(--space-md)) center;
+    padding-inline-start: var(--space-md);
+    padding-inline-end: calc(var(--space-md) + #{$treasury-search-icon-space});
+  }
+}
+
+@mixin treasury-amount-wrap {
+  position: relative;
+  width: 100%;
+}
+
+@mixin treasury-amount-addon {
+  direction: ltr;
+  text-align: left;
+  padding-left: calc(var(--space-md) + #{$treasury-amount-prefix-space});
+  padding-right: var(--space-md);
+  font-variant-numeric: tabular-nums;
+}
+
+@mixin treasury-amount-prefix {
+  position: absolute;
+  top: 50%;
+  left: var(--space-md);
+  transform: translateY(-50%);
+  font: var(--font-label-bold);
+  color: var(--color-secondary);
+  pointer-events: none;
+  line-height: 1;
+}
+
+@mixin treasury-date-addon {
+  padding-inline-end: var(--space-md);
+
+  &::-webkit-calendar-picker-indicator {
+    margin-inline-start: 0;
+    cursor: pointer;
+    opacity: 0.65;
+  }
+}

@@ -26,6 +26,8 @@ const PURCHASE_INVOICE_ERROR_KEYS: Record<string, string> = {
   'Treasury.BankNotFound': 'purchaseInvoiceErrors.bankNotFound',
   'Treasury.SafeNotFound': 'purchaseInvoiceErrors.safeMissing',
   'Treasury.PaymentAmountInvalid': 'purchaseInvoiceErrors.paymentAmountInvalid',
+  'Treasury.ElectronicWalletNotFound': 'treasuryErrors.walletNotFound',
+  'Treasury.WalletNotFound': 'treasuryErrors.walletNotFound',
   'Sequence.NotFound': 'purchaseInvoiceErrors.sequenceNotFound',
   'Sequence.Inactive': 'purchaseInvoiceErrors.sequenceInactive',
   'Inventory.ConcurrencyConflict': 'purchaseInvoiceErrors.concurrencyConflict',
@@ -33,7 +35,7 @@ const PURCHASE_INVOICE_ERROR_KEYS: Record<string, string> = {
   'General.BadRequest': 'purchaseInvoiceErrors.badRequest',
 };
 
-const PURCHASE_INVOICE_ERROR_PREFIXES = ['purchaseInvoiceErrors', 'journalEntryShared.errors'];
+const PURCHASE_INVOICE_ERROR_PREFIXES = ['purchaseInvoiceErrors', 'treasuryErrors', 'journalEntryShared.errors'];
 
 export function resolvePurchaseInvoiceError(err: unknown, i18n: I18nService, fallbackKey: string): string {
   const translated = translateFirstApiErrorCode(i18n, err, {

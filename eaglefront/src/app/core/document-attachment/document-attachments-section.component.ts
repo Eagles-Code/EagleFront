@@ -36,6 +36,7 @@ export class DocumentAttachmentsSectionComponent {
   readonly canEdit = input(false);
   readonly pendingSave = input(false);
   readonly compact = input(false);
+  readonly hideLabel = input(false);
   readonly uploadBusy = input(false);
   readonly downloadBusyId = input<string | null>(null);
   readonly attachmentAccept = input(ATTACHMENT_ACCEPT);

@@ -1,0 +1,234 @@
+<div class="bm-page">
+  @if (!hasViewPermission()) {
+    <div class="bm-banner bm-banner--warn" role="status">
+      {{ 'transactionManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="bm-masthead">
+      <div class="bm-masthead__intro">
+        <h1 class="bm-masthead__title">{{ 'transactionManagement.pageTitle' | translate }}</h1>
+        <p class="bm-masthead__description">{{ 'transactionManagement.pageDescription' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="bm-btn bm-btn--primary"
+        [disabled]="!hasCreatePermission()"
+        (click)="openCreate()"
+      >
+        <span class="material-symbols-outlined" translate="no">add_circle</span>
+        {{ 'transactionManagement.addTransaction' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="tx-filter-grid">
+      <div class="surface-card tx-filters">
+        <div class="tx-filters__row">
+          <label class="tx-filters__field">
+            <span class="tx-filters__label">{{ 'transactionManagement.filterBranch' | translate }}</span>
+            <div class="tx-filters__control-wrap">
+              <select
+                class="tx-filters__select"
+                [value]="branchFilter()"
+                (change)="onBranchChange($any($event.target).value)"
+              >
+                <option value="">{{ 'transactionManagement.filterBranchAll' | translate }}</option>
+                @for (b of branches(); track b.publicId) {
+                  <option [value]="b.publicId">{{ branchOptionLabel(b) }}</option>
+                }
+              </select>
+            </div>
+          </label>
+          <label class="tx-filters__field">
+            <span class="tx-filters__label">{{ 'transactionManagement.filterStatus' | translate }}</span>
+            <div class="tx-filters__control-wrap">
+              <select
+                class="tx-filters__select"
+                [value]="statusFilter()"
+                (change)="onStatusChange($any($event.target).value)"
+              >
+                @for (filter of statusFilters; track filter) {
+                  <option [value]="filter">{{ transactionStatusFilterKey(filter) | translate }}</option>
+                }
+              </select>
+            </div>
+          </label>
+          <label class="tx-filters__field">
+            <span class="tx-filters__label">{{ 'transactionManagement.filterType' | translate }}</span>
+            <div class="tx-filters__control-wrap">
+              <select
+                class="tx-filters__select"
+                [value]="typeFilter()"
+                (change)="onTypeChange($any($event.target).value)"
+              >
+                @for (filter of typeFilters; track filter) {
+                  <option [value]="filter">{{ transactionTypeFilterKey(filter) | translate }}</option>
+                }
+              </select>
+            </div>
+          </label>
+          <label class="tx-filters__field">
+            <span class="tx-filters__label">{{ 'transactionManagement.searchDocument' | translate }}</span>
+            <div class="tx-filters__control-wrap">
+              <input
+                type="search"
+                class="tx-filters__search"
+                [value]="searchFilter()"
+                (input)="onSearchInput($any($event.target).value)"
+                [attr.placeholder]="'transactionManagement.searchPlaceholder' | translate"
+              />
+            </div>
+          </label>
+        </div>
+      </div>
+      <div class="tx-liquidity surface-card">
+        <span class="tx-liquidity__label">{{ 'transactionManagement.liquidityTitle' | translate }}</span>
+        <span class="tx-liquidity__value" [class.tx-liquidity__value--loading]="liquidityLoading()">
+          {{ liquidityDisplay() }}
+        </span>
+      </div>
+    </div>
+
+    <div class="surface-card bm-table-card" [class.bm-table-card--busy]="loading()">
+      <div class="bm-table-scroll">
+        <table class="bm-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'transactionManagement.colDocumentNo' | translate }}</th>
+              <th scope="col">{{ 'transactionManagement.colDate' | translate }}</th>
+              <th scope="col">{{ 'transactionManagement.colType' | translate }}</th>
+              <th scope="col">{{ 'transactionManagement.colMethod' | translate }}</th>
+              <th scope="col">{{ 'transactionManagement.colAmount' | translate }}</th>
+              <th scope="col">{{ 'transactionManagement.colCurrency' | translate }}</th>
+              <th scope="col">{{ 'transactionManagement.colStatus' | translate }}</th>
+              <th scope="col" class="bm-table__th-actions">{{ 'transactionManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="8" class="bm-table__empty">{{ 'transactionManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr [class.bm-table__row-busy]="rowBusyPublicId() === row.publicId">
+                <td class="bm-table__mono">{{ row.documentNo }}</td>
+                <td>{{ formatTransactionDate(row.transactionDate, i18n.lang()) }}</td>
+                <td>
+                  <span class="tx-type-cell">
+                    <span class="material-symbols-outlined" [class]="transactionTypeIconClass(row.transactionType)" translate="no">
+                      {{ transactionTypeIcon(row.transactionType) }}
+                    </span>
+                    {{ transactionTypeLabelKey(row.transactionType) | translate }}
+                  </span>
+                </td>
+                <td>{{ paymentMethodLabelKey(row.paymentMethodType) | translate }}</td>
+                <td class="bm-table__mono bm-table__balance">{{ money(row.amount) }}</td>
+                <td>{{ row.currencyCode }}</td>
+                <td>
+                  <span [class]="displayTransactionStatusBadgeClass(row.status)">
+                    {{ displayTransactionStatusLabelKey(row.status) | translate }}
+                  </span>
+                </td>
+                <td class="bm-table__actions">
+                  <div class="bm-actions-icons" role="group" [attr.aria-label]="'transactionManagement.colActions' | translate">
+                    @if (row.journalEntryPublicId) {
+                      <a
+                        class="bm-icon-btn bm-icon-btn--ghost"
+                        [routerLink]="['/app/journal-entries', row.journalEntryPublicId]"
+                        [attr.title]="'transactionManagement.actionJournal' | translate"
+                        [attr.aria-label]="'transactionManagement.actionJournal' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">menu_book</span>
+                      </a>
+                    }
+                    @if (canEditTransaction(row.status) && hasEditPermission()) {
+                      <button
+                        type="button"
+                        class="bm-icon-btn bm-icon-btn--ghost"
+                        (click)="openEdit(row)"
+                        [attr.title]="'transactionManagement.actionEdit' | translate"
+                        [attr.aria-label]="'transactionManagement.actionEdit' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">edit</span>
+                      </button>
+                    }
+                    @if (canPostTransaction(row.status) && hasApprovePermission()) {
+                      <button
+                        type="button"
+                        class="bm-icon-btn bm-icon-btn--ghost"
+                        (click)="openPost(row)"
+                        [attr.title]="'transactionManagement.actionPost' | translate"
+                        [attr.aria-label]="'transactionManagement.actionPost' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">task_alt</span>
+                      </button>
+                    }
+                    @if (canCancelTransaction(row.status) && hasDeletePermission()) {
+                      <button
+                        type="button"
+                        class="bm-icon-btn bm-icon-btn--ghost bm-icon-btn--danger"
+                        [disabled]="rowBusyPublicId() === row.publicId"
+                        (click)="cancelRow(row)"
+                        [attr.title]="'transactionManagement.actionCancel' | translate"
+                        [attr.aria-label]="'transactionManagement.actionCancel' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">cancel</span>
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalPages() > 0) {
+        <div class="app-pagination app-pagination--in-card">
+          <p class="app-pagination__summary">
+            {{
+              'transactionManagement.pagination'
+                | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+            }}
+          </p>
+          <nav class="app-pagination__nav" [attr.aria-label]="'transactionManagement.paginationNav' | translate">
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx <= 0 || loading()"
+              (click)="goToPage(pageSlice().idx)"
+              [attr.aria-label]="'transactionManagement.paginationPrev' | translate"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_left</span>
+            </button>
+            @for (p of pageNumbers(); track p) {
+              <button
+                type="button"
+                class="app-pagination__btn"
+                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
+                [disabled]="loading()"
+                (click)="goToPage(p)"
+                [attr.aria-label]="'transactionManagement.paginationPage' | translate: { page: p }"
+              >
+                {{ p }}
+              </button>
+            }
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx >= totalPages() - 1 || loading()"
+              (click)="goToPage(pageSlice().idx + 2)"
+              [attr.aria-label]="'transactionManagement.paginationNext' | translate"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_right</span>
+            </button>
+          </nav>
+        </div>
+      }
+    </div>
+  }
+</div>

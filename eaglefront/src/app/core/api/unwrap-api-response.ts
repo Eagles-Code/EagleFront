@@ -1,9 +1,45 @@
 import { ApiBusinessError } from '../errors/api-business.error';
-import type { ApiResponse, PagedResult } from '../models/api-response.model';
+import type { ApiResponse, PagedResult, ValidationFailure } from '../models/api-response.model';
 
 function apiSucceeded(res: ApiResponse<unknown>): boolean {
   const r = res as ApiResponse<unknown> & { Succeeded?: boolean };
   return r.succeeded === true || r.Succeeded === true;
+}
+
+function apiCode(res: ApiResponse<unknown>): string | null {
+  const r = res as ApiResponse<unknown> & { Code?: string | null };
+  const code = res.code ?? r.Code;
+  return typeof code === 'string' && code.trim() ? code.trim() : null;
+}
+
+function apiMessage(res: ApiResponse<unknown>): string {
+  const r = res as ApiResponse<unknown> & { Message?: string };
+  const msg = res.message ?? r.Message;
+  return typeof msg === 'string' && msg.trim() ? msg.trim() : 'Request failed';
+}
+
+function apiErrors(res: ApiResponse<unknown>): string[] | null {
+  const r = res as ApiResponse<unknown> & { Errors?: string[] | null };
+  const errs = res.errors ?? r.Errors;
+  return Array.isArray(errs) ? errs : null;
+}
+
+function apiValidationErrors(
+  res: ApiResponse<unknown>,
+): Record<string, ValidationFailure[]> | null {
+  const r = res as ApiResponse<unknown> & {
+    ValidationErrors?: Record<string, ValidationFailure[]> | null;
+  };
+  return res.validationErrors ?? r.ValidationErrors ?? null;
+}
+
+function throwApiBusinessError(res: ApiResponse<unknown>): never {
+  throw new ApiBusinessError(
+    apiMessage(res),
+    apiValidationErrors(res),
+    apiErrors(res),
+    apiCode(res),
+  );
 }
 
 function apiData<T>(res: ApiResponse<T>): T | null | undefined {
@@ -16,7 +52,7 @@ export function unwrapVoidApiResponse(res: ApiResponse<unknown>): void {
   if (apiSucceeded(res)) {
     return;
   }
-  throw new ApiBusinessError(res.message ?? 'Request failed', res.validationErrors, res.errors);
+  throwApiBusinessError(res);
 }
 
 /** Throws `ApiBusinessError` when `succeeded` is false. Allows `data: null` on success. */
@@ -25,7 +61,7 @@ export function unwrapNullableApiResponse<T>(res: ApiResponse<T>): T | null {
   if (apiSucceeded(res)) {
     return data ?? null;
   }
-  throw new ApiBusinessError(res.message ?? 'Request failed', res.validationErrors, res.errors);
+  throwApiBusinessError(res);
 }
 
 /** Throws `ApiBusinessError` when `succeeded` is false or `data` is null. */
@@ -34,7 +70,7 @@ export function unwrapApiResponse<T>(res: ApiResponse<T>): T {
   if (apiSucceeded(res) && data !== undefined && data !== null) {
     return data;
   }
-  throw new ApiBusinessError(res.message ?? 'Request failed', res.validationErrors, res.errors);
+  throwApiBusinessError(res);
 }
 
 /**
@@ -43,7 +79,7 @@ export function unwrapApiResponse<T>(res: ApiResponse<T>): T {
  */
 export function extractApiList<T>(res: ApiResponse<unknown>): T[] {
   if (!apiSucceeded(res)) {
-    throw new ApiBusinessError(res.message ?? 'Request failed', res.validationErrors, res.errors);
+    throwApiBusinessError(res);
   }
   const d = apiData(res);
   if (d === null || d === undefined) {
@@ -60,8 +96,9 @@ export function extractApiList<T>(res: ApiResponse<unknown>): T[] {
     }
   }
   throw new ApiBusinessError(
-    res.message ?? 'Unexpected list payload',
-    res.validationErrors,
-    res.errors,
+    apiMessage(res),
+    apiValidationErrors(res),
+    apiErrors(res),
+    apiCode(res),
   );
 }

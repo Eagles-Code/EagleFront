@@ -867,6 +867,34 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'treasury/transactions/new',
+        loadComponent: () =>
+          import('./features/treasury/add-edit-transaction/add-edit-transaction.component').then(
+            (m) => m.AddEditTransactionComponent,
+          ),
+      },
+      {
+        path: 'treasury/transactions/:publicId/post',
+        loadComponent: () =>
+          import('./features/treasury/transaction-post/transaction-post.component').then(
+            (m) => m.TransactionPostComponent,
+          ),
+      },
+      {
+        path: 'treasury/transactions/:publicId/edit',
+        loadComponent: () =>
+          import('./features/treasury/add-edit-transaction/add-edit-transaction.component').then(
+            (m) => m.AddEditTransactionComponent,
+          ),
+      },
+      {
+        path: 'treasury/transactions',
+        loadComponent: () =>
+          import('./features/treasury/transaction-management/transaction-management.component').then(
+            (m) => m.TransactionManagementComponent,
+          ),
+      },
+      {
         path: 'treasury/expenses/new',
         loadComponent: () =>
           import('./features/treasury/add-edit-expense/add-edit-expense.component').then(

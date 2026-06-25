@@ -31,6 +31,7 @@ import { LEGAL_RECORDS_NAV_PERMISSION_ALIASES } from '../../core/hr/legal-record
 import { HR_REPORT_NAV_PERMISSION_ALIASES } from '../../core/reports/hr-report-permissions';
 import { EXPENSE_CATEGORY_PERMISSIONS } from '../../core/treasury/expense-categories-permissions';
 import { EXPENSE_PERMISSIONS } from '../../core/treasury/expenses-permissions';
+import { TRANSACTION_PERMISSIONS } from '../../core/treasury/transactions-permissions';
 import { CHEQUE_PERMISSIONS } from '../../core/treasury/cheques-permissions';
 import { ELECTRONIC_WALLET_PERMISSIONS } from '../../core/treasury/electronic-wallets-permissions';
 
@@ -289,6 +290,11 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         path: '/app/treasury/expenses',
         labelKey: 'shell.nav.items.expenses',
         viewPermission: EXPENSE_PERMISSIONS.view,
+      },
+      {
+        path: '/app/treasury/transactions',
+        labelKey: 'shell.nav.items.transactions',
+        viewPermission: TRANSACTION_PERMISSIONS.view,
       },
       {
         path: '/app/treasury/cheques/receivable',

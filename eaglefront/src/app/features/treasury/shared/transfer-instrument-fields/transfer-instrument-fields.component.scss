@@ -1,0 +1,133 @@
+@use '../treasury-field-controls' as tfc;
+
+.tif-root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.tif-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.tif-field__label {
+  font: var(--font-label-bold);
+  color: var(--color-on-surface-variant);
+  padding-inline-start: var(--space-xs);
+}
+
+.tif-kind-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+@media (min-width: 48rem) {
+  .tif-kind-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.tif-kind {
+  min-height: 2.75rem;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--color-background, #f7fafc);
+  color: var(--color-on-surface);
+  font: var(--font-label);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.tif-kind:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-outline-variant));
+  background: var(--color-surface-container-low);
+}
+
+.tif-kind--active {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-secondary-container) 50%, var(--color-surface-container-lowest));
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.tif-kind:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.tif-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--space-md);
+  align-items: start;
+}
+
+@media (max-width: 40rem) {
+  .tif-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .tif-column__divider {
+    display: none;
+  }
+}
+
+.tif-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-container-low);
+}
+
+.tif-column__title {
+  margin: 0 0 var(--space-xs);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.tif-column__divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+
+  .material-symbols-outlined {
+    font-size: 1.35rem;
+  }
+}
+
+.tif-select-wrap {
+  width: 100%;
+}
+
+.tif-control {
+  @include tfc.treasury-control-base;
+}
+
+.tif-control--select {
+  @include tfc.treasury-select-addon;
+  @include tfc.treasury-select-arrow-rtl;
+}
+
+.tif-control:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 18%, transparent);
+}

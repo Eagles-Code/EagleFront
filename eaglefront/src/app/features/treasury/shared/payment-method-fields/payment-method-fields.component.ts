@@ -84,14 +84,12 @@ export class PaymentMethodFieldsComponent {
 
   constructor() {
     effect(() => {
-      const branchId = this.branchPublicId();
-      if (!branchId?.trim()) {
-        this.safes.set([]);
-        return;
-      }
+      const branchId = this.branchPublicId()?.trim();
       this.safesLoading.set(true);
       forkJoin({
-        safes: this.safesApi.lookup(branchId).pipe(catchError(() => of([] as SafeLedgerLookupDto[]))),
+        safes: branchId
+          ? this.safesApi.lookup(branchId).pipe(catchError(() => of([] as SafeLedgerLookupDto[])))
+          : of([] as SafeLedgerLookupDto[]),
         banks: this.banksApi.lookup().pipe(catchError(() => of([] as BankAccountLedgerLookupDto[]))),
         wallets: this.walletsApi.lookup().pipe(catchError(() => of([] as ElectronicWalletLedgerLookupDto[]))),
       })

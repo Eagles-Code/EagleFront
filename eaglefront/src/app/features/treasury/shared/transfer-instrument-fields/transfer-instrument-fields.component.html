@@ -1,0 +1,147 @@
+<div class="tif-root" [formGroup]="form()">
+  <input type="hidden" formControlName="transferKind" />
+  <div class="tif-field">
+    <span class="tif-field__label">{{ 'addEditTransaction.transferKindTitle' | translate }}</span>
+    <div class="tif-kind-grid" role="group">
+      @for (kind of transferKinds; track kind) {
+        <button
+          type="button"
+          class="tif-kind"
+          [class.tif-kind--active]="currentKind() === kind"
+          [disabled]="disabled()"
+          (click)="setKind(kind)"
+        >
+          {{ transferKindLabelKey(kind) | translate }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="tif-columns">
+    <div class="tif-column">
+      <h3 class="tif-column__title">{{ 'addEditTransaction.transferFrom' | translate }}</h3>
+
+      @if (showFromSafe()) {
+        <label class="tif-field">
+          <span class="tif-field__label">{{ 'paymentMethod.safe' | translate }}</span>
+          <div class="tif-select-wrap">
+            <select class="tif-control tif-control--select" formControlName="fromSafePublicId" [disabled]="disabled()">
+              <option value="">{{ 'paymentMethod.selectSafe' | translate }}</option>
+              @for (s of safesForSelect(); track s.publicId) {
+                <option [value]="s.publicId">{{ safeLabel(s) }}</option>
+              }
+            </select>
+          </div>
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form().controls['fromSafePublicId']"
+            [errorKeys]="{ required: 'paymentMethod.validationSafeRequired' }"
+          />
+        </label>
+      }
+
+      @if (showFromBank()) {
+        <label class="tif-field">
+          <span class="tif-field__label">{{ 'paymentMethod.bank' | translate }}</span>
+          <div class="tif-select-wrap">
+            <select class="tif-control tif-control--select" formControlName="fromBankPublicId" [disabled]="disabled()">
+              <option value="">{{ 'paymentMethod.selectBank' | translate }}</option>
+              @for (b of banksForSelect(); track b.publicId) {
+                <option [value]="b.publicId">{{ bankLabel(b) }}</option>
+              }
+            </select>
+          </div>
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form().controls['fromBankPublicId']"
+            [errorKeys]="{ required: 'paymentMethod.validationBankRequired' }"
+          />
+        </label>
+      }
+
+      @if (showFromWallet()) {
+        <label class="tif-field">
+          <span class="tif-field__label">{{ 'paymentMethod.walletAccount' | translate }}</span>
+          <div class="tif-select-wrap">
+            <select class="tif-control tif-control--select" formControlName="fromWalletPublicId" [disabled]="disabled()">
+              <option value="">{{ 'paymentMethod.selectWallet' | translate }}</option>
+              @for (w of walletsForSelect(); track w.publicId) {
+                <option [value]="w.publicId">{{ walletLabel(w) }}</option>
+              }
+            </select>
+          </div>
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form().controls['fromWalletPublicId']"
+            [errorKeys]="{ required: 'paymentMethod.validationWalletRequired' }"
+          />
+        </label>
+      }
+    </div>
+
+    <div class="tif-column__divider" aria-hidden="true">
+      <span class="material-symbols-outlined" translate="no">arrow_back</span>
+    </div>
+
+    <div class="tif-column">
+      <h3 class="tif-column__title">{{ 'addEditTransaction.transferTo' | translate }}</h3>
+
+      @if (showToSafe()) {
+        <label class="tif-field">
+          <span class="tif-field__label">{{ 'paymentMethod.safe' | translate }}</span>
+          <div class="tif-select-wrap">
+            <select class="tif-control tif-control--select" formControlName="toSafePublicId" [disabled]="disabled()">
+              <option value="">{{ 'paymentMethod.selectSafe' | translate }}</option>
+              @for (s of safesForSelect(); track s.publicId) {
+                <option [value]="s.publicId">{{ safeLabel(s) }}</option>
+              }
+            </select>
+          </div>
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form().controls['toSafePublicId']"
+            [errorKeys]="{ required: 'paymentMethod.validationSafeRequired' }"
+          />
+        </label>
+      }
+
+      @if (showToBank()) {
+        <label class="tif-field">
+          <span class="tif-field__label">{{ 'paymentMethod.bank' | translate }}</span>
+          <div class="tif-select-wrap">
+            <select class="tif-control tif-control--select" formControlName="toBankPublicId" [disabled]="disabled()">
+              <option value="">{{ 'paymentMethod.selectBank' | translate }}</option>
+              @for (b of banksForSelect(); track b.publicId) {
+                <option [value]="b.publicId">{{ bankLabel(b) }}</option>
+              }
+            </select>
+          </div>
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form().controls['toBankPublicId']"
+            [errorKeys]="{ required: 'paymentMethod.validationBankRequired' }"
+          />
+        </label>
+      }
+
+      @if (showToWallet()) {
+        <label class="tif-field">
+          <span class="tif-field__label">{{ 'paymentMethod.walletAccount' | translate }}</span>
+          <div class="tif-select-wrap">
+            <select class="tif-control tif-control--select" formControlName="toWalletPublicId" [disabled]="disabled()">
+              <option value="">{{ 'paymentMethod.selectWallet' | translate }}</option>
+              @for (w of walletsForSelect(); track w.publicId) {
+                <option [value]="w.publicId">{{ walletLabel(w) }}</option>
+              }
+            </select>
+          </div>
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form().controls['toWalletPublicId']"
+            [errorKeys]="{ required: 'paymentMethod.validationWalletRequired' }"
+          />
+        </label>
+      }
+    </div>
+  </div>
+</div>

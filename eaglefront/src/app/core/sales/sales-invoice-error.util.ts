@@ -50,6 +50,8 @@ const SALES_INVOICE_ERROR_KEYS: Record<string, string> = {
   'Treasury.BankNotFound': 'salesInvoiceErrors.bankMissing',
   'Treasury.SafeNotFound': 'salesInvoiceErrors.safeMissing',
   'Treasury.PaymentAmountInvalid': 'salesInvoiceErrors.paymentAmountInvalid',
+  'Treasury.ElectronicWalletNotFound': 'treasuryErrors.walletNotFound',
+  'Treasury.WalletNotFound': 'treasuryErrors.walletNotFound',
   'Product.BarcodeNotFound': 'salesPos.errors.barcodeNotFound',
   'Product.BarcodeAmbiguous': 'salesPos.errors.barcodeAmbiguous',
   'Branch.NotFound': 'salesPos.errors.branchInvalid',
@@ -59,7 +61,7 @@ const SALES_INVOICE_ERROR_KEYS: Record<string, string> = {
   'General.BadRequest': 'salesInvoiceErrors.badRequest',
 };
 
-const SALES_INVOICE_ERROR_PREFIXES = ['salesInvoiceErrors', 'journalEntryShared.errors'];
+const SALES_INVOICE_ERROR_PREFIXES = ['salesInvoiceErrors', 'treasuryErrors', 'journalEntryShared.errors'];
 
 export function isSalesSequenceConfigurationError(err: unknown): boolean {
   return collectApiErrorCodes(err).some(

@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { unwrapApiResponse } from '../api/unwrap-api-response';
+import { unwrapApiResponse, unwrapVoidApiResponse } from '../api/unwrap-api-response';
 import { ApiBusinessError } from '../errors/api-business.error';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
 import type {
@@ -123,27 +123,13 @@ export class ExpensesService {
   update(publicId: string, body: ExpenseUpdatePayload): Observable<void> {
     return this.http
       .put<ApiResponse<unknown>>(`${this.base}/${encodeURIComponent(publicId)}`, toUpdateBody(body))
-      .pipe(
-        map((res) => {
-          if (res.succeeded) {
-            return;
-          }
-          throw new ApiBusinessError(res.message ?? 'Request failed', res.validationErrors, res.errors);
-        }),
-      );
+      .pipe(map((res) => unwrapVoidApiResponse(res)));
   }
 
   post(publicId: string, body: PostExpensePayload): Observable<void> {
     return this.http
       .post<ApiResponse<unknown>>(`${this.base}/${encodeURIComponent(publicId)}/post`, toPostBody(body))
-      .pipe(
-        map((res) => {
-          if (res.succeeded) {
-            return;
-          }
-          throw new ApiBusinessError(res.message ?? 'Request failed', res.validationErrors, res.errors);
-        }),
-      );
+      .pipe(map((res) => unwrapVoidApiResponse(res)));
   }
 
   cancel(publicId: string): Observable<void> {

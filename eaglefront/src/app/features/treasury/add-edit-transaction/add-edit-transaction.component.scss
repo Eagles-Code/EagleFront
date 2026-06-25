@@ -1,0 +1,560 @@
+@use '../shared/treasury-field-controls' as tfc;
+
+.aet-canvas {
+  background: var(--color-background, #f7fafc);
+  min-height: 100%;
+  margin: calc(-1 * var(--space-lg));
+  padding: var(--space-lg);
+}
+
+.aet-page {
+  max-width: 75rem;
+  margin-inline: auto;
+  padding-block-end: var(--space-xl);
+}
+
+.aet-banner {
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-xl);
+  margin-bottom: var(--space-md);
+  font: var(--font-body-md);
+}
+
+.aet-banner--warn {
+  background: var(--color-warning-container);
+  color: var(--color-on-warning-container);
+  border: 1px solid var(--color-outline-variant);
+}
+
+.aet-banner--error {
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+  border: 1px solid var(--color-error);
+}
+
+.aet-banner--ok {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-on-surface);
+  border: 1px solid var(--color-outline-variant);
+}
+
+.aet-masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.aet-masthead__title {
+  margin: 0 0 var(--space-xs);
+  font-size: 2rem;
+  line-height: 2.5rem;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.aet-masthead__subtitle {
+  margin: 0;
+  max-width: 44rem;
+  font: var(--font-body-md);
+  color: var(--color-secondary);
+}
+
+.aet-masthead__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.aet-print-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+  cursor: pointer;
+  user-select: none;
+}
+
+.aet-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 2.75rem;
+  padding-inline: var(--space-lg);
+  padding-block: var(--space-sm);
+  border-radius: var(--radius-xl);
+  font: var(--font-label-bold);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    transform 0.1s ease;
+}
+
+.aet-btn--outline {
+  border: 1px solid var(--color-outline);
+  background: var(--color-surface-container-lowest);
+  color: var(--color-secondary);
+}
+
+.aet-btn--outline:hover:not(:disabled) {
+  background: var(--color-surface-container-high);
+}
+
+.aet-btn--outline:disabled,
+.aet-btn--primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.aet-btn--primary {
+  border: none;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--color-primary) 28%, transparent);
+}
+
+.aet-btn--primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.aet-btn--primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.aet-btn--primary:disabled {
+  box-shadow: none;
+}
+
+.aet-loading {
+  margin: var(--space-lg) 0;
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.aet-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+@media (max-width: 56rem) {
+  .aet-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.aet-grid__main,
+.aet-grid__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.aet-panel {
+  background: var(--color-surface-container-lowest);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-on-surface) 6%, transparent);
+}
+
+.aet-panel--compact .aet-panel__body--flush {
+  padding-top: 0;
+}
+
+.aet-panel__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-xl) var(--space-xl) var(--space-md);
+  margin: 0;
+  border-bottom: 1px solid var(--color-outline-variant);
+}
+
+.aet-panel__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-lg);
+}
+
+.aet-panel__icon--type {
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+}
+
+.aet-panel__icon--details {
+  background: var(--color-tertiary-container);
+  color: var(--color-on-tertiary-container);
+}
+
+.aet-panel__icon--partner {
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+}
+
+.aet-panel__icon--attach {
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface-container-lowest));
+  color: var(--color-primary);
+}
+
+.aet-panel__icon--notes {
+  background: var(--color-tertiary-container);
+  color: var(--color-on-tertiary-container);
+}
+
+.aet-panel__icon .material-symbols-outlined {
+  font-size: 1.25rem;
+}
+
+.aet-panel__title {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.aet-panel__body {
+  padding: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.aet-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+  padding: var(--space-xl);
+}
+
+.aet-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.aet-field--span-2 {
+  grid-column: 1 / -1;
+}
+
+.aet-field__label {
+  font: var(--font-label-bold);
+  color: var(--color-on-surface-variant);
+  padding-inline-start: var(--space-xs);
+}
+
+.aet-control {
+  @include tfc.treasury-control-base;
+}
+
+.aet-control--select {
+  @include tfc.treasury-select-addon;
+  @include tfc.treasury-select-arrow-rtl;
+}
+
+.aet-control--date {
+  @include tfc.treasury-date-addon;
+}
+
+.aet-control--amount {
+  @include tfc.treasury-amount-addon;
+}
+
+.aet-control--textarea {
+  min-height: 6.5rem;
+  padding-block: var(--space-sm);
+  resize: vertical;
+  height: auto;
+}
+
+.aet-select-wrap {
+  width: 100%;
+}
+
+.aet-amount-wrap {
+  @include tfc.treasury-amount-wrap;
+}
+
+.aet-amount-wrap__code {
+  @include tfc.treasury-amount-prefix;
+}
+
+.aet-type-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+@media (min-width: 40rem) {
+  .aet-type-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.aet-type-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  min-height: 5.5rem;
+  padding: var(--space-md);
+  border: 2px solid var(--color-outline-variant);
+  border-radius: var(--radius-xl);
+  background: var(--color-background, #f7fafc);
+  color: var(--color-on-surface);
+  font: var(--font-label-bold);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.aet-type-tab:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-outline-variant));
+  background: var(--color-surface-container-low);
+}
+
+.aet-type-tab--active {
+  border-color: var(--color-primary);
+  border-width: 2px;
+  background: var(--color-secondary-container);
+  color: var(--color-primary);
+  box-shadow: none;
+}
+
+.aet-type-tab:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.aet-type-tab__icon {
+  font-size: 1.75rem !important;
+  color: var(--color-secondary);
+}
+
+.aet-type-tab--active .aet-type-tab__icon {
+  color: var(--color-primary);
+}
+
+.aet-type-tab__label {
+  text-align: center;
+  line-height: 1.25rem;
+}
+
+.aet-type-hint {
+  margin: 0;
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+  text-align: center;
+  padding: var(--space-lg);
+}
+
+.aet-panel--hint {
+  border-style: dashed;
+}
+
+.aet-panel--type .aet-panel__body {
+  padding: var(--space-xl);
+  gap: var(--space-md);
+}
+
+.aet-section-label {
+  margin: 0 0 var(--space-md);
+  font: var(--font-label-bold);
+  color: var(--color-on-surface);
+}
+
+.aet-panel__head--section {
+  padding-bottom: var(--space-md);
+}
+
+.aet-panel__head--section .aet-panel__title {
+  font-size: 1.125rem;
+  color: var(--color-primary);
+}
+
+.aet-form-grid--partner {
+  padding: var(--space-xl);
+  padding-top: 0;
+}
+
+.aet-payment-fields {
+  display: block;
+  min-width: 0;
+}
+
+.aet-chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.aet-chip {
+  flex: 1 1 auto;
+  min-width: 5.5rem;
+  min-height: 2.5rem;
+  padding-inline: var(--space-md);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-background, #f7fafc);
+  color: var(--color-on-surface);
+  font: var(--font-label-bold);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.aet-chip:hover:not(:disabled) {
+  background: var(--color-surface-container-high);
+}
+
+.aet-chip--active {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-secondary-container) 50%, var(--color-surface-container-lowest));
+  color: var(--color-primary);
+}
+
+.aet-chip:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.aet-hint {
+  margin: 0;
+  font: var(--font-body-sm);
+  color: var(--color-secondary);
+}
+
+.aet-balance-card {
+  padding: var(--space-xl);
+  border-radius: var(--radius-xl);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--color-primary-container) 45%, transparent);
+}
+
+.aet-balance-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
+
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+    opacity: 0.92;
+  }
+
+  .material-symbols-outlined {
+    font-size: 1.5rem;
+    opacity: 0.9;
+  }
+}
+
+.aet-balance-card__list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.aet-balance-card__list div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.aet-balance-card__list dt {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  opacity: 0.8;
+}
+
+.aet-balance-card__list dd {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.aet-balance-card__delta {
+  color: color-mix(in srgb, #fff 92%, var(--color-tertiary, #22c55e));
+}
+
+.aet-balance-card__total {
+  margin-top: var(--space-xs);
+  padding-top: var(--space-md);
+  border-top: 1px solid color-mix(in srgb, #fff 18%, transparent);
+
+  dd {
+    font-size: 1.375rem;
+    line-height: 1.75rem;
+  }
+}
+
+:host ::ng-deep .aet-payment-fields .pmf-root--expense {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+:host ::ng-deep .aet-payment-fields .pmf-root--expense > .pmf-field:first-child {
+  grid-column: 1 / -1;
+}
+
+:host ::ng-deep .aet-panel__body app-payment-method-fields .pmf-root {
+  gap: var(--space-md);
+}
+
+:host ::ng-deep .aet-payment-fields .pmf-segment,
+:host ::ng-deep .aet-panel__body app-payment-method-fields .pmf-segment {
+  border-radius: var(--radius-xl);
+  min-height: 2.75rem;
+  background: var(--color-background, #f7fafc);
+}
+
+:host ::ng-deep .aet-payment-fields .pmf-segment--active,
+:host ::ng-deep .aet-panel__body app-payment-method-fields .pmf-segment--active {
+  background: var(--color-secondary-container);
+  color: var(--color-primary);
+}
+
+:host ::ng-deep .aet-payment-fields .pmf-field__select,
+:host ::ng-deep .aet-panel__body app-payment-method-fields .pmf-field__select {
+  @include tfc.treasury-select-addon;
+  @include tfc.treasury-select-arrow-rtl;
+}
+
+:host ::ng-deep .aet-payment-fields .pmf-field__input,
+:host ::ng-deep .aet-panel__body app-payment-method-fields .pmf-field__input {
+  @include tfc.treasury-control-base;
+}
+
+:host ::ng-deep .aet-panel--compact app-document-attachments-section .doc-att-upload-block {
+  margin-bottom: 0;
+  margin-top: 10px;
+}
+
+:host ::ng-deep .aet-panel--compact app-document-attachments-section .doc-att-upload {
+  min-height: 9.5rem;
+  border-radius: var(--radius-xl);
+  background: var(--color-background, #f7fafc);
+}

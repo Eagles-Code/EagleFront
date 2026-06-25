@@ -1,7 +1,10 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { ApiBusinessError } from '../../core/errors/api-business.error';
+import { resolveTreasuryError } from '../../core/treasury/treasury-error.util';
 import type { I18nService } from '../../core/i18n/i18n.service';
 import { DocumentStatus, type DocumentStatusValue } from '../../core/models/expense.model';
+
+export function resolveExpenseError(err: unknown, i18n: I18nService): string {
+  return resolveTreasuryError(err, i18n, 'expenseForm.postFailed');
+}
 
 export type ExpenseStatusFilter = 'all' | 'draft' | 'posted' | 'cancelled';
 
@@ -83,17 +86,4 @@ export function formatExpenseDate(value: string | null | undefined, lang: string
     month: 'short',
     day: 'numeric',
   });
-}
-
-export function resolveExpenseError(err: unknown, i18n: I18nService): string {
-  if (err instanceof ApiBusinessError) {
-    return err.message;
-  }
-  if (err instanceof HttpErrorResponse) {
-    if (err.status === 403) {
-      return i18n.translate('expenseManagement.errorForbidden');
-    }
-    return i18n.translate('login.errors.network');
-  }
-  return i18n.translate('login.errors.generic');
 }

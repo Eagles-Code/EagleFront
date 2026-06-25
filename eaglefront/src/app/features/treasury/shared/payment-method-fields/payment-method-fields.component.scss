@@ -1,3 +1,5 @@
+@use '../treasury-field-controls' as tfc;
+
 .pmf-root {
   display: flex;
   flex-direction: column;
@@ -87,29 +89,13 @@
 }
 
 .pmf-select-wrap {
-  position: relative;
-}
-
-.pmf-select-wrap__icon {
-  position: absolute;
-  inset-inline-start: var(--space-sm);
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 1.15rem;
-  color: var(--color-secondary);
-  pointer-events: none;
+  width: 100%;
 }
 
 .pmf-field__select {
-  min-height: 2.75rem;
-  width: 100%;
-  padding-inline: var(--space-md) var(--space-xl);
-  padding-inline-start: calc(var(--space-md) + 1.5rem);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-outline-variant);
-  background: var(--color-background, var(--color-surface));
-  font: var(--font-body-md);
-  appearance: none;
+  @include tfc.treasury-control-base;
+  @include tfc.treasury-select-addon;
+  @include tfc.treasury-select-arrow-rtl;
 }
 
 .pmf-root--expense .pmf-field__select,
@@ -118,12 +104,7 @@
 }
 
 .pmf-field__input {
-  min-height: 2.75rem;
-  padding-inline: var(--space-md);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-outline-variant);
-  background: var(--color-background, var(--color-surface));
-  font: var(--font-body-md);
+  @include tfc.treasury-control-base;
   font-variant-numeric: tabular-nums;
 }
 

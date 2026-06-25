@@ -5,6 +5,7 @@ import { normalizeGuidString } from '../organizations/organization-dto-normalize
 /** Matches backend `PaymentMethodType` values used in sales/purchases UI. */
 export const PaymentMethod = {
   Cash: 1,
+  BankTransfer: 2,
   Card: 3,
   Wallet: 4,
   Cheque: 5,

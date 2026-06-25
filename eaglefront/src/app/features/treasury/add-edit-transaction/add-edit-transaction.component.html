@@ -1,0 +1,303 @@
+<div class="aet-canvas" [attr.data-locale]="i18n.lang()">
+  <div class="aet-page">
+    @if (!hasSavePermission()) {
+      <div class="aet-banner aet-banner--warn" role="status">
+        {{ 'addEditTransaction.noPermission' | translate }}
+      </div>
+    } @else {
+      <header class="aet-masthead">
+        <div class="aet-masthead__intro">
+          <h1 class="aet-masthead__title">
+            {{ (isCreate() ? 'addEditTransaction.titleCreate' : 'addEditTransaction.titleEdit') | translate }}
+          </h1>
+          <p class="aet-masthead__subtitle">{{ 'addEditTransaction.subtitle' | translate }}</p>
+        </div>
+        <div class="aet-masthead__actions">
+          @if (hasPrintPermission()) {
+            <label class="aet-print-check">
+              <input
+                type="checkbox"
+                [checked]="printAfterSave()"
+                (change)="printAfterSave.set($any($event.target).checked)"
+              />
+              <span>{{ 'addEditTransaction.printAfterSave' | translate }}</span>
+            </label>
+          }
+          @if (canPrint()) {
+            <button type="button" class="aet-btn aet-btn--outline" (click)="printTransaction()">
+              <span class="material-symbols-outlined" translate="no">print</span>
+              {{ 'addEditTransaction.print' | translate }}
+            </button>
+          }
+          <button type="button" class="aet-btn aet-btn--outline" [disabled]="saving()" (click)="cancel()">
+            <span class="material-symbols-outlined" translate="no">close</span>
+            {{ 'addEditTransaction.cancel' | translate }}
+          </button>
+          <button type="button" class="aet-btn aet-btn--primary" [disabled]="!canSave()" (click)="save()">
+            <span class="material-symbols-outlined" translate="no">save</span>
+            {{ (saving() ? 'addEditTransaction.saving' : 'addEditTransaction.save') | translate }}
+          </button>
+        </div>
+      </header>
+
+      @if (error()) {
+        <div class="aet-banner aet-banner--error" role="alert">{{ error() }}</div>
+      }
+      @if (success()) {
+        <div class="aet-banner aet-banner--ok" role="status">{{ success() }}</div>
+      }
+      @if (isReadOnly()) {
+        <div class="aet-banner aet-banner--warn" role="status">{{ 'addEditTransaction.readOnlyPosted' | translate }}</div>
+      }
+
+      @if (loading()) {
+        <p class="aet-loading">{{ 'addEditTransaction.loading' | translate }}</p>
+      } @else {
+        <div class="aet-grid">
+          <div class="aet-grid__main">
+            <section class="aet-panel aet-panel--type">
+              <div class="aet-panel__body">
+                <h2 class="aet-section-label">{{ 'addEditTransaction.sectionType' | translate }}</h2>
+                <div class="aet-type-tabs" role="group">
+                  @for (tab of uiTabs; track tab) {
+                    <button
+                      type="button"
+                      class="aet-type-tab"
+                      [class.aet-type-tab--active]="activeTab() === tab"
+                      [disabled]="isReadOnly()"
+                      (click)="setTab(tab)"
+                    >
+                      <span class="material-symbols-outlined aet-type-tab__icon" translate="no">{{ tabIcon(tab) }}</span>
+                      <span class="aet-type-tab__label">{{ ('addEditTransaction.tab.' + tab) | translate }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            </section>
+
+            <section class="aet-panel" [formGroup]="form">
+              <div class="aet-form-grid">
+                <label class="aet-field">
+                  <span class="aet-field__label">{{ 'addEditTransaction.branch' | translate }}</span>
+                  <div class="aet-select-wrap">
+                    <select class="aet-control aet-control--select" formControlName="branchPublicId" [disabled]="isReadOnly() || !isCreate()">
+                      <option value="">{{ 'addEditTransaction.selectBranch' | translate }}</option>
+                      @for (b of branches(); track b.publicId) {
+                        <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+                      }
+                    </select>
+                  </div>
+                  <app-form-field-footer
+                    [forceShow]="showFieldErrors()"
+                    [control]="form.controls.branchPublicId"
+                    [errorKeys]="{ required: 'addEditTransaction.selectBranch' }"
+                  />
+                </label>
+
+                <label class="aet-field">
+                  <span class="aet-field__label">{{ 'addEditTransaction.date' | translate }}</span>
+                  <div class="aet-select-wrap aet-select-wrap--date">
+                    <input class="aet-control aet-control--date" type="date" formControlName="transactionDate" [readOnly]="isReadOnly()" />
+                  </div>
+                </label>
+
+                <label class="aet-field">
+                  <span class="aet-field__label">{{ 'addEditTransaction.amount' | translate }}</span>
+                  <div class="aet-amount-wrap">
+                    <input
+                      class="aet-control aet-control--amount"
+                      type="number"
+                      formControlName="amount"
+                      min="0"
+                      step="0.01"
+                      placeholder="0.00"
+                      [readOnly]="isReadOnly()"
+                    />
+                    <span class="aet-amount-wrap__code">{{ selectedCurrencyCode() }}</span>
+                  </div>
+                </label>
+
+                <label class="aet-field">
+                  <span class="aet-field__label">{{ 'addEditTransaction.currency' | translate }}</span>
+                  <div class="aet-select-wrap">
+                    <select class="aet-control aet-control--select" formControlName="currencyPublicId" [disabled]="isReadOnly()">
+                      @for (c of currenciesForSelect(); track c.publicId) {
+                        <option [value]="c.publicId">{{ currencyLabel(c) }}</option>
+                      }
+                    </select>
+                  </div>
+                </label>
+
+                <app-form-field-footer
+                  class="aet-field aet-field--span-2"
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.amount"
+                  [errorKeys]="{ required: 'addEditTransaction.amount', min: 'addEditTransaction.amount' }"
+                />
+              </div>
+            </section>
+
+            @if (activeTab() === null) {
+              <section class="aet-panel aet-panel--hint">
+                <p class="aet-type-hint">{{ 'addEditTransaction.selectTypeHint' | translate }}</p>
+              </section>
+            } @else if (activeTab() === 'receipt' || activeTab() === 'payment') {
+              <section class="aet-panel" [formGroup]="form">
+                <header class="aet-panel__head aet-panel__head--section">
+                  <h2 class="aet-panel__title">{{ 'addEditTransaction.sectionPartner' | translate }}</h2>
+                </header>
+                <div class="aet-form-grid aet-form-grid--partner">
+                  <div class="aet-field">
+                    <span class="aet-field__label">{{ 'addEditTransaction.partnerType' | translate }}</span>
+                    <div class="aet-chip-group" role="group">
+                    <button
+                      type="button"
+                      class="aet-chip"
+                      [class.aet-chip--active]="partnerRole() === 'customer'"
+                      [disabled]="isReadOnly()"
+                      (click)="setPartnerRole('customer')"
+                    >
+                      {{ 'addEditTransaction.partnerCustomer' | translate }}
+                    </button>
+                    <button
+                      type="button"
+                      class="aet-chip"
+                      [class.aet-chip--active]="partnerRole() === 'supplier'"
+                      [disabled]="isReadOnly()"
+                      (click)="setPartnerRole('supplier')"
+                    >
+                      {{ 'addEditTransaction.partnerSupplier' | translate }}
+                    </button>
+                  </div>
+                  </div>
+
+                  <label class="aet-field">
+                    <span class="aet-field__label">{{ 'addEditTransaction.partner' | translate }}</span>
+                    <div class="aet-select-wrap">
+                      <select class="aet-control aet-control--select" formControlName="partnerPublicId" [disabled]="isReadOnly()">
+                        <option value="">{{ 'addEditTransaction.partnerOptional' | translate }}</option>
+                        @for (p of partners(); track p.publicId) {
+                          <option [value]="p.publicId">{{ partnerLabel(p) }}</option>
+                        }
+                      </select>
+                    </div>
+                  </label>
+
+                  <app-payment-method-fields
+                    class="aet-field aet-field--span-2 aet-payment-fields"
+                    [form]="paymentForm"
+                    [branchPublicId]="branchPublicId()"
+                    [currencyPublicId]="currencyPublicId()"
+                    [accountingSettings]="accountingSettings()"
+                    [showFieldErrors]="showFieldErrors()"
+                    [autoApplyDefaults]="isCreate()"
+                    presentation="expense"
+                  />
+                </div>
+              </section>
+            } @else if (activeTab() === 'transfer') {
+              <section class="aet-panel">
+                <header class="aet-panel__head aet-panel__head--section">
+                  <h2 class="aet-panel__title">{{ 'addEditTransaction.sectionTransfer' | translate }}</h2>
+                </header>
+                <div class="aet-panel__body">
+                  <app-transfer-instrument-fields
+                    [form]="transferForm"
+                    [branchPublicId]="branchPublicId()"
+                    [currencyPublicId]="currencyPublicId()"
+                    [accountingSettings]="accountingSettings()"
+                    [showFieldErrors]="showFieldErrors()"
+                    [autoApplyDefaults]="isCreate()"
+                    [disabled]="isReadOnly()"
+                  />
+                </div>
+              </section>
+            } @else {
+              <section class="aet-panel">
+                <header class="aet-panel__head aet-panel__head--section">
+                  <h2 class="aet-panel__title">{{ 'addEditTransaction.sectionPayment' | translate }}</h2>
+                </header>
+                <div class="aet-panel__body">
+                  <app-payment-method-fields
+                    [form]="paymentForm"
+                    [branchPublicId]="branchPublicId()"
+                    [currencyPublicId]="currencyPublicId()"
+                    [accountingSettings]="accountingSettings()"
+                    [showFieldErrors]="showFieldErrors()"
+                    [autoApplyDefaults]="isCreate()"
+                    presentation="expense"
+                  />
+                </div>
+              </section>
+            }
+          </div>
+
+          <aside class="aet-grid__side">
+            <section class="aet-balance-card">
+              <div class="aet-balance-card__head">
+                <span class="material-symbols-outlined" translate="no">account_balance_wallet</span>
+                <h2>{{ 'addEditTransaction.balanceSummary' | translate }}</h2>
+              </div>
+              <dl class="aet-balance-card__list">
+                <div>
+                  <dt>{{ 'addEditTransaction.currentBalance' | translate }}</dt>
+                  <dd>{{ balanceSummary().current }}</dd>
+                </div>
+                <div>
+                  <dt>{{ 'addEditTransaction.addedAmount' | translate }}</dt>
+                  <dd class="aet-balance-card__delta">{{ balanceSummary().delta }}</dd>
+                </div>
+                <div class="aet-balance-card__total">
+                  <dt>{{ 'addEditTransaction.balanceAfter' | translate }}</dt>
+                  <dd>{{ balanceSummary().after }}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section class="aet-panel aet-panel--compact">
+              <header class="aet-panel__head">
+                <span class="aet-panel__icon aet-panel__icon--attach">
+                  <span class="material-symbols-outlined" translate="no">attach_file</span>
+                </span>
+                <h2 class="aet-panel__title">{{ 'addEditTransaction.attachments' | translate }}</h2>
+              </header>
+              <div class="aet-panel__body aet-panel__body--flush">
+                <app-document-attachments-section
+                  i18nPrefix="addEditTransaction"
+                  [hideLabel]="true"
+                  [compact]="true"
+                  [attachments]="allAttachmentItems()"
+                  [canEdit]="canUpload()"
+                  [pendingSave]="false"
+                  [uploadBusy]="uploading()"
+                  [downloadBusyId]="attachmentDownloadBusyId()"
+                  (uploadRequested)="onAttachmentUpload($event)"
+                  (deleteRequested)="onAttachmentDelete($event)"
+                  (downloadRequested)="onAttachmentDownload($event)"
+                />
+              </div>
+            </section>
+
+            <section class="aet-panel" [formGroup]="form">
+              <header class="aet-panel__head">
+                <span class="aet-panel__icon aet-panel__icon--notes">
+                  <span class="material-symbols-outlined" translate="no">edit_note</span>
+                </span>
+                <h2 class="aet-panel__title">{{ 'addEditTransaction.notes' | translate }}</h2>
+              </header>
+              <div class="aet-panel__body">
+                <textarea
+                  class="aet-control aet-control--textarea"
+                  rows="4"
+                  formControlName="notes"
+                  [readOnly]="isReadOnly()"
+                  [attr.placeholder]="'addEditTransaction.notesPlaceholder' | translate"
+                ></textarea>
+              </div>
+            </section>
+          </aside>
+        </div>
+      }
+    }
+  </div>
+</div>

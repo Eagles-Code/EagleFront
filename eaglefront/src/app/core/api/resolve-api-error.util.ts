@@ -47,7 +47,7 @@ export function resolveApiError(
       return fromValidation;
     }
     const fromCode = translateFirstApiErrorCode(i18n, err, {
-      keyPrefixes: ['journalEntryShared.errors', 'apiErrors'],
+      keyPrefixes: ['treasuryErrors', 'journalEntryShared.errors', 'apiErrors'],
     });
     if (fromCode) {
       return fromCode;
@@ -74,7 +74,7 @@ export function resolveApiError(
       }
     }
     const fromCode = translateFirstApiErrorCode(i18n, err, {
-      keyPrefixes: ['journalEntryShared.errors', 'apiErrors'],
+      keyPrefixes: ['treasuryErrors', 'journalEntryShared.errors', 'apiErrors'],
     });
     if (fromCode) {
       return fromCode;

@@ -52,6 +52,7 @@ export function collectApiErrorCodes(err: unknown): string[] {
   };
 
   if (err instanceof ApiBusinessError) {
+    add(err.code);
     for (const item of err.errors ?? []) {
       add(String(item));
     }

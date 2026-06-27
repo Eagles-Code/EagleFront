@@ -32,10 +32,10 @@ export function buildSequencePreview(input: SequencePreviewInput): string {
 
   switch (input.resetPolicy) {
     case SequenceResetPolicy.Yearly:
-      return `${year}/${padded}`;
+      return code ? `${code}-${year}/${padded}` : `${year}/${padded}`;
     case SequenceResetPolicy.Monthly: {
       const mm = String(month).padStart(2, '0');
-      return `${year}/${mm}/${padded}`;
+      return code ? `${code}-${year}/${mm}/${padded}` : `${year}/${mm}/${padded}`;
     }
     default:
       return code ? `${code}-${padded}` : padded;

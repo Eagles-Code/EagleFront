@@ -12,6 +12,11 @@ import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { AccountLookupDto } from '../../../../core/models/account.model';
 import type { AccountingSettingDetailDto } from '../../../../core/models/accounting-setting.model';
 import type { ProductAccountsDto } from '../../../../core/models/product.model';
+import {
+  mergeProductAccountFormValues,
+  productAccountsUpsertFromForm,
+  productAccountUsesOrgDefault,
+} from '../../../../core/products/product-account-defaults.util';
 import { OrganizationService } from '../../../../core/organizations/organization.service';
 import { ProductsService } from '../../../../core/products/products.service';
 import { accountLookupLabel } from '../../../accounts/account-tree.util';
@@ -40,6 +45,8 @@ export class ProductAccountingTabComponent {
   readonly saveFailed = output<string>();
 
   protected readonly accounts = signal<AccountLookupDto[]>([]);
+  protected readonly productAccounts = signal<ProductAccountsDto | null>(null);
+  protected readonly accountingSettings = signal<AccountingSettingDetailDto | null>(null);
   protected readonly lang = this.i18n.lang;
 
   protected readonly form = this.fb.nonNullable.group({
@@ -69,10 +76,28 @@ export class ProductAccountingTabComponent {
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ accounts, settings }) =>
-          this.form.patchValue(this.mergeAccountFormValues(accounts, settings)),
+        next: ({ accounts, settings }) => {
+          this.productAccounts.set(accounts);
+          this.accountingSettings.set(settings);
+          this.form.patchValue(mergeProductAccountFormValues(accounts, settings));
+        },
         error: (err) => this.saveFailed.emit(this.resolveError(err)),
       });
+  }
+
+  protected usesOrgDefault(
+    field:
+      | 'revenueAccountPublicId'
+      | 'purchaseAccountPublicId'
+      | 'returnRevenueAccountPublicId'
+      | 'returnPurchaseAccountPublicId',
+  ): boolean {
+    const accounts = this.productAccounts();
+    const settings = this.accountingSettings();
+    if (!accounts) {
+      return false;
+    }
+    return productAccountUsesOrgDefault(field, accounts, settings);
   }
 
   private loadAccountingSettings(): Observable<AccountingSettingDetailDto | null> {
@@ -88,42 +113,6 @@ export class ProductAccountingTabComponent {
     );
   }
 
-  private mergeAccountFormValues(
-    productAccounts: ProductAccountsDto,
-    settings: AccountingSettingDetailDto | null,
-  ): {
-    inventoryAccountPublicId: string;
-    revenueAccountPublicId: string;
-    cogsAccountPublicId: string;
-    purchaseAccountPublicId: string;
-    returnRevenueAccountPublicId: string;
-    returnPurchaseAccountPublicId: string;
-  } {
-    const withDefault = (productVal: string | null, defaultVal: string | null | undefined) =>
-      productVal?.trim() || defaultVal?.trim() || '';
-
-    return {
-      inventoryAccountPublicId: productAccounts.inventoryAccountPublicId?.trim() ?? '',
-      revenueAccountPublicId: withDefault(
-        productAccounts.revenueAccountPublicId,
-        settings?.defaultSalesRevenueAccountPublicId,
-      ),
-      cogsAccountPublicId: productAccounts.cogsAccountPublicId?.trim() ?? '',
-      purchaseAccountPublicId: withDefault(
-        productAccounts.purchaseAccountPublicId,
-        settings?.defaultPurchaseAccountPublicId,
-      ),
-      returnRevenueAccountPublicId: withDefault(
-        productAccounts.returnRevenueAccountPublicId,
-        settings?.defaultSalesReturnAccountPublicId,
-      ),
-      returnPurchaseAccountPublicId: withDefault(
-        productAccounts.returnPurchaseAccountPublicId,
-        settings?.defaultPurchaseReturnAccountPublicId,
-      ),
-    };
-  }
-
   accountLabel(a: AccountLookupDto): string {
     return accountLookupLabel(a, this.lang());
   }
@@ -134,18 +123,22 @@ export class ProductAccountingTabComponent {
       return;
     }
     const v = this.form.getRawValue();
+    const payload = productAccountsUpsertFromForm(v, this.accountingSettings());
     this.productsApi
-      .upsertAccounts(this.productPublicId(), {
-        inventoryAccountPublicId: v.inventoryAccountPublicId || null,
-        revenueAccountPublicId: v.revenueAccountPublicId || null,
-        cogsAccountPublicId: v.cogsAccountPublicId || null,
-        purchaseAccountPublicId: v.purchaseAccountPublicId || null,
-        returnRevenueAccountPublicId: v.returnRevenueAccountPublicId || null,
-        returnPurchaseAccountPublicId: v.returnPurchaseAccountPublicId || null,
-      })
+      .upsertAccounts(this.productPublicId(), payload)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.saved.emit(),
+        next: () => {
+          this.productAccounts.set({
+            inventoryAccountPublicId: payload.inventoryAccountPublicId ?? null,
+            revenueAccountPublicId: payload.revenueAccountPublicId ?? null,
+            cogsAccountPublicId: payload.cogsAccountPublicId ?? null,
+            purchaseAccountPublicId: payload.purchaseAccountPublicId ?? null,
+            returnRevenueAccountPublicId: payload.returnRevenueAccountPublicId ?? null,
+            returnPurchaseAccountPublicId: payload.returnPurchaseAccountPublicId ?? null,
+          });
+          this.saved.emit();
+        },
         error: (err) => this.saveFailed.emit(this.resolveError(err)),
       });
   }

@@ -1,0 +1,195 @@
+<div class="mwo-page">
+  @if (!hasViewPermission()) {
+    <div class="mwo-banner mwo-banner--warn" role="status">
+      {{ 'maintenanceWorkOrderManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="mwo-masthead">
+      <div class="mwo-masthead__intro">
+        <h1 class="mwo-title">{{ 'maintenanceWorkOrderManagement.pageTitle' | translate }}</h1>
+        <p class="mwo-subtitle">{{ 'maintenanceWorkOrderManagement.pageDescription' | translate }}</p>
+      </div>
+      <div class="mwo-masthead__actions">
+        @if (hasCreatePermission()) {
+          <button type="button" class="mwo-btn mwo-btn--primary" (click)="createWorkOrder()">
+            <span class="material-symbols-outlined" translate="no">add</span>
+            {{ 'maintenanceWorkOrderManagement.addNew' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mwo-banner mwo-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="mwo-stats" aria-label="ملخص أوامر الصيانة">
+      <article class="mwo-stat-card mwo-stat-card--primary">
+        <div class="mwo-stat-card__icon mwo-stat-card__icon--light" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">assignment</span>
+        </div>
+        <div>
+          <p class="mwo-stat-card__label">{{ 'maintenanceWorkOrderManagement.statTotal' | translate }}</p>
+          <p class="mwo-stat-card__value">{{ summary()?.totalCount ?? totalCount() }}</p>
+        </div>
+      </article>
+      <article class="mwo-stat-card">
+        <div class="mwo-stat-card__icon mwo-stat-card__icon--open" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">pending_actions</span>
+        </div>
+        <div>
+          <p class="mwo-stat-card__label">{{ 'maintenanceWorkOrderManagement.statOpenNow' | translate }}</p>
+          <p class="mwo-stat-card__value">{{ openNowCount() }}</p>
+        </div>
+      </article>
+      <article class="mwo-stat-card">
+        <div class="mwo-stat-card__icon mwo-stat-card__icon--ready" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">receipt_long</span>
+        </div>
+        <div>
+          <p class="mwo-stat-card__label">{{ 'maintenanceWorkOrderManagement.statReadyForInvoice' | translate }}</p>
+          <p class="mwo-stat-card__value">{{ summary()?.readyForInvoiceCount ?? 0 }}</p>
+        </div>
+      </article>
+      <article class="mwo-stat-card">
+        <div class="mwo-stat-card__icon mwo-stat-card__icon--closed" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">task_alt</span>
+        </div>
+        <div>
+          <p class="mwo-stat-card__label">{{ 'maintenanceWorkOrderManagement.statClosed' | translate }}</p>
+          <p class="mwo-stat-card__value">{{ summary()?.closedCount ?? 0 }}</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="mwo-table-panel">
+      <div class="mwo-table-toolbar">
+        <div class="mwo-status-filters" role="tablist">
+          @for (filter of statusFilters; track filter) {
+            <button
+              type="button"
+              class="mwo-status-chip"
+              [class.mwo-status-chip--active]="draftStatusFilter() === filter"
+              (click)="setStatusFilter(filter)"
+            >
+              {{ statusFilterKey(filter) | translate }}
+            </button>
+          }
+        </div>
+        <div class="mwo-table-toolbar__search">
+          <label class="mwo-search">
+            <span class="material-symbols-outlined" translate="no">search</span>
+            <input
+              type="search"
+              [value]="draftSearch()"
+              (input)="draftSearch.set($any($event.target).value)"
+              (keydown)="onSearchKeydown($event)"
+              [placeholder]="'maintenanceWorkOrderManagement.searchPlaceholder' | translate"
+            />
+          </label>
+          <button type="button" class="mwo-btn mwo-btn--outline mwo-btn--compact" (click)="applySearch()">
+            {{ 'maintenanceWorkOrderManagement.applyFilters' | translate }}
+          </button>
+        </div>
+      </div>
+
+      @if (loading()) {
+        <p class="mwo-loading">{{ 'maintenanceWorkOrderManagement.loading' | translate }}</p>
+      } @else if (rows().length === 0) {
+        <p class="mwo-empty">{{ 'maintenanceWorkOrderManagement.empty' | translate }}</p>
+      } @else {
+        <div class="mwo-table-scroll">
+          <table class="mwo-table">
+            <thead>
+              <tr>
+                <th>{{ 'maintenanceWorkOrderManagement.colDocumentNo' | translate }}</th>
+                <th>{{ 'maintenanceWorkOrderManagement.colCustomer' | translate }}</th>
+                <th>{{ 'maintenanceWorkOrderManagement.colDevice' | translate }}</th>
+                <th>{{ 'maintenanceWorkOrderManagement.colSerial' | translate }}</th>
+                <th>{{ 'maintenanceWorkOrderManagement.colDate' | translate }}</th>
+                <th>{{ 'maintenanceWorkOrderManagement.colStatus' | translate }}</th>
+                <th class="mwo-th-actions">{{ 'maintenanceWorkOrderManagement.colActions' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.publicId) {
+                <tr class="mwo-table__row" (click)="openWorkOrder(row)">
+                  <td class="mwo-code">#{{ row.documentNo }}</td>
+                  <td>
+                    <div class="mwo-customer">
+                      <span class="mwo-avatar" aria-hidden="true">{{ customerAvatar(row) }}</span>
+                      <span>{{ localizedName(row.customerNameAr, row.customerNameEn) }}</span>
+                    </div>
+                  </td>
+                  <td>{{ localizedName(row.deviceProductNameAr, row.deviceProductNameEn) }}</td>
+                  <td class="mwo-mono">{{ row.serialNo }}</td>
+                  <td>{{ formatDate(row.createdAt) }}</td>
+                  <td>
+                    <span class="mwo-badge" [class]="statusClass(row.status)">{{
+                      statusLabel(row.status)
+                    }}</span>
+                  </td>
+                  <td class="mwo-actions" (click)="$event.stopPropagation()">
+                    @if (hasPrintPermission()) {
+                      <button
+                        type="button"
+                        class="mwo-icon-btn"
+                        [disabled]="printBusyId() === row.publicId"
+                        (click)="printRow(row, $event)"
+                        [attr.title]="'maintenanceWorkOrderManagement.actionPrint' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">print</span>
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="mwo-icon-btn"
+                      (click)="openWorkOrder(row)"
+                      [attr.title]="'maintenanceWorkOrderManagement.actionOpen' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">visibility</span>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <footer class="app-pagination app-pagination--in-card">
+          <span class="app-pagination__summary">{{
+            'maintenanceWorkOrderManagement.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}</span>
+          <nav class="app-pagination__nav" aria-label="ترقيم الصفحات">
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx <= 0"
+              (click)="goPage(pageSlice().idx - 1)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_left</span>
+            </button>
+            @for (p of pageNumbers(); track p) {
+              <button
+                type="button"
+                class="app-pagination__btn"
+                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
+                (click)="goPage(p - 1)"
+              >
+                {{ p }}
+              </button>
+            }
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx >= totalPages() - 1"
+              (click)="goPage(pageSlice().idx + 1)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_right</span>
+            </button>
+          </nav>
+        </footer>
+      }
+    </section>
+  }
+</div>

@@ -1,0 +1,291 @@
+import { DecimalPipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { EMPTY, Subject, catchError, finalize, forkJoin, of, switchMap } from 'rxjs';
+import { AuthService } from '../../../core/auth/auth.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import {
+  MaintenanceWorkOrderStatus,
+  type MaintenanceWorkOrderListItemDto,
+  type MaintenanceWorkOrderStatusValue,
+  type MaintenanceWorkOrderSummaryDto,
+} from '../../../core/maintenance/maintenance-work-order.model';
+import {
+  authHasMaintenanceWorkOrderCreatePermission,
+  authHasMaintenanceWorkOrderPrintPermission,
+  authHasMaintenanceWorkOrderViewPermission,
+} from '../../../core/maintenance/maintenance-work-order-permissions';
+import { MaintenanceWorkOrdersService } from '../../../core/maintenance/maintenance-work-orders.service';
+import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
+import { resolveMaintenanceWorkOrderError } from '../work-orders/work-order-error.util';
+import { buildMaintenanceWorkOrderPrintDocument } from '../work-orders/work-order-print.util';
+import {
+  customerInitials,
+  formatWorkOrderDate,
+  workOrderStatusBadgeClass,
+  workOrderStatusLabel,
+} from '../work-orders/work-order.util';
+
+export type WorkOrderStatusFilter = '' | 'open' | 'inProgress' | 'ready' | 'closed';
+
+const STATUS_FILTER_MAP: Record<Exclude<WorkOrderStatusFilter, ''>, MaintenanceWorkOrderStatusValue> = {
+  open: MaintenanceWorkOrderStatus.Open,
+  inProgress: MaintenanceWorkOrderStatus.InProgress,
+  ready: MaintenanceWorkOrderStatus.ReadyForInvoice,
+  closed: MaintenanceWorkOrderStatus.Closed,
+};
+
+@Component({
+  selector: 'app-work-order-management',
+  imports: [TranslatePipe, DecimalPipe],
+  templateUrl: './work-order-management.component.html',
+  styleUrls: ['./work-order-management.component.scss', '../work-orders/_maintenance-badges.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class WorkOrderManagementComponent {
+  protected readonly i18n = inject(I18nService);
+  protected readonly MaintenanceWorkOrderStatus = MaintenanceWorkOrderStatus;
+  protected readonly statusFilters: readonly WorkOrderStatusFilter[] = [
+    '',
+    'open',
+    'inProgress',
+    'ready',
+    'closed',
+  ];
+  private readonly auth = inject(AuthService);
+  private readonly api = inject(MaintenanceWorkOrdersService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
+  private readonly printExport = inject(PrintExportFacade);
+  private readonly listRequest = new Subject<void>();
+
+  protected readonly pageSize = 10;
+  protected readonly pageIndex = signal(0);
+  protected readonly loading = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly printBusyId = signal<string | null>(null);
+  protected readonly rows = signal<MaintenanceWorkOrderListItemDto[]>([]);
+  protected readonly totalCount = signal(0);
+  protected readonly totalPages = signal(0);
+  protected readonly summary = signal<MaintenanceWorkOrderSummaryDto | null>(null);
+  protected readonly draftStatusFilter = signal<WorkOrderStatusFilter>('');
+  protected readonly appliedStatusFilter = signal<WorkOrderStatusFilter>('');
+  protected readonly draftSearch = signal('');
+  protected readonly appliedSearch = signal('');
+
+  protected readonly pageSlice = computed(() => {
+    const total = this.totalCount();
+    const idx = this.pageIndex();
+    const ps = this.pageSize;
+    if (total === 0) {
+      return { from: 0, to: 0, idx };
+    }
+    const from = idx * ps + 1;
+    const to = Math.min(total, (idx + 1) * ps);
+    return { from, to, idx };
+  });
+
+  protected readonly pageNumbers = computed(() => {
+    const n = this.totalPages();
+    if (n <= 0) {
+      return [];
+    }
+    const maxButtons = 7;
+    if (n <= maxButtons) {
+      return Array.from({ length: n }, (_, i) => i + 1);
+    }
+    const current = this.pageSlice().idx + 1;
+    const start = Math.max(1, current - 2);
+    const end = Math.min(n, start + maxButtons - 1);
+    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+  });
+
+  protected readonly openNowCount = computed(() => {
+    const s = this.summary();
+    if (!s) {
+      return 0;
+    }
+    return (s.openCount ?? 0) + (s.inProgressCount ?? 0);
+  });
+
+  constructor() {
+    this.listRequest
+      .pipe(
+        switchMap(() => {
+          if (!this.hasViewPermission()) {
+            return EMPTY;
+          }
+          this.loading.set(true);
+          this.error.set(null);
+          const filter = this.appliedStatusFilter();
+          const status = filter ? STATUS_FILTER_MAP[filter] : undefined;
+          return forkJoin({
+            list: this.api.listPaged({
+              pageNumber: this.pageIndex() + 1,
+              pageSize: this.pageSize,
+              status,
+              search: this.appliedSearch().trim() || undefined,
+            }),
+            summary: this.api.getSummary().pipe(catchError(() => of(null))),
+          }).pipe(finalize(() => this.loading.set(false)));
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: ({ list, summary }) => {
+          this.rows.set(list.items ?? []);
+          this.totalCount.set(list.totalCount ?? 0);
+          this.totalPages.set(list.totalPages ?? 0);
+          if (summary) {
+            this.summary.set(summary);
+          }
+        },
+        error: (err: unknown) => {
+          this.rows.set([]);
+          this.totalCount.set(0);
+          this.totalPages.set(0);
+          this.error.set(this.resolveError(err));
+        },
+      });
+
+    afterNextRender(() => this.ensureUserThenLoad());
+  }
+
+  protected hasViewPermission(): boolean {
+    return authHasMaintenanceWorkOrderViewPermission(this.auth);
+  }
+
+  protected hasCreatePermission(): boolean {
+    return authHasMaintenanceWorkOrderCreatePermission(this.auth);
+  }
+
+  protected hasPrintPermission(): boolean {
+    return authHasMaintenanceWorkOrderPrintPermission(this.auth);
+  }
+
+  protected statusFilterKey(filter: WorkOrderStatusFilter): string {
+    switch (filter) {
+      case 'open':
+        return 'maintenanceWorkOrderManagement.statusFilterOpen';
+      case 'inProgress':
+        return 'maintenanceWorkOrderManagement.statusFilterInProgress';
+      case 'ready':
+        return 'maintenanceWorkOrderManagement.statusFilterReady';
+      case 'closed':
+        return 'maintenanceWorkOrderManagement.statusFilterClosed';
+      default:
+        return 'maintenanceWorkOrderManagement.statusFilterAll';
+    }
+  }
+
+  protected statusLabel(status: MaintenanceWorkOrderStatusValue): string {
+    return workOrderStatusLabel(this.i18n, status);
+  }
+
+  protected statusClass(status: MaintenanceWorkOrderStatusValue): string {
+    return workOrderStatusBadgeClass(status);
+  }
+
+  protected formatDate(dateLike: string): string {
+    return formatWorkOrderDate(this.i18n, dateLike);
+  }
+
+  protected localizedName(ar: string, en: string): string {
+    return this.i18n.lang() === 'en' ? en : ar;
+  }
+
+  protected customerAvatar(row: MaintenanceWorkOrderListItemDto): string {
+    return customerInitials(row.customerNameAr, row.customerNameEn, this.i18n.lang());
+  }
+
+  protected setStatusFilter(filter: WorkOrderStatusFilter): void {
+    this.draftStatusFilter.set(filter);
+    this.appliedStatusFilter.set(filter);
+    this.pageIndex.set(0);
+    this.requestLoad();
+  }
+
+  protected applySearch(): void {
+    this.appliedSearch.set(this.draftSearch().trim());
+    this.pageIndex.set(0);
+    this.requestLoad();
+  }
+
+  protected onSearchKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      this.applySearch();
+    }
+  }
+
+  protected goPage(p: number): void {
+    const max = Math.max(0, this.totalPages() - 1);
+    this.pageIndex.set(Math.max(0, Math.min(max, p)));
+    this.requestLoad();
+  }
+
+  protected createWorkOrder(): void {
+    if (!this.hasCreatePermission()) {
+      return;
+    }
+    void this.router.navigate(['/app/maintenance/work-orders/new']);
+  }
+
+  protected openWorkOrder(row: MaintenanceWorkOrderListItemDto): void {
+    void this.router.navigate(['/app/maintenance/work-orders', row.publicId]);
+  }
+
+  protected printRow(row: MaintenanceWorkOrderListItemDto, event: Event): void {
+    event.stopPropagation();
+    if (!this.hasPrintPermission()) {
+      return;
+    }
+    this.printBusyId.set(row.publicId);
+    this.error.set(null);
+    this.api
+      .getByPublicId(row.publicId)
+      .pipe(finalize(() => this.printBusyId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (detail) => {
+          this.printExport.preview(buildMaintenanceWorkOrderPrintDocument(detail, this.i18n), {
+            resourceCode: 'maintenance.work-order',
+            fileName: `maintenance-work-order-${detail.documentNo}`,
+            documentKind: 'maintenance-work-order',
+          });
+        },
+        error: (err) => this.error.set(this.resolveError(err)),
+      });
+  }
+
+  private ensureUserThenLoad(): void {
+    const u = this.auth.user();
+    if (u?.permissions?.length) {
+      this.requestLoad();
+      return;
+    }
+    this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => this.requestLoad(),
+      error: () => this.requestLoad(),
+    });
+  }
+
+  private requestLoad(): void {
+    if (!this.hasViewPermission()) {
+      return;
+    }
+    this.listRequest.next();
+  }
+
+  private resolveError(err: unknown): string {
+    return resolveMaintenanceWorkOrderError(err, this.i18n);
+  }
+}

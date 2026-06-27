@@ -55,6 +55,8 @@ export const PRINT_PREVIEW_LAYOUT_STYLES = `
   .data-table th[style*='text-align:right'], .data-table td[style*='text-align:right'] { text-align: right !important; }
   .data-table th { background: #f0f2f5; font-weight: 600; }
   .data-table tr.alt td { background: #fafbfc; }
+  .print-section-title { margin: 10px 0 6px; font-size: 0.92rem; font-weight: 700; color: #1a1d24; }
+  .print-supplementary-section { margin-top: 8px; }
   .data-table--footer-row { margin: 0; }
   .data-table--footer-row td { background: #e8f0fa; font-weight: 600; }
   .totals { margin: 0; margin-inline-start: auto; width: min(100%, 22rem); padding-top: 6px; border-top: 1px solid #d0d5dd; }

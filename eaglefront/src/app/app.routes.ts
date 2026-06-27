@@ -332,6 +332,34 @@ export const routes: Routes = [
           ).then((m) => m.SalesQuotationManagementComponent),
       },
       {
+        path: 'maintenance/work-orders/new',
+        loadComponent: () =>
+          import('./features/maintenance/work-order-create/work-order-create.component').then(
+            (m) => m.WorkOrderCreateComponent,
+          ),
+      },
+      {
+        path: 'maintenance/work-orders/:publicId',
+        loadComponent: () =>
+          import('./features/maintenance/work-order-detail/work-order-detail.component').then(
+            (m) => m.WorkOrderDetailComponent,
+          ),
+      },
+      {
+        path: 'maintenance/work-orders',
+        loadComponent: () =>
+          import(
+            './features/maintenance/work-order-management/work-order-management.component'
+          ).then((m) => m.WorkOrderManagementComponent),
+      },
+      {
+        path: 'maintenance',
+        loadComponent: () =>
+          import('./features/maintenance/maintenance-dashboard/maintenance-dashboard.component').then(
+            (m) => m.MaintenanceDashboardComponent,
+          ),
+      },
+      {
         path: 'tax-rates/new',
         loadComponent: () =>
           import('./features/tax-rates/add-edit-tax-rate/add-edit-tax-rate.component').then(
@@ -892,6 +920,27 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/treasury/transaction-management/transaction-management.component').then(
             (m) => m.TransactionManagementComponent,
+          ),
+      },
+      {
+        path: 'treasury/invoice-payments/sales/:invoicePublicId',
+        loadComponent: () =>
+          import('./features/treasury/record-invoice-payment/record-invoice-payment.component').then(
+            (m) => m.RecordInvoicePaymentComponent,
+          ),
+      },
+      {
+        path: 'treasury/invoice-payments/purchases/:invoicePublicId',
+        loadComponent: () =>
+          import('./features/treasury/record-invoice-payment/record-invoice-payment.component').then(
+            (m) => m.RecordInvoicePaymentComponent,
+          ),
+      },
+      {
+        path: 'treasury/invoice-payments',
+        loadComponent: () =>
+          import('./features/treasury/invoice-payment-management/invoice-payment-management.component').then(
+            (m) => m.InvoicePaymentManagementComponent,
           ),
       },
       {

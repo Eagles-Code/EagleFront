@@ -4,15 +4,18 @@ import { Observable, catchError, map, throwError } from 'rxjs';
 import { extractApiList, unwrapApiResponse } from '../api/unwrap-api-response';
 import { ApiBusinessError } from '../errors/api-business.error';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
-import type {
-  SequenceCreatePayload,
-  SequenceDetailDto,
-  SequenceEntityLookupItem,
-  SequenceListItemDto,
-  SequenceLookupItem,
-  SequenceUpdatePayload,
-  SequencesListQuery,
-  SequencesLookupQuery,
+import {
+  SequenceResetPolicy,
+  SEQUENCE_RESET_POLICY_API_NAME,
+  type SequenceDetailDto,
+  type SequenceEntityLookupItem,
+  type SequenceListItemDto,
+  type SequenceLookupItem,
+  type SequenceResetPolicyValue,
+  type SequenceCreatePayload,
+  type SequenceUpdatePayload,
+  type SequencesListQuery,
+  type SequencesLookupQuery,
 } from '../models/sequence.model';
 import {
   extractCreatedPublicId,
@@ -31,7 +34,7 @@ function toSequenceCreateBody(p: SequenceCreatePayload): Record<string, unknown>
     CurrentValue: p.currentValue,
     IncrementBy: p.incrementBy,
     PaddingLength: p.paddingLength,
-    ResetPolicy: p.resetPolicy,
+    ResetPolicy: SEQUENCE_RESET_POLICY_API_NAME[p.resetPolicy] ?? 'None',
   };
   if (p.branchPublicId?.trim()) {
     body['BranchPublicId'] = p.branchPublicId.trim();

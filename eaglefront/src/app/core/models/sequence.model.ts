@@ -7,6 +7,13 @@ export const SequenceResetPolicy = {
 
 export type SequenceResetPolicyValue = (typeof SequenceResetPolicy)[keyof typeof SequenceResetPolicy];
 
+/** API uses JsonStringEnumConverter — send PascalCase names, not numeric values. */
+export const SEQUENCE_RESET_POLICY_API_NAME: Record<SequenceResetPolicyValue, string> = {
+  [SequenceResetPolicy.None]: 'None',
+  [SequenceResetPolicy.Yearly]: 'Yearly',
+  [SequenceResetPolicy.Monthly]: 'Monthly',
+};
+
 /** `GET /api/sequences` row / detail */
 export interface SequenceListItemDto {
   publicId: string;

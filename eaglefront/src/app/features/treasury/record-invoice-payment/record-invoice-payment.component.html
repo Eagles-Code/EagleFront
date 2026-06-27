@@ -1,0 +1,205 @@
+<div class="rip-canvas" [attr.data-locale]="i18n.lang()">
+  <div class="bm-page rip-page">
+    @if (loading()) {
+      <p class="rip-loading">{{ 'recordInvoicePayment.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <header class="rip-masthead">
+        <div class="rip-masthead__intro">
+          <p class="rip-masthead__breadcrumb">{{ 'recordInvoicePayment.breadcrumb' | translate }}</p>
+          <h1 class="rip-masthead__title">
+            {{ (invoiceKind() === 'sales' ? 'recordInvoicePayment.titleSales' : 'recordInvoicePayment.titlePurchase') | translate }}
+            #{{ d.documentNo }}
+          </h1>
+        </div>
+        <div class="rip-masthead__actions">
+          <button type="button" class="bm-btn bm-btn--outline" (click)="cancel()">
+            {{ 'recordInvoicePayment.cancel' | translate }}
+          </button>
+          <button type="button" class="bm-btn bm-btn--primary" [disabled]="saving() || !hasCreatePermission()" (click)="confirm()">
+            <span class="material-symbols-outlined" translate="no">task_alt</span>
+            {{ 'recordInvoicePayment.confirm' | translate }}
+          </button>
+        </div>
+      </header>
+
+      @if (error()) {
+        <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
+      }
+
+      <div class="rip-layout">
+        <aside class="rip-side">
+          <section class="surface-card rip-card">
+            <div class="rip-card__head">
+              <h2 class="rip-panel__title">{{ 'recordInvoicePayment.invoiceDetails' | translate }}</h2>
+              <span class="tx-badge tx-badge--posted">{{ 'recordInvoicePayment.active' | translate }}</span>
+            </div>
+            <dl class="rip-dl">
+              <div><dt>{{ 'recordInvoicePayment.partner' | translate }}</dt><dd>{{ partnerName(d) }}</dd></div>
+              <div><dt>{{ 'recordInvoicePayment.issueDate' | translate }}</dt><dd>{{ formatInvoicePaymentDate(d.invoiceDate) }}</dd></div>
+              @if (d.dueDate) {
+                <div><dt>{{ 'recordInvoicePayment.dueDate' | translate }}</dt><dd class="rip-due">{{ formatInvoicePaymentDate(d.dueDate) }}</dd></div>
+              }
+              <div class="rip-dl__total">
+                <dt>{{ 'recordInvoicePayment.invoiceTotal' | translate }}</dt>
+                <dd>{{ money(d.netTotal, d.currencyCode) }}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="rip-status-card">
+            <h2 class="rip-status-card__title">{{ 'recordInvoicePayment.paymentStatus' | translate }}</h2>
+            <div class="rip-status-card__amount-row">
+              <span class="rip-status-card__amount">{{ money(projectedRemaining(), d.currencyCode) }}</span>
+              <span class="rip-status-card__label">{{ 'recordInvoicePayment.remaining' | translate }}</span>
+            </div>
+            <div class="rip-progress"><span [style.width.%]="paymentProgress()"></span></div>
+            <p class="rip-status-foot">
+              {{ 'recordInvoicePayment.paidSoFar' | translate: { amount: (paidAmount() | number: '1.2-2') ?? '', currency: d.currencyCode } }}
+            </p>
+          </section>
+        </aside>
+
+        <div class="rip-main">
+          <section class="surface-card rip-panel rip-panel--split">
+            <header class="rip-panel__bar">
+              <h2 class="rip-panel__title">{{ 'recordInvoicePayment.splitTitle' | translate }}</h2>
+              <button type="button" class="bm-btn bm-btn--outline bm-btn--sm" (click)="addSplit()">
+                <span class="material-symbols-outlined" translate="no">add</span>
+                {{ 'recordInvoicePayment.addMethod' | translate }}
+              </button>
+            </header>
+
+            <div class="rip-panel__body">
+              <form class="rip-splits">
+                @for (split of splits.controls; track $index; let i = $index) {
+                  <div class="rip-split-card" [formGroup]="split">
+                    <div class="rip-split-card__grid">
+                      <label class="rip-field">
+                        <span class="rip-field__label">{{ 'recordInvoicePayment.method' | translate }}</span>
+                        <div class="rip-select-wrap">
+                          <span class="material-symbols-outlined rip-select-wrap__icon" translate="no">
+                            {{ paymentMethodIcon(splitMethodAt(i)) }}
+                          </span>
+                          <select class="rip-control rip-control--select" formControlName="paymentMethod" (change)="onMethodChange(i, +$any($event.target).value)">
+                            @for (method of paymentMethods; track method) {
+                              <option [value]="method">{{ paymentMethodLabelKey(method) | translate }}</option>
+                            }
+                          </select>
+                        </div>
+                      </label>
+                      <label class="rip-field">
+                        <span class="rip-field__label">{{ 'recordInvoicePayment.amount' | translate }}</span>
+                        <div class="rip-amount-wrap">
+                          <input type="number" min="0" step="0.01" class="rip-control rip-control--amount" formControlName="amount" />
+                          <span class="rip-amount-wrap__code">{{ d.currencyCode }}</span>
+                        </div>
+                      </label>
+                      @if (usesSafe(splitMethodAt(i))) {
+                        <label class="rip-field rip-field--wide">
+                          <span class="rip-field__label">{{ 'recordInvoicePayment.safe' | translate }}</span>
+                          <select class="rip-control rip-control--select" formControlName="safePublicId">
+                            <option value="">{{ 'paymentMethod.selectSafe' | translate }}</option>
+                            @for (s of safes(); track s.publicId) {
+                              <option [value]="s.publicId">{{ instrumentLabel(s) }}</option>
+                            }
+                          </select>
+                        </label>
+                      }
+                      @if (usesBankAccount(splitMethodAt(i))) {
+                        <label class="rip-field rip-field--wide">
+                          <span class="rip-field__label">{{ bankFieldLabel(splitMethodAt(i)) | translate }}</span>
+                          <select class="rip-control rip-control--select" formControlName="bankAccountPublicId">
+                            <option value="">{{ 'paymentMethod.selectBank' | translate }}</option>
+                            @for (b of banks(); track b.publicId) {
+                              <option [value]="b.publicId">{{ instrumentLabel(b) }}</option>
+                            }
+                          </select>
+                        </label>
+                      }
+                      @if (usesWallet(splitMethodAt(i))) {
+                        <label class="rip-field rip-field--wide">
+                          <span class="rip-field__label">{{ 'paymentMethod.walletAccount' | translate }}</span>
+                          <select class="rip-control rip-control--select" formControlName="electronicWalletPublicId">
+                            <option value="">{{ 'paymentMethod.selectWallet' | translate }}</option>
+                            @for (w of wallets(); track w.publicId) {
+                              <option [value]="w.publicId">{{ instrumentLabel(w) }}</option>
+                            }
+                          </select>
+                        </label>
+                      }
+                      @if (showsReference(splitMethodAt(i))) {
+                        <label class="rip-field rip-field--wide">
+                          <span class="rip-field__label">{{ referenceLabel(splitMethodAt(i)) | translate }}</span>
+                          <input class="rip-control" formControlName="paymentReferenceNo" />
+                        </label>
+                      }
+                    </div>
+                    <button
+                      type="button"
+                      class="bm-icon-btn bm-icon-btn--ghost bm-icon-btn--danger rip-remove"
+                      (click)="removeSplit(i)"
+                      [disabled]="splits.length <= 1"
+                      [attr.aria-label]="'recordInvoicePayment.removeSplit' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">delete</span>
+                    </button>
+                  </div>
+                }
+              </form>
+
+              <div class="rip-summary-grid">
+                <div class="rip-summary-box">
+                  <span>{{ 'recordInvoicePayment.currentTotal' | translate }}</span>
+                  <strong>{{ money(distributedTotal(), d.currencyCode) }}</strong>
+                </div>
+                <div class="rip-summary-box rip-summary-box--warn">
+                  <span>{{ 'recordInvoicePayment.remainingAfter' | translate }}</span>
+                  <strong>{{ money(projectedRemaining(), d.currencyCode) }}</strong>
+                </div>
+                <label class="rip-check">
+                  <input type="checkbox" [checked]="payFullRemaining()" (change)="onPayFullRemainingChange($any($event.target).checked)" />
+                  {{ 'recordInvoicePayment.payFullRemaining' | translate }}
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="surface-card rip-panel">
+            <header class="rip-panel__bar rip-panel__bar--plain">
+              <h2 class="rip-panel__title">
+                <span class="material-symbols-outlined" translate="no">note_add</span>
+                {{ 'recordInvoicePayment.notesAttachments' | translate }}
+              </h2>
+            </header>
+            <div class="rip-notes-grid" [formGroup]="form">
+              <label class="rip-field">
+                <span class="rip-field__label">{{ 'recordInvoicePayment.notes' | translate }}</span>
+                <textarea
+                  class="rip-control rip-textarea"
+                  rows="4"
+                  [formControl]="form.controls.notes"
+                  [attr.placeholder]="'recordInvoicePayment.notesPlaceholder' | translate"
+                ></textarea>
+              </label>
+              <div class="rip-attachments">
+                <app-document-attachments-section
+                  i18nPrefix="recordInvoicePayment"
+                  [attachments]="attachments()"
+                  [canEdit]="hasCreatePermission()"
+                  [uploadBusy]="uploadBusy()"
+                  (uploadRequested)="onAttachmentUpload($event)"
+                  (deleteRequested)="onAttachmentDelete($event)"
+                />
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    } @else if (error()) {
+      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
+      <button type="button" class="bm-btn bm-btn--outline" (click)="cancel()">
+        {{ 'recordInvoicePayment.cancel' | translate }}
+      </button>
+    }
+  </div>
+</div>

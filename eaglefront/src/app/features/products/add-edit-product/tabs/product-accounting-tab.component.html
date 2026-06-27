@@ -20,6 +20,9 @@
           <option [value]="a.publicId">{{ accountLabel(a) }}</option>
         }
       </select>
+      @if (usesOrgDefault('revenueAccountPublicId')) {
+        <p class="pf-field__hint">{{ 'productForm.accountFromSettings' | translate }}</p>
+      }
     </div>
     <div class="pf-field">
       <label class="pf-field__label">{{ 'productForm.accountCogs' | translate }}</label>
@@ -38,6 +41,9 @@
           <option [value]="a.publicId">{{ accountLabel(a) }}</option>
         }
       </select>
+      @if (usesOrgDefault('purchaseAccountPublicId')) {
+        <p class="pf-field__hint">{{ 'productForm.accountFromSettings' | translate }}</p>
+      }
     </div>
     <div class="pf-field">
       <label class="pf-field__label">{{ 'productForm.accountSalesReturn' | translate }}</label>
@@ -47,6 +53,9 @@
           <option [value]="a.publicId">{{ accountLabel(a) }}</option>
         }
       </select>
+      @if (usesOrgDefault('returnRevenueAccountPublicId')) {
+        <p class="pf-field__hint">{{ 'productForm.accountFromSettings' | translate }}</p>
+      }
     </div>
     <div class="pf-field">
       <label class="pf-field__label">{{ 'productForm.accountPurchaseReturn' | translate }}</label>
@@ -56,6 +65,9 @@
           <option [value]="a.publicId">{{ accountLabel(a) }}</option>
         }
       </select>
+      @if (usesOrgDefault('returnPurchaseAccountPublicId')) {
+        <p class="pf-field__hint">{{ 'productForm.accountFromSettings' | translate }}</p>
+      }
     </div>
   </div>
 

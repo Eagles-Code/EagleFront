@@ -243,6 +243,12 @@
   @include form.eagle-form-field-label;
 }
 
+.pf-field__hint {
+  margin: 0;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
 .pf-required {
   color: var(--color-error);
   font: inherit;

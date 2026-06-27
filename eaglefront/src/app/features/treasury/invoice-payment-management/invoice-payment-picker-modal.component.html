@@ -1,0 +1,66 @@
+@if (open()) {
+  <div class="ipm-modal" role="dialog" aria-modal="true" (click)="close()">
+    <div class="surface-card ipm-modal__panel" (click)="$event.stopPropagation()">
+      <header class="ipm-modal__head">
+        <div class="ipm-modal__brand">
+          <span class="ipm-modal__icon" aria-hidden="true">
+            <span class="material-symbols-outlined" translate="no">receipt_long</span>
+          </span>
+          <h2 class="ipm-modal__title">{{ 'invoicePaymentManagement.pickerTitle' | translate }}</h2>
+        </div>
+        <button type="button" class="ipm-modal__close" (click)="close()" [attr.aria-label]="'bankForm.closeAria' | translate">
+          <span class="material-symbols-outlined" translate="no">close</span>
+        </button>
+      </header>
+
+      <div class="ipm-modal__tabs" role="tablist">
+        <button
+          type="button"
+          class="ipm-modal__tab"
+          [class.ipm-modal__tab--active]="kind() === 'sales'"
+          (click)="setKind('sales')"
+        >
+          {{ 'invoicePaymentManagement.pickerSales' | translate }}
+        </button>
+        <button
+          type="button"
+          class="ipm-modal__tab"
+          [class.ipm-modal__tab--active]="kind() === 'purchase'"
+          (click)="setKind('purchase')"
+        >
+          {{ 'invoicePaymentManagement.pickerPurchase' | translate }}
+        </button>
+      </div>
+
+      <input
+        class="ipm-modal__search"
+        type="search"
+        [value]="search()"
+        (input)="onSearchChange($any($event.target).value)"
+        [placeholder]="'invoicePaymentManagement.pickerSearch' | translate"
+      />
+
+      @if (error()) {
+        <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
+      }
+
+      @if (loading()) {
+        <p class="ipm-modal__loading">{{ 'expenseManagement.loading' | translate }}</p>
+      } @else {
+        <ul class="ipm-modal__list">
+          @for (row of rows(); track row.publicId) {
+            <li>
+              <button type="button" class="ipm-modal__item" (click)="select(row)">
+                <strong class="ipm-modal__item-no">#{{ row.documentNo }}</strong>
+                <span class="ipm-modal__item-partner">{{ row.partnerName }}</span>
+                <span class="ipm-modal__item-amount">{{ row.remainingAmount | number: '1.2-2' }} {{ row.currencyCode }}</span>
+              </button>
+            </li>
+          } @empty {
+            <li class="ipm-modal__empty">{{ 'invoicePaymentManagement.pickerEmpty' | translate }}</li>
+          }
+        </ul>
+      }
+    </div>
+  </div>
+}

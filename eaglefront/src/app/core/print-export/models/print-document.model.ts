@@ -48,6 +48,7 @@ export interface PrintDocumentRequest {
   summaryCards?: PrintSummaryCard[] | null;
   totals?: PrintTotalLine[] | null;
   notes?: string | null;
+  supplementaryHtml?: string | null;
   signatures?: PrintSignatureBlock[] | null;
   templatePublicId?: string | null;
   documentKind?: string | null;
@@ -71,6 +72,7 @@ export interface PrintPreviewLayout {
   rowHtmls: string[];
   tableFooterRowHtml?: string | null;
   totalsHtml?: string | null;
+  supplementaryHtml?: string | null;
   notesHtml?: string | null;
   signaturesHtml?: string | null;
   direction: string;

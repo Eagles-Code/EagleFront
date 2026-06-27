@@ -1,0 +1,223 @@
+<div class="mwoc-page">
+  <nav class="mwoc-breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/app/maintenance/work-orders">{{ 'maintenanceWorkOrderForm.breadcrumbList' | translate }}</a>
+    <span class="material-symbols-outlined mwoc-breadcrumb__chevron" translate="no">chevron_left</span>
+    <span class="mwoc-breadcrumb__current">{{ 'maintenanceWorkOrderForm.breadcrumbCurrent' | translate }}</span>
+  </nav>
+
+  @if (!canCreate()) {
+    <div class="mwoc-banner mwoc-banner--warn" role="status">
+      {{ 'maintenanceWorkOrderForm.noPermission' | translate }}
+    </div>
+  } @else if (loading()) {
+    <p class="mwoc-loading">{{ 'maintenanceWorkOrderForm.loading' | translate }}</p>
+  } @else {
+    <header class="mwoc-masthead">
+      <div>
+        <h1 class="mwoc-title">{{ 'maintenanceWorkOrderForm.pageTitle' | translate }}</h1>
+        <p class="mwoc-subtitle">{{ 'maintenanceWorkOrderForm.pageSubtitle' | translate }}</p>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mwoc-banner mwoc-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (openWorkOrderWarning()) {
+      <div class="mwoc-banner mwoc-banner--warn" role="status">{{ openWorkOrderWarning() }}</div>
+    }
+    @if (verifyMessage()) {
+      <div class="mwoc-banner mwoc-banner--info" role="status">{{ verifyMessage() }}</div>
+    }
+
+    <form class="mwoc-form" [formGroup]="form" (ngSubmit)="save()">
+      <section class="mwoc-card">
+        <h2 class="mwoc-card__title">{{ 'maintenanceWorkOrderForm.sectionCustomerDevice' | translate }}</h2>
+        <div class="mwoc-grid">
+          <label class="mwoc-field mwoc-field--search">
+            <span class="mwoc-field__label">{{ 'maintenanceWorkOrderForm.customer' | translate }} *</span>
+            <input
+              type="search"
+              [value]="customerSearch()"
+              (input)="onCustomerSearchInput($any($event.target).value)"
+              (blur)="onCustomerSearchBlur()"
+              [placeholder]="'maintenanceWorkOrderForm.customerSearchPlaceholder' | translate"
+              autocomplete="off"
+            />
+            @if (customerPickerOpen() && customerOptions().length > 0) {
+              <ul class="mwoc-suggest" role="listbox">
+                @for (c of customerOptions(); track c.publicId) {
+                  <li>
+                    <button type="button" (mousedown)="selectCustomer(c)">{{ customerOptionLabel(c) }}</button>
+                  </li>
+                }
+              </ul>
+            }
+            @if (customerSearchLoading()) {
+              <span class="mwoc-field__hint">{{ 'maintenanceWorkOrderForm.searching' | translate }}</span>
+            }
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.customerPartnerPublicId"
+              [errorKeys]="{ required: 'maintenanceWorkOrderForm.validationCustomerRequired' }"
+            />
+          </label>
+
+          <label class="mwoc-field mwoc-field--search">
+            <span class="mwoc-field__label">{{ 'maintenanceWorkOrderForm.deviceProduct' | translate }} *</span>
+            <input
+              type="search"
+              [value]="productSearch()"
+              (input)="onProductSearchInput($any($event.target).value)"
+              (blur)="onProductSearchBlur()"
+              [placeholder]="'maintenanceWorkOrderForm.productSearchPlaceholder' | translate"
+              autocomplete="off"
+            />
+            @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
+              <ul class="mwoc-suggest" role="listbox">
+                @for (p of filteredProductSuggestions(); track p.publicId) {
+                  <li>
+                    <button type="button" (mousedown)="selectProduct(p)">{{ productOptionLabel(p) }}</button>
+                  </li>
+                }
+              </ul>
+            }
+            @if (productCatalogLoading()) {
+              <span class="mwoc-field__hint">{{ 'maintenanceWorkOrderForm.searching' | translate }}</span>
+            }
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.deviceProductPublicId"
+              [errorKeys]="{ required: 'maintenanceWorkOrderForm.validationProductRequired' }"
+            />
+          </label>
+        </div>
+      </section>
+
+      <section class="mwoc-card">
+        <h2 class="mwoc-card__title">{{ 'maintenanceWorkOrderForm.sectionLocationSerial' | translate }}</h2>
+        <div class="mwoc-grid">
+          <label class="mwoc-field">
+            <span class="mwoc-field__label">{{ 'maintenanceWorkOrderForm.serialNo' | translate }} *</span>
+            <input type="text" formControlName="serialNo" [placeholder]="'maintenanceWorkOrderForm.serialPlaceholder' | translate" />
+            <span class="mwoc-field__hint">
+              @if (verifying()) {
+                {{ 'maintenanceWorkOrderForm.verifying' | translate }}
+              } @else {
+                {{ 'maintenanceWorkOrderForm.serialVerifyHint' | translate }}
+              }
+            </span>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.serialNo"
+              [errorKeys]="{ required: 'maintenanceWorkOrderForm.validationSerialRequired' }"
+            />
+          </label>
+
+          <label class="mwoc-field">
+            <span class="mwoc-field__label">{{ 'maintenanceWorkOrderForm.branch' | translate }} *</span>
+            <select formControlName="branchPublicId">
+              <option value="">{{ 'maintenanceWorkOrderForm.selectBranch' | translate }}</option>
+              @for (b of branches(); track b.publicId) {
+                <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+              }
+            </select>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.branchPublicId"
+              [errorKeys]="{ required: 'maintenanceWorkOrderForm.validationBranchRequired' }"
+            />
+          </label>
+
+          <label class="mwoc-field">
+            <span class="mwoc-field__label">{{ 'maintenanceWorkOrderForm.warehouse' | translate }} *</span>
+            <select formControlName="warehousePublicId">
+              <option value="">{{ 'maintenanceWorkOrderForm.selectWarehouse' | translate }}</option>
+              @for (w of warehouses(); track w.publicId) {
+                <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
+              }
+            </select>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.warehousePublicId"
+              [errorKeys]="{ required: 'maintenanceWorkOrderForm.validationWarehouseRequired' }"
+            />
+          </label>
+
+          <label class="mwoc-field">
+            <span class="mwoc-field__label">{{ 'maintenanceWorkOrderForm.currency' | translate }}</span>
+            <select formControlName="currencyPublicId">
+              @for (c of currencies(); track c.publicId) {
+                <option [value]="c.publicId">{{ currencyLabel(c) }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        @if (serialTimeline().length > 0) {
+          <div class="mwoc-timeline">
+            <h3>{{ 'maintenanceWorkOrderForm.serialTimeline' | translate }}</h3>
+            <ul>
+              @for (item of serialTimeline(); track $index) {
+                <li>
+                  <span class="mwoc-timeline__date">{{ formatDate(item.occurredAt) }}</span>
+                  <span class="mwoc-timeline__title">{{ timelineTitle(item) }}</span>
+                  @if (item.documentNo) {
+                    <span class="mwoc-timeline__doc">#{{ item.documentNo }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </section>
+
+      <section class="mwoc-card">
+        <h2 class="mwoc-card__title">{{ 'maintenanceWorkOrderForm.sectionProblem' | translate }}</h2>
+        <div class="mwoc-grid">
+          <label class="mwoc-field">
+            <span class="mwoc-field__label">{{ 'maintenanceWorkOrderForm.notesAr' | translate }}</span>
+            <textarea formControlName="notesAr" rows="4" [placeholder]="'maintenanceWorkOrderForm.notesArPlaceholder' | translate"></textarea>
+          </label>
+          <label class="mwoc-field">
+            <span class="mwoc-field__label">{{ 'maintenanceWorkOrderForm.notesEn' | translate }}</span>
+            <textarea formControlName="notesEn" rows="4" [placeholder]="'maintenanceWorkOrderForm.notesEnPlaceholder' | translate"></textarea>
+          </label>
+        </div>
+      </section>
+
+      <footer class="mwoc-footer">
+        <a class="mwoc-btn mwoc-btn--ghost" routerLink="/app/maintenance/work-orders">{{
+          'maintenanceWorkOrderForm.cancel' | translate
+        }}</a>
+        <button type="submit" class="mwoc-btn mwoc-btn--primary" [disabled]="saving()">
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'maintenanceWorkOrderForm.save' | translate }}
+        </button>
+      </footer>
+    </form>
+
+    <section class="mwoc-tips" aria-label="معلومات مساعدة">
+      <article class="mwoc-tip">
+        <span class="material-symbols-outlined" translate="no">info</span>
+        <div>
+          <strong>{{ 'maintenanceWorkOrderForm.tipVerifyTitle' | translate }}</strong>
+          <p>{{ 'maintenanceWorkOrderForm.tipVerifyBody' | translate }}</p>
+        </div>
+      </article>
+      <article class="mwoc-tip">
+        <span class="material-symbols-outlined" translate="no">history</span>
+        <div>
+          <strong>{{ 'maintenanceWorkOrderForm.tipHistoryTitle' | translate }}</strong>
+          <p>{{ 'maintenanceWorkOrderForm.tipHistoryBody' | translate }}</p>
+        </div>
+      </article>
+      <article class="mwoc-tip">
+        <span class="material-symbols-outlined" translate="no">support_agent</span>
+        <div>
+          <strong>{{ 'maintenanceWorkOrderForm.tipNotifyTitle' | translate }}</strong>
+          <p>{{ 'maintenanceWorkOrderForm.tipNotifyBody' | translate }}</p>
+        </div>
+      </article>
+    </section>
+  }
+</div>

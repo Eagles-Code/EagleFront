@@ -1,0 +1,27 @@
+.mwo-badge {
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font: var(--font-label-bold);
+  font-size: 0.75rem;
+}
+
+.mwo-badge--open {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.mwo-badge--in-progress {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.mwo-badge--ready {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.mwo-badge--closed {
+  background: #f1f5f9;
+  color: #475569;
+}

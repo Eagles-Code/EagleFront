@@ -1,0 +1,141 @@
+@use '../shared/treasury-field-controls' as field;
+
+.ipm-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-lg);
+  background: color-mix(in srgb, var(--color-on-surface) 45%, transparent);
+}
+
+.ipm-modal__panel {
+  width: min(36rem, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.ipm-modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.ipm-modal__brand {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.ipm-modal__icon {
+  flex-shrink: 0;
+  width: 3rem;
+  height: 3rem;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.ipm-modal__title {
+  margin: 0;
+  font: var(--font-title-md);
+  color: var(--color-on-surface);
+}
+
+.ipm-modal__close {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--color-on-surface-variant);
+  padding: var(--space-xs);
+}
+
+.ipm-modal__tabs {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.ipm-modal__tab {
+  flex: 1;
+  min-height: 2.5rem;
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-surface-container-low);
+  border-radius: var(--radius-md);
+  padding: var(--space-sm);
+  cursor: pointer;
+  font: var(--font-label-bold);
+  color: var(--color-on-surface-variant);
+}
+
+.ipm-modal__tab--active {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
+}
+
+.ipm-modal__search {
+  @include field.treasury-control-base;
+  @include field.treasury-search-addon;
+  font: var(--font-body-sm);
+  background: var(--color-surface-container-low);
+}
+
+.ipm-modal__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.ipm-modal__item {
+  width: 100%;
+  display: grid;
+  gap: 0.15rem;
+  text-align: start;
+  padding: var(--space-md);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-low);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.ipm-modal__item:hover {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface));
+}
+
+.ipm-modal__item-no {
+  font: var(--font-label-bold);
+  color: var(--color-on-surface);
+}
+
+.ipm-modal__item-partner {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.ipm-modal__item-amount {
+  font: var(--font-label-bold);
+  color: var(--color-primary);
+}
+
+.ipm-modal__empty,
+.ipm-modal__loading {
+  text-align: center;
+  color: var(--color-on-surface-variant);
+  padding: var(--space-lg);
+  font: var(--font-body-md);
+}

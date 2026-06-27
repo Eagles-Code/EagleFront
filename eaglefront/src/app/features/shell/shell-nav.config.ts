@@ -32,8 +32,10 @@ import { HR_REPORT_NAV_PERMISSION_ALIASES } from '../../core/reports/hr-report-p
 import { EXPENSE_CATEGORY_PERMISSIONS } from '../../core/treasury/expense-categories-permissions';
 import { EXPENSE_PERMISSIONS } from '../../core/treasury/expenses-permissions';
 import { TRANSACTION_PERMISSIONS } from '../../core/treasury/transactions-permissions';
+import { INVOICE_PAYMENT_PERMISSIONS } from '../../core/treasury/invoice-payments-permissions';
 import { CHEQUE_PERMISSIONS } from '../../core/treasury/cheques-permissions';
 import { ELECTRONIC_WALLET_PERMISSIONS } from '../../core/treasury/electronic-wallets-permissions';
+import { MAINTENANCE_WORK_ORDER_PERMISSIONS } from '../../core/maintenance/maintenance-work-order-permissions';
 
 export interface ShellNavItem {
   path: string;
@@ -205,6 +207,23 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     ],
   },
   {
+    id: 'maintenance',
+    labelKey: 'shell.nav.sections.maintenance',
+    items: [
+      {
+        path: '/app/maintenance',
+        labelKey: 'shell.nav.items.maintenanceDashboard',
+        exact: true,
+        viewPermission: MAINTENANCE_WORK_ORDER_PERMISSIONS.view,
+      },
+      {
+        path: '/app/maintenance/work-orders',
+        labelKey: 'shell.nav.items.maintenanceWorkOrders',
+        viewPermission: MAINTENANCE_WORK_ORDER_PERMISSIONS.view,
+      },
+    ],
+  },
+  {
     id: 'products',
     labelKey: 'shell.nav.sections.products',
     items: [
@@ -295,6 +314,11 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         path: '/app/treasury/transactions',
         labelKey: 'shell.nav.items.transactions',
         viewPermission: TRANSACTION_PERMISSIONS.view,
+      },
+      {
+        path: '/app/treasury/invoice-payments',
+        labelKey: 'shell.nav.items.invoicePayments',
+        viewPermission: INVOICE_PAYMENT_PERMISSIONS.view,
       },
       {
         path: '/app/treasury/cheques/receivable',

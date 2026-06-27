@@ -1,0 +1,391 @@
+<div class="mwod-page">
+  <nav class="mwod-breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/app/maintenance">{{ 'maintenanceWorkOrderDetail.breadcrumbMaintenance' | translate }}</a>
+    <span class="material-symbols-outlined mwod-breadcrumb__chevron" translate="no">chevron_left</span>
+    <a routerLink="/app/maintenance/work-orders">{{ 'maintenanceWorkOrderDetail.breadcrumbList' | translate }}</a>
+    <span class="material-symbols-outlined mwod-breadcrumb__chevron" translate="no">chevron_left</span>
+    <span class="mwod-breadcrumb__current">{{ 'maintenanceWorkOrderDetail.breadcrumbCurrent' | translate }}</span>
+  </nav>
+
+  @if (!hasViewPermission()) {
+    <div class="mwod-banner mwod-banner--warn" role="status">
+      {{ 'maintenanceWorkOrderDetail.noPermission' | translate }}
+    </div>
+  } @else if (loading()) {
+    <p class="mwod-loading">{{ 'maintenanceWorkOrderDetail.loading' | translate }}</p>
+  } @else if (error()) {
+    <div class="mwod-banner mwod-banner--error" role="alert">{{ error() }}</div>
+  } @else if (row(); as r) {
+    <header class="mwod-masthead">
+      <div class="mwod-masthead__main">
+        <p class="mwod-masthead__eyebrow">{{ 'maintenanceWorkOrderDetail.pageTitle' | translate }}</p>
+        <div class="mwod-masthead__title-row">
+          <h1 class="mwod-masthead__title">#{{ r.documentNo }}</h1>
+          <span class="mwo-badge" [class]="statusClass(r.status)">{{ statusLabel(r.status) }}</span>
+        </div>
+        <p class="mwod-masthead__meta">
+          {{ 'maintenanceWorkOrderDetail.createdAt' | translate }}: {{ formatDate(r.createdAt) }}
+        </p>
+      </div>
+      <div class="mwod-masthead__actions">
+        @if (hasPrintPermission()) {
+          <button type="button" class="mwod-btn mwod-btn--outline" (click)="print()">
+            <span class="material-symbols-outlined" translate="no">print</span>
+            {{ 'maintenanceWorkOrderDetail.actionPrint' | translate }}
+          </button>
+        }
+        @if (canComplete()) {
+          <button type="button" class="mwod-btn mwod-btn--outline" [disabled]="submitting()" (click)="completeWorkOrder()">
+            <span class="material-symbols-outlined" translate="no">task_alt</span>
+            {{ 'maintenanceWorkOrderDetail.complete' | translate }}
+          </button>
+        }
+        @if (canCreateInvoice()) {
+          <button type="button" class="mwod-btn mwod-btn--primary" (click)="openInvoiceModal()">
+            <span class="material-symbols-outlined" translate="no">receipt_long</span>
+            {{ 'maintenanceWorkOrderDetail.createInvoice' | translate }}
+          </button>
+        }
+        @if (canCancel()) {
+          <button type="button" class="mwod-btn mwod-btn--ghost" [disabled]="submitting()" (click)="cancelWorkOrder()">
+            {{ 'maintenanceWorkOrderDetail.cancel' | translate }}
+          </button>
+        }
+        @if (r.linkedSalesInvoicePublicId) {
+          <a class="mwod-btn mwod-btn--outline" [routerLink]="['/app/sales/invoices', r.linkedSalesInvoicePublicId]">
+            <span class="material-symbols-outlined" translate="no">open_in_new</span>
+            {{ 'maintenanceWorkOrderDetail.viewSalesInvoice' | translate }}
+          </a>
+        }
+      </div>
+    </header>
+
+    @if (message()) {
+      <div class="mwod-banner mwod-banner--info" role="status">{{ message() }}</div>
+    }
+
+    @if (r.status === MaintenanceWorkOrderStatus.ReadyForInvoice && !r.linkedSalesInvoicePublicId) {
+      <div class="mwod-banner mwod-banner--next" role="status">
+        <span class="material-symbols-outlined" translate="no">arrow_circle_right</span>
+        <span>{{ 'maintenanceWorkOrderDetail.readyForInvoiceBanner' | translate }}</span>
+      </div>
+    }
+
+    <div class="mwod-top-grid">
+      <section class="mwod-card">
+        <h2 class="mwod-card__title">
+          <span class="material-symbols-outlined" translate="no">person</span>
+          {{ 'maintenanceWorkOrderDetail.sectionCustomer' | translate }}
+        </h2>
+        <dl class="mwod-dl">
+          <div class="mwod-dl__row">
+            <dt>{{ 'maintenanceWorkOrderDetail.customer' | translate }}</dt>
+            <dd>{{ localizedName(r.customerNameAr, r.customerNameEn) }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="mwod-card">
+        <h2 class="mwod-card__title">
+          <span class="material-symbols-outlined" translate="no">devices</span>
+          {{ 'maintenanceWorkOrderDetail.sectionDevice' | translate }}
+        </h2>
+        <dl class="mwod-dl">
+          <div class="mwod-dl__row">
+            <dt>{{ 'maintenanceWorkOrderDetail.device' | translate }}</dt>
+            <dd>{{ localizedName(r.deviceProductNameAr, r.deviceProductNameEn) }}</dd>
+          </div>
+          <div class="mwod-dl__row">
+            <dt>{{ 'maintenanceWorkOrderDetail.serialNo' | translate }}</dt>
+            <dd class="mwod-mono">{{ r.serialNo }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="mwod-card">
+        <h2 class="mwod-card__title">
+          <span class="material-symbols-outlined" translate="no">location_on</span>
+          {{ 'maintenanceWorkOrderDetail.sectionLocation' | translate }}
+        </h2>
+        <dl class="mwod-dl">
+          <div class="mwod-dl__row">
+            <dt>{{ 'maintenanceWorkOrderDetail.branch' | translate }}</dt>
+            <dd>{{ localizedName(r.branchNameAr, r.branchNameEn) }}</dd>
+          </div>
+          <div class="mwod-dl__row">
+            <dt>{{ 'maintenanceWorkOrderDetail.warehouse' | translate }}</dt>
+            <dd>{{ localizedName(r.warehouseNameAr, r.warehouseNameEn) }}</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+
+    @if (problemDescription(r)) {
+      <section class="mwod-card mwod-card--problem">
+        <h2 class="mwod-card__title">
+          <span class="material-symbols-outlined" translate="no">report</span>
+          {{ 'maintenanceWorkOrderDetail.sectionProblem' | translate }}
+        </h2>
+        <p class="mwod-problem">{{ problemDescription(r) }}</p>
+      </section>
+    }
+
+    <div class="mwod-body-grid">
+      <aside class="mwod-cost">
+        <h2>{{ 'maintenanceWorkOrderDetail.costSummary' | translate }}</h2>
+        <dl class="mwod-cost__lines">
+          <div>
+            <dt>{{ 'maintenanceWorkOrderDetail.costParts' | translate }}</dt>
+            <dd>{{ r.partsSubTotal | number: '1.2-2' }} {{ r.currencyCode }}</dd>
+          </div>
+        </dl>
+        <div class="mwod-cost__total">
+          <span>{{ 'maintenanceWorkOrderDetail.costTotal' | translate }}</span>
+          <strong>{{ r.partsSubTotal | number: '1.2-2' }} {{ r.currencyCode }}</strong>
+        </div>
+      </aside>
+
+      <section class="mwod-card mwod-card--parts">
+        <div class="mwod-card__head">
+          <h2 class="mwod-card__title">
+            <span class="material-symbols-outlined" translate="no">build_circle</span>
+            {{ 'maintenanceWorkOrderDetail.partsDisbursed' | translate }}
+          </h2>
+          @if (canAddPart()) {
+            <button type="button" class="mwod-btn mwod-btn--outline mwod-btn--compact" (click)="openPartModal()">
+              <span class="material-symbols-outlined" translate="no">add</span>
+              {{ 'maintenanceWorkOrderDetail.addFromInventory' | translate }}
+            </button>
+          }
+        </div>
+        @if (r.parts.length === 0) {
+          <p class="mwod-empty">{{ 'maintenanceWorkOrderDetail.noParts' | translate }}</p>
+        } @else {
+          <div class="mwod-table-scroll">
+            <table class="mwod-table">
+              <thead>
+                <tr>
+                  <th>{{ 'maintenanceWorkOrderDetail.colProduct' | translate }}</th>
+                  <th>{{ 'maintenanceWorkOrderDetail.colUnit' | translate }}</th>
+                  <th>{{ 'maintenanceWorkOrderDetail.colQty' | translate }}</th>
+                  <th>{{ 'maintenanceWorkOrderDetail.colUnitPrice' | translate }}</th>
+                  <th>{{ 'maintenanceWorkOrderDetail.colLineTotal' | translate }}</th>
+                  @if (canAddPart()) {
+                    <th class="mwod-th-actions">{{ 'maintenanceWorkOrderDetail.colActions' | translate }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of r.parts; track line.publicId) {
+                  <tr>
+                    <td>{{ partProductName(line) }}</td>
+                    <td>{{ partUnitName(line) }}</td>
+                    <td>{{ line.qty | number: '1.0-4' }}</td>
+                    <td>{{ line.unitPrice | number: '1.2-2' }}</td>
+                    <td>{{ line.lineTotal | number: '1.2-2' }}</td>
+                    @if (canAddPart()) {
+                      <td class="mwod-actions">
+                        <button
+                          type="button"
+                          class="mwod-icon-btn"
+                          [disabled]="submitting()"
+                          (click)="removePart(line.publicId)"
+                          [attr.title]="'maintenanceWorkOrderDetail.removePart' | translate"
+                        >
+                          <span class="material-symbols-outlined" translate="no">delete</span>
+                        </button>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    </div>
+  }
+
+  @if (partModalOpen()) {
+    <div class="mwod-overlay" role="dialog" aria-modal="true" (click)="closePartModal()">
+      <div class="mwod-dialog" (click)="$event.stopPropagation()">
+        <header class="mwod-dialog__head">
+          <h2>{{ 'maintenanceWorkOrderDetail.addPartModalTitle' | translate }}</h2>
+          <button type="button" class="mwod-dialog__close" [disabled]="submitting()" (click)="closePartModal()">
+            <span class="material-symbols-outlined" translate="no">close</span>
+          </button>
+        </header>
+        <form class="mwod-dialog__body" [formGroup]="partForm" (ngSubmit)="confirmAddPart()">
+          <label class="mwod-field mwod-field--search">
+            <span>{{ 'maintenanceWorkOrderDetail.partProduct' | translate }}</span>
+            <input
+              type="search"
+              [value]="productSearch()"
+              (input)="onProductSearchInput($any($event.target).value)"
+              (blur)="onProductSearchBlur()"
+              [placeholder]="'maintenanceWorkOrderDetail.productSearchPlaceholder' | translate"
+              autocomplete="off"
+            />
+            @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
+              <ul class="mwod-suggest" role="listbox">
+                @for (p of filteredProductSuggestions(); track p.publicId) {
+                  <li>
+                    <button type="button" (mousedown)="selectPartProduct(p)">{{ productOptionLabel(p) }}</button>
+                  </li>
+                }
+              </ul>
+            }
+          </label>
+          @if (partProductHasSerial()) {
+            <label class="mwod-field">
+              <span>{{ 'maintenanceWorkOrderDetail.partSerialNo' | translate }}</span>
+              <input
+                type="text"
+                formControlName="serialNo"
+                [placeholder]="'maintenanceWorkOrderDetail.partSerialPlaceholder' | translate"
+              />
+              @if (serialVerifying()) {
+                <span class="mwod-field__hint">{{ 'maintenanceWorkOrderDetail.partSerialVerifying' | translate }}</span>
+              } @else if (serialVerifyMessage()) {
+                <span
+                  class="mwod-field__hint"
+                  [class.mwod-field__hint--ok]="serialVerified()"
+                  [class.mwod-field__hint--error]="!serialVerified()"
+                >
+                  {{ serialVerifyMessage() }}
+                </span>
+              }
+            </label>
+          }
+          <label class="mwod-field">
+            <span>{{ 'maintenanceWorkOrderDetail.partQty' | translate }}</span>
+            <input
+              type="number"
+              formControlName="qty"
+              min="0.0001"
+              step="any"
+              [readonly]="partProductHasSerial()"
+            />
+            @if (partProductHasSerial()) {
+              <span class="mwod-field__hint">{{ 'maintenanceWorkOrderDetail.partQtySerialHint' | translate }}</span>
+            }
+          </label>
+          <label class="mwod-field">
+            <span>{{ 'maintenanceWorkOrderDetail.partUnitPrice' | translate }}</span>
+            <input type="number" formControlName="unitPrice" min="0" step="any" />
+          </label>
+          <footer class="mwod-dialog__footer">
+            <button type="button" class="mwod-btn mwod-btn--ghost" (click)="closePartModal()">
+              {{ 'maintenanceWorkOrderDetail.modalCancel' | translate }}
+            </button>
+            <button type="submit" class="mwod-btn mwod-btn--primary" [disabled]="submitting()">
+              {{ 'maintenanceWorkOrderDetail.modalConfirm' | translate }}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  @if (invoiceModalOpen()) {
+    <div class="mwod-overlay" role="dialog" aria-modal="true" (click)="closeInvoiceModal()">
+      <div class="mwod-dialog mwod-dialog--wide" (click)="$event.stopPropagation()">
+        <header class="mwod-dialog__head">
+          <h2>
+            <span class="material-symbols-outlined mwod-dialog__title-icon" translate="no">task_alt</span>
+            {{ 'maintenanceWorkOrderDetail.invoiceModalTitle' | translate }}
+          </h2>
+          <button type="button" class="mwod-dialog__close" [disabled]="submitting()" (click)="closeInvoiceModal()">
+            <span class="material-symbols-outlined" translate="no">close</span>
+          </button>
+        </header>
+        <form class="mwod-dialog__body" [formGroup]="invoiceForm" (ngSubmit)="confirmInvoice()">
+          <p class="mwod-dialog__lede">{{ 'maintenanceWorkOrderDetail.invoiceModalDesc' | translate }}</p>
+          <div class="mwod-dialog__grid">
+            <label class="mwod-field">
+              <span>{{ 'maintenanceWorkOrderDetail.invoiceDate' | translate }}</span>
+              <input type="date" formControlName="invoiceDate" />
+            </label>
+            <label class="mwod-field">
+              <span>{{ 'maintenanceWorkOrderDetail.settlementLabel' | translate }}</span>
+              <select formControlName="settlement">
+                @for (s of invoiceSettlements; track s.value) {
+                  <option [value]="s.value">{{ s.labelKey | translate }}</option>
+                }
+              </select>
+            </label>
+            @if (!invoiceIsCredit()) {
+              <label class="mwod-field">
+                <span>{{ 'maintenanceWorkOrderDetail.paidAmountLabel' | translate }}</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  [max]="invoiceTotal()"
+                  formControlName="paidAmount"
+                />
+              </label>
+            }
+            @if (invoiceNeedsDueDate()) {
+              <label class="mwod-field">
+                <span>{{ 'maintenanceWorkOrderDetail.dueDateLabel' | translate }}</span>
+                <input type="date" formControlName="dueDate" />
+              </label>
+            }
+          </div>
+          @if (!invoiceIsCredit()) {
+            <label class="mwod-field">
+              <span>{{ 'maintenanceWorkOrderDetail.voucherLabel' | translate }}</span>
+              <input
+                class="mwod-field__file-input"
+                type="file"
+                accept=".pdf,image/png,image/jpeg"
+                (change)="onVoucherSelected($event)"
+              />
+              @if (voucherFile(); as f) {
+                <span class="mwod-field__hint mwod-field__hint--ok">
+                  {{ f.name }}
+                  <button type="button" class="mwod-field__file-clear" (click)="clearVoucher()">
+                    {{ 'maintenanceWorkOrderDetail.voucherRemove' | translate }}
+                  </button>
+                </span>
+              }
+            </label>
+          }
+          @if (row(); as r) {
+            <div class="mwod-invoice-summary">
+              <h3>{{ 'maintenanceWorkOrderDetail.invoiceSummaryTitle' | translate }}</h3>
+              <dl>
+                <div>
+                  <dt>{{ 'maintenanceWorkOrderDetail.costParts' | translate }}</dt>
+                  <dd>{{ r.partsSubTotal | number: '1.2-2' }} {{ r.currencyCode }}</dd>
+                </div>
+                <div>
+                  <dt>{{ 'maintenanceWorkOrderDetail.paidAmountLabel' | translate }}</dt>
+                  <dd>{{ invoicePaidAmount() | number: '1.2-2' }} {{ r.currencyCode }}</dd>
+                </div>
+                <div class="mwod-invoice-summary__total">
+                  <dt>{{ 'maintenanceWorkOrderDetail.remainingLabel' | translate }}</dt>
+                  <dd>{{ invoiceRemaining() | number: '1.2-2' }} {{ r.currencyCode }}</dd>
+                </div>
+              </dl>
+            </div>
+          }
+          <div class="mwod-dialog__notice">
+            <span class="material-symbols-outlined" translate="no">info</span>
+            <p>{{ 'maintenanceWorkOrderDetail.invoiceModalWarning' | translate }}</p>
+          </div>
+          <footer class="mwod-dialog__footer">
+            <button type="button" class="mwod-btn mwod-btn--ghost" (click)="closeInvoiceModal()">
+              {{ 'maintenanceWorkOrderDetail.modalCancel' | translate }}
+            </button>
+            <button type="submit" class="mwod-btn mwod-btn--primary" [disabled]="submitting()">
+              <span class="material-symbols-outlined" translate="no">receipt_long</span>
+              {{ 'maintenanceWorkOrderDetail.invoiceModalConfirm' | translate }}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+</div>

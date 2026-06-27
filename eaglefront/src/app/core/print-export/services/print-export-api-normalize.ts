@@ -34,6 +34,8 @@ function normalizePrintPreviewLayout(raw: unknown): PrintPreviewLayout | null {
     tableFooterRowHtml:
       (pick<string | null>(r, 'tableFooterRowHtml', 'TableFooterRowHtml') ?? null) || null,
     totalsHtml: (pick<string | null>(r, 'totalsHtml', 'TotalsHtml') ?? null) || null,
+    supplementaryHtml:
+      (pick<string | null>(r, 'supplementaryHtml', 'SupplementaryHtml') ?? null) || null,
     notesHtml: (pick<string | null>(r, 'notesHtml', 'NotesHtml') ?? null) || null,
     signaturesHtml: (pick<string | null>(r, 'signaturesHtml', 'SignaturesHtml') ?? null) || null,
     direction: String(pick(r, 'direction', 'Direction') ?? 'ltr'),
@@ -189,6 +191,7 @@ export function toApiPrintDocument(doc: PrintDocumentRequest): Record<string, un
     summaryCards: doc.summaryCards ?? null,
     totals: doc.totals ?? null,
     notes: doc.notes ?? null,
+    supplementaryHtml: doc.supplementaryHtml ?? null,
     signatures: doc.signatures ?? null,
     templatePublicId: doc.templatePublicId ?? null,
     documentKind: doc.documentKind ?? null,

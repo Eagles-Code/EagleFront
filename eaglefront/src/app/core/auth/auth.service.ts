@@ -14,6 +14,9 @@ import type { CurrentUser, LoginRequest, LoginResponseData, PasswordResetRequest
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  /** Mirrors backend `SystemRoleCodes.SuperAdmin`; this role bypasses all permission checks server-side. */
+  private static readonly SUPER_ADMIN_ROLE_CODE = 'SUPER_ADMIN';
+
   private readonly http = inject(HttpClient);
   private readonly tokenStore = inject(TokenStore);
   private readonly platformId = inject(PLATFORM_ID);
@@ -95,7 +98,24 @@ export class AuthService {
     this.i18n.applyStoredLocale();
   }
 
+  /**
+   * True when the signed-in user holds the `SUPER_ADMIN` role. The backend grants this role
+   * every permission (see `PermissionAuthorizationSupport.IsGranted`), so the UI must mirror that
+   * bypass — otherwise newly added modules whose codes aren't yet materialized for the role would
+   * hide actions the API actually accepts.
+   */
+  isSuperAdmin(): boolean {
+    const roles = this.userSignal()?.roles;
+    if (!roles?.length) {
+      return false;
+    }
+    return roles.some((r) => r.code?.trim().toUpperCase() === AuthService.SUPER_ADMIN_ROLE_CODE);
+  }
+
   hasPermission(permission: string): boolean {
+    if (this.isSuperAdmin()) {
+      return true;
+    }
     const perms = this.userSignal()?.permissions;
     if (!perms?.length) {
       return false;

@@ -1,0 +1,277 @@
+<div class="bm-page">
+  @if (!hasViewPermission()) {
+    <div class="bm-banner bm-banner--warn" role="status">
+      {{ 'invoicePaymentManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="bm-masthead">
+      <div class="bm-masthead__intro">
+        <h1 class="bm-masthead__title">{{ 'invoicePaymentManagement.pageTitle' | translate }}</h1>
+        <p class="bm-masthead__breadcrumb">{{ 'invoicePaymentManagement.breadcrumb' | translate }}</p>
+        <p class="bm-masthead__description">{{ 'invoicePaymentManagement.pageDescription' | translate }}</p>
+      </div>
+      <div class="ipm-masthead__actions">
+        <button
+          type="button"
+          class="bm-btn bm-btn--outline"
+          [disabled]="exportBusy() || !hasExportPermission()"
+          (click)="exportReport()"
+        >
+          <span class="material-symbols-outlined" translate="no">download</span>
+          {{ 'invoicePaymentManagement.export' | translate }}
+        </button>
+        <button type="button" class="bm-btn bm-btn--primary" [disabled]="!hasCreatePermission()" (click)="openPicker()">
+          <span class="material-symbols-outlined" translate="no">add_circle</span>
+          {{ 'invoicePaymentManagement.addPayment' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="bm-stats" role="group" [attr.aria-label]="'invoicePaymentManagement.statsAria' | translate">
+      <div class="surface-card bm-stat">
+        <div class="bm-stat__icon-wrap">
+          <span class="material-symbols-outlined" translate="no">payments</span>
+        </div>
+        <div class="bm-stat__text">
+          <span class="bm-stat__label">{{ 'invoicePaymentManagement.statTotal' | translate }}</span>
+          <span class="bm-stat__value">{{ statAmountDisplay(summary()?.totalPaymentsAmount) }}</span>
+          @if (summary()?.monthOverMonthPercent != null) {
+            <span class="bm-stat__hint ipm-trend ipm-trend--up">
+              +{{ summary()!.monthOverMonthPercent }}%
+            </span>
+          }
+        </div>
+      </div>
+      <div class="surface-card bm-stat">
+        <div class="bm-stat__icon-wrap bm-stat__icon-wrap--active">
+          <span class="material-symbols-outlined" translate="no">pending_actions</span>
+        </div>
+        <div class="bm-stat__text">
+          <span class="bm-stat__label">{{ 'invoicePaymentManagement.statPending' | translate }}</span>
+          <span class="bm-stat__value">{{ statAmountDisplay(summary()?.pendingPaymentsAmount) }}</span>
+          <span class="bm-stat__hint">
+            {{ summary()?.pendingCount ?? 0 }} {{ 'invoicePaymentManagement.transactions' | translate }}
+          </span>
+        </div>
+      </div>
+      <div class="surface-card bm-stat">
+        <div class="bm-stat__icon-wrap">
+          <span class="material-symbols-outlined" translate="no">credit_card</span>
+        </div>
+        <div class="bm-stat__text">
+          <span class="bm-stat__label">{{ 'invoicePaymentManagement.statTopMethod' | translate }}</span>
+          <span class="bm-stat__value bm-stat__value--sm">
+            @if (summary()?.topPaymentMethod) {
+              {{ paymentMethodLabelKey(summary()!.topPaymentMethod!) | translate }}
+            } @else {
+              —
+            }
+          </span>
+          <span class="bm-stat__hint">{{ summary()?.topPaymentMethodSharePercent ?? 0 }}%</span>
+        </div>
+      </div>
+      <div class="surface-card bm-stat">
+        <div class="bm-stat__icon-wrap bm-stat__icon-wrap--currency">
+          <span class="material-symbols-outlined" translate="no">account_balance_wallet</span>
+        </div>
+        <div class="bm-stat__text">
+          <span class="bm-stat__label">{{ 'invoicePaymentManagement.statBalance' | translate }}</span>
+          <span class="bm-stat__value" [class.ipm-stat-loading]="summaryLoading()">
+            {{ statAmountDisplay(summary()?.availableBalance) }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="surface-card tx-filters">
+      <div class="tx-filters__row">
+        <label class="tx-filters__field">
+          <span class="tx-filters__label">{{ 'invoicePaymentManagement.filterMethod' | translate }}</span>
+          <div class="tx-filters__control-wrap">
+            <select
+              class="tx-filters__select"
+              [value]="paymentMethodFilter()"
+              (change)="onPaymentMethodChange($any($event.target).value)"
+            >
+              <option value="">{{ 'invoicePaymentManagement.allMethods' | translate }}</option>
+              @for (method of paymentMethodFilters; track method) {
+                <option [value]="method">{{ paymentMethodLabelKey(method) | translate }}</option>
+              }
+            </select>
+          </div>
+        </label>
+        <label class="tx-filters__field">
+          <span class="tx-filters__label">{{ 'invoicePaymentManagement.filterBranch' | translate }}</span>
+          <div class="tx-filters__control-wrap">
+            <select
+              class="tx-filters__select"
+              [value]="branchFilter()"
+              (change)="onBranchChange($any($event.target).value)"
+            >
+              <option value="">{{ 'invoicePaymentManagement.allBranches' | translate }}</option>
+              @for (b of branches(); track b.publicId) {
+                <option [value]="b.publicId">{{ branchOptionLabel(b) }}</option>
+              }
+            </select>
+          </div>
+        </label>
+        <label class="tx-filters__field">
+          <span class="tx-filters__label">{{ 'invoicePaymentManagement.filterFrom' | translate }}</span>
+          <div class="tx-filters__control-wrap">
+            <input
+              type="date"
+              class="tx-filters__date"
+              [value]="dateFrom()"
+              (input)="dateFrom.set($any($event.target).value); reload()"
+            />
+          </div>
+        </label>
+        <label class="tx-filters__field">
+          <span class="tx-filters__label">{{ 'invoicePaymentManagement.filterTo' | translate }}</span>
+          <div class="tx-filters__control-wrap">
+            <input
+              type="date"
+              class="tx-filters__date"
+              [value]="dateTo()"
+              (input)="dateTo.set($any($event.target).value); reload()"
+            />
+          </div>
+        </label>
+      </div>
+      <div class="ipm-filters__actions">
+        <button type="button" class="bm-btn bm-btn--ghost bm-btn--sm" (click)="resetFilters()">
+          {{ 'invoicePaymentManagement.reset' | translate }}
+        </button>
+        <button
+          type="button"
+          class="bm-icon-btn"
+          [disabled]="loading() || summaryLoading()"
+          (click)="reload()"
+          [attr.aria-label]="'invoicePaymentManagement.refresh' | translate"
+        >
+          <span class="material-symbols-outlined" [class.bm-spin]="loading() || summaryLoading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="surface-card bm-table-card" [class.bm-table-card--busy]="loading()">
+      <div class="bm-table-scroll">
+        <table class="bm-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'invoicePaymentManagement.colInvoice' | translate }}</th>
+              <th scope="col">{{ 'invoicePaymentManagement.colPartner' | translate }}</th>
+              <th scope="col">{{ 'invoicePaymentManagement.colDate' | translate }}</th>
+              <th scope="col">{{ 'invoicePaymentManagement.colMethod' | translate }}</th>
+              <th scope="col">{{ 'invoicePaymentManagement.colAmount' | translate }}</th>
+              <th scope="col">{{ 'invoicePaymentManagement.colStatus' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="6" class="bm-table__empty">{{ 'invoicePaymentManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr>
+                <td class="bm-table__mono">#{{ row.invoiceDocumentNo }}</td>
+                <td>{{ partnerDisplayName(row, i18n.lang()) }}</td>
+                <td>{{ formatInvoicePaymentDate(row.paymentDate) }}</td>
+                <td>
+                  <span class="ipm-method">
+                    <span class="material-symbols-outlined" translate="no">{{ paymentMethodIcon(row.paymentMethod) }}</span>
+                    {{ paymentMethodLabelKey(row.paymentMethod) | translate }}
+                  </span>
+                </td>
+                <td class="bm-table__mono bm-table__balance">
+                  {{ money(row.amount, row.currencyCode) }}
+                </td>
+                <td>
+                  <span [class]="invoicePaymentStatusBadgeClass(row.status)">
+                    {{ invoicePaymentStatusLabelKey(row.status) | translate }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalPages() > 0) {
+        <div class="app-pagination app-pagination--in-card">
+          <p class="app-pagination__summary">
+            {{
+              'invoicePaymentManagement.pagination'
+                | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+            }}
+          </p>
+          <nav class="app-pagination__nav" [attr.aria-label]="'invoicePaymentManagement.paginationNav' | translate">
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx <= 0 || loading()"
+              (click)="goToPage(pageSlice().idx)"
+              [attr.aria-label]="'invoicePaymentManagement.paginationPrev' | translate"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_left</span>
+            </button>
+            @for (p of pageNumbers(); track p) {
+              <button
+                type="button"
+                class="app-pagination__btn"
+                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
+                [disabled]="loading()"
+                (click)="goToPage(p)"
+                [attr.aria-label]="'invoicePaymentManagement.paginationPage' | translate: { page: p }"
+              >
+                {{ p }}
+              </button>
+            }
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx >= totalPages() - 1 || loading()"
+              (click)="goToPage(pageSlice().idx + 2)"
+              [attr.aria-label]="'invoicePaymentManagement.paginationNext' | translate"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_right</span>
+            </button>
+          </nav>
+        </div>
+      }
+    </div>
+
+    <div class="bm-cta-row">
+      <section class="surface-card bm-cta bm-cta--support">
+        <h2 class="bm-cta__title">{{ 'invoicePaymentManagement.alertsTitle' | translate }}</h2>
+        <ul class="ipm-alerts">
+          @for (alert of alerts(); track $index) {
+            <li class="ipm-alert">
+              <strong>{{ alertTitle(alert) }}</strong>
+              <p>{{ alertMessage(alert) }}</p>
+            </li>
+          } @empty {
+            <li class="ipm-alerts__empty">{{ 'invoicePaymentManagement.noAlerts' | translate }}</li>
+          }
+        </ul>
+      </section>
+      <section class="surface-card bm-cta bm-cta--primary">
+        <h2 class="bm-cta__title">{{ 'invoicePaymentManagement.insightTitle' | translate }}</h2>
+        <p class="bm-cta__body">
+          {{ 'invoicePaymentManagement.insightBody' | translate: { percent: summary()?.cashFlowInsightPercent ?? 0 } }}
+        </p>
+      </section>
+    </div>
+  }
+
+  <app-invoice-payment-picker-modal
+    [open]="pickerOpen()"
+    (picked)="onInvoicePicked($event)"
+    (closed)="closePicker()"
+  />
+</div>

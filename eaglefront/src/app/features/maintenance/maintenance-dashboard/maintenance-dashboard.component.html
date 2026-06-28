@@ -44,8 +44,8 @@
             <span class="material-symbols-outlined" translate="no">assignment</span>
           </div>
           <div>
-            <p class="mtd-stat-card__label">{{ 'maintenanceDashboard.statTotal' | translate }}</p>
-            <p class="mtd-stat-card__value">{{ summary()?.totalCount ?? 0 }}</p>
+            <p class="mtd-stat-card__label">{{ 'maintenanceDashboard.statOpen' | translate }}</p>
+            <p class="mtd-stat-card__value">{{ summary()?.openCount ?? 0 }}</p>
             <p class="mtd-stat-card__hint">{{ 'maintenanceDashboard.statTotalHint' | translate }}</p>
           </div>
         </article>
@@ -54,9 +54,36 @@
             <span class="material-symbols-outlined" translate="no">task_alt</span>
           </div>
           <div>
-            <p class="mtd-stat-card__label">{{ 'maintenanceDashboard.statCompleted' | translate }}</p>
-            <p class="mtd-stat-card__value">{{ summary()?.closedCount ?? 0 }}</p>
+            <p class="mtd-stat-card__label">{{ 'maintenanceDashboard.statCompletedToday' | translate }}</p>
+            <p class="mtd-stat-card__value">{{ summary()?.completedTodayCount ?? 0 }}</p>
             <p class="mtd-stat-card__hint">{{ 'maintenanceDashboard.statCompletedHint' | translate }}</p>
+          </div>
+        </article>
+        <article class="mtd-stat-card">
+          <div class="mtd-stat-card__icon mtd-stat-card__icon--waiting" aria-hidden="true">
+            <span class="material-symbols-outlined" translate="no">hourglass_top</span>
+          </div>
+          <div>
+            <p class="mtd-stat-card__label">{{ 'maintenanceDashboard.statWaitingApproval' | translate }}</p>
+            <p class="mtd-stat-card__value">{{ summary()?.waitingApprovalCount ?? 0 }}</p>
+          </div>
+        </article>
+        <article class="mtd-stat-card">
+          <div class="mtd-stat-card__icon mtd-stat-card__icon--parts" aria-hidden="true">
+            <span class="material-symbols-outlined" translate="no">inventory_2</span>
+          </div>
+          <div>
+            <p class="mtd-stat-card__label">{{ 'maintenanceDashboard.statWaitingParts' | translate }}</p>
+            <p class="mtd-stat-card__value">{{ summary()?.waitingPartsCount ?? 0 }}</p>
+          </div>
+        </article>
+        <article class="mtd-stat-card">
+          <div class="mtd-stat-card__icon mtd-stat-card__icon--delayed" aria-hidden="true">
+            <span class="material-symbols-outlined" translate="no">warning</span>
+          </div>
+          <div>
+            <p class="mtd-stat-card__label">{{ 'maintenanceDashboard.statDelayed' | translate }}</p>
+            <p class="mtd-stat-card__value">{{ summary()?.delayedOrdersCount ?? 0 }}</p>
           </div>
         </article>
         <article class="mtd-stat-card">
@@ -64,22 +91,56 @@
             <span class="material-symbols-outlined" translate="no">schedule</span>
           </div>
           <div>
-            <p class="mtd-stat-card__label">{{ 'maintenanceDashboard.statInProgress' | translate }}</p>
-            <p class="mtd-stat-card__value">{{ summary()?.inProgressCount ?? 0 }}</p>
+            <p class="mtd-stat-card__label">{{ 'maintenanceDashboard.statAvgRepairTime' | translate }}</p>
+            <p class="mtd-stat-card__value">{{ (summary()?.averageRepairTimeHours ?? 0) | number: '1.1-1' }}</p>
             <p class="mtd-stat-card__hint">{{ 'maintenanceDashboard.statInProgressHint' | translate }}</p>
           </div>
         </article>
         <article class="mtd-stat-card mtd-stat-card--total">
           <div class="mtd-stat-card__icon mtd-stat-card__icon--light" aria-hidden="true">
-            <span class="material-symbols-outlined" translate="no">inventory_2</span>
+            <span class="material-symbols-outlined" translate="no">payments</span>
           </div>
           <div>
-            <p class="mtd-stat-card__label">{{ 'maintenanceDashboard.statReadyForInvoice' | translate }}</p>
-            <p class="mtd-stat-card__value">{{ summary()?.readyForInvoiceCount ?? 0 }}</p>
-            <p class="mtd-stat-card__hint">{{ 'maintenanceDashboard.statReadyHint' | translate }}</p>
+            <p class="mtd-stat-card__label">{{ 'maintenanceDashboard.statRevenue' | translate }}</p>
+            <p class="mtd-stat-card__value">{{ (summary()?.revenueTotal ?? 0) | number: '1.0-0' }}</p>
+          </div>
+        </article>
+        <article class="mtd-stat-card">
+          <div class="mtd-stat-card__icon" aria-hidden="true">
+            <span class="material-symbols-outlined" translate="no">engineering</span>
+          </div>
+          <div>
+            <p class="mtd-stat-card__label">{{ 'maintenanceDashboard.statInProgress' | translate }}</p>
+            <p class="mtd-stat-card__value">{{ summary()?.inProgressCount ?? 0 }}</p>
           </div>
         </article>
       </section>
+
+      @if ((summary()?.technicianPerformance?.length ?? 0) > 0) {
+        <section class="mtd-tech-perf" aria-label="أداء الفنيين">
+          <h2>{{ 'maintenanceDashboard.technicianPerformance' | translate }}</h2>
+          <div class="mtd-table-scroll">
+            <table class="mtd-table">
+              <thead>
+                <tr>
+                  <th>{{ 'maintenanceDashboard.colTechnician' | translate }}</th>
+                  <th>{{ 'maintenanceDashboard.colCompleted' | translate }}</th>
+                  <th>{{ 'maintenanceDashboard.colActive' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (tech of summary()?.technicianPerformance ?? []; track tech.technicianEmployeePublicId) {
+                  <tr>
+                    <td>{{ localizedName(tech.technicianNameAr, tech.technicianNameEn) }}</td>
+                    <td>{{ tech.completedCount }}</td>
+                    <td>{{ tech.activeCount }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
 
       <div class="mtd-charts">
         <section class="mtd-chart mtd-chart--donut" aria-label="توزيع الأوامر">

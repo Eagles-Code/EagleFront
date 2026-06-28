@@ -11,18 +11,56 @@ export function workOrderStatusLabel(
   return i18n.translate(`maintenanceWorkOrderManagement.status.${status}`);
 }
 
+/** Matches backend MaintenanceWorkOrderStatusRules.CanModifyParts */
+export function workOrderCanModifyParts(status: MaintenanceWorkOrderStatusValue): boolean {
+  return (
+    status !== MaintenanceWorkOrderStatus.Closed &&
+    status !== MaintenanceWorkOrderStatus.Completed &&
+    status !== MaintenanceWorkOrderStatus.Delivered &&
+    status !== MaintenanceWorkOrderStatus.Cancelled &&
+    status !== MaintenanceWorkOrderStatus.ReadyForInvoice &&
+    status !== MaintenanceWorkOrderStatus.ReadyForDelivery &&
+    status !== MaintenanceWorkOrderStatus.Rejected
+  );
+}
+
+/** Matches backend MaintenanceWorkOrderStatusRules.CanCompleteWorkOrder */
+export function workOrderCanComplete(status: MaintenanceWorkOrderStatusValue): boolean {
+  return workOrderCanModifyParts(status);
+}
+
 export function workOrderStatusBadgeClass(status: MaintenanceWorkOrderStatusValue): string {
   switch (status) {
     case MaintenanceWorkOrderStatus.Open:
+    case MaintenanceWorkOrderStatus.Received:
       return 'mwo-badge--open';
     case MaintenanceWorkOrderStatus.InProgress:
+    case MaintenanceWorkOrderStatus.UnderInspection:
+    case MaintenanceWorkOrderStatus.Assigned:
       return 'mwo-badge--in-progress';
     case MaintenanceWorkOrderStatus.ReadyForInvoice:
+    case MaintenanceWorkOrderStatus.Approved:
+    case MaintenanceWorkOrderStatus.ReadyForDelivery:
       return 'mwo-badge--ready';
     case MaintenanceWorkOrderStatus.Closed:
+    case MaintenanceWorkOrderStatus.Completed:
+    case MaintenanceWorkOrderStatus.Delivered:
       return 'mwo-badge--closed';
+    case MaintenanceWorkOrderStatus.WaitingCustomerApproval:
+      return 'mwo-badge--waiting';
+    case MaintenanceWorkOrderStatus.WaitingParts:
+      return 'mwo-badge--parts';
+    case MaintenanceWorkOrderStatus.Paused:
+      return 'mwo-badge--paused';
+    case MaintenanceWorkOrderStatus.Testing:
+      return 'mwo-badge--testing';
+    case MaintenanceWorkOrderStatus.Rejected:
+    case MaintenanceWorkOrderStatus.Cancelled:
+      return 'mwo-badge--cancelled';
+    case MaintenanceWorkOrderStatus.Draft:
+      return 'mwo-badge--draft';
     default:
-      return '';
+      return 'mwo-badge--draft';
   }
 }
 

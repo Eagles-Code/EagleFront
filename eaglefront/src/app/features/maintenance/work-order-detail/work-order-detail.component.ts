@@ -51,8 +51,11 @@ import { ProductsService } from '../../../core/products/products.service';
 import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
 import { resolveMaintenanceWorkOrderError } from '../work-orders/work-order-error.util';
 import { buildMaintenanceWorkOrderPrintDocument } from '../work-orders/work-order-print.util';
+import { WorkOrderLifecyclePanelComponent } from '../work-order-lifecycle-panel/work-order-lifecycle-panel.component';
 import {
   formatWorkOrderDate,
+  workOrderCanComplete,
+  workOrderCanModifyParts,
   workOrderStatusBadgeClass,
   workOrderStatusLabel,
 } from '../work-orders/work-order.util';
@@ -63,7 +66,7 @@ const MAX_VOUCHER_SIZE_BYTES = 5 * 1024 * 1024;
 
 @Component({
   selector: 'app-work-order-detail',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, DecimalPipe],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, DecimalPipe, WorkOrderLifecyclePanelComponent],
   templateUrl: './work-order-detail.component.html',
   styleUrls: ['./work-order-detail.component.scss', '../work-orders/_maintenance-badges.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -281,20 +284,27 @@ export class WorkOrderDetailComponent {
 
   protected canAddPart(): boolean {
     const r = this.row();
-    return (
-      !!r &&
-      (r.status === MaintenanceWorkOrderStatus.Open || r.status === MaintenanceWorkOrderStatus.InProgress) &&
-      this.hasEditPermission()
-    );
+    return !!r && workOrderCanModifyParts(r.status) && this.hasEditPermission();
   }
 
   protected canComplete(): boolean {
     const r = this.row();
     return (
       !!r &&
-      (r.status === MaintenanceWorkOrderStatus.Open || r.status === MaintenanceWorkOrderStatus.InProgress) &&
+      workOrderCanComplete(r.status) &&
       r.parts.length > 0 &&
       this.hasEditPermission()
+    );
+  }
+
+  protected canCancel(): boolean {
+    const r = this.row();
+    return (
+      !!r &&
+      r.status !== MaintenanceWorkOrderStatus.Closed &&
+      r.status !== MaintenanceWorkOrderStatus.Completed &&
+      r.status !== MaintenanceWorkOrderStatus.Cancelled &&
+      this.hasDeletePermission()
     );
   }
 
@@ -302,15 +312,11 @@ export class WorkOrderDetailComponent {
     const r = this.row();
     return (
       !!r &&
-      r.status === MaintenanceWorkOrderStatus.ReadyForInvoice &&
+      (r.status === MaintenanceWorkOrderStatus.ReadyForInvoice ||
+        r.status === MaintenanceWorkOrderStatus.ReadyForDelivery) &&
       !r.linkedSalesInvoicePublicId &&
       this.hasApprovePermission()
     );
-  }
-
-  protected canCancel(): boolean {
-    const r = this.row();
-    return !!r && r.status !== MaintenanceWorkOrderStatus.Closed && this.hasDeletePermission();
   }
 
   protected localizedName(ar: string, en: string): string {
@@ -646,6 +652,10 @@ export class WorkOrderDetailComponent {
         },
         error: (err) => this.message.set(this.resolveError(err)),
       });
+  }
+
+  protected onLifecycleRefresh(): void {
+    this.loadDetail();
   }
 
   private loadDetail(): void {

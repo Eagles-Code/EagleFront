@@ -1,0 +1,118 @@
+@use '../work-orders/maintenance-shared' as mtx;
+@use '../../inventory/inventory-transfers/transfer-design-tokens' as tr;
+
+.myr-page {
+  @include mtx.mtx-page;
+}
+
+.myr-masthead {
+  @include mtx.mtx-masthead;
+}
+
+.myr-title {
+  @include mtx.mtx-title;
+}
+
+.myr-subtitle {
+  @include mtx.mtx-subtitle;
+}
+
+.myr-years {
+  @include mtx.mtx-status-chips;
+}
+
+.myr-year {
+  @include mtx.mtx-status-chip;
+
+  &--active {
+    border-color: tr.$tr-navy;
+    background: tr.$tr-navy;
+    color: #fff;
+  }
+}
+
+.myr-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.myr-stat {
+  @include tr.tr-card;
+  padding: var(--space-lg);
+
+  &__label {
+    margin: 0;
+    font: var(--font-label-sm);
+    color: tr.$tr-muted;
+  }
+
+  &__value {
+    margin: var(--space-xs) 0 0;
+    font: var(--font-headline-sm);
+    color: tr.$tr-navy;
+  }
+}
+
+.myr-table-scroll {
+  overflow-x: auto;
+}
+
+.myr-table {
+  width: 100%;
+  border-collapse: collapse;
+  @include tr.tr-card;
+
+  th,
+  td {
+    padding: 0.85rem var(--space-md);
+    text-align: right;
+    border-bottom: 1px solid #f1f5f9;
+    font: var(--font-body-sm);
+  }
+
+  th {
+    color: tr.$tr-muted;
+    font: var(--font-label-bold);
+  }
+
+  tbody tr {
+    cursor: pointer;
+
+    &:hover {
+      background: #fafbfc;
+    }
+  }
+}
+
+.myr-code {
+  font-weight: 700;
+  color: tr.$tr-navy;
+  font-family: var(--font-family-mono);
+}
+
+.myr-banner {
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+
+  &--warn {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  &--error {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+}
+
+.myr-loading,
+.myr-empty {
+  padding: var(--space-xl);
+  text-align: center;
+  color: tr.$tr-muted;
+}

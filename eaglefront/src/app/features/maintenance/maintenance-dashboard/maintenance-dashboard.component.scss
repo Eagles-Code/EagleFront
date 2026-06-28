@@ -33,7 +33,17 @@
 }
 
 .mtd-stats {
-  @include mtx.mtx-stats-grid;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-md);
+
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr;
+  }
 }
 
 .mtd-stat-card {
@@ -77,6 +87,21 @@
     &--light {
       background: rgb(255 255 255 / 0.15);
       color: #fff;
+    }
+
+    &--waiting {
+      background: #fce7f3;
+      color: #be185d;
+    }
+
+    &--parts {
+      background: #ffedd5;
+      color: #c2410c;
+    }
+
+    &--delayed {
+      background: #fee2e2;
+      color: #b91c1c;
     }
   }
 
@@ -232,4 +257,15 @@
   padding: var(--space-xl);
   text-align: center;
   color: tr.$tr-muted;
+}
+
+.mtd-tech-perf {
+  @include tr.tr-card;
+  padding: var(--space-lg);
+
+  h2 {
+    margin: 0 0 var(--space-md);
+    font: var(--font-title-sm);
+    color: tr.$tr-navy;
+  }
 }

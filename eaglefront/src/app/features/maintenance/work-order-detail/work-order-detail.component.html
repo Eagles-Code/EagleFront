@@ -64,10 +64,21 @@
       <div class="mwod-banner mwod-banner--info" role="status">{{ message() }}</div>
     }
 
-    @if (r.status === MaintenanceWorkOrderStatus.ReadyForInvoice && !r.linkedSalesInvoicePublicId) {
+    @if (
+      (r.status === MaintenanceWorkOrderStatus.ReadyForInvoice ||
+        r.status === MaintenanceWorkOrderStatus.ReadyForDelivery) &&
+      !r.linkedSalesInvoicePublicId
+    ) {
       <div class="mwod-banner mwod-banner--next" role="status">
         <span class="material-symbols-outlined" translate="no">arrow_circle_right</span>
         <span>{{ 'maintenanceWorkOrderDetail.readyForInvoiceBanner' | translate }}</span>
+      </div>
+    }
+
+    @if (canAddPart()) {
+      <div class="mwod-banner mwod-banner--hint" role="status">
+        <span class="material-symbols-outlined" translate="no">info</span>
+        <span>{{ 'maintenanceWorkOrderDetail.quickWorkflowHint' | translate }}</span>
       </div>
     }
 
@@ -120,16 +131,6 @@
       </section>
     </div>
 
-    @if (problemDescription(r)) {
-      <section class="mwod-card mwod-card--problem">
-        <h2 class="mwod-card__title">
-          <span class="material-symbols-outlined" translate="no">report</span>
-          {{ 'maintenanceWorkOrderDetail.sectionProblem' | translate }}
-        </h2>
-        <p class="mwod-problem">{{ problemDescription(r) }}</p>
-      </section>
-    }
-
     <div class="mwod-body-grid">
       <aside class="mwod-cost">
         <h2>{{ 'maintenanceWorkOrderDetail.costSummary' | translate }}</h2>
@@ -138,10 +139,14 @@
             <dt>{{ 'maintenanceWorkOrderDetail.costParts' | translate }}</dt>
             <dd>{{ r.partsSubTotal | number: '1.2-2' }} {{ r.currencyCode }}</dd>
           </div>
+          <div>
+            <dt>{{ 'maintenanceWorkOrderDetail.costLabor' | translate }}</dt>
+            <dd>{{ r.laborSubTotal | number: '1.2-2' }} {{ r.currencyCode }}</dd>
+          </div>
         </dl>
         <div class="mwod-cost__total">
           <span>{{ 'maintenanceWorkOrderDetail.costTotal' | translate }}</span>
-          <strong>{{ r.partsSubTotal | number: '1.2-2' }} {{ r.currencyCode }}</strong>
+          <strong>{{ (r.partsSubTotal + r.laborSubTotal) | number: '1.2-2' }} {{ r.currencyCode }}</strong>
         </div>
       </aside>
 
@@ -204,6 +209,18 @@
         }
       </section>
     </div>
+
+    @if (problemDescription(r)) {
+      <section class="mwod-card mwod-card--problem">
+        <h2 class="mwod-card__title">
+          <span class="material-symbols-outlined" translate="no">report</span>
+          {{ 'maintenanceWorkOrderDetail.sectionProblem' | translate }}
+        </h2>
+        <p class="mwod-problem">{{ problemDescription(r) }}</p>
+      </section>
+    }
+
+    <app-work-order-lifecycle-panel [workOrder]="r" (refreshed)="onLifecycleRefresh()" />
   }
 
   @if (partModalOpen()) {

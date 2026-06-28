@@ -3,10 +3,52 @@ export const MaintenanceWorkOrderStatus = {
   InProgress: 2,
   ReadyForInvoice: 3,
   Closed: 4,
+  Draft: 5,
+  Received: 6,
+  UnderInspection: 7,
+  WaitingCustomerApproval: 8,
+  Approved: 9,
+  Rejected: 10,
+  WaitingParts: 11,
+  Assigned: 12,
+  Paused: 13,
+  Testing: 14,
+  ReadyForDelivery: 15,
+  Delivered: 16,
+  Completed: 17,
+  Cancelled: 18,
 } as const;
 
 export type MaintenanceWorkOrderStatusValue =
   (typeof MaintenanceWorkOrderStatus)[keyof typeof MaintenanceWorkOrderStatus];
+
+export const MaintenanceApprovalDecision = {
+  Pending: 1,
+  Approved: 2,
+  Rejected: 3,
+} as const;
+
+export type MaintenanceApprovalDecisionValue =
+  (typeof MaintenanceApprovalDecision)[keyof typeof MaintenanceApprovalDecision];
+
+export const MaintenanceTestingResult = {
+  Pending: 1,
+  Passed: 2,
+  Failed: 3,
+} as const;
+
+export type MaintenanceTestingResultValue =
+  (typeof MaintenanceTestingResult)[keyof typeof MaintenanceTestingResult];
+
+export const MaintenanceAttachmentType = {
+  General: 1,
+  Receipt: 2,
+  InspectionReport: 3,
+  BeforePhoto: 4,
+  AfterPhoto: 5,
+  Invoice: 6,
+  Warranty: 7,
+} as const;
 
 export interface MaintenanceWorkOrdersListQuery {
   pageNumber: number;
@@ -55,6 +97,97 @@ export interface MaintenanceWorkOrderPartLineDto {
   consumed: boolean;
 }
 
+export interface MaintenanceInspectionDto {
+  publicId: string;
+  findings: string;
+  diagnosis?: string | null;
+  inspectedAt: string;
+}
+
+export interface MaintenanceQuotationDto {
+  publicId: string;
+  laborAmount: number;
+  partsAmount: number;
+  taxAmount: number;
+  discountAmount: number;
+  netAmount: number;
+  quotationDate: string;
+  validUntil?: string | null;
+  notes?: string | null;
+}
+
+export interface MaintenanceApprovalDto {
+  publicId: string;
+  decision: MaintenanceApprovalDecisionValue;
+  requestedAt: string;
+  decidedAt?: string | null;
+  notes?: string | null;
+}
+
+export interface TechnicianAssignmentDto {
+  publicId: string;
+  technicianEmployeePublicId: string;
+  technicianNameAr: string;
+  technicianNameEn: string;
+  assignedAt: string;
+  unassignedAt?: string | null;
+  notes?: string | null;
+}
+
+export interface MaintenanceLaborLineDto {
+  publicId: string;
+  description: string;
+  hours: number;
+  rate: number;
+  lineTotal: number;
+}
+
+export interface MaintenancePartReservationDto {
+  publicId: string;
+  partPublicId: string;
+  reservedQty: number;
+  status: number;
+  reservedAt: string;
+}
+
+export interface MaintenanceTestingDto {
+  publicId: string;
+  result: MaintenanceTestingResultValue;
+  notes?: string | null;
+  testedAt: string;
+}
+
+export interface MaintenanceDeliveryDto {
+  publicId: string;
+  deliveredAt: string;
+  receivedByName?: string | null;
+  notes?: string | null;
+}
+
+export interface MaintenanceWarrantyDto {
+  publicId: string;
+  startsAt: string;
+  expiresAt: string;
+  terms?: string | null;
+}
+
+export interface MaintenanceCommentDto {
+  publicId: string;
+  comment: string;
+  createdAt: string;
+}
+
+export interface MaintenanceAttachmentDto {
+  publicId: string;
+  workOrderPublicId: string;
+  attachmentType: number;
+  fileName: string;
+  filePath: string;
+  fileSize: number;
+  caption?: string | null;
+  uploadedAt: string;
+}
+
 export interface MaintenanceWorkOrderDetailDto {
   publicId: string;
   documentNo: string;
@@ -63,6 +196,8 @@ export interface MaintenanceWorkOrderDetailDto {
   notesAr?: string | null;
   notesEn?: string | null;
   serialNo: string;
+  crmCustomerPublicId?: string | null;
+  assetPublicId?: string | null;
   branchPublicId: string;
   branchNameAr: string;
   branchNameEn: string;
@@ -79,7 +214,18 @@ export interface MaintenanceWorkOrderDetailDto {
   currencyCode: string;
   linkedSalesInvoicePublicId?: string | null;
   partsSubTotal: number;
+  laborSubTotal: number;
   parts: MaintenanceWorkOrderPartLineDto[];
+  inspection?: MaintenanceInspectionDto | null;
+  latestQuotation?: MaintenanceQuotationDto | null;
+  latestApproval?: MaintenanceApprovalDto | null;
+  technicianAssignments: TechnicianAssignmentDto[];
+  laborLines: MaintenanceLaborLineDto[];
+  partReservations: MaintenancePartReservationDto[];
+  latestTesting?: MaintenanceTestingDto | null;
+  delivery?: MaintenanceDeliveryDto | null;
+  warranty?: MaintenanceWarrantyDto | null;
+  comments: MaintenanceCommentDto[];
 }
 
 export interface MaintenanceWorkOrderSummaryDto {
@@ -88,6 +234,43 @@ export interface MaintenanceWorkOrderSummaryDto {
   inProgressCount: number;
   readyForInvoiceCount: number;
   closedCount: number;
+  completedTodayCount: number;
+  waitingApprovalCount: number;
+  waitingPartsCount: number;
+  delayedOrdersCount: number;
+  averageRepairTimeHours: number;
+  revenueTotal: number;
+  technicianPerformance: TechnicianPerformanceDto[];
+}
+
+export interface TechnicianPerformanceDto {
+  technicianEmployeePublicId: string;
+  technicianNameAr: string;
+  technicianNameEn: string;
+  completedCount: number;
+  activeCount: number;
+}
+
+export interface MaintenanceTimelineDto {
+  history: MaintenanceHistoryItemDto[];
+  statusHistory: MaintenanceStatusHistoryItemDto[];
+}
+
+export interface MaintenanceHistoryItemDto {
+  publicId: string;
+  action: number;
+  description?: string | null;
+  occurredAt: string;
+  occurredBy?: number | null;
+}
+
+export interface MaintenanceStatusHistoryItemDto {
+  publicId: string;
+  fromStatus?: MaintenanceWorkOrderStatusValue | null;
+  toStatus: MaintenanceWorkOrderStatusValue;
+  reason?: string | null;
+  changedAt: string;
+  changedBy?: number | null;
 }
 
 export interface OpenMaintenanceWorkOrderBySerialDto {
@@ -116,6 +299,8 @@ export interface CreateMaintenanceWorkOrderPayload {
   serialNo: string;
   notesAr?: string | null;
   notesEn?: string | null;
+  crmCustomerPublicId?: string | null;
+  assetPublicId?: string | null;
 }
 
 export interface AddMaintenanceWorkOrderPartPayload {
@@ -132,8 +317,6 @@ export interface CreateMaintenanceInvoicePayload {
   invoiceDate: string;
   dueDate?: string | null;
   exchangeRate?: number;
-  /** Amount paid up-front; anything less than the total leaves the remainder on account (credit). */
   paidAmount?: number | null;
-  /** Optional payment voucher (image or PDF). */
   voucher?: File | null;
 }

@@ -339,6 +339,20 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'maintenance/integration-sales',
+        loadComponent: () =>
+          import('./features/maintenance/maintenance-integration-sales/maintenance-integration-sales.component').then(
+            (m) => m.MaintenanceIntegrationSalesComponent,
+          ),
+      },
+      {
+        path: 'maintenance/years',
+        loadComponent: () =>
+          import('./features/maintenance/maintenance-years/maintenance-years.component').then(
+            (m) => m.MaintenanceYearsComponent,
+          ),
+      },
+      {
         path: 'maintenance/work-orders/:publicId',
         loadComponent: () =>
           import('./features/maintenance/work-order-detail/work-order-detail.component').then(
@@ -806,6 +820,11 @@ export const routes: Routes = [
           import(
             './features/inventory/discrepancies/inventory-discrepancy-detail.component'
           ).then((m) => m.InventoryDiscrepancyDetailComponent),
+      },
+      {
+        path: 'audit-log',
+        loadComponent: () =>
+          import('./features/audit-log/audit-log.component').then((m) => m.AuditLogComponent),
       },
       {
         path: 'notifications',

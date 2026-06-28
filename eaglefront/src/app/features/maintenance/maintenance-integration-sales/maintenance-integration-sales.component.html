@@ -1,0 +1,66 @@
+<div class="mis-page">
+  @if (!hasViewPermission()) {
+    <div class="mis-banner mis-banner--warn" role="status">
+      {{ 'maintenanceIntegrationSales.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="mis-masthead">
+      <div>
+        <h1 class="mis-title">{{ 'maintenanceIntegrationSales.pageTitle' | translate }}</h1>
+        <p class="mis-subtitle">{{ 'maintenanceIntegrationSales.pageDescription' | translate }}</p>
+      </div>
+      <a class="mis-btn mis-btn--outline" routerLink="/app/maintenance/work-orders">
+        {{ 'maintenanceIntegrationSales.viewWorkOrders' | translate }}
+      </a>
+    </header>
+
+    @if (error()) {
+      <div class="mis-banner mis-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="mis-loading">{{ 'maintenanceIntegrationSales.loading' | translate }}</p>
+    } @else if (linkedRows().length === 0) {
+      <p class="mis-empty">{{ 'maintenanceIntegrationSales.empty' | translate }}</p>
+    } @else {
+      <div class="mis-table-scroll">
+        <table class="mis-table">
+          <thead>
+            <tr>
+              <th>{{ 'maintenanceIntegrationSales.colOrderNo' | translate }}</th>
+              <th>{{ 'maintenanceIntegrationSales.colDate' | translate }}</th>
+              <th>{{ 'maintenanceIntegrationSales.colCustomer' | translate }}</th>
+              <th>{{ 'maintenanceIntegrationSales.colDevice' | translate }}</th>
+              <th>{{ 'maintenanceIntegrationSales.colStatus' | translate }}</th>
+              <th>{{ 'maintenanceIntegrationSales.colCost' | translate }}</th>
+              <th>{{ 'maintenanceIntegrationSales.colInvoice' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of linkedRows(); track row.publicId) {
+              <tr>
+                <td>
+                  <button type="button" class="mis-link" (click)="openWorkOrder(row)">#{{ row.documentNo }}</button>
+                </td>
+                <td>{{ formatDate(row.createdAt) }}</td>
+                <td>{{ localizedName(row.customerNameAr, row.customerNameEn) }}</td>
+                <td>{{ localizedName(row.deviceProductNameAr, row.deviceProductNameEn) }}</td>
+                <td>
+                  <span class="mwo-badge" [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span>
+                </td>
+                <td>{{ row.partsTotal | number: '1.2-2' }}</td>
+                <td>
+                  @if (row.linkedSalesInvoicePublicId) {
+                    <a class="mis-link" [routerLink]="['/app/sales/invoices', row.linkedSalesInvoicePublicId]">
+                      {{ 'maintenanceIntegrationSales.viewInvoice' | translate }}
+                    </a>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>

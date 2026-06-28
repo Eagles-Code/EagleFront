@@ -1,0 +1,217 @@
+<section class="mwo-lifecycle">
+  <header class="mwo-lifecycle__head">
+    <h2>{{ 'maintenanceLifecycle.optionalStagesTitle' | translate }}</h2>
+    <button type="button" class="mwo-lifecycle__toggle" (click)="toggleStages()">
+      {{ (stagesExpanded() ? 'maintenanceLifecycle.hideStages' : 'maintenanceLifecycle.showStages') | translate }}
+    </button>
+  </header>
+
+  @if (stagesExpanded()) {
+    <div class="mwo-lifecycle__body">
+      <nav class="mwo-lifecycle__tabs" role="tablist">
+        @for (tab of ['inspection','quotation','approval','technician','labor','repair','testing','delivery','warranty','comments','attachments','history']; track tab) {
+          <button
+            type="button"
+            role="tab"
+            class="mwo-lifecycle__tab"
+            [class.mwo-lifecycle__tab--active]="activeTab() === tab"
+            (click)="setTab($any(tab))"
+          >
+            {{ ('maintenanceLifecycle.tabs.' + tab) | translate }}
+          </button>
+        }
+      </nav>
+
+      @if (message()) {
+        <p class="mwo-lifecycle__msg" role="status">{{ message() }}</p>
+      }
+
+      @switch (activeTab()) {
+        @case ('inspection') {
+          <div class="mwo-lifecycle__panel">
+            @if (workOrder().inspection; as insp) {
+              <p><strong>{{ 'maintenanceLifecycle.findings' | translate }}:</strong> {{ insp.findings }}</p>
+              @if (insp.diagnosis) {
+                <p><strong>{{ 'maintenanceLifecycle.diagnosis' | translate }}:</strong> {{ insp.diagnosis }}</p>
+              }
+            }
+            @if (hasEdit()) {
+              <form [formGroup]="inspectionForm" (ngSubmit)="saveInspection()">
+                <label>{{ 'maintenanceLifecycle.findings' | translate }}<textarea formControlName="findings" rows="3"></textarea></label>
+                <label>{{ 'maintenanceLifecycle.diagnosis' | translate }}<textarea formControlName="diagnosis" rows="2"></textarea></label>
+                <button type="submit" class="mwo-lifecycle__btn" [disabled]="submitting()">{{ 'maintenanceLifecycle.saveInspection' | translate }}</button>
+              </form>
+            }
+          </div>
+        }
+        @case ('quotation') {
+          <div class="mwo-lifecycle__panel">
+            @if (workOrder().latestQuotation; as q) {
+              <dl class="mwo-lifecycle__dl">
+                <div><dt>{{ 'maintenanceLifecycle.labor' | translate }}</dt><dd>{{ q.laborAmount | number:'1.2-2' }}</dd></div>
+                <div><dt>{{ 'maintenanceLifecycle.parts' | translate }}</dt><dd>{{ q.partsAmount | number:'1.2-2' }}</dd></div>
+                <div><dt>{{ 'maintenanceLifecycle.net' | translate }}</dt><dd>{{ q.netAmount | number:'1.2-2' }}</dd></div>
+              </dl>
+            }
+            @if (hasEdit()) {
+              <form [formGroup]="quotationForm" (ngSubmit)="submitQuotation()">
+                <div class="mwo-lifecycle__grid">
+                  <label>{{ 'maintenanceLifecycle.labor' | translate }}<input type="number" formControlName="laborAmount" /></label>
+                  <label>{{ 'maintenanceLifecycle.parts' | translate }}<input type="number" formControlName="partsAmount" /></label>
+                  <label>{{ 'maintenanceLifecycle.tax' | translate }}<input type="number" formControlName="taxAmount" /></label>
+                  <label>{{ 'maintenanceLifecycle.discount' | translate }}<input type="number" formControlName="discountAmount" /></label>
+                </div>
+                <button type="submit" class="mwo-lifecycle__btn" [disabled]="submitting()">{{ 'maintenanceLifecycle.submitQuotation' | translate }}</button>
+              </form>
+            }
+          </div>
+        }
+        @case ('approval') {
+          <div class="mwo-lifecycle__panel">
+            @if (workOrder().latestApproval; as a) {
+              <p>{{ 'maintenanceLifecycle.decision' | translate }}: {{ a.decision }}</p>
+            }
+            @if (hasEdit()) {
+              <button type="button" class="mwo-lifecycle__btn mwo-lifecycle__btn--secondary" (click)="requestApproval()" [disabled]="submitting()">{{ 'maintenanceLifecycle.requestApproval' | translate }}</button>
+            }
+            @if (hasApprove() && workOrder().status === 8) {
+              <div class="mwo-lifecycle__actions">
+                <button type="button" class="mwo-lifecycle__btn" (click)="decideApproval(true)" [disabled]="submitting()">{{ 'maintenanceLifecycle.approve' | translate }}</button>
+                <button type="button" class="mwo-lifecycle__btn mwo-lifecycle__btn--secondary" (click)="decideApproval(false)" [disabled]="submitting()">{{ 'maintenanceLifecycle.reject' | translate }}</button>
+              </div>
+            }
+          </div>
+        }
+        @case ('technician') {
+          <div class="mwo-lifecycle__panel">
+            @for (a of workOrder().technicianAssignments; track a.publicId) {
+              <p>{{ localizedName(a.technicianNameAr, a.technicianNameEn) }} — {{ formatDate(a.assignedAt) }}</p>
+            }
+            @if (hasEdit()) {
+              <label>{{ 'maintenanceLifecycle.selectTechnician' | translate }}
+                <select [value]="selectedTechnicianPublicId()" (change)="selectedTechnicianPublicId.set($any($event.target).value)">
+                  <option value="">{{ 'maintenanceLifecycle.selectTechnician' | translate }}</option>
+                  @for (emp of technicians(); track emp.publicId) {
+                    <option [value]="emp.publicId">{{ technicianLabel(emp) }}</option>
+                  }
+                </select>
+              </label>
+              <button type="button" class="mwo-lifecycle__btn" (click)="assignTechnician()" [disabled]="submitting()">{{ 'maintenanceLifecycle.assignTechnician' | translate }}</button>
+            }
+          </div>
+        }
+        @case ('labor') {
+          <div class="mwo-lifecycle__panel">
+            <table class="mwo-lifecycle__table">
+              @for (line of workOrder().laborLines; track line.publicId) {
+                <tr>
+                  <td>{{ line.description }}</td>
+                  <td>{{ line.hours | number:'1.2-2' }}</td>
+                  <td>{{ line.lineTotal | number:'1.2-2' }}</td>
+                  @if (hasEdit()) {
+                    <td><button type="button" class="mwo-lifecycle__btn mwo-lifecycle__btn--secondary" (click)="removeLabor(line.publicId)">×</button></td>
+                  }
+                </tr>
+              }
+            </table>
+            @if (hasEdit()) {
+              <form [formGroup]="laborForm" (ngSubmit)="addLabor()">
+                <label>{{ 'maintenanceLifecycle.description' | translate }}<input formControlName="description" /></label>
+                <div class="mwo-lifecycle__grid">
+                  <label>{{ 'maintenanceLifecycle.hours' | translate }}<input type="number" formControlName="hours" /></label>
+                  <label>{{ 'maintenanceLifecycle.rate' | translate }}<input type="number" formControlName="rate" /></label>
+                </div>
+                <button type="submit" class="mwo-lifecycle__btn" [disabled]="submitting()">{{ 'maintenanceLifecycle.addLabor' | translate }}</button>
+              </form>
+            }
+          </div>
+        }
+        @case ('repair') {
+          <div class="mwo-lifecycle__panel">
+            @if (canShowRepairActions() && hasEdit()) {
+              <div class="mwo-lifecycle__actions">
+                <button type="button" class="mwo-lifecycle__btn" (click)="startRepair()" [disabled]="submitting()">{{ 'maintenanceLifecycle.startRepair' | translate }}</button>
+                <button type="button" class="mwo-lifecycle__btn mwo-lifecycle__btn--secondary" (click)="pauseRepair()" [disabled]="submitting()">{{ 'maintenanceLifecycle.pauseRepair' | translate }}</button>
+                <button type="button" class="mwo-lifecycle__btn mwo-lifecycle__btn--secondary" (click)="resumeRepair()" [disabled]="submitting()">{{ 'maintenanceLifecycle.resumeRepair' | translate }}</button>
+              </div>
+            }
+          </div>
+        }
+        @case ('testing') {
+          <div class="mwo-lifecycle__panel">
+            @if (workOrder().latestTesting; as t) {
+              <p>{{ 'maintenanceLifecycle.result' | translate }}: {{ t.result }}</p>
+            }
+            @if (hasEdit()) {
+              <label>{{ 'maintenanceLifecycle.result' | translate }}<textarea [value]="testingNotes()" (input)="testingNotes.set($any($event.target).value)" rows="2"></textarea></label>
+              <div class="mwo-lifecycle__actions">
+                <button type="button" class="mwo-lifecycle__btn" (click)="recordTesting(true)" [disabled]="submitting()">{{ 'maintenanceLifecycle.pass' | translate }}</button>
+                <button type="button" class="mwo-lifecycle__btn mwo-lifecycle__btn--secondary" (click)="recordTesting(false)" [disabled]="submitting()">{{ 'maintenanceLifecycle.fail' | translate }}</button>
+              </div>
+            }
+          </div>
+        }
+        @case ('delivery') {
+          <div class="mwo-lifecycle__panel">
+            @if (workOrder().delivery; as d) {
+              <p>{{ formatDate(d.deliveredAt) }} — {{ d.receivedByName }}</p>
+            } @else if (hasEdit()) {
+              <label>{{ 'maintenanceLifecycle.receivedBy' | translate }}<input [value]="deliveryReceivedBy()" (input)="deliveryReceivedBy.set($any($event.target).value)" /></label>
+              <button type="button" class="mwo-lifecycle__btn" (click)="recordDelivery()" [disabled]="submitting()">{{ 'maintenanceLifecycle.recordDelivery' | translate }}</button>
+            }
+          </div>
+        }
+        @case ('warranty') {
+          <div class="mwo-lifecycle__panel">
+            @if (workOrder().warranty; as w) {
+              <p>{{ formatDate(w.startsAt) }} → {{ formatDate(w.expiresAt) }}</p>
+            } @else if (hasEdit()) {
+              <button type="button" class="mwo-lifecycle__btn" (click)="createWarranty()" [disabled]="submitting()">{{ 'maintenanceLifecycle.createWarranty' | translate }}</button>
+            }
+          </div>
+        }
+        @case ('comments') {
+          <div class="mwo-lifecycle__panel">
+            @for (c of workOrder().comments; track c.publicId) {
+              <article class="mwo-lifecycle__comment"><time>{{ formatDate(c.createdAt) }}</time><p>{{ c.comment }}</p></article>
+            }
+            @if (hasEdit()) {
+              <form [formGroup]="commentForm" (ngSubmit)="addComment()">
+                <label>{{ 'maintenanceLifecycle.addComment' | translate }}<textarea formControlName="comment" rows="2"></textarea></label>
+                <button type="submit" class="mwo-lifecycle__btn" [disabled]="submitting()">{{ 'maintenanceLifecycle.addComment' | translate }}</button>
+              </form>
+            }
+          </div>
+        }
+        @case ('attachments') {
+          <div class="mwo-lifecycle__panel">
+            <app-document-attachments-section
+              i18nPrefix="maintenanceLifecycle.attachments"
+              [attachments]="attachmentItems()"
+              [canEdit]="hasEdit()"
+              [uploadBusy]="attachmentUploadBusy()"
+              (uploadRequested)="onAttachmentUpload($event)"
+              (deleteRequested)="onAttachmentDelete($event)"
+            />
+          </div>
+        }
+        @case ('history') {
+          <div class="mwo-lifecycle__panel">
+            @if (timeline(); as t) {
+              <ul class="mwo-lifecycle__timeline">
+                @for (h of t.statusHistory; track $index) {
+                  <li>{{ statusLabel($any(h).toStatus) }} — {{ $any(h).reason }}</li>
+                }
+                @for (h of t.history; track $index) {
+                  <li>{{ $any(h).description }}</li>
+                }
+              </ul>
+            } @else {
+              <p>{{ 'maintenanceLifecycle.loadingHistory' | translate }}</p>
+            }
+          </div>
+        }
+      }
+    </div>
+  }
+</section>

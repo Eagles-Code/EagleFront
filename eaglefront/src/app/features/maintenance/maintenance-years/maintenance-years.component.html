@@ -1,0 +1,77 @@
+<div class="myr-page">
+  @if (!hasViewPermission()) {
+    <div class="myr-banner myr-banner--warn" role="status">
+      {{ 'maintenanceYears.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="myr-masthead">
+      <div>
+        <h1 class="myr-title">{{ 'maintenanceYears.pageTitle' | translate }}</h1>
+        <p class="myr-subtitle">{{ 'maintenanceYears.pageDescription' | translate }}</p>
+      </div>
+    </header>
+
+    <div class="myr-years" role="tablist">
+      @for (year of yearOptions(); track year) {
+        <button
+          type="button"
+          class="myr-year"
+          [class.myr-year--active]="selectedYear() === year"
+          (click)="selectYear(year)"
+        >
+          {{ year }}
+        </button>
+      }
+    </div>
+
+    @if (error()) {
+      <div class="myr-banner myr-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="myr-loading">{{ 'maintenanceYears.loading' | translate }}</p>
+    } @else {
+      <section class="myr-summary">
+        <article class="myr-stat">
+          <p class="myr-stat__label">{{ 'maintenanceYears.statOrders' | translate }}</p>
+          <p class="myr-stat__value">{{ yearCount() }}</p>
+        </article>
+        <article class="myr-stat">
+          <p class="myr-stat__label">{{ 'maintenanceYears.statPartsValue' | translate }}</p>
+          <p class="myr-stat__value">{{ yearRevenue() | number: '1.2-2' }}</p>
+        </article>
+      </section>
+
+      @if (yearRows().length === 0) {
+        <p class="myr-empty">{{ 'maintenanceYears.empty' | translate }}</p>
+      } @else {
+        <div class="myr-table-scroll">
+          <table class="myr-table">
+            <thead>
+              <tr>
+                <th>{{ 'maintenanceYears.colOrderNo' | translate }}</th>
+                <th>{{ 'maintenanceYears.colDate' | translate }}</th>
+                <th>{{ 'maintenanceYears.colDevice' | translate }}</th>
+                <th>{{ 'maintenanceYears.colStatus' | translate }}</th>
+                <th>{{ 'maintenanceYears.colCost' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of yearRows(); track row.publicId) {
+                <tr (click)="openWorkOrder(row)">
+                  <td class="myr-code">#{{ row.documentNo }}</td>
+                  <td>{{ formatDate(row.createdAt) }}</td>
+                  <td>{{ localizedName(row.deviceProductNameAr, row.deviceProductNameEn) }}</td>
+                  <td>
+                    <span class="mwo-badge" [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span>
+                  </td>
+                  <td>{{ row.partsTotal | number: '1.2-2' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  }
+</div>

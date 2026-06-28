@@ -84,6 +84,11 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         labelKey: 'shell.nav.items.printTemplates',
         viewPermission: 'Core.PrintTemplate.View',
       },
+      {
+        path: '/app/audit-log',
+        labelKey: 'shell.nav.items.auditLog',
+        viewPermission: 'reports.view.view',
+      },
     ],
   },
   {
@@ -219,6 +224,16 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
       {
         path: '/app/maintenance/work-orders',
         labelKey: 'shell.nav.items.maintenanceWorkOrders',
+        viewPermission: MAINTENANCE_WORK_ORDER_PERMISSIONS.view,
+      },
+      {
+        path: '/app/maintenance/integration-sales',
+        labelKey: 'shell.nav.items.maintenanceIntegrationSales',
+        viewPermission: MAINTENANCE_WORK_ORDER_PERMISSIONS.view,
+      },
+      {
+        path: '/app/maintenance/years',
+        labelKey: 'shell.nav.items.maintenanceYears',
         viewPermission: MAINTENANCE_WORK_ORDER_PERMISSIONS.view,
       },
     ],

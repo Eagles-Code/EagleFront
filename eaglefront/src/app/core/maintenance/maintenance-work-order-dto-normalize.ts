@@ -2,6 +2,8 @@ import { parseApiEnum } from '../api/parse-api-enum';
 import type { PagedResult } from '../models/api-response.model';
 import {
   MaintenanceWorkOrderStatus,
+  type MaintenanceApprovalDecisionValue,
+  type MaintenanceTestingResultValue,
   type MaintenanceWorkOrderDetailDto,
   type MaintenanceWorkOrderListItemDto,
   type MaintenanceWorkOrderPartLineDto,
@@ -25,10 +27,28 @@ const MAINTENANCE_WO_STATUS_BY_NAME: Record<string, MaintenanceWorkOrderStatusVa
   InProgress: MaintenanceWorkOrderStatus.InProgress,
   ReadyForInvoice: MaintenanceWorkOrderStatus.ReadyForInvoice,
   Closed: MaintenanceWorkOrderStatus.Closed,
+  Draft: MaintenanceWorkOrderStatus.Draft,
+  Received: MaintenanceWorkOrderStatus.Received,
+  UnderInspection: MaintenanceWorkOrderStatus.UnderInspection,
+  WaitingCustomerApproval: MaintenanceWorkOrderStatus.WaitingCustomerApproval,
+  Approved: MaintenanceWorkOrderStatus.Approved,
+  Rejected: MaintenanceWorkOrderStatus.Rejected,
+  WaitingParts: MaintenanceWorkOrderStatus.WaitingParts,
+  Assigned: MaintenanceWorkOrderStatus.Assigned,
+  Paused: MaintenanceWorkOrderStatus.Paused,
+  Testing: MaintenanceWorkOrderStatus.Testing,
+  ReadyForDelivery: MaintenanceWorkOrderStatus.ReadyForDelivery,
+  Delivered: MaintenanceWorkOrderStatus.Delivered,
+  Completed: MaintenanceWorkOrderStatus.Completed,
+  Cancelled: MaintenanceWorkOrderStatus.Cancelled,
 };
 
-function status(v: unknown): MaintenanceWorkOrderStatusValue {
+export function parseMaintenanceWorkOrderStatus(v: unknown): MaintenanceWorkOrderStatusValue {
   return parseApiEnum(v, MAINTENANCE_WO_STATUS_BY_NAME, MaintenanceWorkOrderStatus.Open);
+}
+
+function status(v: unknown): MaintenanceWorkOrderStatusValue {
+  return parseMaintenanceWorkOrderStatus(v);
 }
 
 export function normalizeMaintenanceWorkOrderListItem(raw: unknown): MaintenanceWorkOrderListItemDto {
@@ -97,6 +117,17 @@ function normalizePart(raw: unknown): MaintenanceWorkOrderPartLineDto {
 export function normalizeMaintenanceWorkOrderDetail(raw: unknown): MaintenanceWorkOrderDetailDto {
   const r = (raw ?? {}) as Record<string, unknown>;
   const partsRaw = (r['parts'] ?? r['Parts'] ?? []) as unknown[];
+  const laborRaw = (r['laborLines'] ?? r['LaborLines'] ?? []) as unknown[];
+  const assignRaw = (r['technicianAssignments'] ?? r['TechnicianAssignments'] ?? []) as unknown[];
+  const resRaw = (r['partReservations'] ?? r['PartReservations'] ?? []) as unknown[];
+  const commentsRaw = (r['comments'] ?? r['Comments'] ?? []) as unknown[];
+  const inspectionRaw = r['inspection'] ?? r['Inspection'];
+  const quotationRaw = r['latestQuotation'] ?? r['LatestQuotation'];
+  const approvalRaw = r['latestApproval'] ?? r['LatestApproval'];
+  const testingRaw = r['latestTesting'] ?? r['LatestTesting'];
+  const deliveryRaw = r['delivery'] ?? r['Delivery'];
+  const warrantyRaw = r['warranty'] ?? r['Warranty'];
+
   return {
     publicId: str(r['publicId'] ?? r['PublicId']),
     documentNo: str(r['documentNo'] ?? r['DocumentNo']),
@@ -105,6 +136,8 @@ export function normalizeMaintenanceWorkOrderDetail(raw: unknown): MaintenanceWo
     notesAr: (r['notesAr'] ?? r['NotesAr']) as string | null | undefined,
     notesEn: (r['notesEn'] ?? r['NotesEn']) as string | null | undefined,
     serialNo: str(r['serialNo'] ?? r['SerialNo']),
+    crmCustomerPublicId: (r['crmCustomerPublicId'] ?? r['CrmCustomerPublicId']) as string | null | undefined,
+    assetPublicId: (r['assetPublicId'] ?? r['AssetPublicId']) as string | null | undefined,
     branchPublicId: str(r['branchPublicId'] ?? r['BranchPublicId']),
     branchNameAr: str(r['branchNameAr'] ?? r['BranchNameAr']),
     branchNameEn: str(r['branchNameEn'] ?? r['BranchNameEn']),
@@ -124,18 +157,156 @@ export function normalizeMaintenanceWorkOrderDetail(raw: unknown): MaintenanceWo
       | null
       | undefined,
     partsSubTotal: num(r['partsSubTotal'] ?? r['PartsSubTotal']),
+    laborSubTotal: num(r['laborSubTotal'] ?? r['LaborSubTotal']),
     parts: partsRaw.map(normalizePart),
+    inspection: inspectionRaw ? normalizeInspection(inspectionRaw) : null,
+    latestQuotation: quotationRaw ? normalizeQuotation(quotationRaw) : null,
+    latestApproval: approvalRaw ? normalizeApproval(approvalRaw) : null,
+    technicianAssignments: assignRaw.map(normalizeAssignment),
+    laborLines: laborRaw.map(normalizeLabor),
+    partReservations: resRaw.map(normalizeReservation),
+    latestTesting: testingRaw ? normalizeTesting(testingRaw) : null,
+    delivery: deliveryRaw ? normalizeDelivery(deliveryRaw) : null,
+    warranty: warrantyRaw ? normalizeWarranty(warrantyRaw) : null,
+    comments: commentsRaw.map(normalizeComment),
+  };
+}
+
+function normalizeInspection(raw: unknown) {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  return {
+    publicId: str(r['publicId'] ?? r['PublicId']),
+    findings: str(r['findings'] ?? r['Findings']),
+    diagnosis: (r['diagnosis'] ?? r['Diagnosis']) as string | null | undefined,
+    inspectedAt: str(r['inspectedAt'] ?? r['InspectedAt']),
+  };
+}
+
+function normalizeQuotation(raw: unknown) {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  return {
+    publicId: str(r['publicId'] ?? r['PublicId']),
+    laborAmount: num(r['laborAmount'] ?? r['LaborAmount']),
+    partsAmount: num(r['partsAmount'] ?? r['PartsAmount']),
+    taxAmount: num(r['taxAmount'] ?? r['TaxAmount']),
+    discountAmount: num(r['discountAmount'] ?? r['DiscountAmount']),
+    netAmount: num(r['netAmount'] ?? r['NetAmount']),
+    quotationDate: str(r['quotationDate'] ?? r['QuotationDate']),
+    validUntil: (r['validUntil'] ?? r['ValidUntil']) as string | null | undefined,
+    notes: (r['notes'] ?? r['Notes']) as string | null | undefined,
+  };
+}
+
+function normalizeApproval(raw: unknown) {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  return {
+    publicId: str(r['publicId'] ?? r['PublicId']),
+    decision: num(r['decision'] ?? r['Decision'], 1) as MaintenanceApprovalDecisionValue,
+    requestedAt: str(r['requestedAt'] ?? r['RequestedAt']),
+    decidedAt: (r['decidedAt'] ?? r['DecidedAt']) as string | null | undefined,
+    notes: (r['notes'] ?? r['Notes']) as string | null | undefined,
+  };
+}
+
+function normalizeAssignment(raw: unknown) {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  return {
+    publicId: str(r['publicId'] ?? r['PublicId']),
+    technicianEmployeePublicId: str(r['technicianEmployeePublicId'] ?? r['TechnicianEmployeePublicId']),
+    technicianNameAr: str(r['technicianNameAr'] ?? r['TechnicianNameAr']),
+    technicianNameEn: str(r['technicianNameEn'] ?? r['TechnicianNameEn']),
+    assignedAt: str(r['assignedAt'] ?? r['AssignedAt']),
+    unassignedAt: (r['unassignedAt'] ?? r['UnassignedAt']) as string | null | undefined,
+    notes: (r['notes'] ?? r['Notes']) as string | null | undefined,
+  };
+}
+
+function normalizeLabor(raw: unknown) {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  return {
+    publicId: str(r['publicId'] ?? r['PublicId']),
+    description: str(r['description'] ?? r['Description']),
+    hours: num(r['hours'] ?? r['Hours']),
+    rate: num(r['rate'] ?? r['Rate']),
+    lineTotal: num(r['lineTotal'] ?? r['LineTotal']),
+  };
+}
+
+function normalizeReservation(raw: unknown) {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  return {
+    publicId: str(r['publicId'] ?? r['PublicId']),
+    partPublicId: str(r['partPublicId'] ?? r['PartPublicId']),
+    reservedQty: num(r['reservedQty'] ?? r['ReservedQty']),
+    status: num(r['status'] ?? r['Status']),
+    reservedAt: str(r['reservedAt'] ?? r['ReservedAt']),
+  };
+}
+
+function normalizeTesting(raw: unknown) {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  return {
+    publicId: str(r['publicId'] ?? r['PublicId']),
+    result: num(r['result'] ?? r['Result'], 1) as MaintenanceTestingResultValue,
+    notes: (r['notes'] ?? r['Notes']) as string | null | undefined,
+    testedAt: str(r['testedAt'] ?? r['TestedAt']),
+  };
+}
+
+function normalizeDelivery(raw: unknown) {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  return {
+    publicId: str(r['publicId'] ?? r['PublicId']),
+    deliveredAt: str(r['deliveredAt'] ?? r['DeliveredAt']),
+    receivedByName: (r['receivedByName'] ?? r['ReceivedByName']) as string | null | undefined,
+    notes: (r['notes'] ?? r['Notes']) as string | null | undefined,
+  };
+}
+
+function normalizeWarranty(raw: unknown) {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  return {
+    publicId: str(r['publicId'] ?? r['PublicId']),
+    startsAt: str(r['startsAt'] ?? r['StartsAt']),
+    expiresAt: str(r['expiresAt'] ?? r['ExpiresAt']),
+    terms: (r['terms'] ?? r['Terms']) as string | null | undefined,
+  };
+}
+
+function normalizeComment(raw: unknown) {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  return {
+    publicId: str(r['publicId'] ?? r['PublicId']),
+    comment: str(r['comment'] ?? r['Comment']),
+    createdAt: str(r['createdAt'] ?? r['CreatedAt']),
   };
 }
 
 export function normalizeMaintenanceWorkOrderSummary(raw: unknown): MaintenanceWorkOrderSummaryDto {
   const r = (raw ?? {}) as Record<string, unknown>;
+  const techRaw = (r['technicianPerformance'] ?? r['TechnicianPerformance'] ?? []) as unknown[];
   return {
     totalCount: num(r['totalCount'] ?? r['TotalCount']),
     openCount: num(r['openCount'] ?? r['OpenCount']),
     inProgressCount: num(r['inProgressCount'] ?? r['InProgressCount']),
     readyForInvoiceCount: num(r['readyForInvoiceCount'] ?? r['ReadyForInvoiceCount']),
     closedCount: num(r['closedCount'] ?? r['ClosedCount']),
+    completedTodayCount: num(r['completedTodayCount'] ?? r['CompletedTodayCount']),
+    waitingApprovalCount: num(r['waitingApprovalCount'] ?? r['WaitingApprovalCount']),
+    waitingPartsCount: num(r['waitingPartsCount'] ?? r['WaitingPartsCount']),
+    delayedOrdersCount: num(r['delayedOrdersCount'] ?? r['DelayedOrdersCount']),
+    averageRepairTimeHours: num(r['averageRepairTimeHours'] ?? r['AverageRepairTimeHours']),
+    revenueTotal: num(r['revenueTotal'] ?? r['RevenueTotal']),
+    technicianPerformance: techRaw.map((item) => {
+      const t = (item ?? {}) as Record<string, unknown>;
+      return {
+        technicianEmployeePublicId: str(t['technicianEmployeePublicId'] ?? t['TechnicianEmployeePublicId']),
+        technicianNameAr: str(t['technicianNameAr'] ?? t['TechnicianNameAr']),
+        technicianNameEn: str(t['technicianNameEn'] ?? t['TechnicianNameEn']),
+        completedCount: num(t['completedCount'] ?? t['CompletedCount']),
+        activeCount: num(t['activeCount'] ?? t['ActiveCount']),
+      };
+    }),
   };
 }
 

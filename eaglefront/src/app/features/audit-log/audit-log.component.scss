@@ -1,0 +1,217 @@
+.al-page {
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-block-end: var(--space-xl);
+}
+
+.al-banner {
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-lg);
+  font: var(--font-body-md);
+}
+
+.al-banner--warn {
+  background: var(--color-warning-container);
+  color: var(--color-on-warning-container);
+  border: 1px solid var(--color-outline-variant);
+}
+
+.al-banner--error {
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+  border: 1px solid var(--color-error);
+}
+
+.al-masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.al-masthead__title {
+  margin: 0 0 var(--space-xs);
+  font: var(--font-headline-md);
+  color: var(--color-primary);
+}
+
+.al-masthead__lede {
+  margin: 0;
+  max-width: 42rem;
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.al-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-lowest);
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.al-icon-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.al-spin {
+  animation: al-spin 0.8s linear infinite;
+}
+
+@keyframes al-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.al-filters {
+  padding: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.al-filters__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.al-filters__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.al-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.al-field__label {
+  font: var(--font-label);
+  color: var(--color-on-surface-variant);
+}
+
+.al-input,
+.al-select {
+  min-height: 2.75rem;
+  padding-inline: var(--space-md);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-lowest);
+  color: var(--color-on-surface);
+  font: var(--font-body-md);
+}
+
+.al-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding-inline: var(--space-md);
+  border-radius: var(--radius-md);
+  font: var(--font-label-bold);
+  cursor: pointer;
+  border: none;
+}
+
+.al-btn--primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.al-btn--primary:disabled,
+.al-btn--outline:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.al-btn--outline {
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-surface-lowest);
+  color: var(--color-on-surface);
+}
+
+.al-table-card {
+  position: relative;
+  margin-bottom: var(--space-md);
+}
+
+.al-table-card--busy {
+  pointer-events: none;
+}
+
+.al-table-scroll {
+  overflow-x: auto;
+}
+
+.al-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--font-body-md);
+}
+
+.al-table th {
+  padding: var(--space-md);
+  text-align: start;
+  font: var(--font-label-bold);
+  color: var(--color-on-surface-variant);
+  border-bottom: 1px solid var(--color-outline-variant);
+  white-space: nowrap;
+}
+
+.al-table td {
+  padding: var(--space-md);
+  border-bottom: 1px solid var(--color-outline-variant);
+  vertical-align: middle;
+}
+
+.al-table__mono {
+  font-family: var(--font-family-mono, ui-monospace, monospace);
+  white-space: nowrap;
+}
+
+.al-table__empty {
+  text-align: center;
+  color: var(--color-on-surface-variant);
+  padding: var(--space-xl) !important;
+}
+
+.al-table__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(255 255 255 / 0.55);
+}
+
+.al-table__overlay-text {
+  font: var(--font-label-bold);
+  color: var(--color-primary);
+}
+
+.al-entity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.al-entity__name {
+  font: var(--font-label-bold);
+}
+
+.al-entity__id {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}

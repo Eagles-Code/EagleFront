@@ -1,0 +1,85 @@
+@use '../work-orders/maintenance-shared' as mtx;
+@use '../../inventory/inventory-transfers/transfer-design-tokens' as tr;
+
+.mis-page {
+  @include mtx.mtx-page;
+}
+
+.mis-masthead {
+  @include mtx.mtx-masthead;
+}
+
+.mis-title {
+  @include mtx.mtx-title;
+}
+
+.mis-subtitle {
+  @include mtx.mtx-subtitle;
+}
+
+.mis-table-scroll {
+  overflow-x: auto;
+}
+
+.mis-table {
+  width: 100%;
+  border-collapse: collapse;
+  @include tr.tr-card;
+
+  th,
+  td {
+    padding: 0.85rem var(--space-md);
+    text-align: right;
+    border-bottom: 1px solid #f1f5f9;
+    font: var(--font-body-sm);
+  }
+
+  th {
+    color: tr.$tr-muted;
+    font: var(--font-label-bold);
+  }
+}
+
+.mis-link {
+  border: 0;
+  background: none;
+  color: #2563eb;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.mis-btn {
+  @include tr.tr-btn-primary;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+
+  &--outline {
+    background: transparent;
+    color: tr.$tr-navy;
+    border: 1px solid tr.$tr-border;
+  }
+}
+
+.mis-banner {
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+
+  &--warn {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  &--error {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+}
+
+.mis-loading,
+.mis-empty {
+  padding: var(--space-xl);
+  text-align: center;
+  color: tr.$tr-muted;
+}

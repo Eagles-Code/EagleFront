@@ -318,6 +318,22 @@
       font-size: 1.35rem;
     }
   }
+
+  &--hint {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    background: #f8fafc;
+    border: 1px solid tr.$tr-border;
+    color: tr.$tr-navy;
+    font: var(--font-body-sm);
+
+    .material-symbols-outlined {
+      flex-shrink: 0;
+      font-size: 1.25rem;
+      color: #2563eb;
+    }
+  }
 }
 
 .mwod-loading,

@@ -58,7 +58,7 @@
             <h2 class="trd-preview__title">{{ 'taxRateForm.previewTitle' | translate }}</h2>
             <div class="trd-preview__row">
               <span>{{ 'taxRateForm.previewProductPrice' | translate }}</span>
-              <span>{{ formatMoney(preview().price) }} {{ 'taxRateForm.previewCurrency' | translate }}</span>
+              <span>{{ formatMoney(preview().price) }} {{ previewCurrencyLabel() }}</span>
             </div>
             <div class="trd-preview__row">
               <span>{{ 'taxRateForm.previewTaxValue' | translate: { rate: previewRateLabel() } }}</span>
@@ -66,7 +66,7 @@
                 @if (!preview().isInclusive) {
                   <span aria-hidden="true">+</span>
                 }
-                {{ formatMoney(preview().taxAmount) }} {{ 'taxRateForm.previewCurrency' | translate }}
+                {{ formatMoney(preview().taxAmount) }} {{ previewCurrencyLabel() }}
               </span>
             </div>
             <div class="trd-preview__total">

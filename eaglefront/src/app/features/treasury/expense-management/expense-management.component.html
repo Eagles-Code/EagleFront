@@ -124,6 +124,15 @@
                 <td>{{ formatExpenseDate(row.createdAt, i18n.lang()) }}</td>
                 <td class="bm-table__actions">
                   <div class="bm-actions-icons" role="group" [attr.aria-label]="'expenseManagement.colActions' | translate">
+                    <button
+                      type="button"
+                      class="bm-icon-btn bm-icon-btn--ghost"
+                      (click)="openDetails(row)"
+                      [attr.title]="'expenseManagement.actionDetails' | translate"
+                      [attr.aria-label]="'expenseManagement.actionDetails' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">visibility</span>
+                    </button>
                     @if (canEdit(row)) {
                       <button
                         type="button"
@@ -207,5 +216,9 @@
         </button>
       </nav>
     </div>
+
+    @if (detailsPublicId(); as detailsId) {
+      <app-expense-details-modal [publicId]="detailsId" (closed)="closeDetails()" />
+    }
   }
 </div>

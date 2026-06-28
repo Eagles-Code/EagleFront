@@ -166,6 +166,8 @@ export class AddEditProductComponent {
   }
 
   constructor() {
+    // eslint-disable-next-line no-console
+    console.log('[AddEditProduct] constructor (component created)');
     const tab = normalizeProductFormTab(this.route.snapshot.queryParamMap.get('tab'));
     if (tab) {
       this.activeTab.set(tab);
@@ -183,6 +185,8 @@ export class AddEditProductComponent {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const tab = normalizeProductFormTab(params.get('tab'));
       if (tab && !this.tabDisabled(tab)) {
+        this.success.set(null);
+        this.error.set(null);
         this.activeTab.set(tab);
       } else {
         this.ensureValidActiveTab();
@@ -221,6 +225,10 @@ export class AddEditProductComponent {
     if (this.tabDisabled(tab)) {
       return;
     }
+    // eslint-disable-next-line no-console
+    console.log('[AddEditProduct] setTab', { tab, hasDetail: !!this.detail(), isCreate: this.isCreate() });
+    this.success.set(null);
+    this.error.set(null);
     this.activeTab.set(tab);
     void this.router.navigate([], {
       relativeTo: this.route,
@@ -307,9 +315,10 @@ export class AddEditProductComponent {
 
   protected onBasicCreated(id: string): void {
     this.saving.set(false);
+    this.error.set(null);
+    this.success.set(null);
     this.isCreate.set(false);
     this.publicId.set(id);
-    this.success.set(this.i18n.translate('productForm.saveBasicTabsEnabled'));
     const nextTab: ProductFormTabId = this.activeTab() === 'basic' ? 'warehouses' : this.activeTab();
     this.activeTab.set(nextTab);
     void this.router.navigate(['/app/products/products', id, 'edit'], {

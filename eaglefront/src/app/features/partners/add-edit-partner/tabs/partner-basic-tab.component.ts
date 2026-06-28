@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AccountsService } from '../../../../core/accounting/accounts.service';
 import { CountriesLookupService } from '../../../../core/countries/countries-lookup.service';
 import { CurrencyLookupService } from '../../../../core/currencies/currency-lookup.service';
@@ -33,8 +33,13 @@ import {
 } from '../../../../core/models/partner.model';
 import { PartnersService } from '../../../../core/partners/partners.service';
 import {
+  LEDGER_PARENT_SETTING_KEYS,
+  SystemSettingsService,
+} from '../../../../core/system-settings/system-settings.service';
+import {
   defaultOpeningBalanceTypeForPartner,
-  filterPartnerLedgerParentAccounts,
+  filterPartnerLedgerPostingAccounts,
+  partnerCreateRequiresLedgerAccount,
 } from '../../partner-ledger.util';
 import { bilingualLabel, lookupLabel, partnerBalanceAmount, resolvePartnerFormError } from '../../partner.util';
 
@@ -55,6 +60,7 @@ export class PartnerBasicTabComponent {
   private readonly countriesApi = inject(CountriesLookupService);
   private readonly accountsApi = inject(AccountsService);
   private readonly currenciesApi = inject(CurrencyLookupService);
+  private readonly systemSettingsApi = inject(SystemSettingsService);
   protected readonly i18n = inject(I18nService);
 
   readonly isCreate = input.required<boolean>();
@@ -73,13 +79,24 @@ export class PartnerBasicTabComponent {
 
   protected readonly countries = signal<CodeLookupItem[]>([]);
   protected readonly chartAccounts = signal<AccountChartRowDto[]>([]);
+  protected readonly customerLedgerParentPublicId = signal<string | null>(null);
+  protected readonly supplierLedgerParentPublicId = signal<string | null>(null);
   protected readonly currencies = signal<CodeLookupItem[]>([]);
   protected readonly assignedLedgerAccount = signal<{ code: string; publicId: string | null } | null>(null);
   protected readonly partnerTypeSelection = signal<PartnerTypeValue>(PartnerType.Customer);
   protected readonly showFieldErrors = signal(false);
 
-  protected readonly ledgerParentAccounts = computed(() =>
-    filterPartnerLedgerParentAccounts(this.chartAccounts(), this.partnerTypeSelection()),
+  protected readonly ledgerPostingAccounts = computed(() =>
+    filterPartnerLedgerPostingAccounts(
+      this.chartAccounts(),
+      this.partnerTypeSelection(),
+      this.customerLedgerParentPublicId(),
+      this.supplierLedgerParentPublicId(),
+    ),
+  );
+
+  protected readonly ledgerAccountRequired = computed(() =>
+    partnerCreateRequiresLedgerAccount(this.partnerTypeSelection()),
   );
 
   protected readonly form = this.fb.nonNullable.group({
@@ -87,7 +104,7 @@ export class PartnerBasicTabComponent {
     nameAr: ['', arabicNameValidators()],
     nameEn: ['', englishNameValidators()],
     countryPublicId: [''],
-    ledgerParentAccountPublicId: [''],
+    ledgerAccountPublicId: [''],
     ledgerCurrencyPublicId: [''],
     creditLimit: [0],
     openingBalance: [0],
@@ -117,14 +134,25 @@ export class PartnerBasicTabComponent {
         this.form.controls.openingBalanceType.setValue(defaultOpeningBalanceTypeForPartner(partnerType), {
           emitEvent: false,
         });
-        const currentParent = this.form.controls.ledgerParentAccountPublicId.value;
+        this.syncLedgerAccountValidators(partnerType);
+        const currentLedger = this.form.controls.ledgerAccountPublicId.value;
         if (
-          currentParent &&
-          !this.ledgerParentAccounts().some((a) => a.publicId === currentParent)
+          currentLedger &&
+          !this.ledgerPostingAccounts().some((a) => a.publicId === currentLedger)
         ) {
-          this.form.controls.ledgerParentAccountPublicId.setValue('');
+          this.form.controls.ledgerAccountPublicId.setValue('');
         }
       });
+  }
+
+  private syncLedgerAccountValidators(partnerType: PartnerTypeValue): void {
+    const ctrl = this.form.controls.ledgerAccountPublicId;
+    if (partnerCreateRequiresLedgerAccount(partnerType)) {
+      ctrl.setValidators([Validators.required]);
+    } else {
+      ctrl.clearValidators();
+    }
+    ctrl.updateValueAndValidity({ emitEvent: false });
   }
 
   patchFromDetail(d: PartnerDetailDto): void {
@@ -183,7 +211,7 @@ export class PartnerBasicTabComponent {
       nameEn: raw.nameEn.trim(),
       countryPublicId: raw.countryPublicId || null,
       ledgerAccountPublicId: this.isCreate()
-        ? raw.ledgerParentAccountPublicId || null
+        ? raw.ledgerAccountPublicId.trim() || null
         : this.assignedLedgerAccount()?.publicId ?? null,
       ledgerCurrencyPublicId: raw.ledgerCurrencyPublicId || null,
       creditLimit: Number(raw.creditLimit) || 0,
@@ -204,11 +232,13 @@ export class PartnerBasicTabComponent {
     }
 
     const pid = this.publicId();
-    if (!pid) {
+    const code = this.detail()?.code?.trim();
+    if (!pid || !code) {
+      this.saveFailed.emit(this.i18n.translate('login.errors.generic'));
       return;
     }
     this.partnersApi
-      .update(pid, { ...payload, isActive: raw.isActive })
+      .update(pid, { ...payload, code, isActive: raw.isActive })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => this.saved.emit(),
@@ -229,5 +259,19 @@ export class PartnerBasicTabComponent {
       .getLookup()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (items) => this.currencies.set(items) });
+    this.systemSettingsApi
+      .lookup()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (items) => {
+          const read = (key: string) => items.find((i) => i.key === key)?.value?.trim() || null;
+          this.customerLedgerParentPublicId.set(read(LEDGER_PARENT_SETTING_KEYS.customers));
+          this.supplierLedgerParentPublicId.set(read(LEDGER_PARENT_SETTING_KEYS.suppliers));
+        },
+        error: () => {
+          this.customerLedgerParentPublicId.set(null);
+          this.supplierLedgerParentPublicId.set(null);
+        },
+      });
   }
 }

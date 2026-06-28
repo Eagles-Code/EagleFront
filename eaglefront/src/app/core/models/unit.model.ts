@@ -38,6 +38,7 @@ export interface UnitCreatePayload {
 }
 
 export interface UnitUpdatePayload {
+  code: string;
   nameAr: string;
   nameEn: string;
   isActive: boolean;

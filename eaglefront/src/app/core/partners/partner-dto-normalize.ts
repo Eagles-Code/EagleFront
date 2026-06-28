@@ -1,3 +1,4 @@
+import { parseApiEnum, pickField } from '../api/parse-api-enum';
 import type { PagedResult } from '../models/api-response.model';
 import type { PartnerLedgerRowDto } from '../models/ledger-dimension.model';
 import type {
@@ -84,17 +85,31 @@ function resolveCurrentBalance(o: Record<string, unknown>): number | null {
   );
 }
 
+const PARTNER_TYPE_BY_NAME: Record<string, PartnerTypeValue> = {
+  Customer: PartnerType.Customer,
+  Supplier: PartnerType.Supplier,
+  Both: PartnerType.Both,
+};
+
+const BALANCE_TYPE_BY_NAME: Record<string, BalanceTypeValue> = {
+  Debit: BalanceType.Debit,
+  Credit: BalanceType.Credit,
+};
+
 function partnerType(o: Record<string, unknown>): PartnerTypeValue {
-  const v = num(o, 'partnerType', 'PartnerType', PartnerType.Customer);
-  if (v === PartnerType.Supplier || v === PartnerType.Both) {
-    return v;
-  }
-  return PartnerType.Customer;
+  return parseApiEnum(
+    pickField(o, 'partnerType', 'PartnerType'),
+    PARTNER_TYPE_BY_NAME,
+    PartnerType.Customer,
+  );
 }
 
 function balanceType(o: Record<string, unknown>): BalanceTypeValue {
-  const v = num(o, 'openingBalanceType', 'OpeningBalanceType', BalanceType.Debit);
-  return v === BalanceType.Credit ? BalanceType.Credit : BalanceType.Debit;
+  return parseApiEnum(
+    pickField(o, 'openingBalanceType', 'OpeningBalanceType'),
+    BALANCE_TYPE_BY_NAME,
+    BalanceType.Debit,
+  );
 }
 
 function dateOnly(o: Record<string, unknown>, camel: string, pascal: string): string | null {

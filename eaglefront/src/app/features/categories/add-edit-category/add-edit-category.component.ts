@@ -206,12 +206,15 @@ export class AddEditCategoryComponent {
     }
 
     const pid = this.publicId();
-    if (!pid) {
+    const code = raw.code?.trim();
+    if (!pid || !code) {
       this.saving.set(false);
+      this.error.set(this.i18n.translate('login.errors.generic'));
       return;
     }
     this.categoriesApi
       .update(pid, {
+        code,
         parentCategoryPublicId,
         nameAr,
         nameEn,

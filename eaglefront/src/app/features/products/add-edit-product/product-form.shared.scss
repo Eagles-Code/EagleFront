@@ -243,15 +243,22 @@
   @include form.eagle-form-field-label;
 }
 
-.pf-field__hint {
-  margin: 0;
-  font: var(--font-body-sm);
-  color: var(--color-on-surface-variant);
+.pf-field__label .pf-required {
+  color: var(--color-error);
+  font-weight: 700;
+  line-height: 1;
 }
 
 .pf-required {
   color: var(--color-error);
   font: inherit;
+  font-weight: 700;
+}
+
+.pf-field__hint {
+  margin: 0;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
 }
 
 .pf-input,

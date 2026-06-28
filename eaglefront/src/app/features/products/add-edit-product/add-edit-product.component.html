@@ -74,6 +74,7 @@
               <app-product-basic-tab
                 [isCreate]="isCreate()"
                 [publicId]="publicId()"
+                [detail]="detail()"
                 [canSave]="hasSavePermission()"
                 (created)="onBasicCreated($event)"
                 (saved)="onBasicSaved()"

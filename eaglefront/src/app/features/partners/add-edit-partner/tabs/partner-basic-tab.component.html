@@ -91,18 +91,26 @@
   <div class="pf-grid pf-grid--2" [formGroup]="form">
     @if (isCreate()) {
       <div class="pf-field">
-        <label class="pf-field__label" for="partnerLedgerParent">{{ 'partnerForm.ledgerParentAccount' | translate }}</label>
-        <select id="partnerLedgerParent" class="pf-select" formControlName="ledgerParentAccountPublicId">
-          <option value="">{{ 'partnerForm.ledgerParentAccountPlaceholder' | translate }}</option>
-          @for (a of ledgerParentAccounts(); track a.publicId) {
+        <label class="pf-field__label" for="partnerLedgerAccount">{{ 'partnerForm.ledgerAccount' | translate }}</label>
+        <select id="partnerLedgerAccount" class="pf-select" formControlName="ledgerAccountPublicId">
+          <option value="">{{ 'partnerForm.ledgerAccountPlaceholder' | translate }}</option>
+          @for (a of ledgerPostingAccounts(); track a.publicId) {
             <option [value]="a.publicId">{{ accountOption(a) }}</option>
           }
         </select>
-        <p class="pf-field__hint">{{ 'partnerForm.ledgerParentAccountHint' | translate }}</p>
+        <p class="pf-field__hint">
+          @if (ledgerAccountRequired()) {
+            {{ 'partnerForm.ledgerAccountBothHint' | translate }}
+          } @else {
+            {{ 'partnerForm.ledgerAccountHint' | translate }}
+          }
+        </p>
         <app-form-field-footer
           [forceShow]="showFieldErrors()"
-          [control]="form.controls.ledgerParentAccountPublicId"
-          [errorKeys]="{ required: 'partnerForm.validation.ledgerParentRequired' }"
+          [control]="form.controls.ledgerAccountPublicId"
+          [errorKeys]="{
+            required: 'partnerForm.validation.bothNeedsLedger'
+          }"
         />
       </div>
     } @else {

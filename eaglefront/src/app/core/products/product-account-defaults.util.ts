@@ -1,5 +1,6 @@
 import type { AccountingSettingDetailDto } from '../models/accounting-setting.model';
 import type { ProductAccountsDto, ProductAccountsUpsertPayload } from '../models/product.model';
+import { normalizeGuidString } from '../organizations/organization-dto-normalize';
 
 export interface ProductAccountFormValues {
   inventoryAccountPublicId: string;
@@ -10,22 +11,22 @@ export interface ProductAccountFormValues {
   returnPurchaseAccountPublicId: string;
 }
 
-type InheritableProductAccountField =
-  | 'revenueAccountPublicId'
-  | 'purchaseAccountPublicId'
-  | 'returnRevenueAccountPublicId'
-  | 'returnPurchaseAccountPublicId';
+export type InheritableProductAccountField = keyof ProductAccountFormValues;
 
 type AccountingDefaultField = keyof Pick<
   AccountingSettingDetailDto,
+  | 'maintenanceInventoryAccountPublicId'
   | 'defaultSalesRevenueAccountPublicId'
+  | 'maintenanceCogsAccountPublicId'
   | 'defaultPurchaseAccountPublicId'
   | 'defaultSalesReturnAccountPublicId'
   | 'defaultPurchaseReturnAccountPublicId'
 >;
 
 const FORM_TO_SETTING: Record<InheritableProductAccountField, AccountingDefaultField> = {
+  inventoryAccountPublicId: 'maintenanceInventoryAccountPublicId',
   revenueAccountPublicId: 'defaultSalesRevenueAccountPublicId',
+  cogsAccountPublicId: 'maintenanceCogsAccountPublicId',
   purchaseAccountPublicId: 'defaultPurchaseAccountPublicId',
   returnRevenueAccountPublicId: 'defaultSalesReturnAccountPublicId',
   returnPurchaseAccountPublicId: 'defaultPurchaseReturnAccountPublicId',
@@ -35,7 +36,8 @@ function withOrgDefault(
   productVal: string | null | undefined,
   defaultVal: string | null | undefined,
 ): string {
-  return productVal?.trim() || defaultVal?.trim() || '';
+  const merged = productVal?.trim() || defaultVal?.trim() || '';
+  return merged ? normalizeGuidString(merged) || merged : '';
 }
 
 /** Display values: product override first, otherwise accounting settings default. */
@@ -43,26 +45,13 @@ export function mergeProductAccountFormValues(
   productAccounts: ProductAccountsDto,
   settings: AccountingSettingDetailDto | null,
 ): ProductAccountFormValues {
-  return {
-    inventoryAccountPublicId: productAccounts.inventoryAccountPublicId?.trim() ?? '',
-    revenueAccountPublicId: withOrgDefault(
-      productAccounts.revenueAccountPublicId,
-      settings?.defaultSalesRevenueAccountPublicId,
-    ),
-    cogsAccountPublicId: productAccounts.cogsAccountPublicId?.trim() ?? '',
-    purchaseAccountPublicId: withOrgDefault(
-      productAccounts.purchaseAccountPublicId,
-      settings?.defaultPurchaseAccountPublicId,
-    ),
-    returnRevenueAccountPublicId: withOrgDefault(
-      productAccounts.returnRevenueAccountPublicId,
-      settings?.defaultSalesReturnAccountPublicId,
-    ),
-    returnPurchaseAccountPublicId: withOrgDefault(
-      productAccounts.returnPurchaseAccountPublicId,
-      settings?.defaultPurchaseReturnAccountPublicId,
-    ),
-  };
+  return (Object.keys(FORM_TO_SETTING) as InheritableProductAccountField[]).reduce(
+    (acc, field) => {
+      acc[field] = withOrgDefault(productAccounts[field], settings?.[FORM_TO_SETTING[field]]);
+      return acc;
+    },
+    {} as ProductAccountFormValues,
+  );
 }
 
 /** True when the product has no override and the org setting supplies the value. */
@@ -81,32 +70,24 @@ export function productAccountsUpsertFromForm(
   form: ProductAccountFormValues,
   settings: AccountingSettingDetailDto | null,
 ): ProductAccountsUpsertPayload {
-  const resolve = (formVal: string, settingKey: AccountingDefaultField | null): string | null => {
-    const trimmed = formVal.trim();
+  const resolve = (field: InheritableProductAccountField): string | null => {
+    const trimmed = form[field].trim();
     if (!trimmed) {
       return null;
     }
-    if (settingKey) {
-      const defaultTrimmed = settings?.[settingKey]?.trim() ?? '';
-      if (defaultTrimmed && trimmed === defaultTrimmed) {
-        return null;
-      }
+    const settingKey = FORM_TO_SETTING[field];
+    const defaultTrimmed = settings?.[settingKey]?.trim() ?? '';
+    if (defaultTrimmed && trimmed === defaultTrimmed) {
+      return null;
     }
     return trimmed;
   };
 
-  return {
-    inventoryAccountPublicId: resolve(form.inventoryAccountPublicId, null),
-    revenueAccountPublicId: resolve(form.revenueAccountPublicId, 'defaultSalesRevenueAccountPublicId'),
-    cogsAccountPublicId: resolve(form.cogsAccountPublicId, null),
-    purchaseAccountPublicId: resolve(form.purchaseAccountPublicId, 'defaultPurchaseAccountPublicId'),
-    returnRevenueAccountPublicId: resolve(
-      form.returnRevenueAccountPublicId,
-      'defaultSalesReturnAccountPublicId',
-    ),
-    returnPurchaseAccountPublicId: resolve(
-      form.returnPurchaseAccountPublicId,
-      'defaultPurchaseReturnAccountPublicId',
-    ),
-  };
+  return (Object.keys(FORM_TO_SETTING) as InheritableProductAccountField[]).reduce(
+    (acc, field) => {
+      acc[field] = resolve(field);
+      return acc;
+    },
+    {} as ProductAccountsUpsertPayload,
+  );
 }

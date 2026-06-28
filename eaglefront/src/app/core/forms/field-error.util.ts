@@ -8,6 +8,7 @@ export function shouldShowFieldError(c: AbstractControl | null | undefined): boo
 const ERROR_PRIORITY = [
   'required',
   'arabicOnly',
+  'arabicStartLatin',
   'englishOnly',
   'maxlength',
   'minlength',

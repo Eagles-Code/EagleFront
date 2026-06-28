@@ -1,0 +1,125 @@
+<div class="edm-overlay" role="dialog" aria-modal="true" (click)="dismiss()">
+  <div class="edm-dialog surface-card" (click)="$event.stopPropagation()">
+    <header class="edm-head">
+      <div class="edm-head__brand">
+        <span class="edm-head__icon" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">receipt_long</span>
+        </span>
+        <div>
+          <h2 class="edm-head__title">{{ 'expenseDetails.title' | translate }}</h2>
+          <p class="edm-head__subtitle">{{ 'expenseDetails.subtitle' | translate }}</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        class="edm-head__close"
+        (click)="dismiss()"
+        [attr.aria-label]="'expenseDetails.close' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">close</span>
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="edm-banner edm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="edm-loading">{{ 'expenseDetails.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <section class="edm-section">
+        <h3 class="edm-section__title">{{ 'expenseDetails.sectionOperation' | translate }}</h3>
+        <dl class="edm-grid">
+          <div class="edm-field">
+            <dt class="edm-field__label">{{ 'expenseDetails.documentNo' | translate }}</dt>
+            <dd class="edm-field__value edm-field__value--mono">{{ d.documentNo }}</dd>
+          </div>
+          <div class="edm-field">
+            <dt class="edm-field__label">{{ 'expenseDetails.status' | translate }}</dt>
+            <dd class="edm-field__value">
+              <span [class]="displayExpenseStatusBadgeClass(d.status)">
+                {{ displayExpenseStatusLabelKey(d.status) | translate }}
+              </span>
+            </dd>
+          </div>
+          <div class="edm-field">
+            <dt class="edm-field__label">{{ 'expenseDetails.branch' | translate }}</dt>
+            <dd class="edm-field__value">{{ branchLabel(d) }}</dd>
+          </div>
+          <div class="edm-field">
+            <dt class="edm-field__label">{{ 'expenseDetails.category' | translate }}</dt>
+            <dd class="edm-field__value">{{ categoryLabel(d) }}</dd>
+          </div>
+          <div class="edm-field">
+            <dt class="edm-field__label">{{ 'expenseDetails.amount' | translate }}</dt>
+            <dd class="edm-field__value edm-field__value--mono">{{ amountDisplay(d) }}</dd>
+          </div>
+          <div class="edm-field">
+            <dt class="edm-field__label">{{ 'expenseDetails.exchangeRate' | translate }}</dt>
+            <dd class="edm-field__value edm-field__value--mono">{{ d.exchangeRate }}</dd>
+          </div>
+          <div class="edm-field">
+            <dt class="edm-field__label">{{ 'expenseDetails.createdAt' | translate }}</dt>
+            <dd class="edm-field__value">{{ formatDate(d.createdAt) }}</dd>
+          </div>
+          <div class="edm-field edm-field--full">
+            <dt class="edm-field__label">{{ 'expenseDetails.description' | translate }}</dt>
+            <dd class="edm-field__value">{{ d.description || '—' }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="edm-section">
+        <h3 class="edm-section__title">{{ 'expenseDetails.sectionPayment' | translate }}</h3>
+        <dl class="edm-grid">
+          <div class="edm-field">
+            <dt class="edm-field__label">{{ 'expenseDetails.paymentMethod' | translate }}</dt>
+            <dd class="edm-field__value">{{ paymentMethodDisplay(d) }}</dd>
+          </div>
+          <div class="edm-field">
+            <dt class="edm-field__label">{{ 'expenseDetails.paymentDate' | translate }}</dt>
+            <dd class="edm-field__value">{{ formatDate(d.paymentDate) }}</dd>
+          </div>
+          <div class="edm-field">
+            <dt class="edm-field__label">{{ 'expenseDetails.paymentReference' | translate }}</dt>
+            <dd class="edm-field__value">{{ d.paymentReferenceNo || '—' }}</dd>
+          </div>
+          <div class="edm-field">
+            <dt class="edm-field__label">{{ 'expenseDetails.hasAttachment' | translate }}</dt>
+            <dd class="edm-field__value">
+              {{ (d.hasAttachment ? 'expenseDetails.yes' : 'expenseDetails.no') | translate }}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="edm-section">
+        <h3 class="edm-section__title">{{ 'expenseDetails.sectionJournal' | translate }}</h3>
+        @if (d.journalEntryPublicId) {
+          <div class="edm-journal">
+            <div class="edm-journal__text">
+              <span class="material-symbols-outlined edm-journal__icon" translate="no">account_tree</span>
+              <span>{{ 'expenseDetails.journalLinked' | translate }}</span>
+            </div>
+            @if (canViewJournal()) {
+              <button type="button" class="edm-btn edm-btn--primary" (click)="openJournalEntry()">
+                <span class="material-symbols-outlined" translate="no">open_in_new</span>
+                {{ 'expenseDetails.viewJournal' | translate }}
+              </button>
+            } @else {
+              <span class="edm-journal__hint">{{ 'expenseDetails.journalNoPermission' | translate }}</span>
+            }
+          </div>
+        } @else {
+          <p class="edm-empty">{{ 'expenseDetails.journalNone' | translate }}</p>
+        }
+      </section>
+    }
+
+    <footer class="edm-footer">
+      <button type="button" class="edm-btn edm-btn--ghost" (click)="dismiss()">
+        {{ 'expenseDetails.close' | translate }}
+      </button>
+    </footer>
+  </div>
+</div>

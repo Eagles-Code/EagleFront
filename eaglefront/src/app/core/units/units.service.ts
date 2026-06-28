@@ -29,6 +29,7 @@ function toUnitCreateBody(p: UnitCreatePayload): Record<string, unknown> {
 
 function toUnitUpdateBody(p: UnitUpdatePayload): Record<string, unknown> {
   return {
+    Code: p.code,
     NameAr: p.nameAr,
     NameEn: p.nameEn,
     IsActive: p.isActive,

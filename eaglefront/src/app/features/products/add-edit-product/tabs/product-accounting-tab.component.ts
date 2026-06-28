@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
@@ -6,7 +5,6 @@ import { forkJoin, of, switchMap, type Observable } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { AccountingSettingsService } from '../../../../core/accounting/accounting-settings.service';
 import { AccountsService } from '../../../../core/accounting/accounts.service';
-import { ApiBusinessError } from '../../../../core/errors/api-business.error';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { AccountLookupDto } from '../../../../core/models/account.model';
@@ -16,9 +14,11 @@ import {
   mergeProductAccountFormValues,
   productAccountsUpsertFromForm,
   productAccountUsesOrgDefault,
+  type InheritableProductAccountField,
 } from '../../../../core/products/product-account-defaults.util';
 import { OrganizationService } from '../../../../core/organizations/organization.service';
 import { ProductsService } from '../../../../core/products/products.service';
+import { resolveProductFormApiError } from '../../product.util';
 import { accountLookupLabel } from '../../../accounts/account-tree.util';
 import { bindProductTabLoad } from './product-tab-load.util';
 
@@ -47,6 +47,7 @@ export class ProductAccountingTabComponent {
   protected readonly accounts = signal<AccountLookupDto[]>([]);
   protected readonly productAccounts = signal<ProductAccountsDto | null>(null);
   protected readonly accountingSettings = signal<AccountingSettingDetailDto | null>(null);
+  protected readonly loadError = signal<string | null>(null);
   protected readonly lang = this.i18n.lang;
 
   protected readonly form = this.fb.nonNullable.group({
@@ -60,38 +61,28 @@ export class ProductAccountingTabComponent {
 
   constructor() {
     bindProductTabLoad(() => this.productPublicId(), () => this.load());
-    this.accountsApi
-      .lookup(true, true)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (items) => this.accounts.set(items),
-        error: () => this.accounts.set([]),
-      });
   }
 
   load(): void {
+    this.loadError.set(null);
     forkJoin({
       accounts: this.productsApi.getAccounts(this.productPublicId()),
       settings: this.loadAccountingSettings(),
+      lookup: this.accountsApi.lookup(true, true).pipe(catchError(() => of([]))),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ accounts, settings }) => {
+        next: ({ accounts, settings, lookup }) => {
+          this.accounts.set(lookup);
           this.productAccounts.set(accounts);
           this.accountingSettings.set(settings);
           this.form.patchValue(mergeProductAccountFormValues(accounts, settings));
         },
-        error: (err) => this.saveFailed.emit(this.resolveError(err)),
+        error: (err) => this.loadError.set(this.resolveError(err)),
       });
   }
 
-  protected usesOrgDefault(
-    field:
-      | 'revenueAccountPublicId'
-      | 'purchaseAccountPublicId'
-      | 'returnRevenueAccountPublicId'
-      | 'returnPurchaseAccountPublicId',
-  ): boolean {
+  protected usesOrgDefault(field: InheritableProductAccountField): boolean {
     const accounts = this.productAccounts();
     const settings = this.accountingSettings();
     if (!accounts) {
@@ -144,12 +135,6 @@ export class ProductAccountingTabComponent {
   }
 
   private resolveError(err: unknown): string {
-    if (err instanceof ApiBusinessError) {
-      return err.message;
-    }
-    if (err instanceof HttpErrorResponse && err.status === 403) {
-      return this.i18n.translate('productForm.errorForbidden');
-    }
-    return this.i18n.translate('login.errors.generic');
+    return resolveProductFormApiError(err, this.i18n);
   }
 }

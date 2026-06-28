@@ -138,12 +138,15 @@ export class AddEditUnitComponent {
     }
 
     const pid = this.publicId();
-    if (!pid) {
+    const code = raw.code?.trim();
+    if (!pid || !code) {
       this.saving.set(false);
+      this.error.set(this.i18n.translate('login.errors.generic'));
       return;
     }
     this.unitsApi
       .update(pid, {
+        code,
         nameAr,
         nameEn,
         isActive: raw.isActive,

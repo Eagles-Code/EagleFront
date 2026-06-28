@@ -23,6 +23,7 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { TaxRateDetailDto } from '../../../core/models/tax-rate.model';
 import { TaxApplicationType, type TaxApplicationTypeValue } from '../../../core/models/tax-rate.model';
 import { TaxRatesService } from '../../../core/tax-rates/tax-rates.service';
+import { ReportCurrencyService } from '../../accounting-reports/report-currency.service';
 
 const PREVIEW_BASE_PRICE = 100;
 
@@ -41,6 +42,7 @@ export class AddEditTaxRateComponent {
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly taxApi = inject(TaxRatesService);
+  private readonly reportCurrency = inject(ReportCurrencyService);
 
   protected readonly TaxApplicationType = TaxApplicationType;
   protected readonly lang = this.i18n.lang;
@@ -96,6 +98,11 @@ export class AddEditTaxRateComponent {
     return rate.toFixed(2);
   });
 
+  /** Saved organization default currency, falling back to the static label. */
+  protected readonly previewCurrencyLabel = computed(
+    () => this.reportCurrency.defaultCurrencyCode() ?? this.i18n.translate('taxRateForm.previewCurrency'),
+  );
+
   constructor() {
     const pid = this.route.snapshot.paramMap.get('publicId');
     const isNew = this.route.snapshot.url.some((s) => s.path === 'new');
@@ -103,6 +110,7 @@ export class AddEditTaxRateComponent {
     this.publicId.set(pid && !isNew ? pid : null);
 
     this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    this.reportCurrency.ensureContext().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     if (!this.isCreate() && this.publicId() && this.canAccessPage()) {
       this.loadDetail(this.publicId()!);
     }

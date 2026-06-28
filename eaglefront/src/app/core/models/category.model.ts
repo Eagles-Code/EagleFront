@@ -62,5 +62,6 @@ export interface CategoryCreatePayload {
 }
 
 export interface CategoryUpdatePayload extends CategoryCreatePayload {
+  code: string;
   isActive: boolean;
 }

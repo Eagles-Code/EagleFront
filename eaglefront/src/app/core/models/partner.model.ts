@@ -86,6 +86,7 @@ export interface PartnerCreatePayload {
 }
 
 export interface PartnerUpdatePayload extends PartnerCreatePayload {
+  code: string;
   isActive: boolean;
 }
 

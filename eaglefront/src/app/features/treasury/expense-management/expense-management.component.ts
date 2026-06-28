@@ -25,6 +25,7 @@ import {
   authHasExpensePermission,
 } from '../../../core/treasury/expenses-permissions';
 import { ExpensesService } from '../../../core/treasury/expenses.service';
+import { ExpenseDetailsModalComponent } from '../expense-details-modal/expense-details-modal.component';
 import { formatMoney } from '../../partners/partner.util';
 import {
   EXPENSE_STATUS_FILTERS,
@@ -42,7 +43,7 @@ import {
 
 @Component({
   selector: 'app-expense-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, ExpenseDetailsModalComponent],
   templateUrl: './expense-management.component.html',
   styleUrl: './expense-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,6 +77,7 @@ export class ExpenseManagementComponent {
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly detailsPublicId = signal<string | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
 
   protected readonly statDraftCount = signal<number | null>(null);
@@ -219,6 +221,17 @@ export class ExpenseManagementComponent {
       return;
     }
     void this.router.navigateByUrl('/app/treasury/expenses/new');
+  }
+
+  protected openDetails(row: ExpenseListItemDto): void {
+    if (!this.hasViewPermission()) {
+      return;
+    }
+    this.detailsPublicId.set(row.publicId);
+  }
+
+  protected closeDetails(): void {
+    this.detailsPublicId.set(null);
   }
 
   protected openEdit(row: ExpenseListItemDto): void {

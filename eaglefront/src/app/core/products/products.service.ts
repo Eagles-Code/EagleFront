@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { extractApiList, unwrapApiResponse } from '../api/unwrap-api-response';
+import { extractApiList, unwrapApiResponse, unwrapNullableApiResponse } from '../api/unwrap-api-response';
 import { ApiBusinessError } from '../errors/api-business.error';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
 import type {
@@ -157,6 +157,17 @@ function toAccountsBody(p: ProductAccountsUpsertPayload): Record<string, unknown
   };
 }
 
+function emptyProductAccounts(): ProductAccountsDto {
+  return {
+    inventoryAccountPublicId: null,
+    revenueAccountPublicId: null,
+    cogsAccountPublicId: null,
+    purchaseAccountPublicId: null,
+    returnRevenueAccountPublicId: null,
+    returnPurchaseAccountPublicId: null,
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class ProductsService {
   private readonly http = inject(HttpClient);
@@ -275,8 +286,8 @@ export class ProductsService {
     return this.http
       .get<ApiResponse<unknown>>(`${this.productPath(productPublicId)}/accounts`)
       .pipe(
-        map(unwrapApiResponse),
-        map((raw) => normalizeProductAccounts(raw)),
+        map(unwrapNullableApiResponse),
+        map((raw) => (raw ? normalizeProductAccounts(raw) : emptyProductAccounts())),
       );
   }
 
@@ -547,6 +558,11 @@ export class ProductsService {
     if (apiSucceeded(res)) {
       return;
     }
-    throw new ApiBusinessError(res.message ?? 'Request failed', res.validationErrors, res.errors);
+    throw new ApiBusinessError(
+      res.message ?? 'Request failed',
+      res.validationErrors,
+      res.errors,
+      res.code ?? null,
+    );
   }
 }

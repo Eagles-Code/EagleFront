@@ -44,6 +44,7 @@ function toCategoryCreateFormData(p: CategoryCreatePayload): FormData {
 
 function toCategoryUpdateFormData(p: CategoryUpdatePayload): FormData {
   const fd = toCategoryCreateFormData(p);
+  appendIfPresent(fd, 'Code', p.code);
   appendIfPresent(fd, 'IsActive', p.isActive ? 'true' : 'false');
   return fd;
 }

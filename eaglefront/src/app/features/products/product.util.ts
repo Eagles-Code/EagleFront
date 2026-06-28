@@ -1,10 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import type { FormGroup } from '@angular/forms';
 import { environment } from '../../../environments/environment';
+import { resolveApiError } from '../../core/api/resolve-api-error.util';
+import { apiErrorCodeToSuffix } from '../../core/api/translate-api-error-code.util';
 import { ApiBusinessError } from '../../core/errors/api-business.error';
 import { getVisibleFieldErrorKey } from '../../core/forms/field-error.util';
 import type { I18nService } from '../../core/i18n/i18n.service';
-import type { ApiResponse } from '../../core/models/api-response.model';
+import type { ApiResponse, ValidationFailure } from '../../core/models/api-response.model';
 import type { ProductListItemDto } from '../../core/models/product.model';
 import { parsePriceValue } from '../../core/products/product-pricing.util';
 
@@ -66,42 +68,72 @@ export function bilingualLabel(ar: string, en: string, lang: string): string {
   return en || ar;
 }
 
-function apiErrorCodeFromBody(body: unknown): string | null {
-  if (!body || typeof body !== 'object') {
+function translateValidationFailureMessage(i18n: I18nService, failure: ValidationFailure): string {
+  const code = failure.code?.trim();
+  if (code) {
+    const suffix = apiErrorCodeToSuffix(code);
+    for (const key of [`forms.validation.${suffix}`, `productForm.validation.${suffix}`]) {
+      const translated = i18n.translate(key);
+      if (translated !== key) {
+        return translated;
+      }
+    }
+  }
+  const msg = failure.message?.trim();
+  return msg || code || i18n.translate('login.errors.generic');
+}
+
+function validationMessagesFromBusinessError(err: ApiBusinessError, i18n: I18nService): string | null {
+  const ve = err.validationErrors;
+  if (!ve) {
     return null;
   }
-  const o = body as ApiResponse<unknown> & { Code?: string | null };
-  const code = o.code ?? o.Code;
-  return typeof code === 'string' && code.trim() ? code.trim() : null;
+  const msgs = Object.values(ve)
+    .flatMap((arr) => arr.map((failure) => translateValidationFailureMessage(i18n, failure)))
+    .filter(Boolean);
+  return msgs.length ? msgs.join(' · ') : null;
 }
 
 /** Resolves API error codes to `productForm.apiErrors.*` when available. */
 export function resolveProductFormApiError(err: unknown, i18n: I18nService): string {
-  let code: string | null = null;
   if (err instanceof ApiBusinessError) {
-    code = err.message.includes('.') ? err.message : null;
-    if (!code) {
-      return err.message;
+    const fromValidation = validationMessagesFromBusinessError(err, i18n);
+    if (fromValidation) {
+      return fromValidation;
     }
   } else if (err instanceof HttpErrorResponse) {
-    if (err.status === 403) {
-      return i18n.translate('productForm.errorForbidden');
+    const fromBody = validationMessagesFromHttpBody(err.error, i18n);
+    if (fromBody) {
+      return fromBody;
     }
-    code = apiErrorCodeFromBody(err.error);
-    if (!code) {
-      return i18n.translate('login.errors.network');
-    }
-  } else {
-    return i18n.translate('login.errors.generic');
   }
 
-  const key = `productForm.apiErrors.${code.replace(/\./g, '_')}`;
-  const translated = i18n.translate(key);
-  return translated !== key ? translated : code;
+  return resolveApiError(err, i18n, {
+    forbiddenKey: 'productForm.errorForbidden',
+    fallbackKey: 'login.errors.generic',
+  });
+}
+
+function validationMessagesFromHttpBody(body: unknown, i18n: I18nService): string | null {
+  if (!body || typeof body !== 'object') {
+    return null;
+  }
+  const ve = (body as ApiResponse<unknown>).validationErrors;
+  if (!ve || typeof ve !== 'object') {
+    return null;
+  }
+  const msgs = Object.values(ve as Record<string, ValidationFailure[]>)
+    .flatMap((arr) => (Array.isArray(arr) ? arr : []).map((f) => translateValidationFailureMessage(i18n, f)))
+    .filter(Boolean);
+  return msgs.length ? msgs.join(' · ') : null;
 }
 
 const BASIC_FIELD_ERROR_KEYS: Record<string, Record<string, string>> = {
-  nameAr: { required: 'productForm.validation.nameArRequired', arabicOnly: 'forms.validation.arabicOnly' },
+  nameAr: {
+    required: 'productForm.validation.nameArRequired',
+    arabicOnly: 'forms.validation.arabicLatinMix',
+    arabicStartLatin: 'forms.validation.arabicStartLatin',
+  },
   nameEn: { required: 'productForm.validation.nameEnRequired', englishOnly: 'forms.validation.englishOnly' },
   categoryPublicId: { required: 'productForm.validation.categoryRequired' },
   baseUnitPublicId: { required: 'productForm.validation.baseUnitRequired' },

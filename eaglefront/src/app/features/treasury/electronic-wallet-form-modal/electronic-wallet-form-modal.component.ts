@@ -278,23 +278,49 @@ export class ElectronicWalletFormModalComponent {
     this.form.patchValue({ code: d.code });
     this.form.controls.code.disable({ emitEvent: false });
     this.currentBalance.set(d.currentBalance);
-    this.ledgerLabel.set(this.resolveLedgerLabel(d.ledgerAccountPublicId, d.ledgerAccountCode));
+    this.applyLedgerLabel(d.ledgerAccountPublicId, d.ledgerAccountCode);
   }
 
-  private resolveLedgerLabel(ledgerPid: string | null, ledgerCode: string | null): string {
+  private applyLedgerLabel(ledgerPid: string | null, ledgerCode: string | null): void {
     if (!ledgerPid && !ledgerCode) {
-      return this.i18n.translate('electronicWalletForm.ledgerAccountNone');
+      this.ledgerLabel.set(this.i18n.translate('electronicWalletForm.ledgerAccountNone'));
+      return;
     }
     const pid = ledgerPid ? normalizeGuidString(ledgerPid) || ledgerPid : '';
-    const acc = pid ? this.accounts().find((a) => normalizeGuidString(a.publicId) === pid) : undefined;
-    if (acc) {
-      const name = this.lang() === 'en' ? acc.nameEn : acc.nameAr;
-      return acc.code ? `${acc.code} - ${name}` : name;
+
+    const fromLookup = pid
+      ? this.accounts().find((a) => normalizeGuidString(a.publicId) === pid)
+      : undefined;
+    if (fromLookup) {
+      this.ledgerLabel.set(this.formatLedgerLabel(fromLookup.code, fromLookup.nameAr, fromLookup.nameEn));
+      return;
     }
-    if (ledgerCode) {
-      return ledgerCode;
+
+    this.ledgerLabel.set(ledgerCode ?? pid ?? this.i18n.translate('electronicWalletForm.ledgerAccountNone'));
+
+    if (!pid) {
+      return;
     }
-    return pid || this.i18n.translate('electronicWalletForm.ledgerAccountNone');
+    this.accountsApi
+      .getByPublicId(pid)
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((acc) => {
+        if (acc) {
+          this.ledgerLabel.set(this.formatLedgerLabel(acc.code, acc.nameAr, acc.nameEn));
+        }
+      });
+  }
+
+  private formatLedgerLabel(code: string | null, nameAr: string | null, nameEn: string | null): string {
+    const name = (this.lang() === 'en' ? nameEn : nameAr)?.trim() || '';
+    const trimmedCode = code?.trim() || '';
+    if (trimmedCode && name) {
+      return `${trimmedCode} - ${name}`;
+    }
+    return trimmedCode || name || this.i18n.translate('electronicWalletForm.ledgerAccountNone');
   }
 }
 

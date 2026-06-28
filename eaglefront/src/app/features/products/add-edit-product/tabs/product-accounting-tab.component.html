@@ -2,6 +2,10 @@
   <h2 class="pf-card__title">{{ 'productForm.accountingTitle' | translate }}</h2>
   <p class="pf-card__subtitle">{{ 'productForm.accountingSubtitle' | translate }}</p>
 
+  @if (loadError()) {
+    <div class="pf-banner pf-banner--error" role="alert">{{ loadError() }}</div>
+  }
+
   <div class="pf-grid">
     <div class="pf-field">
       <label class="pf-field__label">{{ 'productForm.accountInventory' | translate }}</label>
@@ -11,6 +15,9 @@
           <option [value]="a.publicId">{{ accountLabel(a) }}</option>
         }
       </select>
+      @if (usesOrgDefault('inventoryAccountPublicId')) {
+        <p class="pf-field__hint">{{ 'productForm.accountFromSettings' | translate }}</p>
+      }
     </div>
     <div class="pf-field">
       <label class="pf-field__label">{{ 'productForm.accountRevenue' | translate }}</label>
@@ -32,6 +39,9 @@
           <option [value]="a.publicId">{{ accountLabel(a) }}</option>
         }
       </select>
+      @if (usesOrgDefault('cogsAccountPublicId')) {
+        <p class="pf-field__hint">{{ 'productForm.accountFromSettings' | translate }}</p>
+      }
     </div>
     <div class="pf-field">
       <label class="pf-field__label">{{ 'productForm.accountPurchase' | translate }}</label>

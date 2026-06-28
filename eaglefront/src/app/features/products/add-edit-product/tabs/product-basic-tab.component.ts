@@ -3,10 +3,13 @@ import {
   ChangeDetectorRef,
   Component,
   DestroyRef,
+  effect,
   inject,
   input,
+  type OnInit,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -14,7 +17,7 @@ import { BrandsService } from '../../../../core/brands/brands.service';
 import { CategoriesService } from '../../../../core/categories/categories.service';
 import { CurrencyLookupService } from '../../../../core/currencies/currency-lookup.service';
 import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
-import { arabicNameValidators, englishNameValidators } from '../../../../core/forms/locale-text.validators';
+import { arabicLeadingNameValidators, englishNameValidators } from '../../../../core/forms/locale-text.validators';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { BrandLookupItem } from '../../../../core/models/brand.model';
@@ -52,7 +55,7 @@ const MAX_LOGO_BYTES = 2 * 1024 * 1024;
   styleUrls: ['./product-basic-tab.component.scss', '../product-form.shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ProductBasicTabComponent {
+export class ProductBasicTabComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
@@ -67,6 +70,7 @@ export class ProductBasicTabComponent {
 
   readonly isCreate = input.required<boolean>();
   readonly publicId = input<string | null>(null);
+  readonly detail = input<ProductDetailDto | null>(null);
   readonly canSave = input(true);
 
   readonly detailLoaded = output<ProductDetailDto>();
@@ -97,7 +101,7 @@ export class ProductBasicTabComponent {
 
   protected readonly form = this.fb.nonNullable.group({
     code: [{ value: '', disabled: true }],
-    nameAr: ['', arabicNameValidators()],
+    nameAr: ['', arabicLeadingNameValidators()],
     nameEn: ['', englishNameValidators()],
     sku: [''],
     barcode: [''],
@@ -127,9 +131,31 @@ export class ProductBasicTabComponent {
   constructor() {
     this.loadLookups();
     this.form.controls.isActive.disable({ emitEvent: false });
+    // React to later detail changes (e.g. after a save reload while mounted).
+    effect(() => {
+      const d = this.detail();
+      if (!d || this.isCreate()) {
+        return;
+      }
+      untracked(() => this.applyDetailToForm(d));
+    });
   }
 
-  patchFromDetail(d: ProductDetailDto): void {
+  ngOnInit(): void {
+    // @switch destroys/recreates this tab on every tab change. ngOnInit runs
+    // after inputs are bound, so patch the freshly created form right away.
+    const d = this.detail();
+    // eslint-disable-next-line no-console
+    console.log('[ProductBasicTab] ngOnInit', { isCreate: this.isCreate(), hasDetail: !!d, nameAr: d?.nameAr });
+    if (d && !this.isCreate()) {
+      this.applyDetailToForm(d);
+    }
+  }
+
+  /** Patches form controls and local preview state from the loaded product. */
+  private applyDetailToForm(d: ProductDetailDto): void {
+    // eslint-disable-next-line no-console
+    console.log('[ProductBasicTab] applyDetailToForm', { nameAr: d.nameAr, nameEn: d.nameEn });
     this.form.controls.isActive.enable({ emitEvent: false });
     const currencyId = normalizeGuidString(d.currencyPublicId) || d.currencyPublicId?.trim() || '';
     this.detailCurrencyPublicId = currencyId || null;
@@ -168,8 +194,12 @@ export class ProductBasicTabComponent {
     this.pendingLogoFile.set(null);
     this.revokeLogoPreview();
     this.logoPreviewUrl.set(null);
+    this.cdr.markForCheck();
+  }
+
+  patchFromDetail(d: ProductDetailDto): void {
+    this.applyDetailToForm(d);
     this.emitLogoPreview();
-    this.detailLoaded.emit(d);
   }
 
   resolvedLogoSrc(): string | null {

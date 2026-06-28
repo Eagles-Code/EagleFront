@@ -31,15 +31,17 @@ function toPartnerBody(p: PartnerCreatePayload | PartnerUpdatePayload): Record<s
     NameAr: p.nameAr,
     NameEn: p.nameEn,
     CountryPublicId: p.countryPublicId ?? null,
-    LedgerAccountPublicId: p.ledgerAccountPublicId ?? null,
-    LedgerCurrencyPublicId: p.ledgerCurrencyPublicId ?? null,
     CreditLimit: p.creditLimit ?? 0,
     OpeningBalance: p.openingBalance ?? 0,
     OpeningBalanceType: p.openingBalanceType ?? 1,
     OpeningBalanceDate: p.openingBalanceDate ?? null,
   };
-  if ('isActive' in p) {
+  if ('code' in p) {
+    body['Code'] = p.code;
     body['IsActive'] = p.isActive;
+  } else {
+    body['LedgerAccountPublicId'] = p.ledgerAccountPublicId ?? null;
+    body['LedgerCurrencyPublicId'] = p.ledgerCurrencyPublicId ?? null;
   }
   return body;
 }

@@ -16,7 +16,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { catchError, finalize, forkJoin, merge, of } from 'rxjs';
+import { catchError, finalize, forkJoin, merge, of, switchMap } from 'rxjs';
 import { AccountsService } from '../../../core/accounting/accounts.service';
 import { CostCentersService } from '../../../core/accounting/cost-centers.service';
 import { JOURNAL_ENTRY_PERMISSIONS } from '../../../core/accounting/journal-entry-permissions';
@@ -25,6 +25,7 @@ import { BranchLookupService } from '../../../core/branches/branch-lookup.servic
 import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
 import { CurrencyLookupService } from '../../../core/currencies/currency-lookup.service';
+import { ReportCurrencyService } from '../../accounting-reports/report-currency.service';
 import { PartnersForJournalService } from '../../../core/partners/partners-for-journal.service';
 import { BankAccountsLookupService } from '../../../core/treasury/bank-accounts-lookup.service';
 import { SafesLookupService } from '../../../core/treasury/safes-lookup.service';
@@ -98,6 +99,7 @@ export class AddEditJournalEntryComponent {
   private readonly accountsApi = inject(AccountsService);
   private readonly costCentersApi = inject(CostCentersService);
   private readonly currencyApi = inject(CurrencyLookupService);
+  private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly branchLookupApi = inject(BranchLookupService);
   private readonly partnersApi = inject(PartnersForJournalService);
   private readonly safesApi = inject(SafesLookupService);
@@ -354,7 +356,17 @@ export class AddEditJournalEntryComponent {
     forkJoin({
       chart: this.accountsApi.getChart(true),
       costCenters: this.costCentersApi.lookup(),
-      currencies: this.currencyApi.getLookup(),
+      currencyCtx: this.currencyApi.getLookup().pipe(
+        catchError(() => of([] as CodeLookupItem[])),
+        switchMap((list) => this.reportCurrency.prepareDocumentCurrencyContext(list)),
+        catchError(() =>
+          of({
+            currencies: [] as CodeLookupItem[],
+            orgDetail: null,
+            defaultCurrency: null as CodeLookupItem | null,
+          }),
+        ),
+      ),
       branches: this.branchLookupApi.getLookup(),
       partners: this.partnersApi.listForJournal().pipe(catchError(() => of([]))),
       safes: this.safesApi.lookup(branchId).pipe(catchError(() => of([]))),
@@ -365,7 +377,11 @@ export class AddEditJournalEntryComponent {
           of({
             chart: [] as AccountChartRowDto[],
             costCenters: [] as CostCenterLookupDto[],
-            currencies: [] as CodeLookupItem[],
+            currencyCtx: {
+              currencies: [] as CodeLookupItem[],
+              orgDetail: null,
+              defaultCurrency: null as CodeLookupItem | null,
+            },
             branches: [] as BranchLookupItem[],
             partners: [],
             safes: [],
@@ -374,17 +390,18 @@ export class AddEditJournalEntryComponent {
         ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(({ chart, costCenters, currencies, branches, partners, safes, banks }) => {
+      .subscribe(({ chart, costCenters, currencyCtx, branches, partners, safes, banks }) => {
         this.postingAccounts.set(
           chart.filter((a) => a.isLeaf && a.allowPosting && a.isActive),
         );
         this.costCenters.set(costCenters);
-        this.currencies.set(currencies);
+        this.currencies.set(currencyCtx.currencies);
         this.branches.set(branches);
         this.dimensionIndexes.set(
           buildJournalLineDimensionIndexes(partners, safes, banks, this.lang()),
         );
-        const defaultCur = currencies[0]?.publicId ?? '';
+        const defaultCur =
+          currencyCtx.defaultCurrency?.publicId ?? currencyCtx.currencies[0]?.publicId ?? '';
         this.headerForm.patchValue({ baseCurrencyPublicId: defaultCur });
 
         if (this.isCreate()) {

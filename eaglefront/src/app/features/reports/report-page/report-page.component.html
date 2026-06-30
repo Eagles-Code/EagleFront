@@ -1,0 +1,252 @@
+<div class="rep-page">
+  @if (!hasViewPermission()) {
+    <div class="rep-banner rep-banner--warn">{{ 'reports.noPermission' | translate }}</div>
+  } @else if (definition(); as def) {
+    <nav class="rep-breadcrumb">
+      <a [routerLink]="hubPath">{{ 'reports.hubTitle' | translate }}</a>
+      <span>/</span>
+      <strong>{{ def.titleKey | translate }}</strong>
+    </nav>
+
+    <header class="rep-header">
+      <h1>{{ def.titleKey | translate }}</h1>
+    </header>
+
+    <div class="surface-card rep-filters">
+      @if (hasFilter('branch')) {
+        <label>
+          <span>{{ 'reports.filterBranch' | translate }}</span>
+          <select [ngModel]="filterBranchId()" (ngModelChange)="onBranchChange($event)">
+            <option value="">{{ 'reports.selectBranch' | translate }}</option>
+            @for (b of branches(); track b.publicId) {
+              <option [value]="b.publicId">{{ branchLabel(b.publicId) }}</option>
+            }
+          </select>
+        </label>
+      }
+      @if (hasFilter('dateRange')) {
+        <label>
+          <span>{{ 'reports.filterFrom' | translate }}</span>
+          <input type="date" [ngModel]="filterFrom()" (ngModelChange)="filterFrom.set($event)" />
+        </label>
+        <label>
+          <span>{{ 'reports.filterTo' | translate }}</span>
+          <input type="date" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
+        </label>
+      }
+      @if (hasFilter('asOf')) {
+        <label>
+          <span>{{ 'reports.filterAsOf' | translate }}</span>
+          <input type="date" [ngModel]="filterAsOf()" (ngModelChange)="filterAsOf.set($event)" />
+        </label>
+      }
+      @if (hasFilter('rejectionDateRange')) {
+        <label>
+          <span>{{ 'reports.filterRejectionFrom' | translate }}</span>
+          <input type="date" [ngModel]="filterRejectionFrom()" (ngModelChange)="filterRejectionFrom.set($event)" />
+        </label>
+        <label>
+          <span>{{ 'reports.filterRejectionTo' | translate }}</span>
+          <input type="date" [ngModel]="filterRejectionTo()" (ngModelChange)="filterRejectionTo.set($event)" />
+        </label>
+      }
+      @if (hasFilter('warehouse')) {
+        <label>
+          <span>{{ 'reports.filterWarehouse' | translate }}</span>
+          <select [ngModel]="filterWarehouseId()" (ngModelChange)="filterWarehouseId.set($event)">
+            <option value="">{{ 'reports.allWarehouses' | translate }}</option>
+            @for (w of warehouses(); track w.publicId) {
+              <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
+            }
+          </select>
+        </label>
+      }
+      @if (hasFilter('currency')) {
+        <label>
+          <span>{{ 'reports.filterCurrency' | translate }}</span>
+          <select [ngModel]="filterCurrencyId()" (ngModelChange)="filterCurrencyId.set($event)">
+            <option value="">{{ 'reports.selectCurrency' | translate }}</option>
+            @for (c of currencies(); track c.publicId) {
+              <option [value]="c.publicId">{{ currencyLabel(c) }}</option>
+            }
+          </select>
+        </label>
+      }
+      @if (hasFilter('partner')) {
+        <label>
+          <span>{{ 'reports.filterPartner' | translate }}</span>
+          <select [ngModel]="filterPartnerId()" (ngModelChange)="filterPartnerId.set($event)">
+            <option value="">{{ 'reports.selectPartner' | translate }}</option>
+            @for (p of partners(); track p.publicId) {
+              <option [value]="p.publicId">{{ partnerLabel(p) }}</option>
+            }
+          </select>
+        </label>
+      }
+      @if (hasFilter('category')) {
+        <label>
+          <span>{{ 'reports.filterCategory' | translate }}</span>
+          <select [ngModel]="filterCategoryId()" (ngModelChange)="filterCategoryId.set($event)">
+            <option value="">{{ 'reports.allCategories' | translate }}</option>
+            @for (c of categories(); track c.publicId) {
+              <option [value]="c.publicId">{{ categoryLabel(c) }}</option>
+            }
+          </select>
+        </label>
+      }
+      @if (hasFilter('safe')) {
+        <label>
+          <span>{{ 'reports.filterSafe' | translate }}</span>
+          <select [ngModel]="filterSafeId()" (ngModelChange)="filterSafeId.set($event)">
+            <option value="">{{ 'reports.allSafes' | translate }}</option>
+            @for (s of safes(); track s.publicId) {
+              <option [value]="s.publicId">{{ safeLabel(s) }}</option>
+            }
+          </select>
+        </label>
+      }
+      @if (hasFilter('bankAccount')) {
+        <label>
+          <span>{{ 'reports.filterBankAccount' | translate }}</span>
+          <select [ngModel]="filterBankAccountId()" (ngModelChange)="filterBankAccountId.set($event)">
+            <option value="">{{ 'reports.allBankAccounts' | translate }}</option>
+            @for (b of bankAccounts(); track b.publicId) {
+              <option [value]="b.publicId">{{ bankAccountLabel(b) }}</option>
+            }
+          </select>
+        </label>
+      }
+      @if (hasFilter('top')) {
+        <label>
+          <span>{{ 'reports.filterTop' | translate }}</span>
+          <input type="number" min="1" max="100" [ngModel]="filterTop()" (ngModelChange)="filterTop.set(+$event)" />
+        </label>
+      }
+      @if (hasFilter('sortBy')) {
+        <label>
+          <span>{{ 'reports.filterSortBy' | translate }}</span>
+          <select [ngModel]="filterSortBy()" (ngModelChange)="filterSortBy.set($event)">
+            <option value="Revenue">{{ 'reports.sortByRevenue' | translate }}</option>
+            <option value="Quantity">{{ 'reports.sortByQuantity' | translate }}</option>
+          </select>
+        </label>
+      }
+      @if (hasFilter('overdueOnly')) {
+        <div class="app-toggle-row rep-check">
+          <span class="app-toggle-row__label">{{ 'reports.overdueOnly' | translate }}</span>
+          <label class="app-switch">
+            <input
+              type="checkbox"
+              class="app-switch__input"
+              [ngModel]="filterOverdueOnly()"
+              (ngModelChange)="filterOverdueOnly.set($event)"
+            />
+            <span class="app-switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
+      }
+      @if (hasFilter('minDaysWithoutMovement')) {
+        <label>
+          <span>{{ 'reports.filterMinDays' | translate }}</span>
+          <input
+            type="number"
+            min="1"
+            max="3650"
+            [ngModel]="filterMinDaysWithoutMovement()"
+            (ngModelChange)="filterMinDaysWithoutMovement.set(+$event)"
+          />
+        </label>
+      }
+      @if (hasFilter('sessionId')) {
+        <label>
+          <span>{{ 'reports.filterSessionId' | translate }}</span>
+          <input type="text" [ngModel]="filterSessionId()" (ngModelChange)="filterSessionId.set($event)" />
+        </label>
+      }
+      @if (hasFilter('groupBy')) {
+        <label>
+          <span>{{ 'reports.filterGroupBy' | translate }}</span>
+          <select [ngModel]="filterGroupBy()" (ngModelChange)="filterGroupBy.set($event)">
+            <option value="Category">{{ 'reports.groupByCategory' | translate }}</option>
+            <option value="Brand">{{ 'reports.groupByBrand' | translate }}</option>
+          </select>
+        </label>
+      }
+      @if (hasFilter('productTerm')) {
+        <label>
+          <span>{{ 'reports.filterProductTerm' | translate }}</span>
+          <input
+            type="text"
+            [placeholder]="'reports.filterProductTermHint' | translate"
+            [ngModel]="filterProductTerm()"
+            (ngModelChange)="filterProductTerm.set($event)"
+          />
+        </label>
+      }
+      @if (hasFilter('serial')) {
+        <label>
+          <span>{{ 'reports.filterSerial' | translate }}</span>
+          <input
+            type="text"
+            [placeholder]="'reports.filterSerialHint' | translate"
+            [ngModel]="filterSerial()"
+            (ngModelChange)="filterSerial.set($event)"
+          />
+        </label>
+      }
+      <button type="button" class="rep-btn rep-btn--primary" [disabled]="loading()" (click)="runReport()">
+        {{ 'reports.run' | translate }}
+      </button>
+    </div>
+
+    @if (needsBranchSelection()) {
+      <div class="rep-banner rep-banner--warn" role="status">{{ 'reports.branchRequired' | translate }}</div>
+    }
+
+    @if (error()) {
+      <div class="rep-banner rep-banner--error">{{ error() }}</div>
+    }
+
+    @if (hasReportRows()) {
+      <div class="rep-actions">
+        <app-print-export-toolbar
+          resourceCode="reports.view"
+          (printClick)="printReport()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
+      </div>
+      @for (section of reportSections(); track $index) {
+        @if (section.rows.length > 0) {
+          @if (sectionTitle(section)) {
+            <h2 class="rep-section-title">{{ sectionTitle(section) }}</h2>
+          }
+          @let columns = sectionColumns(section);
+          <div class="surface-card rep-table-wrap">
+            <table class="rep-table">
+              <thead>
+                <tr>
+                  @for (col of columns; track col.id) {
+                    <th [class.rep-table__num]="col.numeric">{{ col.label }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of section.rows; track $index) {
+                  <tr>
+                    @for (col of columns; track col.id) {
+                      <td [class.rep-table__num]="col.numeric">{{ cellValue(row, col) }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    } @else if (rawReport() && !loading()) {
+      <p class="rep-empty-hint">{{ 'reports.emptyForPeriod' | translate }}</p>
+    }
+  }
+</div>

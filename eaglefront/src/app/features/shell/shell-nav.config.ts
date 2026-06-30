@@ -29,6 +29,7 @@ import {
 } from '../../core/hr/hr-nav-permissions';
 import { LEGAL_RECORDS_NAV_PERMISSION_ALIASES } from '../../core/hr/legal-records-permissions';
 import { HR_REPORT_NAV_PERMISSION_ALIASES } from '../../core/reports/hr-report-permissions';
+import { REPORTS_NAV_PERMISSION_ALIASES } from '../../core/reports/reports-permissions';
 import { EXPENSE_CATEGORY_PERMISSIONS } from '../../core/treasury/expense-categories-permissions';
 import { EXPENSE_PERMISSIONS } from '../../core/treasury/expenses-permissions';
 import { TRANSACTION_PERMISSIONS } from '../../core/treasury/transactions-permissions';
@@ -459,7 +460,11 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     labelKey: 'shell.nav.sections.finance',
     items: [
       { path: '/app/finance-invoices', labelKey: 'shell.nav.items.financeInvoices' },
-      { path: '/app/finance-reports', labelKey: 'shell.nav.items.financeReports' },
+      {
+        path: '/app/reports',
+        labelKey: 'shell.nav.items.reports',
+        viewPermissions: REPORTS_NAV_PERMISSION_ALIASES,
+      },
     ],
   },
   {

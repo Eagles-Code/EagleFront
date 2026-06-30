@@ -1,0 +1,49 @@
+<div class="rep-page rh-op-page" [attr.data-locale]="lang()">
+  @if (!hasViewPermission()) {
+    <div class="rep-banner rep-banner--warn">{{ 'reports.noPermission' | translate }}</div>
+  } @else {
+    <header class="rh-op-masthead">
+      <span class="rh-op-masthead__icon" aria-hidden="true">
+        <span class="material-symbols-outlined" translate="no">analytics</span>
+      </span>
+      <div class="rh-op-masthead__text">
+        <h1 class="rh-op-masthead__title">{{ 'reports.hubTitle' | translate }}</h1>
+        <p class="rh-op-masthead__subtitle">{{ 'reports.hubIntro' | translate }}</p>
+      </div>
+      <span class="rh-op-masthead__badge">
+        {{ totalReports() }} {{ 'reports.reportsCount' | translate }}
+      </span>
+    </header>
+
+    @for (cat of categories; track cat.id) {
+      @if (reportsInCategory(cat.id); as items) {
+        @if (items.length > 0) {
+          <section class="rh-op-section">
+            <div class="rh-op-section__head">
+              <span class="rh-op-section__icon" aria-hidden="true">
+                <span class="material-symbols-outlined" translate="no">{{ cat.icon }}</span>
+              </span>
+              <h2 class="rh-op-section__title">{{ cat.labelKey | translate }}</h2>
+              <span class="rh-op-section__count">{{ items.length }}</span>
+            </div>
+
+            <div class="rh-op-grid">
+              @for (r of items; track r.key) {
+                <a class="rh-op-card" [routerLink]="reportLink(r)">
+                  <span class="rh-op-card__icon" aria-hidden="true">
+                    <span class="material-symbols-outlined" translate="no">{{ r.icon ?? 'description' }}</span>
+                  </span>
+                  <div class="rh-op-card__body">
+                    <h3 class="rh-op-card__title">{{ r.titleKey | translate }}</h3>
+                    <p class="rh-op-card__desc">{{ descKey(r) | translate }}</p>
+                  </div>
+                  <span class="material-symbols-outlined rh-op-card__arrow" translate="no">chevron_left</span>
+                </a>
+              }
+            </div>
+          </section>
+        }
+      }
+    }
+  }
+</div>

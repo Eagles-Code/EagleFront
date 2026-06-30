@@ -145,19 +145,26 @@
       <div class="mtd-charts">
         <section class="mtd-chart mtd-chart--donut" aria-label="توزيع الأوامر">
           <h2>{{ 'maintenanceDashboard.chartDistribution' | translate }}</h2>
-          <div class="mtd-chart__placeholder">
-            <span class="material-symbols-outlined" translate="no">donut_large</span>
-            <p>{{ 'maintenanceDashboard.chartSoon' | translate }}</p>
+          <div class="mtd-chart__canvas-wrap">
+            <canvas #statusChartCanvas role="img" [attr.aria-label]="'maintenanceDashboard.chartDistribution' | translate"></canvas>
           </div>
         </section>
-        <section class="mtd-chart" aria-label="اتجاه الأوامر">
-          <h2>{{ 'maintenanceDashboard.chartTrend' | translate }}</h2>
-          <div class="mtd-chart__placeholder">
-            <span class="material-symbols-outlined" translate="no">show_chart</span>
-            <p>{{ 'maintenanceDashboard.chartSoon' | translate }}</p>
+        <section class="mtd-chart" aria-label="مؤشرات سير العمل">
+          <h2>{{ 'maintenanceDashboard.chartWorkflow' | translate }}</h2>
+          <div class="mtd-chart__canvas-wrap">
+            <canvas #workflowChartCanvas role="img" [attr.aria-label]="'maintenanceDashboard.chartWorkflow' | translate"></canvas>
           </div>
         </section>
       </div>
+
+      @if ((summary()?.technicianPerformance?.length ?? 0) > 0) {
+        <section class="mtd-chart mtd-chart--wide" aria-label="أداء الفنيين">
+          <h2>{{ 'maintenanceDashboard.chartTechnician' | translate }}</h2>
+          <div class="mtd-chart__canvas-wrap mtd-chart__canvas-wrap--tall">
+            <canvas #technicianChartCanvas role="img" [attr.aria-label]="'maintenanceDashboard.chartTechnician' | translate"></canvas>
+          </div>
+        </section>
+      }
 
       <section class="mtd-recent">
         <header class="mtd-recent__head">

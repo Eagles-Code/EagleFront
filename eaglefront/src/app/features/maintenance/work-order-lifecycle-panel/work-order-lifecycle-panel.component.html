@@ -200,10 +200,19 @@
             @if (timeline(); as t) {
               <ul class="mwo-lifecycle__timeline">
                 @for (h of t.statusHistory; track $index) {
-                  <li>{{ statusLabel($any(h).toStatus) }} — {{ $any(h).reason }}</li>
+                  <li>
+                    <time>{{ formatDate($any(h).changedAt) }}</time>
+                    <strong>{{ statusLabel($any(h).toStatus) }}</strong>
+                    @if ($any(h).reason) {
+                      <span> — {{ $any(h).reason }}</span>
+                    }
+                  </li>
                 }
                 @for (h of t.history; track $index) {
-                  <li>{{ $any(h).description }}</li>
+                  <li>
+                    <time>{{ formatDate($any(h).occurredAt) }}</time>
+                    <span>{{ $any(h).description }}</span>
+                  </li>
                 }
               </ul>
             } @else {

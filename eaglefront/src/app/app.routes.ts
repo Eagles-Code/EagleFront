@@ -486,6 +486,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'reports',
+        loadChildren: () =>
+          import('./features/reports/reports.routes').then((m) => m.REPORTS_ROUTES),
+      },
+      {
         path: 'accounting-settings',
         loadComponent: () =>
           import('./features/accounting-settings/accounting-settings.component').then(
@@ -1438,9 +1443,8 @@ export const routes: Routes = [
       },
       {
         path: 'finance-reports',
-        loadComponent: () =>
-          import('./features/shell/shell-page-placeholder.component').then((m) => m.ShellPagePlaceholderComponent),
-        data: { titleKey: 'shell.nav.items.financeReports' },
+        redirectTo: 'reports',
+        pathMatch: 'full',
       },
     ],
   },

@@ -166,6 +166,21 @@
       font: var(--font-body-sm);
     }
   }
+
+  &__canvas-wrap {
+    position: relative;
+    min-height: 14rem;
+    height: 14rem;
+
+    &--tall {
+      min-height: 18rem;
+      height: 18rem;
+    }
+  }
+
+  &--wide {
+    grid-column: 1 / -1;
+  }
 }
 
 .mtd-recent {

@@ -191,6 +191,17 @@
     border-bottom: 1px solid #f1f5f9;
     font: var(--font-body-sm);
     color: tr.$tr-navy;
+
+    time {
+      display: block;
+      color: tr.$tr-muted;
+      font-size: 0.75rem;
+      margin-bottom: 0.15rem;
+    }
+
+    strong {
+      font-weight: 600;
+    }
   }
 }
 

@@ -24,6 +24,7 @@ function toCostCenterBody(p: CostCenterCreatePayload | CostCenterUpdatePayload):
     NameAr: p.nameAr,
     NameEn: p.nameEn,
     ParentCostCenterPublicId: p.parentCostCenterPublicId,
+    AnnualBudget: p.annualBudget,
   };
 }
 

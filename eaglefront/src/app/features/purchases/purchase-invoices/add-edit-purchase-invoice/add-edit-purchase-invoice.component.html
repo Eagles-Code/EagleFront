@@ -142,6 +142,18 @@
                   <input type="number" min="0.0001" step="any" formControlName="exchangeRate" />
                 }
               </label>
+              <label class="itf-field itf-field--select">
+                <span>{{ 'costCenterField.label' | translate }}</span>
+                <div class="itf-select-wrap">
+                  <select formControlName="costCenterPublicId">
+                    <option value="">{{ 'costCenterField.none' | translate }}</option>
+                    @for (c of costCenters(); track c.publicId) {
+                      <option [value]="c.publicId">{{ costCenterLabel(c) }}</option>
+                    }
+                  </select>
+                  <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
+                </div>
+              </label>
             </div>
 
             <div class="itf-meta-row">

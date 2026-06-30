@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { unwrapApiResponse } from '../api/unwrap-api-response';
+import { unwrapApiResponse, unwrapVoidApiResponse } from '../api/unwrap-api-response';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
 import {
   normalizePagedPurchaseInvoiceResult,
@@ -80,12 +80,7 @@ export class PurchaseInvoicesService {
         publicId,
         ...this.toBody(payload),
       })
-      .pipe(
-        map((res) => {
-          unwrapApiResponse(res);
-          return undefined;
-        }),
-      );
+      .pipe(map((res) => unwrapVoidApiResponse(res)));
   }
 
   post(publicId: string, payload?: PostPurchaseInvoicePayload): Observable<void> {
@@ -116,12 +111,7 @@ export class PurchaseInvoicesService {
     }
     return this.http
       .post<ApiResponse<unknown>>(`${this.base}/${encodeURIComponent(publicId)}/post`, body)
-      .pipe(
-        map((res) => {
-          unwrapApiResponse(res);
-          return undefined;
-        }),
-      );
+      .pipe(map((res) => unwrapVoidApiResponse(res)));
   }
 
   private toBody(payload: PurchaseInvoiceDraftPayload): Record<string, unknown> {
@@ -172,6 +162,8 @@ export class PurchaseInvoicesService {
       purchaseAccountPublicId: payload.purchaseAccountPublicId ?? null,
       PurchaseOrderPublicId: payload.purchaseOrderPublicId ?? null,
       purchaseOrderPublicId: payload.purchaseOrderPublicId ?? null,
+      CostCenterPublicId: payload.costCenterPublicId ?? null,
+      costCenterPublicId: payload.costCenterPublicId ?? null,
       RowVersion: payload.rowVersion ?? null,
       rowVersion: payload.rowVersion ?? null,
       Lines: payload.lines.map((l) => ({

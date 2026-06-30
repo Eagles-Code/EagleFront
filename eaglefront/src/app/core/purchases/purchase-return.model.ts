@@ -85,6 +85,7 @@ export interface PurchaseReturnDetailDto {
   netTotal: number;
   refundAmount: number;
   remainingAmount: number;
+  costCenterPublicId?: string | null;
   postedAt?: string | null;
   rowVersion?: string | null;
   lines: PurchaseReturnLineDto[];
@@ -147,6 +148,7 @@ export interface PurchaseReturnDraftPayload {
   taxAmount: number;
   netTotal: number;
   refundAmount: number;
+  costCenterPublicId?: string | null;
   lines: PurchaseReturnDraftLinePayload[];
   rowVersion?: string | null;
 }

@@ -41,6 +41,8 @@ import {
   type PurchaseSettlementTermsValue,
 } from '../../../../core/purchases/purchase-invoice.model';
 import { PurchaseInvoicesService } from '../../../../core/purchases/purchase-invoices.service';
+import { CostCentersService } from '../../../../core/accounting/cost-centers.service';
+import type { CostCenterLookupDto } from '../../../../core/models/cost-center.model';
 import type { PurchaseReturnDetailDto, PurchaseReturnDraftPayload } from '../../../../core/purchases/purchase-return.model';
 import {
   authHasPurchaseReturnCreatePermission,
@@ -120,6 +122,7 @@ export class AddEditPurchaseReturnComponent {
   private readonly auth = inject(AuthService);
   private readonly returnsApi = inject(PurchaseReturnsService);
   private readonly invoicesApi = inject(PurchaseInvoicesService);
+  private readonly costCentersApi = inject(CostCentersService);
   private readonly http = inject(HttpClient);
   private readonly invoiceSearchRequest = new Subject<string>();
 
@@ -143,9 +146,11 @@ export class AddEditPurchaseReturnComponent {
 
   protected readonly selectedReasonKey = signal<PurchaseReturnReasonKey | ''>('');
   protected readonly notes = signal('');
+  protected readonly costCenters = signal<CostCenterLookupDto[]>([]);
 
   protected readonly form = this.fb.nonNullable.group({
     returnDate: [todayDateInput()],
+    costCenterPublicId: [''],
   });
 
   protected readonly activeLines = computed(() => this.lines().filter((l) => l.returnQty > 0));
@@ -209,7 +214,17 @@ export class AddEditPurchaseReturnComponent {
       )
       .subscribe((items) => this.invoiceOptions.set(items));
 
+    this.costCentersApi
+      .lookup(false)
+      .pipe(catchError(() => of([] as CostCenterLookupDto[])), takeUntilDestroyed(this.destroyRef))
+      .subscribe((list) => this.costCenters.set(list));
+
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.bootstrap());
+  }
+
+  protected costCenterLabel(c: CostCenterLookupDto): string {
+    const name = this.i18n.lang() === 'en' ? c.nameEn : c.nameAr;
+    return c.code ? `${name} (${c.code})` : name;
   }
 
   protected canAccessPage(): boolean {
@@ -429,7 +444,10 @@ export class AddEditPurchaseReturnComponent {
     this.returnPublicId.set(detail.publicId);
     this.documentNo.set(detail.documentNo);
     this.rowVersion.set(detail.rowVersion ?? null);
-    this.form.patchValue({ returnDate: detail.returnDate?.slice(0, 10) || todayDateInput() });
+    this.form.patchValue({
+      returnDate: detail.returnDate?.slice(0, 10) || todayDateInput(),
+      costCenterPublicId: detail.costCenterPublicId ?? '',
+    });
     this.notes.set(this.i18n.lang() === 'en' ? detail.reasonEn ?? '' : detail.reasonAr ?? '');
     this.selectedReasonKey.set(this.matchReasonKey(detail.reasonAr, detail.reasonEn));
 
@@ -533,6 +551,9 @@ export class AddEditPurchaseReturnComponent {
           return;
         }
         this.selectedInvoice.set(invoice);
+        if (!this.form.controls.costCenterPublicId.value?.trim()) {
+          this.form.patchValue({ costCenterPublicId: invoice.costCenterPublicId ?? '' });
+        }
         this.seedLinesFromInvoice(invoice);
       });
   }
@@ -613,6 +634,7 @@ export class AddEditPurchaseReturnComponent {
       taxAmount: totals.taxAmount,
       netTotal: totals.netTotal,
       refundAmount: totals.refundAmount,
+      costCenterPublicId: this.form.controls.costCenterPublicId.value?.trim() || null,
       rowVersion: this.rowVersion(),
       lines: active.map((line) => ({
         productPublicId: line.productPublicId,

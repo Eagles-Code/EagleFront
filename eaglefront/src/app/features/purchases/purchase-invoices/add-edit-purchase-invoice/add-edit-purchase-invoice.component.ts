@@ -17,6 +17,7 @@ import { FormBuilder, ReactiveFormsModule, Validators, type AbstractControl } fr
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   EMPTY,
+  Observable,
   Subject,
   catchError,
   debounceTime,
@@ -38,12 +39,14 @@ import {
   type DocumentAttachmentItem,
 } from '../../../../core/document-attachment/document-attachments-section.component';
 import { BranchesService } from '../../../../core/branches/branches.service';
+import { CostCentersService } from '../../../../core/accounting/cost-centers.service';
 import { CurrencyLookupService } from '../../../../core/currencies/currency-lookup.service';
 import { TaxRatesService } from '../../../../core/tax-rates/tax-rates.service';
 import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { BranchListItemDto } from '../../../../core/models/branch.model';
+import type { CostCenterLookupDto } from '../../../../core/models/cost-center.model';
 import type { CodeLookupItem } from '../../../../core/models/code-lookup.model';
 import type { SafeListItemDto } from '../../../../core/models/safe.model';
 import type { PartnerListItemDto } from '../../../../core/models/partner.model';
@@ -100,6 +103,8 @@ import type {
   ElectronicWalletLedgerLookupDto,
   SafeLedgerLookupDto,
 } from '../../../../core/models/ledger-dimension.model';
+import { InventorySerialsService } from '../../../../core/inventory/inventory-serials.service';
+import { InventorySerialStatus } from '../../../../core/inventory/inventory-serial.model';
 import { hasDuplicateSerialNumbers } from '../../../../core/util/parse-serial-numbers';
 import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
 import { ReportCurrencyService } from '../../../accounting-reports/report-currency.service';
@@ -183,6 +188,7 @@ export class AddEditPurchaseInvoiceComponent {
   private readonly auth = inject(AuthService);
   private readonly api = inject(PurchaseInvoicesService);
   private readonly purchaseOrdersApi = inject(PurchaseOrdersService);
+  private readonly costCentersApi = inject(CostCentersService);
   private readonly branchesApi = inject(BranchesService);
   private readonly warehousesApi = inject(WarehousesService);
   private readonly productsApi = inject(ProductsService);
@@ -198,6 +204,7 @@ export class AddEditPurchaseInvoiceComponent {
   private readonly settingsApi = inject(AccountingSettingsService);
   private readonly orgApi = inject(OrganizationService);
   private readonly http = inject(HttpClient);
+  private readonly serialsApi = inject(InventorySerialsService);
 
   private readonly productSearchRequest = new Subject<string>();
   private readonly supplierSearchRequest = new Subject<string>();
@@ -222,6 +229,7 @@ export class AddEditPurchaseInvoiceComponent {
   protected readonly warehouses = signal<WarehouseLookupItem[]>([]);
   protected readonly units = signal<UnitLookupItem[]>([]);
   private readonly productUnits = signal<Map<string, ProductUnitHint>>(new Map());
+  protected readonly costCenters = signal<CostCenterLookupDto[]>([]);
   protected readonly currencies = signal<CodeLookupItem[]>([]);
   protected readonly safes = signal<SafeLedgerLookupDto[]>([]);
   protected readonly safesWithBalance = signal<SafeListItemDto[]>([]);
@@ -294,6 +302,7 @@ export class AddEditPurchaseInvoiceComponent {
     paymentInstrumentNo: [''],
     exchangeRate: [1, [Validators.required, Validators.min(0.0001)]],
     currencyPublicId: [''],
+    costCenterPublicId: [''],
     notesAr: [''],
     notesEn: [''],
   });
@@ -427,6 +436,11 @@ export class AddEditPurchaseInvoiceComponent {
   protected currencyLabel(c: CodeLookupItem): string {
     const name = this.i18n.lang() === 'en' ? c.nameEn : c.nameAr;
     return `${name} (${c.code})`;
+  }
+
+  protected costCenterLabel(c: CostCenterLookupDto): string {
+    const name = this.i18n.lang() === 'en' ? c.nameEn : c.nameAr;
+    return c.code ? `${name} (${c.code})` : name;
   }
 
   protected resolvedCurrencyLabel(): string {
@@ -1172,6 +1186,21 @@ export class AddEditPurchaseInvoiceComponent {
     this.error.set(null);
     this.success.set(null);
 
+    this.validateSerialsNotRegistered()
+      .pipe(
+        switchMap((ok) => {
+          if (!ok) {
+            this.saving.set(false);
+            this.posting.set(false);
+            return EMPTY;
+          }
+          return this.runPersistDraft(wasCreate, thenPost);
+        }),
+      )
+      .subscribe();
+  }
+
+  private runPersistDraft(wasCreate: boolean, thenPost: boolean): Observable<void> {
     const afterSave = (publicId: string) => {
       this.invoicePublicId.set(publicId);
       this.isCreate.set(false);
@@ -1197,26 +1226,30 @@ export class AddEditPurchaseInvoiceComponent {
     const payload = this.buildPayload();
 
     if (wasCreate) {
-      this.api
-        .createDraft(payload)
-        .pipe(finalize(finalizeSave))
-        .subscribe({
+      return this.api.createDraft(payload).pipe(
+        finalize(finalizeSave),
+        tap({
           next: afterSave,
           error: (err: unknown) => this.error.set(this.resolveError(err)),
-        });
-      return;
+        }),
+        map(() => undefined),
+      );
     }
 
     const pid = this.invoicePublicId();
     if (!pid) {
       finalizeSave();
-      return;
+      return of(undefined);
     }
 
-    this.api.updateDraft(pid, payload).pipe(finalize(finalizeSave)).subscribe({
-      next: () => afterSave(pid),
-      error: (err: unknown) => this.error.set(this.resolveError(err)),
-    });
+    return this.api.updateDraft(pid, payload).pipe(
+      finalize(finalizeSave),
+      tap({
+        next: () => afterSave(pid),
+        error: (err: unknown) => this.error.set(this.resolveError(err)),
+      }),
+      map(() => undefined),
+    );
   }
 
   private executePost(publicId: string): void {
@@ -1395,6 +1428,53 @@ export class AddEditPurchaseInvoiceComponent {
       return false;
     }
     return true;
+  }
+
+  /**
+   * Reject serials that are still on hand (`InStock`). A serial that was sold,
+   * returned for service, or scrapped has left stock, so re-purchasing it is allowed.
+   */
+  private validateSerialsNotRegistered(): Observable<boolean> {
+    const serialLines = this.lines().filter((l) => l.hasSerial && l.serialNo?.trim());
+    if (serialLines.length === 0) {
+      return of(true);
+    }
+
+    return forkJoin(
+      serialLines.map((line) => {
+        const serial = line.serialNo!.trim();
+        return this.serialsApi
+          .listPaged({
+            pageNumber: 1,
+            pageSize: 5,
+            productPublicId: line.productPublicId,
+            serialNo: serial,
+            status: InventorySerialStatus.InStock,
+          })
+          .pipe(
+            map((page) =>
+              (page.items ?? []).some(
+                (row) =>
+                  row.serialNo.trim().toLowerCase() === serial.toLowerCase() &&
+                  row.status === InventorySerialStatus.InStock,
+              ),
+            ),
+            catchError(() => of(false)),
+          );
+      }),
+    ).pipe(
+      map((existsFlags) => {
+        const hitIndex = existsFlags.findIndex(Boolean);
+        if (hitIndex < 0) {
+          return true;
+        }
+        const serial = serialLines[hitIndex]!.serialNo!.trim();
+        this.error.set(
+          this.i18n.translate('purchaseInvoiceErrors.serialAlreadyRegistered', { serial }),
+        );
+        return false;
+      }),
+    );
   }
 
   private setupSearchStreams(): void {
@@ -1578,6 +1658,7 @@ export class AddEditPurchaseInvoiceComponent {
         .listPaged({ pageNumber: 1, pageSize: 200 })
         .pipe(catchError(() => of({ items: [] as BranchListItemDto[] }))),
       units: this.unitsApi.lookup().pipe(catchError(() => of([]))),
+      costCenters: this.costCentersApi.lookup(false).pipe(catchError(() => of([]))),
       currencies: this.currencyLookup.getLookup().pipe(catchError(() => of([]))),
       taxRates: this.taxRatesApi
         .listPaged({ pageNumber: 1, pageSize: 100, includeInactive: false })
@@ -1606,9 +1687,10 @@ export class AddEditPurchaseInvoiceComponent {
         ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(({ branches, units, currencies, taxRates, eligibleOrders, catalog, defaultCurrency }) => {
+      .subscribe(({ branches, units, costCenters, currencies, taxRates, eligibleOrders, catalog, defaultCurrency }) => {
         this.branches.set(branches.items ?? []);
         this.units.set(units);
+        this.costCenters.set(costCenters);
         this.currencies.set(currencies);
         this.eligiblePurchaseOrders.set(eligibleOrders);
         this.productOptions.set(catalog);
@@ -1842,6 +1924,7 @@ export class AddEditPurchaseInvoiceComponent {
       paidAmount: detail.paidAmount,
       paymentSafePublicId: '',
       exchangeRate: detail.exchangeRate,
+      costCenterPublicId: detail.costCenterPublicId ?? '',
       notesAr: detail.notesAr ?? '',
       notesEn: detail.notesEn ?? '',
     });
@@ -1958,6 +2041,7 @@ export class AddEditPurchaseInvoiceComponent {
         warehousePublicId: detail.warehousePublicId,
         invoiceDate: detail.orderDate.slice(0, 10),
         exchangeRate: detail.exchangeRate > 0 ? detail.exchangeRate : 1,
+        costCenterPublicId: detail.costCenterPublicId ?? '',
         notesAr: detail.notesAr ?? '',
         notesEn: detail.notesEn ?? '',
       },
@@ -2139,6 +2223,7 @@ export class AddEditPurchaseInvoiceComponent {
       supplierInvoiceNo: v.supplierInvoiceNo?.trim() || null,
       notesAr: v.notesAr?.trim() || null,
       notesEn: v.notesEn?.trim() || null,
+      costCenterPublicId: v.costCenterPublicId?.trim() || null,
       exchangeRate: v.exchangeRate,
       subTotal: totals.subTotal,
       discountType: null,

@@ -436,6 +436,18 @@
                   <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
                 </div>
               </label>
+              <label class="itf-field itf-field--select">
+                <span>{{ 'costCenterField.label' | translate }}</span>
+                <div class="itf-select-wrap">
+                  <select formControlName="costCenterPublicId">
+                    <option value="">{{ 'costCenterField.none' | translate }}</option>
+                    @for (cc of costCenterOptions(); track cc.publicId) {
+                      <option [value]="cc.publicId">{{ cc.code }} — {{ i18n.lang() === 'ar' ? cc.nameAr : cc.nameEn }}</option>
+                    }
+                  </select>
+                  <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
+                </div>
+              </label>
               <div class="sif-tax-block">
                 <label class="sif-toggle">
                   <input

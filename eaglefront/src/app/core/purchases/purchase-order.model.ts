@@ -85,6 +85,7 @@ export interface PurchaseOrderDetailDto {
   netTotal: number;
   notesAr?: string | null;
   notesEn?: string | null;
+  costCenterPublicId?: string | null;
   rowVersion?: string | null;
   lines: PurchaseOrderLineDto[];
   attachments: PurchaseOrderAttachmentDto[];
@@ -140,6 +141,7 @@ export interface PurchaseOrderDraftPayload {
   taxAmount: number;
   extraAmount: number;
   netTotal: number;
+  costCenterPublicId?: string | null;
   lines: PurchaseOrderLineInput[];
   rowVersion?: string | null;
 }

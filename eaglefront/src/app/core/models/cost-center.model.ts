@@ -6,6 +6,7 @@ export interface CostCenterListItemDto {
   nameAr: string;
   nameEn: string;
   isActive: boolean;
+  annualBudget: number | null;
 }
 
 /** `GET /api/accounting/cost-centers/{publicId}`. */
@@ -17,6 +18,7 @@ export interface CostCenterLookupDto {
   code: string;
   nameAr: string;
   nameEn: string;
+  annualBudget: number | null;
 }
 
 export interface CostCentersListQuery {
@@ -32,20 +34,25 @@ export interface CostCenterCreatePayload {
   nameAr: string;
   nameEn: string;
   parentCostCenterPublicId: string | null;
+  annualBudget: number | null;
 }
 
 export interface CostCenterUpdatePayload {
   nameAr: string;
   nameEn: string;
   parentCostCenterPublicId: string | null;
+  annualBudget: number | null;
 }
 
 /** `GET /api/accounting/reports/cost-center-activity` line. */
 export interface CostCenterActivityLineDto {
   costCenterPublicId: string;
+  parentCostCenterPublicId: string | null;
   code: string;
   nameAr: string;
   nameEn: string;
+  depth: number;
+  isGroup: boolean;
   totalDebit: number;
   totalCredit: number;
   netDebitMinusCredit: number;

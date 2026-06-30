@@ -85,6 +85,8 @@ import { WarehousesService } from '../../../../core/warehouses/warehouses.servic
 import { BankAccountsLookupService } from '../../../../core/treasury/bank-accounts-lookup.service';
 import { ElectronicWalletsLookupService } from '../../../../core/treasury/electronic-wallets-lookup.service';
 import { AccountingSettingsService } from '../../../../core/accounting/accounting-settings.service';
+import { CostCentersService } from '../../../../core/accounting/cost-centers.service';
+import type { CostCenterLookupDto } from '../../../../core/models/cost-center.model';
 import { OrganizationService } from '../../../../core/organizations/organization.service';
 import type {
   BankAccountLedgerLookupDto,
@@ -200,6 +202,7 @@ export class AddEditSalesInvoiceComponent {
   private readonly banksApi = inject(BankAccountsLookupService);
   private readonly walletsApi = inject(ElectronicWalletsLookupService);
   private readonly settingsApi = inject(AccountingSettingsService);
+  private readonly costCentersApi = inject(CostCentersService);
   private readonly orgApi = inject(OrganizationService);
   private readonly http = inject(HttpClient);
 
@@ -226,6 +229,7 @@ export class AddEditSalesInvoiceComponent {
   protected readonly currencies = signal<CodeLookupItem[]>([]);
   protected readonly salesUsers = signal<UserListItemDto[]>([]);
   protected readonly drivers = signal<EmployeeLookupItemDto[]>([]);
+  protected readonly costCenterOptions = signal<CostCenterLookupDto[]>([]);
   protected readonly currencyPublicId = signal('');
   protected readonly currencyCode = signal('');
   protected readonly includeTax = signal(false);
@@ -297,6 +301,7 @@ export class AddEditSalesInvoiceComponent {
     paymentElectronicWalletPublicId: [''],
     paymentInstrumentNo: [''],
     salesPersonUserPublicId: [''],
+    costCenterPublicId: [''],
     isDelivery: [false],
     deliveryFee: [0, [Validators.min(0)]],
     deliveryDriverEmployeePublicId: [''],
@@ -1078,6 +1083,7 @@ export class AddEditSalesInvoiceComponent {
       warehousePublicId: v.warehousePublicId,
       customerPartnerPublicId: this.selectedCustomer()!.publicId,
       currencyPublicId: this.currencyPublicId(),
+      costCenterPublicId: v.costCenterPublicId?.trim() || null,
       invoiceDate: this.isoDateTime(v.invoiceDate),
       dueDate: v.dueDate?.trim() ? this.isoDateTime(v.dueDate) : null,
       notesAr: v.notesAr?.trim() || null,
@@ -1237,6 +1243,7 @@ export class AddEditSalesInvoiceComponent {
         .listPaged({ pageNumber: 1, pageSize: 200, includeInactive: false })
         .pipe(catchError(() => of({ items: [] }))),
       catalog: this.loadProductCatalog(),
+      costCenters: this.costCentersApi.lookup().pipe(catchError(() => of([] as CostCenterLookupDto[]))),
       banks: this.banksApi.lookup().pipe(catchError(() => of([] as BankAccountLedgerLookupDto[]))),
       wallets: this.walletsApi.lookup().pipe(catchError(() => of([] as ElectronicWalletLedgerLookupDto[]))),
       settings: this.orgApi.getLookup().pipe(
@@ -1256,12 +1263,13 @@ export class AddEditSalesInvoiceComponent {
         ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(({ branches, units, currencies, taxRates, users, catalog, defaultCurrency, banks, wallets, settings }) => {
+      .subscribe(({ branches, units, currencies, taxRates, users, catalog, costCenters, defaultCurrency, banks, wallets, settings }) => {
         this.branches.set(branches.items ?? []);
         this.units.set(units);
         this.currencies.set(currencies);
         this.salesUsers.set(users.items ?? []);
         this.productOptions.set(catalog);
+        this.costCenterOptions.set(costCenters);
         this.banks.set(banks);
         this.wallets.set(wallets);
         this.accountingSettings.set(settings);
@@ -1522,6 +1530,7 @@ export class AddEditSalesInvoiceComponent {
       isDelivery: detail.isDelivery,
       deliveryFee: detail.extraAmount,
       deliveryDriverEmployeePublicId: detail.deliveryDriverEmployeePublicId ?? '',
+      costCenterPublicId: detail.costCenterPublicId ?? '',
       notesAr: detail.notesAr ?? '',
       notesEn: detail.notesEn ?? '',
     });

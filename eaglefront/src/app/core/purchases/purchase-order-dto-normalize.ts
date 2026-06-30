@@ -116,6 +116,7 @@ export function normalizePurchaseOrderDetail(raw: unknown): PurchaseOrderDetailD
 
   const supPid = str(o, 'supplierPartnerPublicId', 'SupplierPartnerPublicId');
   const prPid = strNull(o, 'purchaseRequestPublicId', 'PurchaseRequestPublicId');
+  const ccPid = strNull(o, 'costCenterPublicId', 'CostCenterPublicId');
 
   return {
     publicId: normalizeGuidString(str(o, 'publicId', 'PublicId')) || str(o, 'publicId', 'PublicId'),
@@ -152,6 +153,7 @@ export function normalizePurchaseOrderDetail(raw: unknown): PurchaseOrderDetailD
     netTotal: num(o, 'netTotal', 'NetTotal', 0),
     notesAr: strNull(o, 'notesAr', 'NotesAr'),
     notesEn: strNull(o, 'notesEn', 'NotesEn'),
+    costCenterPublicId: ccPid ? normalizeGuidString(ccPid) || ccPid : null,
     rowVersion,
     lines: linesRaw.map(normalizeLine),
     attachments: attachRaw.map(normalizeAttachment),

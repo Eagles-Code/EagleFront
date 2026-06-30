@@ -58,6 +58,7 @@ export class AddEditCostCenterComponent {
     nameAr: ['', arabicNameValidators()],
     nameEn: ['', englishNameValidators()],
     parentCostCenterPublicId: [''],
+    annualBudget: [null as number | null, [Validators.min(0)]],
   });
 
   protected readonly breadcrumbKey = computed(() =>
@@ -171,6 +172,7 @@ export class AddEditCostCenterComponent {
       nameAr: d.nameAr,
       nameEn: d.nameEn,
       parentCostCenterPublicId: d.parentCostCenterPublicId ?? '',
+      annualBudget: d.annualBudget ?? null,
     });
     this.form.controls.code.enable({ emitEvent: false });
     this.form.patchValue({ code: d.code });
@@ -195,6 +197,7 @@ export class AddEditCostCenterComponent {
       nameAr: raw.nameAr.trim(),
       nameEn: raw.nameEn.trim(),
       parentCostCenterPublicId: raw.parentCostCenterPublicId?.trim() || null,
+      annualBudget: raw.annualBudget ?? null,
     };
     this.saving.set(true);
     const donePipe = finalize(() => this.saving.set(false));

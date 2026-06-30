@@ -7,6 +7,7 @@ export interface DepartmentListItemDto {
   branchPublicId: string | null;
   branchNameAr: string | null;
   branchNameEn: string | null;
+  costCenterPublicId: string | null;
   isActive: boolean;
   employeeCount: number | null;
 }
@@ -32,12 +33,14 @@ export interface DepartmentsListQuery {
 
 export interface DepartmentCreatePayload {
   branchPublicId: string | null;
+  costCenterPublicId?: string | null;
   nameAr: string;
   nameEn: string;
 }
 
 export interface DepartmentUpdatePayload {
   branchPublicId: string | null;
+  costCenterPublicId?: string | null;
   nameAr: string;
   nameEn: string;
   isActive: boolean;

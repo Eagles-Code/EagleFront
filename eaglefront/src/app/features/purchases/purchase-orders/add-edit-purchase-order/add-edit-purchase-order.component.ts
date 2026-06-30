@@ -26,12 +26,14 @@ import {
 } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { BranchesService } from '../../../../core/branches/branches.service';
+import { CostCentersService } from '../../../../core/accounting/cost-centers.service';
 import { CurrencyLookupService } from '../../../../core/currencies/currency-lookup.service';
 import { TaxRatesService } from '../../../../core/tax-rates/tax-rates.service';
 import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { BranchListItemDto } from '../../../../core/models/branch.model';
+import type { CostCenterLookupDto } from '../../../../core/models/cost-center.model';
 import type { CodeLookupItem } from '../../../../core/models/code-lookup.model';
 import type { PartnerListItemDto } from '../../../../core/models/partner.model';
 import { PartnerType } from '../../../../core/models/partner.model';
@@ -128,6 +130,7 @@ export class AddEditPurchaseOrderComponent {
   private readonly auth = inject(AuthService);
   private readonly api = inject(PurchaseOrdersService);
   private readonly purchaseRequestsApi = inject(PurchaseRequestsService);
+  private readonly costCentersApi = inject(CostCentersService);
   private readonly branchesApi = inject(BranchesService);
   private readonly warehousesApi = inject(WarehousesService);
   private readonly productsApi = inject(ProductsService);
@@ -161,6 +164,7 @@ export class AddEditPurchaseOrderComponent {
   protected readonly branches = signal<BranchListItemDto[]>([]);
   protected readonly warehouses = signal<WarehouseLookupItem[]>([]);
   protected readonly units = signal<UnitLookupItem[]>([]);
+  protected readonly costCenters = signal<CostCenterLookupDto[]>([]);
   protected readonly currencies = signal<CodeLookupItem[]>([]);
   protected readonly eligiblePurchaseRequests = signal<PurchaseRequestListItemDto[]>([]);
   protected readonly currencyPublicId = signal('');
@@ -257,6 +261,7 @@ export class AddEditPurchaseOrderComponent {
     orderDate: [this.todayIso(), Validators.required],
     expectedDeliveryDate: [''],
     exchangeRate: [1, [Validators.required, Validators.min(0.0001)]],
+    costCenterPublicId: [''],
     notesAr: [''],
     notesEn: [''],
   });
@@ -343,6 +348,11 @@ export class AddEditPurchaseOrderComponent {
   protected currencyLabel(c: CodeLookupItem): string {
     const name = this.i18n.lang() === 'en' ? c.nameEn : c.nameAr;
     return `${name} (${c.code})`;
+  }
+
+  protected costCenterLabel(c: CostCenterLookupDto): string {
+    const name = this.i18n.lang() === 'en' ? c.nameEn : c.nameAr;
+    return c.code ? `${name} (${c.code})` : name;
   }
 
   protected resolvedCurrencyLabel(): string {
@@ -751,6 +761,7 @@ export class AddEditPurchaseOrderComponent {
         .listPaged({ pageNumber: 1, pageSize: 200 })
         .pipe(catchError(() => of({ items: [] as BranchListItemDto[] }))),
       units: this.unitsApi.lookup().pipe(catchError(() => of([]))),
+      costCenters: this.costCentersApi.lookup(false).pipe(catchError(() => of([]))),
       currencies: this.currencyLookup.getLookup().pipe(catchError(() => of([]))),
       taxRates: this.taxRatesApi
         .listPaged({ pageNumber: 1, pageSize: 100, includeInactive: false })
@@ -762,9 +773,10 @@ export class AddEditPurchaseOrderComponent {
       catalog: this.loadProductCatalog(),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ branches, units, currencies, taxRates, eligibleRequests, catalog }) => {
+      .subscribe(({ branches, units, costCenters, currencies, taxRates, eligibleRequests, catalog }) => {
         this.branches.set(branches.items ?? []);
         this.units.set(units);
+        this.costCenters.set(costCenters);
         this.currencies.set(currencies);
         this.eligiblePurchaseRequests.set(eligibleRequests);
         this.productOptions.set(catalog);
@@ -891,6 +903,7 @@ export class AddEditPurchaseOrderComponent {
       orderDate: detail.orderDate.slice(0, 10),
       expectedDeliveryDate: detail.expectedDeliveryDate?.slice(0, 10) ?? '',
       exchangeRate: detail.exchangeRate,
+      costCenterPublicId: detail.costCenterPublicId ?? '',
       notesAr: detail.notesAr ?? '',
       notesEn: detail.notesEn ?? '',
     });
@@ -984,6 +997,7 @@ export class AddEditPurchaseOrderComponent {
         orderDate: detail.requestDate.slice(0, 10),
         expectedDeliveryDate: detail.requiredDate?.slice(0, 10) ?? '',
         exchangeRate: detail.exchangeRate > 0 ? detail.exchangeRate : 1,
+        costCenterPublicId: detail.budgetContext?.costCenterPublicId ?? '',
         notesAr: detail.notesAr ?? '',
         notesEn: detail.notesEn ?? '',
       },
@@ -1123,6 +1137,7 @@ export class AddEditPurchaseOrderComponent {
       expectedDeliveryDate: v.expectedDeliveryDate ? this.isoDateTime(v.expectedDeliveryDate) : null,
       notesAr: v.notesAr?.trim() || null,
       notesEn: v.notesEn?.trim() || null,
+      costCenterPublicId: v.costCenterPublicId?.trim() || null,
       exchangeRate: v.exchangeRate,
       subTotal: totals.subTotal,
       discountType: null,

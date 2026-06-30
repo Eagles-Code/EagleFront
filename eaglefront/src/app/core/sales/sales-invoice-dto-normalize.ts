@@ -152,6 +152,7 @@ export function normalizeSalesInvoiceDetail(raw: unknown): SalesInvoiceDetailDto
   const linesRaw = o['lines'] ?? o['Lines'];
   const attachRaw = (o['attachments'] ?? o['Attachments'] ?? []) as unknown[];
   const driverPid = strNull(o, 'deliveryDriverEmployeePublicId', 'DeliveryDriverEmployeePublicId');
+  const costCenterPid = strNull(o, 'costCenterPublicId', 'CostCenterPublicId');
   const rowVersionRaw = o['rowVersion'] ?? o['RowVersion'];
   return {
     publicId: normalizeGuidString(str(o, 'publicId', 'PublicId')) || str(o, 'publicId', 'PublicId'),
@@ -175,6 +176,7 @@ export function normalizeSalesInvoiceDetail(raw: unknown): SalesInvoiceDetailDto
       normalizeGuidString(str(o, 'currencyPublicId', 'CurrencyPublicId')) ||
       str(o, 'currencyPublicId', 'CurrencyPublicId'),
     currencyCode: str(o, 'currencyCode', 'CurrencyCode'),
+    costCenterPublicId: costCenterPid ? normalizeGuidString(costCenterPid) || costCenterPid : null,
     exchangeRate: num(o, 'exchangeRate', 'ExchangeRate', 1),
     invoiceDate: str(o, 'invoiceDate', 'InvoiceDate'),
     dueDate: strNull(o, 'dueDate', 'DueDate'),

@@ -84,6 +84,7 @@ export interface SalesReturnDetailDto {
   originalSalesInvoicePublicId?: string | null;
   originalSalesInvoiceDocumentNo?: string | null;
   currencyCode: string;
+  costCenterPublicId?: string | null;
   returnDate: string;
   reasonAr?: string | null;
   reasonEn?: string | null;
@@ -148,6 +149,7 @@ export interface SalesReturnDraftPayload {
   warehousePublicId: string;
   customerPartnerPublicId: string;
   originalSalesInvoicePublicId: string;
+  costCenterPublicId?: string | null;
   returnDate: string;
   reasonAr?: string | null;
   reasonEn?: string | null;

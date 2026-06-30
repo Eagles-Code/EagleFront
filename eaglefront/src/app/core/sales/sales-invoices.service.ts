@@ -214,6 +214,8 @@ export class SalesInvoicesService {
       customerPartnerPublicId: payload.customerPartnerPublicId,
       CurrencyPublicId: payload.currencyPublicId,
       currencyPublicId: payload.currencyPublicId,
+      CostCenterPublicId: payload.costCenterPublicId ?? null,
+      costCenterPublicId: payload.costCenterPublicId ?? null,
       InvoiceDate: payload.invoiceDate,
       invoiceDate: payload.invoiceDate,
       DueDate: payload.dueDate ?? null,

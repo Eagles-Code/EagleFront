@@ -100,6 +100,7 @@ export function normalizePayrollItemListItem(raw: unknown): PayrollItemListItemD
     amount: num(o, 'amount', 'Amount', 0),
     isEarning: bool(o, 'isEarning', 'IsEarning', true),
     notes: notesRaw === null || notesRaw === undefined ? null : String(notesRaw),
+    costCenterPublicId: guidOrNull(o, 'costCenterPublicId', 'CostCenterPublicId'),
   };
 }
 

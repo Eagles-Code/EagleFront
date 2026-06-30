@@ -169,6 +169,8 @@ export class SalesReturnsService {
       customerPartnerPublicId: payload.customerPartnerPublicId,
       OriginalSalesInvoicePublicId: payload.originalSalesInvoicePublicId,
       originalSalesInvoicePublicId: payload.originalSalesInvoicePublicId,
+      CostCenterPublicId: payload.costCenterPublicId ?? null,
+      costCenterPublicId: payload.costCenterPublicId ?? null,
       ReturnDate: payload.returnDate,
       returnDate: payload.returnDate,
       ReasonAr: payload.reasonAr ?? null,

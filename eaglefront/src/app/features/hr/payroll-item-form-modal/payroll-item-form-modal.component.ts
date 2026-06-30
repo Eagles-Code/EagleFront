@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { finalize } from 'rxjs/operators';
+import { of } from 'rxjs';
+import { catchError, finalize } from 'rxjs/operators';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
+import { CostCentersService } from '../../../core/accounting/cost-centers.service';
 import { EmployeesService } from '../../../core/hr/employees.service';
 import { PayrollRunsService } from '../../../core/hr/payroll-runs.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import type { CostCenterLookupDto } from '../../../core/models/cost-center.model';
 import type { EmployeeLookupItemDto } from '../../../core/models/employee.model';
 import type { PayrollItemListItemDto, PayrollItemType } from '../../../core/models/payroll-run.model';
 import { payrollItemTypeLabelKey, resolvePayrollError } from '../payroll.util';
@@ -29,12 +32,14 @@ export class PayrollItemFormModalComponent {
   private readonly fb = inject(FormBuilder);
   private readonly employeesApi = inject(EmployeesService);
   private readonly payrollApi = inject(PayrollRunsService);
+  private readonly costCentersApi = inject(CostCentersService);
   protected readonly i18n = inject(I18nService);
 
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly showFieldErrors = signal(false);
   protected readonly employees = signal<EmployeeLookupItemDto[]>([]);
+  protected readonly costCenterOptions = signal<CostCenterLookupDto[]>([]);
 
   protected readonly payrollItemTypeLabelKey = payrollItemTypeLabelKey;
 
@@ -46,6 +51,7 @@ export class PayrollItemFormModalComponent {
     amount: [0, [Validators.required, Validators.min(0.01)]],
     isEarning: [true],
     notes: [''],
+    costCenterPublicId: [''],
   });
 
   constructor() {
@@ -58,6 +64,7 @@ export class PayrollItemFormModalComponent {
           amount: item.amount,
           isEarning: item.isEarning,
           notes: item.notes ?? '',
+          costCenterPublicId: item.costCenterPublicId ?? '',
         });
       } else {
         this.form.reset({
@@ -66,9 +73,18 @@ export class PayrollItemFormModalComponent {
           amount: 0,
           isEarning: true,
           notes: '',
+          costCenterPublicId: '',
         });
       }
     });
+
+    this.costCentersApi
+      .lookup()
+      .pipe(
+        catchError(() => of([] as CostCenterLookupDto[])),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((list) => this.costCenterOptions.set(list));
 
     effect(() => {
       const branchId = this.branchPublicId();
@@ -121,6 +137,7 @@ export class PayrollItemFormModalComponent {
       amount: Number(raw.amount),
       isEarning: raw.isEarning,
       notes: raw.notes.trim() || null,
+      costCenterPublicId: raw.costCenterPublicId?.trim() || null,
     };
     this.saving.set(true);
     this.error.set(null);

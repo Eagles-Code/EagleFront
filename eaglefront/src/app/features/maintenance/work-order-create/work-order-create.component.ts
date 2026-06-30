@@ -21,6 +21,8 @@ import {
   switchMap,
 } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { CostCentersService } from '../../../core/accounting/cost-centers.service';
+import type { CostCenterLookupDto } from '../../../core/models/cost-center.model';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { CurrencyLookupService } from '../../../core/currencies/currency-lookup.service';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
@@ -64,6 +66,7 @@ export class WorkOrderCreateComponent {
   private readonly partnersApi = inject(PartnersService);
   private readonly productsApi = inject(ProductsService);
   private readonly currencyLookup = inject(CurrencyLookupService);
+  private readonly costCentersApi = inject(CostCentersService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -80,6 +83,7 @@ export class WorkOrderCreateComponent {
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly warehouses = signal<WarehouseLookupItem[]>([]);
   protected readonly currencies = signal<CodeLookupItem[]>([]);
+  protected readonly costCenterOptions = signal<CostCenterLookupDto[]>([]);
   protected readonly customerOptions = signal<PartnerListItemDto[]>([]);
   protected readonly productOptions = signal<OpeningBalanceProductOption[]>([]);
   protected readonly apiProductHints = signal<OpeningBalanceProductOption[]>([]);
@@ -102,6 +106,7 @@ export class WorkOrderCreateComponent {
     currencyPublicId: ['', Validators.required],
     deviceProductPublicId: ['', Validators.required],
     serialNo: ['', Validators.required],
+    costCenterPublicId: [''],
     notesAr: [''],
     notesEn: [''],
   });
@@ -135,12 +140,14 @@ export class WorkOrderCreateComponent {
       branches: this.branchLookup.getLookup().pipe(catchError(() => of([]))),
       products: this.productsApi.lookup({ includeInactive: false }).pipe(catchError(() => of([]))),
       currencies: this.currencyLookup.getLookup().pipe(catchError(() => of([]))),
+      costCenters: this.costCentersApi.lookup().pipe(catchError(() => of([] as CostCenterLookupDto[]))),
     })
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ branches, products, currencies }) => {
+      .subscribe(({ branches, products, currencies, costCenters }) => {
         this.branches.set(branches);
         this.productOptions.set(products.map((p) => toOpeningBalanceProductOption(p)));
         this.currencies.set(currencies);
+        this.costCenterOptions.set(costCenters);
         const base = currencies.find((c) => c.code === 'SAR') ?? currencies[0];
         if (base) {
           this.form.patchValue({ currencyPublicId: base.publicId });
@@ -361,6 +368,7 @@ export class WorkOrderCreateComponent {
         currencyPublicId: v.currencyPublicId,
         deviceProductPublicId: v.deviceProductPublicId,
         serialNo: v.serialNo.trim(),
+        costCenterPublicId: v.costCenterPublicId?.trim() || null,
         notesAr: v.notesAr.trim() || null,
         notesEn: v.notesEn.trim() || null,
       })

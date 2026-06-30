@@ -50,6 +50,7 @@ function toItemBody(p: PayrollItemUpsertPayload): Record<string, unknown> {
     Amount: p.amount,
     IsEarning: p.isEarning,
     Notes: p.notes ?? null,
+    CostCenterPublicId: p.costCenterPublicId ?? null,
   };
 }
 

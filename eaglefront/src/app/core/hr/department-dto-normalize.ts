@@ -82,11 +82,13 @@ function branchFields(o: Record<string, unknown>): {
 export function normalizeDepartmentListItem(raw: unknown): DepartmentListItemDto {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const branch = branchFields(o);
+  const costCenterRaw = strNull(o, 'costCenterPublicId', 'CostCenterPublicId');
   return {
     publicId: normalizeGuidString(str(o, 'publicId', 'PublicId')) || str(o, 'publicId', 'PublicId'),
     code: str(o, 'code', 'Code'),
     nameAr: str(o, 'nameAr', 'NameAr'),
     nameEn: str(o, 'nameEn', 'NameEn'),
+    costCenterPublicId: costCenterRaw ? normalizeGuidString(costCenterRaw) || costCenterRaw : null,
     isActive: bool(o, 'isActive', 'IsActive', true),
     employeeCount: numNull(o, 'employeeCount', 'EmployeeCount'),
     ...branch,

@@ -117,6 +117,17 @@
               </label>
 
               <label class="ade-field">
+                <span class="ade-field__label">{{ 'costCenterField.label' | translate }}</span>
+                <select class="ade-input" formControlName="costCenterPublicId">
+                  <option value="">{{ 'costCenterField.none' | translate }}</option>
+                  @for (cc of costCenterOptions(); track cc.publicId) {
+                    <option [value]="cc.publicId">{{ cc.code }} — {{ lang() === 'ar' ? cc.nameAr : cc.nameEn }}</option>
+                  }
+                </select>
+                <span class="ade-field__hint">{{ 'costCenterField.hint' | translate }}</span>
+              </label>
+
+              <label class="ade-field">
                 <span class="ade-field__label">{{ 'departmentForm.nameAr' | translate }} *</span>
                 <input
                   type="text"

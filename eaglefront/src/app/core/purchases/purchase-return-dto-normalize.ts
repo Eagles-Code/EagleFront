@@ -162,6 +162,7 @@ export function normalizePurchaseReturnDetail(raw: unknown): PurchaseReturnDetai
   const linesRaw = o['lines'] ?? o['Lines'];
   const attachRaw = (o['attachments'] ?? o['Attachments'] ?? []) as unknown[];
   const origInvPid = strNull(o, 'originalPurchaseInvoicePublicId', 'OriginalPurchaseInvoicePublicId');
+  const ccPid = strNull(o, 'costCenterPublicId', 'CostCenterPublicId');
   return {
     publicId: normalizeGuidString(str(o, 'publicId', 'PublicId')) || str(o, 'publicId', 'PublicId'),
     documentNo: str(o, 'documentNo', 'DocumentNo'),
@@ -207,6 +208,7 @@ export function normalizePurchaseReturnDetail(raw: unknown): PurchaseReturnDetai
     netTotal: num(o, 'netTotal', 'NetTotal', 0),
     refundAmount: num(o, 'refundAmount', 'RefundAmount', 0),
     remainingAmount: num(o, 'remainingAmount', 'RemainingAmount', 0),
+    costCenterPublicId: ccPid ? normalizeGuidString(ccPid) || ccPid : null,
     postedAt: strNull(o, 'postedAt', 'PostedAt'),
     rowVersion: normalizeRowVersion(o['rowVersion'] ?? o['RowVersion']),
     lines: Array.isArray(linesRaw) ? linesRaw.map(normalizeLine) : [],

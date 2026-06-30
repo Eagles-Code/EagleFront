@@ -124,6 +124,7 @@ export interface PurchaseInvoiceDetailDto {
   remainingAmount: number;
   notesAr?: string | null;
   notesEn?: string | null;
+  costCenterPublicId?: string | null;
   purchaseOrderPublicId?: string | null;
   purchaseOrderDocumentNo?: string | null;
   postedAt?: string | null;
@@ -188,6 +189,7 @@ export interface PurchaseInvoiceDraftPayload {
   extraAmount: number;
   netTotal: number;
   paidAmount: number;
+  costCenterPublicId?: string | null;
   taxAccountPublicId?: string | null;
   discountAccountPublicId?: string | null;
   purchaseAccountPublicId?: string | null;

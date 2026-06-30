@@ -41,6 +41,7 @@ export interface PayrollItemListItemDto {
   amount: number;
   isEarning: boolean;
   notes?: string | null;
+  costCenterPublicId?: string | null;
 }
 
 export interface PayrollRunsListQuery {
@@ -74,6 +75,7 @@ export interface PayrollItemUpsertPayload {
   amount: number;
   isEarning: boolean;
   notes?: string | null;
+  costCenterPublicId?: string | null;
 }
 
 export interface PayrollRunPayPayload {

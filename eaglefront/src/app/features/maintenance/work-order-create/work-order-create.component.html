@@ -151,6 +151,17 @@
               }
             </select>
           </label>
+
+          <label class="mwoc-field">
+            <span class="mwoc-field__label">{{ 'costCenterField.label' | translate }}</span>
+            <select formControlName="costCenterPublicId">
+              <option value="">{{ 'costCenterField.none' | translate }}</option>
+              @for (cc of costCenterOptions(); track cc.publicId) {
+                <option [value]="cc.publicId">{{ cc.code }} — {{ i18n.lang() === 'ar' ? cc.nameAr : cc.nameEn }}</option>
+              }
+            </select>
+            <span class="mwoc-field__hint">{{ 'costCenterField.hint' | translate }}</span>
+          </label>
         </div>
 
         @if (serialTimeline().length > 0) {

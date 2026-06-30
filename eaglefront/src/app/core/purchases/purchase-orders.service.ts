@@ -150,6 +150,8 @@ export class PurchaseOrdersService {
       extraAmount: payload.extraAmount,
       NetTotal: payload.netTotal,
       netTotal: payload.netTotal,
+      CostCenterPublicId: payload.costCenterPublicId ?? null,
+      costCenterPublicId: payload.costCenterPublicId ?? null,
       RowVersion: payload.rowVersion ?? null,
       rowVersion: payload.rowVersion ?? null,
       Lines: payload.lines.map((l) => ({

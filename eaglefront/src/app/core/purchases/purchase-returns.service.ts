@@ -196,6 +196,8 @@ export class PurchaseReturnsService {
       netTotal: payload.netTotal,
       RefundAmount: payload.refundAmount,
       refundAmount: payload.refundAmount,
+      CostCenterPublicId: payload.costCenterPublicId ?? null,
+      costCenterPublicId: payload.costCenterPublicId ?? null,
       RowVersion: payload.rowVersion ?? null,
       rowVersion: payload.rowVersion ?? null,
       Lines: payload.lines.map((l) => ({

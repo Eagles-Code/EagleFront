@@ -125,6 +125,26 @@
                   }"
                 />
               </div>
+              <div class="ccf-field ccf-field--full">
+                <label class="ccf-label" for="ccf-annual-budget">{{ 'costCenterForm.fieldAnnualBudget' | translate }}</label>
+                <input
+                  id="ccf-annual-budget"
+                  class="ccf-input"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  formControlName="annualBudget"
+                  [attr.placeholder]="'costCenterForm.annualBudgetPlaceholder' | translate"
+                />
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.annualBudget"
+                  [errorKeys]="{
+                    min: 'costCenterForm.validation.annualBudgetMin'
+                  }"
+                />
+                <span class="ccf-hint">{{ 'costCenterForm.annualBudgetHint' | translate }}</span>
+              </div>
             </div>
           </section>
         </div>

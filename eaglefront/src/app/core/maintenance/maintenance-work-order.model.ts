@@ -301,6 +301,7 @@ export interface CreateMaintenanceWorkOrderPayload {
   notesEn?: string | null;
   crmCustomerPublicId?: string | null;
   assetPublicId?: string | null;
+  costCenterPublicId?: string | null;
 }
 
 export interface AddMaintenanceWorkOrderPartPayload {

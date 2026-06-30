@@ -33,6 +33,15 @@ function num(o: Record<string, unknown>, camel: string, pascal: string, defaultV
   return Number.isFinite(n) ? n : defaultValue;
 }
 
+function numNull(o: Record<string, unknown>, camel: string, pascal: string): number | null {
+  const v = o[camel] ?? o[pascal];
+  if (v === null || v === undefined || v === '') {
+    return null;
+  }
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
 function bool(o: Record<string, unknown>, camel: string, pascal: string, defaultValue = false): boolean {
   const v = o[camel] ?? o[pascal];
   if (v === null || v === undefined) {
@@ -56,6 +65,7 @@ export function normalizeCostCenterListItem(raw: unknown): CostCenterListItemDto
     nameAr: str(o, 'nameAr', 'NameAr'),
     nameEn: str(o, 'nameEn', 'NameEn'),
     isActive: bool(o, 'isActive', 'IsActive', true),
+    annualBudget: numNull(o, 'annualBudget', 'AnnualBudget'),
   };
 }
 
@@ -70,6 +80,7 @@ export function normalizeCostCenterLookup(raw: unknown): CostCenterLookupDto {
     code: item.code,
     nameAr: item.nameAr,
     nameEn: item.nameEn,
+    annualBudget: item.annualBudget,
   };
 }
 
@@ -90,9 +101,12 @@ export function normalizeCostCenterActivityLine(raw: unknown): CostCenterActivit
     costCenterPublicId:
       normalizeGuidString(str(o, 'costCenterPublicId', 'CostCenterPublicId')) ||
       str(o, 'costCenterPublicId', 'CostCenterPublicId'),
+    parentCostCenterPublicId: strNull(o, 'parentCostCenterPublicId', 'ParentCostCenterPublicId'),
     code: str(o, 'code', 'Code'),
     nameAr: str(o, 'nameAr', 'NameAr'),
     nameEn: str(o, 'nameEn', 'NameEn'),
+    depth: num(o, 'depth', 'Depth', 0),
+    isGroup: bool(o, 'isGroup', 'IsGroup', false),
     totalDebit: num(o, 'totalDebit', 'TotalDebit'),
     totalCredit: num(o, 'totalCredit', 'TotalCredit'),
     netDebitMinusCredit: num(o, 'netDebitMinusCredit', 'NetDebitMinusCredit'),

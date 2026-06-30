@@ -126,6 +126,7 @@ export interface SalesInvoiceDetailDto {
   customerNameEn: string;
   currencyPublicId: string;
   currencyCode: string;
+  costCenterPublicId?: string | null;
   exchangeRate: number;
   invoiceDate: string;
   dueDate?: string | null;
@@ -213,6 +214,7 @@ export interface SalesInvoiceDraftPayload {
   warehousePublicId: string;
   customerPartnerPublicId: string;
   currencyPublicId: string;
+  costCenterPublicId?: string | null;
   invoiceDate: string;
   dueDate?: string | null;
   notesAr?: string | null;

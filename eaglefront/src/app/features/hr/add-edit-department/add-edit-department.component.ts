@@ -23,9 +23,11 @@ import {
   authHasDepartmentPermission,
 } from '../../../core/hr/department-permissions';
 import { DepartmentsService } from '../../../core/hr/departments.service';
+import { CostCentersService } from '../../../core/accounting/cost-centers.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
+import type { CostCenterLookupDto } from '../../../core/models/cost-center.model';
 import type { DepartmentDetailDto } from '../../../core/models/department.model';
 import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
 import { resolveDepartmentFormError } from '../department.util';
@@ -53,6 +55,7 @@ export class AddEditDepartmentComponent {
   private readonly auth = inject(AuthService);
   private readonly departmentsApi = inject(DepartmentsService);
   private readonly branchLookup = inject(BranchLookupService);
+  private readonly costCentersApi = inject(CostCentersService);
 
   protected readonly lang = this.i18n.lang;
   protected readonly shouldShowFieldError = shouldShowFieldError;
@@ -68,10 +71,12 @@ export class AddEditDepartmentComponent {
   protected readonly publicId = signal<string | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly branchStats = signal<BranchDepartmentStat[]>([]);
+  protected readonly costCenterOptions = signal<CostCenterLookupDto[]>([]);
 
   protected readonly form = this.fb.nonNullable.group({
     code: [{ value: '', disabled: true }],
     branchPublicId: ['', Validators.required],
+    costCenterPublicId: [''],
     nameAr: ['', arabicNameValidators()],
     nameEn: ['', englishNameValidators()],
     isActive: [true],
@@ -102,6 +107,17 @@ export class AddEditDepartmentComponent {
 
     this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     this.loadCatalogsAndMaybeDetail();
+    this.loadCostCenters();
+  }
+
+  private loadCostCenters(): void {
+    this.costCentersApi
+      .lookup()
+      .pipe(
+        catchError(() => of([] as CostCenterLookupDto[])),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((list) => this.costCenterOptions.set(list));
   }
 
   protected activityStatusHint(): string {
@@ -154,11 +170,12 @@ export class AddEditDepartmentComponent {
     const nameAr = raw.nameAr.trim();
     const nameEn = raw.nameEn.trim();
     const branchPublicId = raw.branchPublicId.trim() || null;
+    const costCenterPublicId = raw.costCenterPublicId?.trim() || null;
 
     this.saving.set(true);
     if (this.isCreate()) {
       this.departmentsApi
-        .create({ nameAr, nameEn, branchPublicId })
+        .create({ nameAr, nameEn, branchPublicId, costCenterPublicId })
         .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (newId) => {
@@ -179,6 +196,7 @@ export class AddEditDepartmentComponent {
         nameAr,
         nameEn,
         branchPublicId,
+        costCenterPublicId,
         isActive: raw.isActive,
       })
       .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))
@@ -267,6 +285,7 @@ export class AddEditDepartmentComponent {
       nameAr: d.nameAr,
       nameEn: d.nameEn,
       branchPublicId: branchId,
+      costCenterPublicId: d.costCenterPublicId ?? '',
       isActive: d.isActive,
     });
     this.form.controls.code.enable({ emitEvent: false });

@@ -147,6 +147,7 @@ export class MaintenanceWorkOrdersService {
         NotesEn: payload.notesEn,
         CrmCustomerPublicId: payload.crmCustomerPublicId,
         AssetPublicId: payload.assetPublicId,
+        CostCenterPublicId: payload.costCenterPublicId,
       })
       .pipe(map((res) => unwrapApiResponse(res) ?? ''));
   }

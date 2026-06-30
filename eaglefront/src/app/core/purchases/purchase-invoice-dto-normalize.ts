@@ -144,6 +144,7 @@ export function normalizePurchaseInvoiceDetail(raw: unknown): PurchaseInvoiceDet
   else if (rv instanceof ArrayBuffer) rowVersion = btoa(String.fromCharCode(...new Uint8Array(rv)));
 
   const supPid = str(o, 'supplierPartnerPublicId', 'SupplierPartnerPublicId');
+  const ccPid = strNull(o, 'costCenterPublicId', 'CostCenterPublicId');
 
   return {
     publicId: normalizeGuidString(str(o, 'publicId', 'PublicId')) || str(o, 'publicId', 'PublicId'),
@@ -191,6 +192,7 @@ export function normalizePurchaseInvoiceDetail(raw: unknown): PurchaseInvoiceDet
     remainingAmount: num(o, 'remainingAmount', 'RemainingAmount', 0),
     notesAr: strNull(o, 'notesAr', 'NotesAr'),
     notesEn: strNull(o, 'notesEn', 'NotesEn'),
+    costCenterPublicId: ccPid ? normalizeGuidString(ccPid) || ccPid : null,
     purchaseOrderPublicId: strNull(o, 'purchaseOrderPublicId', 'PurchaseOrderPublicId'),
     purchaseOrderDocumentNo: strNull(o, 'purchaseOrderDocumentNo', 'PurchaseOrderDocumentNo'),
     postedAt: strNull(o, 'postedAt', 'PostedAt'),

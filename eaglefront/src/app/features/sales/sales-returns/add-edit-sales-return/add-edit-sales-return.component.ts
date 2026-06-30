@@ -33,6 +33,8 @@ import {
 } from '../../../../core/document-attachment/document-attachments-section.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { CostCentersService } from '../../../../core/accounting/cost-centers.service';
+import type { CostCenterLookupDto } from '../../../../core/models/cost-center.model';
 import {
   DocumentStatus,
   type SalesInvoiceDetailDto,
@@ -118,6 +120,7 @@ export class AddEditSalesReturnComponent {
   private readonly auth = inject(AuthService);
   private readonly returnsApi = inject(SalesReturnsService);
   private readonly invoicesApi = inject(SalesInvoicesService);
+  private readonly costCentersApi = inject(CostCentersService);
   private readonly http = inject(HttpClient);
   private readonly invoiceSearchRequest = new Subject<string>();
 
@@ -141,9 +144,11 @@ export class AddEditSalesReturnComponent {
 
   protected readonly selectedReasonKey = signal<SalesReturnReasonKey | ''>('');
   protected readonly notes = signal('');
+  protected readonly costCenterOptions = signal<CostCenterLookupDto[]>([]);
 
   protected readonly form = this.fb.nonNullable.group({
     returnDate: [todayDateInput()],
+    costCenterPublicId: [''],
   });
 
   protected readonly activeLines = computed(() => this.lines().filter((l) => l.returnQty > 0));
@@ -196,6 +201,11 @@ export class AddEditSalesReturnComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((items) => this.invoiceOptions.set(items));
+
+    this.costCentersApi
+      .lookup()
+      .pipe(catchError(() => of([] as CostCenterLookupDto[])), takeUntilDestroyed(this.destroyRef))
+      .subscribe((items) => this.costCenterOptions.set(items));
 
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.bootstrap());
   }
@@ -407,7 +417,10 @@ export class AddEditSalesReturnComponent {
     this.returnPublicId.set(detail.publicId);
     this.documentNo.set(detail.documentNo);
     this.rowVersion.set(detail.rowVersion ?? null);
-    this.form.patchValue({ returnDate: detail.returnDate?.slice(0, 10) || todayDateInput() });
+    this.form.patchValue({
+      returnDate: detail.returnDate?.slice(0, 10) || todayDateInput(),
+      costCenterPublicId: detail.costCenterPublicId ?? '',
+    });
     this.notes.set(this.i18n.lang() === 'en' ? detail.reasonEn ?? '' : detail.reasonAr ?? '');
     this.selectedReasonKey.set(this.matchReasonKey(detail.reasonAr, detail.reasonEn));
 
@@ -580,6 +593,7 @@ export class AddEditSalesReturnComponent {
       warehousePublicId: invoice.warehousePublicId,
       customerPartnerPublicId: invoice.customerPartnerPublicId,
       originalSalesInvoicePublicId: invoice.publicId,
+      costCenterPublicId: this.form.controls.costCenterPublicId.value?.trim() || null,
       returnDate: `${this.form.controls.returnDate.value}T00:00:00Z`,
       reasonAr: notes || bilingual.reasonAr,
       reasonEn: notes || bilingual.reasonEn,

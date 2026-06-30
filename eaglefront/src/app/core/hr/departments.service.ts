@@ -28,6 +28,8 @@ function toCreateBody(p: DepartmentCreatePayload): Record<string, unknown> {
   if (branchId) {
     body['BranchPublicId'] = branchId;
   }
+  const costCenterId = p.costCenterPublicId?.trim();
+  body['CostCenterPublicId'] = costCenterId || null;
   return body;
 }
 
@@ -43,6 +45,8 @@ function toUpdateBody(p: DepartmentUpdatePayload): Record<string, unknown> {
   } else {
     body['BranchPublicId'] = null;
   }
+  const costCenterId = p.costCenterPublicId?.trim();
+  body['CostCenterPublicId'] = costCenterId || null;
   return body;
 }
 

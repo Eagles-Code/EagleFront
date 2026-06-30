@@ -103,6 +103,7 @@ export class CostCenterManagementComponent {
     nameAr: ['', arabicNameValidators()],
     nameEn: ['', englishNameValidators()],
     parentCostCenterPublicId: [''],
+    annualBudget: [null as number | null, [Validators.min(0)]],
   });
 
   protected readonly treeRoots = computed(() => buildCostCenterTree(this.items()));
@@ -276,6 +277,7 @@ export class CostCenterManagementComponent {
       nameAr: node.item.nameAr,
       nameEn: node.item.nameEn,
       parentCostCenterPublicId: node.item.parentCostCenterPublicId ?? '',
+      annualBudget: node.item.annualBudget ?? null,
     });
     this.quickForm.controls.code.enable({ emitEvent: false });
     this.quickForm.patchValue({ code: node.item.code });
@@ -290,6 +292,7 @@ export class CostCenterManagementComponent {
       nameAr: '',
       nameEn: '',
       parentCostCenterPublicId: '',
+      annualBudget: null,
     });
     this.quickForm.controls.code.disable({ emitEvent: false });
   }
@@ -319,6 +322,7 @@ export class CostCenterManagementComponent {
       nameAr: raw.nameAr.trim(),
       nameEn: raw.nameEn.trim(),
       parentCostCenterPublicId: parent,
+      annualBudget: raw.annualBudget ?? null,
     };
     this.quickSaving.set(true);
     this.error.set(null);

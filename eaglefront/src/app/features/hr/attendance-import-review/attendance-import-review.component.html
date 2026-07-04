@@ -88,15 +88,136 @@
       </div>
     </div>
 
+    @if (isDraft() && hasEditPermission() && deviceCodeLinks().length > 0) {
+      <div class="surface-card am-link-panel">
+        <div class="am-link-panel__head">
+          <div>
+            <h2 class="am-link-panel__title">{{ 'attendanceImport.linkPanelTitle' | translate }}</h2>
+            <p class="am-link-panel__hint">{{ 'attendanceImport.linkPanelHint' | translate }}</p>
+            @if (unknownDeviceCount() > 0) {
+              <p class="am-link-panel__warn">
+                {{ 'attendanceImport.linkPanelUnknown' | translate: { count: unknownDeviceCount() } }}
+              </p>
+            }
+          </div>
+          <label class="am-field am-field--search">
+            <span class="am-field__label">{{ 'attendanceImport.filterEmployee' | translate }}</span>
+            <input
+              type="search"
+              class="am-select"
+              [value]="filterEmployeeSearch()"
+              (input)="filterEmployeeSearch.set($any($event.target).value)"
+              [placeholder]="'attendanceImport.filterEmployeePlaceholder' | translate"
+            />
+          </label>
+        </div>
+        <div class="am-table-scroll">
+          <table class="am-table am-table--compact">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'attendanceImport.colDeviceCode' | translate }}</th>
+                <th scope="col">{{ 'attendanceImport.colLineCount' | translate }}</th>
+                <th scope="col">{{ 'attendanceImport.colLineStatus' | translate }}</th>
+                <th scope="col">{{ 'attendanceImport.colLinkedEmployee' | translate }}</th>
+                <th scope="col">{{ 'attendanceImport.linkAction' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of deviceCodeLinks(); track row.deviceUserId) {
+                <tr [class.am-row--unknown]="row.lineStatus === 2">
+                  <td>
+                    <code class="am-device-code">{{ row.deviceUserId }}</code>
+                  </td>
+                  <td>{{ row.lineCount }}</td>
+                  <td>
+                    <span [class]="lineStatusClass(row)">{{ lineStatusKey(row) | translate }}</span>
+                  </td>
+                  <td>{{ row.employeePublicId ? row.employeeLabel : ('attendanceImport.notLinked' | translate) }}</td>
+                  <td>
+                    <select
+                      class="am-select am-select--wide"
+                      [disabled]="acting()"
+                      (change)="linkDeviceCode(row.deviceUserId, $any($event.target).value); $any($event.target).value = ''"
+                    >
+                      <option value="">{{ 'attendanceImport.mapEmployee' | translate }}</option>
+                      @for (e of filteredEmployees(); track e.publicId) {
+                        <option [value]="e.publicId">
+                          {{ e.employeeCode }} — {{ employeeOptionName(e) }}
+                        </option>
+                      }
+                    </select>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+    <div class="surface-card am-filters am-filters--table">
+      <div class="am-filters__row">
+        <label class="am-field am-field--wide">
+          <span class="am-field__label">{{ 'attendanceImport.filterSearch' | translate }}</span>
+          <input
+            type="search"
+            class="am-select"
+            [value]="filterSearch()"
+            (input)="filterSearch.set($any($event.target).value)"
+            [placeholder]="'attendanceImport.filterSearchPlaceholder' | translate"
+          />
+        </label>
+        <label class="am-field">
+          <span class="am-field__label">{{ 'attendanceImport.colLineStatus' | translate }}</span>
+          <select class="am-select" [value]="filterLineStatus()" (change)="filterLineStatus.set($any($event.target).value)">
+            <option value="all">{{ 'attendanceImport.filterStatusAll' | translate }}</option>
+            <option value="1">{{ 'attendanceImport.lineMatched' | translate }}</option>
+            <option value="2">{{ 'attendanceImport.lineUnknown' | translate }}</option>
+            <option value="3">{{ 'attendanceImport.lineConflict' | translate }}</option>
+            <option value="4">{{ 'attendanceImport.lineSkipped' | translate }}</option>
+          </select>
+        </label>
+        <label class="am-field">
+          <span class="am-field__label">{{ 'attendanceImport.filterFromDate' | translate }}</span>
+          <input
+            type="date"
+            class="am-select"
+            [value]="filterFromDate()"
+            (input)="filterFromDate.set($any($event.target).value)"
+          />
+        </label>
+        <label class="am-field">
+          <span class="am-field__label">{{ 'attendanceImport.filterToDate' | translate }}</span>
+          <input
+            type="date"
+            class="am-select"
+            [value]="filterToDate()"
+            (input)="filterToDate.set($any($event.target).value)"
+          />
+        </label>
+        <button type="button" class="am-btn am-btn--outline am-filters__apply" (click)="clearFilters()">
+          {{ 'attendanceImport.clearFilters' | translate }}
+        </button>
+      </div>
+      <p class="am-filters__count">
+        {{
+          'attendanceImport.filterResultCount'
+            | translate: { shown: filteredLines().length, total: b.lines.length }
+        }}
+      </p>
+    </div>
+
     <div class="surface-card am-table-card" [class.am-table-card--busy]="acting()">
       <div class="am-table-scroll">
         <table class="am-table">
           <thead>
             <tr>
               <th scope="col">{{ 'attendanceImport.colEmployee' | translate }}</th>
+              <th scope="col">{{ 'attendanceImport.colDeviceCode' | translate }}</th>
               <th scope="col">{{ 'attendanceManagement.colDate' | translate }}</th>
               <th scope="col">{{ 'attendanceManagement.colCheckIn' | translate }}</th>
               <th scope="col">{{ 'attendanceManagement.colCheckOut' | translate }}</th>
+              <th scope="col">{{ 'attendanceImport.colWorkHours' | translate }}</th>
               <th scope="col">{{ 'attendanceManagement.colStatus' | translate }}</th>
               <th scope="col">{{ 'attendanceImport.colLineStatus' | translate }}</th>
               @if (isDraft() && hasEditPermission()) {
@@ -105,37 +226,49 @@
             </tr>
           </thead>
           <tbody>
-            @for (line of b.lines; track line.publicId) {
+            @if (filteredLines().length === 0) {
               <tr>
+                <td [attr.colspan]="isDraft() && hasEditPermission() ? 9 : 8" class="am-table__empty">
+                  {{ 'attendanceImport.filterEmpty' | translate }}
+                </td>
+              </tr>
+            }
+            @for (line of filteredLines(); track line.publicId) {
+              <tr [class.am-row--unknown]="isUnknown(line)">
                 <td>
                   <div class="am-employee">
                     <span class="am-employee__avatar" aria-hidden="true">{{ employeeInitials(line) }}</span>
                     <div>
                       <span class="am-employee__name">{{ employeeLabel(line) }}</span>
-                      <span class="am-employee__role">{{ line.deviceUserId }}</span>
+                      @if (line.employeeCode) {
+                        <span class="am-employee__role">{{ line.employeeCode }}</span>
+                      }
                     </div>
                   </div>
                 </td>
+                <td><code class="am-device-code">{{ line.deviceUserId }}</code></td>
                 <td>{{ formatDate(line.workDate) }}</td>
                 <td>{{ formatTime(line.checkInAt) }}</td>
                 <td>{{ formatTime(line.checkOutAt) }}</td>
+                <td class="am-hours">{{ workHoursLabel(line) }}</td>
                 <td>{{ proposedStatusKey(line.proposedStatus) | translate }}</td>
                 <td><span [class]="lineStatusClass(line)">{{ lineStatusKey(line) | translate }}</span></td>
                 @if (isDraft() && hasEditPermission()) {
                   <td>
                     <div class="am-table__actions">
-                      @if (line.lineStatus === 2) {
-                        <select
-                          class="am-select"
-                          (change)="mapEmployee(line.publicId, $any($event.target).value)"
-                        >
-                          <option value="">{{ 'attendanceImport.mapEmployee' | translate }}</option>
-                          @for (e of employees(); track e.publicId) {
-                            <option [value]="e.publicId">{{ e.employeeCode }} — {{ employeeOptionName(e) }}</option>
-                          }
-                        </select>
-                      }
-                      @if (line.lineStatus === 3) {
+                      <select
+                        class="am-select"
+                        [disabled]="acting()"
+                        (change)="mapEmployee(line.publicId, $any($event.target).value); $any($event.target).value = ''"
+                      >
+                        <option value="">{{ 'attendanceImport.mapEmployee' | translate }}</option>
+                        @for (e of filteredEmployees(); track e.publicId) {
+                          <option [value]="e.publicId">
+                            {{ e.employeeCode }} — {{ employeeOptionName(e) }}
+                          </option>
+                        }
+                      </select>
+                      @if (isConflict(line)) {
                         <button
                           type="button"
                           class="am-btn am-btn--outline am-btn--sm"

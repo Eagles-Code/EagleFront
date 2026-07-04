@@ -95,6 +95,53 @@ export class InventoryBatchesService {
       );
   }
 
+  /** Recommendation only — never forced. `GET inventory/batches/recommend-fefo` */
+  recommendFefo(query: {
+    warehousePublicId: string;
+    productPublicId: string;
+    productVariantPublicId?: string | null;
+    requiredQty?: number | null;
+  }): Observable<{
+    batchPublicId: string;
+    batchNo: string;
+    expiryDate: string | null;
+    qtyOnHand: number;
+    unitCost: number;
+  } | null> {
+    let params = new HttpParams()
+      .set('warehousePublicId', query.warehousePublicId)
+      .set('productPublicId', query.productPublicId);
+    const variant = query.productVariantPublicId?.trim();
+    if (variant) {
+      params = params.set('productVariantPublicId', variant);
+    }
+    if (query.requiredQty != null && query.requiredQty > 0) {
+      params = params.set('requiredQty', String(query.requiredQty));
+    }
+    return this.http
+      .get<ApiResponse<unknown>>('inventory/batches/recommend-fefo', { params })
+      .pipe(
+        map(unwrapApiResponse),
+        map((raw) => {
+          if (!raw || typeof raw !== 'object') {
+            return null;
+          }
+          const o = raw as Record<string, unknown>;
+          const id = String(o['batchPublicId'] ?? o['BatchPublicId'] ?? '').trim();
+          if (!id) {
+            return null;
+          }
+          return {
+            batchPublicId: id,
+            batchNo: String(o['batchNo'] ?? o['BatchNo'] ?? ''),
+            expiryDate: (o['expiryDate'] ?? o['ExpiryDate'] ?? null) as string | null,
+            qtyOnHand: Number(o['qtyOnHand'] ?? o['QtyOnHand'] ?? 0),
+            unitCost: Number(o['unitCost'] ?? o['UnitCost'] ?? 0),
+          };
+        }),
+      );
+  }
+
   /** `POST /api/inventory/batches` */
   create(payload: InventoryBatchCreatePayload): Observable<string> {
     return this.http

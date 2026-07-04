@@ -13,6 +13,7 @@ import { RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
 import { AccountsService } from '../../../core/accounting/accounts.service';
 import { AccountingReportsService } from '../../../core/accounting/accounting-reports.service';
+import { CostCentersService } from '../../../core/accounting/cost-centers.service';
 import { JOURNAL_ENTRY_PERMISSIONS } from '../../../core/accounting/journal-entry-permissions';
 import { REPORT_PERMISSIONS } from '../../../core/accounting/report-permissions';
 import { buildAccountingReportDocument } from '../../../core/print-export/mappers/accounting-report.mapper';
@@ -25,6 +26,7 @@ import { TokenStore } from '../../../core/auth/token-store.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { AccountLookupDto } from '../../../core/models/account.model';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
+import type { CostCenterLookupDto } from '../../../core/models/cost-center.model';
 import { accountLookupLabel } from '../../accounts/account-tree.util';
 import { branchLookupLabel } from '../../journal-entries/journal-entry.utils';
 import { accountingReportsAppPath } from '../accounting-reports.routes';
@@ -53,6 +55,7 @@ export class GeneralLedgerReportComponent extends BaseReportComponent {
   private readonly reportsApi = inject(AccountingReportsService);
   private readonly accountsApi = inject(AccountsService);
   private readonly branchLookupApi = inject(BranchLookupService);
+  private readonly costCentersApi = inject(CostCentersService);
   private readonly filterState = inject(ReportFilterStateService);
   private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly destroyRef = inject(DestroyRef);
@@ -69,6 +72,7 @@ export class GeneralLedgerReportComponent extends BaseReportComponent {
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
+  protected readonly costCenters = signal<CostCenterLookupDto[]>([]);
   protected readonly accounts = signal<AccountLookupDto[]>([]);
   protected readonly allRows = signal<LedgerTableRow[]>([]);
   protected readonly pageIndex = signal(0);
@@ -77,6 +81,7 @@ export class GeneralLedgerReportComponent extends BaseReportComponent {
   protected readonly filterFrom = signal(currentYearDateRange().from);
   protected readonly filterTo = signal(currentYearDateRange().to);
   protected readonly filterAccountId = signal('');
+  protected readonly filterCostCenterId = signal('');
 
   protected readonly totals = computed(() => ledgerTotals(this.allRows().map((r) => r)));
   protected readonly pageSlice = computed(() => {
@@ -126,6 +131,10 @@ export class GeneralLedgerReportComponent extends BaseReportComponent {
         .lookup(true, false)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({ next: (a) => this.accounts.set(a), error: () => this.accounts.set([]) });
+      this.costCentersApi
+        .lookup()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ next: (items) => this.costCenters.set(items), error: () => this.costCenters.set([]) });
     });
   }
 
@@ -143,6 +152,11 @@ export class GeneralLedgerReportComponent extends BaseReportComponent {
   protected branchLabel(id: string): string {
     const b = this.branches().find((x) => x.publicId === id);
     return b ? branchLookupLabel(b, this.lang()) : id;
+  }
+
+  protected costCenterLabel(cc: CostCenterLookupDto): string {
+    const name = this.lang() === 'ar' ? cc.nameAr : cc.nameEn;
+    return `${cc.code} — ${name}`;
   }
 
   protected accountLabel(a: AccountLookupDto): string {
@@ -178,11 +192,18 @@ export class GeneralLedgerReportComponent extends BaseReportComponent {
     if (!branchId || !accountId || !this.hasViewPermission()) {
       return;
     }
+    const costCenterPublicId = this.filterCostCenterId().trim() || null;
+    this.filterState.write({
+      branchPublicId: this.filterBranchId(),
+      from: this.filterFrom(),
+      to: this.filterTo(),
+      costCenterPublicId: costCenterPublicId ?? '',
+    });
     this.filterState.recordLastReport('general-ledger', 'دفتر الأستاذ العام', 'General ledger');
     this.loading.set(true);
     this.error.set(null);
     this.reportsApi
-      .getGeneralLedger(branchId, this.filterFrom(), this.filterTo(), accountId)
+      .getGeneralLedger(branchId, this.filterFrom(), this.filterTo(), accountId, costCenterPublicId)
       .pipe(
         finalize(() => this.loading.set(false)),
         catchError((err) => {
@@ -271,6 +292,7 @@ export class GeneralLedgerReportComponent extends BaseReportComponent {
       this.filterBranchId.set(saved.branchPublicId || branch);
       this.filterFrom.set(saved.from);
       this.filterTo.set(saved.to);
+      this.filterCostCenterId.set(saved.costCenterPublicId ?? '');
     } else {
       this.filterBranchId.set(branch);
     }

@@ -118,6 +118,10 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         viewPermission: INVENTORY_BALANCE_PERMISSIONS.create,
       },
       {
+        path: '/app/inventory/write-offs',
+        labelKey: 'shell.nav.items.inventoryWriteOffs',
+      },
+      {
         path: '/app/inventory/transfers',
         labelKey: 'shell.nav.items.inventoryTransfers',
         viewPermission: INVENTORY_TRANSFER_PERMISSIONS.view,

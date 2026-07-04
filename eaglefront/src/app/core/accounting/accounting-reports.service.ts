@@ -48,8 +48,16 @@ export class AccountingReportsService {
     );
   }
 
-  getTrialBalance(branchPublicId: string, asOf: string): Observable<TrialBalanceRowDto[]> {
-    const params = new HttpParams().set('branchPublicId', branchPublicId).set('asOf', asOf);
+  getTrialBalance(
+    branchPublicId: string,
+    asOf: string,
+    costCenterPublicId?: string | null,
+  ): Observable<TrialBalanceRowDto[]> {
+    let params = new HttpParams().set('branchPublicId', branchPublicId).set('asOf', asOf);
+    const ccId = costCenterPublicId?.trim();
+    if (ccId) {
+      params = params.set('costCenterPublicId', ccId);
+    }
     return this.http.get<ApiResponse<unknown>>(`${this.base}/trial-balance`, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => (Array.isArray(raw) ? raw : []).map((row) => normalizeTrialBalanceRow(row))),
@@ -102,6 +110,7 @@ export class AccountingReportsService {
     from: string,
     to: string,
     accountPublicId?: string | null,
+    costCenterPublicId?: string | null,
   ): Observable<GeneralLedgerRowDto[]> {
     let params = new HttpParams()
       .set('branchPublicId', branchPublicId)
@@ -111,25 +120,46 @@ export class AccountingReportsService {
     if (accountId) {
       params = params.set('accountPublicId', accountId);
     }
+    const ccId = costCenterPublicId?.trim();
+    if (ccId) {
+      params = params.set('costCenterPublicId', ccId);
+    }
     return this.http.get<ApiResponse<unknown>>(`${this.base}/general-ledger`, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => (Array.isArray(raw) ? raw : []).map((row) => normalizeGeneralLedgerRow(row))),
     );
   }
 
-  getIncomeStatement(branchPublicId: string, from: string, to: string): Observable<IncomeStatementDto> {
-    const params = new HttpParams()
+  getIncomeStatement(
+    branchPublicId: string,
+    from: string,
+    to: string,
+    costCenterPublicId?: string | null,
+  ): Observable<IncomeStatementDto> {
+    let params = new HttpParams()
       .set('branchPublicId', branchPublicId)
       .set('from', from)
       .set('to', to);
+    const ccId = costCenterPublicId?.trim();
+    if (ccId) {
+      params = params.set('costCenterPublicId', ccId);
+    }
     return this.http.get<ApiResponse<unknown>>(`${this.base}/income-statement`, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizeIncomeStatement(raw)),
     );
   }
 
-  getBalanceSheet(branchPublicId: string, asOf: string): Observable<BalanceSheetDto> {
-    const params = new HttpParams().set('branchPublicId', branchPublicId).set('asOf', asOf);
+  getBalanceSheet(
+    branchPublicId: string,
+    asOf: string,
+    costCenterPublicId?: string | null,
+  ): Observable<BalanceSheetDto> {
+    let params = new HttpParams().set('branchPublicId', branchPublicId).set('asOf', asOf);
+    const ccId = costCenterPublicId?.trim();
+    if (ccId) {
+      params = params.set('costCenterPublicId', ccId);
+    }
     return this.http.get<ApiResponse<unknown>>(`${this.base}/balance-sheet`, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizeBalanceSheet(raw)),

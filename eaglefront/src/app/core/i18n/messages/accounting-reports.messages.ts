@@ -187,6 +187,13 @@ export const AR_ACCOUNTING_REPORTS_MESSAGES = {
     openingBalancesDesc:
       'الحساب المقابل المركزي لقيود الأرصدة الافتتاحية (خزائن، بنوك، شركاء، مخزون). القيمة الافتراضية: 3010100000002 — حساب أرصدة افتتاحية.',
     openingBalancesCounterpart: 'حساب أرصدة افتتاحية (مقابل)',
+    inventoryAdjustmentsTitle: 'تسويات المخزون',
+    inventoryAdjustmentsDesc:
+      'حسابات أرباح/خسائر الجرد ومصروف التلف وخسارة انتهاء الصلاحية المستخدمة عند الترحيل المحاسبي.',
+    inventoryAdjustmentGain: 'حساب أرباح الجرد',
+    inventoryAdjustmentLoss: 'حساب خسائر الجرد',
+    inventoryDamageExpense: 'حساب مصروف التلف',
+    inventoryExpiryLoss: 'حساب خسارة انتهاء الصلاحية',
     paymentMethodsTitle: 'حسابات طرق الدفع',
     paymentMethodsDesc: 'أوراق القبض/الدفع والحسابات البنكية الافتراضية للفيزا وانستا باي.',
     notesReceivable: 'حساب أوراق القبض',
@@ -474,6 +481,13 @@ export const EN_ACCOUNTING_REPORTS_MESSAGES = {
     openingBalancesDesc:
       'Central counterpart account for posted opening balance entries (safes, banks, partners, inventory). Default: 3010100000002 — Opening Balance Equity.',
     openingBalancesCounterpart: 'Opening balance equity (counterpart)',
+    inventoryAdjustmentsTitle: 'Inventory adjustments',
+    inventoryAdjustmentsDesc:
+      'Gain/loss accounts for inventory counts and damage/expiry write-offs used in GL posting.',
+    inventoryAdjustmentGain: 'Inventory count gain account',
+    inventoryAdjustmentLoss: 'Inventory count loss account',
+    inventoryDamageExpense: 'Damage expense account',
+    inventoryExpiryLoss: 'Expiry loss account',
     paymentMethodsTitle: 'Payment method accounts',
     paymentMethodsDesc: 'Notes receivable/payable and default bank accounts for card and Instapay.',
     notesReceivable: 'Notes receivable account',

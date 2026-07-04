@@ -88,6 +88,20 @@ export class ExpenseDetailsModalComponent {
       : d.expenseCategoryNameAr || d.expenseCategoryNameEn;
   }
 
+  protected costCenterLabel(d: ExpenseDetailDto): string {
+    if (!d.costCenterPublicId?.trim()) {
+      return '—';
+    }
+    const ar = d.costCenterNameAr?.trim();
+    const en = d.costCenterNameEn?.trim();
+    const name = this.lang() === 'en' ? en || ar : ar || en;
+    const code = d.costCenterCode?.trim();
+    if (name && code) {
+      return `${code} — ${name}`;
+    }
+    return name || code || '—';
+  }
+
   protected amountDisplay(d: ExpenseDetailDto): string {
     return `${formatMoney(d.amount, this.lang())} ${d.currencyCode}`.trim();
   }

@@ -120,3 +120,16 @@ export interface UpdateAttendanceImportLinePayload {
   skip?: boolean;
   overwriteOnPost?: boolean;
 }
+
+/** ZKT device read strategy: auto | buffered | direct */
+export type ZktAttendanceReadMode = 'auto' | 'buffered' | 'direct';
+
+export interface ZktAttendanceReadMethodDto {
+  mode: ZktAttendanceReadMode;
+  succeeded: boolean;
+  totalPunches: number;
+  punchesInRange: number;
+  minDate: string | null;
+  maxDate: string | null;
+  error: string | null;
+}

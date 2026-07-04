@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
 import { EmployeesService } from '../../../core/hr/employees.service';
@@ -17,13 +18,23 @@ import {
 import { AttendanceImportsService } from '../../../core/hr/attendance-imports.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
-import type { AttendanceImportBatchDetailDto } from '../../../core/models/attendance-import.model';
-import { IMPORT_STATUS_DRAFT } from '../../../core/models/attendance-import.model';
+import type {
+  AttendanceImportBatchDetailDto,
+  AttendanceImportLineDto,
+  AttendanceImportLineStatus,
+} from '../../../core/models/attendance-import.model';
+import {
+  IMPORT_STATUS_DRAFT,
+  LINE_CONFLICT,
+  LINE_SKIPPED,
+  LINE_UNKNOWN,
+} from '../../../core/models/attendance-import.model';
 import type { EmployeeLookupItemDto } from '../../../core/models/employee.model';
 import {
   attendanceStatusLabelKey,
   formatAttendanceDate,
   formatAttendanceTime,
+  parseAttendanceDateTime,
 } from '../attendance.util';
 import {
   formatImportSummary,
@@ -34,6 +45,14 @@ import {
   lineStatusLabelKey,
   resolveAttendanceImportError,
 } from '../attendance-import.util';
+
+export interface DeviceCodeLinkRow {
+  deviceUserId: string;
+  lineCount: number;
+  lineStatus: AttendanceImportLineStatus;
+  employeePublicId: string | null;
+  employeeLabel: string | null;
+}
 
 @Component({
   selector: 'app-attendance-import-review',
@@ -58,8 +77,101 @@ export class AttendanceImportReviewComponent {
   protected readonly success = createTransientMessageSignal();
   protected readonly confirmPost = signal(false);
 
+  protected readonly filterSearch = signal('');
+  protected readonly filterLineStatus = signal<'all' | '1' | '2' | '3' | '4'>('all');
+  protected readonly filterFromDate = signal('');
+  protected readonly filterToDate = signal('');
+  protected readonly filterEmployeeSearch = signal('');
+
   protected readonly lang = computed(() => this.i18n.lang());
   protected readonly isDraft = computed(() => this.batch()?.status === IMPORT_STATUS_DRAFT);
+
+  protected readonly filteredLines = computed(() => {
+    const lines = this.batch()?.lines ?? [];
+    const q = this.filterSearch().trim().toLowerCase();
+    const status = this.filterLineStatus();
+    const from = this.filterFromDate().trim();
+    const to = this.filterToDate().trim();
+
+    return lines.filter((line) => {
+      if (status !== 'all' && String(line.lineStatus) !== status) {
+        return false;
+      }
+      const workDate = (line.workDate ?? '').slice(0, 10);
+      if (from && workDate < from) {
+        return false;
+      }
+      if (to && workDate > to) {
+        return false;
+      }
+      if (!q) {
+        return true;
+      }
+      const hay = [
+        line.deviceUserId,
+        line.employeeCode,
+        line.employeeNameAr,
+        line.employeeNameEn,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  });
+
+  /** Unique device codes that need linking (unknown) or can be re-linked. */
+  protected readonly deviceCodeLinks = computed((): DeviceCodeLinkRow[] => {
+    const lines = this.batch()?.lines ?? [];
+    const map = new Map<string, DeviceCodeLinkRow>();
+    for (const line of lines) {
+      if (line.lineStatus === LINE_SKIPPED) {
+        continue;
+      }
+      const key = line.deviceUserId.trim();
+      if (!key) {
+        continue;
+      }
+      const existing = map.get(key);
+      if (existing) {
+        existing.lineCount += 1;
+        continue;
+      }
+      map.set(key, {
+        deviceUserId: key,
+        lineCount: 1,
+        lineStatus: line.lineStatus,
+        employeePublicId: line.employeePublicId,
+        employeeLabel: this.employeeLabel(line),
+      });
+    }
+    return [...map.values()].sort((a, b) => {
+      // Unknown first, then by device id.
+      if (a.lineStatus === LINE_UNKNOWN && b.lineStatus !== LINE_UNKNOWN) {
+        return -1;
+      }
+      if (b.lineStatus === LINE_UNKNOWN && a.lineStatus !== LINE_UNKNOWN) {
+        return 1;
+      }
+      return a.deviceUserId.localeCompare(b.deviceUserId, undefined, { numeric: true });
+    });
+  });
+
+  protected readonly unknownDeviceCount = computed(
+    () => this.deviceCodeLinks().filter((r) => r.lineStatus === LINE_UNKNOWN).length,
+  );
+
+  protected readonly filteredEmployees = computed(() => {
+    const q = this.filterEmployeeSearch().trim().toLowerCase();
+    const list = this.employees();
+    if (!q) {
+      return list;
+    }
+    return list.filter((e) => {
+      const hay = [e.employeeCode, e.displayNameAr, e.displayNameEn].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+  });
 
   constructor() {
     const publicId = this.route.snapshot.paramMap.get('publicId') ?? '';
@@ -77,14 +189,18 @@ export class AttendanceImportReviewComponent {
   protected employeeLabel(line: {
     employeeNameAr?: string | null;
     employeeNameEn?: string | null;
+    employeeCode?: string | null;
     deviceUserId: string;
   }): string {
     const ar = line.employeeNameAr?.trim();
     const en = line.employeeNameEn?.trim();
-    if (this.lang() === 'en') {
-      return en || ar || line.deviceUserId;
+    const code = line.employeeCode?.trim();
+    const name =
+      this.lang() === 'en' ? en || ar || '' : ar || en || '';
+    if (name && code) {
+      return `${code} — ${name}`;
     }
-    return ar || en || line.deviceUserId;
+    return name || code || line.deviceUserId;
   }
 
   protected employeeInitials(line: {
@@ -109,8 +225,41 @@ export class AttendanceImportReviewComponent {
     return formatAttendanceTime(iso, this.lang());
   }
 
+  /** Actual worked hours from check-in / check-out (supports overnight). */
+  protected workHoursLabel(line: AttendanceImportLineDto): string {
+    if (!line.checkInAt?.trim() || !line.checkOutAt?.trim()) {
+      return '—';
+    }
+    const start = this.toLocalDate(line.checkInAt);
+    const end = this.toLocalDate(line.checkOutAt);
+    if (!start || !end) {
+      return '—';
+    }
+    let ms = end.getTime() - start.getTime();
+    if (ms < 0) {
+      ms += 24 * 60 * 60 * 1000;
+    }
+    const totalMinutes = Math.round(ms / 60_000);
+    if (totalMinutes <= 0) {
+      return '—';
+    }
+    const h = Math.floor(totalMinutes / 60);
+    const m = totalMinutes % 60;
+    return this.i18n.translate('attendanceImport.workHoursValue', {
+      hours: h,
+      minutes: String(m).padStart(2, '0'),
+    });
+  }
+
   protected summaryText(): string {
     return formatImportSummary(this.batch()?.summaryJson ?? null, this.i18n);
+  }
+
+  protected clearFilters(): void {
+    this.filterSearch.set('');
+    this.filterLineStatus.set('all');
+    this.filterFromDate.set('');
+    this.filterToDate.set('');
   }
 
   protected reload(publicId?: string): void {
@@ -131,9 +280,10 @@ export class AttendanceImportReviewComponent {
     });
   }
 
+  /** Link one line to an employee. */
   protected mapEmployee(linePublicId: string, employeePublicId: string): void {
     const b = this.batch();
-    if (!b || !this.hasEditPermission()) {
+    if (!b || !this.hasEditPermission() || !employeePublicId) {
       return;
     }
     this.acting.set(true);
@@ -141,7 +291,47 @@ export class AttendanceImportReviewComponent {
       .updateLine(b.publicId, linePublicId, { employeePublicId })
       .pipe(finalize(() => this.acting.set(false)))
       .subscribe({
-        next: () => this.reload(),
+        next: () => {
+          this.success.set(this.i18n.translate('attendanceImport.linkSuccess'));
+          this.reload();
+        },
+        error: (err: unknown) => this.error.set(resolveAttendanceImportError(err, this.i18n)),
+      });
+  }
+
+  /**
+   * Link a fingerprint device code to an employee for all lines with that code.
+   */
+  protected linkDeviceCode(deviceUserId: string, employeePublicId: string): void {
+    const b = this.batch();
+    if (!b || !this.hasEditPermission() || !employeePublicId) {
+      return;
+    }
+    const targets = b.lines.filter(
+      (l) => l.deviceUserId.trim() === deviceUserId.trim() && l.lineStatus !== LINE_SKIPPED,
+    );
+    if (targets.length === 0) {
+      return;
+    }
+
+    this.acting.set(true);
+    this.error.set(null);
+    forkJoin(
+      targets.map((line) =>
+        this.api.updateLine(b.publicId, line.publicId, { employeePublicId }),
+      ),
+    )
+      .pipe(finalize(() => this.acting.set(false)))
+      .subscribe({
+        next: () => {
+          this.success.set(
+            this.i18n.translate('attendanceImport.linkDeviceSuccess', {
+              code: deviceUserId,
+              count: targets.length,
+            }),
+          );
+          this.reload();
+        },
         error: (err: unknown) => this.error.set(resolveAttendanceImportError(err, this.i18n)),
       });
   }
@@ -249,5 +439,29 @@ export class AttendanceImportReviewComponent {
     return this.lang() === 'en'
       ? e.displayNameEn || e.displayNameAr || e.employeeCode
       : e.displayNameAr || e.displayNameEn || e.employeeCode;
+  }
+
+  protected isUnknown(line: AttendanceImportLineDto): boolean {
+    return line.lineStatus === LINE_UNKNOWN;
+  }
+
+  protected isConflict(line: AttendanceImportLineDto): boolean {
+    return line.lineStatus === LINE_CONFLICT;
+  }
+
+  private toLocalDate(iso: string): Date | null {
+    const parts = parseAttendanceDateTime(iso);
+    if (!parts) {
+      return null;
+    }
+    return new Date(
+      Number(parts.date.slice(0, 4)),
+      Number(parts.date.slice(5, 7)) - 1,
+      Number(parts.date.slice(8, 10)),
+      Number(parts.hours),
+      Number(parts.minutes),
+      0,
+      0,
+    );
   }
 }

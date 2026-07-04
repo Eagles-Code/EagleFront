@@ -80,7 +80,13 @@ export interface PurchaseRequestBudgetContextDto {
   costCenterNameEn?: string | null;
   annualBudget?: number | null;
   committedAmount?: number | null;
+  actualAmount?: number | null;
   availableBudget?: number | null;
+  utilizationPercent?: number | null;
+  isOverBudget?: boolean;
+  fiscalYearPublicId?: string | null;
+  periodStart?: string | null;
+  periodEnd?: string | null;
 }
 
 export interface PurchaseRequestAttachmentDto {

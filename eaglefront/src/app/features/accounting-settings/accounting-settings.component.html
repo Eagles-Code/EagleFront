@@ -229,6 +229,122 @@
 
           <section class="surface-card acs-card">
             <header class="acs-card__head acs-card__head--stack">
+              <span class="material-symbols-outlined" translate="no">inventory_2</span>
+              <div>
+                <h2 class="acs-card__title">{{ 'accountingSettings.inventoryAdjustmentsTitle' | translate }}</h2>
+                <p class="acs-card__desc">{{ 'accountingSettings.inventoryAdjustmentsDesc' | translate }}</p>
+              </div>
+            </header>
+            <div class="acs-columns-2">
+              <label class="acs-account-field">
+                <span class="acs-account-field__label">{{
+                  'accountingSettings.inventoryAdjustmentGain' | translate
+                }}</span>
+                <div class="acs-account-field__box">
+                  <select
+                    class="acs-account-field__select"
+                    formControlName="inventoryAdjustmentGainAccountPublicId"
+                  >
+                    <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                    @for (a of accounts(); track a.publicId) {
+                      <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+                    }
+                  </select>
+                  @if (selectedAccountLabel('inventoryAdjustmentGainAccountPublicId'); as lbl) {
+                    <span class="acs-account-field__display">{{ lbl }}</span>
+                  } @else {
+                    <span class="acs-account-field__placeholder">{{
+                      'accountingSettings.accountNone' | translate
+                    }}</span>
+                  }
+                  <span class="material-symbols-outlined acs-account-field__chevron" translate="no"
+                    >expand_more</span
+                  >
+                </div>
+              </label>
+              <label class="acs-account-field">
+                <span class="acs-account-field__label">{{
+                  'accountingSettings.inventoryAdjustmentLoss' | translate
+                }}</span>
+                <div class="acs-account-field__box">
+                  <select
+                    class="acs-account-field__select"
+                    formControlName="inventoryAdjustmentLossAccountPublicId"
+                  >
+                    <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                    @for (a of accounts(); track a.publicId) {
+                      <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+                    }
+                  </select>
+                  @if (selectedAccountLabel('inventoryAdjustmentLossAccountPublicId'); as lbl) {
+                    <span class="acs-account-field__display">{{ lbl }}</span>
+                  } @else {
+                    <span class="acs-account-field__placeholder">{{
+                      'accountingSettings.accountNone' | translate
+                    }}</span>
+                  }
+                  <span class="material-symbols-outlined acs-account-field__chevron" translate="no"
+                    >expand_more</span
+                  >
+                </div>
+              </label>
+              <label class="acs-account-field">
+                <span class="acs-account-field__label">{{
+                  'accountingSettings.inventoryDamageExpense' | translate
+                }}</span>
+                <div class="acs-account-field__box">
+                  <select
+                    class="acs-account-field__select"
+                    formControlName="inventoryDamageExpenseAccountPublicId"
+                  >
+                    <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                    @for (a of accounts(); track a.publicId) {
+                      <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+                    }
+                  </select>
+                  @if (selectedAccountLabel('inventoryDamageExpenseAccountPublicId'); as lbl) {
+                    <span class="acs-account-field__display">{{ lbl }}</span>
+                  } @else {
+                    <span class="acs-account-field__placeholder">{{
+                      'accountingSettings.accountNone' | translate
+                    }}</span>
+                  }
+                  <span class="material-symbols-outlined acs-account-field__chevron" translate="no"
+                    >expand_more</span
+                  >
+                </div>
+              </label>
+              <label class="acs-account-field">
+                <span class="acs-account-field__label">{{
+                  'accountingSettings.inventoryExpiryLoss' | translate
+                }}</span>
+                <div class="acs-account-field__box">
+                  <select
+                    class="acs-account-field__select"
+                    formControlName="inventoryExpiryLossAccountPublicId"
+                  >
+                    <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                    @for (a of accounts(); track a.publicId) {
+                      <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+                    }
+                  </select>
+                  @if (selectedAccountLabel('inventoryExpiryLossAccountPublicId'); as lbl) {
+                    <span class="acs-account-field__display">{{ lbl }}</span>
+                  } @else {
+                    <span class="acs-account-field__placeholder">{{
+                      'accountingSettings.accountNone' | translate
+                    }}</span>
+                  }
+                  <span class="material-symbols-outlined acs-account-field__chevron" translate="no"
+                    >expand_more</span
+                  >
+                </div>
+              </label>
+            </div>
+          </section>
+
+          <section class="surface-card acs-card">
+            <header class="acs-card__head acs-card__head--stack">
               <span class="material-symbols-outlined" translate="no">payments</span>
               <div>
                 <h2 class="acs-card__title">{{ 'accountingSettings.paymentMethodsTitle' | translate }}</h2>

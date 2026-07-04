@@ -18,7 +18,11 @@ import { AttendanceDevicesService } from '../../../core/hr/attendance-devices.se
 import { AttendanceImportsService } from '../../../core/hr/attendance-imports.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
-import type { AttendanceDeviceListItemDto } from '../../../core/models/attendance-import.model';
+import type {
+  AttendanceDeviceListItemDto,
+  ZktAttendanceReadMethodDto,
+  ZktAttendanceReadMode,
+} from '../../../core/models/attendance-import.model';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import { defaultAttendanceDateRange, pickDefaultBranchPublicId } from '../attendance.util';
 import { resolveAttendanceImportError } from '../attendance-import.util';
@@ -51,7 +55,10 @@ export class AttendanceImportWizardComponent {
   protected readonly devices = signal<AttendanceDeviceListItemDto[]>([]);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly loading = signal(false);
+  protected readonly probing = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly pullMethods = signal<ZktAttendanceReadMethodDto[]>([]);
+  protected readonly selectedReadMode = signal<ZktAttendanceReadMode>('auto');
 
   protected readonly lang = computed(() => this.i18n.lang());
 
@@ -77,17 +84,79 @@ export class AttendanceImportWizardComponent {
   protected setTab(t: ImportTab): void {
     this.tab.set(t);
     this.error.set(null);
+    this.pullMethods.set([]);
   }
 
   protected onBranchChange(value: string): void {
     this.branchId.set(value);
+    this.pullMethods.set([]);
     this.loadDevices(value);
+  }
+
+  protected onDeviceChange(value: string): void {
+    this.deviceId.set(value);
+    this.pullMethods.set([]);
   }
 
   protected onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
     this.selectedFile.set(file);
+  }
+
+  protected readModeLabel(mode: ZktAttendanceReadMode): string {
+    return this.i18n.translate(`attendanceImport.readMode.${mode}`);
+  }
+
+  protected readModeHint(mode: ZktAttendanceReadMode): string {
+    return this.i18n.translate(`attendanceImport.readModeHint.${mode}`);
+  }
+
+  protected methodSummary(m: ZktAttendanceReadMethodDto): string {
+    if (!m.succeeded) {
+      return m.error?.trim() || this.i18n.translate('attendanceImport.probeFailed');
+    }
+    return this.i18n.translate('attendanceImport.probeSummary', {
+      inRange: m.punchesInRange,
+      total: m.totalPunches,
+      min: m.minDate ?? '—',
+      max: m.maxDate ?? '—',
+    });
+  }
+
+  protected probeMethods(): void {
+    if (!this.hasImportPermission()) {
+      return;
+    }
+    const dev = this.deviceId().trim();
+    if (!dev) {
+      this.error.set(this.i18n.translate('attendanceImport.deviceRequired'));
+      return;
+    }
+
+    this.probing.set(true);
+    this.error.set(null);
+    this.pullMethods.set([]);
+
+    this.importsApi
+      .probePullOptions(dev, this.fromDate(), this.toDate())
+      .pipe(finalize(() => this.probing.set(false)))
+      .subscribe({
+        next: (methods) => {
+          this.pullMethods.set(methods);
+          const best =
+            methods.find((m) => m.mode === 'auto' && m.punchesInRange > 0) ??
+            methods
+              .filter((m) => m.succeeded && m.punchesInRange > 0)
+              .sort((a, b) => b.punchesInRange - a.punchesInRange)[0] ??
+            methods.find((m) => m.mode === 'auto') ??
+            methods[0];
+          if (best) {
+            this.selectedReadMode.set(best.mode);
+          }
+        },
+        error: (err: unknown) => this.error.set(resolveAttendanceImportError(err, this.i18n)),
+      });
   }
 
   protected submit(): void {
@@ -130,8 +199,11 @@ export class AttendanceImportWizardComponent {
       this.error.set(this.i18n.translate('attendanceImport.deviceRequired'));
       return;
     }
+
+    // Probe is optional; default pull mode is auto (best of buffered/direct).
+    const mode = this.pullMethods().length > 0 ? this.selectedReadMode() : 'auto';
     this.importsApi
-      .pullFromDevice(dev, this.fromDate(), this.toDate())
+      .pullFromDevice(dev, this.fromDate(), this.toDate(), mode)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: done,

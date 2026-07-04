@@ -235,6 +235,10 @@
               <strong>{{ budget.committedAmount ?? 0 | number: '1.2-2' }}</strong>
             </div>
             <div>
+              <span>{{ 'purchaseRequestDetail.actual' | translate }}</span>
+              <strong>{{ budget.actualAmount ?? 0 | number: '1.2-2' }}</strong>
+            </div>
+            <div>
               <span>{{ 'purchaseRequestDetail.available' | translate }}</span>
               <strong>{{ budget.availableBudget ?? 0 | number: '1.2-2' }}</strong>
             </div>

@@ -1,0 +1,111 @@
+<section class="iwo-page">
+  <header class="iwo-masthead">
+    <h1 class="iwo-masthead__title">{{ 'inventoryWriteOffs.title' | translate }}</h1>
+    <p class="iwo-masthead__description">{{ 'inventoryWriteOffs.subtitle' | translate }}</p>
+  </header>
+
+  @if (error(); as err) {
+    <div class="iwo-banner iwo-banner--error" role="alert">{{ err }}</div>
+  }
+
+  <form class="surface-card iwo-form" [formGroup]="form" (ngSubmit)="create()">
+    <app-form-field label="inventoryWriteOffs.warehouse" [control]="form.controls.warehousePublicId">
+      <select class="iwo-control iwo-control--select" formControlName="warehousePublicId">
+        <option value="">—</option>
+        @for (w of warehouses(); track w.publicId) {
+          <option [value]="w.publicId">{{ optionLabel(w) }}</option>
+        }
+      </select>
+    </app-form-field>
+
+    <app-form-field label="inventoryWriteOffs.product" [control]="form.controls.productPublicId">
+      <select
+        class="iwo-control iwo-control--select"
+        formControlName="productPublicId"
+        (change)="onProductChange()"
+      >
+        <option value="">—</option>
+        @for (p of products(); track p.publicId) {
+          <option [value]="p.publicId">{{ optionLabel(p) }}</option>
+        }
+      </select>
+    </app-form-field>
+
+    <app-form-field label="inventoryWriteOffs.type" [control]="form.controls.writeOffType">
+      <select class="iwo-control iwo-control--select" formControlName="writeOffType">
+        <option [value]="WriteOffType.Damage">{{ 'inventoryWriteOffs.damage' | translate }}</option>
+        <option [value]="WriteOffType.Expiry">{{ 'inventoryWriteOffs.expiry' | translate }}</option>
+      </select>
+    </app-form-field>
+
+    <app-form-field label="inventoryWriteOffs.qty" [control]="form.controls.quantity">
+      <input
+        class="iwo-control"
+        type="number"
+        formControlName="quantity"
+        min="0.0001"
+        step="any"
+      />
+    </app-form-field>
+
+    <app-form-field label="inventoryWriteOffs.date" [control]="form.controls.writeOffDate">
+      <input class="iwo-control" type="date" formControlName="writeOffDate" />
+    </app-form-field>
+
+    <app-form-field label="inventoryWriteOffs.reason" [control]="form.controls.reason">
+      <input class="iwo-control" type="text" formControlName="reason" />
+    </app-form-field>
+
+    <input type="hidden" formControlName="unitPublicId" />
+    <input type="hidden" formControlName="batchPublicId" />
+
+    <div class="iwo-form__actions">
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        {{ 'inventoryWriteOffs.createAndPost' | translate }}
+      </button>
+    </div>
+  </form>
+
+  <div class="surface-card iwo-table-wrap">
+    @if (loading()) {
+      <p>{{ 'inventoryWriteOffs.loading' | translate }}</p>
+    } @else {
+      <table class="iwo-table">
+        <thead>
+          <tr>
+            <th>{{ 'inventoryWriteOffs.code' | translate }}</th>
+            <th>{{ 'inventoryWriteOffs.type' | translate }}</th>
+            <th>{{ 'inventoryWriteOffs.product' | translate }}</th>
+            <th>{{ 'inventoryWriteOffs.qty' | translate }}</th>
+            <th>{{ 'inventoryWriteOffs.status' | translate }}</th>
+            <th>{{ 'inventoryWriteOffs.date' | translate }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.publicId) {
+            <tr>
+              <td>{{ row.code }}</td>
+              <td>{{ typeLabel(row.writeOffType) }}</td>
+              <td>{{ row.productCode }}</td>
+              <td>{{ row.qty }}</td>
+              <td>{{ row.status }}</td>
+              <td>{{ row.writeOffDate | date: 'mediumDate' }}</td>
+              <td>
+                @if (row.status === 1) {
+                  <button type="button" class="btn btn-sm" (click)="postDraft(row.publicId)">
+                    {{ 'inventoryWriteOffs.post' | translate }}
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7">{{ 'inventoryWriteOffs.empty' | translate }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</section>

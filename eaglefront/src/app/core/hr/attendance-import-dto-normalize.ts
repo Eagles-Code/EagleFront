@@ -8,6 +8,8 @@ import type {
   AttendanceImportLineStatus,
   AttendanceImportSource,
   AttendanceImportSummary,
+  ZktAttendanceReadMethodDto,
+  ZktAttendanceReadMode,
 } from '../models/attendance-import.model';
 import type { AttendanceStatus } from '../models/attendance.model';
 import { normalizeGuidString } from '../organizations/organization-dto-normalize';
@@ -153,4 +155,41 @@ export function extractCreatedGuid(raw: unknown): string | null {
     }
   }
   return null;
+}
+
+function normalizeReadMode(raw: string): ZktAttendanceReadMode {
+  const m = raw.trim().toLowerCase();
+  if (m === 'buffered' || m === 'buffer') {
+    return 'buffered';
+  }
+  if (m === 'direct') {
+    return 'direct';
+  }
+  return 'auto';
+}
+
+export function normalizeZktReadMethods(raw: unknown): ZktAttendanceReadMethodDto[] {
+  const list = Array.isArray(raw)
+    ? raw
+    : raw && typeof raw === 'object'
+      ? (((raw as { items?: unknown; Items?: unknown }).items ??
+          (raw as { Items?: unknown }).Items) as unknown[])
+      : null;
+  if (!Array.isArray(list)) {
+    return [];
+  }
+
+  return list.map((item) => {
+    const o = (item ?? {}) as Record<string, unknown>;
+    const succeededRaw = o['succeeded'] ?? o['Succeeded'];
+    return {
+      mode: normalizeReadMode(str(o, 'mode', 'Mode') || 'auto'),
+      succeeded: succeededRaw === true || succeededRaw === 'true',
+      totalPunches: num(o, 'totalPunches', 'TotalPunches', 0),
+      punchesInRange: num(o, 'punchesInRange', 'PunchesInRange', 0),
+      minDate: strNull(o, 'minDate', 'MinDate'),
+      maxDate: strNull(o, 'maxDate', 'MaxDate'),
+      error: strNull(o, 'error', 'Error'),
+    };
+  });
 }

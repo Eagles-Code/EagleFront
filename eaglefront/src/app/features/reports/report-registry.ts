@@ -192,6 +192,14 @@ export const OPERATIONAL_REPORTS: readonly ReportDefinition[] = [
     filters: ['branch', 'warehouse'],
     icon: 'price_check',
   },
+  {
+    key: 'upcoming-expiry',
+    category: 'inventory',
+    titleKey: 'reports.items.inventoryUpcomingExpiry',
+    endpoint: 'reports/inventory/upcoming-expiry',
+    filters: ['branch', 'warehouse'],
+    icon: 'event_busy',
+  },
   // Partners
   {
     key: 'customer-balances',

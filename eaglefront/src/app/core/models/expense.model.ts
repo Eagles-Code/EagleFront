@@ -50,6 +50,10 @@ export interface ExpenseDetailDto extends ExpenseListItemDto {
   bankAccountPublicId: string | null;
   electronicWalletPublicId: string | null;
   paymentReferenceNo: string | null;
+  costCenterPublicId?: string | null;
+  costCenterCode?: string | null;
+  costCenterNameAr?: string | null;
+  costCenterNameEn?: string | null;
 }
 
 export interface ExpenseDraftPaymentPayload {
@@ -68,6 +72,7 @@ export interface ExpenseCreatePayload extends ExpenseDraftPaymentPayload {
   amount: number;
   exchangeRate?: number;
   description?: string | null;
+  costCenterPublicId?: string | null;
 }
 
 export interface ExpenseUpdatePayload extends ExpenseDraftPaymentPayload {
@@ -77,6 +82,7 @@ export interface ExpenseUpdatePayload extends ExpenseDraftPaymentPayload {
   amount: number;
   exchangeRate?: number;
   description?: string | null;
+  costCenterPublicId?: string | null;
 }
 
 export interface ExpensesListQuery {

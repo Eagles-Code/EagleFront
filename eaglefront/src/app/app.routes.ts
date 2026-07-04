@@ -757,6 +757,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'inventory/write-offs',
+        loadComponent: () =>
+          import(
+            './features/inventory/inventory-write-offs/inventory-write-off-management.component'
+          ).then((m) => m.InventoryWriteOffManagementComponent),
+      },
+      {
         path: 'inventory/transfers/new',
         loadComponent: () =>
           import(

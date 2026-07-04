@@ -9,11 +9,14 @@ import type {
   AttendanceImportBatchListItemDto,
   AttendanceImportsListQuery,
   UpdateAttendanceImportLinePayload,
+  ZktAttendanceReadMethodDto,
+  ZktAttendanceReadMode,
 } from '../models/attendance-import.model';
 import {
   extractCreatedGuid,
   normalizeAttendanceImportBatchDetail,
   normalizePagedImportBatches,
+  normalizeZktReadMethods,
 } from './attendance-import-dto-normalize';
 import type { PagedResult } from '../models/api-response.model';
 
@@ -73,12 +76,32 @@ export class AttendanceImportsService {
     );
   }
 
-  pullFromDevice(devicePublicId: string, fromDate: string, toDate: string): Observable<string> {
+  probePullOptions(
+    devicePublicId: string,
+    fromDate: string,
+    toDate: string,
+  ): Observable<ZktAttendanceReadMethodDto[]> {
+    return this.http
+      .post<ApiResponse<unknown>>(`${this.base}/pull-options`, {
+        devicePublicId,
+        fromDate,
+        toDate,
+      })
+      .pipe(map(unwrapApiResponse), map((raw) => normalizeZktReadMethods(raw)));
+  }
+
+  pullFromDevice(
+    devicePublicId: string,
+    fromDate: string,
+    toDate: string,
+    readMode: ZktAttendanceReadMode = 'auto',
+  ): Observable<string> {
     return this.http
       .post<ApiResponse<unknown>>(`${this.base}/pull`, {
-        DevicePublicId: devicePublicId,
-        FromDate: fromDate,
-        ToDate: toDate,
+        devicePublicId,
+        fromDate,
+        toDate,
+        readMode,
       })
       .pipe(
         map(unwrapApiResponse),

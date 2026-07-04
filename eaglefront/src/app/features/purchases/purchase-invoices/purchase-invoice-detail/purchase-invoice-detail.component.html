@@ -195,6 +195,40 @@
           </section>
         </aside>
       </main>
+
+      @if (d.budgetContext; as budget) {
+        <footer class="surface-card pid-budget">
+          <div class="pid-budget__labels">
+            <span>{{ 'purchaseInvoiceDetail.budgetTitle' | translate }}</span>
+            <strong>{{ costCenterName(d) }}</strong>
+          </div>
+          <div class="pid-budget__bar" role="progressbar" [attr.aria-valuenow]="budgetUsedPercent(d)" aria-valuemin="0" aria-valuemax="100">
+            <span [style.width.%]="budgetUsedPercent(d)"></span>
+          </div>
+          <div class="pid-budget__stats">
+            <div>
+              <span>{{ 'purchaseInvoiceDetail.annualBudget' | translate }}</span>
+              <strong>{{ budget.annualBudget ?? 0 | number: '1.2-2' }}</strong>
+            </div>
+            <div>
+              <span>{{ 'purchaseInvoiceDetail.committed' | translate }}</span>
+              <strong>{{ budget.committedAmount ?? 0 | number: '1.2-2' }}</strong>
+            </div>
+            <div>
+              <span>{{ 'purchaseInvoiceDetail.actual' | translate }}</span>
+              <strong>{{ budget.actualAmount ?? 0 | number: '1.2-2' }}</strong>
+            </div>
+            <div>
+              <span>{{ 'purchaseInvoiceDetail.available' | translate }}</span>
+              <strong>{{ budget.availableBudget ?? 0 | number: '1.2-2' }}</strong>
+            </div>
+            <div>
+              <span>{{ 'purchaseInvoiceDetail.invoiceAmount' | translate }}</span>
+              <strong>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+            </div>
+          </div>
+        </footer>
+      }
     }
   }
 </div>

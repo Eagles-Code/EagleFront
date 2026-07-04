@@ -52,6 +52,8 @@ function toCreateBody(p: ExpenseCreatePayload): Record<string, unknown> {
     Amount: p.amount,
     ExchangeRate: p.exchangeRate ?? 1,
     Description: p.description ?? null,
+    CostCenterPublicId: p.costCenterPublicId ?? null,
+    costCenterPublicId: p.costCenterPublicId ?? null,
     ...draftPaymentBody(p),
   };
 }
@@ -64,6 +66,8 @@ function toUpdateBody(p: ExpenseUpdatePayload): Record<string, unknown> {
     Amount: p.amount,
     ExchangeRate: p.exchangeRate ?? 1,
     Description: p.description ?? null,
+    CostCenterPublicId: p.costCenterPublicId ?? null,
+    costCenterPublicId: p.costCenterPublicId ?? null,
     ...draftPaymentBody(p),
   };
 }

@@ -13,6 +13,7 @@ import { RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { AccountsService } from '../../../core/accounting/accounts.service';
 import { AccountingReportsService } from '../../../core/accounting/accounting-reports.service';
+import { CostCentersService } from '../../../core/accounting/cost-centers.service';
 import { JOURNAL_ENTRY_PERMISSIONS } from '../../../core/accounting/journal-entry-permissions';
 import { REPORT_PERMISSIONS } from '../../../core/accounting/report-permissions';
 import { buildAccountingReportDocument } from '../../../core/print-export/mappers/accounting-report.mapper';
@@ -27,6 +28,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
+import type { CostCenterLookupDto } from '../../../core/models/cost-center.model';
 import { branchLookupLabel } from '../../journal-entries/journal-entry.utils';
 import { accountingReportsAppPath } from '../accounting-reports.routes';
 import { currentYearDateRange } from '../report-date.util';
@@ -61,6 +63,7 @@ export class TrialBalanceReportComponent extends BaseReportComponent {
   private readonly reportsApi = inject(AccountingReportsService);
   private readonly accountsApi = inject(AccountsService);
   private readonly branchLookupApi = inject(BranchLookupService);
+  private readonly costCentersApi = inject(CostCentersService);
   private readonly filterState = inject(ReportFilterStateService);
   private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly destroyRef = inject(DestroyRef);
@@ -76,6 +79,7 @@ export class TrialBalanceReportComponent extends BaseReportComponent {
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
+  protected readonly costCenters = signal<CostCenterLookupDto[]>([]);
   protected readonly displayRows = signal<TrialBalanceDisplayRow[]>([]);
   protected readonly totalAssets = signal<number | null>(null);
   protected readonly totalLiabilities = signal<number | null>(null);
@@ -83,6 +87,7 @@ export class TrialBalanceReportComponent extends BaseReportComponent {
   protected readonly filterBranchId = signal('');
   protected readonly filterFrom = signal(currentYearDateRange().from);
   protected readonly filterTo = signal(currentYearDateRange().to);
+  protected readonly filterCostCenterId = signal('');
   protected readonly hierarchical = signal(true);
   protected readonly showZero = signal(true);
 
@@ -111,6 +116,10 @@ export class TrialBalanceReportComponent extends BaseReportComponent {
         .getLookup()
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({ next: (b) => this.branches.set(b), error: () => this.branches.set([]) });
+      this.costCentersApi
+        .lookup()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ next: (items) => this.costCenters.set(items), error: () => this.costCenters.set([]) });
     });
   }
 
@@ -128,6 +137,11 @@ export class TrialBalanceReportComponent extends BaseReportComponent {
   protected branchLabel(id: string): string {
     const b = this.branches().find((x) => x.publicId === id);
     return b ? branchLookupLabel(b, this.lang()) : id;
+  }
+
+  protected costCenterLabel(cc: CostCenterLookupDto): string {
+    const name = this.lang() === 'ar' ? cc.nameAr : cc.nameEn;
+    return `${cc.code} — ${name}`;
   }
 
   protected formatMoney(n: number, currencyCode?: string | null): string {
@@ -160,11 +174,12 @@ export class TrialBalanceReportComponent extends BaseReportComponent {
       return;
     }
     const asOf = this.filterTo();
+    const costCenterPublicId = this.filterCostCenterId().trim() || null;
     this.filterState.write({
       branchPublicId: this.filterBranchId(),
       from: this.filterFrom(),
       to: asOf,
-      costCenterPublicId: '',
+      costCenterPublicId: costCenterPublicId ?? '',
     });
     this.filterState.recordLastReport(
       'trial-balance',
@@ -175,8 +190,8 @@ export class TrialBalanceReportComponent extends BaseReportComponent {
     this.error.set(null);
     forkJoin({
       chart: this.accountsApi.getChart(true).pipe(catchError(() => of([]))),
-      trial: this.reportsApi.getTrialBalance(branchId, asOf).pipe(catchError(() => of([]))),
-      sheet: this.reportsApi.getBalanceSheet(branchId, asOf).pipe(catchError(() => of(null))),
+      trial: this.reportsApi.getTrialBalance(branchId, asOf, costCenterPublicId).pipe(catchError(() => of([]))),
+      sheet: this.reportsApi.getBalanceSheet(branchId, asOf, costCenterPublicId).pipe(catchError(() => of(null))),
     })
       .pipe(
         finalize(() => this.loading.set(false)),
@@ -287,6 +302,7 @@ export class TrialBalanceReportComponent extends BaseReportComponent {
       this.filterBranchId.set(saved.branchPublicId || branch);
       this.filterFrom.set(saved.from);
       this.filterTo.set(saved.to);
+      this.filterCostCenterId.set(saved.costCenterPublicId ?? '');
     } else {
       this.filterBranchId.set(branch);
     }

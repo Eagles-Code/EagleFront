@@ -25,6 +25,10 @@ function toUpsertBody(p: AccountingSettingUpsertPayload): Record<string, unknown
     DefaultInstapayBankAccountPublicId: p.defaultInstapayBankAccountPublicId,
     DefaultElectronicWalletPublicId: p.defaultElectronicWalletPublicId,
     AutoPostSalesInvoices: p.autoPostSalesInvoices,
+    InventoryAdjustmentGainAccountPublicId: p.inventoryAdjustmentGainAccountPublicId,
+    InventoryAdjustmentLossAccountPublicId: p.inventoryAdjustmentLossAccountPublicId,
+    InventoryDamageExpenseAccountPublicId: p.inventoryDamageExpenseAccountPublicId,
+    InventoryExpiryLossAccountPublicId: p.inventoryExpiryLossAccountPublicId,
   };
 }
 

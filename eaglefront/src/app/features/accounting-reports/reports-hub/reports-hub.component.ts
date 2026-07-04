@@ -249,9 +249,10 @@ export class ReportsHubComponent extends BaseReportComponent {
     this.error.set(null);
     const to = this.filterTo() || currentYearDateRange().to;
     const from = this.filterFrom() || currentYearDateRange().from;
+    const costCenterPublicId = this.filterCostCenterId().trim() || null;
     forkJoin({
-      balance: this.reportsApi.getBalanceSheet(branchId, to).pipe(catchError(() => of(null))),
-      balanceStart: this.reportsApi.getBalanceSheet(branchId, from).pipe(catchError(() => of(null))),
+      balance: this.reportsApi.getBalanceSheet(branchId, to, costCenterPublicId).pipe(catchError(() => of(null))),
+      balanceStart: this.reportsApi.getBalanceSheet(branchId, from, costCenterPublicId).pipe(catchError(() => of(null))),
       drafts: this.journalApi
         .listPaged({
           pageNumber: 1,

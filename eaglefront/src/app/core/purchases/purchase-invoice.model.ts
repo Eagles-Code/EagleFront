@@ -1,3 +1,5 @@
+import type { PurchaseRequestBudgetContextDto } from './purchase-request.model';
+
 export const DocumentStatus = {
   Draft: 1,
   PendingApproval: 2,
@@ -39,6 +41,8 @@ export const PurchaseInvoicePaymentMethod = {
 
 export type PurchaseInvoicePaymentMethodValue =
   (typeof PurchaseInvoicePaymentMethod)[keyof typeof PurchaseInvoicePaymentMethod];
+
+export type PurchaseInvoiceBudgetContextDto = PurchaseRequestBudgetContextDto;
 
 export interface PurchaseInvoiceListItemDto {
   publicId: string;
@@ -125,6 +129,7 @@ export interface PurchaseInvoiceDetailDto {
   notesAr?: string | null;
   notesEn?: string | null;
   costCenterPublicId?: string | null;
+  budgetContext?: PurchaseInvoiceBudgetContextDto | null;
   purchaseOrderPublicId?: string | null;
   purchaseOrderDocumentNo?: string | null;
   postedAt?: string | null;

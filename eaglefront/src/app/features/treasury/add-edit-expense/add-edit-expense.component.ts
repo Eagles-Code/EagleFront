@@ -13,6 +13,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, finalize, forkJoin, map, of, switchMap, tap, type Observable } from 'rxjs';
 import { revealFormValidationErrors } from '../../../core/forms/reveal-form-validation.util';
 import { AccountingSettingsService } from '../../../core/accounting/accounting-settings.service';
+import { CostCentersService } from '../../../core/accounting/cost-centers.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { CurrencyLookupService } from '../../../core/currencies/currency-lookup.service';
@@ -31,6 +32,7 @@ import {
   type ExpenseDetailDto,
   type ExpensePaymentMethodValue,
 } from '../../../core/models/expense.model';
+import type { CostCenterLookupDto } from '../../../core/models/cost-center.model';
 import type { ExpenseCategoryListItemDto } from '../../../core/models/expense-category.model';
 import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
 import { OrganizationService } from '../../../core/organizations/organization.service';
@@ -76,6 +78,7 @@ export class AddEditExpenseComponent {
   private readonly branchLookup = inject(BranchLookupService);
   private readonly currencyLookup = inject(CurrencyLookupService);
   private readonly settingsApi = inject(AccountingSettingsService);
+  private readonly costCentersApi = inject(CostCentersService);
   private readonly orgApi = inject(OrganizationService);
   private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly printExport = inject(PrintExportFacade);
@@ -103,6 +106,7 @@ export class AddEditExpenseComponent {
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly currencies = signal<CodeLookupItem[]>([]);
   protected readonly categories = signal<ExpenseCategoryListItemDto[]>([]);
+  protected readonly costCenters = signal<CostCenterLookupDto[]>([]);
 
   protected readonly titleKey = computed(() =>
     this.isCreate() ? 'expenseForm.titleCreate' : 'expenseForm.titleEdit',
@@ -142,6 +146,7 @@ export class AddEditExpenseComponent {
     amount: [0, [Validators.required, Validators.min(0.01)]],
     exchangeRate: [1, [Validators.required, Validators.min(0.0001)]],
     description: [''],
+    costCenterPublicId: [''],
   });
 
   protected readonly paymentForm = this.fb.nonNullable.group({
@@ -406,6 +411,7 @@ export class AddEditExpenseComponent {
       amount: Number(raw.amount),
       exchangeRate: Number(raw.exchangeRate) || 1,
       description: raw.description.trim() || null,
+      costCenterPublicId: raw.costCenterPublicId.trim() || null,
     };
     if (this.showPaymentPanel()) {
       const pay = this.paymentForm.getRawValue();
@@ -579,6 +585,7 @@ export class AddEditExpenseComponent {
       categories: this.categoriesApi
         .listPaged({ pageNumber: 1, pageSize: 200, includeInactive: false })
         .pipe(catchError(() => of({ items: [] as ExpenseCategoryListItemDto[] }))),
+      costCenters: this.costCentersApi.lookup(false).pipe(catchError(() => of([] as CostCenterLookupDto[]))),
       settings: this.orgApi.getLookup().pipe(
         map((orgs) => orgs[0]?.publicId ?? ''),
         switchMap((orgId) =>
@@ -590,10 +597,11 @@ export class AddEditExpenseComponent {
     })
       .pipe(finalize(() => this.catalogLoading.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ branches, currencies: currencyCtx, categories, settings }) => {
+        next: ({ branches, currencies: currencyCtx, categories, costCenters, settings }) => {
           this.branches.set(branches);
           this.currencies.set(currencyCtx.currencies);
           this.categories.set(categories.items ?? []);
+          this.costCenters.set(costCenters);
           this.accountingSettings.set(settings);
           const pid = this.publicId();
           if (pid) {
@@ -632,6 +640,9 @@ export class AddEditExpenseComponent {
       amount: d.amount,
       exchangeRate: d.exchangeRate,
       description: d.description ?? '',
+      costCenterPublicId: d.costCenterPublicId
+        ? normalizeGuidString(d.costCenterPublicId) || d.costCenterPublicId
+        : '',
     });
     this.branchPublicId.set(normalizeGuidString(d.branchPublicId) || d.branchPublicId);
 

@@ -57,7 +57,7 @@
             type="date"
             class="am-select"
             [value]="fromDate()"
-            (input)="fromDate.set($any($event.target).value)"
+            (input)="fromDate.set($any($event.target).value); pullMethods.set([])"
           />
         </label>
         <label class="am-field">
@@ -66,7 +66,7 @@
             type="date"
             class="am-select"
             [value]="toDate()"
-            (input)="toDate.set($any($event.target).value)"
+            (input)="toDate.set($any($event.target).value); pullMethods.set([])"
           />
         </label>
       </div>
@@ -81,10 +81,18 @@
             }
             <span class="am-hint">{{ 'attendanceImport.excelHint' | translate }}</span>
           </label>
+          <button type="button" class="am-btn am-btn--primary am-filters__apply" [disabled]="loading()" (click)="submit()">
+            @if (loading()) {
+              <span class="material-symbols-outlined am-spin" translate="no">progress_activity</span>
+            } @else {
+              <span class="material-symbols-outlined" translate="no">cloud_upload</span>
+            }
+            {{ loading() ? ('attendanceImport.importing' | translate) : ('attendanceImport.submitImport' | translate) }}
+          </button>
         } @else {
           <label class="am-field am-field--wide">
             <span class="am-field__label">{{ 'attendanceImport.selectDevice' | translate }}</span>
-            <select class="am-select" [value]="deviceId()" (change)="deviceId.set($any($event.target).value)">
+            <select class="am-select" [value]="deviceId()" (change)="onDeviceChange($any($event.target).value)">
               @if (devices().length === 0) {
                 <option value="">{{ 'attendanceImport.noDevices' | translate }}</option>
               }
@@ -94,16 +102,61 @@
             </select>
             <a routerLink="/app/hr/attendance-devices" class="am-link-hint">{{ 'attendanceImport.manageDevices' | translate }}</a>
           </label>
+          <button
+            type="button"
+            class="am-btn am-btn--secondary am-filters__apply"
+            [disabled]="probing() || loading()"
+            (click)="probeMethods()"
+          >
+            @if (probing()) {
+              <span class="material-symbols-outlined am-spin" translate="no">progress_activity</span>
+            } @else {
+              <span class="material-symbols-outlined" translate="no">radar</span>
+            }
+            {{ probing() ? ('attendanceImport.probing' | translate) : ('attendanceImport.probeMethods' | translate) }}
+          </button>
+          <button type="button" class="am-btn am-btn--primary am-filters__apply" [disabled]="loading() || probing()" (click)="submit()">
+            @if (loading()) {
+              <span class="material-symbols-outlined am-spin" translate="no">progress_activity</span>
+            } @else {
+              <span class="material-symbols-outlined" translate="no">cloud_upload</span>
+            }
+            {{ loading() ? ('attendanceImport.importing' | translate) : ('attendanceImport.submitImport' | translate) }}
+          </button>
         }
-        <button type="button" class="am-btn am-btn--primary am-filters__apply" [disabled]="loading()" (click)="submit()">
-          @if (loading()) {
-            <span class="material-symbols-outlined am-spin" translate="no">progress_activity</span>
-          } @else {
-            <span class="material-symbols-outlined" translate="no">cloud_upload</span>
-          }
-          {{ loading() ? ('attendanceImport.importing' | translate) : ('attendanceImport.submitImport' | translate) }}
-        </button>
       </div>
+
+      @if (tab() === 'zkt' && pullMethods().length > 0) {
+        <div class="am-pull-methods" role="radiogroup" [attr.aria-label]="'attendanceImport.pullMethodsTitle' | translate">
+          <p class="am-pull-methods__title">{{ 'attendanceImport.pullMethodsTitle' | translate }}</p>
+          <p class="am-hint">{{ 'attendanceImport.pullMethodsHint' | translate }}</p>
+          <ul class="am-pull-methods__list">
+            @for (m of pullMethods(); track m.mode) {
+              <li>
+                <label
+                  class="am-pull-method"
+                  [class.am-pull-method--ok]="m.succeeded && m.punchesInRange > 0"
+                  [class.am-pull-method--empty]="m.succeeded && m.punchesInRange === 0"
+                  [class.am-pull-method--err]="!m.succeeded"
+                >
+                  <input
+                    type="radio"
+                    name="zktReadMode"
+                    [value]="m.mode"
+                    [checked]="selectedReadMode() === m.mode"
+                    (change)="selectedReadMode.set(m.mode)"
+                  />
+                  <span class="am-pull-method__body">
+                    <span class="am-pull-method__name">{{ readModeLabel(m.mode) }}</span>
+                    <span class="am-pull-method__hint">{{ readModeHint(m.mode) }}</span>
+                    <span class="am-pull-method__summary">{{ methodSummary(m) }}</span>
+                  </span>
+                </label>
+              </li>
+            }
+          </ul>
+        </div>
+      }
     </div>
   }
 </div>

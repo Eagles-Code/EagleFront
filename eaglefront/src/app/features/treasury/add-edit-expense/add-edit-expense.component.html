@@ -157,6 +157,16 @@
                   ></textarea>
                 </label>
 
+                <label class="aee-field aee-field--span-2">
+                  <span class="aee-field__label">{{ 'purchaseRequestForm.costCenter' | translate }}</span>
+                  <select class="aee-control aee-control--select" formControlName="costCenterPublicId" [disabled]="isReadOnly()">
+                    <option value="">{{ 'purchaseRequestForm.costCenter' | translate }}</option>
+                    @for (c of costCenters(); track c.publicId) {
+                      <option [value]="c.publicId">{{ i18n.lang() === 'ar' ? c.nameAr : c.nameEn }} ({{ c.code }})</option>
+                    }
+                  </select>
+                </label>
+
                 <div class="aee-field aee-field--span-2">
                   <label
                     class="aee-upload"

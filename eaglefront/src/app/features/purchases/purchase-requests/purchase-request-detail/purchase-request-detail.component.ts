@@ -290,8 +290,11 @@ export class PurchaseRequestDetailComponent {
   protected budgetUsedPercent(d: PurchaseRequestDetailDto): number {
     const ctx = d.budgetContext;
     if (!ctx?.annualBudget || ctx.annualBudget <= 0) return 0;
-    const committed = (ctx.committedAmount ?? 0) + d.netTotal;
-    return Math.min(100, Math.round((committed / ctx.annualBudget) * 100));
+    if (ctx.utilizationPercent != null) {
+      return Math.min(100, Math.round(ctx.utilizationPercent));
+    }
+    const used = (ctx.committedAmount ?? 0) + (ctx.actualAmount ?? 0) + d.netTotal;
+    return Math.min(100, Math.round((used / ctx.annualBudget) * 100));
   }
 
   private load(): void {

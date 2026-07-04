@@ -15,6 +15,10 @@ export interface AccountingSettingDetailDto {
   defaultInstapayBankAccountPublicId: string | null;
   defaultElectronicWalletPublicId: string | null;
   autoPostSalesInvoices: boolean;
+  inventoryAdjustmentGainAccountPublicId: string | null;
+  inventoryAdjustmentLossAccountPublicId: string | null;
+  inventoryDamageExpenseAccountPublicId: string | null;
+  inventoryExpiryLossAccountPublicId: string | null;
 }
 
 export interface AccountingSettingUpsertPayload {
@@ -32,4 +36,8 @@ export interface AccountingSettingUpsertPayload {
   defaultInstapayBankAccountPublicId: string | null;
   defaultElectronicWalletPublicId: string | null;
   autoPostSalesInvoices: boolean;
+  inventoryAdjustmentGainAccountPublicId: string | null;
+  inventoryAdjustmentLossAccountPublicId: string | null;
+  inventoryDamageExpenseAccountPublicId: string | null;
+  inventoryExpiryLossAccountPublicId: string | null;
 }

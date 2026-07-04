@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { AccountingReportsService } from '../../../core/accounting/accounting-reports.service';
+import { CostCentersService } from '../../../core/accounting/cost-centers.service';
 import { JOURNAL_ENTRY_PERMISSIONS } from '../../../core/accounting/journal-entry-permissions';
 import { REPORT_PERMISSIONS } from '../../../core/accounting/report-permissions';
 import { buildAccountingReportDocument } from '../../../core/print-export/mappers/accounting-report.mapper';
@@ -23,6 +24,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BalanceSheetDto, IncomeStatementDto } from '../../../core/models/accounting-report.model';
+import type { CostCenterLookupDto } from '../../../core/models/cost-center.model';
 import { accountingReportsAppPath } from '../accounting-reports.routes';
 import {
   currentYearDateRange,
@@ -43,6 +45,7 @@ export class FinancialStatementsReportComponent extends BaseReportComponent {
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly reportsApi = inject(AccountingReportsService);
+  private readonly costCentersApi = inject(CostCentersService);
   private readonly filterState = inject(ReportFilterStateService);
   private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly destroyRef = inject(DestroyRef);
@@ -61,9 +64,11 @@ export class FinancialStatementsReportComponent extends BaseReportComponent {
   protected readonly balance = signal<BalanceSheetDto | null>(null);
   protected readonly prevIncome = signal<IncomeStatementDto | null>(null);
   protected readonly prevBalance = signal<BalanceSheetDto | null>(null);
+  protected readonly costCenters = signal<CostCenterLookupDto[]>([]);
 
   protected readonly filterFrom = signal(currentYearDateRange().from);
   protected readonly filterTo = signal(currentYearDateRange().to);
+  protected readonly filterCostCenterId = signal('');
   protected readonly compareMode = signal<'none' | 'prevYear'>('prevYear');
 
   protected readonly netIncome = computed(() => this.income()?.netIncome ?? 0);
@@ -91,6 +96,10 @@ export class FinancialStatementsReportComponent extends BaseReportComponent {
             }),
           error: () => this.initAndLoad(),
         });
+      this.costCentersApi
+        .lookup()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ next: (items) => this.costCenters.set(items), error: () => this.costCenters.set([]) });
     });
   }
 
@@ -119,6 +128,11 @@ export class FinancialStatementsReportComponent extends BaseReportComponent {
     return this.lang() === 'ar' ? ar || en : en || ar;
   }
 
+  protected costCenterLabel(cc: CostCenterLookupDto): string {
+    const name = this.lang() === 'ar' ? cc.nameAr : cc.nameEn;
+    return `${cc.code} — ${name}`;
+  }
+
   protected incomePercent(amount: number): number {
     const rev = this.income()?.totalRevenue ?? 0;
     if (!rev) {
@@ -139,11 +153,12 @@ export class FinancialStatementsReportComponent extends BaseReportComponent {
     }
     const from = this.filterFrom();
     const to = this.filterTo();
+    const costCenterPublicId = this.filterCostCenterId().trim() || null;
     this.filterState.write({
       branchPublicId: branchId,
       from,
       to,
-      costCenterPublicId: '',
+      costCenterPublicId: costCenterPublicId ?? '',
     });
     this.filterState.recordLastReport(
       'financial-statements',
@@ -154,15 +169,15 @@ export class FinancialStatementsReportComponent extends BaseReportComponent {
     this.error.set(null);
     const prev = this.compareMode() === 'prevYear' ? previousYearDateRange(from, to) : null;
     forkJoin({
-      income: this.reportsApi.getIncomeStatement(branchId, from, to).pipe(catchError(() => of(null))),
-      balance: this.reportsApi.getBalanceSheet(branchId, to).pipe(catchError(() => of(null))),
+      income: this.reportsApi.getIncomeStatement(branchId, from, to, costCenterPublicId).pipe(catchError(() => of(null))),
+      balance: this.reportsApi.getBalanceSheet(branchId, to, costCenterPublicId).pipe(catchError(() => of(null))),
       prevIncome: prev
         ? this.reportsApi
-            .getIncomeStatement(branchId, prev.from, prev.to)
+            .getIncomeStatement(branchId, prev.from, prev.to, costCenterPublicId)
             .pipe(catchError(() => of(null)))
         : of(null),
       prevBalance: prev
-        ? this.reportsApi.getBalanceSheet(branchId, prev.to).pipe(catchError(() => of(null)))
+        ? this.reportsApi.getBalanceSheet(branchId, prev.to, costCenterPublicId).pipe(catchError(() => of(null)))
         : of(null),
     })
       .pipe(
@@ -231,6 +246,7 @@ export class FinancialStatementsReportComponent extends BaseReportComponent {
     if (saved) {
       this.filterFrom.set(saved.from);
       this.filterTo.set(saved.to);
+      this.filterCostCenterId.set(saved.costCenterPublicId ?? '');
     }
     if (this.hasViewPermission() && this.effectiveBranchId()) {
       this.load();

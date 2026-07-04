@@ -20,6 +20,7 @@ const PURCHASE_INVOICE_ERROR_KEYS: Record<string, string> = {
   'PurchaseInvoice.JournalUnbalanced': 'purchaseInvoiceErrors.journalUnbalanced',
   'PurchaseInvoice.PostingDayClosed': 'purchaseInvoiceErrors.postingDayClosed',
   'PurchaseInvoice.PaymentInstrumentRequired': 'purchaseInvoiceErrors.paymentInstrumentRequired',
+  'PurchaseInvoice.BudgetExceeded': 'purchaseInvoiceErrors.budgetExceeded',
   'PurchaseOrder.AlreadyLinkedToInvoice': 'purchaseInvoiceErrors.purchaseOrderAlreadyLinked',
   'Treasury.InsufficientCash': 'purchaseInvoiceErrors.insufficientCash',
   'Treasury.CashInstrumentCurrencyMismatch': 'purchaseInvoiceErrors.safeCurrencyMismatch',

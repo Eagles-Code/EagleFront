@@ -13,6 +13,7 @@ import type {
   PurchaseSettlementTermsValue,
 } from './purchase-invoice.model';
 import { DocumentStatus, PaymentStatus, PurchaseSettlementTerms } from './purchase-invoice.model';
+import { normalizeBudgetSummary } from './purchase-request-dto-normalize';
 
 function str(o: Record<string, unknown>, camel: string, pascal: string): string {
   const v = o[camel] ?? o[pascal];
@@ -193,6 +194,7 @@ export function normalizePurchaseInvoiceDetail(raw: unknown): PurchaseInvoiceDet
     notesAr: strNull(o, 'notesAr', 'NotesAr'),
     notesEn: strNull(o, 'notesEn', 'NotesEn'),
     costCenterPublicId: ccPid ? normalizeGuidString(ccPid) || ccPid : null,
+    budgetContext: normalizeBudgetSummary(o['budgetContext'] ?? o['BudgetContext']),
     purchaseOrderPublicId: strNull(o, 'purchaseOrderPublicId', 'PurchaseOrderPublicId'),
     purchaseOrderDocumentNo: strNull(o, 'purchaseOrderDocumentNo', 'PurchaseOrderDocumentNo'),
     postedAt: strNull(o, 'postedAt', 'PostedAt'),

@@ -116,7 +116,7 @@ export function normalizePurchaseRequestListItem(raw: unknown): PurchaseRequestL
   };
 }
 
-function normalizeBudget(raw: unknown): PurchaseRequestBudgetContextDto | null {
+export function normalizeBudgetSummary(raw: unknown): PurchaseRequestBudgetContextDto | null {
   if (!raw || typeof raw !== 'object') return null;
   const o = raw as Record<string, unknown>;
   const ccPid = strNull(o, 'costCenterPublicId', 'CostCenterPublicId');
@@ -127,7 +127,16 @@ function normalizeBudget(raw: unknown): PurchaseRequestBudgetContextDto | null {
     costCenterNameEn: strNull(o, 'costCenterNameEn', 'CostCenterNameEn'),
     annualBudget: num(o, 'annualBudget', 'AnnualBudget', 0) || null,
     committedAmount: num(o, 'committedAmount', 'CommittedAmount', 0) || null,
+    actualAmount: num(o, 'actualAmount', 'ActualAmount', 0) || null,
     availableBudget: num(o, 'availableBudget', 'AvailableBudget', 0) || null,
+    utilizationPercent: num(o, 'utilizationPercent', 'UtilizationPercent', 0) || null,
+    isOverBudget: bool(o, 'isOverBudget', 'IsOverBudget'),
+    fiscalYearPublicId: (() => {
+      const pid = strNull(o, 'fiscalYearPublicId', 'FiscalYearPublicId');
+      return pid ? normalizeGuidString(pid) || pid : null;
+    })(),
+    periodStart: strNull(o, 'periodStart', 'PeriodStart'),
+    periodEnd: strNull(o, 'periodEnd', 'PeriodEnd'),
   };
 }
 
@@ -220,7 +229,7 @@ export function normalizePurchaseRequestDetail(raw: unknown): PurchaseRequestDet
     accountingEntryNo: strNull(o, 'accountingEntryNo', 'AccountingEntryNo'),
     convertedPurchaseOrderPublicId: poPid ? normalizeGuidString(poPid) || poPid : null,
     rowVersion,
-    budgetContext: normalizeBudget(o['budgetContext'] ?? o['BudgetContext']),
+    budgetContext: normalizeBudgetSummary(o['budgetContext'] ?? o['BudgetContext']),
     lines: linesRaw.map(normalizeLine),
     approvalSteps: stepsRaw.map(normalizeStep),
     attachments: attachRaw.map(normalizeAttachment),

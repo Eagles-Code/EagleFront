@@ -140,6 +140,25 @@ export class PurchaseInvoiceDetailComponent {
     return ar || en || '—';
   }
 
+  protected costCenterName(d: PurchaseInvoiceDetailDto): string {
+    const ctx = d.budgetContext;
+    if (!ctx) return '—';
+    const ar = ctx.costCenterNameAr?.trim();
+    const en = ctx.costCenterNameEn?.trim();
+    if (this.i18n.lang() === 'en') return en || ar || ctx.costCenterCode || '—';
+    return ar || en || ctx.costCenterCode || '—';
+  }
+
+  protected budgetUsedPercent(d: PurchaseInvoiceDetailDto): number {
+    const ctx = d.budgetContext;
+    if (!ctx?.annualBudget || ctx.annualBudget <= 0) return 0;
+    if (ctx.utilizationPercent != null) {
+      return Math.min(100, Math.round(ctx.utilizationPercent));
+    }
+    const used = (ctx.committedAmount ?? 0) + (ctx.actualAmount ?? 0) + d.netTotal;
+    return Math.min(100, Math.round((used / ctx.annualBudget) * 100));
+  }
+
   protected lineProductName(line: PurchaseInvoiceLineDto): string {
     return this.i18n.lang() === 'en' ? line.productNameEn : line.productNameAr;
   }

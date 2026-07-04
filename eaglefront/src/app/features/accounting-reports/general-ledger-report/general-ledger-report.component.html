@@ -51,6 +51,15 @@
           <span class="rep-field__label">{{ 'generalLedgerReport.to' | translate }}</span>
           <input type="date" class="rep-field__control" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
         </label>
+        <label class="rep-field">
+          <span class="rep-field__label">{{ 'reportsHub.costCenter' | translate }}</span>
+          <select class="rep-field__control" [ngModel]="filterCostCenterId()" (ngModelChange)="filterCostCenterId.set($event)">
+            <option value="">{{ 'reportsHub.costCenterAll' | translate }}</option>
+            @for (cc of costCenters(); track cc.publicId) {
+              <option [value]="cc.publicId">{{ costCenterLabel(cc) }}</option>
+            }
+          </select>
+        </label>
       </div>
       <div class="app-toggle-row">
         <span>{{ currencyContextLabel() }}</span>

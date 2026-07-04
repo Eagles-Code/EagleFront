@@ -21,12 +21,46 @@ import {
 import { parseImportSummary } from '../../core/hr/attendance-import-dto-normalize';
 
 export function resolveAttendanceImportError(err: unknown, i18n: I18nService): string {
+  const codes: string[] = [];
   if (err instanceof ApiBusinessError) {
-    const key = `attendanceImport.apiErrors.${err.message}`;
+    if (err.code?.trim()) {
+      codes.push(err.code.trim());
+    }
+    codes.push(...(err.errors ?? []), err.message);
+  } else if (err instanceof HttpErrorResponse && err.error && typeof err.error === 'object') {
+    const body = err.error as {
+      code?: unknown;
+      Code?: unknown;
+      errors?: unknown;
+      Errors?: unknown;
+      message?: unknown;
+      Message?: unknown;
+    };
+    for (const c of [body.code, body.Code]) {
+      if (typeof c === 'string' && c.trim()) {
+        codes.push(c.trim());
+      }
+    }
+    const errors = body.errors ?? body.Errors;
+    if (Array.isArray(errors)) {
+      codes.push(...errors.map((x) => String(x)));
+    }
+    for (const m of [body.message, body.Message]) {
+      if (typeof m === 'string' && m.trim()) {
+        codes.push(m.trim());
+      }
+    }
+  }
+
+  for (const code of codes.map((x) => x.trim()).filter(Boolean)) {
+    const key = `attendanceImport.apiErrors.${code.replace(/\./g, '_')}`;
     const translated = i18n.translate(key);
     if (translated !== key) {
       return translated;
     }
+  }
+
+  if (err instanceof ApiBusinessError) {
     return err.message;
   }
   if (err instanceof HttpErrorResponse) {

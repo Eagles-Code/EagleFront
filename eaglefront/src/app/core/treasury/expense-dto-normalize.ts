@@ -151,6 +151,13 @@ export function normalizeExpenseDetail(raw: unknown): ExpenseDetailDto {
     bankAccountPublicId: bankPid ? normalizeGuidString(bankPid) || bankPid : null,
     electronicWalletPublicId: walletPid ? normalizeGuidString(walletPid) || walletPid : null,
     paymentReferenceNo: strNull(o, 'paymentReferenceNo', 'PaymentReferenceNo'),
+    costCenterPublicId: (() => {
+      const pid = strNull(o, 'costCenterPublicId', 'CostCenterPublicId');
+      return pid ? normalizeGuidString(pid) || pid : null;
+    })(),
+    costCenterCode: strNull(o, 'costCenterCode', 'CostCenterCode'),
+    costCenterNameAr: strNull(o, 'costCenterNameAr', 'CostCenterNameAr'),
+    costCenterNameEn: strNull(o, 'costCenterNameEn', 'CostCenterNameEn'),
   };
 }
 

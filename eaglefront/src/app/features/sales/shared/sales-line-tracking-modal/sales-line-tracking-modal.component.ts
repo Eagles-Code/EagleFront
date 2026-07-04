@@ -94,29 +94,43 @@ export class SalesLineTrackingModalComponent {
         return;
       }
       this.batchesLoading.set(true);
-      this.batchesApi
-        .listPaged({
-          pageNumber: 1,
-          pageSize: 50,
-          warehousePublicId: warehouseId,
-          productPublicId: product.publicId,
-          includeInactive: false,
-        })
-        .pipe(
-          catchError(() =>
-            of({
-              items: [] as InventoryBatchListItemDto[],
-              totalCount: 0,
-              pageNumber: 1,
-              pageSize: 50,
-              totalPages: 0,
-            }),
+      const initialBatch = this.initialBatchPublicId()?.trim() ?? '';
+      forkJoin({
+        list: this.batchesApi
+          .listPaged({
+            pageNumber: 1,
+            pageSize: 50,
+            warehousePublicId: warehouseId,
+            productPublicId: product.publicId,
+            includeInactive: false,
+          })
+          .pipe(
+            catchError(() =>
+              of({
+                items: [] as InventoryBatchListItemDto[],
+                totalCount: 0,
+                pageNumber: 1,
+                pageSize: 50,
+                totalPages: 0,
+              }),
+            ),
           ),
-          takeUntilDestroyed(this.destroyRef),
-        )
+        fefo: this.batchesApi
+          .recommendFefo({
+            warehousePublicId: warehouseId,
+            productPublicId: product.publicId,
+            requiredQty: this.qty(),
+          })
+          .pipe(catchError(() => of(null))),
+      })
+        .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next: (res) => {
-            this.batches.set(res.items.filter((b) => b.qtyOnHand > 0));
+          next: ({ list, fefo }) => {
+            const items = list.items.filter((b) => b.qtyOnHand > 0);
+            this.batches.set(items);
+            if (!initialBatch && fefo?.batchPublicId) {
+              this.form.controls.batchPublicId.setValue(fefo.batchPublicId, { emitEvent: false });
+            }
             this.batchesLoading.set(false);
           },
           error: () => this.batchesLoading.set(false),

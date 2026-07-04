@@ -83,5 +83,25 @@ export function normalizeAccountingSettingDetail(raw: unknown): AccountingSettin
       'DefaultElectronicWalletPublicId',
     ),
     autoPostSalesInvoices: bool(o, 'autoPostSalesInvoices', 'AutoPostSalesInvoices', true),
+    inventoryAdjustmentGainAccountPublicId: strNull(
+      o,
+      'inventoryAdjustmentGainAccountPublicId',
+      'InventoryAdjustmentGainAccountPublicId',
+    ),
+    inventoryAdjustmentLossAccountPublicId: strNull(
+      o,
+      'inventoryAdjustmentLossAccountPublicId',
+      'InventoryAdjustmentLossAccountPublicId',
+    ),
+    inventoryDamageExpenseAccountPublicId: strNull(
+      o,
+      'inventoryDamageExpenseAccountPublicId',
+      'InventoryDamageExpenseAccountPublicId',
+    ),
+    inventoryExpiryLossAccountPublicId: strNull(
+      o,
+      'inventoryExpiryLossAccountPublicId',
+      'InventoryExpiryLossAccountPublicId',
+    ),
   };
 }

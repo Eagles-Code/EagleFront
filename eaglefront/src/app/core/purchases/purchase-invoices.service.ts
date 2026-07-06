@@ -11,12 +11,15 @@ import {
 import { normalizePurchaseOrderListItem } from './purchase-order-dto-normalize';
 import type { PurchaseOrderListItemDto } from './purchase-order.model';
 import type {
+  LandedCostAllocationPreviewDto,
   PostPurchaseInvoicePayload,
   PurchaseInvoiceDetailDto,
   PurchaseInvoiceDraftPayload,
+  PurchaseInvoiceExtraCostInput,
   PurchaseInvoiceListItemDto,
   PurchaseInvoicesListQuery,
   PurchaseInvoicesSummaryDto,
+  LandedCostAllocationMethodValue,
 } from './purchase-invoice.model';
 
 @Injectable({ providedIn: 'root' })
@@ -65,6 +68,53 @@ export class PurchaseInvoicesService {
     return this.http
       .get<ApiResponse<unknown>>(`${this.base}/${encodeURIComponent(publicId)}`)
       .pipe(map(unwrapApiResponse), map((raw) => normalizePurchaseInvoiceDetail(raw)));
+  }
+
+  previewLandedCost(payload: {
+    allocationMethod: LandedCostAllocationMethodValue;
+    extraCosts: PurchaseInvoiceExtraCostInput[];
+    lines: {
+      productPublicId?: string | null;
+      qty: number;
+      netLineTotal: number;
+      taxAmount: number;
+      allocatedLandedCost?: number;
+    }[];
+  }): Observable<LandedCostAllocationPreviewDto> {
+    return this.http
+      .post<ApiResponse<LandedCostAllocationPreviewDto>>(`${this.base}/landed-cost/preview`, {
+        AllocationMethod: payload.allocationMethod,
+        allocationMethod: payload.allocationMethod,
+        ExtraCosts: payload.extraCosts.map((c) => ({
+          CostType: c.costType,
+          costType: c.costType,
+          Amount: c.amount,
+          amount: c.amount,
+          IsCapitalizable: c.isCapitalizable,
+          isCapitalizable: c.isCapitalizable,
+          ExpenseAccountPublicId: c.expenseAccountPublicId ?? null,
+          expenseAccountPublicId: c.expenseAccountPublicId ?? null,
+          NotesAr: c.notesAr ?? null,
+          notesAr: c.notesAr ?? null,
+          NotesEn: c.notesEn ?? null,
+          notesEn: c.notesEn ?? null,
+        })),
+        extraCosts: payload.extraCosts,
+        Lines: payload.lines.map((l) => ({
+          ProductPublicId: l.productPublicId ?? null,
+          productPublicId: l.productPublicId ?? null,
+          Qty: l.qty,
+          qty: l.qty,
+          NetLineTotal: l.netLineTotal,
+          netLineTotal: l.netLineTotal,
+          TaxAmount: l.taxAmount,
+          taxAmount: l.taxAmount,
+          AllocatedLandedCost: l.allocatedLandedCost ?? 0,
+          allocatedLandedCost: l.allocatedLandedCost ?? 0,
+        })),
+        lines: payload.lines,
+      })
+      .pipe(map((res) => unwrapApiResponse(res)));
   }
 
   createDraft(payload: PurchaseInvoiceDraftPayload): Observable<string> {
@@ -162,6 +212,25 @@ export class PurchaseInvoicesService {
       purchaseAccountPublicId: payload.purchaseAccountPublicId ?? null,
       PurchaseOrderPublicId: payload.purchaseOrderPublicId ?? null,
       purchaseOrderPublicId: payload.purchaseOrderPublicId ?? null,
+      GoodsReceiptPublicId: payload.goodsReceiptPublicId ?? null,
+      goodsReceiptPublicId: payload.goodsReceiptPublicId ?? null,
+      LandedCostAllocationMethod: payload.landedCostAllocationMethod ?? 2,
+      landedCostAllocationMethod: payload.landedCostAllocationMethod ?? 2,
+      ExtraCosts: (payload.extraCosts ?? []).map((c) => ({
+        CostType: c.costType,
+        costType: c.costType,
+        Amount: c.amount,
+        amount: c.amount,
+        IsCapitalizable: c.isCapitalizable,
+        isCapitalizable: c.isCapitalizable,
+        ExpenseAccountPublicId: c.expenseAccountPublicId ?? null,
+        expenseAccountPublicId: c.expenseAccountPublicId ?? null,
+        NotesAr: c.notesAr ?? null,
+        notesAr: c.notesAr ?? null,
+        NotesEn: c.notesEn ?? null,
+        notesEn: c.notesEn ?? null,
+      })),
+      extraCosts: payload.extraCosts ?? [],
       CostCenterPublicId: payload.costCenterPublicId ?? null,
       costCenterPublicId: payload.costCenterPublicId ?? null,
       RowVersion: payload.rowVersion ?? null,
@@ -204,6 +273,8 @@ export class PurchaseInvoicesService {
           taxAmount: t.taxAmount,
         })),
         taxes: l.taxes,
+        AllocatedLandedCost: l.allocatedLandedCost ?? 0,
+        allocatedLandedCost: l.allocatedLandedCost ?? 0,
       })),
       lines: payload.lines,
     };

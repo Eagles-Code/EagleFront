@@ -9,6 +9,7 @@ import type {
   AccountStatementSummaryRowDto,
   AccountStatementSummaryTotalsDto,
   AccountType,
+  FixedAssetAccountNetBalanceDto,
   GeneralLedgerRowDto,
   NextAccountCodeDto,
   TrialBalanceRowDto,
@@ -136,6 +137,21 @@ export function normalizeTrialBalanceRow(raw: unknown): TrialBalanceRowDto {
     totalDebit: num(o, 'totalDebit', 'TotalDebit'),
     totalCredit: num(o, 'totalCredit', 'TotalCredit'),
     netBalance: num(o, 'netBalance', 'NetBalance'),
+  };
+}
+
+export function normalizeFixedAssetAccountNetBalance(raw: unknown): FixedAssetAccountNetBalanceDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    assetAccountPublicId:
+      normalizeGuidString(str(o, 'assetAccountPublicId', 'AssetAccountPublicId')) ||
+      str(o, 'assetAccountPublicId', 'AssetAccountPublicId'),
+    accumulatedDepreciationAccountPublicId:
+      normalizeGuidString(str(o, 'accumulatedDepreciationAccountPublicId', 'AccumulatedDepreciationAccountPublicId')) ||
+      str(o, 'accumulatedDepreciationAccountPublicId', 'AccumulatedDepreciationAccountPublicId'),
+    costBalance: num(o, 'costBalance', 'CostBalance'),
+    accumulatedDepreciationBalance: num(o, 'accumulatedDepreciationBalance', 'AccumulatedDepreciationBalance'),
+    netBookValue: num(o, 'netBookValue', 'NetBookValue'),
   };
 }
 

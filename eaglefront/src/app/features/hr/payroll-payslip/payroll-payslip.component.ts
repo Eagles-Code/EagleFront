@@ -3,10 +3,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { PayrollRunsService, type EmployeePayslipDto } from '../../../core/hr/payroll-runs.service';
+import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { hrPayrollAppPath } from '../payroll.routes';
-import { formatPayrollDate, formatPayrollMoney, payrollItemDescriptionKey, resolvePayrollError } from '../payroll.util';
+import { formatPayrollDate, payrollItemDescriptionKey, resolvePayrollError } from '../payroll.util';
 
 @Component({
   selector: 'app-payroll-payslip',
@@ -18,6 +19,7 @@ import { formatPayrollDate, formatPayrollMoney, payrollItemDescriptionKey, resol
 })
 export class PayrollPayslipComponent {
   protected readonly i18n = inject(I18nService);
+  private readonly currencyFormat = inject(CurrencyFormatService);
   private readonly api = inject(PayrollRunsService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -29,7 +31,7 @@ export class PayrollPayslipComponent {
   protected readonly deductionLines = computed(() => (this.slip()?.lines ?? []).filter((l) => !l.isEarning));
   protected readonly payrollItemDescriptionKey = payrollItemDescriptionKey;
   protected readonly formatPayrollDate = formatPayrollDate;
-  protected readonly formatPayrollMoney = formatPayrollMoney;
+  protected formatPayrollMoney = (amount: number) => this.currencyFormat.format(amount);
   protected readonly hrPayrollAppPath = hrPayrollAppPath;
 
   constructor() {

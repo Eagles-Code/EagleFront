@@ -330,6 +330,38 @@
   color: var(--color-on-surface-variant);
 }
 
+.coa-tree-node__balance-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+  flex-shrink: 0;
+}
+
+.coa-tree-node__balance--net {
+  color: var(--color-on-surface);
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface-container));
+  border: 1px solid color-mix(in srgb, var(--color-primary) 18%, transparent);
+}
+
+.coa-tree-node__balance--gross {
+  padding: 0;
+  background: transparent;
+  font: var(--font-label-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.coa-tree-node__balance-tag {
+  display: inline-block;
+  margin-inline-end: var(--space-xs);
+  padding-inline: 0.35rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: var(--font-label-sm);
+  vertical-align: middle;
+}
+
 .coa-tree-node__currency {
   font: var(--font-label-sm);
   margin-inline-start: 0.25rem;

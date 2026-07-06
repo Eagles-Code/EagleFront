@@ -1,0 +1,188 @@
+<div class="grn-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="grn-banner grn-banner--warn" role="status">
+      {{ 'rfqDetail.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="surface-card grn-topbar">
+      <div>
+        <button type="button" class="grn-back" (click)="back()">
+          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+          {{ 'rfqDetail.back' | translate }}
+        </button>
+        <h1>
+          {{ 'rfqDetail.pageTitle' | translate }}
+          @if (detail(); as d) {
+            <span>#{{ d.documentNo }}</span>
+          }
+        </h1>
+      </div>
+      <div class="grn-topbar__actions">
+        @if (canConvert()) {
+          <button type="button" class="grn-btn grn-btn--primary" [disabled]="actionBusy()" (click)="convertToPo()">
+            <span class="material-symbols-outlined" translate="no">shopping_cart</span>
+            {{ 'rfqDetail.convertToPo' | translate }}
+          </button>
+        }
+        @if (detail()?.convertedPurchaseOrderPublicId; as poId) {
+          <a class="grn-btn grn-btn--outline" [routerLink]="['/app/purchases/orders', poId]">
+            <span class="material-symbols-outlined" translate="no">receipt_long</span>
+            {{ 'rfqDetail.openPo' | translate }}
+          </a>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="grn-banner grn-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (message()) {
+      <div class="grn-banner grn-banner--ok" role="status">{{ message() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="grn-loading">{{ 'rfqDetail.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <section class="surface-card grn-card">
+        <div class="grn-info__head">
+          <h2>{{ 'rfqDetail.sectionInfo' | translate }}</h2>
+          <span class="doc-badge" [class]="statusClass(d.status)">{{ statusKey(d.status) | translate }}</span>
+        </div>
+        <dl class="grn-dl">
+          <div>
+            <dt>{{ 'rfqDetail.pr' | translate }}</dt>
+            <dd>
+              @if (d.purchaseRequestPublicId) {
+                <a [routerLink]="['/app/purchases/requests', d.purchaseRequestPublicId]">
+                  #{{ d.purchaseRequestDocumentNo || d.purchaseRequestPublicId }}
+                </a>
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>{{ 'rfqDetail.date' | translate }}</dt>
+            <dd>{{ d.rfqDate.substring(0, 10) }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="surface-card grn-card">
+        <h2>{{ 'rfqDetail.sectionItems' | translate }}</h2>
+        <div class="grn-table-wrap">
+          <table class="grn-table">
+            <thead>
+              <tr>
+                <th>{{ 'rfqDetail.colProduct' | translate }}</th>
+                <th>{{ 'rfqDetail.colQty' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of d.items; track item.publicId) {
+                <tr>
+                  <td>
+                    {{ productName(item) }}
+                    <div class="grn-muted">{{ item.productCode }}</div>
+                  </td>
+                  <td>{{ item.qty | number: '1.2-2' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="surface-card grn-card">
+        <h2>{{ 'rfqDetail.sectionComparison' | translate }}</h2>
+        @if (!d.quotations.length) {
+          <p class="grn-empty">{{ 'rfqDetail.noQuotations' | translate }}</p>
+        } @else {
+          <div class="grn-table-wrap">
+            <table class="grn-table">
+              <thead>
+                <tr>
+                  <th>{{ 'rfqDetail.colSupplier' | translate }}</th>
+                  <th>{{ 'rfqDetail.colTotal' | translate }}</th>
+                  <th>{{ 'rfqDetail.colLeadTime' | translate }}</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (q of d.quotations; track q.publicId) {
+                  <tr [class.rfq-winner]="q.isWinner">
+                    <td>{{ supplierName(q) }}</td>
+                    <td>{{ q.totalNet | number: '1.2-2' }}</td>
+                    <td>{{ q.leadTimeDays ?? '—' }}</td>
+                    <td>
+                      @if (canSelectWinner() && !q.isWinner) {
+                        <button
+                          type="button"
+                          class="grn-btn grn-btn--outline grn-btn--compact"
+                          [disabled]="actionBusy()"
+                          (click)="selectWinner(q.publicId)"
+                        >
+                          {{ 'rfqDetail.selectWinner' | translate }}
+                        </button>
+                      }
+                      @if (q.isWinner) {
+                        <span class="doc-badge doc-badge--approved">{{ 'rfqDetail.winner' | translate }}</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      @if (canSubmitResponse()) {
+        <section class="surface-card grn-card">
+          <h2>{{ 'rfqDetail.sectionSubmitResponse' | translate }}</h2>
+          <label class="grn-field">
+            <span>{{ 'rfqDetail.colSupplier' | translate }}</span>
+            <select [ngModel]="responseSupplierId()" (ngModelChange)="responseSupplierId.set($event)">
+              @for (s of d.suppliers; track s.publicId) {
+                <option [ngValue]="s.supplierPartnerPublicId">
+                  {{ i18n.lang() === 'en' ? s.supplierNameEn : s.supplierNameAr }}
+                </option>
+              }
+            </select>
+          </label>
+          <div class="grn-table-wrap">
+            <table class="grn-table">
+              <thead>
+                <tr>
+                  <th>{{ 'rfqDetail.colProduct' | translate }}</th>
+                  <th>{{ 'rfqDetail.colUnitPrice' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of d.items; track item.publicId) {
+                  <tr>
+                    <td>{{ productName(item) }}</td>
+                    <td>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        [ngModel]="linePrices()[item.publicId] ?? 0"
+                        (ngModelChange)="setPrice(item.publicId, $event)"
+                      />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="grn-actions">
+            <button type="button" class="grn-btn grn-btn--primary" [disabled]="actionBusy()" (click)="submitResponse()">
+              {{ 'rfqDetail.submitResponse' | translate }}
+            </button>
+          </div>
+        </section>
+      }
+    }
+  }
+</div>

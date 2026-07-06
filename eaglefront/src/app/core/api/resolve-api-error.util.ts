@@ -4,8 +4,36 @@ import type { I18nService } from '../i18n/i18n.service';
 import type { ApiResponse } from '../models/api-response.model';
 import {
   looksLikeApiErrorCode,
+  translateApiErrorCode,
   translateFirstApiErrorCode,
 } from './translate-api-error-code.util';
+
+function translateValidationItem(
+  i18n: I18nService,
+  code: string | null | undefined,
+  fallbackMessage: string | null | undefined,
+): string | null {
+  const trimmedCode = code?.trim();
+  if (trimmedCode) {
+    const fromCode = translateApiErrorCode(i18n, trimmedCode, {
+      keyPrefixes: ['forms.validation', 'apiErrors'],
+    });
+    if (fromCode) {
+      return fromCode;
+    }
+  }
+  return fallbackMessage?.trim() || null;
+}
+
+function validationMessagesFromBusinessError(err: ApiBusinessError, i18n: I18nService): string | null {
+  const ve = err.validationErrors;
+  if (!ve) {
+    return null;
+  }
+  const msgs = Object.values(ve)
+    .flatMap((arr) => arr.map((x) => translateValidationItem(i18n, x.code, x.message)).filter(Boolean));
+  return msgs.length ? msgs.join(' · ') : null;
+}
 
 function apiErrorMessageFromBody(body: unknown): string | null {
   if (!body || typeof body !== 'object') {
@@ -23,15 +51,6 @@ function apiErrorMessageFromBody(body: unknown): string | null {
   return typeof msg === 'string' && msg.trim() ? msg.trim() : null;
 }
 
-function validationMessagesFromBusinessError(err: ApiBusinessError): string | null {
-  const ve = err.validationErrors;
-  if (!ve) {
-    return null;
-  }
-  const msgs = Object.values(ve).flatMap((arr) => arr.map((x) => x.message).filter(Boolean));
-  return msgs.length ? msgs.join(' · ') : null;
-}
-
 /** Prefer API message/body over generic network text for failed HTTP calls. */
 export function resolveApiError(
   err: unknown,
@@ -42,12 +61,12 @@ export function resolveApiError(
   const fallbackKey = options?.fallbackKey ?? 'login.errors.generic';
 
   if (err instanceof ApiBusinessError) {
-    const fromValidation = validationMessagesFromBusinessError(err);
+    const fromValidation = validationMessagesFromBusinessError(err, i18n);
     if (fromValidation) {
       return fromValidation;
     }
     const fromCode = translateFirstApiErrorCode(i18n, err, {
-      keyPrefixes: ['treasuryErrors', 'journalEntryShared.errors', 'apiErrors'],
+      keyPrefixes: ['forms.validation', 'apiErrors', 'treasuryErrors', 'journalEntryShared.errors'],
     });
     if (fromCode) {
       return fromCode;
@@ -74,7 +93,7 @@ export function resolveApiError(
       }
     }
     const fromCode = translateFirstApiErrorCode(i18n, err, {
-      keyPrefixes: ['treasuryErrors', 'journalEntryShared.errors', 'apiErrors'],
+      keyPrefixes: ['forms.validation', 'apiErrors', 'treasuryErrors', 'journalEntryShared.errors'],
     });
     if (fromCode) {
       return fromCode;

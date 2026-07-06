@@ -23,6 +23,7 @@ import { TokenStore } from '../../../core/auth/token-store.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
+import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type {
@@ -69,6 +70,7 @@ export interface CostDistributionRow {
 })
 export class CostCenterManagementComponent {
   protected readonly i18n = inject(I18nService);
+  private readonly currencyFormat = inject(CurrencyFormatService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly costApi = inject(CostCentersService);
@@ -385,11 +387,7 @@ export class CostCenterManagementComponent {
     if (typeof value === 'string') {
       return value;
     }
-    return new Intl.NumberFormat(this.lang() === 'ar' ? 'ar-SA' : 'en-US', {
-      style: 'currency',
-      currency: 'SAR',
-      maximumFractionDigits: 0,
-    }).format(value);
+    return this.currencyFormat.format(value, null, 0);
   }
 
   private ensureUserThenLoad(): void {

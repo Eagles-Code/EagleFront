@@ -1,0 +1,206 @@
+<div class="fa-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="fa-banner fa-banner--warn">{{ 'fixedAssets.common.noPermission' | translate }}</div>
+  } @else {
+    <header class="fa-masthead">
+      <div class="fa-masthead__intro">
+        <h1 class="fa-title">{{ 'fixedAssets.assetRegisterReport.pageTitle' | translate }}</h1>
+        <p class="fa-subtitle">{{ 'fixedAssets.assetRegisterReport.pageDescription' | translate }}</p>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="fa-filter-panel">
+      <div class="fa-filter-grid fa-filter-grid--4">
+        <div class="fa-filter-field">
+          <label class="fa-filter-field__label" for="fa-report-branch">{{ 'fixedAssets.common.branch' | translate }}</label>
+          <select id="fa-report-branch" class="fa-select fa-select--fluid" [value]="draftBranchId()" (change)="draftBranchId.set($any($event.target).value)">
+            <option value="">{{ 'fixedAssets.assetRegisterReport.selectBranch' | translate }}</option>
+            @for (b of branches(); track b.publicId) {
+              <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+            }
+          </select>
+        </div>
+        <div class="fa-filter-field">
+          <label class="fa-filter-field__label" for="fa-report-category">{{ 'fixedAssets.common.category' | translate }}</label>
+          <select id="fa-report-category" class="fa-select fa-select--fluid" [value]="draftCategoryId()" (change)="draftCategoryId.set($any($event.target).value)">
+            <option value="">{{ 'fixedAssets.common.allCategories' | translate }}</option>
+            @for (c of categories(); track c.publicId) {
+              <option [value]="c.publicId">{{ c.code }} — {{ categoryLabel(c) }}</option>
+            }
+          </select>
+        </div>
+        <div class="fa-filter-field">
+          <label class="fa-filter-field__label" for="fa-report-cost-center">{{ 'fixedAssets.common.costCenter' | translate }}</label>
+          <select id="fa-report-cost-center" class="fa-select fa-select--fluid" [value]="draftCostCenterId()" (change)="draftCostCenterId.set($any($event.target).value)">
+            <option value="">{{ 'fixedAssets.common.allCostCenters' | translate }}</option>
+            @for (cc of costCenters(); track cc.publicId) {
+              <option [value]="cc.publicId">{{ costCenterLabel(cc) }}</option>
+            }
+          </select>
+        </div>
+        <div class="fa-filter-field">
+          <span class="fa-filter-field__label">{{ 'fixedAssets.assetRegisterReport.filterStatus' | translate }}</span>
+          <div class="fa-report-status-filters">
+            @for (status of reportStatusOptions; track status) {
+              <label class="fa-report-status-chip" [class.fa-report-status-chip--checked]="isStatusDraftChecked(status)">
+                <input
+                  type="checkbox"
+                  [checked]="isStatusDraftChecked(status)"
+                  (change)="toggleDraftStatus(status)"
+                />
+                {{ statusFilterKey(status) | translate }}
+              </label>
+            }
+          </div>
+        </div>
+        <div class="fa-filter-field">
+          <label class="fa-filter-field__label" for="fa-report-from">{{ 'fixedAssets.assetRegisterReport.filterPeriodFrom' | translate }}</label>
+          <input id="fa-report-from" class="fa-input fa-input--fluid" type="date" [value]="draftDateFrom()" (input)="draftDateFrom.set($any($event.target).value)" />
+        </div>
+        <div class="fa-filter-field">
+          <label class="fa-filter-field__label" for="fa-report-to">{{ 'fixedAssets.assetRegisterReport.filterPeriodTo' | translate }}</label>
+          <input id="fa-report-to" class="fa-input fa-input--fluid" type="date" [value]="draftDateTo()" (input)="draftDateTo.set($any($event.target).value)" />
+        </div>
+        <div class="fa-filter-actions fa-filter-grid__full">
+          <button type="button" class="fa-btn fa-btn--primary" [disabled]="loading() || !draftBranchId()" (click)="runReport()">
+            {{ 'fixedAssets.assetRegisterReport.generate' | translate }}
+          </button>
+          <button type="button" class="fa-btn fa-btn--icon" (click)="resetFilters()" [attr.aria-label]="'fixedAssets.common.filterReset' | translate" [attr.title]="'fixedAssets.common.filterReset' | translate">
+            <span class="material-symbols-outlined" translate="no">restart_alt</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    @if (hasReport()) {
+      <section class="fa-report-sheet">
+        <div class="fa-report-sheet__toolbar">
+          <button type="button" class="fa-report-sheet__toolbar-btn fa-report-sheet__toolbar-btn--primary" [disabled]="!filteredRows().length" (click)="exportExcel()">
+            <span class="material-symbols-outlined" translate="no">table_view</span>
+            {{ 'fixedAssets.assetRegisterReport.exportExcel' | translate }}
+          </button>
+          <button type="button" class="fa-report-sheet__toolbar-btn" [disabled]="!filteredRows().length" (click)="exportPdf()">
+            <span class="material-symbols-outlined" translate="no">picture_as_pdf</span>
+            PDF
+          </button>
+          <button type="button" class="fa-report-sheet__toolbar-btn" [disabled]="!filteredRows().length" (click)="onPrintReport()">
+            <span class="material-symbols-outlined" translate="no">print</span>
+            {{ 'printExport.print' | translate }}
+          </button>
+        </div>
+
+        <div class="fa-report-sheet__header">
+          <h2 class="fa-report-sheet__title">{{ 'fixedAssets.assetRegisterReport.pageTitle' | translate }}</h2>
+          <p class="fa-report-sheet__period">
+            <span class="material-symbols-outlined" translate="no">calendar_month</span>
+            {{ 'fixedAssets.assetRegisterReport.periodLabel' | translate }}: {{ periodLabel() }}
+          </p>
+        </div>
+
+        <div class="fa-report-sheet__meta">
+          <div class="fa-report-sheet__meta-cell">
+            <span class="fa-report-sheet__meta-label">{{ 'fixedAssets.assetRegisterReport.metaBranch' | translate }}</span>
+            <span class="fa-report-sheet__meta-value">{{ appliedBranchLabel() }}</span>
+          </div>
+          <div class="fa-report-sheet__meta-cell">
+            <span class="fa-report-sheet__meta-label">{{ 'fixedAssets.assetRegisterReport.metaCategory' | translate }}</span>
+            <span class="fa-report-sheet__meta-value">{{ appliedCategoryLabel() }}</span>
+          </div>
+          <div class="fa-report-sheet__meta-cell">
+            <span class="fa-report-sheet__meta-label">{{ 'fixedAssets.assetRegisterReport.metaStatus' | translate }}</span>
+            <span class="fa-report-sheet__meta-value">{{ appliedStatusLabel() }}</span>
+          </div>
+          <div class="fa-report-sheet__meta-cell">
+            <span class="fa-report-sheet__meta-label">{{ 'fixedAssets.assetRegisterReport.metaExtractedAt' | translate }}</span>
+            <span class="fa-report-sheet__meta-value">{{ extractedAtLabel() }}</span>
+          </div>
+        </div>
+
+        <div class="fa-report-sheet__table-wrap">
+          @if (loading()) {
+            <p class="fa-report-sheet__empty">{{ 'fixedAssets.common.loading' | translate }}</p>
+          } @else if (!filteredRows().length) {
+            @if (rows().length) {
+              <p class="fa-report-sheet__empty">{{ 'fixedAssets.assetRegisterReport.filterNoMatch' | translate: { count: rows().length } }}</p>
+            } @else {
+              <p class="fa-report-sheet__empty">—</p>
+            }
+          } @else {
+            <table class="fa-report-table">
+              <thead>
+                <tr>
+                  <th class="fa-report-table__index">{{ 'fixedAssets.assetRegisterReport.colIndex' | translate }}</th>
+                  <th>{{ 'fixedAssets.assetRegisterReport.colAsset' | translate }}</th>
+                  <th>{{ 'fixedAssets.assetRegisterReport.colAcquisitionDate' | translate }}</th>
+                  <th class="fa-report-table__num">{{ 'fixedAssets.assetRegisterReport.colAcquisitionCost' | translate }}</th>
+                  <th class="fa-report-table__num">{{ 'fixedAssets.assetRegisterReport.colAccumulated' | translate }}</th>
+                  <th class="fa-report-table__num">{{ 'fixedAssets.assetRegisterReport.colBookValue' | translate }}</th>
+                  <th>{{ 'fixedAssets.assetRegisterReport.colStatus' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (group of categoryGroups(); track group.key) {
+                  <tr class="fa-report-table__group-row">
+                    <td colspan="7">
+                      <button
+                        type="button"
+                        class="fa-report-table__group"
+                        [class.fa-report-table__group--collapsed]="isGroupCollapsed(group.key)"
+                        (click)="toggleGroup(group.key)"
+                      >
+                        <span class="material-symbols-outlined" translate="no">expand_more</span>
+                        <span>{{ group.label }} ({{ groupCountLabel(group.rows.length) }})</span>
+                      </button>
+                    </td>
+                  </tr>
+                  @if (!isGroupCollapsed(group.key)) {
+                    @for (row of group.rows; track trackReportRow($index, row)) {
+                      <tr>
+                        <td class="fa-report-table__index">{{ globalRowIndex().get(row.publicId) }}</td>
+                        <td>
+                          <span class="fa-report-table__asset-code fa-mono">{{ row.code }}</span>
+                          <span class="fa-report-table__asset-name">{{ displayName(row) }}</span>
+                        </td>
+                        <td><span class="fa-mono">{{ formatDate(row.acquisitionDate) }}</span></td>
+                        <td class="fa-report-table__num"><span class="fa-mono">{{ formatMoney(row.acquisitionCost) }}</span></td>
+                        <td class="fa-report-table__num"><span class="fa-mono">{{ formatMoney(row.accumulatedDepreciation) }}</span></td>
+                        <td class="fa-report-table__num"><span class="fa-mono">{{ formatMoney(row.bookValue) }}</span></td>
+                        <td><span [class]="reportStatusClass(row)">{{ reportStatusLabel(row) }}</span></td>
+                      </tr>
+                    }
+                  }
+                }
+                <tr class="fa-report-table__total-row">
+                  <td colspan="3" class="fa-report-table__total-label">
+                    {{ 'fixedAssets.assetRegisterReport.grandTotal' | translate }} {{ grandTotalAssetsLabel() }}
+                  </td>
+                  <td class="fa-report-table__num"><span class="fa-mono">{{ formatMoney(grandTotals().acquisitionCost) }}</span></td>
+                  <td class="fa-report-table__num"><span class="fa-mono">{{ formatMoney(grandTotals().accumulatedDepreciation) }}</span></td>
+                  <td class="fa-report-table__num"><span class="fa-mono">{{ formatMoney(grandTotals().bookValue) }}</span></td>
+                  <td></td>
+                </tr>
+              </tbody>
+            </table>
+          }
+        </div>
+      </section>
+
+      <footer class="fa-report-footer">
+        <span>{{ 'fixedAssets.assetRegisterReport.footerPage' | translate: { page: '1', total: '1' } }}</span>
+        <div class="fa-report-footer__meta">
+          <span>{{ 'fixedAssets.assetRegisterReport.footerUser' | translate }}: {{ systemUserLabel() }}</span>
+          <span class="fa-report-footer__sep" aria-hidden="true">|</span>
+          <span>{{ 'fixedAssets.assetRegisterReport.footerDevice' | translate }}: {{ deviceIdLabel() }}</span>
+        </div>
+      </footer>
+    } @else {
+      <section class="fa-report-sheet">
+        <p class="fa-report-sheet__empty">{{ 'fixedAssets.assetRegisterReport.emptyReport' | translate }}</p>
+      </section>
+    }
+  }
+</div>

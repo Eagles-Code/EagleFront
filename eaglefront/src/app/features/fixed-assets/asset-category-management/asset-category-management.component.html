@@ -1,0 +1,205 @@
+<div class="fa-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="fa-banner fa-banner--warn" role="status">{{ 'fixedAssets.common.noPermission' | translate }}</div>
+  } @else {
+    <header class="fa-masthead">
+      <div class="fa-masthead__intro">
+        <h1 class="fa-title">{{ 'fixedAssets.categoryManagement.pageTitle' | translate }}</h1>
+        <p class="fa-subtitle">{{ 'fixedAssets.categoryManagement.pageDescription' | translate }}</p>
+      </div>
+      @if (hasCreatePermission()) {
+        <button type="button" class="fa-btn fa-btn--primary" (click)="openCreate()">
+          <span class="material-symbols-outlined" translate="no">add</span>
+          {{ 'fixedAssets.categoryManagement.addCategory' | translate }}
+        </button>
+      }
+    </header>
+
+    @if (error()) {
+      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="fa-stats" role="group">
+      <article class="fa-stat">
+        <p class="fa-stat__label">{{ 'fixedAssets.categoryManagement.statTotal' | translate }}</p>
+        <div class="fa-stat__body">
+          <p class="fa-stat__value">{{ statTotal() }}</p>
+          <span class="material-symbols-outlined fa-stat__icon-end" translate="no">category</span>
+        </div>
+      </article>
+      <article class="fa-stat">
+        <p class="fa-stat__label">{{ 'fixedAssets.categoryManagement.statAssets' | translate }}</p>
+        <div class="fa-stat__body">
+          <p class="fa-stat__value">{{ statAssets() | number }}</p>
+          <span class="material-symbols-outlined fa-stat__icon-end" translate="no">inventory_2</span>
+        </div>
+      </article>
+      <article class="fa-stat">
+        <p class="fa-stat__label">{{ 'fixedAssets.categoryManagement.statAvgLife' | translate }}</p>
+        <div class="fa-stat__body">
+          <p class="fa-stat__value">
+            {{ statAvgLifeYears() }}
+            <span class="fa-stat__value-unit">{{ 'fixedAssets.categoryManagement.statYearsUnit' | translate }}</span>
+          </p>
+          <span class="material-symbols-outlined fa-stat__icon-end" translate="no">schedule</span>
+        </div>
+      </article>
+      <article class="fa-stat">
+        <p class="fa-stat__label">{{ 'fixedAssets.categoryManagement.statMethods' | translate }}</p>
+        <div class="fa-stat__body">
+          <p class="fa-stat__value">{{ statMethods() }}</p>
+          <span class="material-symbols-outlined fa-stat__icon-end" translate="no">calculate</span>
+        </div>
+      </article>
+    </div>
+
+    @if (filtersOpen()) {
+      <section class="fa-filter-panel fa-filter-panel--compact">
+        <div class="fa-filter-grid fa-filter-grid--4">
+          <div class="fa-filter-field">
+            <label class="fa-filter-field__label" for="fa-cat-search">{{ 'fixedAssets.common.search' | translate }}</label>
+            <div class="fa-input-wrap">
+              <input
+                id="fa-cat-search"
+                class="fa-input fa-input--fluid"
+                type="search"
+                [placeholder]="'fixedAssets.categoryManagement.searchPlaceholder' | translate"
+                [value]="draftSearch()"
+                (input)="draftSearch.set($any($event.target).value)"
+                (keydown.enter)="applyFilters()"
+              />
+              <span class="material-symbols-outlined" translate="no">search</span>
+            </div>
+          </div>
+          <div class="fa-filter-actions">
+            <button type="button" class="fa-btn fa-btn--primary" (click)="applyFilters()">
+              {{ 'fixedAssets.common.filterApply' | translate }}
+            </button>
+            <button type="button" class="fa-btn fa-btn--icon" (click)="resetFilters()" [attr.aria-label]="'fixedAssets.common.filterReset' | translate" [attr.title]="'fixedAssets.common.filterReset' | translate">
+              <span class="material-symbols-outlined" translate="no">restart_alt</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    }
+
+    <section class="surface-card fa-table-panel">
+      <div class="fa-table-toolbar">
+        <div class="fa-table-toolbar__actions">
+          <button type="button" class="fa-btn fa-btn--outline" (click)="toggleFilters()" [class.fa-btn--active]="filtersOpen()">
+            <span class="material-symbols-outlined" translate="no">filter_list</span>
+            {{ 'fixedAssets.categoryManagement.filterToggle' | translate }}
+          </button>
+          <app-print-export-toolbar
+            resourceCode="fixed-assets.category"
+            [disabled]="rows().length === 0"
+            (printClick)="onPrintReport()"
+            (exportPdfClick)="exportPdf()"
+            (exportExcelClick)="exportExcel()"
+            (exportCsvClick)="exportCsv()"
+          />
+        </div>
+        <div class="fa-table-toolbar__meta">
+          {{ 'fixedAssets.categoryManagement.showingRange' | translate:{ from: showingFrom(), to: showingTo(), total: totalCount() } }}
+        </div>
+      </div>
+
+      <div class="fa-table-wrap">
+        <table class="fa-table fa-table--clickable">
+          <thead>
+            <tr>
+              <th>{{ 'fixedAssets.categoryManagement.colCategoryName' | translate }}</th>
+              <th>{{ 'fixedAssets.categoryForm.fieldDepreciationMethod' | translate }}</th>
+              <th>{{ 'fixedAssets.categoryManagement.colUsefulLifeYears' | translate }}</th>
+              <th>{{ 'fixedAssets.categoryForm.fieldAssetAccount' | translate }}</th>
+              <th>{{ 'fixedAssets.categoryForm.fieldAccumulatedAccount' | translate }}</th>
+              <th>{{ 'fixedAssets.categoryForm.fieldExpenseAccount' | translate }}</th>
+              <th class="fa-table__actions-head">{{ 'fixedAssets.common.actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading()) {
+              <tr><td class="fa-table__loading" colspan="7">{{ 'fixedAssets.common.loading' | translate }}</td></tr>
+            } @else if (!rows().length) {
+              <tr><td class="fa-table__empty" colspan="7">—</td></tr>
+            } @else {
+              @for (row of rows(); track row.publicId) {
+                <tr (click)="openEdit(row)">
+                  <td>
+                    <div class="fa-name-cell">
+                      <span class="material-symbols-outlined" translate="no">{{ categoryIcon(row) }}</span>
+                      <span class="fa-name-cell__text">{{ displayName(row) }}</span>
+                    </div>
+                  </td>
+                  <td>{{ methodLabel(row) }}</td>
+                  <td><span class="fa-mono">{{ usefulLifeYears(row.defaultUsefulLifeMonths) }}</span></td>
+                  <td><span class="fa-mono">{{ row.assetAccountCode || '—' }}</span></td>
+                  <td><span class="fa-mono">{{ row.accumulatedDepreciationAccountCode || '—' }}</span></td>
+                  <td><span class="fa-mono">{{ row.depreciationExpenseAccountCode || '—' }}</span></td>
+                  <td>
+                    <div class="fa-table__actions">
+                      @if (hasEditPermission()) {
+                        <button type="button" class="fa-action-btn" (click)="openEdit(row, $event)" [attr.aria-label]="'fixedAssets.common.edit' | translate" [attr.title]="'fixedAssets.common.edit' | translate">
+                          <span class="material-symbols-outlined" translate="no">edit</span>
+                        </button>
+                      }
+                      @if (hasDeletePermission()) {
+                        <button type="button" class="fa-action-btn fa-action-btn--danger" [disabled]="rowBusy(row.publicId)" (click)="confirmDelete(row, $event)" [attr.aria-label]="'fixedAssets.common.delete' | translate" [attr.title]="'fixedAssets.common.delete' | translate">
+                          <span class="material-symbols-outlined" translate="no">delete</span>
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="fa-pagination">
+        <div class="fa-pagination__pages">
+          <button type="button" class="fa-page-btn" [disabled]="pageIndex() === 0" (click)="goPage(pageIndex())">
+            <span class="material-symbols-outlined" translate="no">chevron_right</span>
+          </button>
+          @for (page of pageNumbers(); track page) {
+            <button
+              type="button"
+              class="fa-page-btn"
+              [class.fa-page-btn--active]="pageIndex() + 1 === page"
+              (click)="goPage(page)"
+            >
+              {{ page }}
+            </button>
+          }
+          <button type="button" class="fa-page-btn" [disabled]="pageIndex() + 1 >= totalPages()" (click)="goPage(pageIndex() + 2)">
+            <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          </button>
+        </div>
+        <div class="fa-pagination__size">
+          <span>{{ 'fixedAssets.categoryManagement.rowsPerPage' | translate }}</span>
+          <select class="fa-select" [value]="pageSize()" (change)="onPageSizeChange($any($event.target).value)">
+            @for (size of pageSizeOptions; track size) {
+              <option [value]="size">{{ size }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="fa-footnotes">
+      <article class="fa-guide-card">
+        <div class="fa-guide-card__content">
+          <h2 class="fa-guide-card__title">{{ 'fixedAssets.categoryManagement.guideTitle' | translate }}</h2>
+          <p class="fa-guide-card__text">{{ 'fixedAssets.categoryManagement.guideText' | translate }}</p>
+        </div>
+        <span class="material-symbols-outlined fa-guide-card__icon" translate="no">info</span>
+      </article>
+      <article class="fa-help-card">
+        <h2 class="fa-help-card__title">{{ 'fixedAssets.categoryManagement.helpTitle' | translate }}</h2>
+        <p class="fa-help-card__text">{{ 'fixedAssets.categoryManagement.helpText' | translate }}</p>
+        <button type="button" class="fa-btn">{{ 'fixedAssets.categoryManagement.helpAction' | translate }}</button>
+      </article>
+    </section>
+  }
+</div>

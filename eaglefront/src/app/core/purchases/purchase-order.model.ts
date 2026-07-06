@@ -40,6 +40,11 @@ export interface PurchaseOrderLineDto {
   unitNameAr: string;
   unitNameEn: string;
   qty: number;
+  receivedQty?: number;
+  invoicedQty?: number;
+  closedQty?: number;
+  remainingToReceive?: number;
+  remainingToInvoice?: number;
   unitCost: number;
   lineTotal: number;
   discountAmount: number;
@@ -83,6 +88,12 @@ export interface PurchaseOrderDetailDto {
   taxAmount: number;
   extraAmount: number;
   netTotal: number;
+  orderedQty?: number;
+  receivedQty?: number;
+  invoicedQty?: number;
+  remainingToReceive?: number;
+  remainingToInvoice?: number;
+  progressPercent?: number;
   notesAr?: string | null;
   notesEn?: string | null;
   costCenterPublicId?: string | null;
@@ -108,6 +119,7 @@ export interface PurchaseOrdersListQuery {
   toUtc?: string | null;
   availableForInvoiceLink?: boolean;
   forInvoicePublicId?: string | null;
+  availableForGoodsReceipt?: boolean;
 }
 
 export interface PurchaseOrderLineInput {

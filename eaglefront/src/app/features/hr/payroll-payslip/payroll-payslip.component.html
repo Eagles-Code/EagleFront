@@ -32,39 +32,39 @@
         <tbody>
           <tr>
             <th>{{ 'employeeInsurance.previewBasic' | translate }}</th>
-            <td class="hr-mono">{{ formatPayrollMoney(s.salarySummary.basicSalary, lang()) }}</td>
+            <td class="hr-mono">{{ formatPayrollMoney(s.salarySummary.basicSalary) }}</td>
           </tr>
           <tr>
             <th>{{ 'employeeInsurance.previewHousing' | translate }}</th>
-            <td class="hr-mono">{{ formatPayrollMoney(s.salarySummary.housingAllowance, lang()) }}</td>
+            <td class="hr-mono">{{ formatPayrollMoney(s.salarySummary.housingAllowance) }}</td>
           </tr>
           <tr>
             <th>{{ 'employeeInsurance.previewTransport' | translate }}</th>
-            <td class="hr-mono">{{ formatPayrollMoney(s.salarySummary.transportationAllowance, lang()) }}</td>
+            <td class="hr-mono">{{ formatPayrollMoney(s.salarySummary.transportationAllowance) }}</td>
           </tr>
           <tr class="payslip-summary__highlight">
             <th>{{ 'employeeInsurance.previewGross' | translate }}</th>
-            <td class="hr-mono">{{ formatPayrollMoney(s.salarySummary.grossSalary, lang()) }}</td>
+            <td class="hr-mono">{{ formatPayrollMoney(s.salarySummary.grossSalary) }}</td>
           </tr>
           <tr>
             <th>{{ 'employeeInsurance.insurableSalary' | translate }}</th>
-            <td class="hr-mono">{{ s.salarySummary.insurableSalary ? formatPayrollMoney(s.salarySummary.insurableSalary, lang()) : '—' }}</td>
+            <td class="hr-mono">{{ s.salarySummary.insurableSalary ? formatPayrollMoney(s.salarySummary.insurableSalary) : '—' }}</td>
           </tr>
           <tr>
             <th>{{ 'employeeInsurance.previewInsurableBase' | translate }}</th>
-            <td class="hr-mono">{{ formatPayrollMoney(s.salarySummary.insurableBase, lang()) }}</td>
+            <td class="hr-mono">{{ formatPayrollMoney(s.salarySummary.insurableBase) }}</td>
           </tr>
           <tr>
             <th>{{ 'employeeInsurance.previewSocial' | translate }}</th>
-            <td class="hr-mono payslip-summary__deduction">{{ formatPayrollMoney(s.salarySummary.socialInsuranceDeduction, lang()) }}</td>
+            <td class="hr-mono payslip-summary__deduction">{{ formatPayrollMoney(s.salarySummary.socialInsuranceDeduction) }}</td>
           </tr>
           <tr>
             <th>{{ 'employeeInsurance.previewHealth' | translate }}</th>
-            <td class="hr-mono payslip-summary__deduction">{{ formatPayrollMoney(s.salarySummary.healthInsuranceDeduction, lang()) }}</td>
+            <td class="hr-mono payslip-summary__deduction">{{ formatPayrollMoney(s.salarySummary.healthInsuranceDeduction) }}</td>
           </tr>
           <tr class="payslip-summary__net">
             <th>{{ 'employeeInsurance.previewNet' | translate }}</th>
-            <td class="hr-mono">{{ formatPayrollMoney(s.salarySummary.netSalary, lang()) }}</td>
+            <td class="hr-mono">{{ formatPayrollMoney(s.salarySummary.netSalary) }}</td>
           </tr>
         </tbody>
       </table>
@@ -88,7 +88,7 @@
               @for (line of earningsLines(); track line.publicId) {
                 <tr>
                   <td>{{ payrollItemDescriptionKey(line) | translate }}</td>
-                  <td class="hr-mono payslip-amount">{{ formatPayrollMoney(line.amount, lang()) }}</td>
+                  <td class="hr-mono payslip-amount">{{ formatPayrollMoney(line.amount) }}</td>
                 </tr>
               }
             </tbody>
@@ -96,7 +96,7 @@
         </div>
         <div class="payslip-column__foot payslip-column__foot--earnings">
           <span>{{ 'payslip.totalEarnings' | translate }}</span>
-          <span class="hr-mono">{{ formatPayrollMoney(s.totalEarnings, lang()) }}</span>
+          <span class="hr-mono">{{ formatPayrollMoney(s.totalEarnings) }}</span>
         </div>
       </div>
 
@@ -117,7 +117,7 @@
               @for (line of deductionLines(); track line.publicId) {
                 <tr>
                   <td>{{ payrollItemDescriptionKey(line) | translate }}</td>
-                  <td class="hr-mono payslip-amount">{{ formatPayrollMoney(line.amount, lang()) }}</td>
+                  <td class="hr-mono payslip-amount">{{ formatPayrollMoney(line.amount) }}</td>
                 </tr>
               }
             </tbody>
@@ -125,14 +125,14 @@
         </div>
         <div class="payslip-column__foot payslip-column__foot--deductions">
           <span>{{ 'payslip.totalDeductions' | translate }}</span>
-          <span class="hr-mono">{{ formatPayrollMoney(s.totalDeductions, lang()) }}</span>
+          <span class="hr-mono">{{ formatPayrollMoney(s.totalDeductions) }}</span>
         </div>
       </div>
     </div>
 
     <div class="payslip-net">
       <span>{{ 'payslip.netPayLabel' | translate }}</span>
-      <strong class="hr-mono">{{ formatPayrollMoney(s.netPay, lang()) }}</strong>
+      <strong class="hr-mono">{{ formatPayrollMoney(s.netPay) }}</strong>
     </div>
   }
 </div>

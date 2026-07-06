@@ -1,0 +1,94 @@
+<div class="grn-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="grn-banner grn-banner--warn" role="status">
+      {{ 'salesRepManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="grn-masthead">
+      <div class="grn-masthead__intro">
+        <h1 class="grn-title">{{ 'salesRepManagement.pageTitle' | translate }}</h1>
+        <p class="grn-subtitle">{{ 'salesRepManagement.pageSubtitle' | translate }}</p>
+      </div>
+      <div class="grn-masthead__actions">
+        @if (hasCreatePermission()) {
+          <button type="button" class="grn-btn grn-btn--primary" (click)="showForm.set(!showForm())">
+            <span class="material-symbols-outlined" translate="no">{{ showForm() ? 'close' : 'add' }}</span>
+            {{ showForm() ? ('salesRepManagement.cancel' | translate) : ('salesRepManagement.create' | translate) }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="grn-banner grn-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (message()) {
+      <div class="grn-banner grn-banner--ok" role="status">{{ message() }}</div>
+    }
+
+    @if (showForm()) {
+      <section class="surface-card grn-card">
+        <h2>{{ 'salesRepManagement.formTitle' | translate }}</h2>
+        <div class="grn-form-grid">
+          <label class="grn-field">
+            <span>{{ 'salesRepManagement.code' | translate }}</span>
+            <input [ngModel]="code()" (ngModelChange)="code.set($event)" />
+          </label>
+          <label class="grn-field">
+            <span>{{ 'salesRepManagement.nameAr' | translate }}</span>
+            <input [ngModel]="nameAr()" (ngModelChange)="nameAr.set($event)" />
+          </label>
+          <label class="grn-field">
+            <span>{{ 'salesRepManagement.nameEn' | translate }}</span>
+            <input [ngModel]="nameEn()" (ngModelChange)="nameEn.set($event)" />
+          </label>
+          <label class="grn-field">
+            <span>{{ 'salesRepManagement.commissionPercent' | translate }}</span>
+            <input type="number" min="0" step="0.01" [ngModel]="commissionPercent()" (ngModelChange)="commissionPercent.set(+$event)" />
+          </label>
+        </div>
+        <div class="grn-actions">
+          <button type="button" class="grn-btn grn-btn--primary" [disabled]="saving()" (click)="save()">
+            <span class="material-symbols-outlined" translate="no">save</span>
+            {{ 'salesRepManagement.save' | translate }}
+          </button>
+        </div>
+      </section>
+    }
+
+    <section class="grn-table-panel">
+      @if (loading()) {
+        <p class="grn-loading">{{ 'salesRepManagement.loading' | translate }}</p>
+      } @else if (!rows().length) {
+        <p class="grn-empty">{{ 'salesRepManagement.empty' | translate }}</p>
+      } @else {
+        <div class="grn-table-wrap">
+          <table class="grn-table">
+            <thead>
+              <tr>
+                <th>{{ 'salesRepManagement.code' | translate }}</th>
+                <th>{{ 'salesRepManagement.name' | translate }}</th>
+                <th>{{ 'salesRepManagement.commissionPercent' | translate }}</th>
+                <th>{{ 'salesRepManagement.status' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.publicId) {
+                <tr>
+                  <td class="grn-code">{{ row.code }}</td>
+                  <td>{{ name(row) }}</td>
+                  <td>{{ row.defaultCommissionPercent | number: '1.2-2' }}%</td>
+                  <td>
+                    <span class="doc-badge" [class]="row.isActive ? 'doc-badge--active' : 'doc-badge--inactive'">
+                      {{ (row.isActive ? 'salesRepManagement.active' : 'salesRepManagement.inactive') | translate }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

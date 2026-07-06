@@ -148,7 +148,7 @@
                   </div>
                 </td>
                 <td>{{ payrollItemTypeLabelKey(row.itemType) | translate }}</td>
-                <td class="hr-mono" style="text-align: end">{{ formatPayrollMoney(row.amount, lang()) }}</td>
+                <td class="hr-mono" style="text-align: end">{{ formatPayrollMoney(row.amount) }}</td>
                 <td>{{ row.effectiveFrom }}</td>
                 <td>
                   <span [class]="row.isActive ? 'hr-status-chip hr-status-chip--completed' : 'hr-status-chip hr-status-chip--draft'">

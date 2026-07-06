@@ -14,6 +14,7 @@ import { forkJoin, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 import { FiscalYearsService } from '../../../core/accounting/fiscal-years.service';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
+import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
@@ -49,6 +50,7 @@ export class FiscalYearDetailsComponent extends BaseReportComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
   private readonly fiscalApi = inject(FiscalYearsService);
+  private readonly currencyFormat = inject(CurrencyFormatService);
 
   protected override readonly resourceCode = 'accounting.fiscal-year';
 
@@ -108,6 +110,10 @@ export class FiscalYearDetailsComponent extends BaseReportComponent {
 
   protected hasViewPermission(): boolean {
     return this.auth.hasPermission('Accounting.FiscalYear.View');
+  }
+
+  protected defaultCurrencySuffix(): string {
+    return this.currencyFormat.currencySuffix();
   }
 
   protected hasEditPermission(): boolean {

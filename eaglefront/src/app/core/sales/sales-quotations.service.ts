@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { unwrapApiResponse } from '../api/unwrap-api-response';
+import { unwrapApiResponse, unwrapVoidApiResponse } from '../api/unwrap-api-response';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
 import {
   normalizePagedSalesQuotationResult,
@@ -86,6 +86,23 @@ export class SalesQuotationsService {
     return this.http
       .post<unknown>(`${this.base}/${encodeURIComponent(publicId)}/cancel`, {})
       .pipe(map(() => undefined));
+  }
+
+  convertToInvoice(
+    publicId: string,
+    lines: { quotationLinePublicId: string; qty: number }[],
+  ): Observable<string> {
+    return this.http
+      .post<ApiResponse<string>>(`${this.base}/${encodeURIComponent(publicId)}/convert-to-invoice`, {
+        Lines: lines.map((l) => ({
+          QuotationLinePublicId: l.quotationLinePublicId,
+          quotationLinePublicId: l.quotationLinePublicId,
+          Qty: l.qty,
+          qty: l.qty,
+        })),
+        lines,
+      })
+      .pipe(map((res) => unwrapApiResponse(res) ?? ''));
   }
 
   uploadAttachment(publicId: string, file: File, displayName?: string | null): Observable<void> {

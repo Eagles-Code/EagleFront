@@ -1,0 +1,138 @@
+<div class="grn-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasCreatePermission()) {
+    <div class="grn-banner grn-banner--warn" role="status">
+      {{ 'goodsReceiptForm.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="surface-card grn-topbar">
+      <div>
+        <a routerLink="/app/purchases/goods-receipts" class="grn-back">
+          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+          {{ 'goodsReceiptForm.back' | translate }}
+        </a>
+        <h1>{{ 'goodsReceiptForm.pageTitle' | translate }}</h1>
+      </div>
+      <div class="grn-topbar__actions">
+        <button type="button" class="grn-btn grn-btn--outline" (click)="receiveAllRemaining()" [disabled]="!lines().length">
+          {{ 'goodsReceiptForm.receiveAll' | translate }}
+        </button>
+        <button type="button" class="grn-btn grn-btn--primary" [disabled]="saving()" (click)="save()">
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'goodsReceiptForm.saveDraft' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="grn-banner grn-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="surface-card grn-card">
+      <h2>{{ 'goodsReceiptForm.sectionHeader' | translate }}</h2>
+      <div class="grn-form-grid">
+        <div class="grn-field grn-field--search">
+          <span>{{ 'goodsReceiptForm.purchaseOrderPublicId' | translate }}</span>
+          @if (order(); as selectedOrder) {
+            <div class="grn-picker-selected">
+              <div>
+                <strong>#{{ selectedOrder.documentNo }}</strong>
+                <span>{{
+                  i18n.lang() === 'en'
+                    ? selectedOrder.supplierNameEn || selectedOrder.supplierNameAr
+                    : selectedOrder.supplierNameAr || selectedOrder.supplierNameEn
+                }}</span>
+              </div>
+              <button type="button" class="grn-picker-clear" (click)="clearPo()" [attr.title]="'goodsReceiptForm.clearPo' | translate">
+                <span class="material-symbols-outlined" translate="no">close</span>
+              </button>
+            </div>
+          } @else {
+            <input
+              type="search"
+              [value]="poSearch()"
+              (input)="onPoSearchInput($any($event.target).value)"
+              (focus)="poPickerOpen.set(true)"
+              [attr.placeholder]="'goodsReceiptForm.searchPoPlaceholder' | translate"
+              autocomplete="off"
+            />
+            @if (poPickerOpen() && poOptions().length > 0) {
+              <ul class="grn-suggestions" role="listbox">
+                @for (opt of poOptions(); track opt.publicId) {
+                  <li role="option">
+                    <button type="button" class="grn-suggestions__item" (mousedown)="selectPoOption(opt)">
+                      <span class="grn-suggestions__primary">#{{ opt.documentNo }}</span>
+                      <span class="grn-suggestions__secondary">{{ opt.supplierName }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+            @if (poSearchLoading()) {
+              <small class="grn-muted">{{ 'goodsReceiptForm.searching' | translate }}</small>
+            } @else if (poPickerOpen() && poSearchAttempted() && poOptions().length === 0) {
+              <small class="grn-muted">{{ 'goodsReceiptForm.noSearchResults' | translate }}</small>
+            }
+          }
+        </div>
+        <label class="grn-field">
+          <span>{{ 'goodsReceiptForm.receiptDate' | translate }}</span>
+          <input type="date" [ngModel]="receiptDate()" (ngModelChange)="receiptDate.set($event)" />
+        </label>
+        <label class="grn-field">
+          <span>{{ 'goodsReceiptForm.notesAr' | translate }}</span>
+          <textarea rows="2" [ngModel]="notesAr()" (ngModelChange)="notesAr.set($event)"></textarea>
+        </label>
+        <label class="grn-field">
+          <span>{{ 'goodsReceiptForm.notesEn' | translate }}</span>
+          <textarea rows="2" [ngModel]="notesEn()" (ngModelChange)="notesEn.set($event)"></textarea>
+        </label>
+      </div>
+    </section>
+
+    <section class="surface-card grn-card">
+      <h2>{{ 'goodsReceiptForm.sectionLines' | translate }}</h2>
+      @if (loading()) {
+        <p class="grn-loading">{{ 'goodsReceiptForm.loading' | translate }}</p>
+      } @else if (!lines().length) {
+        <p class="grn-empty">{{ 'goodsReceiptForm.noLines' | translate }}</p>
+      } @else {
+        <div class="grn-table-wrap">
+          <table class="grn-table">
+            <thead>
+              <tr>
+                <th>{{ 'goodsReceiptForm.colProduct' | translate }}</th>
+                <th>{{ 'goodsReceiptForm.colUnit' | translate }}</th>
+                <th>{{ 'goodsReceiptForm.colOrdered' | translate }}</th>
+                <th>{{ 'goodsReceiptForm.colRemaining' | translate }}</th>
+                <th>{{ 'goodsReceiptForm.colReceive' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of lines(); track line.purchaseOrderItemPublicId) {
+                <tr>
+                  <td>
+                    <strong>{{ productName(line) }}</strong>
+                    <div class="grn-muted">{{ line.productCode }}</div>
+                  </td>
+                  <td>{{ unitName(line) }}</td>
+                  <td>{{ line.orderedQty | number: '1.2-2' }}</td>
+                  <td>{{ line.remainingQty | number: '1.2-2' }}</td>
+                  <td>
+                    <input
+                      type="number"
+                      min="0"
+                      [max]="line.remainingQty"
+                      step="0.01"
+                      [ngModel]="line.qty"
+                      (ngModelChange)="updateQty(line.purchaseOrderItemPublicId, $event)"
+                    />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

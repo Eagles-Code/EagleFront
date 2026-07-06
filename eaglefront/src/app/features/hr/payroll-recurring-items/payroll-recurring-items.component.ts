@@ -6,13 +6,14 @@ import { BranchLookupService } from '../../../core/branches/branch-lookup.servic
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { PAYROLL_LIST_BRANCH_STORAGE_KEY, readStoredHrBranch, resolveDefaultHrBranchPublicId, writeStoredHrBranch } from '../../../core/hr/hr-branch-context';
 import { PayrollRecurringItemsService, type PayrollRecurringItemDto } from '../../../core/hr/payroll-recurring-items.service';
+import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { RouterLink } from '@angular/router';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import { branchLookupLabel } from '../../journal-entries/journal-entry.utils';
 import { employeeInitials } from '../employee.util';
-import { formatPayrollMoney, payrollItemTypeLabelKey } from '../payroll.util';
+import { payrollItemTypeLabelKey } from '../payroll.util';
 
 @Component({
   selector: 'app-payroll-recurring-items',
@@ -24,6 +25,7 @@ import { formatPayrollMoney, payrollItemTypeLabelKey } from '../payroll.util';
 })
 export class PayrollRecurringItemsComponent {
   protected readonly i18n = inject(I18nService);
+  private readonly currencyFormat = inject(CurrencyFormatService);
   private readonly api = inject(PayrollRecurringItemsService);
   private readonly branchLookup = inject(BranchLookupService);
   private readonly fb = inject(FormBuilder);
@@ -40,7 +42,7 @@ export class PayrollRecurringItemsComponent {
   protected readonly editId = signal<string | null>(null);
   protected readonly itemTypes = [1, 2, 3, 4, 5, 6, 7, 8];
   protected readonly payrollItemTypeLabelKey = payrollItemTypeLabelKey;
-  protected readonly formatPayrollMoney = formatPayrollMoney;
+  protected formatPayrollMoney = (amount: number) => this.currencyFormat.format(amount);
 
   protected readonly form = this.fb.nonNullable.group({
     employeePublicId: ['', Validators.required],

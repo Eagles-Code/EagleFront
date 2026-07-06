@@ -1,0 +1,225 @@
+<div class="fa-page fa-page--form-footer" [attr.data-locale]="i18n.lang()">
+  @if (!canAccessPage()) {
+    <div class="fa-banner fa-banner--warn">{{ 'fixedAssets.common.noPermission' | translate }}</div>
+  } @else {
+    <header class="fa-form-header">
+      <div class="fa-masthead__intro">
+        <h1 class="fa-title">{{ pageTitleKey() | translate }}</h1>
+        <p class="fa-subtitle">{{ 'fixedAssets.assetForm.pageDescription' | translate }}</p>
+      </div>
+      @if (isCreate()) {
+        <div class="fa-mode-toggle" role="tablist">
+          <button
+            type="button"
+            class="fa-mode-toggle__btn"
+            [class.fa-mode-toggle__btn--active]="entryMode() === 'manual'"
+            (click)="setEntryMode('manual')"
+          >
+            {{ 'fixedAssets.assetForm.modeManual' | translate }}
+          </button>
+          <button
+            type="button"
+            class="fa-mode-toggle__btn"
+            [class.fa-mode-toggle__btn--active]="entryMode() === 'invoice'"
+            (click)="setEntryMode('invoice')"
+          >
+            {{ 'fixedAssets.assetForm.modeInvoice' | translate }}
+          </button>
+        </div>
+      }
+    </header>
+
+    @if (error()) {
+      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (entryMode() === 'invoice' && isCreate()) {
+      <section class="fa-invoice-banner">
+        <p class="fa-invoice-banner__hint">{{ 'fixedAssets.assetForm.invoiceHint' | translate }}</p>
+        <button type="button" class="fa-btn fa-btn--secondary" (click)="openPurchaseInvoices()">
+          <span class="material-symbols-outlined" translate="no">receipt_long</span>
+          {{ 'fixedAssets.assetForm.openPurchases' | translate }}
+        </button>
+      </section>
+    }
+
+    <form id="fixed-asset-form" class="fa-form-layout" [formGroup]="form" (ngSubmit)="save()">
+      <div class="fa-form-stack">
+        <section class="fa-form-card">
+          <h2 class="fa-form-card__title">
+            <span class="material-symbols-outlined" translate="no">info</span>
+            {{ 'fixedAssets.assetForm.sectionBasic' | translate }}
+          </h2>
+          <div class="fa-form-grid fa-form-grid--names">
+            <app-form-field [control]="form.controls.nameAr" [label]="'fixedAssets.assetForm.fieldNameAr'" [required]="true" [forceShow]="showFieldErrors()" [errorKeys]="nameArFieldErrorKeys" inputId="asset-name-ar">
+              <input id="asset-name-ar" class="fa-input fa-input--fluid" type="text" formControlName="nameAr" [placeholder]="'fixedAssets.assetForm.fieldNameArPlaceholder' | translate" dir="rtl" />
+            </app-form-field>
+            <app-form-field [control]="form.controls.nameEn" [label]="'fixedAssets.assetForm.fieldNameEn'" [required]="true" [forceShow]="showFieldErrors()" [errorKeys]="nameEnFieldErrorKeys" inputId="asset-name-en">
+              <input id="asset-name-en" class="fa-input fa-input--fluid" type="text" formControlName="nameEn" [placeholder]="'fixedAssets.assetForm.fieldNameEnPlaceholder' | translate" dir="ltr" />
+            </app-form-field>
+          </div>
+          <div class="fa-form-grid">
+            <app-form-field
+              [control]="form.controls.assetCategoryPublicId"
+              [label]="'fixedAssets.assetForm.fieldCategory'"
+              [required]="true"
+              [forceShow]="showFieldErrors()"
+              [errorKeys]="categoryFieldErrorKeys"
+              inputId="asset-category"
+            >
+              <select id="asset-category" class="fa-select fa-select--fluid" formControlName="assetCategoryPublicId">
+                <option value="">{{ 'fixedAssets.assetForm.fieldCategoryPlaceholder' | translate }}</option>
+                @for (c of categories(); track c.publicId) {
+                  <option [value]="c.publicId">{{ categoryLabel(c) }}</option>
+                }
+              </select>
+            </app-form-field>
+            <app-form-field
+              [control]="form.controls.acquisitionDate"
+              [label]="'fixedAssets.assetForm.fieldAcquisitionDate'"
+              [required]="true"
+              [forceShow]="showFieldErrors()"
+              [errorKeys]="acquisitionDateFieldErrorKeys"
+            >
+              <input id="asset-date" class="fa-input fa-input--fluid" type="date" formControlName="acquisitionDate" />
+            </app-form-field>
+          </div>
+        </section>
+
+        <section class="fa-form-card">
+          <h2 class="fa-form-card__title">
+            <span class="material-symbols-outlined" translate="no">payments</span>
+            {{ 'fixedAssets.assetForm.sectionFinancial' | translate }}
+          </h2>
+          <div class="fa-form-grid fa-form-grid--3">
+            <app-form-field
+              [control]="form.controls.acquisitionCost"
+              [label]="'fixedAssets.assetForm.fieldAcquisitionCost'"
+              [required]="true"
+              [forceShow]="showFieldErrors()"
+              [errorKeys]="acquisitionCostFieldErrorKeys"
+            >
+              <div class="fa-currency-field">
+                <span class="fa-currency-field__suffix">{{ currencySuffixLabel() }}</span>
+                <input id="asset-cost" class="fa-input fa-input--fluid fa-mono" type="number" min="0" step="0.01" formControlName="acquisitionCost" />
+              </div>
+            </app-form-field>
+            <app-form-field
+              [control]="form.controls.salvageValue"
+              [label]="'fixedAssets.assetForm.fieldSalvageValue'"
+              [required]="true"
+              [forceShow]="showFieldErrors()"
+              [errorKeys]="salvageValueFieldErrorKeys"
+            >
+              <div class="fa-currency-field">
+                <span class="fa-currency-field__suffix">{{ currencySuffixLabel() }}</span>
+                <input id="asset-salvage" class="fa-input fa-input--fluid fa-mono" type="number" min="0" step="0.01" formControlName="salvageValue" />
+              </div>
+            </app-form-field>
+            <app-form-field
+              [control]="form.controls.usefulLifeYears"
+              [label]="'fixedAssets.assetForm.fieldUsefulLifeYears'"
+              [required]="true"
+              [forceShow]="showFieldErrors()"
+              [errorKeys]="usefulLifeFieldErrorKeys"
+            >
+              <input id="asset-life-years" class="fa-input fa-input--fluid fa-mono" type="number" min="1" step="1" formControlName="usefulLifeYears" dir="ltr" />
+            </app-form-field>
+          </div>
+
+          <div class="fa-linked-accounts" [class.fa-linked-accounts--active]="!!linkedAccounts()">
+            <p class="fa-linked-accounts__title">
+              <span class="material-symbols-outlined" translate="no">link</span>
+              {{ 'fixedAssets.assetForm.linkedAccountsTitle' | translate }}
+            </p>
+            <div class="fa-linked-accounts__grid">
+              <div class="fa-linked-accounts__row">
+                <span class="fa-linked-accounts__label">{{ 'fixedAssets.assetForm.linkedAssetAccount' | translate }}</span>
+                <span class="fa-linked-accounts__value">{{ linkedAccounts()?.asset ?? ('fixedAssets.assetForm.linkedAccountsEmpty' | translate) }}</span>
+              </div>
+              <div class="fa-linked-accounts__row">
+                <span class="fa-linked-accounts__label">{{ 'fixedAssets.assetForm.linkedExpenseAccount' | translate }}</span>
+                <span class="fa-linked-accounts__value">{{ linkedAccounts()?.expense ?? ('fixedAssets.assetForm.linkedAccountsEmpty' | translate) }}</span>
+              </div>
+              <div class="fa-linked-accounts__row">
+                <span class="fa-linked-accounts__label">{{ 'fixedAssets.assetForm.linkedAccumulatedAccount' | translate }}</span>
+                <span class="fa-linked-accounts__value">{{ linkedAccounts()?.accumulated ?? ('fixedAssets.assetForm.linkedAccountsEmpty' | translate) }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="fa-form-stack">
+        <section class="fa-form-card">
+          <h2 class="fa-form-card__title">
+            <span class="material-symbols-outlined" translate="no">location_on</span>
+            {{ 'fixedAssets.assetForm.sectionCustody' | translate }}
+          </h2>
+          <div class="fa-form-grid">
+            <app-form-field
+              class="fa-form-grid__full"
+              [control]="form.controls.costCenterPublicId"
+              [label]="'fixedAssets.assetForm.fieldCostCenter'"
+              [required]="true"
+              [forceShow]="showFieldErrors()"
+              [errorKeys]="costCenterFieldErrorKeys"
+            >
+              <select id="asset-cc" class="fa-select fa-select--fluid" formControlName="costCenterPublicId">
+                <option value=""></option>
+                @for (cc of costCenters(); track cc.publicId) {
+                  <option [value]="cc.publicId">{{ costCenterLabel(cc) }}</option>
+                }
+              </select>
+            </app-form-field>
+            <app-form-field
+              class="fa-form-grid__full"
+              [control]="form.controls.custodianEmployeePublicId"
+              [label]="'fixedAssets.assetForm.fieldCustodian'"
+              inputId="asset-custodian"
+            >
+              <div class="fa-input-wrap fa-input-wrap--leading-icon">
+                <select id="asset-custodian" class="fa-select fa-select--fluid" formControlName="custodianEmployeePublicId">
+                  <option value="">{{ 'fixedAssets.assetForm.custodianNone' | translate }}</option>
+                  @for (e of employees(); track e.publicId) {
+                    <option [value]="e.publicId">{{ employeeLabel(e) }}</option>
+                  }
+                </select>
+                <span class="material-symbols-outlined" translate="no">person</span>
+              </div>
+            </app-form-field>
+            <app-form-field
+              class="fa-form-grid__full"
+              [control]="form.controls.branchPublicId"
+              [label]="'fixedAssets.assetForm.fieldBranch'"
+              [required]="true"
+              [forceShow]="showFieldErrors()"
+              [errorKeys]="branchFieldErrorKeys"
+            >
+              <select id="asset-branch" class="fa-select fa-select--fluid" formControlName="branchPublicId" (change)="onBranchChange($any($event.target).value)">
+                <option value=""></option>
+                @for (b of branches(); track b.publicId) {
+                  <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+                }
+              </select>
+            </app-form-field>
+          </div>
+        </section>
+      </aside>
+    </form>
+
+    <footer class="fa-form-footer">
+      <div class="fa-form-footer__inner">
+        <button type="button" class="fa-btn" (click)="cancel()">
+          {{ 'fixedAssets.assetForm.cancelOrder' | translate }}
+        </button>
+        @if (hasSavePermission()) {
+          <button type="submit" form="fixed-asset-form" class="fa-btn fa-btn--primary" [disabled]="saving() || loading()">
+            <span class="material-symbols-outlined" translate="no">save</span>
+            {{ 'fixedAssets.assetForm.saveData' | translate }}
+          </button>
+        }
+      </div>
+    </footer>
+  }
+</div>

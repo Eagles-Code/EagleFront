@@ -182,6 +182,36 @@ export class SalesQuotationDetailComponent extends BaseReportComponent {
     });
   }
 
+  protected convertToInvoice(): void {
+    const d = this.detail();
+    if (!d || this.actionBusy()) return;
+    const lines = d.lines
+      .map((l) => ({
+        quotationLinePublicId: l.publicId,
+        qty: Math.max(0, l.qty - (l.convertedQty ?? 0)),
+      }))
+      .filter((l) => l.qty > 0);
+    if (!lines.length) {
+      this.error.set(this.i18n.translate('salesQuotationDetail.nothingToConvert'));
+      return;
+    }
+    this.actionBusy.set(true);
+    this.api
+      .convertToInvoice(d.publicId, lines)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.actionBusy.set(false)),
+        catchError((err) => {
+          this.error.set(resolveSalesQuotationError(err, this.i18n, 'salesQuotationDetail.loadError'));
+          return of(null);
+        }),
+      )
+      .subscribe((invoiceId) => {
+        if (!invoiceId) return;
+        void this.router.navigate(['/app/sales/invoices', invoiceId, 'edit']);
+      });
+  }
+
   protected post(): void {
     const d = this.detail();
     if (!d || !this.canPost()) return;

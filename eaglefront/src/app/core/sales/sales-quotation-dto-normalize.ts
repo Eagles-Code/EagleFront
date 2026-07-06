@@ -59,6 +59,7 @@ function normalizeLine(raw: unknown): SalesQuotationLineDto {
     unitNameAr: str(o, 'unitNameAr', 'UnitNameAr'),
     unitNameEn: str(o, 'unitNameEn', 'UnitNameEn'),
     qty: num(o, 'qty', 'Qty', 0),
+    convertedQty: num(o, 'convertedQty', 'ConvertedQty', 0),
     unitPrice: num(o, 'unitPrice', 'UnitPrice', 0),
     lineTotal: num(o, 'lineTotal', 'LineTotal', 0),
     discountAmount: num(o, 'discountAmount', 'DiscountAmount', 0),

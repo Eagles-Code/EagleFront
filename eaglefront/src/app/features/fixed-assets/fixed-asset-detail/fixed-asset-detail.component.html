@@ -1,0 +1,329 @@
+<div class="fa-page fa-page--detail-footer" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="fa-banner fa-banner--warn">{{ 'fixedAssets.common.noPermission' | translate }}</div>
+  } @else if (loading()) {
+    <p class="fa-loading">{{ 'fixedAssets.common.loading' | translate }}</p>
+  } @else if (detail(); as d) {
+    <header class="fa-detail-header">
+      <h1 class="fa-detail-header__title">
+        <span class="material-symbols-outlined" translate="no">diamond</span>
+        {{ 'fixedAssets.assetDetail.pageTitle' | translate }}
+      </h1>
+      <div class="fa-detail-header__actions">
+        <div class="fa-detail-menu">
+          <button
+            type="button"
+            class="fa-icon-btn"
+            [attr.aria-expanded]="menuOpen()"
+            [attr.aria-label]="'fixedAssets.assetDetail.moreActions' | translate"
+            (click)="toggleMenu($event)"
+          >
+            <span class="material-symbols-outlined" translate="no">more_vert</span>
+          </button>
+          @if (menuOpen()) {
+            <div class="fa-detail-menu__dropdown" (click)="$event.stopPropagation()">
+              @if (canActivate(d)) {
+                <button type="button" class="fa-detail-menu__item" [disabled]="actionBusy()" (click)="activateAsset(); closeMenu()">
+                  {{ 'fixedAssets.assetDetail.activate' | translate }}
+                </button>
+              }
+              @if (canPostAcquisitionJournal(d)) {
+                <button type="button" class="fa-detail-menu__item" [disabled]="actionBusy()" (click)="postAcquisitionJournal(); closeMenu()">
+                  {{ 'fixedAssets.assetDetail.postAcquisitionJournal' | translate }}
+                </button>
+              }
+              @if (canTransfer(d)) {
+                <button type="button" class="fa-detail-menu__item" (click)="transferAsset(); closeMenu()">
+                  {{ 'fixedAssets.assetDetail.transfer' | translate }}
+                </button>
+              }
+              @if (canDispose(d)) {
+                <button type="button" class="fa-detail-menu__item fa-detail-menu__item--danger" (click)="disposeAsset(); closeMenu()">
+                  {{ 'fixedAssets.assetDetail.dispose' | translate }}
+                </button>
+              }
+              @if (d.transfers.length) {
+                <button type="button" class="fa-detail-menu__item" (click)="setTab('transfers'); closeMenu()">
+                  {{ 'fixedAssets.assetDetail.tabTransfers' | translate }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+        @if (canEdit(d)) {
+          <button type="button" class="fa-icon-btn" [attr.title]="'fixedAssets.assetDetail.edit' | translate" (click)="editAsset()">
+            <span class="material-symbols-outlined" translate="no">edit</span>
+          </button>
+        }
+        <button type="button" class="fa-icon-btn" [attr.title]="'fixedAssets.assetDetail.download' | translate" (click)="exportDepreciationCsv(d)">
+          <span class="material-symbols-outlined" translate="no">download</span>
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (canPostAcquisitionJournal(d)) {
+      <div class="fa-banner fa-banner--warn">
+        <p>{{ 'fixedAssets.assetDetail.missingAcquisitionJournalHint' | translate }}</p>
+        <button type="button" class="fa-btn fa-btn--primary" [disabled]="actionBusy()" (click)="postAcquisitionJournal()">
+          {{ 'fixedAssets.assetDetail.postAcquisitionJournal' | translate }}
+        </button>
+      </div>
+    }
+
+    <section class="fa-asset-profile">
+      <div class="fa-asset-profile__media" aria-hidden="true">
+        <span class="material-symbols-outlined" translate="no">{{ assetIcon(d) }}</span>
+      </div>
+      <div class="fa-asset-profile__body">
+        <h2 class="fa-asset-profile__name">{{ displayName(d) }}</h2>
+        <div class="fa-asset-profile__meta">
+          <span class="fa-asset-profile__meta-item">
+            <span class="material-symbols-outlined" translate="no">tag</span>
+            <span class="fa-mono">{{ 'fixedAssets.assetDetail.metaCode' | translate }}: {{ d.code }}</span>
+          </span>
+          <span class="fa-asset-profile__meta-item">
+            <span class="material-symbols-outlined" translate="no">location_on</span>
+            {{ 'fixedAssets.assetDetail.metaLocation' | translate }}: {{ branchName(d) }}
+          </span>
+          <span class="fa-asset-profile__meta-item">
+            <span class="material-symbols-outlined" translate="no">category</span>
+            {{ 'fixedAssets.assetDetail.metaCategory' | translate }}: {{ categoryName(d) }}
+          </span>
+        </div>
+        <span [class]="statusClass(d.status)">{{ statusLabel(d.status) | translate }}</span>
+      </div>
+    </section>
+
+    <nav class="fa-detail-tabs" role="tablist">
+      <button type="button" class="fa-detail-tab" [class.fa-detail-tab--active]="activeTab() === 'info'" (click)="setTab('info')">
+        {{ 'fixedAssets.assetDetail.tabInfo' | translate }}
+      </button>
+      <button type="button" class="fa-detail-tab" [class.fa-detail-tab--active]="activeTab() === 'depreciation'" (click)="setTab('depreciation')">
+        {{ 'fixedAssets.assetDetail.tabDepreciation' | translate }}
+      </button>
+      <button type="button" class="fa-detail-tab" [class.fa-detail-tab--active]="activeTab() === 'journals'" (click)="setTab('journals')">
+        {{ 'fixedAssets.assetDetail.tabJournals' | translate }}
+      </button>
+      <button type="button" class="fa-detail-tab" [class.fa-detail-tab--active]="activeTab() === 'maintenance'" (click)="setTab('maintenance')">
+        {{ 'fixedAssets.assetDetail.tabMaintenance' | translate }}
+      </button>
+      <button type="button" class="fa-detail-tab" [class.fa-detail-tab--active]="activeTab() === 'attachments'" (click)="setTab('attachments')">
+        {{ 'fixedAssets.assetDetail.tabAttachments' | translate }}
+      </button>
+    </nav>
+
+    @switch (activeTab()) {
+      @case ('info') {
+        <section class="fa-detail-panel">
+          <div class="fa-info-rows">
+            <div class="fa-info-row">
+              <div class="fa-info-cell">
+                <span class="fa-info-cell__label">{{ 'fixedAssets.assetForm.fieldNameAr' | translate }}</span>
+                <span class="fa-info-cell__value" dir="rtl">{{ d.nameAr || '—' }}</span>
+              </div>
+              <div class="fa-info-cell">
+                <span class="fa-info-cell__label">{{ 'fixedAssets.assetForm.fieldNameEn' | translate }}</span>
+                <span class="fa-info-cell__value" dir="ltr">{{ d.nameEn || '—' }}</span>
+              </div>
+            </div>
+            <div class="fa-info-row">
+              <div class="fa-info-cell">
+                <span class="fa-info-cell__label">{{ 'fixedAssets.assetDetail.fieldSupplier' | translate }}</span>
+                <span class="fa-info-cell__value">{{ supplierName(d) }}</span>
+              </div>
+              <div class="fa-info-cell">
+                <span class="fa-info-cell__label">{{ 'fixedAssets.assetDetail.fieldPurchaseInvoice' | translate }}</span>
+                @if (d.purchaseInvoicePublicId && d.purchaseInvoiceDocumentNo) {
+                  <button type="button" class="fa-info-cell__value fa-info-cell__value--link fa-mono" (click)="openPurchaseInvoice(d.purchaseInvoicePublicId)">
+                    {{ d.purchaseInvoiceDocumentNo }}
+                  </button>
+                } @else {
+                  <span class="fa-info-cell__value">—</span>
+                }
+              </div>
+            </div>
+            <div class="fa-info-row">
+              <div class="fa-info-cell">
+                <span class="fa-info-cell__label">{{ 'fixedAssets.assetDetail.fieldLocation' | translate }}</span>
+                <span class="fa-info-cell__value">{{ locationLabel(d) }}</span>
+              </div>
+            </div>
+            <div class="fa-info-row">
+              <div class="fa-info-cell">
+                <span class="fa-info-cell__label">{{ 'fixedAssets.assetDetail.fieldSerialNumber' | translate }}</span>
+                <span class="fa-info-cell__value fa-mono">{{ d.serialNumber?.trim() || '—' }}</span>
+              </div>
+              <div class="fa-info-cell">
+                <span class="fa-info-cell__label">{{ 'fixedAssets.assetDetail.fieldPurchaseDate' | translate }}</span>
+                <span class="fa-info-cell__value fa-mono">{{ formatDate(d.acquisitionDate) }}</span>
+              </div>
+            </div>
+            <div class="fa-info-row">
+              <div class="fa-info-cell">
+                <span class="fa-info-cell__label">{{ 'fixedAssets.assetDetail.fieldPurchaseValue' | translate }}</span>
+                <span class="fa-info-cell__value fa-info-cell__value--strong fa-mono">{{ formatMoney(d.acquisitionCost) }}</span>
+              </div>
+              <div class="fa-info-cell">
+                <span class="fa-info-cell__label">{{ 'fixedAssets.assetForm.fieldDepreciationMethod' | translate }}</span>
+                <span class="fa-info-cell__value">{{ depreciationMethodDisplay(d) }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      }
+      @case ('depreciation') {
+        <section class="fa-detail-panel fa-table-panel">
+          @if (!d.depreciationHistory.length) {
+            <p class="fa-card-section fa-loading">{{ 'fixedAssets.assetDetail.noDepreciation' | translate }}</p>
+          } @else {
+            <div class="fa-table-wrap">
+              <table class="fa-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'fixedAssets.assetDetail.depreciationPeriod' | translate }}</th>
+                    <th>{{ 'fixedAssets.depreciationRun.totalAmount' | translate }}</th>
+                    <th>{{ 'fixedAssets.common.accumulatedDepreciation' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of d.depreciationHistory; track line.publicId) {
+                    <tr>
+                      <td><span class="fa-mono">{{ formatDate(line.periodStart) }} — {{ formatDate(line.periodEnd) }}</span></td>
+                      <td><span class="fa-mono">{{ formatMoney(line.amount) }}</span></td>
+                      <td><span class="fa-mono">{{ formatMoney(line.accumulatedAmountAfter) }}</span></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
+      @case ('journals') {
+        <section class="fa-detail-panel fa-table-panel">
+          @if (!d.journalEntries.length) {
+            <p class="fa-card-section fa-loading">{{ 'fixedAssets.assetDetail.noJournals' | translate }}</p>
+          } @else {
+            <div class="fa-table-wrap">
+              <table class="fa-table fa-table--clickable">
+                <thead>
+                  <tr>
+                    <th>{{ 'fixedAssets.common.code' | translate }}</th>
+                    <th>{{ 'fixedAssets.assetDetail.journalDate' | translate }}</th>
+                    <th>{{ 'fixedAssets.assetDetail.journalType' | translate }}</th>
+                    <th>{{ 'fixedAssets.depreciationRun.totalAmount' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (je of d.journalEntries; track je.publicId) {
+                    <tr (click)="openJournalEntry(je.publicId)">
+                      <td><span class="fa-mono">{{ je.documentNo }}</span></td>
+                      <td><span class="fa-mono">{{ formatDate(je.entryDate) }}</span></td>
+                      <td>{{ journalTypeLabel(je.entryType) | translate }}</td>
+                      <td><span class="fa-mono">{{ je.amount != null ? formatMoney(je.amount) : '—' }}</span></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
+      @case ('transfers') {
+        <section class="fa-detail-panel fa-table-panel">
+          @if (!d.transfers.length) {
+            <p class="fa-card-section fa-loading">{{ 'fixedAssets.assetDetail.noTransfers' | translate }}</p>
+          } @else {
+            <div class="fa-table-wrap">
+              <table class="fa-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'fixedAssets.transferAsset.fieldTransferDate' | translate }}</th>
+                    <th>{{ 'fixedAssets.common.branch' | translate }}</th>
+                    <th>{{ 'fixedAssets.transferAsset.fieldReason' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (t of d.transfers; track t.publicId) {
+                    <tr>
+                      <td><span class="fa-mono">{{ formatDate(t.transferDate) }}</span></td>
+                      <td>{{ i18n.lang() === 'en' ? t.fromBranchNameEn : t.fromBranchNameAr }} → {{ i18n.lang() === 'en' ? t.toBranchNameEn : t.toBranchNameAr }}</td>
+                      <td>{{ t.reason || '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
+      @case ('maintenance') {
+        <section class="fa-detail-panel fa-table-panel">
+          @if (!d.maintenanceWorkOrders.length) {
+            <p class="fa-card-section fa-loading">{{ 'fixedAssets.assetDetail.noMaintenance' | translate }}</p>
+          } @else {
+            <div class="fa-table-wrap">
+              <table class="fa-table fa-table--clickable">
+                <thead>
+                  <tr>
+                    <th>{{ 'fixedAssets.common.code' | translate }}</th>
+                    <th>{{ 'fixedAssets.common.status' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (wo of d.maintenanceWorkOrders; track wo.workOrderPublicId) {
+                    <tr (click)="openWorkOrder(wo.workOrderPublicId)">
+                      <td><span class="fa-mono">{{ wo.documentNo }}</span></td>
+                      <td>{{ wo.status }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
+      @case ('attachments') {
+        <section class="fa-detail-panel fa-card-section">
+          <app-document-attachments-section
+            i18nPrefix="fixedAssets.attachments"
+            [attachments]="attachmentItems()"
+            [canEdit]="canEdit(d)"
+            [uploadBusy]="uploadBusy()"
+            [downloadBusyId]="downloadBusyId()"
+            (uploadRequested)="onUpload($event)"
+            (deleteRequested)="onDeleteAttachment($event)"
+            (downloadRequested)="onDownloadAttachment($event)"
+          />
+        </section>
+      }
+    }
+
+    <footer class="fa-detail-financial">
+      <div class="fa-detail-financial__inner">
+        <button type="button" class="fa-detail-financial__print" (click)="printAssetStatement()">
+          <span class="material-symbols-outlined" translate="no">print</span>
+          {{ 'fixedAssets.assetDetail.printStatement' | translate }}
+        </button>
+        <div class="fa-detail-financial__stats">
+          <div class="fa-detail-financial__stat">
+            <span class="fa-detail-financial__stat-label">{{ 'fixedAssets.assetDetail.netBookValue' | translate }}</span>
+            <span class="fa-detail-financial__stat-value fa-mono">{{ formatMoney(d.bookValue) }}</span>
+          </div>
+          <div class="fa-detail-financial__stat">
+            <span class="fa-detail-financial__stat-label">{{ 'fixedAssets.common.accumulatedDepreciation' | translate }}</span>
+            <span class="fa-detail-financial__stat-value fa-mono">{{ formatMoney(d.accumulatedDepreciation) }}</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  }
+
+  @if (menuOpen()) {
+    <button type="button" class="fa-menu-backdrop" (click)="closeMenu()" aria-hidden="true" tabindex="-1"></button>
+  }
+</div>

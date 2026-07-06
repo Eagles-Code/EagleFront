@@ -1,0 +1,107 @@
+<div class="grn-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasCreatePermission()) {
+    <div class="grn-banner grn-banner--warn" role="status">
+      {{ 'rfqForm.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="surface-card grn-topbar">
+      <div>
+        <a routerLink="/app/purchases/rfqs" class="grn-back">
+          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+          {{ 'rfqForm.back' | translate }}
+        </a>
+        <h1>{{ 'rfqForm.pageTitle' | translate }}</h1>
+      </div>
+      <button type="button" class="grn-btn grn-btn--primary" [disabled]="saving()" (click)="save()">
+        <span class="material-symbols-outlined" translate="no">save</span>
+        {{ 'rfqForm.save' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="grn-banner grn-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="surface-card grn-card">
+      <h2>{{ 'rfqForm.sectionHeader' | translate }}</h2>
+      <div class="grn-form-grid">
+        <div class="grn-field grn-field--search">
+          <span>{{ 'rfqForm.purchaseRequestPublicId' | translate }}</span>
+          @if (purchaseRequestPublicId()) {
+            <div class="grn-picker-selected">
+              <div>
+                <strong>#{{ prDocumentNo() }}</strong>
+                <span>{{ 'rfqForm.selectedPr' | translate }}</span>
+              </div>
+              <button type="button" class="grn-picker-clear" (click)="clearPr()" [attr.title]="'rfqForm.clearPr' | translate">
+                <span class="material-symbols-outlined" translate="no">close</span>
+              </button>
+            </div>
+          } @else {
+            <input
+              type="search"
+              [value]="prSearch()"
+              (input)="onPrSearchInput($any($event.target).value)"
+              (focus)="prPickerOpen.set(true)"
+              [attr.placeholder]="'rfqForm.searchPrPlaceholder' | translate"
+              autocomplete="off"
+            />
+            @if (prPickerOpen() && prOptions().length > 0) {
+              <ul class="grn-suggestions" role="listbox">
+                @for (opt of prOptions(); track opt.publicId) {
+                  <li role="option">
+                    <button type="button" class="grn-suggestions__item" (mousedown)="selectPrOption(opt)">
+                      <span class="grn-suggestions__primary">#{{ opt.documentNo }}</span>
+                      <span class="grn-suggestions__secondary">{{ opt.supplierName }} · {{ opt.branchName }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+            @if (prSearchLoading()) {
+              <small class="grn-muted">{{ 'rfqForm.searching' | translate }}</small>
+            }
+          }
+        </div>
+        <label class="grn-field">
+          <span>{{ 'rfqForm.notesAr' | translate }}</span>
+          <textarea rows="2" [ngModel]="notesAr()" (ngModelChange)="notesAr.set($event)"></textarea>
+        </label>
+        <label class="grn-field">
+          <span>{{ 'rfqForm.notesEn' | translate }}</span>
+          <textarea rows="2" [ngModel]="notesEn()" (ngModelChange)="notesEn.set($event)"></textarea>
+        </label>
+      </div>
+    </section>
+
+    <section class="surface-card grn-card">
+      <h2>{{ 'rfqForm.sectionSuppliers' | translate }}</h2>
+      <div class="grn-table-wrap">
+        <table class="grn-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th>{{ 'rfqForm.colSupplier' | translate }}</th>
+              <th>{{ 'rfqForm.colCode' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of suppliers(); track s.publicId) {
+              <tr>
+                <td>
+                  <input
+                    type="checkbox"
+                    [checked]="isSelected(s.publicId)"
+                    (change)="toggleSupplier(s.publicId, $any($event.target).checked)"
+                  />
+                </td>
+                <td>{{ supplierName(s) }}</td>
+                <td>{{ s.code }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

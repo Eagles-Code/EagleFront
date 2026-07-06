@@ -21,7 +21,7 @@ import { TokenStore } from '../../../core/auth/token-store.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { CodeLookupItem } from '../../../core/models/code-lookup.model';
-import type { AccountChartRowDto, NextAccountCodeDto } from '../../../core/models/account.model';
+import type { AccountChartRowDto, FixedAssetAccountNetBalanceDto, NextAccountCodeDto } from '../../../core/models/account.model';
 import { accountCurrencyCode, buildCurrencyLookupMap } from '../account-currency.util';
 import {
   accountDisplayName,
@@ -67,6 +67,7 @@ export class AccountManagementComponent {
   protected readonly currencies = signal<CodeLookupItem[]>([]);
   protected readonly currencyLookupMap = computed(() => buildCurrencyLookupMap(this.currencies()));
   protected readonly balanceByAccountId = signal<Map<string, number>>(new Map());
+  protected readonly netBookByAssetAccountId = signal<Map<string, FixedAssetAccountNetBalanceDto>>(new Map());
   protected readonly nextCode = signal<NextAccountCodeDto | null>(null);
 
   protected readonly searchInput = signal('');
@@ -164,6 +165,23 @@ export class AccountManagementComponent {
       return null;
     }
     return map.get(publicId) ?? 0;
+  }
+
+  protected hasNetBookValue(publicId: string): boolean {
+    return this.netBookByAssetAccountId().has(publicId);
+  }
+
+  protected netBookValueFor(publicId: string): number | null {
+    const row = this.netBookByAssetAccountId().get(publicId);
+    return row ? row.netBookValue : null;
+  }
+
+  protected grossCostFor(publicId: string): number | null {
+    const row = this.netBookByAssetAccountId().get(publicId);
+    if (row) {
+      return row.costBalance;
+    }
+    return this.balanceFor(publicId);
   }
 
   protected formatBalance(amount: number | null): string {
@@ -281,6 +299,26 @@ export class AccountManagementComponent {
             map.set(row.accountPublicId, row.netBalance);
           }
           this.balanceByAccountId.set(map);
+          this.loadNetBookBalances();
+        },
+      });
+  }
+
+  private loadNetBookBalances(): void {
+    const branchId = this.tokenStore.getBranchPublicId();
+    if (!branchId) {
+      return;
+    }
+    this.accountsApi
+      .getFixedAssetNetBalances(branchId, todayDateOnly())
+      .pipe(catchError(() => of([] as FixedAssetAccountNetBalanceDto[])), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (rows) => {
+          const map = new Map<string, FixedAssetAccountNetBalanceDto>();
+          for (const row of rows) {
+            map.set(row.assetAccountPublicId, row);
+          }
+          this.netBookByAssetAccountId.set(map);
         },
       });
   }

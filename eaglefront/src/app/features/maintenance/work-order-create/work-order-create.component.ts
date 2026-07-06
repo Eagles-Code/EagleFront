@@ -24,6 +24,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { CostCentersService } from '../../../core/accounting/cost-centers.service';
 import type { CostCenterLookupDto } from '../../../core/models/cost-center.model';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
+import { ReportCurrencyService } from '../../accounting-reports/report-currency.service';
 import { CurrencyLookupService } from '../../../core/currencies/currency-lookup.service';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { I18nService } from '../../../core/i18n/i18n.service';
@@ -66,6 +67,7 @@ export class WorkOrderCreateComponent {
   private readonly partnersApi = inject(PartnersService);
   private readonly productsApi = inject(ProductsService);
   private readonly currencyLookup = inject(CurrencyLookupService);
+  private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly costCentersApi = inject(CostCentersService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -148,7 +150,10 @@ export class WorkOrderCreateComponent {
         this.productOptions.set(products.map((p) => toOpeningBalanceProductOption(p)));
         this.currencies.set(currencies);
         this.costCenterOptions.set(costCenters);
-        const base = currencies.find((c) => c.code === 'SAR') ?? currencies[0];
+        const base =
+          this.reportCurrency.resolveDefaultCurrency(currencies) ??
+          currencies[0] ??
+          null;
         if (base) {
           this.form.patchValue({ currencyPublicId: base.publicId });
         }

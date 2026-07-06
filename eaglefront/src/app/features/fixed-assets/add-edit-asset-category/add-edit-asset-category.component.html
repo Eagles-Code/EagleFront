@@ -1,0 +1,107 @@
+<div class="fa-page">
+  @if (!canAccessPage()) {
+    <div class="fa-banner fa-banner--warn">{{ 'fixedAssets.common.noPermission' | translate }}</div>
+  } @else {
+    <header class="fa-masthead">
+      <div class="fa-masthead__intro">
+        <p class="fa-breadcrumb"><a routerLink="/app/fixed-assets/categories">{{ 'fixedAssets.nav.categories' | translate }}</a></p>
+        <h1 class="fa-title">{{ pageTitleKey() | translate }}</h1>
+      </div>
+      <div class="fa-actions">
+        <button type="button" class="fa-btn" (click)="cancel()">{{ 'fixedAssets.common.cancel' | translate }}</button>
+        <button type="button" class="fa-btn fa-btn--primary" [disabled]="saving()" (click)="save()">
+          {{ 'fixedAssets.common.save' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="surface-card fa-card-section" [formGroup]="form">
+      <h2 class="fa-section-title">
+        <span class="material-symbols-outlined" translate="no">info</span>
+        {{ 'fixedAssets.categoryForm.sectionBasic' | translate }}
+      </h2>
+      <div class="fa-form-grid">
+        <app-form-field [control]="form.controls.nameAr" [label]="'fixedAssets.categoryForm.fieldNameAr'" [required]="true" [forceShow]="showFieldErrors()" inputId="cat-name-ar">
+          <input id="cat-name-ar" class="fa-input" type="text" formControlName="nameAr" dir="rtl" />
+        </app-form-field>
+        <app-form-field [control]="form.controls.nameEn" [label]="'fixedAssets.categoryForm.fieldNameEn'" [required]="true" [forceShow]="showFieldErrors()" inputId="cat-name-en">
+          <input id="cat-name-en" class="fa-input" type="text" formControlName="nameEn" dir="ltr" />
+        </app-form-field>
+        <app-form-field [control]="form.controls.depreciationMethod" [label]="'fixedAssets.categoryForm.fieldDepreciationMethod'" [required]="true" [forceShow]="showFieldErrors()" inputId="cat-method">
+          <select id="cat-method" class="fa-select" formControlName="depreciationMethod">
+            <option [ngValue]="DepreciationMethod.StraightLine">{{ 'fixedAssets.depreciationMethod.straightLine' | translate }}</option>
+            <option [ngValue]="DepreciationMethod.DecliningBalance">{{ 'fixedAssets.depreciationMethod.decliningBalance' | translate }}</option>
+          </select>
+        </app-form-field>
+        <app-form-field [control]="form.controls.defaultUsefulLifeMonths" [label]="'fixedAssets.categoryForm.fieldUsefulLife'" [required]="true" [forceShow]="showFieldErrors()" inputId="cat-life">
+          <input id="cat-life" class="fa-input" type="number" min="1" formControlName="defaultUsefulLifeMonths" />
+        </app-form-field>
+      </div>
+
+      <h2 class="fa-section-title">
+        <span class="material-symbols-outlined" translate="no">account_balance</span>
+        {{ 'fixedAssets.categoryForm.sectionAccounts' | translate }}
+      </h2>
+      <div class="fa-form-grid">
+        @for (field of accountFields; track field.key) {
+          <app-form-field
+            [control]="form.controls[field.key]"
+            [label]="field.labelKey"
+            [required]="true"
+            [forceShow]="showFieldErrors()"
+            [inputId]="field.inputId"
+          >
+            <div class="fa-account-picker">
+              @if (selectedAccount(field.key); as selected) {
+                @if (!isAccountPickerOpen(field.key)) {
+                  <div class="fa-account-selected">
+                    <span class="fa-account-selected__code fa-mono">{{ selected.code }}</span>
+                    <span class="fa-account-selected__name">{{ accountLabel(selected) }}</span>
+                    <button type="button" class="fa-account-selected__change" (click)="openAccountPicker(field.key)">
+                      {{ 'fixedAssets.categoryForm.changeAccount' | translate }}
+                    </button>
+                  </div>
+                }
+              }
+
+              @if (isAccountPickerOpen(field.key) || !selectedAccount(field.key)) {
+                <div class="fa-account-search-wrap">
+                  <div class="fa-input-wrap fa-input-wrap--leading-icon">
+                    <input
+                      [id]="field.inputId"
+                      class="fa-input fa-input--fluid"
+                      type="search"
+                      [value]="accountSearch()"
+                      [placeholder]="'fixedAssets.categoryForm.accountSearchPlaceholder' | translate"
+                      (input)="onAccountSearch($any($event.target).value); openAccountPicker(field.key)"
+                      (focus)="openAccountPicker(field.key)"
+                    />
+                    <span class="material-symbols-outlined" translate="no">search</span>
+                  </div>
+                  @if (isAccountPickerOpen(field.key)) {
+                    <div class="fa-account-search-results" role="listbox">
+                      @if (!filteredAccounts().length) {
+                        <p class="fa-account-search-empty">{{ 'fixedAssets.categoryForm.accountListEmpty' | translate }}</p>
+                      } @else {
+                        @for (a of filteredAccounts(); track a.publicId) {
+                          <button type="button" class="fa-account-search-item" role="option" (click)="selectAccount(field.key, a)">
+                            <span class="fa-account-search-item__code fa-mono">{{ a.code }}</span>
+                            <span class="fa-account-search-item__name">{{ accountLabel(a) }}</span>
+                          </button>
+                        }
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </app-form-field>
+        }
+      </div>
+    </section>
+  }
+</div>

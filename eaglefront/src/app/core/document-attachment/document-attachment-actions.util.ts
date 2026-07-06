@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
-import type { DocumentAttachmentItem } from './document-attachments-section.component';
+import type { DocumentAttachmentItem } from './document-attachment.model';
 
 export function downloadDocumentAttachment(
   http: HttpClient,

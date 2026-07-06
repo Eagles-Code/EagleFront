@@ -13,7 +13,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators, type AbstractControl } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators, type AbstractControl } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   EMPTY,
@@ -57,10 +57,15 @@ import type { WarehouseLookupItem } from '../../../../core/models/warehouse.mode
 import { PartnersService } from '../../../../core/partners/partners.service';
 import {
   DocumentStatus,
+  LandedCostAllocationMethod,
+  PurchaseExtraCostType,
   PurchaseInvoicePaymentMethod,
   PurchaseSettlementTerms,
+  type LandedCostAllocationMethodValue,
+  type PurchaseExtraCostTypeValue,
   type PurchaseInvoiceDetailDto,
   type PurchaseInvoiceDraftPayload,
+  type PurchaseInvoiceExtraCostInput,
   type PurchaseInvoicePaymentMethodValue,
   type PurchaseSettlementTermsValue,
 } from '../../../../core/purchases/purchase-invoice.model';
@@ -160,6 +165,7 @@ function newLocalLineId(): string {
   selector: 'app-add-edit-purchase-invoice',
   imports: [
     ReactiveFormsModule,
+    FormsModule,
     RouterLink,
     TranslatePipe,
     DecimalPipe,
@@ -358,10 +364,42 @@ export class AddEditPurchaseInvoiceComponent {
     () => Boolean(this.branchId().trim() && this.warehousePublicId().trim()),
   );
 
-  protected readonly totals = computed(() => calcDocumentTotals(this.lines()));
+  protected readonly extraCosts = signal<PurchaseInvoiceExtraCostInput[]>([]);
+  protected readonly landedCostAllocationMethod = signal<LandedCostAllocationMethodValue>(
+    LandedCostAllocationMethod.ByCost,
+  );
+  protected readonly allocationPreviewLines = signal<
+    { lineIndex: number; allocatedLandedCost: number; lineExVat: number }[]
+  >([]);
+  protected readonly LandedCostAllocationMethod = LandedCostAllocationMethod;
+  protected readonly PurchaseExtraCostType = PurchaseExtraCostType;
+
+  protected readonly extraAmountTotal = computed(() =>
+    roundMoney(this.extraCosts().reduce((s, c) => s + (Number(c.amount) || 0), 0)),
+  );
+
+  protected readonly totals = computed(() => {
+    const base = calcDocumentTotals(this.lines());
+    const extraAmount = this.extraAmountTotal();
+    return {
+      ...base,
+      extraAmount,
+      netTotal: roundMoney(base.netTotal + extraAmount),
+    };
+  });
   protected readonly remainingAmount = computed(() =>
     roundMoney(Math.max(0, this.totals().netTotal - (Number(this.paidAmount()) || 0))),
   );
+  protected readonly allocatedLandedTotal = computed(() =>
+    roundMoney(this.allocationPreviewLines().reduce((s, l) => s + l.allocatedLandedCost, 0)),
+  );
+  protected readonly allocationIsValid = computed(() => {
+    const capitalizable = this.extraCosts()
+      .filter((c) => c.isCapitalizable)
+      .reduce((s, c) => s + (Number(c.amount) || 0), 0);
+    if (capitalizable <= 0) return true;
+    return Math.abs(this.allocatedLandedTotal() - capitalizable) <= 0.01;
+  });
 
   protected readonly totalItems = computed(() => this.lines().length);
   protected readonly hasBatchLines = computed(() => this.lines().some((l) => l.hasBatch));
@@ -1960,10 +1998,31 @@ export class AddEditPurchaseInvoiceComponent {
         };
       }),
     );
+    this.landedCostAllocationMethod.set(
+      detail.landedCostAllocationMethod ?? LandedCostAllocationMethod.ByCost,
+    );
+    this.extraCosts.set(
+      (detail.extraCosts ?? []).map((c) => ({
+        costType: c.costType,
+        amount: c.amount,
+        isCapitalizable: c.isCapitalizable,
+        expenseAccountPublicId: c.expenseAccountPublicId,
+        notesAr: c.notesAr,
+        notesEn: c.notesEn,
+      })),
+    );
+    this.allocationPreviewLines.set(
+      detail.lines.map((line, i) => ({
+        lineIndex: i,
+        allocatedLandedCost: line.allocatedLandedCost ?? 0,
+        lineExVat: Math.max(0, line.netLineTotal - line.taxAmount),
+      })),
+    );
     for (const line of this.lines()) {
       this.seedUnitFromLine(line);
     }
     this.enrichLinesWithProductUnits(this.lines());
+    this.refreshLandedCostPreview();
 
     if (detail.purchaseOrderPublicId) {
       this.linkedPurchaseOrderPublicId.set(detail.purchaseOrderPublicId);
@@ -2230,28 +2289,129 @@ export class AddEditPurchaseInvoiceComponent {
       discountValue: 0,
       discountAmount: totals.discountAmount,
       taxAmount: totals.taxAmount,
-      extraAmount: 0,
+      extraAmount: totals.extraAmount,
       netTotal: totals.netTotal,
       paidAmount,
       purchaseOrderPublicId,
+      landedCostAllocationMethod: this.landedCostAllocationMethod(),
+      extraCosts: this.extraCosts(),
       rowVersion: this.rowVersion(),
-      lines: this.lines().map((l) => ({
-        productPublicId: l.productPublicId,
-        productVariantPublicId: l.productVariantPublicId,
-        unitPublicId: l.unitPublicId,
-        qty: l.qty,
-        unitCost: l.unitCost,
-        lineTotal: l.lineTotal,
-        discountAmount: l.discountAmount,
-        taxAmount: l.taxAmount,
-        netLineTotal: l.netLineTotal,
-        batchNo: l.batchNo,
-        productionDate: l.productionDate ? this.isoDateTime(l.productionDate) : null,
-        expiryDate: l.expiryDate ? this.isoDateTime(l.expiryDate) : null,
-        serialNo: l.serialNo,
-        taxes: this.currentLineTaxes(l),
-      })),
+      lines: this.lines().map((l, index) => {
+        const preview = this.allocationPreviewLines().find((p) => p.lineIndex === index);
+        return {
+          productPublicId: l.productPublicId,
+          productVariantPublicId: l.productVariantPublicId,
+          unitPublicId: l.unitPublicId,
+          qty: l.qty,
+          unitCost: l.unitCost,
+          lineTotal: l.lineTotal,
+          discountAmount: l.discountAmount,
+          taxAmount: l.taxAmount,
+          netLineTotal: l.netLineTotal,
+          batchNo: l.batchNo,
+          productionDate: l.productionDate ? this.isoDateTime(l.productionDate) : null,
+          expiryDate: l.expiryDate ? this.isoDateTime(l.expiryDate) : null,
+          serialNo: l.serialNo,
+          taxes: this.currentLineTaxes(l),
+          allocatedLandedCost: preview?.allocatedLandedCost ?? 0,
+        };
+      }),
     };
+  }
+
+  protected addExtraCost(): void {
+    this.markDirty();
+    this.extraCosts.update((rows) => [
+      ...rows,
+      {
+        costType: PurchaseExtraCostType.Freight,
+        amount: 0,
+        isCapitalizable: true,
+        notesAr: null,
+        notesEn: null,
+      },
+    ]);
+    this.refreshLandedCostPreview();
+  }
+
+  protected removeExtraCost(index: number): void {
+    this.markDirty();
+    this.extraCosts.update((rows) => rows.filter((_, i) => i !== index));
+    this.refreshLandedCostPreview();
+  }
+
+  protected updateExtraCost(
+    index: number,
+    patch: Partial<PurchaseInvoiceExtraCostInput>,
+  ): void {
+    this.markDirty();
+    this.extraCosts.update((rows) =>
+      rows.map((row, i) => (i === index ? { ...row, ...patch } : row)),
+    );
+    this.refreshLandedCostPreview();
+  }
+
+  protected onExtraCostTypeChange(index: number, value: number | PurchaseExtraCostTypeValue): void {
+    this.updateExtraCost(index, { costType: value as PurchaseExtraCostTypeValue });
+  }
+
+  protected setLandedCostAllocationMethod(method: number | LandedCostAllocationMethodValue): void {
+    this.markDirty();
+    this.landedCostAllocationMethod.set(method as LandedCostAllocationMethodValue);
+    this.refreshLandedCostPreview();
+  }
+
+  protected updateManualAllocation(lineIndex: number, amount: number): void {
+    this.markDirty();
+    this.allocationPreviewLines.update((rows) =>
+      rows.map((r) =>
+        r.lineIndex === lineIndex ? { ...r, allocatedLandedCost: Number(amount) || 0 } : r,
+      ),
+    );
+  }
+
+  protected refreshLandedCostPreview(): void {
+    const lines = this.lines();
+    const extraCosts = this.extraCosts();
+    if (!lines.length || !extraCosts.some((c) => c.isCapitalizable && c.amount > 0)) {
+      this.allocationPreviewLines.set(
+        lines.map((l, i) => ({
+          lineIndex: i,
+          allocatedLandedCost: 0,
+          lineExVat: Math.max(0, l.netLineTotal - l.taxAmount),
+        })),
+      );
+      return;
+    }
+
+    this.api
+      .previewLandedCost({
+        allocationMethod: this.landedCostAllocationMethod(),
+        extraCosts,
+        lines: lines.map((l, i) => ({
+          productPublicId: l.productPublicId,
+          qty: l.qty,
+          netLineTotal: l.netLineTotal,
+          taxAmount: l.taxAmount,
+          allocatedLandedCost:
+            this.allocationPreviewLines().find((p) => p.lineIndex === i)?.allocatedLandedCost ?? 0,
+        })),
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (preview) => {
+          this.allocationPreviewLines.set(
+            preview.lines.map((l) => ({
+              lineIndex: l.lineIndex,
+              allocatedLandedCost: l.allocatedLandedCost,
+              lineExVat: l.lineExVat,
+            })),
+          );
+        },
+        error: () => {
+          /* keep last preview */
+        },
+      });
   }
 
   private resetLineDraft(): void {

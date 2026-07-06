@@ -35,6 +35,14 @@
           </button>
         }
         @if (canConvert()) {
+          <a
+            class="prd-btn prd-btn--outline"
+            [routerLink]="['/app/purchases/rfqs/new']"
+            [queryParams]="{ purchaseRequestPublicId: detail()?.publicId }"
+          >
+            <span class="material-symbols-outlined" translate="no">request_quote</span>
+            {{ 'purchaseRequestDetail.actionCreateRfq' | translate }}
+          </a>
           <button type="button" class="prd-btn prd-btn--primary" [disabled]="actionBusy()" (click)="convertToOrder()">
             <span class="material-symbols-outlined" translate="no">shopping_cart_checkout</span>
             {{ 'purchaseRequestDetail.actionConvert' | translate }}

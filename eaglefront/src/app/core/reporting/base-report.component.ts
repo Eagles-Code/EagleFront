@@ -1,11 +1,11 @@
-import { Directive, inject } from '@angular/core';
+import { inject } from '@angular/core';
 import type { PrintDocumentRequest } from '../print-export/models/print-document.model';
 import { PrintExportFacade } from '../print-export/services/print-export-facade.service';
 import { I18nService } from '../i18n/i18n.service';
 import { TemplateService } from '../print-export/services/template.service';
 import { catchError, of, take } from 'rxjs';
 
-@Directive()
+/** Shared print/export helpers for list and report pages (plain class — not a directive). */
 export abstract class BaseReportComponent {
   protected readonly printExport = inject(PrintExportFacade);
   protected readonly i18n = inject(I18nService);

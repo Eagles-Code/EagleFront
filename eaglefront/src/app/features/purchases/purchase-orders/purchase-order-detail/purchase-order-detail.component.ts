@@ -85,6 +85,10 @@ export class PurchaseOrderDetailComponent {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
   }
 
+  protected progressPercentLabel(d: PurchaseOrderDetailDto): number {
+    return Math.round(d.progressPercent ?? 0);
+  }
+
   protected hasViewPermission(): boolean {
     return authHasPurchaseOrderViewPermission(this.auth);
   }

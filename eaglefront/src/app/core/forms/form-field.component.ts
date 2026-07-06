@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { Component, input } from '@angular/core';
 import type { AbstractControl } from '@angular/forms';
 import { TranslatePipe } from '../i18n/translate.pipe';
 import { FormFieldFooterComponent } from './form-field-footer.component';
@@ -28,7 +28,6 @@ import { FormFieldFooterComponent } from './form-field-footer.component';
       />
     </div>
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FormFieldComponent {
   readonly control = input.required<AbstractControl | null>();

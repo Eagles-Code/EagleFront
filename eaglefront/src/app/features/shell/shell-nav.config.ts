@@ -37,6 +37,7 @@ import { INVOICE_PAYMENT_PERMISSIONS } from '../../core/treasury/invoice-payment
 import { CHEQUE_PERMISSIONS } from '../../core/treasury/cheques-permissions';
 import { ELECTRONIC_WALLET_PERMISSIONS } from '../../core/treasury/electronic-wallets-permissions';
 import { MAINTENANCE_WORK_ORDER_PERMISSIONS } from '../../core/maintenance/maintenance-work-order-permissions';
+import { FIXED_ASSETS_ASSET_PERMISSIONS } from '../../core/fixed-assets/fixed-assets-permissions';
 
 export interface ShellNavItem {
   path: string;
@@ -165,6 +166,16 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         viewPermission: PURCHASE_ORDER_PERMISSIONS.view,
       },
       {
+        path: '/app/purchases/goods-receipts',
+        labelKey: 'shell.nav.items.goodsReceipts',
+        viewPermission: PURCHASE_ORDER_PERMISSIONS.view,
+      },
+      {
+        path: '/app/purchases/rfqs',
+        labelKey: 'shell.nav.items.rfqs',
+        viewPermission: PURCHASE_REQUEST_PERMISSIONS.view,
+      },
+      {
         path: '/app/purchases/invoices',
         labelKey: 'shell.nav.items.purchaseInvoices',
         viewPermission: PURCHASE_INVOICE_PERMISSIONS.view,
@@ -204,6 +215,11 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         path: '/app/sales/quotations',
         labelKey: 'shell.nav.items.salesQuotations',
         viewPermission: SALES_QUOTATION_PERMISSIONS.view,
+      },
+      {
+        path: '/app/sales/representatives',
+        labelKey: 'shell.nav.items.salesRepresentatives',
+        viewPermission: SALES_INVOICE_PERMISSIONS.view,
       },
       {
         path: '/app/sales/settings',
@@ -283,6 +299,31 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         path: '/app/cost-centers',
         labelKey: 'shell.nav.items.costCenters',
         viewPermission: 'Accounting.CostCenter.View',
+      },
+      {
+        path: '/app/fixed-assets',
+        labelKey: 'shell.nav.items.fixedAssetsDashboard',
+        viewPermission: FIXED_ASSETS_ASSET_PERMISSIONS.view,
+      },
+      {
+        path: '/app/fixed-assets/categories',
+        labelKey: 'shell.nav.items.fixedAssetsCategories',
+        viewPermission: FIXED_ASSETS_ASSET_PERMISSIONS.view,
+      },
+      {
+        path: '/app/fixed-assets/register',
+        labelKey: 'shell.nav.items.fixedAssetsRegister',
+        viewPermission: FIXED_ASSETS_ASSET_PERMISSIONS.view,
+      },
+      {
+        path: '/app/fixed-assets/depreciation',
+        labelKey: 'shell.nav.items.fixedAssetsDepreciation',
+        viewPermission: FIXED_ASSETS_ASSET_PERMISSIONS.view,
+      },
+      {
+        path: '/app/fixed-assets/reports/asset-register',
+        labelKey: 'shell.nav.items.fixedAssetsReport',
+        viewPermission: FIXED_ASSETS_ASSET_PERMISSIONS.view,
       },
       {
         path: '/app/chart-of-accounts',

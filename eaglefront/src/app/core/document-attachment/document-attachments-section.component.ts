@@ -7,18 +7,14 @@ import {
   signal,
 } from '@angular/core';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import type { DocumentAttachmentItem } from './document-attachment.model';
 import {
   ATTACHMENT_ACCEPT,
   formatAttachmentFileSize,
   validateDocumentAttachment,
 } from './document-attachment.util';
 
-export interface DocumentAttachmentItem {
-  publicId: string;
-  fileName: string;
-  fileSize: number;
-  uploadedAt?: string;
-}
+export type { DocumentAttachmentItem } from './document-attachment.model';
 
 @Component({
   selector: 'app-document-attachments-section',

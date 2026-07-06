@@ -187,6 +187,48 @@ export const routes: Routes = [
           ).then((m) => m.PurchaseReturnManagementComponent),
       },
       {
+        path: 'purchases/goods-receipts/new',
+        loadComponent: () =>
+          import(
+            './features/purchases/goods-receipts/add-edit-goods-receipt/add-edit-goods-receipt.component'
+          ).then((m) => m.AddEditGoodsReceiptComponent),
+      },
+      {
+        path: 'purchases/goods-receipts/:publicId',
+        loadComponent: () =>
+          import(
+            './features/purchases/goods-receipts/goods-receipt-detail/goods-receipt-detail.component'
+          ).then((m) => m.GoodsReceiptDetailComponent),
+      },
+      {
+        path: 'purchases/goods-receipts',
+        loadComponent: () =>
+          import(
+            './features/purchases/goods-receipts/goods-receipt-management/goods-receipt-management.component'
+          ).then((m) => m.GoodsReceiptManagementComponent),
+      },
+      {
+        path: 'purchases/rfqs/new',
+        loadComponent: () =>
+          import('./features/purchases/rfqs/add-edit-rfq/add-edit-rfq.component').then(
+            (m) => m.AddEditRfqComponent,
+          ),
+      },
+      {
+        path: 'purchases/rfqs/:publicId',
+        loadComponent: () =>
+          import('./features/purchases/rfqs/rfq-detail/rfq-detail.component').then(
+            (m) => m.RfqDetailComponent,
+          ),
+      },
+      {
+        path: 'purchases/rfqs',
+        loadComponent: () =>
+          import('./features/purchases/rfqs/rfq-management/rfq-management.component').then(
+            (m) => m.RfqManagementComponent,
+          ),
+      },
+      {
         path: 'purchases/requests/new',
         loadComponent: () =>
           import(
@@ -332,6 +374,13 @@ export const routes: Routes = [
           ).then((m) => m.SalesQuotationManagementComponent),
       },
       {
+        path: 'sales/representatives',
+        loadComponent: () =>
+          import(
+            './features/sales/sales-representatives/sales-representative-management/sales-representative-management.component'
+          ).then((m) => m.SalesRepresentativeManagementComponent),
+      },
+      {
         path: 'maintenance/work-orders/new',
         loadComponent: () =>
           import('./features/maintenance/work-order-create/work-order-create.component').then(
@@ -448,6 +497,90 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/cost-centers/cost-center-management/cost-center-management.component').then(
             (m) => m.CostCenterManagementComponent,
+          ),
+      },
+      {
+        path: 'fixed-assets/categories/new',
+        loadComponent: () =>
+          import('./features/fixed-assets/add-edit-asset-category/add-edit-asset-category.component').then(
+            (m) => m.AddEditAssetCategoryComponent,
+          ),
+      },
+      {
+        path: 'fixed-assets/categories/:publicId/edit',
+        loadComponent: () =>
+          import('./features/fixed-assets/add-edit-asset-category/add-edit-asset-category.component').then(
+            (m) => m.AddEditAssetCategoryComponent,
+          ),
+      },
+      {
+        path: 'fixed-assets/categories',
+        loadComponent: () =>
+          import('./features/fixed-assets/asset-category-management/asset-category-management.component').then(
+            (m) => m.AssetCategoryManagementComponent,
+          ),
+      },
+      {
+        path: 'fixed-assets/register/new',
+        loadComponent: () =>
+          import('./features/fixed-assets/add-edit-fixed-asset/add-edit-fixed-asset.component').then(
+            (m) => m.AddEditFixedAssetComponent,
+          ),
+      },
+      {
+        path: 'fixed-assets/register/:publicId/edit',
+        loadComponent: () =>
+          import('./features/fixed-assets/add-edit-fixed-asset/add-edit-fixed-asset.component').then(
+            (m) => m.AddEditFixedAssetComponent,
+          ),
+      },
+      {
+        path: 'fixed-assets/register/:publicId/transfer',
+        loadComponent: () =>
+          import('./features/fixed-assets/transfer-asset/transfer-asset.component').then(
+            (m) => m.TransferAssetComponent,
+          ),
+      },
+      {
+        path: 'fixed-assets/register/:publicId/dispose',
+        loadComponent: () =>
+          import('./features/fixed-assets/dispose-asset/dispose-asset.component').then(
+            (m) => m.DisposeAssetComponent,
+          ),
+      },
+      {
+        path: 'fixed-assets/register/:publicId',
+        loadComponent: () =>
+          import('./features/fixed-assets/fixed-asset-detail/fixed-asset-detail.component').then(
+            (m) => m.FixedAssetDetailComponent,
+          ),
+      },
+      {
+        path: 'fixed-assets/register',
+        loadComponent: () =>
+          import('./features/fixed-assets/fixed-asset-management/fixed-asset-management.component').then(
+            (m) => m.FixedAssetManagementComponent,
+          ),
+      },
+      {
+        path: 'fixed-assets/depreciation',
+        loadComponent: () =>
+          import('./features/fixed-assets/depreciation-run/depreciation-run.component').then(
+            (m) => m.DepreciationRunComponent,
+          ),
+      },
+      {
+        path: 'fixed-assets/reports/asset-register',
+        loadComponent: () =>
+          import('./features/fixed-assets/asset-register-report/asset-register-report.component').then(
+            (m) => m.AssetRegisterReportComponent,
+          ),
+      },
+      {
+        path: 'fixed-assets',
+        loadComponent: () =>
+          import('./features/fixed-assets/fixed-assets-dashboard/fixed-assets-dashboard.component').then(
+            (m) => m.FixedAssetsDashboardComponent,
           ),
       },
       {

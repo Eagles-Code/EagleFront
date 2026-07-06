@@ -1,0 +1,220 @@
+<div class="fa-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasPermission()) {
+    <div class="fa-banner fa-banner--warn">{{ 'fixedAssets.common.noPermission' | translate }}</div>
+  } @else if (loading()) {
+    <p class="fa-loading">{{ 'fixedAssets.common.loading' | translate }}</p>
+  } @else if (detail(); as d) {
+    <header class="fa-masthead">
+      <div class="fa-masthead__intro">
+        <p class="fa-breadcrumb">
+          <a routerLink="/app/fixed-assets/register">{{ 'fixedAssets.nav.register' | translate }}</a>
+          <span aria-hidden="true"> / </span>
+          <span>{{ 'fixedAssets.disposeAsset.breadcrumb' | translate }}</span>
+        </p>
+        <h1 class="fa-title">{{ 'fixedAssets.disposeAsset.pageTitle' | translate }}</h1>
+        <p class="fa-subtitle">{{ 'fixedAssets.disposeAsset.pageDescription' | translate }}</p>
+      </div>
+      <div class="fa-dispose-header-actions">
+        <button type="button" class="fa-btn" (click)="cancel()">{{ 'fixedAssets.disposeAsset.cancel' | translate }}</button>
+        <button type="button" class="fa-btn fa-btn--primary" [disabled]="!canDispose() || saving()" (click)="submit()">
+          <span class="material-symbols-outlined" translate="no">check_circle</span>
+          {{ 'fixedAssets.disposeAsset.processDisposal' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="fa-dispose-layout">
+      <div class="fa-dispose-main">
+        <section class="fa-form-card" [formGroup]="form">
+          <h2 class="fa-form-card__title">
+            <span class="material-symbols-outlined" translate="no">edit_note</span>
+            {{ 'fixedAssets.disposeAsset.sectionBasic' | translate }}
+          </h2>
+          <div class="fa-form-grid">
+            <div class="fa-form-grid__full fa-filter-field">
+              <label class="fa-filter-field__label" for="disp-asset-search">{{ 'fixedAssets.disposeAsset.fieldAssetSearch' | translate }}</label>
+              <div class="fa-dispose-search-wrap">
+                <div class="fa-input-wrap fa-input-wrap--leading-icon">
+                  <input
+                    id="disp-asset-search"
+                    class="fa-input fa-input--fluid"
+                    type="search"
+                    [value]="assetSearch()"
+                    [placeholder]="'fixedAssets.disposeAsset.fieldAssetSearchPlaceholder' | translate"
+                    (input)="onAssetSearch($any($event.target).value)"
+                  />
+                  <span class="material-symbols-outlined" translate="no">search</span>
+                </div>
+                @if (searchOpen() && searchResults().length) {
+                  <div class="fa-dispose-search-results">
+                    @for (row of searchResults(); track row.publicId) {
+                      <button type="button" class="fa-dispose-search-item" (click)="selectAsset(row.publicId)">
+                        <span class="fa-mono">{{ row.code }}</span> — {{ assetRowName(row) }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+            <app-form-field
+              [control]="form.controls.disposalDate"
+              [label]="'fixedAssets.disposeAsset.fieldDisposalDate'"
+              [required]="true"
+              [forceShow]="showFieldErrors()"
+              inputId="disp-date"
+            >
+              <input id="disp-date" class="fa-input fa-input--fluid" type="date" formControlName="disposalDate" />
+            </app-form-field>
+            <app-form-field
+              [control]="form.controls.disposalType"
+              [label]="'fixedAssets.disposeAsset.fieldDisposalType'"
+              [required]="true"
+              inputId="disp-type"
+            >
+              <select id="disp-type" class="fa-select fa-select--fluid" formControlName="disposalType" (change)="onDisposalTypeChange()">
+                <option value="sale">{{ 'fixedAssets.disposeAsset.typeSale' | translate }}</option>
+                <option value="scrap">{{ 'fixedAssets.disposeAsset.typeScrap' | translate }}</option>
+                <option value="writeoff">{{ 'fixedAssets.disposeAsset.typeWriteOff' | translate }}</option>
+              </select>
+            </app-form-field>
+            @if (isSaleType()) {
+              <app-form-field
+                [control]="form.controls.disposalAmount"
+                [label]="'fixedAssets.disposeAsset.fieldSalePrice'"
+                [required]="true"
+                [forceShow]="showFieldErrors()"
+                inputId="disp-amt"
+              >
+                <div class="fa-currency-field">
+                  <span class="fa-currency-field__suffix">{{ currencySuffixLabel() }}</span>
+                  <input id="disp-amt" class="fa-input fa-input--fluid fa-mono" type="number" min="0" step="0.01" formControlName="disposalAmount" />
+                </div>
+              </app-form-field>
+              <app-form-field
+                [control]="form.controls.proceedsAccountPublicId"
+                [label]="'fixedAssets.disposeAsset.fieldProceedsAccount'"
+                inputId="disp-acct"
+              >
+                <select id="disp-acct" class="fa-select fa-select--fluid" formControlName="proceedsAccountPublicId">
+                  <option value=""></option>
+                  @for (a of accounts(); track a.publicId) {
+                    <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+                  }
+                </select>
+              </app-form-field>
+            }
+            <app-form-field
+              class="fa-form-grid__full"
+              [control]="form.controls.notes"
+              [label]="'fixedAssets.disposeAsset.fieldNotes'"
+              inputId="disp-notes"
+            >
+              <textarea id="disp-notes" class="fa-input fa-input--fluid" rows="4" formControlName="notes" [placeholder]="'fixedAssets.disposeAsset.fieldNotesPlaceholder' | translate"></textarea>
+            </app-form-field>
+          </div>
+        </section>
+
+        <section class="fa-dispose-journal">
+          <div class="fa-dispose-journal__head">
+            <h2 class="fa-dispose-journal__title">{{ 'fixedAssets.disposeAsset.journalPreviewTitle' | translate }}</h2>
+            <span class="fa-dispose-journal__badge">{{ 'fixedAssets.disposeAsset.journalDraftBadge' | translate }}</span>
+          </div>
+          @if (previewLoading()) {
+            <p class="fa-card-section fa-loading">{{ 'fixedAssets.common.loading' | translate }}</p>
+          } @else if (preview(); as p) {
+            <div class="fa-table-wrap">
+              <table class="fa-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'fixedAssets.disposeAsset.colAccountCode' | translate }}</th>
+                    <th>{{ 'fixedAssets.disposeAsset.colAccountName' | translate }}</th>
+                    <th>{{ 'fixedAssets.disposeAsset.colDebit' | translate }}</th>
+                    <th>{{ 'fixedAssets.disposeAsset.colCredit' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of p.lines; track line.accountCode + line.debit + line.credit) {
+                    <tr>
+                      <td><span class="fa-mono">{{ line.accountCode }}</span></td>
+                      <td>{{ journalAccountName(line) }}</td>
+                      <td><span class="fa-mono">{{ line.debit > 0 ? formatMoney(line.debit) : '—' }}</span></td>
+                      <td><span class="fa-mono">{{ line.credit > 0 ? formatMoney(line.credit) : '—' }}</span></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="fa-dispose-journal__totals">
+              <div class="fa-dispose-journal__total">
+                <span>{{ 'fixedAssets.disposeAsset.colDebit' | translate }}</span>
+                <span class="fa-mono">{{ formatMoney(journalTotalDebit(p)) }}</span>
+              </div>
+              <div class="fa-dispose-journal__total">
+                <span>{{ 'fixedAssets.disposeAsset.colCredit' | translate }}</span>
+                <span class="fa-mono">{{ formatMoney(journalTotalCredit(p)) }}</span>
+              </div>
+            </div>
+          } @else {
+            <p class="fa-card-section fa-loading">{{ 'fixedAssets.disposeAsset.journalPreviewEmpty' | translate }}</p>
+          }
+        </section>
+      </div>
+
+      <aside class="fa-dispose-aside">
+        @if (preview(); as p) {
+          <section class="fa-dispose-summary">
+            <h2 class="fa-dispose-summary__title">
+              <span class="material-symbols-outlined" translate="no">calculate</span>
+              {{ 'fixedAssets.disposeAsset.summaryTitle' | translate }}
+            </h2>
+            <div class="fa-dispose-summary__rows">
+              <div class="fa-dispose-summary__row">
+                <span>{{ 'fixedAssets.disposeAsset.summaryHistoricalCost' | translate }}</span>
+                <span class="fa-dispose-summary__row-value fa-mono">{{ formatMoney(p.acquisitionCost) }}</span>
+              </div>
+              <div class="fa-dispose-summary__row">
+                <span>{{ 'fixedAssets.disposeAsset.summaryAccumulated' | translate }}</span>
+                <span class="fa-dispose-summary__row-value fa-mono">{{ formatMoney(p.accumulatedDepreciation) }}</span>
+              </div>
+              <div class="fa-dispose-summary__row fa-dispose-summary__row--strong">
+                <span>{{ 'fixedAssets.disposeAsset.summaryBookValue' | translate }}</span>
+                <span class="fa-dispose-summary__row-value fa-mono">{{ formatMoney(p.bookValue) }}</span>
+              </div>
+              <div class="fa-dispose-summary__row">
+                <span>{{ 'fixedAssets.disposeAsset.summaryProceeds' | translate }}</span>
+                <span class="fa-dispose-summary__row-value fa-mono">{{ formatMoney(p.disposalAmount) }}</span>
+              </div>
+            </div>
+            <div class="fa-dispose-summary__gain" [class.fa-dispose-summary__gain--loss]="p.gainLoss < 0">
+              <span>{{ 'fixedAssets.disposeAsset.summaryGainLoss' | translate }}</span>
+              <span class="fa-mono">{{ gainLossLabel(p.gainLoss) }}</span>
+            </div>
+          </section>
+        }
+
+        <section class="fa-dispose-asset-card">
+          <div class="fa-dispose-asset-card__media" aria-hidden="true">
+            <span class="material-symbols-outlined" translate="no">{{ assetIcon(d) }}</span>
+          </div>
+          <div class="fa-dispose-asset-card__body">
+            <h3 class="fa-dispose-asset-card__name">{{ displayName(d) }}</h3>
+            <p class="fa-dispose-asset-card__meta fa-mono">{{ d.code }}</p>
+            <p class="fa-dispose-asset-card__location">{{ locationLabel(d) }}</p>
+            <span [class]="statusClass(d.status)">{{ statusLabel(d.status) | translate }}</span>
+          </div>
+        </section>
+
+        @if (preview()?.requiresEarlyDisposalApproval) {
+          <div class="fa-dispose-policy-alert" role="alert">
+            <span class="material-symbols-outlined" translate="no">warning</span>
+            <p>{{ policyAlertText(preview()!.remainingUsefulLifeMonths) }}</p>
+          </div>
+        }
+      </aside>
+    </div>
+  }
+</div>

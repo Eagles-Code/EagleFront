@@ -10,6 +10,7 @@ import type {
   AccountDetailDto,
   AccountLookupDto,
   AccountUpdatePayload,
+  FixedAssetAccountNetBalanceDto,
   NextAccountCodeDto,
 } from '../models/account.model';
 import {
@@ -17,6 +18,7 @@ import {
   normalizeAccountChartRow,
   normalizeAccountDetail,
   normalizeAccountLookup,
+  normalizeFixedAssetAccountNetBalance,
   normalizeNextAccountCode,
 } from './account-dto-normalize';
 
@@ -59,6 +61,14 @@ export class AccountsService {
     return this.http.get<ApiResponse<unknown>>(`${this.base}/chart`, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => (Array.isArray(raw) ? raw : []).map((row) => normalizeAccountChartRow(row))),
+    );
+  }
+
+  getFixedAssetNetBalances(branchPublicId: string, asOfDate: string): Observable<FixedAssetAccountNetBalanceDto[]> {
+    const params = new HttpParams().set('BranchPublicId', branchPublicId).set('AsOfDate', asOfDate);
+    return this.http.get<ApiResponse<unknown>>(`${this.base}/fixed-asset-net-balances`, { params }).pipe(
+      map(unwrapApiResponse),
+      map((raw) => (Array.isArray(raw) ? raw : []).map((row) => normalizeFixedAssetAccountNetBalance(row))),
     );
   }
 

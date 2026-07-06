@@ -1,0 +1,245 @@
+<div class="fa-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasPermission()) {
+    <div class="fa-banner fa-banner--warn">{{ 'fixedAssets.common.noPermission' | translate }}</div>
+  } @else if (loading()) {
+    <p class="fa-loading">{{ 'fixedAssets.common.loading' | translate }}</p>
+  } @else if (detail(); as d) {
+    <header class="fa-masthead">
+      <div class="fa-masthead__intro">
+        <p class="fa-breadcrumb">
+          <a routerLink="/app/fixed-assets/register">{{ 'fixedAssets.nav.register' | translate }}</a>
+          <span aria-hidden="true"> / </span>
+          <span>{{ 'fixedAssets.transferAsset.breadcrumb' | translate }}</span>
+        </p>
+        <h1 class="fa-title">{{ 'fixedAssets.transferAsset.pageTitle' | translate }}</h1>
+        <p class="fa-subtitle">{{ 'fixedAssets.transferAsset.pageDescription' | translate }}</p>
+      </div>
+      <div class="fa-transfer-header-actions">
+        <button type="button" class="fa-btn" [disabled]="saving()" (click)="saveDraft()">
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'fixedAssets.transferAsset.saveDraft' | translate }}
+        </button>
+        <button type="button" class="fa-btn fa-btn--primary" [disabled]="!canTransfer() || saving()" (click)="submitForApproval()">
+          <span class="material-symbols-outlined" translate="no">send</span>
+          {{ 'fixedAssets.transferAsset.sendForApproval' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (draftSaved()) {
+      <div class="fa-banner" role="status">{{ 'fixedAssets.transferAsset.draftSaved' | translate }}</div>
+    }
+
+    @if (error()) {
+      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <ol class="fa-transfer-stepper" aria-label="Transfer progress">
+      <li class="fa-transfer-stepper__step fa-transfer-stepper__step--active">
+        <span class="fa-transfer-stepper__marker">1</span>
+        <span class="fa-transfer-stepper__label">{{ 'fixedAssets.transferAsset.stepDraft' | translate }}</span>
+      </li>
+      <li class="fa-transfer-stepper__step">
+        <span class="fa-transfer-stepper__marker">2</span>
+        <span class="fa-transfer-stepper__label">{{ 'fixedAssets.transferAsset.stepPending' | translate }}</span>
+      </li>
+      <li class="fa-transfer-stepper__step">
+        <span class="fa-transfer-stepper__marker">3</span>
+        <span class="fa-transfer-stepper__label">{{ 'fixedAssets.transferAsset.stepTransferred' | translate }}</span>
+      </li>
+    </ol>
+
+    <div class="fa-transfer-stack">
+      <section class="fa-form-card" [formGroup]="form">
+        <h2 class="fa-form-card__title">
+          <span class="material-symbols-outlined" translate="no">checklist</span>
+          {{ 'fixedAssets.transferAsset.sectionSelectAssets' | translate }}
+        </h2>
+        <div class="fa-transfer-select-grid">
+          <div>
+            <label class="fa-filter-field__label" for="tr-assets">{{ 'fixedAssets.transferAsset.fieldAssets' | translate }}</label>
+            <select
+              id="tr-assets"
+              class="fa-transfer-asset-list"
+              multiple
+              size="6"
+              (change)="onAssetSelectionChange($event)"
+            >
+              @for (asset of transferableAssets(); track asset.publicId) {
+                <option [value]="asset.publicId" [selected]="selectedAssetIds().includes(asset.publicId)">
+                  {{ assetOptionLabel(asset) }}
+                </option>
+              }
+            </select>
+            <p class="fa-transfer-hint">{{ 'fixedAssets.transferAsset.assetsMultiHint' | translate }}</p>
+          </div>
+          <div>
+            <app-form-field
+              [control]="form.controls.transferDate"
+              [label]="'fixedAssets.transferAsset.fieldTransferDate'"
+              [required]="true"
+              [forceShow]="showFieldErrors()"
+              inputId="tr-date"
+            >
+              <input id="tr-date" class="fa-input fa-input--fluid" type="date" formControlName="transferDate" />
+            </app-form-field>
+            <div class="fa-transfer-note">
+              <span class="material-symbols-outlined" translate="no">info</span>
+              <span>{{ 'fixedAssets.transferAsset.batchNote' | translate }}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="fa-transfer-route-grid">
+        <section class="fa-transfer-from-card">
+          <div class="fa-transfer-from-card__head">
+            <h2 class="fa-transfer-from-card__title">{{ 'fixedAssets.transferAsset.sectionFrom' | translate }}</h2>
+            <span class="fa-transfer-from-card__badge">{{ 'fixedAssets.transferAsset.readOnly' | translate }}</span>
+          </div>
+          <div class="fa-transfer-from-card__body">
+            <div class="fa-filter-field">
+              <span class="fa-filter-field__label">{{ 'fixedAssets.transferAsset.fieldBranch' | translate }}</span>
+              <input class="fa-transfer-readonly" type="text" readonly [value]="localizedBranchName(d)" />
+            </div>
+            <div class="fa-filter-field">
+              <span class="fa-filter-field__label">{{ 'fixedAssets.transferAsset.fieldCostCenter' | translate }}</span>
+              <input class="fa-transfer-readonly" type="text" readonly [value]="localizedCostCenterName(d)" />
+            </div>
+            <div class="fa-filter-field">
+              <span class="fa-filter-field__label">{{ 'fixedAssets.transferAsset.fieldCustodian' | translate }}</span>
+              <div class="fa-transfer-custodian">
+                <span class="fa-transfer-custodian__avatar">{{ custodianInitials(d) }}</span>
+                <span>{{ custodianName(d) }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="fa-transfer-to-card">
+          <div class="fa-transfer-to-card__head">
+            <span class="material-symbols-outlined" translate="no">move_up</span>
+            <h2 class="fa-transfer-to-card__title">{{ 'fixedAssets.transferAsset.sectionTo' | translate }}</h2>
+          </div>
+          <div class="fa-transfer-to-card__body">
+            <app-form-field
+              [control]="form.controls.toBranchPublicId"
+              [label]="'fixedAssets.transferAsset.fieldToBranch'"
+              [required]="true"
+              [forceShow]="showFieldErrors()"
+              inputId="tr-branch"
+            >
+              <select id="tr-branch" class="fa-select fa-select--fluid" formControlName="toBranchPublicId">
+                <option value=""></option>
+                @for (b of branches(); track b.publicId) {
+                  <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+                }
+              </select>
+            </app-form-field>
+            <app-form-field
+              [control]="form.controls.toCostCenterPublicId"
+              [label]="'fixedAssets.transferAsset.fieldToCostCenter'"
+              [required]="true"
+              [forceShow]="showFieldErrors()"
+              inputId="tr-cc"
+            >
+              <select id="tr-cc" class="fa-select fa-select--fluid" formControlName="toCostCenterPublicId">
+                <option value=""></option>
+                @for (cc of costCenters(); track cc.publicId) {
+                  <option [value]="cc.publicId">{{ costCenterLabel(cc) }}</option>
+                }
+              </select>
+            </app-form-field>
+            <div class="fa-filter-field">
+              <label class="fa-filter-field__label" for="tr-employee">{{ 'fixedAssets.transferAsset.fieldReceivingEmployee' | translate }}</label>
+              <div class="fa-transfer-employee-search">
+                <div class="fa-input-wrap fa-input-wrap--leading-icon">
+                  <input
+                    id="tr-employee"
+                    class="fa-input fa-input--fluid"
+                    type="search"
+                    [value]="employeeSearch() || selectedEmployeeLabel()"
+                    [placeholder]="'fixedAssets.transferAsset.fieldReceivingEmployeePlaceholder' | translate"
+                    [disabled]="!form.controls.toBranchPublicId.value"
+                    (input)="onEmployeeSearch($any($event.target).value)"
+                    (focus)="employeePickerOpen.set(true)"
+                  />
+                  <span class="material-symbols-outlined" translate="no">person_search</span>
+                </div>
+                @if (employeePickerOpen() && filteredEmployees().length) {
+                  <div class="fa-transfer-employee-results">
+                    @for (e of filteredEmployees(); track e.publicId) {
+                      <button
+                        type="button"
+                        class="fa-transfer-employee-item"
+                        [attr.aria-selected]="form.controls.toCustodianEmployeePublicId.value === e.publicId"
+                        (click)="selectEmployee(e)"
+                      >
+                        <span class="fa-mono">{{ e.employeeCode }}</span> — {{ employeeLabel(e) }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="fa-transfer-history">
+        <div class="fa-transfer-history__head">
+          <h2 class="fa-transfer-history__title">
+            <span class="material-symbols-outlined" translate="no">history</span>
+            {{ 'fixedAssets.transferAsset.sectionHistory' | translate }}
+          </h2>
+          <div class="fa-transfer-history__tools">
+            <button type="button" class="fa-transfer-history__tool" [attr.aria-label]="'fixedAssets.common.search' | translate">
+              <span class="material-symbols-outlined" translate="no">download</span>
+            </button>
+            <button type="button" class="fa-transfer-history__tool" [attr.aria-label]="'fixedAssets.categoryManagement.filterToggle' | translate">
+              <span class="material-symbols-outlined" translate="no">filter_list</span>
+            </button>
+          </div>
+        </div>
+        @if (!d.transfers.length) {
+          <p class="fa-table__empty">{{ 'fixedAssets.transferAsset.noHistory' | translate }}</p>
+        } @else {
+          <div class="fa-table-wrap">
+            <table class="fa-table">
+              <thead>
+                <tr>
+                  <th>{{ 'fixedAssets.transferAsset.colTransactionNo' | translate }}</th>
+                  <th>{{ 'fixedAssets.transferAsset.colTransferDate' | translate }}</th>
+                  <th>{{ 'fixedAssets.transferAsset.colFrom' | translate }}</th>
+                  <th>{{ 'fixedAssets.transferAsset.colTo' | translate }}</th>
+                  <th>{{ 'fixedAssets.transferAsset.colStatus' | translate }}</th>
+                  <th>{{ 'fixedAssets.transferAsset.colBy' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (t of visibleTransfers(); track t.publicId) {
+                  <tr>
+                    <td><span class="fa-mono">{{ transferNo(t) }}</span></td>
+                    <td><span class="fa-mono">{{ formatDate(t.transferDate) }}</span></td>
+                    <td>{{ transferBranchLabel(t, 'from') }}</td>
+                    <td>{{ transferBranchLabel(t, 'to') }}</td>
+                    <td><span class="fa-badge fa-badge--completed">{{ 'fixedAssets.transferAsset.statusCompleted' | translate }}</span></td>
+                    <td>{{ 'fixedAssets.transferAsset.byUnknown' | translate }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (hasMoreHistory()) {
+            <div class="fa-transfer-history__footer">
+              <button type="button" class="fa-transfer-history__expand" (click)="toggleHistory()">
+                {{ (showFullHistory() ? 'fixedAssets.transferAsset.showLessHistory' : 'fixedAssets.transferAsset.showFullHistory') | translate }}
+                <span class="material-symbols-outlined" translate="no">{{ showFullHistory() ? 'expand_less' : 'expand_more' }}</span>
+              </button>
+            </div>
+          }
+        }
+      </section>
+    </div>
+  }
+</div>

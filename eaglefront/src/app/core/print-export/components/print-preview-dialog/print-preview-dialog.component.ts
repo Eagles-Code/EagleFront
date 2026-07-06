@@ -1,7 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
 import {
-  ChangeDetectionStrategy,
   Component,
   DestroyRef,
   effect,
@@ -38,7 +37,6 @@ import { PrintPreviewDialogService } from './print-preview-dialog.service';
   imports: [TranslatePipe, DecimalPipe],
   templateUrl: './print-preview-dialog.component.html',
   styleUrl: './print-preview-dialog.component.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PrintPreviewDialogComponent {
   private readonly dialog = inject(PrintPreviewDialogService);

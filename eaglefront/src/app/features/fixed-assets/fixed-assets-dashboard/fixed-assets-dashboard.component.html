@@ -1,0 +1,103 @@
+<div class="fa-page">
+  @if (!hasViewPermission()) {
+    <div class="fa-banner fa-banner--warn">{{ 'fixedAssets.common.noPermission' | translate }}</div>
+  } @else {
+    <header class="fa-masthead">
+      <div class="fa-masthead__intro">
+        <h1 class="fa-title">{{ 'fixedAssets.dashboard.pageTitle' | translate }}</h1>
+        <p class="fa-subtitle">{{ 'fixedAssets.dashboard.pageDescription' | translate }}</p>
+      </div>
+      <div class="fa-actions">
+        <a class="fa-btn" routerLink="/app/fixed-assets/register">{{ 'fixedAssets.nav.register' | translate }}</a>
+        <a class="fa-btn" routerLink="/app/fixed-assets/categories">{{ 'fixedAssets.nav.categories' | translate }}</a>
+        <a class="fa-btn fa-btn--primary" routerLink="/app/fixed-assets/depreciation">{{ 'fixedAssets.nav.depreciationRun' | translate }}</a>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="fa-loading">{{ 'fixedAssets.common.loading' | translate }}</p>
+    } @else if (dashboard(); as d) {
+      <div class="fa-stats fa-stats--wide" role="group">
+        <article class="fa-stat fa-stat--featured">
+          <p class="fa-stat__label">{{ 'fixedAssets.dashboard.statTotalAssets' | translate }}</p>
+          <div class="fa-stat__body">
+            <p class="fa-stat__value">{{ d.totalAssets }}</p>
+            <span class="material-symbols-outlined fa-stat__icon-end" translate="no">inventory_2</span>
+          </div>
+        </article>
+        <article class="fa-stat">
+          <p class="fa-stat__label">{{ 'fixedAssets.dashboard.statActive' | translate }}</p>
+          <div class="fa-stat__body">
+            <p class="fa-stat__value">{{ d.activeAssets }}</p>
+            <span class="material-symbols-outlined fa-stat__icon-end" translate="no">check_circle</span>
+          </div>
+        </article>
+        <article class="fa-stat">
+          <p class="fa-stat__label">{{ 'fixedAssets.dashboard.statDraft' | translate }}</p>
+          <div class="fa-stat__body">
+            <p class="fa-stat__value">{{ d.draftAssets }}</p>
+            <span class="material-symbols-outlined fa-stat__icon-end" translate="no">edit_note</span>
+          </div>
+        </article>
+        <article class="fa-stat">
+          <p class="fa-stat__label">{{ 'fixedAssets.dashboard.statBookValue' | translate }}</p>
+          <div class="fa-stat__body">
+            <p class="fa-stat__value fa-mono">{{ formatMoney(d.totalBookValue) }}</p>
+            <span class="material-symbols-outlined fa-stat__icon-end" translate="no">account_balance</span>
+          </div>
+        </article>
+        <article class="fa-stat">
+          <p class="fa-stat__label">{{ 'fixedAssets.dashboard.statAccumulated' | translate }}</p>
+          <div class="fa-stat__body">
+            <p class="fa-stat__value fa-mono">{{ formatMoney(d.totalAccumulatedDepreciation) }}</p>
+            <span class="material-symbols-outlined fa-stat__icon-end" translate="no">trending_down</span>
+          </div>
+        </article>
+        <article class="fa-stat">
+          <p class="fa-stat__label">{{ 'fixedAssets.dashboard.statDisposed' | translate }}</p>
+          <div class="fa-stat__body">
+            <p class="fa-stat__value">{{ d.disposedAssets }}</p>
+            <span class="material-symbols-outlined fa-stat__icon-end" translate="no">delete_forever</span>
+          </div>
+        </article>
+      </div>
+
+      <section class="surface-card fa-table-panel">
+        <h2 class="fa-card-section__title">{{ 'fixedAssets.dashboard.byCategory' | translate }}</h2>
+        <div class="fa-table-wrap">
+          <table class="fa-table">
+            <thead>
+              <tr>
+                <th>{{ 'fixedAssets.common.category' | translate }}</th>
+                <th>{{ 'fixedAssets.depreciationRun.assetCount' | translate }}</th>
+                <th>{{ 'fixedAssets.common.bookValue' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (!d.byCategory.length) {
+                <tr><td class="fa-table__empty" colspan="3">—</td></tr>
+              } @else {
+                @for (slice of d.byCategory; track slice.categoryPublicId) {
+                  <tr>
+                    <td>
+                      <div class="fa-name-cell">
+                        <span class="material-symbols-outlined" translate="no">category</span>
+                        <span class="fa-name-cell__text">{{ categoryName(slice.categoryNameAr, slice.categoryNameEn) }}</span>
+                      </div>
+                    </td>
+                    <td><span class="fa-mono">{{ slice.assetCount }}</span></td>
+                    <td><span class="fa-mono">{{ formatMoney(slice.bookValue) }}</span></td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
+</div>

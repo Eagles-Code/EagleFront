@@ -98,6 +98,46 @@
           }
         </section>
 
+        <section class="surface-card pod-progress">
+          <div class="pod-info__head">
+            <h2>{{ 'purchaseOrderDetail.sectionProgress' | translate }}</h2>
+            <div class="pod-progress__actions">
+              @if ((d.remainingToReceive ?? 0) > 0) {
+                <a class="pod-btn pod-btn--outline" [routerLink]="['/app/purchases/goods-receipts/new']" [queryParams]="{ purchaseOrderPublicId: d.publicId }">
+                  {{ 'purchaseOrderDetail.receiveGoods' | translate }}
+                </a>
+              }
+              @if ((d.remainingToInvoice ?? 0) > 0) {
+                <a class="pod-btn pod-btn--primary" [routerLink]="['/app/purchases/invoices/new']" [queryParams]="{ purchaseOrderPublicId: d.publicId }">
+                  {{ 'purchaseOrderDetail.invoiceRemaining' | translate }}
+                </a>
+              }
+            </div>
+          </div>
+          <div class="pod-progress__grid">
+            <div class="pod-progress__metric">
+              <span>{{ 'purchaseOrderDetail.orderedQty' | translate }}</span>
+              <strong>{{ d.orderedQty ?? 0 | number: '1.2-2' }}</strong>
+            </div>
+            <div class="pod-progress__metric">
+              <span>{{ 'purchaseOrderDetail.receivedQty' | translate }}</span>
+              <strong>{{ d.receivedQty ?? 0 | number: '1.2-2' }}</strong>
+            </div>
+            <div class="pod-progress__metric">
+              <span>{{ 'purchaseOrderDetail.invoicedQty' | translate }}</span>
+              <strong>{{ d.invoicedQty ?? 0 | number: '1.2-2' }}</strong>
+            </div>
+            <div class="pod-progress__metric">
+              <span>{{ 'purchaseOrderDetail.remainingToInvoice' | translate }}</span>
+              <strong>{{ d.remainingToInvoice ?? 0 | number: '1.2-2' }}</strong>
+            </div>
+          </div>
+          <div class="pod-progress__bar-wrap" role="progressbar" [attr.aria-valuenow]="d.progressPercent ?? 0" aria-valuemin="0" aria-valuemax="100">
+            <div class="pod-progress__bar" [style.width.%]="d.progressPercent ?? 0"></div>
+          </div>
+          <p class="pod-muted">{{ 'purchaseOrderDetail.progressLabel' | translate: { percent: progressPercentLabel(d) } }}</p>
+        </section>
+
         <section class="surface-card pod-lines">
           <h2>{{ 'purchaseOrderDetail.sectionLines' | translate }}</h2>
           @if (d.lines.length === 0) {
@@ -110,9 +150,10 @@
                     <th>{{ 'purchaseOrderForm.colProduct' | translate }}</th>
                     <th>{{ 'purchaseOrderForm.colUnit' | translate }}</th>
                     <th>{{ 'purchaseOrderForm.colQty' | translate }}</th>
+                    <th>{{ 'purchaseOrderDetail.receivedQty' | translate }}</th>
+                    <th>{{ 'purchaseOrderDetail.invoicedQty' | translate }}</th>
+                    <th>{{ 'purchaseOrderDetail.remainingToInvoice' | translate }}</th>
                     <th>{{ 'purchaseOrderForm.colUnitCost' | translate }}</th>
-                    <th>{{ 'purchaseOrderForm.colDiscount' | translate }}</th>
-                    <th>{{ 'purchaseOrderForm.colTax' | translate }}</th>
                     <th>{{ 'purchaseOrderForm.colNet' | translate }}</th>
                   </tr>
                 </thead>
@@ -125,18 +166,17 @@
                       </td>
                       <td>{{ lineUnitName(line) }}</td>
                       <td>{{ line.qty | number: '1.2-2' }}</td>
+                      <td>{{ line.receivedQty ?? 0 | number: '1.2-2' }}</td>
+                      <td>{{ line.invoicedQty ?? 0 | number: '1.2-2' }}</td>
+                      <td>{{ line.remainingToInvoice ?? 0 | number: '1.2-2' }}</td>
                       <td>{{ line.unitCost | number: '1.2-2' }}</td>
-                      <td>{{ line.discountAmount | number: '1.2-2' }}</td>
-                      <td>{{ line.taxAmount | number: '1.2-2' }}</td>
                       <td>{{ line.netLineTotal | number: '1.2-2' }}</td>
                     </tr>
                   }
                 </tbody>
                 <tfoot>
                   <tr>
-                    <td colspan="4">{{ 'purchaseOrderForm.subTotal' | translate }}</td>
-                    <td>{{ d.discountAmount | number: '1.2-2' }}</td>
-                    <td>{{ d.taxAmount | number: '1.2-2' }}</td>
+                    <td colspan="7">{{ 'purchaseOrderForm.subTotal' | translate }}</td>
                     <td>{{ d.netTotal | number: '1.2-2' }}</td>
                   </tr>
                 </tfoot>

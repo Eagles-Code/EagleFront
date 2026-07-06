@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   computed,
   effect,
@@ -47,7 +46,6 @@ import { TranslatePipe } from '../i18n/translate.pipe';
       </div>
     }
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FormFieldFooterComponent {
   readonly control = input.required<AbstractControl | null>();

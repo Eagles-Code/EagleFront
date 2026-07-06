@@ -1,0 +1,18 @@
+@use '../fixed-assets-shared';
+
+:host ::ng-deep app-form-field {
+  min-width: 0;
+}
+
+:host ::ng-deep .fa-form-grid__full {
+  grid-column: 1 / -1;
+}
+
+:host ::ng-deep .fa-form-grid--names {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  @media (max-width: 720px) {
+    grid-template-columns: 1fr;
+  }
+}

@@ -42,6 +42,27 @@ export const PurchaseInvoicePaymentMethod = {
 export type PurchaseInvoicePaymentMethodValue =
   (typeof PurchaseInvoicePaymentMethod)[keyof typeof PurchaseInvoicePaymentMethod];
 
+export const LandedCostAllocationMethod = {
+  ByQuantity: 1,
+  ByCost: 2,
+  EqualDistribution: 3,
+  Manual: 4,
+} as const;
+
+export type LandedCostAllocationMethodValue =
+  (typeof LandedCostAllocationMethod)[keyof typeof LandedCostAllocationMethod];
+
+export const PurchaseExtraCostType = {
+  Freight: 1,
+  Customs: 2,
+  Import: 3,
+  Loading: 4,
+  Other: 5,
+} as const;
+
+export type PurchaseExtraCostTypeValue =
+  (typeof PurchaseExtraCostType)[keyof typeof PurchaseExtraCostType];
+
 export type PurchaseInvoiceBudgetContextDto = PurchaseRequestBudgetContextDto;
 
 export interface PurchaseInvoiceListItemDto {
@@ -85,6 +106,18 @@ export interface PurchaseInvoiceLineDto {
   productionDate?: string | null;
   expiryDate?: string | null;
   serialNo?: string | null;
+  allocatedLandedCost?: number;
+}
+
+export interface PurchaseInvoiceExtraCostDto {
+  publicId: string;
+  costType: PurchaseExtraCostTypeValue;
+  amount: number;
+  isCapitalizable: boolean;
+  expenseAccountPublicId?: string | null;
+  notesAr?: string | null;
+  notesEn?: string | null;
+  sortOrder: number;
 }
 
 export interface PurchaseInvoiceAttachmentDto {
@@ -123,6 +156,7 @@ export interface PurchaseInvoiceDetailDto {
   discountAmount: number;
   taxAmount: number;
   extraAmount: number;
+  landedCostAllocationMethod?: LandedCostAllocationMethodValue;
   netTotal: number;
   paidAmount: number;
   remainingAmount: number;
@@ -132,9 +166,12 @@ export interface PurchaseInvoiceDetailDto {
   budgetContext?: PurchaseInvoiceBudgetContextDto | null;
   purchaseOrderPublicId?: string | null;
   purchaseOrderDocumentNo?: string | null;
+  goodsReceiptPublicId?: string | null;
+  goodsReceiptDocumentNo?: string | null;
   postedAt?: string | null;
   rowVersion?: string | null;
   lines: PurchaseInvoiceLineDto[];
+  extraCosts?: PurchaseInvoiceExtraCostDto[];
   attachments: PurchaseInvoiceAttachmentDto[];
 }
 
@@ -172,6 +209,31 @@ export interface PurchaseInvoiceLineInput {
   expiryDate?: string | null;
   serialNo?: string | null;
   taxes?: { taxRatePublicId: string; taxRateSnapshot: number; taxAmount: number }[];
+  allocatedLandedCost?: number;
+}
+
+export interface PurchaseInvoiceExtraCostInput {
+  costType: PurchaseExtraCostTypeValue;
+  amount: number;
+  isCapitalizable: boolean;
+  expenseAccountPublicId?: string | null;
+  notesAr?: string | null;
+  notesEn?: string | null;
+}
+
+export interface LandedCostAllocationPreviewDto {
+  allocationMethod: LandedCostAllocationMethodValue;
+  capitalizableTotal: number;
+  allocatedTotal: number;
+  isValid: boolean;
+  errorCode?: string | null;
+  lines: {
+    lineIndex: number;
+    productPublicId?: string | null;
+    qty: number;
+    lineExVat: number;
+    allocatedLandedCost: number;
+  }[];
 }
 
 export interface PurchaseInvoiceDraftPayload {
@@ -199,6 +261,9 @@ export interface PurchaseInvoiceDraftPayload {
   discountAccountPublicId?: string | null;
   purchaseAccountPublicId?: string | null;
   purchaseOrderPublicId?: string | null;
+  goodsReceiptPublicId?: string | null;
+  landedCostAllocationMethod?: LandedCostAllocationMethodValue;
+  extraCosts?: PurchaseInvoiceExtraCostInput[];
   lines: PurchaseInvoiceLineInput[];
   rowVersion?: string | null;
 }

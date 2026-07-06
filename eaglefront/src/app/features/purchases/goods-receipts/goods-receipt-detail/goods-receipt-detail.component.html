@@ -1,0 +1,107 @@
+<div class="grn-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="grn-banner grn-banner--warn" role="status">
+      {{ 'goodsReceiptDetail.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="surface-card grn-topbar">
+      <div>
+        <button type="button" class="grn-back" (click)="back()">
+          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+          {{ 'goodsReceiptDetail.back' | translate }}
+        </button>
+        <h1>
+          {{ 'goodsReceiptDetail.pageTitle' | translate }}
+          @if (detail(); as d) {
+            <span>#{{ d.documentNo }}</span>
+          }
+        </h1>
+      </div>
+      <div class="grn-topbar__actions">
+        @if (canPost()) {
+          <button type="button" class="grn-btn grn-btn--primary" [disabled]="actionBusy()" (click)="post()">
+            <span class="material-symbols-outlined" translate="no">check_circle</span>
+            {{ 'goodsReceiptDetail.actionPost' | translate }}
+          </button>
+        }
+        @if (detail(); as d) {
+          <a class="grn-btn grn-btn--outline" [routerLink]="['/app/purchases/orders', d.purchaseOrderPublicId]">
+            <span class="material-symbols-outlined" translate="no">receipt_long</span>
+            {{ 'goodsReceiptDetail.openPo' | translate }}
+          </a>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="grn-banner grn-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (message()) {
+      <div class="grn-banner grn-banner--ok" role="status">{{ message() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="grn-loading">{{ 'goodsReceiptDetail.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <main class="grn-grid">
+        <section class="surface-card grn-card grn-info">
+          <div class="grn-info__head">
+            <h2>{{ 'goodsReceiptDetail.sectionInfo' | translate }}</h2>
+            <span class="doc-badge" [class]="statusClass(d.status)">{{ statusKey(d.status) | translate }}</span>
+          </div>
+          <dl class="grn-dl">
+            <div>
+              <dt>{{ 'goodsReceiptDetail.supplier' | translate }}</dt>
+              <dd>{{ i18n.lang() === 'en' ? d.supplierNameEn : d.supplierNameAr }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'goodsReceiptDetail.warehouse' | translate }}</dt>
+              <dd>{{ i18n.lang() === 'en' ? d.warehouseNameEn : d.warehouseNameAr }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'goodsReceiptDetail.po' | translate }}</dt>
+              <dd>
+                <a [routerLink]="['/app/purchases/orders', d.purchaseOrderPublicId]">#{{ d.purchaseOrderDocumentNo }}</a>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ 'goodsReceiptDetail.receiptDate' | translate }}</dt>
+              <dd>{{ d.receiptDate.substring(0, 10) }}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="surface-card grn-card">
+          <h2>{{ 'goodsReceiptDetail.sectionLines' | translate }}</h2>
+          <div class="grn-table-wrap">
+            <table class="grn-table">
+              <thead>
+                <tr>
+                  <th>{{ 'goodsReceiptForm.colProduct' | translate }}</th>
+                  <th>{{ 'goodsReceiptForm.colUnit' | translate }}</th>
+                  <th>{{ 'goodsReceiptForm.colReceive' | translate }}</th>
+                  <th>{{ 'goodsReceiptDetail.pendingInvoice' | translate }}</th>
+                  <th>{{ 'goodsReceiptDetail.lineCost' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of d.lines; track line.publicId) {
+                  <tr>
+                    <td>
+                      <strong>{{ productName(line) }}</strong>
+                      <div class="grn-muted">{{ line.productCode }}</div>
+                    </td>
+                    <td>{{ i18n.lang() === 'en' ? line.unitNameEn : line.unitNameAr }}</td>
+                    <td>{{ line.qty | number: '1.2-2' }}</td>
+                    <td>{{ line.pendingInvoiceQty | number: '1.2-2' }}</td>
+                    <td>{{ line.lineCost | number: '1.2-2' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    }
+  }
+</div>

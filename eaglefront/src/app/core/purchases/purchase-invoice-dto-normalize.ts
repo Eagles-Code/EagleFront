@@ -5,14 +5,22 @@ import { normalizeDocumentAttachmentBase } from '../document-attachment/document
 import type {
   DocumentStatusValue,
   PaymentStatusValue,
+  LandedCostAllocationMethodValue,
+  PurchaseExtraCostTypeValue,
   PurchaseInvoiceAttachmentDto,
   PurchaseInvoiceDetailDto,
+  PurchaseInvoiceExtraCostDto,
   PurchaseInvoiceLineDto,
   PurchaseInvoiceListItemDto,
   PurchaseInvoicesSummaryDto,
   PurchaseSettlementTermsValue,
 } from './purchase-invoice.model';
-import { DocumentStatus, PaymentStatus, PurchaseSettlementTerms } from './purchase-invoice.model';
+import {
+  DocumentStatus,
+  LandedCostAllocationMethod,
+  PaymentStatus,
+  PurchaseSettlementTerms,
+} from './purchase-invoice.model';
 import { normalizeBudgetSummary } from './purchase-request-dto-normalize';
 
 function str(o: Record<string, unknown>, camel: string, pascal: string): string {
@@ -96,6 +104,22 @@ function normalizeLine(raw: unknown): PurchaseInvoiceLineDto {
     productionDate: strNull(o, 'productionDate', 'ProductionDate'),
     expiryDate: strNull(o, 'expiryDate', 'ExpiryDate'),
     serialNo: strNull(o, 'serialNo', 'SerialNo'),
+    allocatedLandedCost: num(o, 'allocatedLandedCost', 'AllocatedLandedCost', 0),
+  };
+}
+
+function normalizeExtraCost(raw: unknown): PurchaseInvoiceExtraCostDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const accPid = strNull(o, 'expenseAccountPublicId', 'ExpenseAccountPublicId');
+  return {
+    publicId: normalizeGuidString(str(o, 'publicId', 'PublicId')) || str(o, 'publicId', 'PublicId'),
+    costType: num(o, 'costType', 'CostType', 5) as PurchaseExtraCostTypeValue,
+    amount: num(o, 'amount', 'Amount', 0),
+    isCapitalizable: Boolean(o['isCapitalizable'] ?? o['IsCapitalizable'] ?? true),
+    expenseAccountPublicId: accPid ? normalizeGuidString(accPid) || accPid : null,
+    notesAr: strNull(o, 'notesAr', 'NotesAr'),
+    notesEn: strNull(o, 'notesEn', 'NotesEn'),
+    sortOrder: num(o, 'sortOrder', 'SortOrder', 0),
   };
 }
 
@@ -138,6 +162,7 @@ function normalizeAttachment(raw: unknown): PurchaseInvoiceAttachmentDto {
 export function normalizePurchaseInvoiceDetail(raw: unknown): PurchaseInvoiceDetailDto {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const linesRaw = (o['lines'] ?? o['Lines'] ?? []) as unknown[];
+  const extrasRaw = (o['extraCosts'] ?? o['ExtraCosts'] ?? []) as unknown[];
   const attachRaw = (o['attachments'] ?? o['Attachments'] ?? []) as unknown[];
   const rv = o['rowVersion'] ?? o['RowVersion'];
   let rowVersion: string | null = null;
@@ -188,6 +213,12 @@ export function normalizePurchaseInvoiceDetail(raw: unknown): PurchaseInvoiceDet
     discountAmount: num(o, 'discountAmount', 'DiscountAmount', 0),
     taxAmount: num(o, 'taxAmount', 'TaxAmount', 0),
     extraAmount: num(o, 'extraAmount', 'ExtraAmount', 0),
+    landedCostAllocationMethod: (num(
+      o,
+      'landedCostAllocationMethod',
+      'LandedCostAllocationMethod',
+      LandedCostAllocationMethod.ByCost,
+    ) || LandedCostAllocationMethod.ByCost) as LandedCostAllocationMethodValue,
     netTotal: num(o, 'netTotal', 'NetTotal', 0),
     paidAmount: num(o, 'paidAmount', 'PaidAmount', 0),
     remainingAmount: num(o, 'remainingAmount', 'RemainingAmount', 0),
@@ -197,9 +228,12 @@ export function normalizePurchaseInvoiceDetail(raw: unknown): PurchaseInvoiceDet
     budgetContext: normalizeBudgetSummary(o['budgetContext'] ?? o['BudgetContext']),
     purchaseOrderPublicId: strNull(o, 'purchaseOrderPublicId', 'PurchaseOrderPublicId'),
     purchaseOrderDocumentNo: strNull(o, 'purchaseOrderDocumentNo', 'PurchaseOrderDocumentNo'),
+    goodsReceiptPublicId: strNull(o, 'goodsReceiptPublicId', 'GoodsReceiptPublicId'),
+    goodsReceiptDocumentNo: strNull(o, 'goodsReceiptDocumentNo', 'GoodsReceiptDocumentNo'),
     postedAt: strNull(o, 'postedAt', 'PostedAt'),
     rowVersion,
     lines: linesRaw.map(normalizeLine),
+    extraCosts: extrasRaw.map(normalizeExtraCost),
     attachments: attachRaw.map(normalizeAttachment),
   };
 }

@@ -34,6 +34,7 @@ export class PurchaseOrdersService {
     if (query.forInvoicePublicId?.trim()) {
       params = params.set('ForInvoicePublicId', query.forInvoicePublicId.trim());
     }
+    if (query.availableForGoodsReceipt) params = params.set('AvailableForGoodsReceipt', 'true');
     return this.http.get<ApiResponse<unknown>>(this.base, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizePagedPurchaseOrderResult(raw)),

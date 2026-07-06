@@ -1,0 +1,183 @@
+<div class="fa-page fa-page--depreciation-footer" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="fa-banner fa-banner--warn">{{ 'fixedAssets.common.noPermission' | translate }}</div>
+  } @else {
+    <header class="fa-masthead">
+      <div class="fa-masthead__intro">
+        <h1 class="fa-title">{{ 'fixedAssets.depreciationRun.pageTitle' | translate }}</h1>
+        <p class="fa-subtitle">{{ 'fixedAssets.depreciationRun.pageDescription' | translate }}</p>
+      </div>
+      <div class="fa-actions">
+        <button type="button" class="fa-btn fa-btn--secondary" (click)="openHistory()">
+          <span class="material-symbols-outlined" translate="no">history</span>
+          {{ 'fixedAssets.depreciationRun.historyLog' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="fa-banner fa-banner--success" role="status">{{ success() }}</div>
+    }
+
+    <div class="fa-dep-top-grid" [formGroup]="form">
+      <section class="fa-dep-status-card">
+        <h2 class="fa-dep-card__title">{{ 'fixedAssets.depreciationRun.periodStatusTitle' | translate }}</h2>
+        <div class="fa-dep-alert" [class.fa-dep-alert--posted]="periodIsPosted()">
+          <span class="material-symbols-outlined fa-dep-alert__icon" translate="no">{{ periodIsPosted() ? 'check_circle' : 'error' }}</span>
+          <div class="fa-dep-alert__body">
+            <p class="fa-dep-alert__status">{{ periodStatusLabel() | translate }}</p>
+            <p class="fa-dep-alert__hint">{{ periodStatusHint() | translate }}</p>
+          </div>
+        </div>
+        <div class="fa-dep-mini-stats">
+          <div class="fa-dep-mini-stat">
+            <span class="fa-dep-mini-stat__label">{{ 'fixedAssets.depreciationRun.totalAssetsLabel' | translate }}</span>
+            <p class="fa-dep-mini-stat__value">{{ totalActiveAssets() | number }}</p>
+          </div>
+          <div class="fa-dep-mini-stat">
+            <span class="fa-dep-mini-stat__label">{{ 'fixedAssets.depreciationRun.inProcessLabel' | translate }}</span>
+            <p class="fa-dep-mini-stat__value">{{ pendingAssetCount() | number }}</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="fa-dep-filter-card">
+        <div class="fa-form-grid">
+          <app-form-field
+            [control]="form.controls.accountingPeriodPublicId"
+            [label]="'fixedAssets.depreciationRun.fieldPeriod'"
+            [required]="true"
+            inputId="dep-period-month"
+          >
+            <div class="fa-dep-period-row">
+              <select id="dep-period-month" class="fa-select fa-select--fluid" [value]="selectedMonth()" (change)="onMonthChange($any($event.target).value)">
+                @for (m of monthOptions; track m.value) {
+                  <option [value]="m.value">{{ m.labelKey | translate }}</option>
+                }
+              </select>
+              <select id="dep-period-year" class="fa-select fa-select--fluid" [value]="selectedYear()" (change)="onYearChange($any($event.target).value)">
+                @for (y of yearOptions(); track y) {
+                  <option [value]="y">{{ y }}</option>
+                }
+              </select>
+            </div>
+          </app-form-field>
+          <app-form-field
+            [control]="form.controls.branchPublicId"
+            [label]="'fixedAssets.depreciationRun.fieldBranch'"
+            [required]="true"
+            inputId="dep-branch"
+          >
+            <select id="dep-branch" class="fa-select fa-select--fluid" formControlName="branchPublicId" (change)="onBranchChange()">
+              <option value=""></option>
+              @for (b of branches(); track b.publicId) {
+                <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+              }
+            </select>
+          </app-form-field>
+        </div>
+        <button type="button" class="fa-btn fa-btn--primary fa-dep-preview-btn" [disabled]="previewLoading() || form.invalid" (click)="loadPreview()">
+          <span class="material-symbols-outlined" translate="no">visibility</span>
+          {{ 'fixedAssets.depreciationRun.previewProposed' | translate }}
+        </button>
+        <p class="fa-dep-hint">
+          <span class="material-symbols-outlined" translate="no">info</span>
+          {{ 'fixedAssets.depreciationRun.previewHint' | translate }}
+        </p>
+      </section>
+    </div>
+
+    @if (preview(); as p) {
+      <section class="fa-dep-results">
+        <div class="fa-dep-results__head">
+          <h2 class="fa-dep-results__title">{{ previewResultsTitle(p) }}</h2>
+          <div class="fa-dep-results__tools">
+            <button type="button" class="fa-icon-btn" [attr.title]="'fixedAssets.depreciationRun.print' | translate" (click)="printPreview()">
+              <span class="material-symbols-outlined" translate="no">print</span>
+            </button>
+            <button type="button" class="fa-icon-btn" [attr.title]="'fixedAssets.depreciationRun.download' | translate" (click)="exportPreviewCsv(p)">
+              <span class="material-symbols-outlined" translate="no">download</span>
+            </button>
+          </div>
+        </div>
+        @if (!p.lines.length) {
+          <p class="fa-card-section fa-loading">{{ 'fixedAssets.depreciationRun.noPreviewLines' | translate }}</p>
+        } @else {
+          <div class="fa-table-wrap">
+            <table class="fa-table">
+              <thead>
+                <tr>
+                  <th>{{ 'fixedAssets.common.code' | translate }}</th>
+                  <th>{{ 'fixedAssets.common.name' | translate }}</th>
+                  <th>{{ 'fixedAssets.common.bookValue' | translate }}</th>
+                  <th>{{ 'fixedAssets.depreciationRun.colRate' | translate }}</th>
+                  <th>{{ 'fixedAssets.depreciationRun.colPeriodAmount' | translate }}</th>
+                  <th>{{ 'fixedAssets.depreciationRun.colNetValue' | translate }}</th>
+                  <th>{{ 'fixedAssets.common.status' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of p.lines; track line.assetPublicId + (line.isProcessed ? 'p' : 'n')) {
+                  <tr>
+                    <td><span class="fa-mono">{{ line.code }}</span></td>
+                    <td>{{ assetName(line.nameAr, line.nameEn) }}</td>
+                    <td><span class="fa-mono">{{ formatMoney(line.bookValue) }}</span></td>
+                    <td>
+                      <span class="fa-mono">{{ line.depreciationRatePercent | number: '1.0-2' }}%</span>
+                      <span class="fa-dep-rate">{{ methodLabel(line.depreciationMethod) | translate }}</span>
+                    </td>
+                    <td><span class="fa-mono">{{ formatMoney(line.amount) }}</span></td>
+                    <td><span class="fa-mono">{{ formatMoney(line.netBookValue) }}</span></td>
+                    <td>
+                      <span [class]="line.isProcessed ? 'fa-dep-line-badge fa-dep-line-badge--processed' : 'fa-dep-line-badge fa-dep-line-badge--pending'">
+                        {{ (line.isProcessed ? 'fixedAssets.depreciationRun.lineProcessed' : 'fixedAssets.depreciationRun.linePending') | translate }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <footer class="fa-dep-footer">
+        <div class="fa-dep-footer__inner">
+          <div class="fa-dep-footer__stats">
+            <div class="fa-dep-footer__stat">
+              <span class="fa-dep-footer__stat-label">{{ 'fixedAssets.depreciationRun.footerAssetCount' | translate }}</span>
+              <span class="fa-dep-footer__stat-value fa-mono">{{ p.assetCount | number }}</span>
+            </div>
+            <div class="fa-dep-footer__stat">
+              <span class="fa-dep-footer__stat-label">{{ 'fixedAssets.depreciationRun.footerTotalAmount' | translate }}</span>
+              <span class="fa-dep-footer__stat-value fa-mono">{{ formatMoney(p.totalAmount) }}</span>
+            </div>
+          </div>
+          <div class="fa-dep-footer__actions">
+            <button type="button" class="fa-btn fa-btn--ghost" [disabled]="actionBusy()" (click)="cancelOperation()">
+              {{ 'fixedAssets.depreciationRun.cancelOperation' | translate }}
+            </button>
+            @if (hasApprovePermission()) {
+              <button
+                type="button"
+                class="fa-btn fa-btn--primary"
+                [disabled]="actionBusy() || !canPostToLedger(p)"
+                (click)="postToLedger()"
+              >
+                <span class="material-symbols-outlined" translate="no">publish</span>
+                {{ 'fixedAssets.depreciationRun.postToGl' | translate }}
+              </button>
+            }
+          </div>
+          <p class="fa-dep-hint fa-dep-hint--footer">
+            <span class="material-symbols-outlined" translate="no">info</span>
+            {{ 'fixedAssets.depreciationRun.postGlImpactHint' | translate }}
+          </p>
+        </div>
+      </footer>
+    }
+  }
+</div>

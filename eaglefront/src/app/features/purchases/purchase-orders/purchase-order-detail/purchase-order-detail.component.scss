@@ -345,8 +345,62 @@
   text-align: center;
 }
 
+.pod-progress {
+  padding: var(--space-md) var(--space-lg);
+  margin-bottom: var(--space-md);
+
+  &__actions {
+    display: flex;
+    gap: var(--space-sm);
+    flex-wrap: wrap;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-md);
+    margin: var(--space-md) 0;
+  }
+
+  &__metric {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: var(--space-sm);
+    border-radius: var(--radius-sm);
+    background: #f8fafc;
+
+    span {
+      color: tr.$tr-muted;
+      font: var(--font-body-sm);
+    }
+
+    strong {
+      font: var(--font-title-sm);
+      color: tr.$tr-navy;
+    }
+  }
+
+  &__bar-wrap {
+    height: 0.65rem;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+  }
+
+  &__bar {
+    height: 100%;
+    background: linear-gradient(90deg, #0f766e, #14b8a6);
+    transition: width 0.2s ease;
+  }
+}
+
 @media (max-width: 1100px) {
   .pod-grid {
     grid-template-columns: 1fr;
+  }
+
+  .pod-progress__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

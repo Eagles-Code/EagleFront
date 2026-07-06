@@ -151,12 +151,27 @@
         }
       </div>
       @if (canLoadBalances()) {
-        <span class="coa-tree-node__balance">
-          {{ formatBalance(balanceFor(node.item.publicId)) }}
-          @if (linkedCurrencyCode(node.item); as currencyCode) {
-            <span class="coa-tree-node__currency">{{ currencyCode }}</span>
-          }
-        </span>
+        @if (hasNetBookValue(node.item.publicId)) {
+          <div class="coa-tree-node__balance-stack">
+            <span class="coa-tree-node__balance coa-tree-node__balance--net" [attr.title]="'accountTree.netBookValueHint' | translate">
+              <span class="coa-tree-node__balance-tag">{{ 'accountTree.netBookValueShort' | translate }}</span>
+              {{ formatBalance(netBookValueFor(node.item.publicId)) }}
+              @if (linkedCurrencyCode(node.item); as currencyCode) {
+                <span class="coa-tree-node__currency">{{ currencyCode }}</span>
+              }
+            </span>
+            <span class="coa-tree-node__balance coa-tree-node__balance--gross">
+              {{ 'accountTree.grossCostShort' | translate }}: {{ formatBalance(grossCostFor(node.item.publicId)) }}
+            </span>
+          </div>
+        } @else {
+          <span class="coa-tree-node__balance">
+            {{ formatBalance(balanceFor(node.item.publicId)) }}
+            @if (linkedCurrencyCode(node.item); as currencyCode) {
+              <span class="coa-tree-node__currency">{{ currencyCode }}</span>
+            }
+          </span>
+        }
       }
       <div class="coa-tree-node__actions">
         <button

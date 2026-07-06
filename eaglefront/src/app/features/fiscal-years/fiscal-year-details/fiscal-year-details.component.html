@@ -94,7 +94,7 @@
             <h2 class="fyd-summary-card__title">{{ 'fiscalYearDetails.cardBalanceTitle' | translate }}</h2>
             <p class="fyd-summary-card__balance">
               {{ fin.currentBalance | number: '1.2-2' }}
-              <span class="fyd-summary-card__currency">{{ 'fiscalYearDetails.cardBalanceCurrency' | translate }}</span>
+              <span class="fyd-summary-card__currency">{{ defaultCurrencySuffix() }}</span>
             </p>
             <p class="fyd-summary-card__hint">
               {{ 'fiscalYearDetails.cardBalanceOpening' | translate }}:

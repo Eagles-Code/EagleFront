@@ -83,6 +83,15 @@ export interface TrialBalanceRowDto {
   netBalance: number;
 }
 
+/** `GET /api/accounting/accounts/fixed-asset-net-balances` row. */
+export interface FixedAssetAccountNetBalanceDto {
+  assetAccountPublicId: string;
+  accumulatedDepreciationAccountPublicId: string;
+  costBalance: number;
+  accumulatedDepreciationBalance: number;
+  netBookValue: number;
+}
+
 /** `GET /api/accounting/reports/general-ledger` row. */
 export interface GeneralLedgerRowDto {
   entryDate: string;

@@ -49,6 +49,10 @@
             {{ 'salesQuotationDetail.actionCancel' | translate }}
           </button>
         }
+        <button type="button" class="sqd-btn sqd-btn--primary" [disabled]="actionBusy()" (click)="convertToInvoice()">
+          <span class="material-symbols-outlined" translate="no">receipt_long</span>
+          {{ 'salesQuotationDetail.actionConvertInvoice' | translate }}
+        </button>
       </div>
     </header>
 

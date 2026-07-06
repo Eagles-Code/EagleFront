@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ApiBusinessError } from '../../core/errors/api-business.error';
 import type { I18nService } from '../../core/i18n/i18n.service';
 import { resolveApiError } from '../../core/api/resolve-api-error.util';
+import { formatReportMoney } from '../../core/currency/currency.util';
 import type { PayrollItemListItemDto, PayrollRunStatus } from '../../core/models/payroll-run.model';
 import {
   PAYROLL_RUN_CANCELLED,
@@ -209,11 +210,8 @@ export function formatPayrollDate(iso: string | null | undefined, lang: string):
   }
 }
 
-export function formatPayrollMoney(amount: number, lang: string): string {
-  return new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'ar-SA', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
+export function formatPayrollMoney(amount: number, lang: string, currencyCode?: string | null): string {
+  return formatReportMoney(amount, lang, currencyCode);
 }
 
 export function todayInputDateValue(): string {

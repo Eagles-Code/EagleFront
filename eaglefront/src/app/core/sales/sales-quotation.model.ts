@@ -46,6 +46,7 @@ export interface SalesQuotationLineDto {
   unitNameAr: string;
   unitNameEn: string;
   qty: number;
+  convertedQty?: number;
   unitPrice: number;
   lineTotal: number;
   discountAmount: number;

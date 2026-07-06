@@ -21,6 +21,7 @@ import { authHasModuleApprovePermission } from '../../../core/permissions/docume
 import { PayrollRunsService, type PayrollItemsByEmployeeDto } from '../../../core/hr/payroll-runs.service';
 import { hrPayrollAppPath } from '../payroll.routes';
 import { HrBentoCardComponent } from '../design/hr-bento-card/hr-bento-card.component';
+import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { PayrollItemListItemDto, PayrollRunDetailDto } from '../../../core/models/payroll-run.model';
@@ -34,7 +35,6 @@ import { PayrollPayModalComponent } from '../payroll-pay-modal/payroll-pay-modal
 import {
   computePayrollRunSummary,
   formatPayrollDate,
-  formatPayrollMoney,
   payrollItemDescriptionKey,
   payrollItemTypeLabelKey,
   payrollRunStatusBadgeClass,
@@ -60,6 +60,7 @@ import {
 })
 export class PayrollRunDetailsComponent {
   protected readonly i18n = inject(I18nService);
+  private readonly currencyFormat = inject(CurrencyFormatService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(PayrollRunsService);
   private readonly route = inject(ActivatedRoute);
@@ -86,7 +87,8 @@ export class PayrollRunDetailsComponent {
   protected readonly payrollItemDescriptionKey = payrollItemDescriptionKey;
   protected readonly payrollItemTypeLabelKey = payrollItemTypeLabelKey;
   protected readonly formatPayrollDate = formatPayrollDate;
-  protected readonly formatPayrollMoney = formatPayrollMoney;
+  protected formatPayrollMoney = (amount: number) => this.currencyFormat.format(amount);
+  protected payrollCurrencySuffix = (): string => this.currencyFormat.currencySuffix();
   protected readonly totals = computed(() => computePayrollRunSummary(this.items()));
   protected readonly employeeCount = computed(() => this.byEmployee().length);
 

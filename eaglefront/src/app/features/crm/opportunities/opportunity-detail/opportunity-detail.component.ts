@@ -10,8 +10,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
-import { finalize } from 'rxjs/operators';
+import { catchError, forkJoin, of, switchMap } from 'rxjs';
+import { finalize, map } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CurrencyLookupService } from '../../../../core/currencies/currency-lookup.service';
 import { CrmOpportunitiesService } from '../../../../core/crm/crm-opportunities.service';
@@ -23,10 +23,12 @@ import { CRM_OPPORTUNITY_PERMISSIONS } from '../../../../core/crm/crm-lead-permi
 import { ApiBusinessError } from '../../../../core/errors/api-business.error';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { PartnersService } from '../../../../core/partners/partners.service';
 import { ScheduleActivityModalComponent } from '../../shared/schedule-activity-modal/schedule-activity-modal.component';
 import {
   activityTypeBadgeClass,
   activityTypeLabel,
+  crmDisplayName,
   formatCrmDate,
   formatCrmMoney,
   opportunityStatusLabel,
@@ -51,6 +53,7 @@ export class OpportunityDetailComponent {
   private readonly auth = inject(AuthService);
   private readonly opportunitiesApi = inject(CrmOpportunitiesService);
   private readonly pipelineApi = inject(CrmPipelineService);
+  private readonly partnersApi = inject(PartnersService);
   private readonly currenciesApi = inject(CurrencyLookupService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -62,6 +65,7 @@ export class OpportunityDetailComponent {
   protected readonly detail = signal<OpportunityDetailDto | null>(null);
   protected readonly timeline = signal<OpportunityTimelineDto | null>(null);
   protected readonly stages = signal<PipelineStageListItemDto[]>([]);
+  protected readonly stageCatalog = signal<PipelineStageListItemDto[]>([]);
   protected readonly showScheduleModal = signal(false);
   protected readonly showLostModal = signal(false);
   protected readonly lostReasonInput = signal('');
@@ -80,7 +84,7 @@ export class OpportunityDetailComponent {
     return list.map((stage, idx) => ({
       publicId: stage.publicId,
       order: stage.order,
-      name: this.lang() === 'ar' ? stage.nameAr || stage.nameEn : stage.nameEn || stage.nameAr,
+      name: this.stageName(stage),
       state: idx < currentIdx ? 'done' : idx === currentIdx ? 'current' : 'pending',
     }));
   });
@@ -119,16 +123,53 @@ export class OpportunityDetailComponent {
     return d ? opportunityStatusLabel(d.status, this.i18n) : '—';
   }
 
+  protected stageName(stage: PipelineStageListItemDto): string {
+    return crmDisplayName(stage, this.lang());
+  }
+
+  protected partnerLabel(d: OpportunityDetailDto): string {
+    return crmDisplayName({ nameAr: d.partnerNameAr, nameEn: d.partnerNameEn }, this.lang());
+  }
+
+  protected ownerLabel(d: OpportunityDetailDto): string {
+    if (!d.ownerSalesRepresentativePublicId) {
+      return '—';
+    }
+    return crmDisplayName(
+      {
+        nameAr: d.ownerSalesRepresentativeNameAr ?? '',
+        nameEn: d.ownerSalesRepresentativeNameEn ?? '',
+      },
+      this.lang(),
+    );
+  }
+
   protected stageLabel(): string {
     const d = this.detail();
     if (!d) {
       return '—';
     }
-    const stage = this.stages().find((s) => s.publicId === d.pipelineStagePublicId);
-    if (!stage) {
-      return d.pipelineStageNameEn;
+    const stage =
+      this.stages().find((s) => s.publicId === d.pipelineStagePublicId) ??
+      this.stageCatalog().find((s) => s.publicId === d.pipelineStagePublicId);
+    if (stage) {
+      return this.stageName(stage);
     }
-    return this.lang() === 'ar' ? stage.nameAr || stage.nameEn : stage.nameEn || stage.nameAr;
+    return crmDisplayName(
+      { nameAr: d.pipelineStageNameAr, nameEn: d.pipelineStageNameEn },
+      this.lang(),
+    );
+  }
+
+  protected stageHistoryLabel(row: CrmOpportunityStageHistoryItemDto): string {
+    const stage = this.stageCatalog().find((s) => s.publicId === row.pipelineStagePublicId);
+    if (stage) {
+      return this.stageName(stage);
+    }
+    return crmDisplayName(
+      { nameAr: row.pipelineStageNameAr, nameEn: row.pipelineStageNameEn },
+      this.lang(),
+    );
   }
 
   protected dateLabel(value: string | null | undefined): string {
@@ -266,20 +307,43 @@ export class OpportunityDetailComponent {
       return;
     }
     this.loading.set(true);
-    forkJoin({
-      detail: this.opportunitiesApi.getByPublicId(id),
-      timeline: this.opportunitiesApi.getTimeline(id),
-      stages: this.pipelineApi.listStages(),
-    })
-      .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
+    this.opportunitiesApi
+      .getByPublicId(id)
+      .pipe(
+        switchMap((detail) =>
+          forkJoin({
+            detail: of(detail),
+            timeline: this.opportunitiesApi.getTimeline(id),
+            stages: this.pipelineApi.listStages(),
+            partner: this.partnersApi.getByPublicId(detail.partnerPublicId).pipe(catchError(() => of(null))),
+          }).pipe(map((bundle) => ({ ...bundle, detail: this.mergePartnerNames(bundle.detail, bundle.partner) }))),
+        ),
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: ({ detail, timeline, stages }) => {
           this.detail.set(detail);
           this.timeline.set(timeline);
+          this.stageCatalog.set(stages);
           this.stages.set(stages.filter((s) => s.active && !s.isLostStage && !s.isWonStage));
         },
         error: (err: unknown) => this.error.set(this.resolveError(err)),
       });
+  }
+
+  private mergePartnerNames(
+    detail: OpportunityDetailDto,
+    partner: { nameAr: string; nameEn: string } | null,
+  ): OpportunityDetailDto {
+    if (!partner) {
+      return detail;
+    }
+    return {
+      ...detail,
+      partnerNameAr: partner.nameAr?.trim() || detail.partnerNameAr,
+      partnerNameEn: partner.nameEn?.trim() || detail.partnerNameEn,
+    };
   }
 
   private resolveError(err: unknown): string {

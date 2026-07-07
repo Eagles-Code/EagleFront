@@ -14,17 +14,20 @@ import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CrmDashboardService } from '../../../../core/crm/crm-dashboard.service';
 import { CrmReportsService } from '../../../../core/crm/crm-reports.service';
+import { CrmPipelineService } from '../../../../core/crm/crm-pipeline.service';
 import type {
   PipelineStageDurationReportDto,
   SalesFunnelReportDto,
+  SalesFunnelStageRowDto,
   SalesRepPerformanceReportDto,
   SalesRepPerformanceRowDto,
 } from '../../../../core/crm/crm-activity.model';
+import type { PipelineStageListItemDto } from '../../../../core/crm/crm-opportunity.model';
 import { CRM_REPORT_PERMISSIONS } from '../../../../core/crm/crm-lead-permissions';
 import { ApiBusinessError } from '../../../../core/errors/api-business.error';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
-import { formatCrmMoney } from '../../crm.util';
+import { formatCrmMoney, crmDisplayName } from '../../crm.util';
 
 @Component({
   selector: 'app-crm-reports',
@@ -37,6 +40,7 @@ export class CrmReportsComponent {
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly reportsApi = inject(CrmReportsService);
+  private readonly pipelineApi = inject(CrmPipelineService);
   private readonly dashboardApi = inject(CrmDashboardService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -48,6 +52,7 @@ export class CrmReportsComponent {
   protected readonly stageDuration = signal<PipelineStageDurationReportDto | null>(null);
   protected readonly dashboardTotalLeads = signal(0);
   protected readonly dashboardWon = signal(0);
+  protected readonly stageCatalog = signal<PipelineStageListItemDto[]>([]);
   protected readonly activeTab = signal<'funnel' | 'forecast' | 'reps'>('funnel');
 
   protected readonly lang = computed(() => this.i18n.lang());
@@ -134,6 +139,24 @@ export class CrmReportsComponent {
     return `${((row.wonOpportunities / total) * 100).toFixed(1)}%`;
   }
 
+  protected funnelStageLabel(row: SalesFunnelStageRowDto): string {
+    const stage = this.stageCatalog().find((s) => s.publicId === row.pipelineStagePublicId);
+    if (stage) {
+      return crmDisplayName(stage, this.lang());
+    }
+    return crmDisplayName({ nameAr: row.stageNameAr, nameEn: row.stageNameEn }, this.lang());
+  }
+
+  protected repLabel(row: SalesRepPerformanceRowDto): string {
+    if (!row.salesRepresentativePublicId) {
+      return this.i18n.translate('crm.reports.unassignedRep');
+    }
+    return crmDisplayName(
+      { nameAr: row.salesRepresentativeNameAr, nameEn: row.salesRepresentativeNameEn },
+      this.lang(),
+    );
+  }
+
   private load(): void {
     if (!this.hasViewPermission()) {
       return;
@@ -146,17 +169,19 @@ export class CrmReportsComponent {
       reps: this.reportsApi.getRepPerformance(),
       duration: this.reportsApi.getStageDuration(),
       dashboard: this.dashboardApi.getDashboard(),
+      stages: this.pipelineApi.listStages(),
     })
       .pipe(
         finalize(() => this.loading.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: ({ funnel, forecast, reps, duration, dashboard }) => {
+        next: ({ funnel, forecast, reps, duration, dashboard, stages }) => {
           this.funnel.set(funnel);
           this.forecastTotal.set(forecast.totalForecast);
           this.repPerformance.set(reps);
           this.stageDuration.set(duration);
+          this.stageCatalog.set(stages);
           this.dashboardTotalLeads.set(dashboard.totalLeads);
           this.dashboardWon.set(dashboard.wonOpportunities);
         },

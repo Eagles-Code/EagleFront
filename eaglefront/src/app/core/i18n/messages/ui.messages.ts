@@ -1803,6 +1803,7 @@ export const AR_MESSAGES = {
       leadsCreated: 'العملاء المُنشأون',
       leadsConverted: 'العملاء المحوّلون',
       emptyReps: 'لا توجد بيانات أداء للمندوبين.',
+      unassignedRep: 'غير معيّن',
     },
   },
   partnerManagement: {
@@ -10306,6 +10307,7 @@ export const EN_MESSAGES = {
       leadsCreated: 'Leads created',
       leadsConverted: 'Leads converted',
       emptyReps: 'No rep performance data.',
+      unassignedRep: 'Unassigned',
     },
   },
   partnerManagement: {

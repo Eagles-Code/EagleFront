@@ -63,7 +63,7 @@
                   (click)="openOpportunity(card)"
                 >
                   <h3>{{ card.title }}</h3>
-                  <p class="crm-kanban-card__partner">{{ card.partnerNameEn }}</p>
+                  <p class="crm-kanban-card__partner">{{ partnerLabel(card) }}</p>
                   <div class="crm-kanban-card__meta">
                     <span>{{ money(card.estimatedValue) }}</span>
                     <span>{{ card.probability }}%</span>

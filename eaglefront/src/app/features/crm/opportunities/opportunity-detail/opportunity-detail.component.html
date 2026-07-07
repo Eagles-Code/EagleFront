@@ -67,7 +67,7 @@
             <span>{{ 'crm.opportunity.moveStage' | translate }}</span>
             <select [value]="d.pipelineStagePublicId" (change)="changeStage($any($event.target).value)">
               @for (s of stages(); track s.publicId) {
-                <option [value]="s.publicId">{{ lang() === 'ar' ? s.nameAr : s.nameEn }}</option>
+                <option [value]="s.publicId">{{ stageName(s) }}</option>
               }
             </select>
           </label>
@@ -98,7 +98,10 @@
         <section class="surface-card crm-widget">
           <h3>{{ 'crm.opportunity.customerInfo' | translate }}</h3>
           <p>
-            <a [routerLink]="['/app/partners', d.partnerPublicId]"><strong>{{ d.partnerNameEn }}</strong></a>
+            <a [routerLink]="['/app/partners', d.partnerPublicId]"><strong>{{ partnerLabel(d) }}</strong></a>
+          </p>
+          <p class="crm-muted">
+            {{ 'crm.leadDetail.owner' | translate }}: {{ ownerLabel(d) }}
           </p>
           <p class="crm-muted">{{ statusLabel() }}</p>
           @if (d.lostReason) {
@@ -157,7 +160,7 @@
                 @for (row of timeline()?.stageHistory ?? []; track row.publicId) {
                   <tr>
                     <td>
-                      {{ row.pipelineStageNameEn }}
+                      {{ stageHistoryLabel(row) }}
                       @if (!row.exitedAt) {
                         <span class="crm-badge crm-badge--lead-new">{{ 'crm.opportunity.currentStage' | translate }}</span>
                       }

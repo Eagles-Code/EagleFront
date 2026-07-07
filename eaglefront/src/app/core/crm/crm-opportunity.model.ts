@@ -13,9 +13,13 @@ export interface OpportunityListItemDto {
   code: string;
   title: string;
   partnerPublicId: string;
+  partnerNameAr: string;
   partnerNameEn: string;
   ownerSalesRepresentativePublicId: string | null;
+  ownerSalesRepresentativeNameAr: string | null;
+  ownerSalesRepresentativeNameEn: string | null;
   pipelineStagePublicId: string;
+  pipelineStageNameAr: string;
   pipelineStageNameEn: string;
   expectedCloseDate: string | null;
   estimatedValue: number;
@@ -94,6 +98,7 @@ export interface PipelineBoardDto {
 export interface CrmOpportunityStageHistoryItemDto {
   publicId: string;
   pipelineStagePublicId: string;
+  pipelineStageNameAr: string;
   pipelineStageNameEn: string;
   enteredAt: string;
   exitedAt: string | null;

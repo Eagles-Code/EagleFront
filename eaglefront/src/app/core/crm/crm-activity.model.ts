@@ -76,6 +76,7 @@ export interface CrmDashboardDto {
 
 export interface SalesFunnelStageRowDto {
   pipelineStagePublicId: string;
+  stageNameAr: string;
   stageNameEn: string;
   order: number;
   opportunityCount: number;
@@ -104,6 +105,7 @@ export interface ForecastReportDto {
 
 export interface SalesRepPerformanceRowDto {
   salesRepresentativePublicId: string | null;
+  salesRepresentativeNameAr: string;
   salesRepresentativeNameEn: string;
   leadsCreated: number;
   leadsConverted: number;
@@ -120,6 +122,7 @@ export interface SalesRepPerformanceReportDto {
 
 export interface PipelineStageDurationRowDto {
   pipelineStagePublicId: string;
+  stageNameAr: string;
   stageNameEn: string;
   order: number;
   transitionCount: number;

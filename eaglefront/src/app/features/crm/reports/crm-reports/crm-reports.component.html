@@ -100,7 +100,7 @@
             <tbody>
               @for (row of f.stages; track row.pipelineStagePublicId) {
                 <tr>
-                  <td>{{ row.stageNameEn }}</td>
+                  <td>{{ funnelStageLabel(row) }}</td>
                   <td>{{ row.opportunityCount }}</td>
                   <td>{{ money(row.totalEstimatedValue) }}</td>
                   <td>{{ money(row.weightedValue) }}</td>
@@ -135,7 +135,7 @@
               <tbody>
                 @for (row of repPerformance()?.rows ?? []; track row.salesRepresentativePublicId) {
                   <tr>
-                    <td>{{ row.salesRepresentativeNameEn }}</td>
+                    <td>{{ repLabel(row) }}</td>
                     <td>{{ row.leadsCreated }}</td>
                     <td>{{ row.leadsConverted }}</td>
                     <td>{{ row.openOpportunities }}</td>

@@ -79,6 +79,7 @@ export function normalizeSalesFunnelReport(raw: unknown): SalesFunnelReportDto {
         const s = crmAsRecord(row);
         return {
           pipelineStagePublicId: crmStrNull(s, 'pipelineStagePublicId', 'PipelineStagePublicId') ?? '',
+          stageNameAr: crmStr(s, 'stageNameAr', 'StageNameAr'),
           stageNameEn: crmStr(s, 'stageNameEn', 'StageNameEn'),
           order: crmNum(s, 'order', 'Order', 0),
           opportunityCount: crmNum(s, 'opportunityCount', 'OpportunityCount', 0),
@@ -123,6 +124,7 @@ export function normalizeSalesRepPerformanceReport(raw: unknown): SalesRepPerfor
         const r = crmAsRecord(row);
         return {
           salesRepresentativePublicId: crmStrNull(r, 'salesRepresentativePublicId', 'SalesRepresentativePublicId'),
+          salesRepresentativeNameAr: crmStr(r, 'salesRepresentativeNameAr', 'SalesRepresentativeNameAr'),
           salesRepresentativeNameEn: crmStr(r, 'salesRepresentativeNameEn', 'SalesRepresentativeNameEn'),
           leadsCreated: crmNum(r, 'leadsCreated', 'LeadsCreated', 0),
           leadsConverted: crmNum(r, 'leadsConverted', 'LeadsConverted', 0),
@@ -145,6 +147,7 @@ export function normalizePipelineStageDurationReport(raw: unknown): PipelineStag
         const s = crmAsRecord(row);
         return {
           pipelineStagePublicId: crmStrNull(s, 'pipelineStagePublicId', 'PipelineStagePublicId') ?? '',
+          stageNameAr: crmStr(s, 'stageNameAr', 'StageNameAr'),
           stageNameEn: crmStr(s, 'stageNameEn', 'StageNameEn'),
           order: crmNum(s, 'order', 'Order', 0),
           transitionCount: crmNum(s, 'transitionCount', 'TransitionCount', 0),

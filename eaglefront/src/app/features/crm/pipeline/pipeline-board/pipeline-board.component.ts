@@ -24,7 +24,7 @@ import {
   SalesRepresentativesService,
   type SalesRepresentativeListItemDto,
 } from '../../../../core/sales/sales-representatives.service';
-import { formatCrmMoney, opportunityStatusLabel } from '../../crm.util';
+import { crmDisplayName, formatCrmMoney, opportunityStatusLabel } from '../../crm.util';
 
 interface BoardColumn extends PipelineBoardStageDto {
   connectedTo: string[];
@@ -94,6 +94,10 @@ export class PipelineBoardComponent {
 
   protected statusLabel(status: number): string {
     return opportunityStatusLabel(status, this.i18n);
+  }
+
+  protected partnerLabel(card: OpportunityListItemDto): string {
+    return crmDisplayName({ nameAr: card.partnerNameAr, nameEn: card.partnerNameEn }, this.lang());
   }
 
   protected columnId(col: BoardColumn): string {

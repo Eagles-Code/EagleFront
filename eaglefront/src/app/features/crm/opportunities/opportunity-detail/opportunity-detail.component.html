@@ -1,0 +1,201 @@
+<div class="bm-page crm-opportunity-detail-page">
+  @if (!hasViewPermission()) {
+    <div class="bm-banner bm-banner--warn">{{ 'crm.opportunity.noPermission' | translate }}</div>
+  } @else if (loading()) {
+    <p class="crm-loading">{{ 'crm.common.loading' | translate }}</p>
+  } @else if (error()) {
+    <div class="bm-banner bm-banner--error">{{ error() }}</div>
+  } @else if (detail(); as d) {
+    <header class="crm-hero surface-card">
+      <div class="crm-hero__main">
+        <p class="bm-masthead__breadcrumb">
+          <a routerLink="/app/crm/pipeline">{{ 'crm.pipeline.breadcrumb' | translate }}</a>
+          / {{ d.code }}
+        </p>
+        <h1>{{ d.title }}</h1>
+        <div class="crm-hero__meta">
+          <span class="crm-badge crm-badge--lead-new">{{ stageLabel() }}</span>
+          <span>
+            <span class="material-symbols-outlined" translate="no">payments</span>
+            {{ money(d.estimatedValue) }}
+          </span>
+          <span>
+            <span class="material-symbols-outlined" translate="no">event</span>
+            {{ 'crm.opportunity.expectedClose' | translate }}: {{ dateLabel(d.expectedCloseDate) }}
+          </span>
+        </div>
+      </div>
+      <div class="crm-hero__actions">
+        @if (hasEditPermission() && d.status === OpportunityStatus.Open) {
+          <button type="button" class="bm-btn bm-btn--secondary" [routerLink]="['/app/crm/opportunities', publicId(), 'edit']">
+            {{ 'crm.leads.actionEdit' | translate }}
+          </button>
+          <button type="button" class="bm-btn bm-btn--secondary" (click)="openSchedule()">
+            <span class="material-symbols-outlined" translate="no">add</span>
+            {{ 'crm.activities.scheduleTitle' | translate }}
+          </button>
+        }
+        @if (canConvertQuotation()) {
+          <button type="button" class="bm-btn bm-btn--primary" [disabled]="saving()" (click)="convertToQuotation()">
+            <span class="material-symbols-outlined" translate="no">description</span>
+            {{ 'crm.opportunity.convertQuotation' | translate }}
+          </button>
+        }
+        @if (d.convertedQuotationPublicId) {
+          <a class="bm-btn bm-btn--primary" [routerLink]="['/app/sales/quotations', d.convertedQuotationPublicId]">
+            <span class="material-symbols-outlined" translate="no">description</span>
+            {{ 'crm.opportunity.viewQuotation' | translate }}
+          </a>
+        }
+        @if (hasApprovePermission() && d.status === 1) {
+          <button type="button" class="bm-btn bm-btn--primary" (click)="markWon()">
+            {{ 'crm.opportunity.markWon' | translate }}
+          </button>
+        }
+        @if (hasEditPermission() && d.status === 1) {
+          <button type="button" class="bm-btn bm-btn--secondary" (click)="openLostModal()">
+            {{ 'crm.opportunity.markLost' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (pipelineSteps().length > 0) {
+      <div class="crm-stage-toolbar surface-card">
+        @if (hasEditPermission() && d.status === OpportunityStatus.Open) {
+          <label class="bm-filter">
+            <span>{{ 'crm.opportunity.moveStage' | translate }}</span>
+            <select [value]="d.pipelineStagePublicId" (change)="changeStage($any($event.target).value)">
+              @for (s of stages(); track s.publicId) {
+                <option [value]="s.publicId">{{ lang() === 'ar' ? s.nameAr : s.nameEn }}</option>
+              }
+            </select>
+          </label>
+        }
+      </div>
+      <nav class="crm-pipeline-stepper surface-card">
+        @for (step of pipelineSteps(); track step.publicId) {
+          <div
+            class="crm-pipeline-stepper__step"
+            [class.crm-pipeline-stepper__step--done]="step.state === 'done'"
+            [class.crm-pipeline-stepper__step--current]="step.state === 'current'"
+          >
+            <span class="crm-pipeline-stepper__dot">
+              @if (step.state === 'done') {
+                <span class="material-symbols-outlined" translate="no">check</span>
+              } @else {
+                {{ step.order }}
+              }
+            </span>
+            <span class="crm-pipeline-stepper__label">{{ step.name }}</span>
+          </div>
+        }
+      </nav>
+    }
+
+    <div class="crm-opportunity-layout">
+      <aside class="crm-opportunity-aside">
+        <section class="surface-card crm-widget">
+          <h3>{{ 'crm.opportunity.customerInfo' | translate }}</h3>
+          <p>
+            <a [routerLink]="['/app/partners', d.partnerPublicId]"><strong>{{ d.partnerNameEn }}</strong></a>
+          </p>
+          <p class="crm-muted">{{ statusLabel() }}</p>
+          @if (d.lostReason) {
+            <p class="crm-muted">{{ 'crm.opportunity.lostReason' | translate }}: {{ d.lostReason }}</p>
+          }
+        </section>
+
+        <section class="surface-card crm-widget">
+          <div class="crm-probability-donut">
+            <div class="crm-probability-donut__ring" [style.--pct]="d.probability">
+              <strong>{{ d.probability }}%</strong>
+            </div>
+            <h3>{{ 'crm.opportunity.successProbability' | translate }}</h3>
+            <p>{{ 'crm.opportunity.expectedRevenue' | translate }}: {{ money(d.estimatedValue * d.probability / 100) }}</p>
+          </div>
+        </section>
+      </aside>
+
+      <div class="crm-opportunity-main">
+        <section class="surface-card crm-detail-card">
+          <div class="crm-section-head">
+            <h2>{{ 'crm.leadDetail.tabTimeline' | translate }}</h2>
+          </div>
+          @if ((timeline()?.activities?.length ?? 0) === 0) {
+            <p>{{ 'crm.leadDetail.timelineEmpty' | translate }}</p>
+          } @else {
+            <ul class="crm-timeline-v">
+              @for (item of timeline()?.activities ?? []; track item.publicId) {
+                <li>
+                  <span class="crm-timeline-v__date">{{ dateLabel(item.dueDate) }}</span>
+                  <span class="crm-timeline-v__title">{{ item.subject }}</span>
+                  <span class="crm-timeline-v__meta">
+                    <span [class]="activityTypeClass(item.activityType)">{{ activityTypeLabel(item.activityType) }}</span>
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        <section class="surface-card crm-detail-card">
+          <h2>{{ 'crm.opportunity.stageHistory' | translate }}</h2>
+          @if ((timeline()?.stageHistory?.length ?? 0) === 0) {
+            <p>{{ 'crm.leadDetail.timelineEmpty' | translate }}</p>
+          } @else {
+            <table class="bm-table">
+              <thead>
+                <tr>
+                  <th>{{ 'crm.opportunity.stage' | translate }}</th>
+                  <th>{{ 'crm.opportunity.enteredAt' | translate }}</th>
+                  <th>{{ 'crm.opportunity.exitedAt' | translate }}</th>
+                  <th>{{ 'crm.opportunity.duration' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of timeline()?.stageHistory ?? []; track row.publicId) {
+                  <tr>
+                    <td>
+                      {{ row.pipelineStageNameEn }}
+                      @if (!row.exitedAt) {
+                        <span class="crm-badge crm-badge--lead-new">{{ 'crm.opportunity.currentStage' | translate }}</span>
+                      }
+                    </td>
+                    <td>{{ dateLabel(row.enteredAt) }}</td>
+                    <td>{{ dateLabel(row.exitedAt) }}</td>
+                    <td>{{ stageDuration(row) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </section>
+      </div>
+    </div>
+  }
+
+  @if (showScheduleModal()) {
+    <app-schedule-activity-modal
+      [opportunityPublicId]="publicId()"
+      (closed)="closeSchedule()"
+      (saved)="onActivitySaved()"
+    />
+  }
+
+  @if (showLostModal()) {
+    <div class="crm-modal-backdrop" role="dialog" aria-modal="true" (click)="closeLostModal()">
+      <div class="crm-modal surface-card" (click)="$event.stopPropagation()">
+        <h2 class="crm-modal__title">{{ 'crm.opportunity.markLost' | translate }}</h2>
+        <label>
+          <span>{{ 'crm.opportunity.lostReasonPrompt' | translate }}</span>
+          <textarea rows="3" [value]="lostReasonInput()" (input)="lostReasonInput.set($any($event.target).value)"></textarea>
+        </label>
+        <footer class="crm-modal__actions">
+          <button type="button" class="bm-btn bm-btn--secondary" (click)="closeLostModal()">{{ 'crm.common.cancel' | translate }}</button>
+          <button type="button" class="bm-btn bm-btn--primary" (click)="confirmMarkLost()">{{ 'crm.opportunity.markLost' | translate }}</button>
+        </footer>
+      </div>
+    </div>
+  }
+</div>

@@ -38,10 +38,19 @@ import { CHEQUE_PERMISSIONS } from '../../core/treasury/cheques-permissions';
 import { ELECTRONIC_WALLET_PERMISSIONS } from '../../core/treasury/electronic-wallets-permissions';
 import { MAINTENANCE_WORK_ORDER_PERMISSIONS } from '../../core/maintenance/maintenance-work-order-permissions';
 import { FIXED_ASSETS_ASSET_PERMISSIONS } from '../../core/fixed-assets/fixed-assets-permissions';
+import {
+  CRM_ACTIVITY_PERMISSIONS,
+  CRM_DASHBOARD_PERMISSIONS,
+  CRM_LEAD_PERMISSIONS,
+  CRM_OPPORTUNITY_PERMISSIONS,
+  CRM_REPORT_PERMISSIONS,
+} from '../../core/crm/crm-lead-permissions';
 
 export interface ShellNavItem {
   path: string;
   labelKey: string;
+  /** Material Symbols icon name when shown beside the label. */
+  icon?: string;
   /** When true, only `/app` matches, not `/app/profile`. */
   exact?: boolean;
   /** When set, the link is shown only if the user has this permission. */
@@ -229,6 +238,42 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
           'Core.DeviceSettings.View',
           'core.device-settings.view',
         ],
+      },
+    ],
+  },
+  {
+    id: 'crm',
+    labelKey: 'shell.nav.sections.crm',
+    items: [
+      {
+        path: '/app/crm/dashboard',
+        labelKey: 'crm.shell.navDashboard',
+        icon: 'dashboard',
+        viewPermission: CRM_DASHBOARD_PERMISSIONS.view,
+      },
+      {
+        path: '/app/crm/leads',
+        labelKey: 'crm.shell.navLeads',
+        icon: 'person_add',
+        viewPermission: CRM_LEAD_PERMISSIONS.view,
+      },
+      {
+        path: '/app/crm/pipeline',
+        labelKey: 'crm.shell.navPipeline',
+        icon: 'view_kanban',
+        viewPermission: CRM_OPPORTUNITY_PERMISSIONS.view,
+      },
+      {
+        path: '/app/crm/activities/calendar',
+        labelKey: 'crm.shell.navActivities',
+        icon: 'calendar_month',
+        viewPermission: CRM_ACTIVITY_PERMISSIONS.view,
+      },
+      {
+        path: '/app/crm/reports',
+        labelKey: 'crm.shell.navReports',
+        icon: 'analytics',
+        viewPermission: CRM_REPORT_PERMISSIONS.view,
       },
     ],
   },
@@ -540,6 +585,11 @@ export function urlMatchesNavItem(url: string, item: ShellNavItem): boolean {
 }
 
 export function findSectionIdForUrl(url: string): string | null {
+  const normalized = normalizeUrlPath(url);
+  if (normalized === '/app/crm' || normalized.startsWith('/app/crm/')) {
+    return 'crm';
+  }
+
   for (const section of SHELL_NAV_SECTIONS) {
     for (const item of section.items) {
       if (urlMatchesNavItem(url, item)) {

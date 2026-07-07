@@ -1,0 +1,30 @@
+<label class="crm-combobox">
+  <span>{{ 'crm.opportunity.selectPartner' | translate }}</span>
+  <div class="crm-combobox__control">
+    <input
+      type="text"
+      role="combobox"
+      autocomplete="off"
+      [attr.aria-expanded]="open()"
+      [disabled]="disabled()"
+      [value]="query()"
+      (input)="onQueryInput($any($event.target).value)"
+      (focus)="onFocus()"
+      (blur)="onBlur()"
+      [attr.placeholder]="'crm.opportunity.partnerSearchPlaceholder' | translate"
+    />
+    @if (open() && partners().length > 0) {
+      <ul class="crm-combobox__list" role="listbox">
+        @for (p of partners(); track p.publicId) {
+          <li
+            role="option"
+            [class.crm-combobox__option--active]="p.publicId === selectedPublicId()"
+            (mousedown)="$event.preventDefault(); selectPartner(p)"
+          >
+            {{ partnerLabel(p) }}
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</label>

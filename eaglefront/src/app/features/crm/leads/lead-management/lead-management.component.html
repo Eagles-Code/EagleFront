@@ -1,0 +1,194 @@
+<div class="bm-page crm-leads-page">
+  @if (!hasViewPermission()) {
+    <div class="bm-banner bm-banner--warn" role="status">
+      {{ 'crm.leads.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="bm-masthead">
+      <div>
+        <p class="bm-masthead__breadcrumb">{{ 'crm.leads.breadcrumb' | translate }}</p>
+        <h1 class="bm-masthead__title">{{ 'crm.leads.pageTitle' | translate }}</h1>
+        <p class="bm-masthead__subtitle">{{ 'crm.leads.pageSubtitle' | translate }}</p>
+      </div>
+      <div class="crm-toolbar-actions">
+        <button type="button" class="bm-btn bm-btn--secondary bm-btn--sm" (click)="exportData()">
+          <span class="material-symbols-outlined" translate="no">download</span>
+          {{ 'crm.leads.export' | translate }}
+        </button>
+        <button type="button" class="bm-btn bm-btn--primary" [disabled]="!hasCreatePermission()" (click)="addLead()">
+          <span class="material-symbols-outlined" translate="no">add</span>
+          {{ 'crm.leads.addLead' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section
+      class="surface-card bm-table-card"
+      [class.bm-table-card--busy]="loading()"
+      [class.bm-table-card--row-menu-open]="openMenuId() !== null"
+    >
+      <div class="bm-toolbar bm-toolbar--crm-leads">
+        <label class="bm-filter">
+          <span>{{ 'crm.leads.filterSource' | translate }}</span>
+          <select [value]="sourceFilter()" (change)="sourceFilter.set($any($event.target).value); onFilterChange()">
+            <option value="all">{{ 'crm.leads.filterAll' | translate }}</option>
+            <option [value]="LeadSourceType.Website">{{ 'crm.leadSource.website' | translate }}</option>
+            <option [value]="LeadSourceType.Referral">{{ 'crm.leadSource.referral' | translate }}</option>
+            <option [value]="LeadSourceType.ColdCall">{{ 'crm.leadSource.coldCall' | translate }}</option>
+            <option [value]="LeadSourceType.SocialMedia">{{ 'crm.leadSource.socialMedia' | translate }}</option>
+          </select>
+        </label>
+
+        <label class="bm-filter">
+          <span>{{ 'crm.leads.filterStatus' | translate }}</span>
+          <select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value); onFilterChange()">
+            <option value="all">{{ 'crm.leads.filterAll' | translate }}</option>
+            <option [value]="LeadStatus.New">{{ 'crm.leadStatus.new' | translate }}</option>
+            <option [value]="LeadStatus.Contacted">{{ 'crm.leadStatus.contacted' | translate }}</option>
+            <option [value]="LeadStatus.Qualified">{{ 'crm.leadStatus.qualified' | translate }}</option>
+            <option [value]="LeadStatus.Converted">{{ 'crm.leadStatus.converted' | translate }}</option>
+            <option [value]="LeadStatus.Lost">{{ 'crm.leadStatus.lost' | translate }}</option>
+          </select>
+        </label>
+
+        <label class="bm-filter">
+          <span>{{ 'crm.leads.filterOwner' | translate }}</span>
+          <select [value]="ownerFilter()" (change)="ownerFilter.set($any($event.target).value); onFilterChange()">
+            <option value="all">{{ 'crm.leads.filterAll' | translate }}</option>
+            @for (rep of reps(); track rep.publicId) {
+              <option [value]="rep.publicId">{{ lang() === 'ar' ? rep.nameAr : rep.nameEn }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="bm-search crm-leads-search">
+          <span class="material-symbols-outlined" translate="no">search</span>
+          <input
+            type="search"
+            [value]="searchInput()"
+            (input)="onSearchInput($any($event.target).value)"
+            [attr.placeholder]="'crm.leads.searchPlaceholder' | translate"
+          />
+        </label>
+
+        <div class="crm-toolbar-actions">
+          <button type="button" class="crm-icon-toggle crm-icon-toggle--active" [attr.aria-label]="'crm.leads.listView' | translate">
+            <span class="material-symbols-outlined" translate="no">view_list</span>
+          </button>
+          <button type="button" class="crm-icon-toggle" [attr.aria-label]="'crm.leads.gridView' | translate" disabled>
+            <span class="material-symbols-outlined" translate="no">grid_view</span>
+          </button>
+          <button type="button" class="bm-icon-btn" [disabled]="loading()" (click)="refresh()">
+            <span class="material-symbols-outlined" [class.bm-spin]="loading()" translate="no">refresh</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bm-table-scroll">
+        <table class="bm-table crm-leads-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'crm.leads.colName' | translate }}</th>
+              <th scope="col">{{ 'crm.leads.colCompany' | translate }}</th>
+              <th scope="col">{{ 'crm.leads.colSource' | translate }}</th>
+              <th scope="col">{{ 'crm.leads.colStatus' | translate }}</th>
+              <th scope="col">{{ 'crm.leads.colOwner' | translate }}</th>
+              <th scope="col">{{ 'crm.leads.colLastContact' | translate }}</th>
+              <th scope="col" class="bm-table__th-actions">{{ 'crm.leads.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="7" class="bm-table__empty">{{ 'crm.leads.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr
+                class="crm-leads-table__row"
+                [class.crm-leads-table__row--menu-open]="openMenuId() === row.publicId"
+                (click)="openView(row)"
+              >
+                <td>
+                  <span class="crm-name">
+                    <span class="crm-avatar" aria-hidden="true">{{ initial(row) }}</span>
+                    <span>
+                      <strong>{{ displayName(row) }}</strong>
+                      <small class="crm-leads-table__code">{{ row.code }}</small>
+                    </span>
+                  </span>
+                </td>
+                <td>{{ companyLabel(row) }}</td>
+                <td><span [class]="sourceClass(row)">{{ sourceLabel(row) }}</span></td>
+                <td><span [class]="statusDotClass(row)">{{ statusLabel(row) }}</span></td>
+                <td>{{ ownerLabel(row.ownerSalesRepresentativePublicId) }}</td>
+                <td>{{ dateLabel(row.nextFollowUpDate ?? row.createdAt) }}</td>
+                <td class="bm-table__actions" (click)="$event.stopPropagation()">
+                  <div class="crm-row-menu">
+                    <button
+                      type="button"
+                      class="crm-row-menu__trigger"
+                      [attr.aria-expanded]="openMenuId() === row.publicId"
+                      (click)="toggleMenu(row.publicId); $event.stopPropagation()"
+                    >
+                      <span class="material-symbols-outlined" translate="no">more_vert</span>
+                    </button>
+                    @if (openMenuId() === row.publicId) {
+                      <div class="crm-row-menu__panel" (click)="$event.stopPropagation()">
+                        <button type="button" (click)="openView(row)">{{ 'crm.leads.actionView' | translate }}</button>
+                        @if (hasEditPermission()) {
+                          <button type="button" (click)="openEdit(row)">{{ 'crm.leads.actionEdit' | translate }}</button>
+                        }
+                        @if (canConvert(row)) {
+                          <button type="button" (click)="openConvert(row)">{{ 'crm.leads.actionConvert' | translate }}</button>
+                        }
+                      </div>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalCount() > 0) {
+        <div class="app-pagination app-pagination--in-card">
+          <p>{{ 'crm.leads.pagination' | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() } }}</p>
+          <nav class="app-pagination__nav">
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx === 0"
+              (click)="goPage(pageSlice().idx - 1)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_left</span>
+            </button>
+            @for (p of pageNumbers(); track p) {
+              <button
+                type="button"
+                class="app-pagination__btn"
+                [class.app-pagination__btn--active]="p - 1 === pageSlice().idx"
+                (click)="goPage(p - 1)"
+              >
+                {{ p }}
+              </button>
+            }
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx >= totalPages() - 1"
+              (click)="goPage(pageSlice().idx + 1)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_right</span>
+            </button>
+          </nav>
+        </div>
+      }
+    </section>
+  }
+</div>

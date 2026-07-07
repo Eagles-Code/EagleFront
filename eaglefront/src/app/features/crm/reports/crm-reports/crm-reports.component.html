@@ -1,0 +1,152 @@
+<div class="bm-page crm-reports-page">
+  @if (!hasViewPermission()) {
+    <div class="bm-banner bm-banner--warn">{{ 'crm.reports.noPermission' | translate }}</div>
+  } @else {
+    <header class="bm-masthead">
+      <div>
+        <p class="bm-masthead__breadcrumb">{{ 'crm.reports.breadcrumb' | translate }}</p>
+        <h1 class="bm-masthead__title">{{ 'crm.reports.pipelineReportTitle' | translate }}</h1>
+        <p class="bm-masthead__subtitle">{{ 'crm.reports.pipelineReportSubtitle' | translate }}</p>
+      </div>
+      <div class="crm-toolbar-actions">
+        <button type="button" class="bm-btn bm-btn--secondary bm-btn--sm" (click)="refresh()">
+          <span class="material-symbols-outlined" translate="no">download</span>
+          {{ 'crm.reports.export' | translate }}
+        </button>
+        <button type="button" class="bm-icon-btn" [disabled]="loading()" (click)="refresh()">
+          <span class="material-symbols-outlined" [class.bm-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="bm-banner bm-banner--error">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p>{{ 'crm.common.loading' | translate }}</p>
+    } @else {
+      <div class="crm-kpi-row">
+        <section class="surface-card crm-kpi-card">
+          <span class="crm-kpi-card__icon material-symbols-outlined" translate="no">account_balance_wallet</span>
+          <div>
+            <span class="crm-kpi-card__label">{{ 'crm.reports.totalPipeline' | translate }}</span>
+            <strong>{{ money(funnel()?.totalEstimatedValue) }}</strong>
+          </div>
+        </section>
+        <section class="surface-card crm-kpi-card">
+          <span class="crm-kpi-card__icon material-symbols-outlined" translate="no">schedule</span>
+          <div>
+            <span class="crm-kpi-card__label">{{ 'crm.reports.salesCycle' | translate }}</span>
+            <strong>{{ stageDurationAvg() }}</strong>
+          </div>
+        </section>
+        <section class="surface-card crm-kpi-card">
+          <span class="crm-kpi-card__icon material-symbols-outlined" translate="no">verified</span>
+          <div>
+            <span class="crm-kpi-card__label">{{ 'crm.reports.winRate' | translate }}</span>
+            <strong>{{ winRate() }}</strong>
+          </div>
+        </section>
+      </div>
+
+      <div class="crm-report-split">
+        <section class="crm-goal-card">
+          <h3>{{ 'crm.reports.quarterlyGoal' | translate }}</h3>
+          <strong>{{ goalPercent() }}% {{ 'crm.reports.achieved' | translate }}</strong>
+          <div class="crm-goal-card__bar"><span [style.width.%]="goalPercent()"></span></div>
+          <p>{{ 'crm.reports.remainingGoal' | translate }}: {{ money(goalRemaining()) }}</p>
+        </section>
+
+        @if (funnel(); as f) {
+          <section class="surface-card crm-funnel">
+            <h3>{{ 'crm.reports.conversionFunnel' | translate }}</h3>
+            <div class="crm-funnel__chart">
+              <div class="crm-funnel__layer crm-funnel__layer--1">{{ 'crm.reports.funnelLeads' | translate }} · {{ funnelLeads() }}</div>
+              <div class="crm-funnel__layer crm-funnel__layer--2">{{ 'crm.reports.funnelOpportunities' | translate }} · {{ f.totalOpenOpportunities }}</div>
+              <div class="crm-funnel__layer crm-funnel__layer--3">{{ 'crm.reports.funnelWon' | translate }} · {{ wonCount() }}</div>
+            </div>
+            <div class="crm-funnel__footer">
+              <span>{{ 'crm.reports.avgDealValue' | translate }}: {{ money(avgDealValue()) }}</span>
+              <span>{{ 'crm.reports.forecastTotal' | translate }}: {{ money(forecastTotal()) }}</span>
+            </div>
+          </section>
+        }
+      </div>
+
+      <nav class="crm-tabs crm-tabs--underline">
+        <button type="button" [class.crm-tabs__active]="activeTab() === 'funnel'" (click)="setTab('funnel')">
+          {{ 'crm.reports.funnelTab' | translate }}
+        </button>
+        <button type="button" [class.crm-tabs__active]="activeTab() === 'forecast'" (click)="setTab('forecast')">
+          {{ 'crm.reports.forecastTab' | translate }}
+        </button>
+        <button type="button" [class.crm-tabs__active]="activeTab() === 'reps'" (click)="setTab('reps')">
+          {{ 'crm.reports.repPerformance' | translate }}
+        </button>
+      </nav>
+
+      @if (activeTab() === 'funnel' && funnel(); as f) {
+        <section class="surface-card crm-report-card">
+          <table class="bm-table">
+            <thead>
+              <tr>
+                <th>{{ 'crm.opportunity.stage' | translate }}</th>
+                <th>{{ 'crm.reports.count' | translate }}</th>
+                <th>{{ 'crm.reports.totalValue' | translate }}</th>
+                <th>{{ 'crm.reports.weightedValue' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of f.stages; track row.pipelineStagePublicId) {
+                <tr>
+                  <td>{{ row.stageNameEn }}</td>
+                  <td>{{ row.opportunityCount }}</td>
+                  <td>{{ money(row.totalEstimatedValue) }}</td>
+                  <td>{{ money(row.weightedValue) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      } @else if (activeTab() === 'forecast') {
+        <section class="surface-card crm-report-card">
+          <h2>{{ 'crm.reports.forecastTab' | translate }}</h2>
+          <p class="crm-forecast-total">
+            {{ 'crm.reports.forecastTotal' | translate }}: <strong>{{ money(forecastTotal()) }}</strong>
+          </p>
+        </section>
+      } @else {
+        <section class="surface-card crm-report-card">
+          <h2>{{ 'crm.reports.repPerformance' | translate }}</h2>
+          @if ((repPerformance()?.rows?.length ?? 0) === 0) {
+            <p>{{ 'crm.reports.emptyReps' | translate }}</p>
+          } @else {
+            <table class="bm-table">
+              <thead>
+                <tr>
+                  <th>{{ 'crm.reports.repName' | translate }}</th>
+                  <th>{{ 'crm.reports.leadsCreated' | translate }}</th>
+                  <th>{{ 'crm.reports.leadsConverted' | translate }}</th>
+                  <th>{{ 'crm.reports.openOpportunities' | translate }}</th>
+                  <th>{{ 'crm.reports.winRate' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of repPerformance()?.rows ?? []; track row.salesRepresentativePublicId) {
+                  <tr>
+                    <td>{{ row.salesRepresentativeNameEn }}</td>
+                    <td>{{ row.leadsCreated }}</td>
+                    <td>{{ row.leadsConverted }}</td>
+                    <td>{{ row.openOpportunities }}</td>
+                    <td>{{ repWinRate(row) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </section>
+      }
+    }
+  }
+</div>

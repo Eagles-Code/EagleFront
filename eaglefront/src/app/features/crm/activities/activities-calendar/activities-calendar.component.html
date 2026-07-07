@@ -1,0 +1,77 @@
+<div class="bm-page crm-calendar-page">
+  @if (!hasViewPermission()) {
+    <div class="bm-banner bm-banner--warn">{{ 'crm.activities.noPermission' | translate }}</div>
+  } @else {
+    <header class="bm-masthead">
+      <div>
+        <p class="bm-masthead__breadcrumb">{{ 'crm.activities.breadcrumb' | translate }}</p>
+        <h1 class="bm-masthead__title">{{ 'crm.activities.calendarTitle' | translate }}</h1>
+      </div>
+      <div class="crm-calendar-toolbar">
+        <a routerLink="../list" class="bm-btn bm-btn--secondary">{{ 'crm.activities.listView' | translate }}</a>
+        <button type="button" class="bm-btn bm-btn--ghost" (click)="today()">{{ 'crm.activities.today' | translate }}</button>
+        <button type="button" class="bm-icon-btn" (click)="prevMonth()"><span class="material-symbols-outlined" translate="no">chevron_right</span></button>
+        <strong class="crm-calendar-month">{{ monthLabel() }}</strong>
+        <button type="button" class="bm-icon-btn" (click)="nextMonth()"><span class="material-symbols-outlined" translate="no">chevron_left</span></button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="bm-banner bm-banner--error">{{ error() }}</div>
+    }
+
+    <div class="crm-calendar-layout">
+      <aside class="crm-calendar-aside">
+        <section class="surface-card crm-aside-card">
+          <h3>{{ 'crm.activities.legend' | translate }}</h3>
+          <ul class="crm-legend">
+            <li><span class="crm-badge crm-badge--activity-call"></span>{{ 'crm.activityType.call' | translate }}</li>
+            <li><span class="crm-badge crm-badge--activity-meeting"></span>{{ 'crm.activityType.meeting' | translate }}</li>
+            <li><span class="crm-badge crm-badge--activity-task"></span>{{ 'crm.activityType.task' | translate }}</li>
+            <li><span class="crm-badge crm-badge--activity-email"></span>{{ 'crm.activityType.email' | translate }}</li>
+          </ul>
+        </section>
+
+        <section class="surface-card crm-aside-card">
+          <h2>{{ 'crm.activities.upcoming' | translate }}</h2>
+          @if (upcoming().length === 0) {
+            <p>{{ 'crm.activities.empty' | translate }}</p>
+          } @else {
+            @for (item of upcoming(); track item.publicId) {
+              <div [class]="upcomingClass(item.activityType)">
+                <small>{{ typeLabel(item.activityType) }} · {{ dateLabel(item.dueDate) }}</small>
+                <strong>{{ item.subject }}</strong>
+              </div>
+            }
+          }
+        </section>
+      </aside>
+
+      <section class="surface-card crm-calendar-grid-wrap">
+        @if (loading()) {
+          <p>{{ 'crm.common.loading' | translate }}</p>
+        } @else {
+          <div class="crm-calendar-weekdays">
+            @for (wd of weekdayLabels(); track wd) {
+              <span>{{ wd }}</span>
+            }
+          </div>
+          <div class="crm-calendar-grid">
+            @for (day of calendarDays(); track day.date.toISOString()) {
+              <div
+                class="crm-calendar-day"
+                [class.crm-calendar-day--muted]="!day.inMonth"
+                [class.crm-calendar-day--today]="day.isToday"
+              >
+                <span class="crm-calendar-day__num">{{ day.date.getDate() }}</span>
+                @for (act of day.activities; track act.publicId) {
+                  <span [class]="typeClass(act.activityType) + ' crm-calendar-pill'">{{ act.subject }}</span>
+                }
+              </div>
+            }
+          </div>
+        }
+      </section>
+    </div>
+  }
+</div>

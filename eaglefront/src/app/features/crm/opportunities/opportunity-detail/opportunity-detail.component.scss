@@ -1,0 +1,35 @@
+@use '../../_crm-detail.shared.scss';
+@use '../../_crm-page.scss';
+@use '../../_crm-badges.scss';
+@use '../../_crm-modal.scss';
+@use '../../_crm-forms.scss';
+
+.crm-stage-toolbar {
+  padding: var(--space-md) var(--space-lg);
+  margin-bottom: var(--space-sm);
+}
+
+.crm-opportunity-layout {
+  display: grid;
+  grid-template-columns: 18rem 1fr;
+  gap: var(--space-md);
+  align-items: start;
+}
+
+.crm-muted {
+  color: var(--color-on-surface-variant);
+  font: var(--font-label-sm);
+}
+
+.crm-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-md);
+}
+
+@media (max-width: 56rem) {
+  .crm-opportunity-layout {
+    grid-template-columns: 1fr;
+  }
+}

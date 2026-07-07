@@ -1,0 +1,53 @@
+@use '../../../brands/brand-management/brand-management.component.scss';
+@use '../../_crm-page.scss';
+@use '../../_crm-modal.scss';
+@use '../../_crm-forms.scss';
+
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  pointer-events: auto;
+}
+
+.crm-schedule-modal {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-md);
+  pointer-events: none;
+}
+
+.crm-schedule-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  border: none;
+  padding: 0;
+  margin: 0;
+  background: rgb(0 0 0 / 45%);
+  cursor: default;
+  pointer-events: auto;
+}
+
+.crm-modal--schedule {
+  position: relative;
+  z-index: 1;
+  width: min(40rem, 100%);
+  max-height: min(90vh, 100%);
+  overflow: auto;
+  pointer-events: auto;
+}
+
+.crm-modal--schedule .crm-form__grid {
+  margin-bottom: 0;
+}
+
+.crm-modal--schedule .crm-modal__actions {
+  position: relative;
+  z-index: 1;
+}
+
+.crm-modal--schedule .bm-btn {
+  cursor: pointer;
+}

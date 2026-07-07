@@ -1,0 +1,80 @@
+<div class="bm-page crm-pipeline-page">
+  @if (!hasViewPermission()) {
+    <div class="bm-banner bm-banner--warn">{{ 'crm.pipeline.noPermission' | translate }}</div>
+  } @else {
+    <header class="bm-masthead">
+      <div>
+        <p class="bm-masthead__breadcrumb">{{ 'crm.pipeline.breadcrumb' | translate }}</p>
+        <h1 class="bm-masthead__title">{{ 'crm.pipeline.pageTitle' | translate }}</h1>
+        <p class="bm-masthead__subtitle">{{ 'crm.pipeline.pageSubtitle' | translate }}</p>
+      </div>
+      <div class="crm-toolbar-actions">
+        @if (hasCreatePermission()) {
+          <button type="button" class="bm-btn bm-btn--primary" routerLink="../opportunities/new">
+            <span class="material-symbols-outlined" translate="no">add</span>
+            {{ 'crm.opportunity.createTitle' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="crm-pipeline-toolbar surface-card">
+      <label class="bm-filter">
+        <span>{{ 'crm.leads.filterOwner' | translate }}</span>
+        <select [value]="ownerFilter()" (change)="ownerFilter.set($any($event.target).value); onFilterChange()">
+          <option value="all">{{ 'crm.leads.filterAll' | translate }}</option>
+          @for (rep of reps(); track rep.publicId) {
+            <option [value]="rep.publicId">{{ lang() === 'ar' ? rep.nameAr : rep.nameEn }}</option>
+          }
+        </select>
+      </label>
+      <button type="button" class="bm-icon-btn" [disabled]="loading() || saving()" (click)="refresh()">
+        <span class="material-symbols-outlined" [class.bm-spin]="loading() || saving()" translate="no">refresh</span>
+      </button>
+    </div>
+
+    @if (loading()) {
+      <p>{{ 'crm.common.loading' | translate }}</p>
+    } @else {
+      <div class="crm-kanban" cdkDropListGroup>
+        @for (col of columns(); track col.pipelineStagePublicId) {
+          <section class="crm-kanban__column surface-card">
+            <header class="crm-kanban__column-header" [style.borderColor]="col.color || '#1a365d'">
+              <h2>{{ stageTitle(col) }}</h2>
+              <span class="crm-kanban__count">{{ col.opportunities.length }}</span>
+            </header>
+            <div
+              class="crm-kanban__list"
+              cdkDropList
+              [id]="columnId(col)"
+              [cdkDropListData]="col.opportunities"
+              [cdkDropListConnectedTo]="col.connectedTo"
+              (cdkDropListDropped)="drop($event, col.pipelineStagePublicId)"
+            >
+              @for (card of col.opportunities; track card.publicId) {
+                <article
+                  class="crm-kanban-card"
+                  cdkDrag
+                  [cdkDragDisabled]="!hasEditPermission()"
+                  (click)="openOpportunity(card)"
+                >
+                  <h3>{{ card.title }}</h3>
+                  <p class="crm-kanban-card__partner">{{ card.partnerNameEn }}</p>
+                  <div class="crm-kanban-card__meta">
+                    <span>{{ money(card.estimatedValue) }}</span>
+                    <span>{{ card.probability }}%</span>
+                  </div>
+                  <span class="crm-kanban-card__code">{{ card.code }}</span>
+                </article>
+              }
+            </div>
+          </section>
+        }
+      </div>
+    }
+  }
+</div>

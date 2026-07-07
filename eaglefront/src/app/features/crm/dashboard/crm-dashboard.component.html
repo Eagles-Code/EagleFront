@@ -1,0 +1,82 @@
+<div class="bm-page crm-dashboard-page">
+  @if (!hasViewPermission()) {
+    <div class="bm-banner bm-banner--warn" role="status">
+      {{ 'crm.dashboard.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="bm-masthead">
+      <div>
+        <p class="bm-masthead__breadcrumb">{{ 'crm.dashboard.breadcrumb' | translate }}</p>
+        <h1 class="bm-masthead__title">{{ 'crm.dashboard.pageTitle' | translate }}</h1>
+        <p class="bm-masthead__subtitle">{{ 'crm.dashboard.pageSubtitle' | translate }}</p>
+      </div>
+      <button type="button" class="bm-icon-btn" [disabled]="loading()" (click)="refresh()">
+        <span class="material-symbols-outlined" [class.bm-spin]="loading()" translate="no">refresh</span>
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="crm-kpi-row crm-dashboard-kpis">
+      <section class="surface-card crm-kpi-card">
+        <span class="crm-kpi-card__icon material-symbols-outlined" translate="no">groups</span>
+        <div>
+          <span class="crm-kpi-card__label">{{ 'crm.dashboard.totalLeads' | translate }}</span>
+          <strong>{{ data()?.totalLeads ?? '—' }}</strong>
+        </div>
+      </section>
+      <section class="surface-card crm-kpi-card">
+        <span class="crm-kpi-card__icon material-symbols-outlined" translate="no">verified</span>
+        <div>
+          <span class="crm-kpi-card__label">{{ 'crm.dashboard.qualifiedLeads' | translate }}</span>
+          <strong>{{ data()?.qualifiedLeads ?? '—' }}</strong>
+        </div>
+      </section>
+      <section class="surface-card crm-kpi-card">
+        <span class="crm-kpi-card__icon material-symbols-outlined" translate="no">trending_up</span>
+        <div>
+          <span class="crm-kpi-card__label">{{ 'crm.dashboard.conversionRate' | translate }}</span>
+          <strong>{{ percent(data()?.conversionRatePercent) }}</strong>
+        </div>
+      </section>
+    </div>
+
+    <div class="crm-dashboard-grid">
+      <section class="surface-card crm-stat-card">
+        <span class="material-symbols-outlined" translate="no">payments</span>
+        <span class="crm-stat-card__label">{{ 'crm.dashboard.pipelineValue' | translate }}</span>
+        <strong>{{ money(data()?.pipelineValue) }}</strong>
+      </section>
+      <section class="surface-card crm-stat-card">
+        <span class="material-symbols-outlined" translate="no">balance</span>
+        <span class="crm-stat-card__label">{{ 'crm.dashboard.weightedPipeline' | translate }}</span>
+        <strong>{{ money(data()?.weightedPipelineValue) }}</strong>
+      </section>
+      <section class="surface-card crm-stat-card">
+        <span class="material-symbols-outlined" translate="no">emoji_events</span>
+        <span class="crm-stat-card__label">{{ 'crm.dashboard.wonOpportunities' | translate }}</span>
+        <strong>{{ data()?.wonOpportunities ?? '—' }}</strong>
+        <small>{{ money(data()?.wonValue) }}</small>
+      </section>
+      <section class="surface-card crm-stat-card">
+        <span class="material-symbols-outlined" translate="no">event</span>
+        <span class="crm-stat-card__label">{{ 'crm.dashboard.activitiesToday' | translate }}</span>
+        <strong>{{ data()?.activitiesToday ?? '—' }}</strong>
+      </section>
+      <section class="surface-card crm-stat-card">
+        <span class="material-symbols-outlined" translate="no">notification_important</span>
+        <span class="crm-stat-card__label">{{ 'crm.dashboard.followUpsDue' | translate }}</span>
+        <strong>{{ data()?.followUpsDue ?? '—' }}</strong>
+      </section>
+    </div>
+
+    <div class="crm-dashboard-links">
+      <a routerLink="../leads" class="bm-btn bm-btn--secondary">{{ 'crm.shell.navLeads' | translate }}</a>
+      <a routerLink="../pipeline" class="bm-btn bm-btn--secondary">{{ 'crm.shell.navPipeline' | translate }}</a>
+      <a routerLink="../activities/calendar" class="bm-btn bm-btn--secondary">{{ 'crm.shell.navActivities' | translate }}</a>
+      <a routerLink="../reports" class="bm-btn bm-btn--secondary">{{ 'crm.shell.navReports' | translate }}</a>
+    </div>
+  }
+</div>

@@ -1,0 +1,66 @@
+<div class="crm-schedule-modal" role="presentation">
+  <button type="button" class="crm-schedule-modal__backdrop" [attr.aria-label]="'crm.common.cancel' | translate" (click)="close()"></button>
+  <div
+    class="crm-modal crm-modal--schedule surface-card"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="crm-schedule-activity-title"
+  >
+  <h2 id="crm-schedule-activity-title" class="crm-modal__title">{{ 'crm.activities.scheduleTitle' | translate }}</h2>
+  @if (error()) {
+    <div class="bm-banner bm-banner--error">{{ error() }}</div>
+  }
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="crm-form__grid">
+      <label>
+        <span>{{ 'crm.activities.colType' | translate }}</span>
+        <select formControlName="activityType">
+          <option [ngValue]="CrmActivityType.Call">{{ 'crm.activityType.call' | translate }}</option>
+          <option [ngValue]="CrmActivityType.Meeting">{{ 'crm.activityType.meeting' | translate }}</option>
+          <option [ngValue]="CrmActivityType.Email">{{ 'crm.activityType.email' | translate }}</option>
+          <option [ngValue]="CrmActivityType.Visit">{{ 'crm.activityType.visit' | translate }}</option>
+          <option [ngValue]="CrmActivityType.Task">{{ 'crm.activityType.task' | translate }}</option>
+          <option [ngValue]="CrmActivityType.Reminder">{{ 'crm.activityType.reminder' | translate }}</option>
+        </select>
+      </label>
+      <label>
+        <span>{{ 'crm.leadForm.priority' | translate }}</span>
+        <select formControlName="priority">
+          <option [ngValue]="CrmActivityPriority.Low">{{ 'crm.activityPriority.low' | translate }}</option>
+          <option [ngValue]="CrmActivityPriority.Medium">{{ 'crm.activityPriority.medium' | translate }}</option>
+          <option [ngValue]="CrmActivityPriority.High">{{ 'crm.activityPriority.high' | translate }}</option>
+        </select>
+      </label>
+      <label class="crm-form__full">
+        <span>{{ 'crm.activities.colSubject' | translate }}</span>
+        <input type="text" formControlName="subject" />
+      </label>
+      <label>
+        <span>{{ 'crm.activities.colDue' | translate }}</span>
+        <input type="datetime-local" formControlName="dueDate" />
+      </label>
+      <label>
+        <span>{{ 'crm.activities.reminder' | translate }}</span>
+        <input type="datetime-local" formControlName="reminderDate" />
+      </label>
+      <label>
+        <span>{{ 'crm.activities.colAssignee' | translate }}</span>
+        <select formControlName="assignedToEmployeePublicId">
+          <option value="">{{ 'crm.leads.filterAll' | translate }}</option>
+          @for (e of employees(); track e.publicId) {
+            <option [value]="e.publicId">{{ employeeLabel(e) }}</option>
+          }
+        </select>
+      </label>
+      <label class="crm-form__full">
+        <span>{{ 'crm.leadDetail.notes' | translate }}</span>
+        <textarea rows="3" formControlName="notes"></textarea>
+      </label>
+    </div>
+    <footer class="crm-modal__actions">
+      <button type="button" class="bm-btn bm-btn--secondary" (click)="close()">{{ 'crm.common.cancel' | translate }}</button>
+      <button type="submit" class="bm-btn bm-btn--primary" [disabled]="saving()">{{ 'crm.common.save' | translate }}</button>
+    </footer>
+  </form>
+  </div>
+</div>

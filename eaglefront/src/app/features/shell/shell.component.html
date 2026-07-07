@@ -24,11 +24,18 @@
                   @for (item of visibleItems(section); track item.path) {
                     <a
                       class="shell-nav__link"
+                      [class.shell-nav__link--with-icon]="item.icon"
                       [routerLink]="item.path"
                       routerLinkActive="is-active"
                       [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
-                      >{{ item.labelKey | translate }}</a
                     >
+                      @if (item.icon) {
+                        <span class="material-symbols-outlined shell-nav__link-icon" translate="no">{{
+                          item.icon
+                        }}</span>
+                      }
+                      <span class="shell-nav__link-label">{{ item.labelKey | translate }}</span>
+                    </a>
                   }
                 </div>
               }

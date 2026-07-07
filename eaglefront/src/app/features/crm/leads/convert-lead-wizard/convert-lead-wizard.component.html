@@ -1,0 +1,126 @@
+<div class="bm-page crm-convert-page">
+  @if (!hasPermission()) {
+    <div class="bm-banner bm-banner--warn">{{ 'crm.leads.noPermission' | translate }}</div>
+  } @else if (loading()) {
+    <p class="crm-loading">{{ 'crm.common.loading' | translate }}</p>
+  } @else {
+    <header class="bm-masthead">
+      <div>
+        <p class="bm-masthead__breadcrumb">
+          <a routerLink="/app/crm/leads">{{ 'crm.leads.breadcrumb' | translate }}</a>
+          / {{ 'crm.convertWizard.title' | translate }}
+        </p>
+        <h1>{{ 'crm.convertWizard.title' | translate }}</h1>
+        <p class="bm-masthead__subtitle">{{ 'crm.convertWizard.subtitle' | translate }}</p>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="bm-banner bm-banner--error">{{ error() }}</div>
+    }
+
+    <ol class="crm-wizard-stepper">
+      <li class="crm-wizard-stepper__step" [class.crm-wizard-stepper__step--active]="step() === 1" [class.crm-wizard-stepper__step--done]="step() > 1">
+        <span class="crm-wizard-stepper__num">1</span>
+        <span>{{ 'crm.convertWizard.step1' | translate }}</span>
+      </li>
+      <li class="crm-wizard-stepper__step" [class.crm-wizard-stepper__step--active]="step() === 2" [class.crm-wizard-stepper__step--done]="step() > 2">
+        <span class="crm-wizard-stepper__num">2</span>
+        <span>{{ 'crm.convertWizard.step2' | translate }}</span>
+      </li>
+      <li class="crm-wizard-stepper__step" [class.crm-wizard-stepper__step--active]="step() === 3" [class.crm-wizard-stepper__step--done]="step() > 3">
+        <span class="crm-wizard-stepper__num">3</span>
+        <span>{{ 'crm.convertWizard.step3' | translate }}</span>
+      </li>
+    </ol>
+
+    <section class="surface-card crm-wizard-panel">
+      @if (step() === 1) {
+        <h2>{{ 'crm.convertWizard.confirmDataTitle' | translate }}</h2>
+        <p class="crm-wizard-hint">{{ 'crm.convertWizard.confirmDataHint' | translate }}</p>
+        <div class="crm-info-grid">
+          <div class="crm-info-grid__item">
+            <span class="crm-info-grid__label">{{ 'crm.leads.colName' | translate }}</span>
+            <span class="crm-info-grid__value">{{ leadName() }}</span>
+          </div>
+          <div class="crm-info-grid__item">
+            <span class="crm-info-grid__label">{{ 'crm.leadDetail.email' | translate }}</span>
+            <span class="crm-info-grid__value">{{ leadEmail() }}</span>
+          </div>
+        </div>
+        <h3 class="crm-wizard-subtitle">{{ 'crm.convertWizard.chooseMode' | translate }}</h3>
+        <div class="crm-wizard-mode">
+          <button type="button" class="crm-wizard-mode__card" [class.crm-wizard-mode__card--active]="mode() === 'new'" (click)="setMode('new')">
+            <span class="material-symbols-outlined" translate="no">person_add</span>
+            {{ 'crm.convertWizard.modeNew' | translate }}
+          </button>
+          <button type="button" class="crm-wizard-mode__card" [class.crm-wizard-mode__card--active]="mode() === 'existing'" (click)="setMode('existing')">
+            <span class="material-symbols-outlined" translate="no">link</span>
+            {{ 'crm.convertWizard.modeExisting' | translate }}
+          </button>
+        </div>
+      } @else if (step() === 2) {
+        <h2>{{ 'crm.convertWizard.step2' | translate }}</h2>
+        @if (mode() === 'new') {
+          <form [formGroup]="newPartnerForm" class="crm-form__grid">
+            <label>
+              <span>{{ 'crm.leadForm.nameAr' | translate }}</span>
+              <input type="text" formControlName="nameAr" />
+            </label>
+            <label>
+              <span>{{ 'crm.leadForm.nameEn' | translate }}</span>
+              <input type="text" formControlName="nameEn" />
+            </label>
+            <label>
+              <span>{{ 'crm.convertWizard.partnerType' | translate }}</span>
+              <select formControlName="partnerType">
+                <option [value]="PartnerType.Customer">{{ 'partnerManagement.filterTypeCustomer' | translate }}</option>
+                <option [value]="PartnerType.Supplier">{{ 'partnerManagement.filterTypeSupplier' | translate }}</option>
+                <option [value]="PartnerType.Both">{{ 'partnerManagement.filterTypeBoth' | translate }}</option>
+              </select>
+            </label>
+            <label>
+              <span>{{ 'crm.convertWizard.creditLimit' | translate }}</span>
+              <input type="number" formControlName="creditLimit" min="0" />
+            </label>
+          </form>
+        } @else {
+          <form [formGroup]="existingForm" class="crm-form__grid">
+            <div class="crm-form__full">
+              <app-crm-partner-combobox formControlName="existingPartnerPublicId" />
+            </div>
+          </form>
+        }
+      } @else {
+        <h2>{{ 'crm.convertWizard.step3' | translate }}</h2>
+        <p>{{ 'crm.convertWizard.confirmText' | translate }}</p>
+        <dl class="crm-confirm-dl">
+          <div><dt>{{ 'crm.leads.colName' | translate }}</dt><dd>{{ leadName() }}</dd></div>
+          <div><dt>{{ 'crm.convertWizard.modeLabel' | translate }}</dt><dd>{{ (mode() === 'new' ? 'crm.convertWizard.modeNew' : 'crm.convertWizard.modeExisting') | translate }}</dd></div>
+        </dl>
+      }
+    </section>
+
+    <footer class="crm-wizard-footer">
+      <a routerLink="/app/crm/leads/{{ publicId() }}" class="bm-btn bm-btn--secondary">
+        <span class="material-symbols-outlined" translate="no">close</span>
+        {{ 'crm.common.cancel' | translate }}
+      </a>
+      <div class="crm-wizard-footer__nav">
+        @if (step() > 1) {
+          <button type="button" class="bm-btn bm-btn--secondary" (click)="prevStep()">{{ 'crm.convertWizard.back' | translate }}</button>
+        }
+        @if (step() < 3) {
+          <button type="button" class="bm-btn bm-btn--primary" (click)="nextStep()">
+            {{ 'crm.convertWizard.next' | translate }}
+            <span class="material-symbols-outlined" translate="no">arrow_back</span>
+          </button>
+        } @else {
+          <button type="button" class="bm-btn bm-btn--primary" [disabled]="saving()" (click)="submit()">
+            {{ 'crm.convertWizard.confirm' | translate }}
+          </button>
+        }
+      </div>
+    </footer>
+  }
+</div>

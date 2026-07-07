@@ -1,0 +1,60 @@
+@use '../../../brands/brand-management/brand-management.component.scss';
+@use '../../_crm-badges.scss';
+@use '../../_crm-page.scss';
+
+.crm-leads-search {
+  min-width: 0;
+}
+
+.crm-leads-table {
+  &__row {
+    cursor: pointer;
+
+    &:hover {
+      background: color-mix(in srgb, var(--color-primary) 4%, var(--color-surface));
+    }
+  }
+
+  &__code {
+    display: block;
+    color: var(--color-on-surface-variant);
+    font: var(--font-label-sm);
+    font-weight: 400;
+  }
+}
+
+.crm-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+
+  strong {
+    display: block;
+    font-weight: 600;
+  }
+}
+
+.crm-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-primary) 14%, var(--color-surface));
+  color: var(--color-primary);
+  font: var(--font-label-bold);
+  flex-shrink: 0;
+}
+
+[dir='rtl'] {
+  .crm-name {
+    flex-direction: row-reverse;
+  }
+}
+
+@media (max-width: 64rem) {
+  .crm-leads-search {
+    margin-inline-start: 0;
+    width: 100%;
+  }
+}

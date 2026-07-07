@@ -1,0 +1,89 @@
+@use '../../../brands/brand-management/brand-management.component.scss';
+@use '../../_crm-forms.scss';
+@use '../../_crm-page.scss';
+
+.crm-wizard-hint {
+  color: var(--color-on-surface-variant);
+  margin-bottom: var(--space-lg);
+}
+
+.crm-wizard-subtitle {
+  margin: var(--space-xl) 0 var(--space-md);
+  font-size: 1rem;
+}
+
+.crm-wizard-panel {
+  padding: var(--space-xl);
+  margin-bottom: var(--space-lg);
+}
+
+.crm-wizard-mode {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+  margin-top: var(--space-md);
+}
+
+.crm-wizard-mode__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  border: 2px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: pointer;
+
+  &--active {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
+  }
+}
+
+.crm-confirm-dl {
+  display: grid;
+  gap: var(--space-sm);
+
+  div {
+    display: grid;
+    grid-template-columns: 12rem 1fr;
+    gap: var(--space-sm);
+  }
+
+  dt {
+    color: var(--color-on-surface-variant);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.crm-wizard-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+
+  &__nav {
+    display: flex;
+    gap: var(--space-sm);
+  }
+}
+
+[dir='rtl'] {
+  .crm-wizard-footer {
+    flex-direction: row-reverse;
+  }
+
+  .crm-wizard-footer__nav {
+    flex-direction: row-reverse;
+  }
+}
+
+@media (max-width: 40rem) {
+  .crm-wizard-mode {
+    grid-template-columns: 1fr;
+  }
+}

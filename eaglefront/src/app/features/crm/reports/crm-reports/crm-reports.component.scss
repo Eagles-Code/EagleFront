@@ -1,0 +1,14 @@
+@use '../../../brands/brand-management/brand-management.component.scss';
+@use '../../_crm-page.scss';
+
+.crm-report-card {
+  padding: var(--space-lg);
+
+  h2 {
+    margin-top: 0;
+  }
+}
+
+.crm-forecast-total {
+  font-size: 1.1rem;
+}

@@ -1,0 +1,237 @@
+<div class="bm-page crm-lead-detail-page">
+  @if (!hasViewPermission()) {
+    <div class="bm-banner bm-banner--warn">{{ 'crm.leads.noPermission' | translate }}</div>
+  } @else if (loading()) {
+    <p class="crm-loading">{{ 'crm.common.loading' | translate }}</p>
+  } @else if (error()) {
+    <div class="bm-banner bm-banner--error">{{ error() }}</div>
+  } @else if (detail(); as d) {
+    @if (actionError()) {
+      <div class="bm-banner bm-banner--error" role="alert">{{ actionError() }}</div>
+    }
+
+    <header class="crm-hero surface-card">
+      <div class="crm-hero__icon" aria-hidden="true">
+        <span class="material-symbols-outlined" translate="no">apartment</span>
+      </div>
+      <div class="crm-hero__main">
+        <p class="bm-masthead__breadcrumb">
+          <a routerLink="/app/crm/leads">{{ 'crm.leads.breadcrumb' | translate }}</a>
+          / {{ d.code }}
+        </p>
+        <h1>{{ displayName() }}</h1>
+        <p class="crm-hero__company">{{ companyLabel() }}</p>
+        <div class="crm-hero__meta">
+          <span [class]="statusClass()">{{ statusLabel() }}</span>
+          @if (d.email) {
+            <span><span class="material-symbols-outlined" translate="no">mail</span>{{ d.email }}</span>
+          }
+          <span>
+            <span class="material-symbols-outlined" translate="no">calendar_today</span>
+            {{ 'crm.leadDetail.addedOn' | translate }}: {{ dateLabel(d.createdAt) }}
+          </span>
+        </div>
+      </div>
+      <div class="crm-hero__actions">
+        @if (canConvert()) {
+          <button type="button" class="bm-btn bm-btn--primary" (click)="openConvert()">
+            <span class="material-symbols-outlined" translate="no">swap_horiz</span>
+            {{ 'crm.leads.actionConvert' | translate }}
+          </button>
+        }
+        @if (hasEditPermission()) {
+          <button type="button" class="bm-btn bm-btn--secondary" (click)="openSchedule()">
+            {{ 'crm.activities.scheduleTitle' | translate }}
+          </button>
+          <button type="button" class="bm-btn bm-btn--secondary" (click)="openAssignModal()">
+            {{ 'crm.leads.assignOwner' | translate }}
+          </button>
+          <button type="button" class="bm-btn bm-btn--secondary" (click)="openEdit()">
+            {{ 'crm.leads.actionEdit' | translate }}
+          </button>
+          @if (canQualify()) {
+            <button type="button" class="bm-btn bm-btn--secondary" (click)="qualify()">
+              {{ 'crm.leads.actionQualify' | translate }}
+            </button>
+          }
+          @if (canMarkLost()) {
+            <button type="button" class="bm-btn bm-btn--secondary" (click)="openLostModal()">
+              {{ 'crm.leads.markLost' | translate }}
+            </button>
+          }
+        }
+      </div>
+    </header>
+
+    <nav class="crm-tabs crm-tabs--underline">
+      <button type="button" [class.crm-tabs__active]="activeTab() === 'overview'" (click)="setTab('overview')">
+        {{ 'crm.leadDetail.tabOverview' | translate }}
+      </button>
+      <button type="button" [class.crm-tabs__active]="activeTab() === 'timeline'" (click)="setTab('timeline')">
+        {{ 'crm.leadDetail.tabTimeline' | translate }}
+      </button>
+      <button type="button" [class.crm-tabs__active]="activeTab() === 'notes'" (click)="setTab('notes')">
+        {{ 'crm.leadDetail.tabNotes' | translate }}
+      </button>
+    </nav>
+
+    @if (activeTab() === 'overview') {
+      <div class="crm-detail-grid">
+        <section class="surface-card crm-detail-card">
+          <h2>
+            <span class="material-symbols-outlined" translate="no">info</span>
+            {{ 'crm.leadDetail.basicInfo' | translate }}
+          </h2>
+          <div class="crm-info-grid">
+            <div class="crm-info-grid__item">
+              <span class="crm-info-grid__label">{{ 'crm.leadDetail.phone' | translate }}</span>
+              <span class="crm-info-grid__value">{{ d.phone || '—' }}</span>
+            </div>
+            <div class="crm-info-grid__item">
+              <span class="crm-info-grid__label">{{ 'crm.leadDetail.email' | translate }}</span>
+              <span class="crm-info-grid__value">{{ d.email || '—' }}</span>
+            </div>
+            <div class="crm-info-grid__item">
+              <span class="crm-info-grid__label">{{ 'crm.leads.colSource' | translate }}</span>
+              <span class="crm-info-grid__value">{{ sourceLabel() }}</span>
+            </div>
+            <div class="crm-info-grid__item">
+              <span class="crm-info-grid__label">{{ 'crm.leads.colExpectedValue' | translate }}</span>
+              <span class="crm-info-grid__value">{{ money(d.expectedValue) }}</span>
+            </div>
+            <div class="crm-info-grid__item">
+              <span class="crm-info-grid__label">{{ 'crm.leadDetail.owner' | translate }}</span>
+              <span class="crm-info-grid__value">{{ d.ownerSalesRepresentativeNameEn || '—' }}</span>
+            </div>
+            <div class="crm-info-grid__item">
+              <span class="crm-info-grid__label">{{ 'crm.leads.colNextFollowUp' | translate }}</span>
+              <span class="crm-info-grid__value">{{ dateLabel(d.nextFollowUpDate) }}</span>
+            </div>
+            <div class="crm-info-grid__item">
+              <span class="crm-info-grid__label">{{ 'crm.leadDetail.lastContact' | translate }}</span>
+              <span class="crm-info-grid__value">{{ dateLabel(d.lastContactDate) }}</span>
+            </div>
+            <div class="crm-info-grid__item">
+              <span class="crm-info-grid__label">{{ 'crm.leads.colCode' | translate }}</span>
+              <span class="crm-info-grid__value bm-table__mono">{{ d.code }}</span>
+            </div>
+          </div>
+          @if (d.convertedPartnerPublicId) {
+            <p class="crm-converted-link">
+              {{ 'crm.leadDetail.convertedPartner' | translate }}:
+              <a [routerLink]="['/app/partners', d.convertedPartnerPublicId]">{{ d.convertedPartnerPublicId }}</a>
+            </p>
+          }
+        </section>
+
+        <aside class="crm-detail-aside">
+          <section class="surface-card crm-widget">
+            <div class="crm-score-ring">
+              <div class="crm-score-ring__circle" [style.--pct]="interestScore()">
+                <strong>{{ interestScore() }}%</strong>
+              </div>
+              <h3>{{ 'crm.leadDetail.interestScore' | translate }}</h3>
+              <p>{{ interestHint() }}</p>
+            </div>
+          </section>
+
+          <section class="surface-card crm-widget">
+            <h3>{{ 'crm.leadDetail.location' | translate }}</h3>
+            <div class="crm-map-placeholder">
+              <span class="material-symbols-outlined" translate="no">location_on</span>
+            </div>
+          </section>
+
+          <section class="surface-card crm-widget">
+            <h3>{{ 'crm.leadDetail.quickStats' | translate }}</h3>
+            <div class="crm-quick-stats">
+              <div>
+                <strong>{{ activityCount(CrmActivityType.Call) }}</strong>
+                <span>{{ 'crm.activityType.call' | translate }}</span>
+              </div>
+              <div>
+                <strong>{{ activityCount(CrmActivityType.Meeting) }}</strong>
+                <span>{{ 'crm.activityType.meeting' | translate }}</span>
+              </div>
+              <div>
+                <strong>{{ activeDays() }}</strong>
+                <span>{{ 'crm.leadDetail.activeDays' | translate }}</span>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    } @else if (activeTab() === 'timeline') {
+      <section class="surface-card crm-detail-card">
+        <h2>{{ 'crm.leadDetail.tabTimeline' | translate }}</h2>
+        @if ((timeline()?.activities?.length ?? 0) === 0 && (timeline()?.auditEvents?.length ?? 0) === 0) {
+          <p>{{ 'crm.leadDetail.timelineEmpty' | translate }}</p>
+        } @else {
+          <ul class="crm-timeline-v">
+            @for (item of timeline()?.activities ?? []; track item.publicId) {
+              <li>
+                <span class="crm-timeline-v__date">{{ dateLabel(item.dueDate) }}</span>
+                <span class="crm-timeline-v__title">{{ item.subject }}</span>
+                <span class="crm-timeline-v__meta">
+                  <span [class]="activityTypeClass(item.activityType)">{{ activityTypeLabel(item.activityType) }}</span>
+                </span>
+              </li>
+            }
+            @for (item of timeline()?.auditEvents ?? []; track item.publicId) {
+              <li>
+                <span class="crm-timeline-v__date">{{ dateLabel(item.createdAt) }}</span>
+                <span class="crm-timeline-v__title">{{ item.actionCode }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    } @else {
+      <section class="surface-card crm-detail-card">
+        <h2>{{ 'crm.leadDetail.tabNotes' | translate }}</h2>
+        <p class="crm-notes-body">{{ d.notes || ('crm.leadDetail.notesEmpty' | translate) }}</p>
+      </section>
+    }
+  }
+
+  @if (showScheduleModal()) {
+    <app-schedule-activity-modal [leadPublicId]="publicId()" (closed)="closeSchedule()" (saved)="onActivitySaved()" />
+  }
+
+  @if (showLostModal()) {
+    <div class="crm-modal-backdrop" role="dialog" aria-modal="true" (click)="closeLostModal()">
+      <div class="crm-modal surface-card" (click)="$event.stopPropagation()">
+        <h2 class="crm-modal__title">{{ 'crm.leads.markLost' | translate }}</h2>
+        <label class="crm-form__full">
+          <span>{{ 'crm.opportunity.lostReasonPrompt' | translate }}</span>
+          <textarea rows="3" [value]="lostReasonInput()" (input)="lostReasonInput.set($any($event.target).value)"></textarea>
+        </label>
+        <footer class="crm-modal__actions">
+          <button type="button" class="bm-btn bm-btn--secondary" (click)="closeLostModal()">{{ 'crm.common.cancel' | translate }}</button>
+          <button type="button" class="bm-btn bm-btn--primary" (click)="confirmMarkLost()">{{ 'crm.leads.markLost' | translate }}</button>
+        </footer>
+      </div>
+    </div>
+  }
+
+  @if (showAssignModal()) {
+    <div class="crm-modal-backdrop" role="dialog" aria-modal="true" (click)="closeAssignModal()">
+      <div class="crm-modal surface-card" (click)="$event.stopPropagation()">
+        <h2 class="crm-modal__title">{{ 'crm.leads.assignOwner' | translate }}</h2>
+        <label>
+          <span>{{ 'crm.leads.filterOwner' | translate }}</span>
+          <select [value]="assignOwnerId()" (change)="assignOwnerId.set($any($event.target).value)">
+            <option value="">{{ 'crm.leads.filterAll' | translate }}</option>
+            @for (rep of reps(); track rep.publicId) {
+              <option [value]="rep.publicId">{{ lang() === 'ar' ? rep.nameAr : rep.nameEn }}</option>
+            }
+          </select>
+        </label>
+        <footer class="crm-modal__actions">
+          <button type="button" class="bm-btn bm-btn--secondary" (click)="closeAssignModal()">{{ 'crm.common.cancel' | translate }}</button>
+          <button type="button" class="bm-btn bm-btn--primary" (click)="confirmAssign()">{{ 'crm.common.save' | translate }}</button>
+        </footer>
+      </div>
+    </div>
+  }
+</div>

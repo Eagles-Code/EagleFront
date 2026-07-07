@@ -1,0 +1,10 @@
+@use '../../../brands/brand-management/brand-management.component.scss';
+@use '../../_crm-page.scss';
+@use '../../_crm-forms.scss';
+@use '../../_crm-detail.shared.scss';
+
+.crm-opportunity-form-page {
+  .crm-form {
+    max-width: 52rem;
+  }
+}

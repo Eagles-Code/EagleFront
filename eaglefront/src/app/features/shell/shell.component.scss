@@ -92,6 +92,21 @@
   text-decoration: none;
 }
 
+.shell-nav__link--with-icon {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.shell-nav__link-icon {
+  font-size: 1.125rem;
+  flex-shrink: 0;
+}
+
+.shell-nav__link-label {
+  min-width: 0;
+}
+
 .shell-nav__link:hover {
   color: var(--color-primary);
   background: color-mix(in srgb, var(--color-primary) 8%, transparent);

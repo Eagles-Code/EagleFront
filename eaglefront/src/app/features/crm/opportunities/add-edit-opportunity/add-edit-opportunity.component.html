@@ -1,0 +1,78 @@
+<div class="bm-page crm-opportunity-form-page">
+  @if (!hasPermission()) {
+    <div class="bm-banner bm-banner--warn">{{ 'crm.opportunity.noPermission' | translate }}</div>
+  } @else {
+    <header class="bm-masthead">
+      <div>
+        <p class="bm-masthead__breadcrumb">
+          <a routerLink="/app/crm/pipeline">{{ 'crm.pipeline.breadcrumb' | translate }}</a>
+          / {{ (isEdit() ? 'crm.opportunity.editTitle' : 'crm.opportunity.createTitle') | translate }}
+        </p>
+        <h1 class="bm-masthead__title">{{ (isEdit() ? 'crm.opportunity.editTitle' : 'crm.opportunity.createTitle') | translate }}</h1>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="bm-banner bm-banner--error">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="crm-loading">{{ 'crm.common.loading' | translate }}</p>
+    } @else {
+      <form class="surface-card crm-form" [formGroup]="form" (ngSubmit)="submit()">
+        <div class="crm-form__grid">
+          <label class="crm-form__full">
+            <span>{{ 'crm.opportunity.title' | translate }}</span>
+            <input type="text" formControlName="title" />
+          </label>
+
+          <div class="crm-form__full crm-partner-picker">
+            <span class="crm-partner-picker__section-label">{{ 'crm.opportunity.partner' | translate }}</span>
+            <p class="crm-partner-picker__hint">{{ 'crm.opportunity.partnerHint' | translate }}</p>
+            <app-crm-partner-combobox formControlName="partnerPublicId" />
+          </div>
+
+          <label>
+            <span>{{ 'crm.opportunity.stage' | translate }}</span>
+            <select formControlName="pipelineStagePublicId" (change)="onStageChange($any($event.target).value)">
+              @for (s of stages(); track s.publicId) {
+                <option [value]="s.publicId">{{ stageLabel(s) }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            <span>{{ 'crm.leads.filterOwner' | translate }}</span>
+            <select formControlName="ownerSalesRepresentativePublicId">
+              <option value="">{{ 'crm.leads.filterAll' | translate }}</option>
+              @for (rep of reps(); track rep.publicId) {
+                <option [value]="rep.publicId">{{ lang() === 'ar' ? rep.nameAr : rep.nameEn }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            <span>{{ 'crm.opportunity.estimatedValue' | translate }}</span>
+            <input type="number" formControlName="estimatedValue" min="0" step="0.01" />
+          </label>
+          <label>
+            <span>{{ 'crm.opportunity.probability' | translate }}</span>
+            <input type="number" formControlName="probability" min="0" max="100" />
+          </label>
+          <label>
+            <span>{{ 'crm.opportunity.expectedClose' | translate }}</span>
+            <input type="date" formControlName="expectedCloseDate" />
+          </label>
+          <label class="crm-form__full">
+            <span>{{ 'crm.leadDetail.notes' | translate }}</span>
+            <textarea rows="4" formControlName="notes"></textarea>
+          </label>
+        </div>
+        <footer class="crm-form__footer">
+          <a [routerLink]="isEdit() ? ['/app/crm/opportunities', publicId()] : ['/app/crm/pipeline']" class="bm-btn bm-btn--secondary">
+            {{ 'crm.common.cancel' | translate }}
+          </a>
+          <button type="submit" class="bm-btn bm-btn--primary" [disabled]="saving()">{{ 'crm.common.save' | translate }}</button>
+        </footer>
+      </form>
+    }
+  }
+</div>

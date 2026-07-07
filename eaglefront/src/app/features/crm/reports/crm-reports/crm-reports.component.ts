@@ -1,0 +1,176 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
+import { finalize } from 'rxjs/operators';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { CrmDashboardService } from '../../../../core/crm/crm-dashboard.service';
+import { CrmReportsService } from '../../../../core/crm/crm-reports.service';
+import type {
+  PipelineStageDurationReportDto,
+  SalesFunnelReportDto,
+  SalesRepPerformanceReportDto,
+  SalesRepPerformanceRowDto,
+} from '../../../../core/crm/crm-activity.model';
+import { CRM_REPORT_PERMISSIONS } from '../../../../core/crm/crm-lead-permissions';
+import { ApiBusinessError } from '../../../../core/errors/api-business.error';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { formatCrmMoney } from '../../crm.util';
+
+@Component({
+  selector: 'app-crm-reports',
+  imports: [TranslatePipe],
+  templateUrl: './crm-reports.component.html',
+  styleUrl: './crm-reports.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class CrmReportsComponent {
+  protected readonly i18n = inject(I18nService);
+  private readonly auth = inject(AuthService);
+  private readonly reportsApi = inject(CrmReportsService);
+  private readonly dashboardApi = inject(CrmDashboardService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly loading = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly funnel = signal<SalesFunnelReportDto | null>(null);
+  protected readonly forecastTotal = signal<number | null>(null);
+  protected readonly repPerformance = signal<SalesRepPerformanceReportDto | null>(null);
+  protected readonly stageDuration = signal<PipelineStageDurationReportDto | null>(null);
+  protected readonly dashboardTotalLeads = signal(0);
+  protected readonly dashboardWon = signal(0);
+  protected readonly activeTab = signal<'funnel' | 'forecast' | 'reps'>('funnel');
+
+  protected readonly lang = computed(() => this.i18n.lang());
+
+  constructor() {
+    afterNextRender(() => this.load());
+  }
+
+  protected hasViewPermission(): boolean {
+    const p = CRM_REPORT_PERMISSIONS.view;
+    return this.auth.hasPermission(p) || this.auth.tokenHasPermission(p);
+  }
+
+  protected money(value: number | null | undefined): string {
+    return formatCrmMoney(value, this.lang());
+  }
+
+  protected setTab(tab: 'funnel' | 'forecast' | 'reps'): void {
+    this.activeTab.set(tab);
+  }
+
+  protected refresh(): void {
+    this.load();
+  }
+
+  protected funnelLeads(): number {
+    return this.dashboardTotalLeads();
+  }
+
+  protected wonCount(): number {
+    return this.dashboardWon();
+  }
+
+  protected avgDealValue(): number {
+    const won = this.dashboardWon();
+    const f = this.funnel();
+    if (!won || !f) {
+      return 0;
+    }
+    return f.totalEstimatedValue / Math.max(1, f.totalOpenOpportunities);
+  }
+
+  protected goalPercent(): number {
+    const total = this.funnel()?.totalEstimatedValue ?? 0;
+    const goal = 3_450_000;
+    if (goal <= 0) {
+      return 0;
+    }
+    return Math.min(100, Math.round((total / goal) * 100));
+  }
+
+  protected goalRemaining(): number {
+    const total = this.funnel()?.totalEstimatedValue ?? 0;
+    return Math.max(0, 3_450_000 - total);
+  }
+
+  protected stageDurationAvg(): string {
+    const rows = this.stageDuration()?.stages ?? [];
+    if (rows.length === 0) {
+      return '—';
+    }
+    const avg = Math.round(rows.reduce((sum, r) => sum + r.averageDays, 0) / rows.length);
+    return this.i18n.translate('crm.opportunity.days', { count: avg });
+  }
+
+  protected winRate(): string {
+    const reps = this.repPerformance()?.rows ?? [];
+    if (reps.length === 0) {
+      return '—';
+    }
+    const won = reps.reduce((s, r) => s + r.wonOpportunities, 0);
+    const total = reps.reduce((s, r) => s + r.wonOpportunities + r.lostOpportunities, 0);
+    if (total === 0) {
+      return '0%';
+    }
+    return `${((won / total) * 100).toFixed(1)}%`;
+  }
+
+  protected repWinRate(row: SalesRepPerformanceRowDto): string {
+    const total = row.wonOpportunities + row.lostOpportunities;
+    if (total === 0) {
+      return '—';
+    }
+    return `${((row.wonOpportunities / total) * 100).toFixed(1)}%`;
+  }
+
+  private load(): void {
+    if (!this.hasViewPermission()) {
+      return;
+    }
+    this.loading.set(true);
+    this.error.set(null);
+    forkJoin({
+      funnel: this.reportsApi.getFunnel(),
+      forecast: this.reportsApi.getForecast(),
+      reps: this.reportsApi.getRepPerformance(),
+      duration: this.reportsApi.getStageDuration(),
+      dashboard: this.dashboardApi.getDashboard(),
+    })
+      .pipe(
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: ({ funnel, forecast, reps, duration, dashboard }) => {
+          this.funnel.set(funnel);
+          this.forecastTotal.set(forecast.totalForecast);
+          this.repPerformance.set(reps);
+          this.stageDuration.set(duration);
+          this.dashboardTotalLeads.set(dashboard.totalLeads);
+          this.dashboardWon.set(dashboard.wonOpportunities);
+        },
+        error: (err: unknown) => this.error.set(this.resolveError(err)),
+      });
+  }
+
+  private resolveError(err: unknown): string {
+    if (err instanceof ApiBusinessError) {
+      return err.message;
+    }
+    if (err instanceof HttpErrorResponse && err.status === 403) {
+      return this.i18n.translate('crm.reports.errorForbidden');
+    }
+    return this.i18n.translate('login.errors.generic');
+  }
+}

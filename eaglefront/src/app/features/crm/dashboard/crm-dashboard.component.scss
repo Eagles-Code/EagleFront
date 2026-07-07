@@ -1,0 +1,52 @@
+@use '../../brands/brand-management/brand-management.component.scss';
+@use '../_crm-page.scss';
+
+.crm-dashboard-kpis {
+  margin-bottom: var(--space-md);
+}
+
+.crm-dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-md);
+  margin-bottom: var(--space-xl);
+}
+
+.crm-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: var(--space-lg);
+
+  > .material-symbols-outlined {
+    color: var(--color-primary);
+    font-size: 1.5rem;
+  }
+
+  strong {
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+
+  small {
+    color: var(--color-on-surface-variant);
+    font-size: 0.85rem;
+  }
+}
+
+.crm-stat-card__label {
+  font: var(--font-label-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.crm-dashboard-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+[dir='rtl'] {
+  .crm-dashboard-links {
+    justify-content: flex-start;
+  }
+}

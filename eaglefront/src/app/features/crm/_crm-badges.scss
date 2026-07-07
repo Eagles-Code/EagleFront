@@ -1,0 +1,111 @@
+.crm-badge {
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font: var(--font-label-bold);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.crm-badge--unknown {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.crm-badge--lead-new {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.crm-badge--lead-contacted {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.crm-badge--lead-qualified {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.crm-badge--lead-converted {
+  background: #e0e7ff;
+  color: #4338ca;
+}
+
+.crm-badge--lead-lost {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.crm-badge--source-website {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.crm-badge--source-referral {
+  background: #f3e8ff;
+  color: #7c3aed;
+}
+
+.crm-badge--source-social {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.crm-badge--source-cold {
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+.crm-badge--source-other {
+  background: #f5f5f4;
+  color: #57534e;
+}
+
+.crm-badge--activity-call {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.crm-badge--activity-meeting {
+  background: #f3e8ff;
+  color: #7c3aed;
+}
+
+.crm-badge--activity-email {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.crm-badge--activity-task {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.crm-badge--activity-other {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.crm-chip {
+  border: 1px solid #c4c6cf;
+  background: #fff;
+  border-radius: 999px;
+  padding: 0.45rem 1rem;
+  cursor: pointer;
+  font: var(--font-label-sm);
+  color: #43474e;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+
+  &--active {
+    background: #1a365d;
+    color: #fff;
+    border-color: #1a365d;
+  }
+}
+
+[dir='rtl'] {
+  .crm-kanban-card__meta {
+    text-align: start;
+  }
+}

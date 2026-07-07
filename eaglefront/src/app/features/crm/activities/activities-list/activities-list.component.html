@@ -1,0 +1,105 @@
+<div class="bm-page">
+  @if (!hasViewPermission()) {
+    <div class="bm-banner bm-banner--warn">{{ 'crm.activities.noPermission' | translate }}</div>
+  } @else {
+    <header class="bm-masthead">
+      <div>
+        <p class="bm-masthead__breadcrumb">{{ 'crm.activities.breadcrumb' | translate }}</p>
+        <h1 class="bm-masthead__title">{{ 'crm.activities.listTitle' | translate }}</h1>
+      </div>
+      <div class="crm-toolbar-actions">
+        @if (hasCreatePermission()) {
+          <button type="button" class="bm-btn bm-btn--primary" (click)="openSchedule()">
+            <span class="material-symbols-outlined" translate="no">add</span>
+            {{ 'crm.activities.scheduleTitle' | translate }}
+          </button>
+        }
+        <a routerLink="../calendar" class="bm-btn bm-btn--secondary">{{ 'crm.activities.calendarView' | translate }}</a>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="bm-banner bm-banner--error">{{ error() }}</div>
+    }
+
+    <section class="surface-card bm-table-card" [class.bm-table-card--busy]="loading()">
+      <div class="bm-toolbar">
+        <label class="bm-filter">
+          <span>{{ 'crm.activities.filterType' | translate }}</span>
+          <select [value]="typeFilter()" (change)="typeFilter.set($any($event.target).value); onFilterChange()">
+            <option value="all">{{ 'crm.leads.filterAll' | translate }}</option>
+            <option [value]="CrmActivityType.Call">{{ 'crm.activityType.call' | translate }}</option>
+            <option [value]="CrmActivityType.Meeting">{{ 'crm.activityType.meeting' | translate }}</option>
+            <option [value]="CrmActivityType.Email">{{ 'crm.activityType.email' | translate }}</option>
+            <option [value]="CrmActivityType.Visit">{{ 'crm.activityType.visit' | translate }}</option>
+            <option [value]="CrmActivityType.Task">{{ 'crm.activityType.task' | translate }}</option>
+            <option [value]="CrmActivityType.Reminder">{{ 'crm.activityType.reminder' | translate }}</option>
+          </select>
+        </label>
+        <label class="bm-filter">
+          <span>{{ 'crm.activities.filterStatus' | translate }}</span>
+          <select [value]="completedFilter()" (change)="completedFilter.set($any($event.target).value); onFilterChange()">
+            <option value="all">{{ 'crm.leads.filterAll' | translate }}</option>
+            <option value="open">{{ 'crm.activities.statusOpen' | translate }}</option>
+            <option value="done">{{ 'crm.activities.statusDone' | translate }}</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="bm-table-scroll">
+        <table class="bm-table">
+          <thead>
+            <tr>
+              <th>{{ 'crm.activities.colSubject' | translate }}</th>
+              <th>{{ 'crm.activities.colType' | translate }}</th>
+              <th>{{ 'crm.activities.colDue' | translate }}</th>
+              <th>{{ 'crm.activities.colAssignee' | translate }}</th>
+              <th>{{ 'crm.leads.colStatus' | translate }}</th>
+              <th>{{ 'crm.leads.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && rows().length === 0) {
+              <tr><td colspan="6" class="bm-table__empty">{{ 'crm.activities.empty' | translate }}</td></tr>
+            }
+            @for (row of rows(); track row.publicId) {
+              <tr>
+                <td>{{ row.subject }}</td>
+                <td><span [class]="typeClass(row.activityType)">{{ typeLabel(row.activityType) }}</span></td>
+                <td>{{ dateLabel(row.dueDate) }}</td>
+                <td>{{ row.assignedToEmployeeNameEn || '—' }}</td>
+                <td>
+                  @if (row.isCompleted) {
+                    <span class="crm-badge crm-badge--lead-qualified">{{ 'crm.activities.statusDone' | translate }}</span>
+                  } @else {
+                    <span class="crm-badge crm-badge--lead-contacted">{{ 'crm.activities.statusOpen' | translate }}</span>
+                  }
+                </td>
+                <td>
+                  @if (!row.isCompleted && hasEditPermission()) {
+                    <button type="button" class="bm-btn bm-btn--ghost bm-btn--sm" (click)="complete(row)">
+                      {{ 'crm.activities.complete' | translate }}
+                    </button>
+                    <button type="button" class="bm-btn bm-btn--ghost bm-btn--sm" (click)="reschedule(row)">
+                      {{ 'crm.activities.reschedule' | translate }}
+                    </button>
+                  }
+                  @if (row.leadPublicId) {
+                    <a class="bm-btn bm-btn--ghost bm-btn--sm" [routerLink]="['/app/crm/leads', row.leadPublicId]">{{ 'crm.leads.breadcrumb' | translate }}</a>
+                  }
+                  @if (row.opportunityPublicId) {
+                    <a class="bm-btn bm-btn--ghost bm-btn--sm" [routerLink]="['/app/crm/opportunities', row.opportunityPublicId]">{{ 'crm.pipeline.breadcrumb' | translate }}</a>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  @if (showScheduleModal()) {
+    <app-schedule-activity-modal (closed)="closeSchedule()" (saved)="onActivitySaved()" />
+  }
+</div>

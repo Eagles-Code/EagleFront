@@ -381,6 +381,10 @@ export const routes: Routes = [
           ).then((m) => m.SalesRepresentativeManagementComponent),
       },
       {
+        path: 'crm',
+        loadChildren: () => import('./features/crm/crm.routes').then((m) => m.CRM_ROUTES),
+      },
+      {
         path: 'maintenance/work-orders/new',
         loadComponent: () =>
           import('./features/maintenance/work-order-create/work-order-create.component').then(

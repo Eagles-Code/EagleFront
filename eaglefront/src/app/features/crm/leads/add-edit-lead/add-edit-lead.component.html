@@ -1,0 +1,90 @@
+<div class="bm-page">
+  @if (!hasPermission()) {
+    <div class="bm-banner bm-banner--warn">{{ 'crm.leads.noPermission' | translate }}</div>
+  } @else {
+    <header class="bm-masthead">
+      <div>
+        <p class="bm-masthead__breadcrumb">
+          <a routerLink="/app/crm/leads">{{ 'crm.leads.breadcrumb' | translate }}</a>
+          / {{ (isEdit() ? 'crm.leadForm.editTitle' : 'crm.leadForm.createTitle') | translate }}
+        </p>
+        <h1 class="bm-masthead__title">{{ (isEdit() ? 'crm.leadForm.editTitle' : 'crm.leadForm.createTitle') | translate }}</h1>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="bm-banner bm-banner--error">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p>{{ 'crm.common.loading' | translate }}</p>
+    } @else {
+      <form class="surface-card crm-form" [formGroup]="form" (ngSubmit)="submit()">
+        <div class="crm-form__grid">
+          <label>
+            <span>{{ 'crm.leadForm.nameAr' | translate }}</span>
+            <input type="text" formControlName="nameAr" />
+          </label>
+          <label>
+            <span>{{ 'crm.leadForm.nameEn' | translate }}</span>
+            <input type="text" formControlName="nameEn" />
+          </label>
+          <label>
+            <span>{{ 'crm.leadDetail.phone' | translate }}</span>
+            <input type="tel" formControlName="phone" />
+          </label>
+          <label>
+            <span>{{ 'crm.leadDetail.email' | translate }}</span>
+            <input type="email" formControlName="email" />
+          </label>
+          <label>
+            <span>{{ 'crm.leads.colSource' | translate }}</span>
+            <select formControlName="sourceType">
+              <option [value]="LeadSourceType.Website">{{ 'crm.leadSource.website' | translate }}</option>
+              <option [value]="LeadSourceType.Referral">{{ 'crm.leadSource.referral' | translate }}</option>
+              <option [value]="LeadSourceType.ColdCall">{{ 'crm.leadSource.coldCall' | translate }}</option>
+              <option [value]="LeadSourceType.SocialMedia">{{ 'crm.leadSource.socialMedia' | translate }}</option>
+              <option [value]="LeadSourceType.Exhibition">{{ 'crm.leadSource.exhibition' | translate }}</option>
+              <option [value]="LeadSourceType.Other">{{ 'crm.leadSource.other' | translate }}</option>
+            </select>
+          </label>
+          <label>
+            <span>{{ 'crm.leads.filterOwner' | translate }}</span>
+            <select formControlName="ownerSalesRepresentativePublicId">
+              <option value="">{{ 'crm.leads.filterAll' | translate }}</option>
+              @for (rep of reps(); track rep.publicId) {
+                <option [value]="rep.publicId">{{ lang() === 'ar' ? rep.nameAr : rep.nameEn }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            <span>{{ 'crm.leads.colExpectedValue' | translate }}</span>
+            <input type="number" formControlName="expectedValue" min="0" step="0.01" />
+          </label>
+          <label>
+            <span>{{ 'crm.leadForm.priority' | translate }}</span>
+            <select formControlName="priority">
+              <option [value]="CrmActivityPriority.Low">{{ 'crm.activityPriority.low' | translate }}</option>
+              <option [value]="CrmActivityPriority.Medium">{{ 'crm.activityPriority.medium' | translate }}</option>
+              <option [value]="CrmActivityPriority.High">{{ 'crm.activityPriority.high' | translate }}</option>
+            </select>
+          </label>
+          <label>
+            <span>{{ 'crm.leads.colNextFollowUp' | translate }}</span>
+            <input type="datetime-local" formControlName="nextFollowUpDate" />
+          </label>
+          <label class="crm-form__full">
+            <span>{{ 'crm.leadDetail.notes' | translate }}</span>
+            <textarea rows="4" formControlName="notes"></textarea>
+          </label>
+        </div>
+        <footer class="crm-form__footer">
+          <a routerLink="/app/crm/leads" class="bm-btn bm-btn--secondary">{{ 'crm.common.cancel' | translate }}</a>
+          <button type="submit" class="bm-btn bm-btn--primary" [disabled]="saving()">
+            {{ 'crm.common.save' | translate }}
+          </button>
+        </footer>
+      </form>
+    }
+  }
+</div>

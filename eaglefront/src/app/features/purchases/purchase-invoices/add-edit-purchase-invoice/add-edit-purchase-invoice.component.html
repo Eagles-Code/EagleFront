@@ -597,88 +597,123 @@
           </section>
 
           <section class="itf-card pif-landed-cost-card">
-            <header class="itf-card__head">
+            <header class="pif-landed-cost-card__head">
               <h2 class="itf-section-title">
                 <span class="material-symbols-outlined" translate="no">local_shipping</span>
                 {{ 'purchaseInvoiceForm.landedCostSection' | translate }}
               </h2>
               <button type="button" class="itf-btn itf-btn--outline itf-btn--sm" (click)="addExtraCost()">
+                <span class="material-symbols-outlined" translate="no">add</span>
                 {{ 'purchaseInvoiceForm.addExtraCost' | translate }}
               </button>
             </header>
-            <label class="itf-field">
-              <span>{{ 'purchaseInvoiceForm.allocationMethod' | translate }}</span>
-              <select
-                [ngModel]="landedCostAllocationMethod()"
-                [ngModelOptions]="{ standalone: true }"
-                (ngModelChange)="setLandedCostAllocationMethod($event)"
-              >
-                <option [ngValue]="LandedCostAllocationMethod.ByQuantity">{{ 'purchaseInvoiceForm.allocByQty' | translate }}</option>
-                <option [ngValue]="LandedCostAllocationMethod.ByCost">{{ 'purchaseInvoiceForm.allocByCost' | translate }}</option>
-                <option [ngValue]="LandedCostAllocationMethod.EqualDistribution">{{ 'purchaseInvoiceForm.allocEqual' | translate }}</option>
-                <option [ngValue]="LandedCostAllocationMethod.Manual">{{ 'purchaseInvoiceForm.allocManual' | translate }}</option>
-              </select>
-            </label>
-            @for (cost of extraCosts(); track $index; let i = $index) {
-              <div class="pif-extra-cost-row">
-                <select
-                  [ngModel]="cost.costType"
-                  [ngModelOptions]="{ standalone: true }"
-                  (ngModelChange)="onExtraCostTypeChange(i, $event)"
-                >
-                  <option [ngValue]="PurchaseExtraCostType.Freight">{{ 'purchaseInvoiceForm.extraFreight' | translate }}</option>
-                  <option [ngValue]="PurchaseExtraCostType.Customs">{{ 'purchaseInvoiceForm.extraCustoms' | translate }}</option>
-                  <option [ngValue]="PurchaseExtraCostType.Import">{{ 'purchaseInvoiceForm.extraImport' | translate }}</option>
-                  <option [ngValue]="PurchaseExtraCostType.Loading">{{ 'purchaseInvoiceForm.extraLoading' | translate }}</option>
-                  <option [ngValue]="PurchaseExtraCostType.Other">{{ 'purchaseInvoiceForm.extraOther' | translate }}</option>
-                </select>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  [ngModel]="cost.amount"
-                  [ngModelOptions]="{ standalone: true }"
-                  (ngModelChange)="updateExtraCost(i, { amount: +$event })"
-                />
-                <label>
-                  <input
-                    type="checkbox"
-                    [ngModel]="cost.isCapitalizable"
+
+            <div class="pif-landed-cost-card__body">
+              <label class="itf-field itf-field--select">
+                <span>{{ 'purchaseInvoiceForm.allocationMethod' | translate }}</span>
+                <div class="itf-select-wrap">
+                  <select
+                    [ngModel]="landedCostAllocationMethod()"
                     [ngModelOptions]="{ standalone: true }"
-                    (ngModelChange)="updateExtraCost(i, { isCapitalizable: $event })"
-                  />
-                  {{ 'purchaseInvoiceForm.capitalizable' | translate }}
-                </label>
-                <button type="button" class="itf-btn itf-btn--ghost itf-btn--sm" (click)="removeExtraCost(i)">
-                  <span class="material-symbols-outlined" translate="no">delete</span>
-                </button>
-              </div>
-            }
-            @if (allocationPreviewLines().length && extraAmountTotal() > 0) {
-              <div class="pif-allocation-preview">
-                <h3>{{ 'purchaseInvoiceForm.allocationPreview' | translate }}</h3>
-                @for (line of allocationPreviewLines(); track line.lineIndex) {
-                  <div class="pif-totals__row">
-                    <span>#{{ line.lineIndex + 1 }} ({{ line.lineExVat | number: '1.2-2' }})</span>
-                    @if (landedCostAllocationMethod() === LandedCostAllocationMethod.Manual) {
+                    (ngModelChange)="setLandedCostAllocationMethod($event)"
+                  >
+                    <option [ngValue]="LandedCostAllocationMethod.ByQuantity">{{ 'purchaseInvoiceForm.allocByQty' | translate }}</option>
+                    <option [ngValue]="LandedCostAllocationMethod.ByCost">{{ 'purchaseInvoiceForm.allocByCost' | translate }}</option>
+                    <option [ngValue]="LandedCostAllocationMethod.EqualDistribution">{{ 'purchaseInvoiceForm.allocEqual' | translate }}</option>
+                    <option [ngValue]="LandedCostAllocationMethod.Manual">{{ 'purchaseInvoiceForm.allocManual' | translate }}</option>
+                  </select>
+                  <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
+                </div>
+              </label>
+
+              <div class="pif-extra-costs">
+                @for (cost of extraCosts(); track $index; let i = $index) {
+                  <article class="pif-extra-cost-item">
+                    <div class="pif-extra-cost-item__top">
+                      <label class="itf-field itf-field--select pif-extra-cost-item__type">
+                        <span class="pif-extra-cost-item__type-label">{{ 'purchaseInvoiceForm.extraCostType' | translate }}</span>
+                        <div class="itf-select-wrap">
+                          <select
+                            [ngModel]="cost.costType"
+                            [ngModelOptions]="{ standalone: true }"
+                            (ngModelChange)="onExtraCostTypeChange(i, $event)"
+                          >
+                            <option [ngValue]="PurchaseExtraCostType.Freight">{{ 'purchaseInvoiceForm.extraFreight' | translate }}</option>
+                            <option [ngValue]="PurchaseExtraCostType.Customs">{{ 'purchaseInvoiceForm.extraCustoms' | translate }}</option>
+                            <option [ngValue]="PurchaseExtraCostType.Import">{{ 'purchaseInvoiceForm.extraImport' | translate }}</option>
+                            <option [ngValue]="PurchaseExtraCostType.Loading">{{ 'purchaseInvoiceForm.extraLoading' | translate }}</option>
+                            <option [ngValue]="PurchaseExtraCostType.Other">{{ 'purchaseInvoiceForm.extraOther' | translate }}</option>
+                          </select>
+                          <span class="material-symbols-outlined itf-select-wrap__icon" translate="no">expand_more</span>
+                        </div>
+                      </label>
+                      <button
+                        type="button"
+                        class="pif-extra-cost-item__delete"
+                        [attr.aria-label]="'purchaseInvoiceForm.removeExtraCost' | translate"
+                        (click)="removeExtraCost(i)"
+                      >
+                        <span class="material-symbols-outlined" translate="no">delete</span>
+                      </button>
+                    </div>
+
+                    <label class="itf-field pif-extra-cost-item__amount">
+                      <span>{{ 'purchaseInvoiceForm.extraCostAmount' | translate }}</span>
+                      <div class="pif-paid-input">
+                        <span class="pif-paid-input__currency">{{ currencyCode() }}</span>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          [ngModel]="cost.amount"
+                          [ngModelOptions]="{ standalone: true }"
+                          (ngModelChange)="updateExtraCost(i, { amount: +$event })"
+                        />
+                      </div>
+                    </label>
+
+                    <label class="pif-extra-cost-item__cap">
                       <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        [ngModel]="line.allocatedLandedCost"
+                        type="checkbox"
+                        [ngModel]="cost.isCapitalizable"
                         [ngModelOptions]="{ standalone: true }"
-                        (ngModelChange)="updateManualAllocation(line.lineIndex, +$event)"
+                        (ngModelChange)="updateExtraCost(i, { isCapitalizable: $event })"
                       />
-                    } @else {
-                      <strong>{{ line.allocatedLandedCost | number: '1.2-2' }}</strong>
-                    }
-                  </div>
-                }
-                @if (!allocationIsValid()) {
-                  <div class="itf-banner itf-banner--warn">{{ 'purchaseInvoiceForm.allocationMismatch' | translate }}</div>
+                      <span>{{ 'purchaseInvoiceForm.capitalizable' | translate }}</span>
+                    </label>
+                  </article>
+                } @empty {
+                  <p class="pif-extra-costs-empty">{{ 'purchaseInvoiceForm.extraCostsEmpty' | translate }}</p>
                 }
               </div>
-            }
+
+              @if (allocationPreviewLines().length && extraAmountTotal() > 0) {
+                <div class="pif-allocation-preview">
+                  <h3 class="pif-allocation-preview__title">{{ 'purchaseInvoiceForm.allocationPreview' | translate }}</h3>
+                  @for (line of allocationPreviewLines(); track line.lineIndex) {
+                    <div class="pif-allocation-preview__row">
+                      <span>#{{ line.lineIndex + 1 }} ({{ line.lineExVat | number: '1.2-2' }})</span>
+                      @if (landedCostAllocationMethod() === LandedCostAllocationMethod.Manual) {
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          class="pif-allocation-preview__input"
+                          [ngModel]="line.allocatedLandedCost"
+                          [ngModelOptions]="{ standalone: true }"
+                          (ngModelChange)="updateManualAllocation(line.lineIndex, +$event)"
+                        />
+                      } @else {
+                        <strong>{{ line.allocatedLandedCost | number: '1.2-2' }}</strong>
+                      }
+                    </div>
+                  }
+                  @if (!allocationIsValid()) {
+                    <div class="itf-banner itf-banner--warn">{{ 'purchaseInvoiceForm.allocationMismatch' | translate }}</div>
+                  }
+                </div>
+              }
+            </div>
           </section>
 
           <section class="itf-card pif-totals-card">

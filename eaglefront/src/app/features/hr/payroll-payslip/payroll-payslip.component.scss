@@ -60,6 +60,13 @@
   margin-bottom: 1.5rem;
 }
 
+.payslip-category-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
 .payslip-column {
   display: flex;
   flex-direction: column;
@@ -128,7 +135,8 @@
 }
 
 @media (max-width: 768px) {
-  .payslip-columns {
+  .payslip-columns,
+  .payslip-category-list {
     grid-template-columns: 1fr;
   }
 }

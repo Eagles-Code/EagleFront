@@ -15,6 +15,9 @@ export interface EmployeeContractListItemDto {
   contractType: ContractType;
   startDate: string;
   endDate: string | null;
+  salaryStructurePublicId: string | null;
+  salaryStructureName: string | null;
+  /** TODO(api): Legacy field kept until EmployeeContract.SalaryStructure fully replaces basic salary backend requirements. */
   basicSalary: number;
   housingAllowance: number | null;
   transportationAllowance: number | null;
@@ -39,6 +42,8 @@ export interface EmployeeContractCreatePayload {
   contractType: ContractType;
   startDate: string;
   endDate: string | null;
+  salaryStructurePublicId: string | null;
+  /** TODO(api): Legacy field kept until backend accepts SalaryStructure without fixed salary components. */
   basicSalary: number;
   housingAllowance: number | null;
   transportationAllowance: number | null;

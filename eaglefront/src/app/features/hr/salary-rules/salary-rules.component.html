@@ -1,0 +1,243 @@
+<div class="prm-page salary-rules-page">
+  <div class="hr-page-head">
+    <div>
+      <div class="hr-page-head__crumb">{{ 'payrollSetup.crumbSetup' | translate }}</div>
+      <h1 class="hr-page-head__title">{{ 'payrollSetup.rules.title' | translate }}</h1>
+      <p class="salary-rules-page__description">{{ 'payrollSetup.rules.description' | translate }}</p>
+    </div>
+    <div class="hr-page-head__actions">
+      <button type="button" class="hr-btn hr-btn--primary" (click)="openCreate()">
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'payrollSetup.rules.addRule' | translate }}
+      </button>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="prm-banner prm-banner--ok" role="status">{{ success() }}</div>
+  }
+
+  @if (showForm()) {
+    <form class="surface-card salary-rules-page__form" [formGroup]="form" (ngSubmit)="save()">
+      <div class="salary-rules-page__form-head">
+        <h2>{{ (editingId() ? 'payrollSetup.rules.editRuleForm' : 'payrollSetup.rules.addRuleForm') | translate }}</h2>
+        <button type="button" class="prm-btn prm-btn--outline" (click)="cancelForm()">{{ 'payrollSetup.common.close' | translate }}</button>
+      </div>
+
+      <div class="salary-rules-page__tabs" role="tablist">
+        @for (tab of tabs; track tab.id) {
+          <button
+            type="button"
+            role="tab"
+            class="salary-rules-page__tab"
+            [class.salary-rules-page__tab--active]="activeTab() === tab.id"
+            (click)="activeTab.set(tab.id)"
+          >
+            {{ tab.label | translate }}
+          </button>
+        }
+      </div>
+
+      <aside class="salary-rules-page__preview" aria-live="polite">
+        <strong>{{ 'payrollSetup.rules.preview' | translate }}</strong>
+        <span class="hr-mono">{{ rulePreview() }}</span>
+      </aside>
+
+      @if (validationIssues().length > 0) {
+        <div class="prm-banner prm-banner--warn" role="alert">
+          @for (issue of validationIssues(); track issue) {
+            <div>{{ issue | translate }}</div>
+          }
+        </div>
+      }
+
+      @if (activeTab() === 'general') {
+        <section class="salary-rules-page__grid">
+          <label class="prm-field">
+            <span class="prm-field__label">{{ 'payrollSetup.rules.code' | translate }}</span>
+            <input class="prm-input hr-mono" formControlName="code" />
+            <app-form-field-footer [forceShow]="showFieldErrors()" [control]="form.controls.code" [errorKeys]="{ required: 'forms.validation.required' }" />
+          </label>
+          <label class="prm-field">
+            <span class="prm-field__label">{{ 'payrollSetup.rules.name' | translate }}</span>
+            <input class="prm-input" formControlName="name" />
+            <app-form-field-footer [forceShow]="showFieldErrors()" [control]="form.controls.name" [errorKeys]="{ required: 'forms.validation.required' }" />
+          </label>
+          <label class="prm-field">
+            <span class="prm-field__label">{{ 'payrollSetup.rules.sequence' | translate }}</span>
+            <input class="prm-input" type="number" formControlName="sequence" />
+            <app-form-field-footer [forceShow]="showFieldErrors()" [control]="form.controls.sequence" [errorKeys]="{ required: 'forms.validation.required' }" />
+          </label>
+          <label class="prm-field">
+            <span class="prm-field__label">{{ 'payrollSetup.rules.category' | translate }}</span>
+            <select class="prm-input" formControlName="categoryPublicId">
+              <option value="">{{ 'payrollSetup.rules.selectCategory' | translate }}</option>
+              @for (category of categories(); track category['publicId']) {
+                <option [value]="rowId(category)">{{ rowName(category) }}</option>
+              }
+            </select>
+            <app-form-field-footer [forceShow]="showFieldErrors()" [control]="form.controls.categoryPublicId" [errorKeys]="{ required: 'forms.validation.required' }" />
+          </label>
+          <label class="prm-field">
+            <span class="prm-field__label">{{ 'payrollSetup.rules.salaryStructure' | translate }}</span>
+            <select class="prm-input" formControlName="salaryStructurePublicId">
+              <option value="">{{ 'payrollSetup.rules.noRestrictedStructure' | translate }}</option>
+              @for (structure of structures(); track structure.publicId) {
+                <option [value]="structure.publicId">{{ structure.name }}</option>
+              }
+            </select>
+          </label>
+        </section>
+      }
+
+      @if (activeTab() === 'condition') {
+        <section class="salary-rules-page__grid">
+          <label class="prm-field">
+            <span class="prm-field__label">{{ 'payrollSetup.rules.conditionType' | translate }}</span>
+            <select class="prm-input" formControlName="conditionType">
+              <option value="always">{{ 'payrollSetup.rules.conditionAlways' | translate }}</option>
+              <option value="range">{{ 'payrollSetup.rules.conditionRange' | translate }}</option>
+              <option value="expression">{{ 'payrollSetup.rules.conditionExpression' | translate }}</option>
+            </select>
+          </label>
+          @if (form.controls.conditionType.value === 'expression') {
+            <label class="prm-field salary-rules-page__wide">
+              <span class="prm-field__label">{{ 'payrollSetup.rules.conditionExpressionLabel' | translate }}</span>
+              <textarea class="prm-input hr-mono" rows="4" formControlName="conditionExpression"></textarea>
+              <app-form-field-footer
+                [control]="form.controls.conditionExpression"
+                [hintText]="'payrollSetup.rules.conditionExpressionHint' | translate"
+              />
+            </label>
+          } @else {
+            <p class="salary-rules-page__hint">
+              {{ 'payrollSetup.rules.conditionNotNeeded' | translate }}
+            </p>
+          }
+        </section>
+      }
+
+      @if (activeTab() === 'amount') {
+        <section class="salary-rules-page__grid">
+          <label class="prm-field">
+            <span class="prm-field__label">{{ 'payrollSetup.rules.amountType' | translate }}</span>
+            <select class="prm-input" formControlName="amountType">
+              <option value="fixed">{{ 'payrollSetup.rules.amountFixed' | translate }}</option>
+              <option value="percentage">{{ 'payrollSetup.rules.amountPercentage' | translate }}</option>
+              <option value="expression">{{ 'payrollSetup.rules.amountExpression' | translate }}</option>
+            </select>
+          </label>
+          @if (form.controls.amountType.value === 'fixed') {
+            <label class="prm-field">
+              <span class="prm-field__label">{{ 'payrollSetup.rules.fixedAmount' | translate }}</span>
+              <input class="prm-input" type="number" formControlName="fixedAmount" />
+            </label>
+          }
+          @if (form.controls.amountType.value === 'percentage') {
+            <label class="prm-field">
+              <span class="prm-field__label">{{ 'payrollSetup.rules.percentage' | translate }}</span>
+              <input class="prm-input" type="number" formControlName="percentage" />
+            </label>
+          }
+          @if (form.controls.amountType.value === 'expression') {
+            <label class="prm-field salary-rules-page__wide">
+              <span class="prm-field__label">{{ 'payrollSetup.rules.amountExpressionLabel' | translate }}</span>
+              <textarea class="prm-input hr-mono" rows="4" formControlName="amountExpression"></textarea>
+              <app-form-field-footer
+                [control]="form.controls.amountExpression"
+                [hintText]="'payrollSetup.rules.amountExpressionHint' | translate"
+              />
+            </label>
+          }
+        </section>
+      }
+
+      @if (activeTab() === 'accounting') {
+        <section class="salary-rules-page__grid">
+          <label class="prm-field">
+            <span class="prm-field__label">{{ 'payrollSetup.rules.debitAccount' | translate }}</span>
+            <input class="prm-input" formControlName="debitAccountPublicId" [placeholder]="'payrollSetup.rules.accountPlaceholder' | translate" />
+          </label>
+          <label class="prm-field">
+            <span class="prm-field__label">{{ 'payrollSetup.rules.creditAccount' | translate }}</span>
+            <input class="prm-input" formControlName="creditAccountPublicId" [placeholder]="'payrollSetup.rules.accountPlaceholder' | translate" />
+          </label>
+          <p class="salary-rules-page__hint salary-rules-page__wide">{{ 'payrollSetup.rules.accountingHint' | translate }}</p>
+        </section>
+      }
+
+      @if (activeTab() === 'payslip') {
+        <section class="salary-rules-page__grid">
+          <label class="salary-rules-page__check">
+            <input type="checkbox" formControlName="appearsOnPayslip" />
+            <span>{{ 'payrollSetup.rules.appearsOnPayslip' | translate }}</span>
+          </label>
+        </section>
+      }
+
+      <div class="prm-actions">
+        <button type="submit" class="prm-btn prm-btn--primary" [disabled]="saving()">{{ (saving() ? 'payrollSetup.common.saving' : 'payrollSetup.rules.saveRule') | translate }}</button>
+        <button type="button" class="prm-btn prm-btn--outline" (click)="cancelForm()">{{ 'payrollSetup.common.cancel' | translate }}</button>
+      </div>
+    </form>
+  }
+
+  <div class="surface-card prm-table-card hr-card">
+    <div class="hr-table-wrap">
+      <table class="hr-table prm-table">
+        <thead>
+          <tr>
+            <th>{{ 'payrollSetup.rules.colSequence' | translate }}</th>
+            <th>{{ 'payrollSetup.rules.colCode' | translate }}</th>
+            <th>{{ 'payrollSetup.rules.colName' | translate }}</th>
+            <th>{{ 'payrollSetup.rules.colCategory' | translate }}</th>
+            <th>{{ 'payrollSetup.rules.colConditionType' | translate }}</th>
+            <th>{{ 'payrollSetup.rules.colAmountType' | translate }}</th>
+            <th>{{ 'payrollSetup.rules.colPayslip' | translate }}</th>
+            <th class="prm-table__th-actions">{{ 'payrollSetup.common.actions' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            <tr><td colspan="8">{{ 'payrollSetup.common.loading' | translate }}</td></tr>
+          } @else if (rows().length === 0) {
+            <tr><td colspan="8" class="salary-rules-page__empty">{{ 'payrollSetup.rules.empty' | translate }}</td></tr>
+          } @else {
+            @for (row of rows(); track row.publicId) {
+              <tr>
+                <td>{{ row.sequence }}</td>
+                <td class="hr-mono">{{ row.code }}</td>
+                <td>{{ row.name }}</td>
+                <td>{{ row.categoryCode || row.categoryName }}</td>
+                <td>{{ row.conditionType }}</td>
+                <td>{{ row.amountType }}</td>
+                <td>{{ (row.appearsOnPayslip ? 'payrollSetup.common.yes' : 'payrollSetup.common.no') | translate }}</td>
+                <td class="prm-table__actions">
+                  <button type="button" class="prm-icon-btn" (click)="openEdit(row)" [attr.aria-label]="'payrollSetup.common.edit' | translate">
+                    <span class="material-symbols-outlined" translate="no">edit</span>
+                  </button>
+                  <button type="button" class="prm-icon-btn prm-icon-btn--danger" (click)="deleteRow(row)" [attr.aria-label]="'payrollSetup.common.delete' | translate">
+                    <span class="material-symbols-outlined" translate="no">delete</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  @if (totalPages() > 1) {
+    <div class="prm-pagination" [attr.aria-label]="'payrollSetup.common.pagination' | translate">
+      @for (page of pageNumbers(); track page) {
+        <button type="button" class="prm-page-btn" [class.prm-page-btn--active]="pageIndex() === page - 1" (click)="goToPage(page - 1)">
+          {{ page }}
+        </button>
+      }
+    </div>
+  }
+</div>

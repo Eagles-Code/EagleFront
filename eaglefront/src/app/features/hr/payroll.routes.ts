@@ -41,11 +41,49 @@ export const HR_PAYROLL_ROUTES: Routes = [
           import('./payroll-payslip/payroll-payslip.component').then((m) => m.PayrollPayslipComponent),
       },
       {
-        path: 'recurring',
+        path: 'structure-types',
         loadComponent: () =>
-          import('./payroll-recurring-items/payroll-recurring-items.component').then(
-            (m) => m.PayrollRecurringItemsComponent,
-          ),
+          import('./payroll-setup-crud/payroll-setup-crud.component').then((m) => m.PayrollSetupCrudComponent),
+        data: { payrollCrudKind: 'salary-structure-types' },
+      },
+      {
+        path: 'structures',
+        loadComponent: () =>
+          import('./salary-structures/salary-structures.component').then((m) => m.SalaryStructuresComponent),
+      },
+      {
+        path: 'rule-categories',
+        loadComponent: () =>
+          import('./payroll-setup-crud/payroll-setup-crud.component').then((m) => m.PayrollSetupCrudComponent),
+        data: { payrollCrudKind: 'salary-rule-categories' },
+      },
+      {
+        path: 'rules',
+        loadComponent: () =>
+          import('./salary-rules/salary-rules.component').then((m) => m.SalaryRulesComponent),
+      },
+      {
+        path: 'rule-parameters',
+        loadComponent: () =>
+          import('./payroll-setup-crud/payroll-setup-crud.component').then((m) => m.PayrollSetupCrudComponent),
+        data: { payrollCrudKind: 'salary-rule-parameters' },
+      },
+      {
+        path: 'work-entry-types',
+        loadComponent: () =>
+          import('./payroll-setup-crud/payroll-setup-crud.component').then((m) => m.PayrollSetupCrudComponent),
+        data: { payrollCrudKind: 'work-entry-types' },
+      },
+      {
+        path: 'work-entries',
+        loadComponent: () =>
+          import('./work-entries/work-entries.component').then((m) => m.WorkEntriesComponent),
+      },
+      {
+        path: 'other-input-types',
+        loadComponent: () =>
+          import('./payroll-setup-crud/payroll-setup-crud.component').then((m) => m.PayrollSetupCrudComponent),
+        data: { payrollCrudKind: 'payroll-other-input-types' },
       },
       {
         path: 'reports',

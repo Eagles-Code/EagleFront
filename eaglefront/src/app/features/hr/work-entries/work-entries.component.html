@@ -1,0 +1,131 @@
+<div class="prm-page work-entries-page">
+  <div class="hr-page-head">
+    <div>
+      <div class="hr-page-head__crumb">{{ 'payrollSetup.crumbOps' | translate }}</div>
+      <h1 class="hr-page-head__title">{{ 'payrollSetup.workEntries.title' | translate }}</h1>
+      <p class="work-entries-page__description">{{ 'payrollSetup.workEntries.description' | translate }}</p>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
+  }
+
+  @if (conflictRows().length > 0) {
+    <section class="surface-card work-entries-page__conflicts" [attr.aria-label]="'payrollSetup.runDetails.conflicts' | translate">
+      <strong>
+        {{ (conflictRows().length === 1 ? 'payrollSetup.workEntries.conflictFound' : 'payrollSetup.workEntries.conflictsFound') | translate: { count: conflictRows().length } }}
+      </strong>
+      <div class="work-entries-page__conflict-list">
+        @for (row of conflictRows(); track row.publicId) {
+          <span class="work-entries-page__conflict-chip">
+            {{ row.employeeName || row.employeeCode }} · {{ periodLabel(row) }}
+            @if (row.conflictReason) {
+              <small>{{ row.conflictReason }}</small>
+            }
+          </span>
+        }
+      </div>
+    </section>
+  }
+
+  <form class="surface-card work-entries-page__filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
+    <label class="prm-field">
+      <span class="prm-field__label">{{ 'payrollSetup.workEntries.employee' | translate }}</span>
+      <input class="prm-input" formControlName="employeePublicId" [placeholder]="'payrollSetup.workEntries.employeePlaceholder' | translate" />
+    </label>
+    <label class="prm-field">
+      <span class="prm-field__label">{{ 'payrollSetup.workEntries.periodFrom' | translate }}</span>
+      <input class="prm-input" type="date" formControlName="periodStart" />
+    </label>
+    <label class="prm-field">
+      <span class="prm-field__label">{{ 'payrollSetup.workEntries.periodTo' | translate }}</span>
+      <input class="prm-input" type="date" formControlName="periodEnd" />
+    </label>
+    <label class="prm-field">
+      <span class="prm-field__label">{{ 'payrollSetup.workEntries.workEntryType' | translate }}</span>
+      <select class="prm-input" formControlName="workEntryTypePublicId">
+        <option value="">{{ 'payrollSetup.workEntries.allTypes' | translate }}</option>
+        @for (type of workEntryTypes(); track type['publicId']) {
+          <option [value]="rowId(type)">{{ rowName(type) }}</option>
+        }
+      </select>
+    </label>
+    <label class="prm-field">
+      <span class="prm-field__label">{{ 'payrollSetup.workEntries.state' | translate }}</span>
+      <select class="prm-input" formControlName="state">
+        <option value="">{{ 'payrollSetup.workEntries.allStates' | translate }}</option>
+        <option value="draft">{{ 'payrollSetup.workEntries.stateDraft' | translate }}</option>
+        <option value="validated">{{ 'payrollSetup.workEntries.stateValidated' | translate }}</option>
+        <option value="conflict">{{ 'payrollSetup.workEntries.stateConflict' | translate }}</option>
+      </select>
+    </label>
+    <label class="prm-field">
+      <span class="prm-field__label">{{ 'payrollSetup.workEntries.source' | translate }}</span>
+      <select class="prm-input" formControlName="source">
+        <option value="">{{ 'payrollSetup.workEntries.allSources' | translate }}</option>
+        <option value="attendance">{{ 'payrollSetup.workEntries.sourceAttendance' | translate }}</option>
+        <option value="leave">{{ 'payrollSetup.workEntries.sourceLeave' | translate }}</option>
+        <option value="manual">{{ 'payrollSetup.workEntries.sourceManual' | translate }}</option>
+        <option value="contract">{{ 'payrollSetup.workEntries.sourceContract' | translate }}</option>
+      </select>
+    </label>
+    <div class="work-entries-page__filter-actions">
+      <button type="submit" class="prm-btn prm-btn--primary">{{ 'payrollSetup.workEntries.apply' | translate }}</button>
+      <button type="button" class="prm-btn prm-btn--outline" (click)="clearFilters()">{{ 'payrollSetup.workEntries.clear' | translate }}</button>
+    </div>
+  </form>
+
+  <div class="surface-card prm-table-card hr-card">
+    <div class="hr-table-wrap">
+      <table class="hr-table prm-table">
+        <thead>
+          <tr>
+            <th>{{ 'payrollSetup.workEntries.colEmployee' | translate }}</th>
+            <th>{{ 'payrollSetup.workEntries.colDate' | translate }}</th>
+            <th>{{ 'payrollSetup.workEntries.colHours' | translate }}</th>
+            <th>{{ 'payrollSetup.workEntries.colType' | translate }}</th>
+            <th>{{ 'payrollSetup.workEntries.colSource' | translate }}</th>
+            <th>{{ 'payrollSetup.workEntries.colState' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            <tr><td colspan="6">{{ 'payrollSetup.common.loading' | translate }}</td></tr>
+          } @else if (rows().length === 0) {
+            <tr><td colspan="6" class="work-entries-page__empty">{{ 'payrollSetup.workEntries.empty' | translate }}</td></tr>
+          } @else {
+            @for (row of rows(); track row.publicId) {
+              <tr>
+                <td>
+                  <strong>{{ row.employeeName || row.employeeCode }}</strong>
+                  <div class="hr-mono work-entries-page__muted">{{ row.employeeCode }}</div>
+                </td>
+                <td>{{ periodLabel(row) }}</td>
+                <td class="hr-mono">{{ row.hours }}</td>
+                <td>{{ row.workEntryTypeName }}</td>
+                <td>{{ sourceLabel(row.source) }}</td>
+                <td>
+                  <span [class]="stateClass(row.state)">{{ stateLabel(row.state) }}</span>
+                  @if (row.conflictReason) {
+                    <div class="work-entries-page__muted">{{ row.conflictReason }}</div>
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  @if (totalPages() > 1) {
+    <div class="prm-pagination" [attr.aria-label]="'payrollSetup.common.pagination' | translate">
+      @for (page of pageNumbers(); track page) {
+        <button type="button" class="prm-page-btn" [class.prm-page-btn--active]="pageIndex() === page - 1" (click)="goToPage(page - 1)">
+          {{ page }}
+        </button>
+      }
+    </div>
+  }
+</div>

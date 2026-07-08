@@ -72,6 +72,8 @@ export function normalizeEmployeeContractListItem(raw: unknown): EmployeeContrac
     contractType: num(o, 'contractType', 'ContractType', 1) as ContractType,
     startDate: dateStr(o, 'startDate', 'StartDate') ?? '',
     endDate: dateStr(o, 'endDate', 'EndDate'),
+    salaryStructurePublicId: strNull(o, 'salaryStructurePublicId', 'SalaryStructurePublicId'),
+    salaryStructureName: strNull(o, 'salaryStructureName', 'SalaryStructureName'),
     basicSalary: num(o, 'basicSalary', 'BasicSalary', 0),
     housingAllowance: numNull(o, 'housingAllowance', 'HousingAllowance'),
     transportationAllowance: numNull(o, 'transportationAllowance', 'TransportationAllowance'),

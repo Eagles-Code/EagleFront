@@ -23,6 +23,8 @@ function toCreateBody(p: EmployeeContractCreatePayload): Record<string, unknown>
     ContractType: p.contractType,
     StartDate: p.startDate,
     EndDate: p.endDate,
+    // TODO(api): Confirm EmployeeContract salary structure payload name with backend.
+    SalaryStructurePublicId: p.salaryStructurePublicId,
     BasicSalary: p.basicSalary,
     HousingAllowance: p.housingAllowance,
     TransportationAllowance: p.transportationAllowance,

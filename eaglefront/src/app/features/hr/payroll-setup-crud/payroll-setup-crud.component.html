@@ -1,0 +1,150 @@
+<div class="prm-page payroll-setup-page">
+  <div class="hr-page-head">
+    <div>
+      <div class="hr-page-head__crumb">{{ 'payrollSetup.crumbSetup' | translate }}</div>
+      <h1 class="hr-page-head__title">{{ config().title | translate }}</h1>
+      <p class="payroll-setup-page__description">{{ config().description | translate }}</p>
+    </div>
+    <div class="hr-page-head__actions">
+      <button type="button" class="hr-btn hr-btn--primary" (click)="openCreate()">
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'payrollSetup.common.add' | translate }}
+      </button>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="prm-banner prm-banner--ok" role="status">{{ success() }}</div>
+  }
+
+  <div class="surface-card payroll-setup-page__toolbar">
+    <label class="prm-field payroll-setup-page__search">
+      <span class="prm-field__label">{{ 'payrollSetup.common.search' | translate }}</span>
+      <input
+        type="search"
+        class="prm-input"
+        [value]="searchInput()"
+        (input)="onSearch($any($event.target).value)"
+        [placeholder]="'payrollSetup.common.searchPlaceholder' | translate"
+      />
+    </label>
+  </div>
+
+  @if (showForm()) {
+    <form class="surface-card prm-form payroll-setup-page__form" [formGroup]="form()" (ngSubmit)="save()">
+      <h2>{{ (editingId() ? 'payrollSetup.common.edit' : 'payrollSetup.common.add') | translate }} {{ config().title | translate }}</h2>
+      <div class="payroll-setup-page__grid">
+        @for (field of config().fields; track field.key) {
+          @if (field.input === 'checkbox') {
+            <label class="payroll-setup-page__check">
+              <input type="checkbox" [formControlName]="field.key" />
+              <span>{{ field.label | translate }}</span>
+            </label>
+          } @else {
+            <label class="prm-field">
+              <span class="prm-field__label">{{ field.label | translate }}</span>
+              @if (field.input === 'select') {
+                <select class="prm-input" [formControlName]="field.key">
+                  @for (option of field.options ?? []; track option.value) {
+                    <option [value]="option.value">{{ option.label | translate }}</option>
+                  }
+                </select>
+              } @else {
+                <input
+                  class="prm-input"
+                  [type]="field.input"
+                  [formControlName]="field.key"
+                  [placeholder]="field.placeholder ? (field.placeholder | translate) : ''"
+                  [attr.aria-invalid]="controlInvalid(field)"
+                />
+              }
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="control(field)"
+                [errorKeys]="{ required: 'forms.validation.required' }"
+                [hintText]="field.hint ? (field.hint | translate) : ''"
+              />
+            </label>
+          }
+        }
+      </div>
+      <div class="prm-actions">
+        <button type="submit" class="prm-btn prm-btn--primary" [disabled]="saving()">
+          {{ (saving() ? 'payrollSetup.common.saving' : 'payrollSetup.common.save') | translate }}
+        </button>
+        <button type="button" class="prm-btn prm-btn--outline" (click)="cancelForm()">{{ 'payrollSetup.common.cancel' | translate }}</button>
+      </div>
+    </form>
+  }
+
+  <div class="surface-card prm-table-card hr-card">
+    <div class="hr-table-wrap">
+      <table class="hr-table prm-table">
+        <thead>
+          <tr>
+            @for (column of config().columns; track column.key) {
+              <th>{{ column.label | translate }}</th>
+            }
+            <th class="prm-table__th-actions">{{ 'payrollSetup.common.actions' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            @for (i of [1, 2, 3]; track i) {
+              <tr>
+                <td [attr.colspan]="config().columns.length + 1">
+                  <span class="payroll-setup-page__skeleton"></span>
+                </td>
+              </tr>
+            }
+          } @else if (rows().length === 0) {
+            <tr>
+              <td [attr.colspan]="config().columns.length + 1" class="payroll-setup-page__empty">
+                {{ 'payrollSetup.common.noRecords' | translate }}
+              </td>
+            </tr>
+          } @else {
+            @for (row of rows(); track row['publicId']) {
+              <tr>
+                @for (column of config().columns; track column.key) {
+                  <td [class.hr-mono]="column.key === 'code'" [style.padding-inline-start.rem]="column.key === 'name' ? rowDepth(row) * 1.25 : null">
+                    @if (column.key === 'name' && rowDepth(row) > 0) {
+                      <span aria-hidden="true">-&gt; </span>
+                    }
+                    {{ formatValue(row, column.key) }}
+                  </td>
+                }
+                <td class="prm-table__actions">
+                  <button type="button" class="prm-icon-btn" (click)="openEdit(row)" [attr.aria-label]="'payrollSetup.common.edit' | translate">
+                    <span class="material-symbols-outlined" translate="no">edit</span>
+                  </button>
+                  <button type="button" class="prm-icon-btn prm-icon-btn--danger" (click)="deleteRow(row)" [attr.aria-label]="'payrollSetup.common.delete' | translate">
+                    <span class="material-symbols-outlined" translate="no">delete</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  @if (totalPages() > 1) {
+    <div class="prm-pagination" [attr.aria-label]="'payrollSetup.common.pagination' | translate">
+      @for (page of pageNumbers(); track page) {
+        <button
+          type="button"
+          class="prm-page-btn"
+          [class.prm-page-btn--active]="pageIndex() === page - 1"
+          (click)="goToPage(page - 1)"
+        >
+          {{ page }}
+        </button>
+      }
+    </div>
+  }
+</div>

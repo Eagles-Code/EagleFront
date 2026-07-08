@@ -27,12 +27,14 @@ import { EmployeeContractsService } from '../../../../core/hr/employee-contracts
 import { EmployeePayrollItemsService } from '../../../../core/hr/employee-payroll-items.service';
 import { EmployeeSalaryPackageService } from '../../../../core/hr/employee-salary-package.service';
 import { HrPayrollPoliciesService } from '../../../../core/hr/hr-payroll-policies.service';
+import { PayrollDomainService } from '../../../../core/hr/payroll-domain.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { ContractType, EmployeeContractListItemDto } from '../../../../core/models/employee-contract.model';
 import { CONTRACT_PERMANENT } from '../../../../core/models/employee-contract.model';
 import type { EmployeePayrollItemDto } from '../../../../core/models/employee-payroll-item.model';
 import type { HealthInsuranceMode } from '../../../../core/models/hr-settings.model';
+import type { SalaryStructureListItemDto } from '../../../../core/models/payroll-domain.model';
 import type { EmployeeSalaryPackageDto } from '../../../../core/models/salary-package.model';
 import {
   contractTypeLabelKey,
@@ -62,6 +64,7 @@ export class EmployeeSalariesTabComponent {
   private readonly payrollApi = inject(EmployeePayrollItemsService);
   private readonly packageApi = inject(EmployeeSalaryPackageService);
   private readonly policiesApi = inject(HrPayrollPoliciesService);
+  private readonly payrollDomainApi = inject(PayrollDomainService);
   protected readonly i18n = inject(I18nService);
 
   protected readonly loading = signal(false);
@@ -70,6 +73,7 @@ export class EmployeeSalariesTabComponent {
   protected readonly contracts = signal<EmployeeContractListItemDto[]>([]);
   protected readonly payrollItems = signal<EmployeePayrollItemDto[]>([]);
   protected readonly salaryPackage = signal<EmployeeSalaryPackageDto | null>(null);
+  protected readonly salaryStructures = signal<SalaryStructureListItemDto[]>([]);
   protected readonly healthInsuranceMode = signal<HealthInsuranceMode>(2);
   protected readonly error = signal<string | null>(null);
   protected readonly packageSuccess = signal<string | null>(null);
@@ -98,6 +102,7 @@ export class EmployeeSalariesTabComponent {
     contractType: [CONTRACT_PERMANENT as ContractType, Validators.required],
     startDate: ['', Validators.required],
     endDate: [''],
+    salaryStructurePublicId: [''],
     basicSalary: [0, [Validators.required, Validators.min(0)]],
     housingAllowance: [0, Validators.min(0)],
     transportationAllowance: [0, Validators.min(0)],
@@ -185,6 +190,7 @@ export class EmployeeSalariesTabComponent {
       contractType: CONTRACT_PERMANENT,
       startDate: '',
       endDate: '',
+      salaryStructurePublicId: '',
       basicSalary: 0,
       housingAllowance: 0,
       transportationAllowance: 0,
@@ -207,6 +213,7 @@ export class EmployeeSalariesTabComponent {
             contractType: d.contractType,
             startDate: d.startDate,
             endDate: d.endDate ?? '',
+            salaryStructurePublicId: d.salaryStructurePublicId ?? '',
             basicSalary: d.basicSalary,
             housingAllowance: d.housingAllowance ?? 0,
             transportationAllowance: d.transportationAllowance ?? 0,
@@ -237,6 +244,7 @@ export class EmployeeSalariesTabComponent {
       contractType: raw.contractType,
       startDate: raw.startDate.trim(),
       endDate,
+      salaryStructurePublicId: raw.salaryStructurePublicId.trim() || null,
       basicSalary: Number(raw.basicSalary),
       housingAllowance: raw.housingAllowance ? Number(raw.housingAllowance) : null,
       transportationAllowance: raw.transportationAllowance ? Number(raw.transportationAllowance) : null,
@@ -296,13 +304,15 @@ export class EmployeeSalariesTabComponent {
       contracts: this.contractsApi.listPaged({ pageNumber: 1, pageSize: 100, employeePublicId }),
       package: this.packageApi.get(employeePublicId),
       policies: this.policiesApi.get(),
+      salaryStructures: this.payrollDomainApi.listSalaryStructures({ pageNumber: 1, pageSize: 200 }),
     })
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ contracts, package: pkg, policies }) => {
+        next: ({ contracts, package: pkg, policies, salaryStructures }) => {
           this.contracts.set(contracts.items ?? []);
           this.applyPackage(pkg);
           this.healthInsuranceMode.set(policies.healthInsuranceMode);
+          this.salaryStructures.set(salaryStructures.items ?? []);
         },
         error: (err: unknown) => this.error.set(resolveEmployeeFormError(err, this.i18n)),
       });

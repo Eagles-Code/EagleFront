@@ -1,0 +1,163 @@
+<div class="prm-page salary-structures-page">
+  <div class="hr-page-head">
+    <div>
+      <div class="hr-page-head__crumb">{{ 'payrollSetup.crumbSetup' | translate }}</div>
+      <h1 class="hr-page-head__title">{{ 'payrollSetup.structures.title' | translate }}</h1>
+      <p class="salary-structures-page__description">{{ 'payrollSetup.structures.description' | translate }}</p>
+    </div>
+    <div class="hr-page-head__actions">
+      <button type="button" class="hr-btn hr-btn--primary" (click)="openCreate()">
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'payrollSetup.common.add' | translate }}
+      </button>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="prm-banner prm-banner--ok" role="status">{{ success() }}</div>
+  }
+
+  @if (showForm()) {
+    <form class="surface-card prm-form salary-structures-page__form" [formGroup]="form" (ngSubmit)="save()">
+      <h2>{{ (editingId() ? 'payrollSetup.structures.editForm' : 'payrollSetup.structures.addForm') | translate }}</h2>
+      <div class="salary-structures-page__grid">
+        <label class="prm-field">
+          <span class="prm-field__label">{{ 'payrollSetup.structures.structureType' | translate }}</span>
+          <select class="prm-input" formControlName="structureTypePublicId">
+            <option value="">{{ 'payrollSetup.structures.selectType' | translate }}</option>
+            @for (type of structureTypes(); track type['publicId']) {
+              <option [value]="rowId(type)">{{ typeName(rowId(type)) }}</option>
+            }
+          </select>
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.structureTypePublicId"
+            [errorKeys]="{ required: 'forms.validation.required' }"
+          />
+        </label>
+        <label class="prm-field">
+          <span class="prm-field__label">{{ 'payrollSetup.structures.name' | translate }}</span>
+          <input class="prm-input" formControlName="name" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.name"
+            [errorKeys]="{ required: 'forms.validation.required' }"
+          />
+        </label>
+      </div>
+      <div class="prm-actions">
+        <button type="submit" class="prm-btn prm-btn--primary" [disabled]="saving()">{{ (saving() ? 'payrollSetup.common.saving' : 'payrollSetup.common.save') | translate }}</button>
+        <button type="button" class="prm-btn prm-btn--outline" (click)="cancelForm()">{{ 'payrollSetup.common.cancel' | translate }}</button>
+      </div>
+    </form>
+  }
+
+  <div class="salary-structures-page__layout">
+    <div class="surface-card prm-table-card hr-card">
+      <div class="hr-table-wrap">
+        <table class="hr-table prm-table">
+          <thead>
+            <tr>
+              <th>{{ 'payrollSetup.structures.structureType' | translate }}</th>
+              <th>{{ 'payrollSetup.structures.name' | translate }}</th>
+              <th>{{ 'payrollSetup.structures.colRules' | translate }}</th>
+              <th class="prm-table__th-actions">{{ 'payrollSetup.common.actions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading()) {
+              <tr><td colspan="4">{{ 'payrollSetup.common.loading' | translate }}</td></tr>
+            } @else if (rows().length === 0) {
+              <tr><td colspan="4" class="salary-structures-page__empty">{{ 'payrollSetup.structures.empty' | translate }}</td></tr>
+            } @else {
+              @for (row of rows(); track row.publicId) {
+                <tr [class.salary-structures-page__selected]="selected()?.publicId === row.publicId">
+                  <td>{{ row.structureTypeName || typeName(row.structureTypePublicId) }}</td>
+                  <td>{{ row.name }}</td>
+                  <td>{{ row.rulesCount }}</td>
+                  <td class="prm-table__actions">
+                    <button type="button" class="prm-icon-btn" (click)="openDetail(row)" [attr.aria-label]="'payrollSetup.structures.openRules' | translate">
+                      <span class="material-symbols-outlined" translate="no">rule</span>
+                    </button>
+                    <button type="button" class="prm-icon-btn" (click)="openEdit(row)" [attr.aria-label]="'payrollSetup.common.edit' | translate">
+                      <span class="material-symbols-outlined" translate="no">edit</span>
+                    </button>
+                    <button type="button" class="prm-icon-btn prm-icon-btn--danger" (click)="deleteRow(row)" [attr.aria-label]="'payrollSetup.common.delete' | translate">
+                      <span class="material-symbols-outlined" translate="no">delete</span>
+                    </button>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <section class="surface-card salary-structures-page__rules">
+      @if (detailLoading()) {
+        <p>{{ 'payrollSetup.structures.loadingRules' | translate }}</p>
+      } @else if (selected(); as structure) {
+        <div class="salary-structures-page__rules-head">
+          <div>
+            <span class="salary-structures-page__tab">{{ 'payrollSetup.structures.rulesTab' | translate }}</span>
+            <h2>{{ structure.name }}</h2>
+          </div>
+          <span class="hr-mono">{{ 'payrollSetup.structures.rulesCount' | translate: { count: rules().length } }}</span>
+        </div>
+        <div class="hr-table-wrap">
+          <table class="hr-table">
+            <thead>
+              <tr>
+                <th>{{ 'payrollSetup.structures.colSequence' | translate }}</th>
+                <th>{{ 'payrollSetup.structures.colCode' | translate }}</th>
+                <th>{{ 'payrollSetup.structures.colName' | translate }}</th>
+                <th>{{ 'payrollSetup.structures.colCategory' | translate }}</th>
+                <th>{{ 'payrollSetup.structures.colCondition' | translate }}</th>
+                <th>{{ 'payrollSetup.structures.colAmount' | translate }}</th>
+                <th>{{ 'payrollSetup.structures.colPayslip' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (rules().length === 0) {
+                <tr><td colspan="7" class="salary-structures-page__empty">{{ 'payrollSetup.structures.noRules' | translate }}</td></tr>
+              } @else {
+                @for (rule of rules(); track rule.publicId) {
+                  <tr>
+                    <td>{{ rule.sequence }}</td>
+                    <td class="hr-mono">{{ rule.code }}</td>
+                    <td>{{ rule.name }}</td>
+                    <td>{{ rule.categoryCode || rule.categoryName }}</td>
+                    <td>{{ rule.conditionType }}</td>
+                    <td>{{ rule.amountType }}</td>
+                    <td>{{ (rule.appearsOnPayslip ? 'payrollSetup.common.yes' : 'payrollSetup.common.no') | translate }}</td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="salary-structures-page__empty">{{ 'payrollSetup.structures.selectToReview' | translate }}</p>
+      }
+    </section>
+  </div>
+
+  @if (totalPages() > 1) {
+    <div class="prm-pagination" [attr.aria-label]="'payrollSetup.common.pagination' | translate">
+      @for (page of pageNumbers(); track page) {
+        <button
+          type="button"
+          class="prm-page-btn"
+          [class.prm-page-btn--active]="pageIndex() === page - 1"
+          (click)="goToPage(page - 1)"
+        >
+          {{ page }}
+        </button>
+      }
+    </div>
+  }
+</div>

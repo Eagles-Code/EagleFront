@@ -44,8 +44,8 @@
       </div>
 
       <div class="hr-bento hr-bento--4">
-        <app-hr-bento-card [label]="'payrollDetails.basicSalary' | translate" [value]="formatPayrollMoney(totals().basicSalary)" icon="payments" variant="payroll-primary" [suffix]="payrollCurrencySuffix()" />
-        <app-hr-bento-card [label]="'payrollDetails.allowances' | translate" [value]="formatPayrollMoney(totals().allowances)" icon="add_circle" variant="payroll-pending" [suffix]="payrollCurrencySuffix()" />
+        <app-hr-bento-card [label]="'payrollSetup.runDetails.ruleLines' | translate" [value]="formatPayrollCount(totals().lineCount)" icon="rule" variant="payroll-primary" />
+        <app-hr-bento-card [label]="'payrollSetup.runDetails.conflicts' | translate" [value]="formatPayrollCount(conflictCount())" icon="warning" variant="payroll-pending" />
         <app-hr-bento-card [label]="'payrollDetails.totalDeductions' | translate" [value]="formatPayrollMoney(totals().deductions)" icon="remove_circle" variant="payroll-done" [suffix]="payrollCurrencySuffix()" />
         <app-hr-bento-card [label]="'payrollDetails.netPay' | translate" [value]="formatPayrollMoney(totals().net)" icon="savings" variant="net-highlight" [suffix]="payrollCurrencySuffix()" />
       </div>
@@ -56,10 +56,10 @@
             <button type="button" class="prm-btn prm-btn--outline" (click)="startEditDraft()">{{ 'payrollDetails.editRun' | translate }}</button>
           }
         }
-        @if (canEditItems()) {
-          <button type="button" class="prm-btn prm-btn--primary" (click)="openAddItem()">{{ 'payrollDetails.addItem' | translate }}</button>
-          <button type="button" class="prm-btn prm-btn--outline" (click)="generateFromEmployees()">{{ 'payrollDetails.generateEmployees' | translate }}</button>
-          <button type="button" class="prm-btn prm-btn--outline" (click)="generateFromContracts()">{{ 'payrollDetails.generateContracts' | translate }}</button>
+        @if (canRunWorkflow()) {
+          <button type="button" class="prm-btn prm-btn--outline" (click)="generateWorkEntries()">{{ 'payrollSetup.runDetails.generateWorkEntries' | translate }}</button>
+          <a class="prm-btn prm-btn--outline" [routerLink]="hrPayrollAppPath('work-entries')">{{ 'payrollSetup.runDetails.reviewConflicts' | translate }}</a>
+          <button type="button" class="prm-btn prm-btn--primary" [disabled]="!canGeneratePayroll()" (click)="generatePayroll()">{{ 'payrollSetup.runDetails.generatePayroll' | translate }}</button>
         }
         @if (canComplete()) {
           <button type="button" class="prm-btn prm-btn--primary" (click)="completeRun()">{{ 'payrollDetails.complete' | translate }}</button>
@@ -74,6 +74,14 @@
           <button type="button" class="prm-btn prm-btn--danger" (click)="deleteRun()">{{ 'payrollDetails.deleteRun' | translate }}</button>
         }
       </div>
+
+      @if (generationWarnings().length > 0 && isDraft()) {
+        <div class="prm-banner prm-banner--warn" role="status">
+          @for (warning of generationWarnings(); track warning) {
+            <div>{{ warning }}</div>
+          }
+        </div>
+      }
 
       @if (editDraft()) {
         <form class="surface-card prm-form" [formGroup]="draftForm" (ngSubmit)="saveDraft()">
@@ -119,13 +127,7 @@
                 <tr>
                   <th>{{ 'payrollDetails.colCode' | translate }}</th>
                   <th>{{ 'payrollDetails.colEmployee' | translate }}</th>
-                  <th style="text-align: end">{{ 'employeeInsurance.previewBasic' | translate }}</th>
-                  <th style="text-align: end">{{ 'employeeInsurance.previewHousing' | translate }}</th>
-                  <th style="text-align: end">{{ 'employeeInsurance.previewTransport' | translate }}</th>
-                  <th style="text-align: end">{{ 'employeeInsurance.insurableSalary' | translate }}</th>
-                  <th style="text-align: end">{{ 'employeeInsurance.previewInsurableBase' | translate }}</th>
-                  <th style="text-align: end">{{ 'employeePayrollHistory.typeSocialInsurance' | translate }}</th>
-                  <th style="text-align: end">{{ 'employeePayrollHistory.typeHealthInsurance' | translate }}</th>
+                  <th style="text-align: end">{{ 'payrollSetup.runDetails.ruleLines' | translate }}</th>
                   <th style="text-align: end">{{ 'payrollDetails.totalEarnings' | translate }}</th>
                   <th style="text-align: end">{{ 'payrollDetails.totalDeductions' | translate }}</th>
                   <th style="text-align: end">{{ 'payrollDetails.netPay' | translate }}</th>
@@ -144,13 +146,7 @@
                         </div>
                       </div>
                     </td>
-                    <td class="hr-mono" style="text-align: end">{{ formatPayrollMoney(row.basicSalary) }}</td>
-                    <td class="hr-mono" style="text-align: end">{{ formatPayrollMoney(row.housingAllowance) }}</td>
-                    <td class="hr-mono" style="text-align: end">{{ formatPayrollMoney(row.transportationAllowance) }}</td>
-                    <td class="hr-mono" style="text-align: end">{{ row.insurableSalary ? formatPayrollMoney(row.insurableSalary) : '—' }}</td>
-                    <td class="hr-mono" style="text-align: end">{{ formatPayrollMoney(row.insurableBase) }}</td>
-                    <td class="hr-mono" style="text-align: end; color: var(--hr-error, #ba1a1a)">{{ formatPayrollMoney(row.socialInsuranceDeduction) }}</td>
-                    <td class="hr-mono" style="text-align: end; color: var(--hr-error, #ba1a1a)">{{ formatPayrollMoney(row.healthInsuranceDeduction) }}</td>
+                    <td class="hr-mono" style="text-align: end">{{ row.lineCount }}</td>
                     <td class="hr-mono" style="text-align: end">{{ formatPayrollMoney(row.totalEarnings) }}</td>
                     <td class="hr-mono" style="text-align: end; color: var(--hr-error, #ba1a1a)">{{ formatPayrollMoney(row.totalDeductions) }}</td>
                     <td class="hr-mono" style="text-align: end; font-weight: 700">{{ formatPayrollMoney(row.netPay) }}</td>
@@ -174,38 +170,31 @@
             <thead>
               <tr>
                 <th>{{ 'payrollDetails.colEmployee' | translate }}</th>
-                <th>{{ 'payslip.colDescription' | translate }}</th>
-                <th>{{ 'employeePayrollHistory.itemType' | translate }}</th>
-                <th>{{ 'employeePayrollHistory.amount' | translate }}</th>
-                <th>{{ 'employeePayrollHistory.isEarning' | translate }}</th>
-                @if (canEditItems()) {
-                  <th class="prm-table__th-actions">{{ 'payrollManagement.colActions' | translate }}</th>
-                }
+                <th>{{ 'payrollSetup.runDetails.colRule' | translate }}</th>
+                <th>{{ 'payrollSetup.runDetails.colCategory' | translate }}</th>
+                <th>{{ 'payrollSetup.runDetails.colAmount' | translate }}</th>
+                <th>{{ 'payrollSetup.runDetails.colDebitAccount' | translate }}</th>
+                <th>{{ 'payrollSetup.runDetails.colCreditAccount' | translate }}</th>
+                <th>{{ 'payrollSetup.runDetails.colCostCenter' | translate }}</th>
+                <th>{{ 'payrollSetup.runDetails.colAppearsOnPayslip' | translate }}</th>
               </tr>
             </thead>
             <tbody>
               @if (items().length === 0) {
                 <tr>
-                  <td [attr.colspan]="canEditItems() ? 6 : 5">{{ 'payrollDetails.itemsEmpty' | translate }}</td>
+                  <td colspan="8">{{ 'payrollDetails.itemsEmpty' | translate }}</td>
                 </tr>
               } @else {
                 @for (row of items(); track row.publicId) {
                   <tr>
                     <td>{{ row.employeeCode }}</td>
-                    <td>{{ payrollItemDescriptionKey(row) | translate }}</td>
-                    <td>{{ payrollItemTypeLabelKey(row.itemType) | translate }}</td>
+                    <td><span class="hr-mono">{{ row.ruleCode }}</span> — {{ row.ruleName }}</td>
+                    <td>{{ row.categoryCode || row.categoryName }}</td>
                     <td>{{ formatPayrollMoney(row.amount) }}</td>
-                    <td>{{ (row.isEarning ? 'employeePayrollHistory.earningYes' : 'employeePayrollHistory.earningNo') | translate }}</td>
-                    @if (canEditItems()) {
-                      <td class="prm-table__actions">
-                        <button type="button" class="prm-icon-btn" (click)="openEditItem(row)">
-                          <span class="material-symbols-outlined" translate="no">edit</span>
-                        </button>
-                        <button type="button" class="prm-icon-btn prm-icon-btn--danger" (click)="deleteItem(row)">
-                          <span class="material-symbols-outlined" translate="no">delete</span>
-                        </button>
-                      </td>
-                    }
+                    <td>{{ row.debitAccountName ?? '—' }}</td>
+                    <td>{{ row.creditAccountName ?? '—' }}</td>
+                    <td>{{ row.costCenterName ?? '—' }}</td>
+                    <td>{{ (row.appearsOnPayslip ? 'payrollSetup.common.yes' : 'payrollSetup.common.no') | translate }}</td>
                   </tr>
                 }
               }
@@ -216,16 +205,6 @@
     }
   }
 </div>
-
-@if (showItemModal() && detail(); as d) {
-  <app-payroll-item-form-modal
-    [runPublicId]="d.publicId"
-    [branchPublicId]="d.branchPublicId"
-    [editItem]="editItem()"
-    (closed)="closeItemModal()"
-    (saved)="onItemSaved()"
-  />
-}
 
 @if (showPayModal() && detail(); as d) {
   <app-payroll-pay-modal

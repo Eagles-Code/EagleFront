@@ -39,9 +39,11 @@ import {
 } from '../expense-account-lookup.util';
 import { resolveExpenseCategoryFormError } from '../expense-category.util';
 
+import { AppFormPageComponent } from '../../../shared/components';
+
 @Component({
   selector: 'app-add-edit-expense-category',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppFormPageComponent],
   templateUrl: './add-edit-expense-category.component.html',
   styleUrl: './add-edit-expense-category.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

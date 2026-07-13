@@ -1,125 +1,117 @@
-<div class="itm-page">
-  @if (!hasViewPermission()) {
-    <div class="itm-banner itm-banner--warn" role="status">
-      {{ 'inventoryDiscrepancyManagement.noPermission' | translate }}
+<app-list-page
+  [title]="'inventoryDiscrepancyManagement.pageTitle' | translate"
+  [description]="'inventoryDiscrepancyManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'inventoryDiscrepancyManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'inventoryDiscrepancyManagement.breadcrumb' | translate }}</span>
+
+  <section class="itm-stats" aria-label="ملخص الفروقات">
+    <article class="itm-stat-card itm-stat-card--drafts">
+      <div class="itm-stat-card__icon-badge" aria-hidden="true">
+        <span class="material-symbols-outlined" translate="no">error</span>
+      </div>
+      <div>
+        <p class="itm-stat-card__label">{{ 'inventoryDiscrepancyManagement.statOpen' | translate }}</p>
+        <p class="itm-stat-card__value">{{ summary().open }}</p>
+      </div>
+    </article>
+
+    <article class="itm-stat-card itm-stat-card--warehouse">
+      <div class="itm-stat-card__pin" aria-hidden="true">
+        <span class="material-symbols-outlined" translate="no">manage_search</span>
+      </div>
+      <div class="itm-stat-card__body">
+        <p class="itm-stat-card__label">{{ 'inventoryDiscrepancyManagement.statInvestigating' | translate }}</p>
+        <p class="itm-stat-card__value">{{ summary().investigating }}</p>
+      </div>
+    </article>
+
+    <article class="itm-stat-card itm-stat-card--total">
+      <div class="itm-stat-card__icon-badge itm-stat-card__icon-badge--light" aria-hidden="true">
+        <span class="material-symbols-outlined" translate="no">fact_check</span>
+      </div>
+      <div>
+        <p class="itm-stat-card__label">{{ 'inventoryDiscrepancyManagement.statResolved' | translate }}</p>
+        <p class="itm-stat-card__value">{{ summary().resolved }}</p>
+        <p class="itm-stat-card__hint">
+          {{ 'inventoryDiscrepancyManagement.statTotal' | translate }}: {{ summary().total }}
+        </p>
+      </div>
+    </article>
+  </section>
+
+  <section class="itm-table-panel">
+    <div class="itm-table-toolbar">
+      <div class="itm-table-toolbar__filters">
+        <span class="itm-filters__label">{{ 'inventoryDiscrepancyManagement.filterBy' | translate }}</span>
+        <select
+          class="itm-select"
+          [value]="draftStatus()"
+          (change)="draftStatus.set($any($event.target).value)"
+        >
+          <option value="">{{ 'inventoryDiscrepancyManagement.allStatuses' | translate }}</option>
+          <option [value]="DiscrepancyStatus.Open">{{ statusLabel(DiscrepancyStatus.Open) }}</option>
+          <option [value]="DiscrepancyStatus.UnderInvestigation">{{
+            statusLabel(DiscrepancyStatus.UnderInvestigation)
+          }}</option>
+          <option [value]="DiscrepancyStatus.Resolved">{{ statusLabel(DiscrepancyStatus.Resolved) }}</option>
+          <option [value]="DiscrepancyStatus.Closed">{{ statusLabel(DiscrepancyStatus.Closed) }}</option>
+        </select>
+        <button type="button" class="itm-btn itm-btn--primary itm-btn--compact" (click)="applyFilters()">
+          {{ 'inventoryDiscrepancyManagement.applyFilters' | translate }}
+        </button>
+      </div>
     </div>
-  } @else {
-    <header class="itm-masthead">
-      <div class="itm-masthead__intro">
-        <h1 class="itm-title">{{ 'inventoryDiscrepancyManagement.pageTitle' | translate }}</h1>
-        <p class="itm-subtitle">{{ 'inventoryDiscrepancyManagement.pageDescription' | translate }}</p>
-      </div>
-    </header>
 
-    @if (error()) {
-      <div class="itm-banner itm-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    <section class="itm-stats" aria-label="ملخص الفروقات">
-      <article class="itm-stat-card itm-stat-card--drafts">
-        <div class="itm-stat-card__icon-badge" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">error</span>
-        </div>
-        <div>
-          <p class="itm-stat-card__label">{{ 'inventoryDiscrepancyManagement.statOpen' | translate }}</p>
-          <p class="itm-stat-card__value">{{ summary().open }}</p>
-        </div>
-      </article>
-
-      <article class="itm-stat-card itm-stat-card--warehouse">
-        <div class="itm-stat-card__pin" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">manage_search</span>
-        </div>
-        <div class="itm-stat-card__body">
-          <p class="itm-stat-card__label">{{ 'inventoryDiscrepancyManagement.statInvestigating' | translate }}</p>
-          <p class="itm-stat-card__value">{{ summary().investigating }}</p>
-        </div>
-      </article>
-
-      <article class="itm-stat-card itm-stat-card--total">
-        <div class="itm-stat-card__icon-badge itm-stat-card__icon-badge--light" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">fact_check</span>
-        </div>
-        <div>
-          <p class="itm-stat-card__label">{{ 'inventoryDiscrepancyManagement.statResolved' | translate }}</p>
-          <p class="itm-stat-card__value">{{ summary().resolved }}</p>
-          <p class="itm-stat-card__hint">
-            {{ 'inventoryDiscrepancyManagement.statTotal' | translate }}: {{ summary().total }}
-          </p>
-        </div>
-      </article>
-    </section>
-
-    <section class="itm-table-panel">
-      <div class="itm-table-toolbar">
-        <div class="itm-table-toolbar__filters">
-          <span class="itm-filters__label">{{ 'inventoryDiscrepancyManagement.filterBy' | translate }}</span>
-          <select
-            class="itm-select"
-            [value]="draftStatus()"
-            (change)="draftStatus.set($any($event.target).value)"
-          >
-            <option value="">{{ 'inventoryDiscrepancyManagement.allStatuses' | translate }}</option>
-            <option [value]="DiscrepancyStatus.Open">{{ statusLabel(DiscrepancyStatus.Open) }}</option>
-            <option [value]="DiscrepancyStatus.UnderInvestigation">{{
-              statusLabel(DiscrepancyStatus.UnderInvestigation)
-            }}</option>
-            <option [value]="DiscrepancyStatus.Resolved">{{ statusLabel(DiscrepancyStatus.Resolved) }}</option>
-            <option [value]="DiscrepancyStatus.Closed">{{ statusLabel(DiscrepancyStatus.Closed) }}</option>
-          </select>
-          <button type="button" class="itm-btn itm-btn--primary itm-btn--compact" (click)="applyFilters()">
-            {{ 'inventoryDiscrepancyManagement.applyFilters' | translate }}
-          </button>
-        </div>
-      </div>
-
-      @if (loading()) {
-        <p class="itm-loading">{{ 'inventoryDiscrepancyManagement.loading' | translate }}</p>
-      } @else if (filteredRows().length === 0) {
-        <p class="itm-empty">{{ 'inventoryDiscrepancyManagement.empty' | translate }}</p>
-      } @else {
-        <div class="itm-table-scroll">
-          <table class="itm-table">
-            <thead>
+    @if (loading()) {
+      <p class="itm-loading">{{ 'inventoryDiscrepancyManagement.loading' | translate }}</p>
+    } @else if (filteredRows().length === 0) {
+      <p class="itm-empty">{{ 'inventoryDiscrepancyManagement.empty' | translate }}</p>
+    } @else {
+      <div class="itm-table-scroll">
+        <table class="itm-table">
+          <thead>
+            <tr>
+              <th>{{ 'inventoryDiscrepancyManagement.colCode' | translate }}</th>
+              <th>{{ 'inventoryDiscrepancyManagement.colTransfer' | translate }}</th>
+              <th>{{ 'inventoryDiscrepancyManagement.colDetected' | translate }}</th>
+              <th>{{ 'inventoryDiscrepancyManagement.colStatus' | translate }}</th>
+              <th>{{ 'inventoryDiscrepancyManagement.colResolution' | translate }}</th>
+              <th class="itm-th-actions">{{ 'inventoryDiscrepancyManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of filteredRows(); track row.publicId) {
               <tr>
-                <th>{{ 'inventoryDiscrepancyManagement.colCode' | translate }}</th>
-                <th>{{ 'inventoryDiscrepancyManagement.colTransfer' | translate }}</th>
-                <th>{{ 'inventoryDiscrepancyManagement.colDetected' | translate }}</th>
-                <th>{{ 'inventoryDiscrepancyManagement.colStatus' | translate }}</th>
-                <th>{{ 'inventoryDiscrepancyManagement.colResolution' | translate }}</th>
-                <th class="itm-th-actions">{{ 'inventoryDiscrepancyManagement.colActions' | translate }}</th>
+                <td class="itm-code">#{{ row.code }}</td>
+                <td>
+                  <a class="itm-link" [routerLink]="['/app/inventory/transfers', row.transferPublicId]">
+                    #{{ row.transferCode }}
+                  </a>
+                </td>
+                <td>{{ formatDate(row.detectedAt) }}</td>
+                <td>
+                  <span class="itm-badge" [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span>
+                </td>
+                <td>{{ resolutionLabel(row.resolutionType) }}</td>
+                <td class="itm-actions">
+                  <button
+                    type="button"
+                    class="itm-icon-btn"
+                    (click)="openDiscrepancy(row)"
+                    [attr.title]="'inventoryDiscrepancyManagement.actionOpen' | translate"
+                  >
+                    <span class="material-symbols-outlined" translate="no">visibility</span>
+                  </button>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              @for (row of filteredRows(); track row.publicId) {
-                <tr>
-                  <td class="itm-code">#{{ row.code }}</td>
-                  <td>
-                    <a class="itm-link" [routerLink]="['/app/inventory/transfers', row.transferPublicId]">
-                      #{{ row.transferCode }}
-                    </a>
-                  </td>
-                  <td>{{ formatDate(row.detectedAt) }}</td>
-                  <td>
-                    <span class="itm-badge" [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span>
-                  </td>
-                  <td>{{ resolutionLabel(row.resolutionType) }}</td>
-                  <td class="itm-actions">
-                    <button
-                      type="button"
-                      class="itm-icon-btn"
-                      (click)="openDiscrepancy(row)"
-                      [attr.title]="'inventoryDiscrepancyManagement.actionOpen' | translate"
-                    >
-                      <span class="material-symbols-outlined" translate="no">visibility</span>
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    </section>
-  }
-</div>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</app-list-page>

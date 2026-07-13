@@ -63,6 +63,7 @@ import {
   toApiDateTime,
   toInputDateValue,
 } from '../journal-entry.utils';
+import { AppFormPageComponent } from '../../../shared/components';
 
 export type CostCenterCoverage = 'none' | 'partial' | 'all';
 
@@ -82,7 +83,7 @@ function emptyLineGroup(fb: FormBuilder, currencyPublicId: string): FormGroup {
 
 @Component({
   selector: 'app-add-edit-journal-entry',
-  imports: [DecimalPipe, ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent],
+  imports: [DecimalPipe, ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent, AppFormPageComponent],
   templateUrl: './add-edit-journal-entry.component.html',
   styleUrl: './add-edit-journal-entry.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

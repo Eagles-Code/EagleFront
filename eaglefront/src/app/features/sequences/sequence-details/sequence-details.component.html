@@ -1,44 +1,44 @@
-<div class="sdq-page" [attr.data-locale]="lang()">
-  <nav class="sdq-crumbs" aria-label="Breadcrumb">
-    <a routerLink="/app/sequences" class="sdq-crumb">{{ 'sequenceDetails.backToList' | translate }}</a>
-    <span class="sdq-crumb-sep" aria-hidden="true">/</span>
-    <span class="sdq-crumb sdq-crumb--current">{{ 'sequenceDetails.pageTitle' | translate }}</span>
-  </nav>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'sequenceDetails.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'sequenceDetails.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'sequenceDetails.breadcrumb' | translate }}</span>
 
-  @if (!hasViewPermission()) {
-    <div class="sdq-banner sdq-banner--warn" role="status">
-      {{ 'sequenceDetails.noPermission' | translate }}
-    </div>
-  }
+  <ng-container detailStatus>
+    @if (row(); as r) {
+      <app-status-badge
+        [label]="(r.isActive ? 'sequenceDetails.statusActive' : 'sequenceDetails.statusInactive') | translate"
+        [severity]="statusSeverity(r)"
+      />
+    }
+  </ng-container>
 
-  @if (error()) {
-    <div class="sdq-banner sdq-banner--error" role="alert">{{ error() }}</div>
-  }
+  <ng-container pageActions>
+    @if (row(); as r) {
+      <app-button
+        [label]="'sequenceDetails.backToList' | translate"
+        variant="outlined"
+        (clicked)="backToList()"
+      />
+      @if (hasEditPermission()) {
+        <app-button
+          [label]="'sequenceDetails.editSequence' | translate"
+          icon="pi pi-pencil"
+          (clicked)="openEdit(r)"
+        />
+      }
+    }
+  </ng-container>
 
-  @if (loading()) {
-    <p class="sdq-loading">{{ 'sequenceDetails.loading' | translate }}</p>
-  } @else if (row(); as r) {
-    <header class="sdq-masthead">
-      <div class="sdq-masthead__intro">
-        <p class="sdq-masthead__breadcrumb">{{ 'sequenceDetails.breadcrumb' | translate }}</p>
-        <h1 class="sdq-masthead__title">{{ 'sequenceDetails.pageTitle' | translate }}</h1>
-        <p class="sdq-masthead__subtitle">{{ 'sequenceDetails.pageSubtitle' | translate }}</p>
-      </div>
-      <div class="sdq-masthead__actions">
-        <button type="button" class="sdq-btn sdq-btn--outline" (click)="backToList()">
-          {{ 'sequenceDetails.backToList' | translate }}
-        </button>
-        @if (hasEditPermission()) {
-          <a class="sdq-btn sdq-btn--primary" [routerLink]="['/app/sequences', r.publicId, 'edit']">
-            <span class="material-symbols-outlined" translate="no">edit</span>
-            {{ 'sequenceDetails.editSequence' | translate }}
-          </a>
-        }
-      </div>
-    </header>
+  @if (row(); as r) {
 
     <div class="sdq-grid">
-      <section class="surface-card sdq-card">
+      <app-card class="sdq-card">
         <h2 class="sdq-card__title">
           <span class="material-symbols-outlined" translate="no">info</span>
           {{ 'sequenceDetails.sectionBasic' | translate }}
@@ -61,9 +61,9 @@
             <dd>{{ branchLabel(r) }}</dd>
           </div>
         </dl>
-      </section>
+      </app-card>
 
-      <section class="surface-card sdq-card">
+      <app-card class="sdq-card">
         <h2 class="sdq-card__title">
           <span class="material-symbols-outlined" translate="no">settings</span>
           {{ 'sequenceDetails.sectionSettings' | translate }}
@@ -92,9 +92,9 @@
             </dd>
           </div>
         </dl>
-      </section>
+      </app-card>
 
-      <section class="surface-card sdq-card sdq-card--full">
+      <app-card class="sdq-card sdq-card--full">
         <h2 class="sdq-card__title">
           <span class="material-symbols-outlined" translate="no">schedule</span>
           {{ 'sequenceDetails.sectionReset' | translate }}
@@ -133,23 +133,33 @@
           </div>
           <p class="sdq-preview-box__value">{{ previewText() }}</p>
         </div>
-      </section>
+      </app-card>
 
-      <section class="surface-card sdq-danger sdq-card--full">
+      <app-card class="sdq-danger sdq-card--full">
         <div class="sdq-danger__head">
           <span class="material-symbols-outlined" translate="no">warning</span>
           <h2>{{ 'sequenceDetails.dangerTitle' | translate }}</h2>
         </div>
         <p>{{ 'sequenceDetails.dangerBody' | translate }}</p>
-        <button
-          type="button"
-          class="sdq-btn sdq-btn--danger"
+        <app-button
+          [label]="'sequenceDetails.deactivate' | translate"
+          severity="danger"
           [disabled]="!hasDeletePermission() || deactivating() || !r.isActive"
-          (click)="confirmDeactivate()"
-        >
-          {{ 'sequenceDetails.deactivate' | translate }}
-        </button>
-      </section>
+          (clicked)="confirmDeactivate()"
+        />
+      </app-card>
     </div>
+
+    <app-confirm-dialog
+      [(visible)]="confirmVisible"
+      [header]="'sequenceDetails.dangerTitle' | translate"
+      [message]="'sequenceDetails.confirmDeactivate' | translate"
+      [confirmLabel]="'sequenceDetails.deactivate' | translate"
+      [cancelLabel]="'taxRateDetails.cancel' | translate"
+      severity="danger"
+      [loading]="deactivating()"
+      (confirmed)="executeDeactivate()"
+      (cancelled)="closeConfirm()"
+    />
   }
-</div>
+</app-details-page>

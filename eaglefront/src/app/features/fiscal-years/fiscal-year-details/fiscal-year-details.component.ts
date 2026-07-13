@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 import { FiscalYearsService } from '../../../core/accounting/fiscal-years.service';
@@ -34,12 +34,25 @@ import {
   periodLabel,
 } from '../fiscal-year.utils';
 import type { TrialBalancePrintDto } from '../../../core/models/fiscal-year.model';
+import { AppButtonComponent } from '../../../shared/components';
+import { AppConfirmDialogComponent } from '../../../shared/components';
+import { AppDetailsPageComponent } from '../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../shared/components';
 
 type PeriodFilter = 'all' | 'open' | 'closed';
+type PendingConfirmAction = 'closeYear' | 'togglePeriod';
 
 @Component({
   selector: 'app-fiscal-year-details',
-  imports: [DecimalPipe, RouterLink, TranslatePipe, PrintExportToolbarComponent],
+  imports: [
+    DecimalPipe,
+    TranslatePipe,
+    PrintExportToolbarComponent,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppConfirmDialogComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './fiscal-year-details.component.html',
   styleUrl: './fiscal-year-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,8 +84,45 @@ export class FiscalYearDetailsComponent extends BaseReportComponent {
   protected readonly operationStats = signal<FiscalYearOperationStatsDto | null>(null);
   protected readonly periodFilter = signal<PeriodFilter>('all');
   protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly confirmVisible = signal(false);
+  protected readonly pendingConfirmAction = signal<PendingConfirmAction | null>(null);
+  protected readonly pendingPeriod = signal<AccountingPeriodListItemDto | null>(null);
 
   protected readonly publicId = computed(() => this.route.snapshot.paramMap.get('publicId') ?? '');
+
+  protected readonly pageTitle = computed(() => {
+    const year = this.yearTitle();
+    return year
+      ? this.i18n.translate('fiscalYearDetails.pageTitle', { year })
+      : this.i18n.translate('fiscalYearDetails.backToList');
+  });
+
+  protected readonly pageDescription = computed(() => {
+    const year = this.yearTitle();
+    return year ? this.i18n.translate('fiscalYearDetails.breadcrumb', { year }) : null;
+  });
+
+  protected readonly confirmMessage = computed(() => {
+    const action = this.pendingConfirmAction();
+    if (action === 'closeYear') {
+      return this.i18n.translate('fiscalYearDetails.confirmCloseYear');
+    }
+    const period = this.pendingPeriod();
+    return period?.isClosed
+      ? this.i18n.translate('fiscalYearDetails.confirmReopenPeriod')
+      : this.i18n.translate('fiscalYearDetails.confirmClosePeriod');
+  });
+
+  protected readonly confirmLabel = computed(() => {
+    const action = this.pendingConfirmAction();
+    if (action === 'closeYear') {
+      return this.i18n.translate('fiscalYearDetails.closeYear');
+    }
+    const period = this.pendingPeriod();
+    return period?.isClosed
+      ? this.i18n.translate('fiscalYearDetails.reopenPeriod')
+      : this.i18n.translate('fiscalYearDetails.closePeriod');
+  });
 
   protected readonly filteredPeriods = computed(() => {
     const filter = this.periodFilter();
@@ -118,6 +168,10 @@ export class FiscalYearDetailsComponent extends BaseReportComponent {
 
   protected hasEditPermission(): boolean {
     return this.auth.hasPermission('Accounting.FiscalYear.Edit');
+  }
+
+  protected statusSeverity(d: FiscalYearDetailDto): 'success' | 'secondary' {
+    return d.isClosed ? 'secondary' : 'success';
   }
 
   protected hasPeriodEditPermission(): boolean {
@@ -197,8 +251,34 @@ export class FiscalYearDetailsComponent extends BaseReportComponent {
     if (!id || !this.hasEditPermission()) {
       return;
     }
-    const msg = this.i18n.translate('fiscalYearDetails.confirmCloseYear');
-    if (!globalThis.confirm?.(msg)) {
+    this.pendingConfirmAction.set('closeYear');
+    this.pendingPeriod.set(null);
+    this.confirmVisible.set(true);
+  }
+
+  protected executeConfirm(): void {
+    const action = this.pendingConfirmAction();
+    if (action === 'closeYear') {
+      this.executeCloseYear();
+      return;
+    }
+    if (action === 'togglePeriod') {
+      this.executeTogglePeriod();
+    }
+  }
+
+  protected closeConfirm(): void {
+    if (this.saving() || this.rowBusyPublicId()) {
+      return;
+    }
+    this.confirmVisible.set(false);
+    this.pendingConfirmAction.set(null);
+    this.pendingPeriod.set(null);
+  }
+
+  private executeCloseYear(): void {
+    const id = this.publicId();
+    if (!id || !this.hasEditPermission()) {
       return;
     }
     this.saving.set(true);
@@ -206,7 +286,10 @@ export class FiscalYearDetailsComponent extends BaseReportComponent {
       .close(id)
       .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.loadAll(),
+        next: () => {
+          this.closeConfirm();
+          this.loadAll();
+        },
         error: (err: unknown) => this.error.set(this.resolveError(err)),
       });
   }
@@ -216,10 +299,15 @@ export class FiscalYearDetailsComponent extends BaseReportComponent {
     if (!fyId || !this.hasPeriodEditPermission()) {
       return;
     }
-    const msg = period.isClosed
-      ? this.i18n.translate('fiscalYearDetails.confirmReopenPeriod')
-      : this.i18n.translate('fiscalYearDetails.confirmClosePeriod');
-    if (!globalThis.confirm?.(msg)) {
+    this.pendingConfirmAction.set('togglePeriod');
+    this.pendingPeriod.set(period);
+    this.confirmVisible.set(true);
+  }
+
+  private executeTogglePeriod(): void {
+    const period = this.pendingPeriod();
+    const fyId = this.publicId();
+    if (!period || !fyId || !this.hasPeriodEditPermission()) {
       return;
     }
     this.rowBusyPublicId.set(period.publicId);
@@ -232,7 +320,10 @@ export class FiscalYearDetailsComponent extends BaseReportComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: () => this.loadPeriodsAndDetail(fyId),
+        next: () => {
+          this.closeConfirm();
+          this.loadPeriodsAndDetail(fyId);
+        },
         error: (err: unknown) => this.error.set(this.resolveError(err)),
       });
   }

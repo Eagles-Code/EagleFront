@@ -1,32 +1,41 @@
 <div class="lrd-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="lrd-banner lrd-banner--warn">{{ 'leaveRequests.noPermission' | translate }}</div>
-  } @else {
-    <header class="surface-card lrd-topbar">
-      <div>
-        <button type="button" class="lrd-back" (click)="back()">
-          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
-          {{ 'leaveRequests.backToList' | translate }}
-        </button>
-        <h1>{{ 'leaveRequestDetails.pageTitle' | translate }} @if (detail(); as d) { <span>#{{ d.publicId.slice(0, 8) }}</span> }</h1>
-      </div>
-      <app-print-export-toolbar
-        resourceCode="hr.leave-request"
-        [disabled]="!detail()"
-        (printClick)="print()"
-        (exportPdfClick)="exportPdf()"
-        (exportExcelClick)="exportExcel()"
-        (exportCsvClick)="exportCsv()"
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'leaveRequests.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'leaveRequests.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'leaveRequests.backToList' | translate }}</span>
+
+  <ng-container detailStatus>
+    @if (detail(); as d) {
+      <app-status-badge
+        [label]="statusLabelKey(d.status) | translate"
+        [severity]="statusSeverity(statusBadgeClass(d.status))"
       />
-    </header>
-
-    @if (error()) {
-      <div class="lrd-banner lrd-banner--error" role="alert">{{ error() }}</div>
     }
+  </ng-container>
 
-    @if (loading()) {
-      <p class="lrd-loading">{{ 'leaveRequests.loading' | translate }}</p>
-    } @else if (detail(); as d) {
+  <ng-container pageActions>
+    <app-button
+      [label]="'leaveRequests.backToList' | translate"
+      variant="outlined"
+      (clicked)="back()"
+    />
+    <app-print-export-toolbar
+      resourceCode="hr.leave-request"
+      [disabled]="!detail()"
+      (printClick)="print()"
+      (exportPdfClick)="exportPdf()"
+      (exportExcelClick)="exportExcel()"
+      (exportCsvClick)="exportCsv()"
+    />
+  </ng-container>
+
+  @if (detail(); as d) {
       <main class="lrd-grid">
         <section class="lrd-main">
           <article class="surface-card lrd-employee-card">
@@ -137,6 +146,6 @@
           </section>
         </aside>
       </main>
-    }
   }
+</app-details-page>
 </div>

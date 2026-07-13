@@ -1,311 +1,7 @@
-/* Eagle design tokens — Design/01-Auth-Identity/professional_enterprise_logic/DESIGN.md */
+/* Eagle ERP — global styles entry. Design tokens live in app/shared/styles. */
 
+@use 'app/shared/styles' as *;
 @use 'app/core/forms/form-controls' as form;
-
-@mixin eagle-theme-light {
-  --color-primary: #002045;
-  //--color-primary: #03a9f4;
-  --color-on-primary: #ffffff;
-  --color-primary-container: #1a365d;
-  --color-on-primary-container: #86a0cd;
-  //--color-primary-container: #2196f3;
-  //--color-on-primary-container: #eee;
-  --color-primary-fixed: #d6e3ff;
-  --color-primary-fixed-dim: #adc7f7;
-  --color-on-primary-fixed: #001b3c;
-  --color-inverse-primary: #adc7f7;
-
-  --color-secondary: #555f71;
-  --color-on-secondary: #ffffff;
-  --color-secondary-container: #d6e0f6;
-  --color-on-secondary-container: #596376;
-  --color-secondary-fixed: #d9e3f9;
-
-  --color-tertiary: #00213e;
-  --color-on-tertiary: #ffffff;
-  --color-tertiary-container: #003762;
-  --color-on-tertiary-container: #58a2f0;
-
-  --color-background: #f7fafc;
-  --color-on-background: #181c1e;
-  --color-surface: #f7fafc;
-  --color-on-surface: #181c1e;
-  --color-on-surface-variant: #43474e;
-  --color-surface-variant: #e0e3e5;
-  --color-surface-lowest: #ffffff;
-  --color-surface-container-low: #f1f4f6;
-  --color-surface-container: #ebeef0;
-  --color-surface-container-high: #e5e9eb;
-  --color-surface-container-highest: #e0e3e5;
-  --color-surface-tint: #455f88;
-  --color-inverse-surface: #2d3133;
-  --color-inverse-on-surface: #eef1f3;
-  --color-outline: #74777f;
-  --color-outline-variant: #c4c6cf;
-  --color-card-border: #edf2f7;
-
-  --color-error: #ba1a1a;
-  --color-on-error: #ffffff;
-  --color-error-container: #ffdad6;
-  --color-on-error-container: #93000a;
-
-  /* Semantic: primary / secondary / success / info / warning / danger / disabled */
-  --color-success: #1b5e20;
-  --color-on-success: #ffffff;
-  --color-success-container: #c8e6c9;
-  --color-on-success-container: #1b3d1f;
-
-  --color-info: #01579b;
-  --color-on-info: #ffffff;
-  --color-info-container: #b3e5fc;
-  --color-on-info-container: #003963;
-
-  --color-warning: #e65100;
-  --color-on-warning: #ffffff;
-  --color-warning-container: #ffe0b2;
-  --color-on-warning-container: #5c2e00;
-
-  --color-danger: #ba1a1a;
-  --color-on-danger: #ffffff;
-  --color-danger-container: #ffdad6;
-  --color-on-danger-container: #93000a;
-
-  --color-disabled-bg: #e0e3e5;
-  --color-disabled-fg: #74777f;
-
-  @include hr-enterprise-vars;
-}
-
-@mixin hr-enterprise-vars {
-  --hr-surface: var(--color-surface);
-  --hr-surface-container-lowest: var(--color-surface-lowest);
-  --hr-on-surface: var(--color-on-surface);
-  --hr-on-surface-variant: var(--color-on-surface-variant);
-  --hr-primary: var(--color-primary);
-  --hr-on-primary: var(--color-on-primary);
-  --hr-primary-container: var(--color-primary-container);
-  --hr-on-primary-container: var(--color-on-primary-container);
-  --hr-primary-fixed: var(--color-primary-fixed);
-  --hr-secondary: var(--color-secondary);
-  --hr-secondary-container: var(--color-secondary-container);
-  --hr-on-secondary-container: var(--color-on-secondary-container);
-  --hr-tertiary-container: var(--color-tertiary-container);
-  --hr-surface-container-low: var(--color-surface-container-low);
-  --hr-surface-container: var(--color-surface-container);
-  --hr-surface-container-highest: var(--color-surface-container-highest);
-  --hr-outline: var(--color-outline);
-  --hr-outline-variant: var(--color-outline-variant);
-  --hr-card-border: var(--color-card-border);
-  --hr-error: var(--color-error);
-  --hr-error-container: var(--color-error-container);
-  --hr-on-error-container: var(--color-on-error-container);
-  --hr-inverse-surface: var(--color-inverse-surface);
-  --hr-inverse-on-surface: var(--color-inverse-on-surface);
-  --hr-radius-input: var(--radius-default);
-  --hr-radius-card: var(--radius-card);
-  --hr-font-display: var(--font-display-lg);
-  --hr-font-headline: var(--font-headline-md);
-  --hr-font-title: var(--font-title-sm);
-  --hr-font-body: var(--font-body-md);
-  --hr-font-label: var(--font-label-md);
-  --hr-shadow-card: var(--shadow-elev-1);
-}
-
-@mixin eagle-theme-dark {
-  --color-primary: #adc7f7;
-  --color-on-primary: #001b3c;
-  --color-primary-container: #2d476f;
-  --color-on-primary-container: #d6e3ff;
-  --color-primary-fixed: #d6e3ff;
-  --color-primary-fixed-dim: #adc7f7;
-  --color-on-primary-fixed: #001b3c;
-  --color-inverse-primary: #adc7f7;
-
-  --color-secondary: #bdc7dc;
-  --color-on-secondary: #121c2c;
-  --color-secondary-container: #3d4759;
-  --color-on-secondary-container: #d9e3f9;
-  --color-secondary-fixed: #d9e3f9;
-
-  --color-tertiary: #9fcaff;
-  --color-on-tertiary: #001d37;
-  --color-tertiary-container: #00497e;
-  --color-on-tertiary-container: #d2e4ff;
-
-  --color-background: #121418;
-  --color-on-background: #eef1f3;
-  --color-surface: #121418;
-  --color-on-surface: #eef1f3;
-  --color-on-surface-variant: #c4c6cf;
-  --color-surface-variant: #353a40;
-  --color-surface-lowest: #1a1e22;
-  --color-surface-container-low: #1f2328;
-  --color-surface-container: #252a2f;
-  --color-surface-container-high: #2d3136;
-  --color-surface-container-highest: #353a40;
-  --color-surface-tint: #86a0cd;
-  --color-inverse-surface: #eef1f3;
-  --color-inverse-on-surface: #2d3133;
-  --color-outline: #8e9199;
-  --color-outline-variant: #43474e;
-  --color-card-border: #43474e;
-
-  --color-error: #ffb4ab;
-  --color-on-error: #690005;
-  --color-error-container: #93000a;
-  --color-on-error-container: #ffdad6;
-
-  --color-success: #a5d6a7;
-  --color-on-success: #003300;
-  --color-success-container: #1b5e20;
-  --color-on-success-container: #c8e6c9;
-
-  --color-info: #81d4fa;
-  --color-on-info: #001e2f;
-  --color-info-container: #01579b;
-  --color-on-info-container: #e1f5fe;
-
-  --color-warning: #ffcc80;
-  --color-on-warning: #4a2000;
-  --color-warning-container: #e65100;
-  --color-on-warning-container: #fff3e0;
-
-  --color-danger: #ffb4ab;
-  --color-on-danger: #690005;
-  --color-danger-container: #93000a;
-  --color-on-danger-container: #ffdad6;
-
-  --color-disabled-bg: #353a40;
-  --color-disabled-fg: #8e9199;
-
-  @include hr-enterprise-vars;
-}
-
-/* Explicit user theme only (no prefers-color-scheme). */
-:root,
-[data-theme='light'] {
-  @include eagle-theme-light;
-  color-scheme: light;
-}
-
-[data-theme='dark'] {
-  @include eagle-theme-dark;
-  color-scheme: dark;
-}
-
-/*
-  Typography stacks:
-  - Arabic: Noto Sans Arabic first (readable RTL body copy).
-  - English / Latin: Inter first (matches Design typography).
-*/
-:root {
-  --font-family-ar: 'Noto Sans Arabic', 'Inter', system-ui, sans-serif;
-  --font-family-en: 'Inter', 'Noto Sans Arabic', system-ui, sans-serif;
-  --font-family-mono: 'IBM Plex Mono', ui-monospace, monospace;
-
-  --font-family: var(--font-family-en);
-  --font-display-lg: 700 2rem/2.5rem var(--font-family-en);
-  --font-headline-md: 600 1.5rem/2rem var(--font-family-en);
-  --font-headline-sm: 600 1.125rem/1.5rem var(--font-family-en);
-  --font-title-sm: 600 1.125rem/1.5rem var(--font-family-en);
-  --font-title-lg: 600 1.5rem/2rem var(--font-family-en);
-  --font-body-md: 400 1rem/1.5rem var(--font-family-en);
-  --font-body-sm: 400 0.875rem/1.25rem var(--font-family-en);
-  --font-label-bold: 600 0.875rem/1rem var(--font-family-en);
-  --font-label-md: 600 0.875rem/1rem var(--font-family-en);
-  --font-label-lg: 600 1rem/1.25rem var(--font-family-en);
-  --font-data-mono: 400 0.8125rem/1.125rem var(--font-family-mono);
-
-  --radius-sm: 0.125rem;
-  --radius-default: 0.25rem;
-  --radius-md: 0.375rem;
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.75rem;
-  --radius-card: 0.5rem;
-  --radius-full: 9999px;
-
-  --shadow-elev-1: 0 1px 3px rgb(0 32 69 / 0.08);
-  --shadow-elev-2: 0 4px 12px rgb(0 32 69 / 0.12);
-
-  /* Spacing scale (4px base, aligned with Design spacing.unit) */
-  --space-xs: 0.25rem;
-  --space-sm: 0.5rem;
-  --space-md: 1rem;
-  --space-lg: 1.5rem;
-  --space-xl: 2rem;
-
-  /* Aliases for layout (margins / padding naming from plan) */
-  --margin-xs: var(--space-xs);
-  --margin-sm: var(--space-sm);
-  --margin-md: var(--space-md);
-  --margin-lg: var(--space-lg);
-  --margin-xl: var(--space-xl);
-  --padding-xs: var(--space-xs);
-  --padding-sm: var(--space-sm);
-  --padding-md: var(--space-md);
-  --padding-lg: var(--space-lg);
-  --padding-xl: var(--space-xl);
-  --margin-mobile: 16px;
-  --margin-desktop: 32px;
-
-  /* Form control tokens — Design/NewHR/professional_enterprise_logic/DESIGN.md */
-  --control-height: 2.75rem;
-  --control-height-compact: 2.5rem;
-  --control-radius: var(--radius-default);
-  --control-border: 1px solid var(--color-outline-variant);
-  --control-bg: var(--color-surface-container-low);
-  --control-focus-ring: 0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent);
-  --form-field-gap: var(--space-xs);
-  --form-footer-gap: var(--space-xs);
-}
-
-html[lang='ar'],
-html[lang|='ar'] {
-  --font-family: var(--font-family-ar);
-  --font-display-lg: 700 2rem/2.5rem var(--font-family-ar);
-  --font-headline-md: 600 1.5rem/2rem var(--font-family-ar);
-  --font-headline-sm: 600 1.125rem/1.5rem var(--font-family-ar);
-  --font-title-sm: 600 1.125rem/1.5rem var(--font-family-ar);
-  --font-title-lg: 600 1.5rem/2rem var(--font-family-ar);
-  --font-body-md: 400 1rem/1.5rem var(--font-family-ar);
-  --font-body-sm: 400 0.875rem/1.25rem var(--font-family-ar);
-  --font-label-bold: 600 0.875rem/1rem var(--font-family-ar);
-  --font-label-md: 600 0.875rem/1rem var(--font-family-ar);
-  --font-label-lg: 600 1rem/1.25rem var(--font-family-ar);
-}
-
-html[lang|='en'] {
-  --font-family: var(--font-family-en);
-  --font-display-lg: 700 2rem/2.5rem var(--font-family-en);
-  --font-headline-md: 600 1.5rem/2rem var(--font-family-en);
-  --font-headline-sm: 600 1.125rem/1.5rem var(--font-family-en);
-  --font-title-sm: 600 1.125rem/1.5rem var(--font-family-en);
-  --font-title-lg: 600 1.5rem/2rem var(--font-family-en);
-  --font-body-md: 400 1rem/1.5rem var(--font-family-en);
-  --font-body-sm: 400 0.875rem/1.25rem var(--font-family-en);
-  --font-label-bold: 600 0.875rem/1rem var(--font-family-en);
-  --font-label-md: 600 0.875rem/1rem var(--font-family-en);
-  --font-label-lg: 600 1rem/1.25rem var(--font-family-en);
-}
-
-.material-symbols-outlined {
-  font-family: 'Material Symbols Outlined';
-  font-weight: normal;
-  font-style: normal;
-  font-size: 1.5rem;
-  line-height: 1;
-  letter-spacing: normal;
-  text-transform: none;
-  display: inline-block;
-  white-space: nowrap;
-  word-wrap: normal;
-  direction: ltr;
-  font-variation-settings:
-    'FILL' 0,
-    'wght' 400,
-    'GRAD' 0,
-    'opsz' 24;
-}
 
 *,
 *::before,
@@ -327,6 +23,25 @@ body {
 
 html[lang|='en'] body {
   font-family: var(--font-family-en);
+}
+
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 1.5rem;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-variation-settings:
+    'FILL' 0,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 24;
 }
 
 /*
@@ -383,6 +98,7 @@ textarea:-webkit-autofill,
 textarea:-webkit-autofill:hover,
 textarea:-webkit-autofill:focus,
 select:-webkit-autofill,
+select:-webkit-autofill:hover,
 select:-webkit-autofill:focus {
   -webkit-text-fill-color: var(--color-on-surface);
   caret-color: var(--color-on-surface);
@@ -397,7 +113,7 @@ select:-webkit-autofill:focus {
 
 [data-theme='dark'] .surface-card {
   border-color: var(--color-outline-variant);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  box-shadow: var(--shadow-elev-1);
 }
 
 .app-field-error {
@@ -477,10 +193,25 @@ div[class$='-field'] {
   font-size: 0.75rem;
 }
 
-.app-chip--draft { background: var(--color-surface-container); color: var(--color-on-surface-variant); }
-.app-chip--pending { background: var(--color-warning-container); color: var(--color-on-warning-container); }
-.app-chip--success { background: var(--color-success-container); color: var(--color-on-success-container); }
-.app-chip--error { background: var(--color-error-container); color: var(--color-on-error-container); }
+.app-chip--draft {
+  background: var(--color-surface-container);
+  color: var(--color-on-surface-variant);
+}
+
+.app-chip--pending {
+  background: var(--color-warning-container);
+  color: var(--color-on-warning-container);
+}
+
+.app-chip--success {
+  background: var(--color-success-container);
+  color: var(--color-on-success-container);
+}
+
+.app-chip--error {
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+}
 
 /* ── Form fields ── */
 .app-field {
@@ -518,13 +249,6 @@ input.app-input[type='password'] {
 
 .app-select {
   @include form.eagle-form-select-rules;
-}
-
-[dir='rtl'] .app-select,
-html[lang|='ar'] .app-select {
-  background-position:
-    1.35rem calc(50% + 0.1rem),
-    1rem calc(50% + 0.1rem);
 }
 
 /* Unify textarea height inside field shells when rows is not set */
@@ -575,7 +299,7 @@ div[class$='-field'] textarea[rows],
   height: 1.5rem;
   border-radius: var(--radius-full);
   background: var(--color-outline-variant);
-  transition: background 0.18s ease;
+  transition: background var(--ds-duration-normal) var(--ds-easing-standard);
 }
 
 .app-switch__track::after {
@@ -587,11 +311,11 @@ div[class$='-field'] textarea[rows],
   height: 1.15rem;
   border-radius: 50%;
   background: var(--color-surface);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+  box-shadow: var(--shadow-elev-1);
   transform: translateY(-50%);
   transition:
-    inset-inline-start 0.18s ease,
-    background 0.18s ease;
+    inset-inline-start var(--ds-duration-normal) var(--ds-easing-standard),
+    background var(--ds-duration-normal) var(--ds-easing-standard);
 }
 
 .app-switch__input:checked + .app-switch__track {
@@ -713,21 +437,15 @@ div[class$='-field'] textarea[rows],
   font-variant-numeric: tabular-nums;
   color: var(--color-on-surface);
   transition:
-    background 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+    background var(--ds-duration-fast) var(--ds-easing-standard),
+    border-color var(--ds-duration-fast) var(--ds-easing-standard),
+    color var(--ds-duration-fast) var(--ds-easing-standard);
 }
 
 .app-pagination__btn .material-symbols-outlined,
 .app-pagination .material-symbols-outlined {
   font-size: 1.25rem;
   color: inherit;
-}
-
-/* RTL: prev/next chevrons are authored LTR — mirror in Arabic layout */
-[dir='rtl'] .app-pagination__btn .material-symbols-outlined,
-[dir='rtl'] .app-pagination .material-symbols-outlined {
-  transform: scaleX(-1);
 }
 
 .app-pagination__btn:not(:disabled):not(.app-pagination__btn--active):hover {
@@ -749,6 +467,27 @@ div[class$='-field'] textarea[rows],
 
 .app-pagination__btn--active .material-symbols-outlined {
   color: inherit;
+}
+
+/* Enterprise AppTable filter overlay width (PrimeNG demo: w-80) */
+.app-table-filter-overlay {
+  inline-size: 20rem;
+  max-inline-size: calc(100vw - 2rem);
+}
+
+/* Feature loading cards must not swallow AppTable toolbar clicks */
+[class*='-table-card--busy'] .app-table__bar {
+  pointer-events: auto;
+  position: relative;
+  z-index: 4;
+}
+
+/* Keep table footer selects/overlays above clipped ancestors */
+.p-select-overlay,
+.p-multiselect-overlay,
+.p-datepicker-panel,
+.p-popover {
+  z-index: 1200 !important;
 }
 
 /* Enterprise UI primitives (HR + app-wide) */

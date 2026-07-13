@@ -1,27 +1,23 @@
-<div class="hrq-page hr-enterprise-page">
-  @if (!hasViewPermission()) {
-    <div class="hrq-banner hrq-banner--warn">{{ 'hrRequests.noPermission' | translate }}</div>
-  } @else {
-    <div class="hr-page-head">
-      <div>
-        <h1 class="hr-page-head__title">{{ 'hrRequests.pageTitle' | translate }}</h1>
-        <p style="margin: 0.35rem 0 0; color: var(--hr-on-surface-variant); font-size: 1rem">{{ 'hrRequests.pageDescription' | translate }}</p>
-      </div>
-      <div class="hr-page-head__actions">
-        <button type="button" class="hr-btn hr-btn--outline" disabled>
-          <span class="material-symbols-outlined" translate="no">download</span>
-          {{ 'hrRequests.export' | translate }}
-        </button>
-        <button type="button" class="hr-btn hr-btn--primary" [disabled]="!hasCreatePermission()" (click)="openCreate()">
-          <span class="material-symbols-outlined" translate="no">add</span>
-          {{ 'hrRequests.newRequest' | translate }}
-        </button>
-      </div>
-    </div>
-
-    @if (error()) {
-      <div class="hrq-banner hrq-banner--error">{{ error() }}</div>
-    }
+<app-list-page
+  class="hrq-page hr-enterprise-page"
+  [title]="'hrRequests.pageTitle' | translate"
+  [description]="'hrRequests.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'hrRequests.noPermission' | translate"
+>
+  <button pageActions type="button" class="hr-btn hr-btn--outline" disabled>
+    <span class="material-symbols-outlined" translate="no">download</span>
+    {{ 'hrRequests.export' | translate }}
+  </button>
+  <app-button
+    pageActions
+    [label]="'hrRequests.newRequest' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    (clicked)="openCreate()"
+  />
 
     <div class="hr-bento hr-bento--4">
       <app-hr-bento-card [label]="'hrRequests.kpiLoan' | translate" [value]="loanCount()" icon="payments" variant="enterprise-loan" />
@@ -147,5 +143,4 @@
         </nav>
       </footer>
     </div>
-  }
-</div>
+</app-list-page>

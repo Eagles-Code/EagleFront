@@ -1,23 +1,29 @@
-<div class="pd-page" [attr.data-locale]="lang()">
-  @if (!hasViewPermission()) {
-    <div class="pd-banner pd-banner--warn" role="status">{{ 'partnerDetails.noPermission' | translate }}</div>
-  } @else {
-    @if (error()) {
-      <div class="pd-banner pd-banner--error" role="alert">{{ error() }}</div>
-    }
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'partnerDetails.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'partnerDetails.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'partnerDetails.breadcrumb' | translate }}</span>
 
-    <header class="pd-masthead">
-      <div>
-        <p class="pd-masthead__breadcrumb">{{ 'partnerDetails.breadcrumb' | translate }}</p>
-        <h1 class="pd-masthead__title">{{ displayName() || ('partnerDetails.pageTitle' | translate) }}</h1>
-        @if (detail(); as d) {
-          <p class="pd-masthead__code">{{ d.code }}</p>
-        }
-      </div>
-      <div class="pd-masthead__actions">
-        <button type="button" class="pd-btn pd-btn--outline" (click)="back()">
-          {{ 'partnerForm.cancel' | translate }}
-        </button>
+  <ng-container detailStatus>
+    @if (detail(); as d) {
+      <app-status-badge
+        [label]="(d.isActive ? 'partnerManagement.statusActive' : 'partnerManagement.statusInactive') | translate"
+        [severity]="statusSeverity(d)"
+      />
+    }
+  </ng-container>
+
+  <ng-container pageActions>
+        <app-button
+          [label]="'partnerForm.cancel' | translate"
+          variant="outlined"
+          (clicked)="back()"
+        />
         <app-print-export-toolbar
           resourceCode="partners.partner"
           [disabled]="!detail()"
@@ -36,12 +42,9 @@
           <span class="material-symbols-outlined" translate="no">edit</span>
           {{ 'partnerDetails.editData' | translate }}
         </button>
-      </div>
-    </header>
+  </ng-container>
 
-    @if (loading()) {
-      <p class="pd-loading">{{ 'partnerDetails.loading' | translate }}</p>
-    } @else if (detail(); as d) {
+    @if (detail(); as d) {
       <div class="pd-cards">
         <section class="surface-card pd-card">
           <h2>{{ 'partnerDetails.cardAccountStatus' | translate }}</h2>
@@ -175,6 +178,5 @@
           }
         }
       </section>
-    }
   }
-</div>
+</app-details-page>

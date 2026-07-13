@@ -64,6 +64,7 @@ import { ProductsService } from '../../../../core/products/products.service';
 import { UnitsService } from '../../../../core/units/units.service';
 import { WarehousesService } from '../../../../core/warehouses/warehouses.service';
 import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
+import { AppButtonComponent, AppFormPageComponent } from '../../../../shared/components';
 import { ReportCurrencyService } from '../../../accounting-reports/report-currency.service';
 import { userDefaultCurrencyCode } from '../../../accounting-reports/report-currency.util';
 import { buildPurchaseRequestPrintDocument } from '../purchase-request-print.util';
@@ -108,7 +109,7 @@ function newLocalLineId(): string {
 
 @Component({
   selector: 'app-add-edit-purchase-request',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, FormFieldFooterComponent],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, FormFieldFooterComponent, AppFormPageComponent, AppButtonComponent],
   templateUrl: './add-edit-purchase-request.component.html',
   styleUrls: [
     '../../../inventory/inventory-transfers/_inventory-document-form.scss',

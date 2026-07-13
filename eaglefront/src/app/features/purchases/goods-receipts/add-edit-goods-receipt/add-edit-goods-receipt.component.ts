@@ -7,6 +7,7 @@ import { EMPTY, Subject, catchError, debounceTime, finalize, map, of, switchMap 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { AppFormPageComponent } from '../../../../shared/components';
 import { authHasGoodsReceiptCreatePermission } from '../../../../core/purchases/goods-receipt-permissions';
 import { GoodsReceiptsService } from '../../../../core/purchases/goods-receipts.service';
 import {
@@ -46,7 +47,7 @@ interface ReceiveLineDraft {
 
 @Component({
   selector: 'app-add-edit-goods-receipt',
-  imports: [TranslatePipe, DecimalPipe, RouterLink, FormsModule],
+  imports: [TranslatePipe, DecimalPipe, RouterLink, FormsModule, AppFormPageComponent],
   templateUrl: './add-edit-goods-receipt.component.html',
   styleUrl: './add-edit-goods-receipt.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

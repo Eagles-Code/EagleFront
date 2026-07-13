@@ -15,6 +15,7 @@ import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { AppListPageComponent } from '../../../shared/components';
 import {
   InventoryMovementsAggregator,
   MOVEMENTS_MAX_PRODUCTS_WARN,
@@ -50,7 +51,7 @@ interface ChartDayBucket {
 
 @Component({
   selector: 'app-inventory-movement-management',
-  imports: [TranslatePipe, RouterLink, PrintExportToolbarComponent],
+  imports: [AppListPageComponent, TranslatePipe, RouterLink, PrintExportToolbarComponent],
   templateUrl: './inventory-movement-management.component.html',
   styleUrl: './inventory-movement-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

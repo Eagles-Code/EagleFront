@@ -27,6 +27,7 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { AccountLookupDto } from '../../../core/models/account.model';
 import { accountLookupLabel } from '../../accounts/account-tree.util';
+import { AppFormPageComponent } from '../../../shared/components';
 
 type AccountFieldKey =
   | 'assetAccountPublicId'
@@ -41,7 +42,7 @@ interface AccountFieldConfig {
 
 @Component({
   selector: 'app-add-edit-asset-category',
-  imports: [TranslatePipe, ReactiveFormsModule, FormFieldComponent, RouterLink],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldComponent, RouterLink, AppFormPageComponent],
   templateUrl: './add-edit-asset-category.component.html',
   styleUrl: './add-edit-asset-category.component.scss',
 })

@@ -14,10 +14,11 @@ import type { EmployeeLookupItemDto } from '../../../core/models/employee.model'
 import type { LeaveRequestBalanceSummaryDto } from '../../../core/models/leave-request.model';
 import type { LeaveTypeLookupItemDto } from '../../../core/models/leave-type.model';
 import { calculateInclusiveDays, resolveLeaveRequestError } from '../leave-request.util';
+import { AppFormPageComponent } from '../../../shared/components';
 
 @Component({
   selector: 'app-add-edit-leave-request',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, AppFormPageComponent],
   templateUrl: './add-edit-leave-request.component.html',
   styleUrl: './add-edit-leave-request.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

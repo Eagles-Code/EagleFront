@@ -1,26 +1,19 @@
-<div class="grn-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasCreatePermission()) {
-    <div class="grn-banner grn-banner--warn" role="status">
-      {{ 'rfqForm.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="surface-card grn-topbar">
-      <div>
-        <a routerLink="/app/purchases/rfqs" class="grn-back">
-          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
-          {{ 'rfqForm.back' | translate }}
-        </a>
-        <h1>{{ 'rfqForm.pageTitle' | translate }}</h1>
-      </div>
-      <button type="button" class="grn-btn grn-btn--primary" [disabled]="saving()" (click)="save()">
-        <span class="material-symbols-outlined" translate="no">save</span>
-        {{ 'rfqForm.save' | translate }}
-      </button>
-    </header>
+<app-form-page
+  class="grn-page"
+  [attr.data-locale]="i18n.lang()"
+  [title]="'rfqForm.pageTitle' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [noPermission]="!hasCreatePermission()"
+  [permissionTitle]="'rfqForm.noPermission' | translate"
+  [showDefaultActions]="false"
+>
+  <span pageBreadcrumb>{{ 'rfqForm.back' | translate }}</span>
 
-    @if (error()) {
-      <div class="grn-banner grn-banner--error" role="alert">{{ error() }}</div>
-    }
+  <button pageActions type="button" class="grn-btn grn-btn--primary" [disabled]="saving()" (click)="save()">
+    <span class="material-symbols-outlined" translate="no">save</span>
+    {{ 'rfqForm.save' | translate }}
+  </button>
 
     <section class="surface-card grn-card">
       <h2>{{ 'rfqForm.sectionHeader' | translate }}</h2>
@@ -103,5 +96,4 @@
         </table>
       </div>
     </section>
-  }
-</div>
+</app-form-page>

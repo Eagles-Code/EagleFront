@@ -48,6 +48,7 @@ import {
   authHasPurchaseReturnCreatePermission,
   authHasPurchaseReturnEditPermission,
 } from '../../../../core/purchases/purchase-return-permissions';
+import { AppButtonComponent, AppFormPageComponent } from '../../../../shared/components';
 import { resolvePurchaseReturnError, isPurchaseReturnQtyExceededError } from '../../../../core/purchases/purchase-return-error.util';
 import { PurchaseReturnsService } from '../../../../core/purchases/purchase-returns.service';
 import {
@@ -101,7 +102,7 @@ function todayDateInput(): string {
 
 @Component({
   selector: 'app-add-edit-purchase-return',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, DocumentAttachmentsSectionComponent],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, DocumentAttachmentsSectionComponent, AppFormPageComponent, AppButtonComponent],
   templateUrl: './add-edit-purchase-return.component.html',
   styleUrls: [
     '../../../inventory/inventory-transfers/_inventory-document-form.scss',

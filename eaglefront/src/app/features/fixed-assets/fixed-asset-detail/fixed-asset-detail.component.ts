@@ -44,12 +44,21 @@ import {
   formatFixedAssetDate,
   localizedName,
 } from '../fixed-assets.util';
+import { AppButtonComponent } from '../../../shared/components';
+import { AppDetailsPageComponent } from '../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../shared/components';
 
 type DetailTab = 'info' | 'depreciation' | 'journals' | 'maintenance' | 'attachments' | 'transfers';
 
 @Component({
   selector: 'app-fixed-asset-detail',
-  imports: [TranslatePipe, DocumentAttachmentsSectionComponent],
+  imports: [
+    TranslatePipe,
+    DocumentAttachmentsSectionComponent,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './fixed-asset-detail.component.html',
   styleUrl: './fixed-asset-detail.component.scss',
 })
@@ -74,6 +83,13 @@ export class FixedAssetDetailComponent {
   protected readonly menuOpen = signal(false);
 
   protected readonly publicId = computed(() => this.route.snapshot.paramMap.get('publicId') ?? '');
+
+  protected readonly pageTitle = computed(() => {
+    const d = this.detail();
+    return d ? this.displayName(d) : this.i18n.translate('fixedAssets.assetDetail.pageTitle');
+  });
+
+  protected readonly pageDescription = computed(() => this.detail()?.code ?? null);
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
@@ -161,6 +177,13 @@ export class FixedAssetDetailComponent {
   protected formatMoney = (v: number) => this.currencyFormat.format(v);
   protected statusLabel = fixedAssetStatusLabelKey;
   protected statusClass = fixedAssetStatusBadgeClass;
+
+  protected statusSeverity(className: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    if (className.includes('active') || className.includes('complete')) return 'success';
+    if (className.includes('draft') || className.includes('pending')) return 'warn';
+    if (className.includes('dispose') || className.includes('cancel')) return 'danger';
+    return 'secondary';
+  }
 
   protected toggleMenu(event: Event): void {
     event.stopPropagation();

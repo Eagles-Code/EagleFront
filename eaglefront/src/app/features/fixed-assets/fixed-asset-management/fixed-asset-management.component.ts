@@ -29,6 +29,7 @@ import type { BranchListItemDto } from '../../../core/models/branch.model';
 import type { CostCenterLookupDto } from '../../../core/models/cost-center.model';
 import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { AppListPageComponent } from '../../../shared/components';
 import {
   FIXED_ASSET_STATUS_FILTERS,
   fixedAssetIcon,
@@ -44,7 +45,7 @@ import {
 @Component({
   selector: 'app-fixed-asset-management',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [AppListPageComponent, TranslatePipe],
   templateUrl: './fixed-asset-management.component.html',
   styleUrl: './fixed-asset-management.component.scss',
 })

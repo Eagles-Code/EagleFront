@@ -1,36 +1,37 @@
 <div class="fa-page fa-page--form-footer" [attr.data-locale]="i18n.lang()">
-  @if (!canAccessPage()) {
-    <div class="fa-banner fa-banner--warn">{{ 'fixedAssets.common.noPermission' | translate }}</div>
-  } @else {
-    <header class="fa-form-header">
-      <div class="fa-masthead__intro">
-        <h1 class="fa-title">{{ pageTitleKey() | translate }}</h1>
-        <p class="fa-subtitle">{{ 'fixedAssets.assetForm.pageDescription' | translate }}</p>
+  <app-form-page
+    [title]="pageTitleKey() | translate"
+    [description]="'fixedAssets.assetForm.pageDescription' | translate"
+    [loading]="loading()"
+    [saving]="saving()"
+    [error]="error()"
+    [noPermission]="!canAccessPage()"
+    [permissionTitle]="'fixedAssets.common.noPermission' | translate"
+    [cancelLabel]="'fixedAssets.assetForm.cancelOrder' | translate"
+    [saveLabel]="'fixedAssets.assetForm.saveData' | translate"
+    [saveDisabled]="!hasSavePermission()"
+    (cancel)="cancel()"
+    (save)="save()"
+  >
+    @if (isCreate()) {
+      <div pageActions class="fa-mode-toggle" role="tablist">
+        <button
+          type="button"
+          class="fa-mode-toggle__btn"
+          [class.fa-mode-toggle__btn--active]="entryMode() === 'manual'"
+          (click)="setEntryMode('manual')"
+        >
+          {{ 'fixedAssets.assetForm.modeManual' | translate }}
+        </button>
+        <button
+          type="button"
+          class="fa-mode-toggle__btn"
+          [class.fa-mode-toggle__btn--active]="entryMode() === 'invoice'"
+          (click)="setEntryMode('invoice')"
+        >
+          {{ 'fixedAssets.assetForm.modeInvoice' | translate }}
+        </button>
       </div>
-      @if (isCreate()) {
-        <div class="fa-mode-toggle" role="tablist">
-          <button
-            type="button"
-            class="fa-mode-toggle__btn"
-            [class.fa-mode-toggle__btn--active]="entryMode() === 'manual'"
-            (click)="setEntryMode('manual')"
-          >
-            {{ 'fixedAssets.assetForm.modeManual' | translate }}
-          </button>
-          <button
-            type="button"
-            class="fa-mode-toggle__btn"
-            [class.fa-mode-toggle__btn--active]="entryMode() === 'invoice'"
-            (click)="setEntryMode('invoice')"
-          >
-            {{ 'fixedAssets.assetForm.modeInvoice' | translate }}
-          </button>
-        </div>
-      }
-    </header>
-
-    @if (error()) {
-      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
     }
 
     @if (entryMode() === 'invoice' && isCreate()) {
@@ -207,19 +208,5 @@
         </section>
       </aside>
     </form>
-
-    <footer class="fa-form-footer">
-      <div class="fa-form-footer__inner">
-        <button type="button" class="fa-btn" (click)="cancel()">
-          {{ 'fixedAssets.assetForm.cancelOrder' | translate }}
-        </button>
-        @if (hasSavePermission()) {
-          <button type="submit" form="fixed-asset-form" class="fa-btn fa-btn--primary" [disabled]="saving() || loading()">
-            <span class="material-symbols-outlined" translate="no">save</span>
-            {{ 'fixedAssets.assetForm.saveData' | translate }}
-          </button>
-        }
-      </div>
-    </footer>
-  }
+  </app-form-page>
 </div>

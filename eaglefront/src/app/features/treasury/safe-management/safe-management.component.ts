@@ -18,6 +18,7 @@ import { BranchLookupService } from '../../../core/branches/branch-lookup.servic
 import { CurrencyLookupService } from '../../../core/currencies/currency-lookup.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { AppButtonComponent, AppConfirmDialogComponent, AppIconButtonComponent, AppListPageComponent, AppStatisticCardComponent } from '../../../shared/components';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import type { CodeLookupItem } from '../../../core/models/code-lookup.model';
 import type { SafeListItemDto } from '../../../core/models/safe.model';
@@ -27,7 +28,7 @@ import { formatMoney } from '../../partners/partner.util';
 
 @Component({
   selector: 'app-safe-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, AppListPageComponent, AppButtonComponent, AppIconButtonComponent, AppStatisticCardComponent, AppConfirmDialogComponent],
   templateUrl: './safe-management.component.html',
   styleUrl: './safe-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,6 +60,8 @@ export class SafeManagementComponent {
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly deleteVisible = signal(false);
+  protected readonly pendingDelete = signal<SafeListItemDto | null>(null);
 
   protected readonly statTotalBalance = signal<number | null>(null);
   protected readonly statActive = signal<number | null>(null);
@@ -298,20 +301,31 @@ export class SafeManagementComponent {
     if (!this.hasDeletePermission()) {
       return;
     }
-    const msg = this.i18n.translate('safeManagement.confirmDelete');
-    if (!globalThis.confirm?.(msg)) {
+    this.pendingDelete.set(row);
+    this.deleteVisible.set(true);
+  }
+
+  protected executeDelete(): void {
+    const row = this.pendingDelete();
+    if (!row || !this.hasDeletePermission()) {
       return;
     }
     this.rowBusyPublicId.set(row.publicId);
     this.safesApi
       .delete(row.publicId)
-      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => {
+          this.rowBusyPublicId.set(null);
+          this.deleteVisible.set(false);
+          this.pendingDelete.set(null);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => this.refreshData(),
         error: (err: unknown) => this.error.set(this.resolveListError(err)),
       });
   }
-
   protected onSearchInput(value: string): void {
     this.searchInput.set(value);
     if (this.searchDebounceId) {

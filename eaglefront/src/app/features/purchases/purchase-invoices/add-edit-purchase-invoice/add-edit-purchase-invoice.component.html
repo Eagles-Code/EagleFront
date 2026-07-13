@@ -1,45 +1,42 @@
-<div class="itf-page">
-  @if (!canAccessPage()) {
-    <div class="itf-banner itf-banner--warn">{{ 'purchaseInvoiceForm.noPermission' | translate }}</div>
-  } @else {
-    <div class="itf-top-bar">
-      <nav class="itf-breadcrumb" aria-label="مسار التنقل">
-        <a routerLink="/app/purchases/invoices">{{ 'purchaseInvoiceForm.breadcrumbList' | translate }}</a>
-        <span class="material-symbols-outlined itf-breadcrumb__chevron" translate="no">chevron_left</span>
-        <span class="itf-breadcrumb__current">{{ (isCreate() ? 'purchaseInvoiceForm.breadcrumbNew' : 'purchaseInvoiceForm.breadcrumbEdit') | translate }}</span>
-      </nav>
-      <div class="itf-top-bar__actions">
-        <button type="button" class="itf-btn itf-btn--outline" [disabled]="saving() || posting()" (click)="cancel()">
-          {{ 'purchaseInvoiceForm.cancel' | translate }}
-        </button>
-        <button type="button" class="itf-btn itf-btn--primary" [disabled]="saving() || posting()" (click)="saveDraft()">
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ 'purchaseInvoiceForm.saveDraft' | translate }}
-        </button>
-      </div>
-    </div>
+<app-form-page
+  class="itf-page"
+  [title]="(isCreate() ? 'purchaseInvoiceForm.pageTitleNew' : 'purchaseInvoiceForm.pageTitleEdit') | translate"
+  [description]="'purchaseInvoiceForm.pageSubtitle' | translate"
+  [loading]="loading()"
+  [loadingMessage]="'purchaseInvoiceForm.loading' | translate"
+  [saving]="saving() || posting()"
+  [error]="error()"
+  [success]="success()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'purchaseInvoiceForm.noPermission' | translate"
+  [showDefaultActions]="false"
+>
+  <span pageBreadcrumb>{{ (isCreate() ? 'purchaseInvoiceForm.breadcrumbNew' : 'purchaseInvoiceForm.breadcrumbEdit') | translate }}</span>
 
-    <header class="itf-page-header">
-      <h1 class="itf-page-title">{{ (isCreate() ? 'purchaseInvoiceForm.pageTitleNew' : 'purchaseInvoiceForm.pageTitleEdit') | translate }}</h1>
-      <p class="itf-page-subtitle">{{ 'purchaseInvoiceForm.pageSubtitle' | translate }}</p>
-      @if (documentNo()) {
-        <p class="pif-doc-no">#{{ documentNo() }}</p>
-      }
-    </header>
+  <app-button
+    pageActions
+    [label]="'purchaseInvoiceForm.cancel' | translate"
+    variant="text"
+    [disabled]="saving() || posting()"
+    (clicked)="cancel()"
+  />
+  <app-button
+    pageActions
+    [label]="'purchaseInvoiceForm.saveDraft' | translate"
+    icon="pi pi-save"
+    [disabled]="saving() || posting()"
+    [loading]="saving() || posting()"
+    (clicked)="saveDraft()"
+  />
 
-    @if (error()) {
-      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="itf-banner itf-banner--ok" role="status">{{ success() }}</div>
-    }
-    @if (hasUnsavedChanges() && !loading()) {
-      <div class="itf-banner itf-banner--info" role="status">{{ 'purchaseInvoiceForm.pendingSaveHint' | translate }}</div>
-    }
+  @if (documentNo()) {
+    <p class="pif-doc-no">#{{ documentNo() }}</p>
+  }
+  @if (hasUnsavedChanges() && !loading()) {
+    <div class="itf-banner itf-banner--info" role="status">{{ 'purchaseInvoiceForm.pendingSaveHint' | translate }}</div>
+  }
 
-    @if (loading()) {
-      <p class="itf-loading">{{ 'purchaseInvoiceForm.loading' | translate }}</p>
-    } @else {
+  @if (!loading()) {
       <form [formGroup]="form" class="pif-layout">
         <div class="pif-main">
           <section class="itf-card itf-card--locations pif-header-card">
@@ -772,6 +769,5 @@
           </section>
         </aside>
       </form>
-    }
   }
-</div>
+</app-form-page>

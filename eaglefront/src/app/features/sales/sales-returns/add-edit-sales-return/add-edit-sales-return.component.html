@@ -1,43 +1,46 @@
-<div class="sales-return-screen itf-page srf-page">
-  @if (!canAccessPage()) {
-    <div class="itf-banner itf-banner--warn">{{ 'salesReturnForm.noPermission' | translate }}</div>
-  } @else {
-    <nav class="itf-breadcrumb" aria-label="مسار التنقل">
-      <a routerLink="/app/sales/returns">{{ 'salesReturnForm.breadcrumbList' | translate }}</a>
-      <span class="material-symbols-outlined itf-breadcrumb__chevron" translate="no">chevron_left</span>
-      <span class="itf-breadcrumb__current">{{ (isCreate() ? 'salesReturnForm.breadcrumbNew' : 'salesReturnForm.breadcrumbEdit') | translate }}</span>
-    </nav>
+<app-form-page
+  class="sales-return-screen itf-page srf-page"
+  [title]="(isCreate() ? 'salesReturnForm.pageTitleNew' : 'salesReturnForm.pageTitleEdit') | translate"
+  [description]="'salesReturnForm.pageSubtitle' | translate"
+  [loading]="loading()"
+  [loadingMessage]="'salesReturnForm.loading' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'salesReturnForm.noPermission' | translate"
+  [showDefaultActions]="false"
+>
+  <span pageBreadcrumb>{{ (isCreate() ? 'salesReturnForm.breadcrumbNew' : 'salesReturnForm.breadcrumbEdit') | translate }}</span>
 
-    <div class="srf-hero">
-      <header class="itf-page-header">
-        <h1 class="itf-page-title">{{ (isCreate() ? 'salesReturnForm.pageTitleNew' : 'salesReturnForm.pageTitleEdit') | translate }}</h1>
-        <p class="itf-page-subtitle">{{ 'salesReturnForm.pageSubtitle' | translate }}</p>
-        @if (documentNo()) {
-          <p class="sqf-doc-no">#{{ documentNo() }}</p>
-        }
-      </header>
-      <div class="srf-hero__actions">
-        <button type="button" class="itf-btn itf-btn--outline" [disabled]="saving()" (click)="saveDraft()">
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ 'salesReturnForm.saveDraft' | translate }}
-        </button>
-        <button type="button" class="itf-btn itf-btn--primary" [disabled]="saving()" (click)="saveAndPost()">
-          <span class="material-symbols-outlined" translate="no">send</span>
-          {{ 'salesReturnForm.continueToPost' | translate }}
-        </button>
-        <button type="button" class="itf-btn itf-btn--ghost" [disabled]="saving()" (click)="cancel()">
-          {{ 'salesReturnForm.cancel' | translate }}
-        </button>
-      </div>
-    </div>
+  <app-button
+    pageActions
+    [label]="'salesReturnForm.saveDraft' | translate"
+    icon="pi pi-save"
+    variant="outlined"
+    [disabled]="saving()"
+    (clicked)="saveDraft()"
+  />
+  <app-button
+    pageActions
+    [label]="'salesReturnForm.continueToPost' | translate"
+    icon="pi pi-send"
+    [disabled]="saving()"
+    [loading]="saving()"
+    (clicked)="saveAndPost()"
+  />
+  <app-button
+    pageActions
+    [label]="'salesReturnForm.cancel' | translate"
+    variant="text"
+    [disabled]="saving()"
+    (clicked)="cancel()"
+  />
 
-    @if (error()) {
-      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
-    }
+  @if (documentNo()) {
+    <p class="sqf-doc-no">#{{ documentNo() }}</p>
+  }
 
-    @if (loading()) {
-      <p class="itf-loading">{{ 'salesReturnForm.loading' | translate }}</p>
-    } @else {
+  @if (!loading()) {
       <form [formGroup]="form" class="srf-layout">
         <div class="srf-main">
           <section class="srf-card">
@@ -234,6 +237,5 @@
           </section>
         </aside>
       </form>
-    }
   }
-</div>
+</app-form-page>

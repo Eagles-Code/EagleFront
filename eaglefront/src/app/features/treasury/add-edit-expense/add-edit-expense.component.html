@@ -1,58 +1,51 @@
 <div class="aee-canvas" [attr.data-locale]="i18n.lang()">
-  <div class="aee-page">
-    @if (!canAccessPage()) {
-      <div class="aee-banner aee-banner--warn" role="status">
-        {{ 'expenseForm.noPermission' | translate }}
-      </div>
-    } @else {
-      <header class="aee-masthead">
-        <div class="aee-masthead__intro">
-          <h1 class="aee-masthead__title">{{ titleKey() | translate }}</h1>
-          <p class="aee-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
-        </div>
-        <div class="aee-masthead__actions">
-          @if (hasPrintPermission() && (canSave() || canApproveAndPost())) {
-            <label class="aee-print-option">
-              <input
-                type="checkbox"
-                [checked]="printAfterSave()"
-                (change)="printAfterSave.set($any($event.target).checked)"
-              />
-              <span>{{ 'expenseForm.printAfterSave' | translate }}</span>
-            </label>
-          }
-          @if (canSave()) {
-            <button
-              type="button"
-              class="aee-btn aee-btn--primary"
-              [disabled]="saving() || posting()"
-              (click)="saveExpense()"
-            >
-              <span class="material-symbols-outlined" translate="no">save</span>
-              {{ (saving() ? 'expenseForm.saving' : 'expenseForm.save') | translate }}
-            </button>
-          }
-          <button type="button" class="aee-btn aee-btn--outline" [disabled]="saving() || posting()" (click)="cancel()">
-            <span class="material-symbols-outlined" translate="no">close</span>
-            {{ 'expenseForm.cancelOperation' | translate }}
-          </button>
-        </div>
-      </header>
+  <app-form-page
+    class="aee-page"
+    [title]="titleKey() | translate"
+    [description]="pageSubtitleKey() | translate"
+    [loading]="catalogLoading() || detailLoading()"
+    [loadingMessage]="'expenseForm.loading' | translate"
+    [saving]="saving() || posting()"
+    [error]="error()"
+    [success]="success()"
+    [noPermission]="!canAccessPage()"
+    [permissionTitle]="'expenseForm.noPermission' | translate"
+    [showDefaultActions]="false"
+  >
+    @if (hasPrintPermission() && (canSave() || canApproveAndPost())) {
+      <label pageActions class="aee-print-option">
+        <input
+          type="checkbox"
+          [checked]="printAfterSave()"
+          (change)="printAfterSave.set($any($event.target).checked)"
+        />
+        <span>{{ 'expenseForm.printAfterSave' | translate }}</span>
+      </label>
+    }
+    @if (canSave()) {
+      <app-button
+        pageActions
+        [label]="(saving() ? 'expenseForm.saving' : 'expenseForm.save') | translate"
+        icon="pi pi-save"
+        [disabled]="saving() || posting()"
+        [loading]="saving()"
+        (clicked)="saveExpense()"
+      />
+    }
+    <app-button
+      pageActions
+      [label]="'expenseForm.cancelOperation' | translate"
+      variant="outlined"
+      icon="pi pi-times"
+      [disabled]="saving() || posting()"
+      (clicked)="cancel()"
+    />
 
-      @if (error()) {
-        <div class="aee-banner aee-banner--error" role="alert">{{ error() }}</div>
-      }
-      @if (success()) {
-        <div class="aee-banner aee-banner--ok" role="status">{{ success() }}</div>
-      }
-      @if (isReadOnly()) {
-        <div class="aee-banner aee-banner--warn" role="status">{{ 'expenseForm.readOnlyPosted' | translate }}</div>
-      }
+    @if (isReadOnly()) {
+      <div class="aee-banner aee-banner--warn" role="status">{{ 'expenseForm.readOnlyPosted' | translate }}</div>
+    }
 
-      @if (catalogLoading() || detailLoading()) {
-        <p class="aee-loading">{{ 'expenseForm.loading' | translate }}</p>
-      } @else {
-        <div class="aee-grid">
+    <div class="aee-grid">
           <div class="aee-grid__main">
             <section class="aee-panel aee-panel--draft" [formGroup]="form">
               <header class="aee-panel__head">
@@ -342,7 +335,5 @@
             </table>
           </div>
         </section>
-      }
-    }
-  </div>
+  </app-form-page>
 </div>

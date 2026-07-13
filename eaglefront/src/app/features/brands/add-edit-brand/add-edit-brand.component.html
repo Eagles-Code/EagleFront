@@ -1,166 +1,130 @@
-<div class="abf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="abf-banner abf-banner--warn" role="status">
-      {{ 'brandForm.noPermission' | translate }}
+<app-form-page
+  [attr.data-locale]="lang()"
+  [title]="pageTitleKey() | translate"
+  [description]="pageSubtitleKey() | translate"
+  [loading]="detailLoading()"
+  [loadingMessage]="'brandForm.loadingDetail' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [success]="success()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'brandForm.noPermission' | translate"
+  [cancelLabel]="'brandForm.cancel' | translate"
+  [saveLabel]="'brandForm.save' | translate"
+  [saveDisabled]="!hasSavePermission()"
+  [withAside]="true"
+  (cancel)="cancel()"
+  (save)="save()"
+>
+  <span pageBreadcrumb>{{ breadcrumbKey() | translate }}</span>
+
+  <app-card formAside [title]="'brandForm.uploadGuideTitle' | translate">
+    <ul class="abf-guide-list">
+      <li>{{ 'brandForm.uploadGuideSize' | translate }}</li>
+      <li>{{ 'brandForm.uploadGuideFormat' | translate }}</li>
+      <li>{{ 'brandForm.uploadGuideWeight' | translate }}</li>
+    </ul>
+  </app-card>
+
+  <app-card formAside [title]="'brandForm.previewTitle' | translate">
+    <div class="abf-preview">
+      @if (resolvedLogoSrc(); as src) {
+        <img [src]="src" [alt]="form.controls.nameAr.value || form.controls.nameEn.value" />
+      } @else {
+        <span class="material-symbols-outlined" translate="no">verified</span>
+      }
     </div>
-  } @else {
-    <header class="abf-masthead">
-      <div>
-        <p class="abf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
-        <h1 class="abf-masthead__title">{{ pageTitleKey() | translate }}</h1>
-        <p class="abf-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
+    <p class="abf-preview-body">{{ 'brandForm.previewBody' | translate }}</p>
+  </app-card>
+
+  <div [formGroup]="form">
+    <app-card
+      [title]="'brandForm.sectionBasic' | translate"
+      [subtitle]="('brandForm.identifierPrefix' | translate) + ' ' + (form.controls.code.value || '—')"
+    >
+      <div class="abf-upload">
+        <div class="abf-upload__text">
+          <h3>{{ 'brandForm.logoTitle' | translate }}</h3>
+          <p>{{ 'brandForm.logoHint' | translate }}</p>
+          <label class="abf-upload__button">
+            <span class="material-symbols-outlined" translate="no">upload_file</span>
+            {{ 'brandForm.chooseLogo' | translate }}
+            <input type="file" accept="image/*" (change)="onLogoSelected($event)" />
+          </label>
+        </div>
+        <div class="abf-upload__preview">
+          @if (resolvedLogoSrc(); as src) {
+            <img [src]="src" [alt]="form.controls.nameAr.value || form.controls.nameEn.value" />
+          } @else {
+            <span class="material-symbols-outlined" translate="no">image</span>
+          }
+        </div>
       </div>
-      <div class="abf-masthead__actions">
-        <button type="button" class="abf-btn abf-btn--outline" [disabled]="saving()" (click)="cancel()">
-          {{ 'brandForm.cancel' | translate }}
-        </button>
-        <button
-          type="button"
-          class="abf-btn abf-btn--primary"
-          [disabled]="!hasSavePermission() || saving() || detailLoading()"
-          (click)="save()"
-        >
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ 'brandForm.save' | translate }}
-        </button>
+
+      <div class="abf-grid">
+        <label class="abf-field">
+          <span class="abf-field__label">{{ 'brandForm.nameAr' | translate }} *</span>
+          <input
+            type="text"
+            class="abf-input"
+            formControlName="nameAr"
+            dir="rtl"
+            [attr.maxlength]="250"
+            [attr.placeholder]="'brandForm.nameArPlaceholder' | translate"
+          />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.nameAr"
+            [maxLength]="250"
+            [errorKeys]="{
+              required: 'brandForm.validation.nameArRequired',
+              arabicOnly: 'forms.validation.arabicOnly',
+              maxlength: 'forms.validation.maxLength'
+            }"
+          />
+        </label>
+
+        <label class="abf-field">
+          <span class="abf-field__label">{{ 'brandForm.nameEn' | translate }} *</span>
+          <input
+            type="text"
+            class="abf-input"
+            formControlName="nameEn"
+            dir="ltr"
+            [attr.maxlength]="250"
+            [attr.placeholder]="'brandForm.nameEnPlaceholder' | translate"
+          />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.nameEn"
+            [maxLength]="250"
+            [errorKeys]="{
+              required: 'brandForm.validation.nameEnRequired',
+              englishOnly: 'forms.validation.englishOnly',
+              maxlength: 'forms.validation.maxLength'
+            }"
+          />
+        </label>
       </div>
-    </header>
 
-    @if (error()) {
-      <div class="abf-banner abf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="abf-banner abf-banner--ok" role="status">{{ success() }}</div>
-    }
+      <div class="abf-system-row">
+        <label class="abf-field">
+          <span class="abf-field__label">{{ 'brandForm.brandCode' | translate }}</span>
+          <input type="text" class="abf-input abf-input--readonly" formControlName="code" readonly />
+          <span class="abf-field__hint">{{ 'brandForm.codeHint' | translate }}</span>
+        </label>
 
-    <div class="abf-layout" [formGroup]="form">
-      <aside class="abf-aside">
-        <section class="surface-card abf-guide">
-          <h2>
-            <span class="material-symbols-outlined" translate="no">info</span>
-            {{ 'brandForm.uploadGuideTitle' | translate }}
-          </h2>
-          <ul>
-            <li>{{ 'brandForm.uploadGuideSize' | translate }}</li>
-            <li>{{ 'brandForm.uploadGuideFormat' | translate }}</li>
-            <li>{{ 'brandForm.uploadGuideWeight' | translate }}</li>
-          </ul>
-        </section>
-
-        <section class="surface-card abf-preview-card">
-          <h2>{{ 'brandForm.previewTitle' | translate }}</h2>
-          <div class="abf-preview">
-            @if (resolvedLogoSrc(); as src) {
-              <img [src]="src" [alt]="form.controls.nameAr.value || form.controls.nameEn.value" />
-            } @else {
-              <span class="material-symbols-outlined" translate="no">verified</span>
-            }
+        <div class="app-toggle-row">
+          <div>
+            <span class="app-toggle-row__label">{{ 'brandForm.activityStatus' | translate }}</span>
+            <span class="app-toggle-row__hint">{{ activityStatusHint() }}</span>
           </div>
-          <p>{{ 'brandForm.previewBody' | translate }}</p>
-        </section>
-      </aside>
-
-      <main class="abf-main">
-        @if (detailLoading()) {
-          <p class="abf-loading">{{ 'brandForm.loadingDetail' | translate }}</p>
-        }
-
-        <section class="surface-card abf-card">
-          <div class="abf-card__head">
-            <div>
-              <p class="abf-card__eyebrow">{{ 'brandForm.identifierPrefix' | translate }} {{ form.controls.code.value || '—' }}</p>
-              <h2 class="abf-card__title">
-                <span class="material-symbols-outlined" translate="no">edit_note</span>
-                {{ 'brandForm.sectionBasic' | translate }}
-              </h2>
-            </div>
-          </div>
-
-          <div class="abf-upload">
-            <div class="abf-upload__text">
-              <h3>{{ 'brandForm.logoTitle' | translate }}</h3>
-              <p>{{ 'brandForm.logoHint' | translate }}</p>
-              <label class="abf-upload__button">
-                <span class="material-symbols-outlined" translate="no">upload_file</span>
-                {{ 'brandForm.chooseLogo' | translate }}
-                <input type="file" accept="image/*" (change)="onLogoSelected($event)" />
-              </label>
-            </div>
-            <div class="abf-upload__preview">
-              @if (resolvedLogoSrc(); as src) {
-                <img [src]="src" [alt]="form.controls.nameAr.value || form.controls.nameEn.value" />
-              } @else {
-                <span class="material-symbols-outlined" translate="no">image</span>
-              }
-            </div>
-          </div>
-
-          <div class="abf-grid">
-            <label class="abf-field">
-              <span class="abf-field__label">{{ 'brandForm.nameAr' | translate }} *</span>
-              <input
-                type="text"
-                class="abf-input"
-                formControlName="nameAr"
-                dir="rtl"
-                [attr.maxlength]="250"
-                [attr.placeholder]="'brandForm.nameArPlaceholder' | translate"
-              />
-              <app-form-field-footer
-                [forceShow]="showFieldErrors()"
-                [control]="form.controls.nameAr"
-                [maxLength]="250"
-                [errorKeys]="{
-                  required: 'brandForm.validation.nameArRequired',
-                  arabicOnly: 'forms.validation.arabicOnly',
-                  maxlength: 'forms.validation.maxLength'
-                }"
-              />
-            </label>
-
-            <label class="abf-field">
-              <span class="abf-field__label">{{ 'brandForm.nameEn' | translate }} *</span>
-              <input
-                type="text"
-                class="abf-input"
-                formControlName="nameEn"
-                dir="ltr"
-                [attr.maxlength]="250"
-                [attr.placeholder]="'brandForm.nameEnPlaceholder' | translate"
-              />
-              <app-form-field-footer
-                [forceShow]="showFieldErrors()"
-                [control]="form.controls.nameEn"
-                [maxLength]="250"
-                [errorKeys]="{
-                  required: 'brandForm.validation.nameEnRequired',
-                  englishOnly: 'forms.validation.englishOnly',
-                  maxlength: 'forms.validation.maxLength'
-                }"
-              />
-            </label>
-          </div>
-
-          <div class="abf-system-row">
-            <label class="abf-field">
-              <span class="abf-field__label">{{ 'brandForm.brandCode' | translate }}</span>
-              <input type="text" class="abf-input abf-input--readonly" formControlName="code" readonly />
-              <span class="abf-field__hint">{{ 'brandForm.codeHint' | translate }}</span>
-            </label>
-
-            <div class="app-toggle-row">
-              <div>
-                <span class="app-toggle-row__label">{{ 'brandForm.activityStatus' | translate }}</span>
-                <span class="app-toggle-row__hint">{{ activityStatusHint() }}</span>
-              </div>
-              <label class="app-switch" [class.app-switch--readonly]="isCreate()">
-                <input type="checkbox" class="app-switch__input" formControlName="isActive" />
-                <span class="app-switch__track" aria-hidden="true"></span>
-              </label>
-            </div>
-          </div>
-        </section>
-      </main>
-    </div>
-  }
-</div>
+          <label class="app-switch" [class.app-switch--readonly]="isCreate()">
+            <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+            <span class="app-switch__track" aria-hidden="true"></span>
+          </label>
+        </div>
+      </div>
+    </app-card>
+  </div>
+</app-form-page>

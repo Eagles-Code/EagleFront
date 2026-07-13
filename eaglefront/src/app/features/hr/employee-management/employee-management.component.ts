@@ -33,11 +33,18 @@ import type {
 } from '../../../core/models/employee.model';
 import type { JobTitleLookupItemDto } from '../../../core/models/job-title.model';
 import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
+import { AppButtonComponent, AppDeleteDialogComponent, AppListPageComponent } from '../../../shared/components';
 import { resolveEmployeeListError } from '../employee.util';
 
 @Component({
   selector: 'app-employee-management',
-  imports: [TranslatePipe, PrintExportToolbarComponent],
+  imports: [
+    TranslatePipe,
+    PrintExportToolbarComponent,
+    AppListPageComponent,
+    AppButtonComponent,
+    AppDeleteDialogComponent,
+  ],
   templateUrl: './employee-management.component.html',
   styleUrl: './employee-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -74,6 +81,8 @@ export class EmployeeManagementComponent extends BaseReportComponent {
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly deleteVisible = signal(false);
+  protected readonly pendingDelete = signal<EmployeeListItemDto | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly departments = signal<DepartmentLookupItemDto[]>([]);
   protected readonly jobTitles = signal<JobTitleLookupItemDto[]>([]);
@@ -122,6 +131,11 @@ export class EmployeeManagementComponent extends BaseReportComponent {
       !!this.departmentFilter().trim() ||
       !!this.statusFilter().trim(),
   );
+
+  protected readonly deleteEntityLabel = computed(() => {
+    const row = this.pendingDelete();
+    return row ? this.displayName(row) : '';
+  });
 
   constructor() {
     super();
@@ -314,14 +328,26 @@ export class EmployeeManagementComponent extends BaseReportComponent {
     if (!this.hasDeletePermission()) {
       return;
     }
-    const msg = this.i18n.translate('employeeManagement.confirmDelete');
-    if (!globalThis.confirm?.(msg)) {
+    this.pendingDelete.set(row);
+    this.deleteVisible.set(true);
+  }
+
+  protected executeDelete(): void {
+    const row = this.pendingDelete();
+    if (!row || !this.hasDeletePermission()) {
       return;
     }
     this.rowBusyPublicId.set(row.publicId);
     this.api
       .delete(row.publicId)
-      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => {
+          this.rowBusyPublicId.set(null);
+          this.deleteVisible.set(false);
+          this.pendingDelete.set(null);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => this.refreshData(),
         error: (err: unknown) => this.error.set(resolveEmployeeListError(err, this.i18n)),

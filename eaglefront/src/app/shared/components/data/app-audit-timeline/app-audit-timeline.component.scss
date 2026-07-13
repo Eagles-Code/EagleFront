@@ -1,0 +1,68 @@
+@use '../../_base/component' as *;
+
+:host {
+  display: block;
+}
+
+.app-audit-timeline__marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  border-radius: 50%;
+  background: var(--p-primary-color, var(--ds-color-primary, currentColor));
+}
+
+.app-audit-timeline__marker--icon {
+  inline-size: auto;
+  block-size: auto;
+  border-radius: 0;
+  background: transparent;
+  font-size: 1rem;
+}
+
+.app-audit-timeline__content {
+  @include app-stack(0.25rem);
+}
+
+.app-audit-timeline__date {
+  font-size: 0.75rem;
+  color: var(--p-text-muted-color, var(--ds-color-text-muted, inherit));
+}
+
+.app-audit-timeline__title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--p-text-color, inherit);
+}
+
+.app-audit-timeline__meta {
+  @include app-row(0.25rem);
+  font-size: 0.8125rem;
+  color: var(--p-text-muted-color, var(--ds-color-text-muted, inherit));
+}
+
+.app-audit-timeline__actor {
+  font-weight: 600;
+  color: var(--p-text-color, inherit);
+}
+
+.app-audit-timeline__action {
+  font-style: italic;
+}
+
+.app-audit-timeline__changes {
+  font-size: 0.8125rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--p-content-border-radius, 0.5rem);
+  background: var(--p-content-hover-background, var(--p-surface-100, transparent));
+  color: var(--p-text-color, inherit);
+  white-space: pre-wrap;
+}
+
+.app-audit-timeline__body {
+  font-size: 0.875rem;
+  color: var(--p-text-muted-color, var(--ds-color-text-muted, inherit));
+  line-height: 1.5;
+}

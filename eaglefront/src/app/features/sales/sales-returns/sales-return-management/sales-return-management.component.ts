@@ -7,16 +7,42 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
-import { DecimalPipe } from '@angular/common';
-import { EMPTY, Subject, debounceTime, forkJoin, of } from 'rxjs';
-import { catchError, finalize, map, switchMap } from 'rxjs/operators';
-import { AuthService } from '../../../../core/auth/auth.service';
-import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import {
+  takeUntilDestroyed,
+} from '@angular/core/rxjs-interop';
+import {
+  Router,
+  RouterLink,
+} from '@angular/router';
+import {
+  DecimalPipe,
+} from '@angular/common';
+import {
+  EMPTY,
+  Subject,
+  debounceTime,
+  forkJoin,
+  of,
+} from 'rxjs';
+import {
+  catchError,
+  finalize,
+  map,
+  switchMap,
+} from 'rxjs/operators';
+import {
+  AuthService,
+} from '../../../../core/auth/auth.service';
+import {
+  TranslatePipe,
+} from '../../../../core/i18n/translate.pipe';
 import type { PartnerListItemDto } from '../../../../core/models/partner.model';
-import { PartnerType } from '../../../../core/models/partner.model';
-import { PartnersService } from '../../../../core/partners/partners.service';
+import {
+  PartnerType,
+} from '../../../../core/models/partner.model';
+import {
+  PartnersService,
+} from '../../../../core/partners/partners.service';
 import type { SalesReturnListItemDto } from '../../../../core/sales/sales-return.model';
 import type { SalesReturnsSummaryDto } from '../../../../core/sales/sales-return.model';
 import {
@@ -26,13 +52,41 @@ import {
   authHasSalesReturnPrintPermission,
   authHasSalesReturnViewPermission,
 } from '../../../../core/sales/sales-return-permissions';
-import { SalesReturnsService } from '../../../../core/sales/sales-returns.service';
-import { resolveSalesReturnError } from '../../../../core/sales/sales-return-error.util';
-import { mapListRowsToDocument } from '../../../../core/print-export/mappers/list-rows.mapper';
-import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import {
+  SalesReturnsService,
+} from '../../../../core/sales/sales-returns.service';
+import {
+  resolveSalesReturnError,
+} from '../../../../core/sales/sales-return-error.util';
+import {
+  mapListRowsToDocument,
+} from '../../../../core/print-export/mappers/list-rows.mapper';
+import {
+  PrintExportToolbarComponent,
+} from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
-import { BaseReportComponent } from '../../../../core/reporting/base-report.component';
-import { buildSalesReturnPrintDocument } from '../sales-return-print.util';
+import {
+  BaseReportComponent,
+} from '../../../../core/reporting/base-report.component';
+import {
+  AppButtonComponent,
+  AppIconButtonComponent,
+  AppListPageComponent,
+  AppStatisticCardComponent,
+  AppStatusBadgeComponent,
+  AppDeleteDialogComponent,
+  AppTableActionsDirective,
+  AppTableCellDirective,
+  AppTableComponent,
+  type AppTableColumn,
+  type AppTableLazyEvent,
+} from '../../../../shared/components';
+import {
+  appTableLazyToPageQuery,
+} from '../../../../shared/utils/app-table-lazy.util';
+import {
+  buildSalesReturnPrintDocument,
+} from '../sales-return-print.util';
 import {
   SALES_RETURN_STATUS_FILTERS,
   canDeleteSalesReturn,
@@ -52,7 +106,21 @@ const CUSTOMER_SEARCH_DEBOUNCE_MS = 300;
 
 @Component({
   selector: 'app-sales-return-management',
-  imports: [TranslatePipe, PrintExportToolbarComponent, DecimalPipe, RouterLink],
+  imports: [
+    TranslatePipe,
+    PrintExportToolbarComponent,
+    DecimalPipe,
+    RouterLink,
+    AppTableComponent,
+    AppTableCellDirective,
+    AppTableActionsDirective,
+    AppButtonComponent,
+    AppIconButtonComponent,
+    AppListPageComponent,
+    AppStatisticCardComponent,
+    AppStatusBadgeComponent,
+    AppDeleteDialogComponent,
+  ],
   templateUrl: './sales-return-management.component.html',
   styleUrls: [
     '../../_sales-badges.scss',
@@ -68,7 +136,16 @@ export class SalesReturnManagementComponent extends BaseReportComponent {
   private readonly partnersApi = inject(PartnersService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
-  private readonly listRequest = new Subject<void>();
+  private readonly listRequest = new Subject<AppTableLazyEvent>();
+  private lastLazy: AppTableLazyEvent = {
+    first: 0,
+    rows: 10,
+    sortField: null,
+    sortOrder: null,
+    globalFilter: '',
+    filters: {},
+  };
+
   private readonly customerSearchRequest = new Subject<string>();
 
   protected override readonly resourceCode = 'sales.return';
@@ -77,11 +154,11 @@ export class SalesReturnManagementComponent extends BaseReportComponent {
   protected override get reportFileName(): string {
     return 'sales-returns';
   }
-
-  protected readonly pageSize = 10;
-  protected readonly pageIndex = signal(0);
-  protected readonly loading = signal(false);
+protected readonly loading = signal(false);
   protected readonly deletingId = signal<string | null>(null);
+  protected readonly deleteVisible = signal(false);
+  protected readonly pendingDelete = signal<SalesReturnListItemDto | null>(null);
+  protected readonly deleteEntityLabel = computed(() => this.pendingDelete()?.documentNo ?? '');
   protected readonly printBusyId = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<SalesReturnListItemDto[]>([]);
@@ -101,29 +178,7 @@ export class SalesReturnManagementComponent extends BaseReportComponent {
   protected readonly appliedToDate = signal('');
   protected readonly appliedStatusFilter = signal<SalesReturnStatusFilter>('all');
   protected readonly appliedCustomerId = signal('');
-
-  protected readonly pageSlice = computed(() => {
-    const total = this.totalCount();
-    const idx = this.pageIndex();
-    const ps = this.pageSize;
-    const slice = this.rows();
-    if (total === 0) return { from: 0, to: 0, idx, slice };
-    const from = idx * ps + 1;
-    const to = Math.min(total, (idx + 1) * ps);
-    return { from, to, idx, slice };
-  });
-
-  protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.totalCount() / this.pageSize)));
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    const current = this.pageSlice().idx + 1;
-    const start = Math.max(1, current - 2);
-    const end = Math.min(n, start + 4);
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-  });
-
-  protected readonly reasonBreakdown = computed(() => this.summary()?.reasonBreakdown ?? []);
+protected readonly reasonBreakdown = computed(() => this.summary()?.reasonBreakdown ?? []);
 
   protected readonly maxReasonValue = computed(() => {
     const items = this.reasonBreakdown();
@@ -131,18 +186,30 @@ export class SalesReturnManagementComponent extends BaseReportComponent {
     return Math.max(...items.map((r) => r.totalNetValue), 1);
   });
 
+  protected readonly columns = computed<AppTableColumn[]>(() => [
+    { field: 'documentNo', header: this.i18n.translate('salesReturnManagement.colReturnNo'), minWidth: '8rem' },
+    { field: 'invoiceRef', header: this.i18n.translate('salesReturnManagement.colInvoiceRef'), minWidth: '8rem' },
+    { field: 'customer', header: this.i18n.translate('salesReturnManagement.colCustomer'), minWidth: '12rem' },
+    { field: 'returnDate', header: this.i18n.translate('salesReturnManagement.colDate'), minWidth: '8rem' },
+    { field: 'reason', header: this.i18n.translate('salesReturnManagement.colReason'), minWidth: '10rem' },
+    { field: 'refundAmount', header: this.i18n.translate('salesReturnManagement.colAmount'), minWidth: '8rem', align: 'end' },
+    { field: 'status', header: this.i18n.translate('salesReturnManagement.colStatus'), minWidth: '8rem' },
+  ]);
+
   constructor() {
     super();
     this.listRequest
       .pipe(
-        switchMap(() => {
+        switchMap((event) => {
           if (!this.hasViewPermission()) return EMPTY;
           this.loading.set(true);
           this.error.set(null);
+          this.lastLazy = event;
+          const page = appTableLazyToPageQuery(event);
           return this.api
             .listPaged({
-              pageNumber: this.pageIndex() + 1,
-              pageSize: this.pageSize,
+              pageNumber: page.pageNumber,
+              pageSize: page.pageSize,
               customerPartnerPublicId: this.appliedCustomerId() || undefined,
               status: listQueryFromReturnStatusFilter(this.appliedStatusFilter()) ?? undefined,
               fromUtc: this.appliedFromDate() ? `${this.appliedFromDate()}T00:00:00Z` : undefined,
@@ -279,8 +346,7 @@ export class SalesReturnManagementComponent extends BaseReportComponent {
   protected setStatusFilter(filter: SalesReturnStatusFilter): void {
     this.draftStatusFilter.set(filter);
     this.appliedStatusFilter.set(filter);
-    this.pageIndex.set(0);
-    this.requestLoad();
+    this.reloadFirstPage();
   }
 
   protected applyFilters(): void {
@@ -288,16 +354,9 @@ export class SalesReturnManagementComponent extends BaseReportComponent {
     this.appliedToDate.set(this.draftToDate());
     this.appliedStatusFilter.set(this.draftStatusFilter());
     this.appliedCustomerId.set(this.draftCustomerId());
-    this.pageIndex.set(0);
-    this.requestLoad();
+    this.reloadFirstPage();
   }
-
-  protected goPage(p: number): void {
-    this.pageIndex.set(Math.max(0, p - 1));
-    this.requestLoad();
-  }
-
-  protected createReturn(): void {
+protected createReturn(): void {
     if (!this.hasCreatePermission()) return;
     void this.router.navigate(['/app/sales/returns/new']);
   }
@@ -306,8 +365,8 @@ export class SalesReturnManagementComponent extends BaseReportComponent {
     void this.router.navigate(['/app/sales/returns', row.publicId]);
   }
 
-  protected editReturn(row: SalesReturnListItemDto, event: Event): void {
-    event.stopPropagation();
+  protected editReturn(row: SalesReturnListItemDto, event?: Event): void {
+    event?.stopPropagation();
     void this.router.navigate(['/app/sales/returns', row.publicId, 'edit']);
   }
 
@@ -319,16 +378,25 @@ export class SalesReturnManagementComponent extends BaseReportComponent {
     return canDeleteSalesReturn(row.status) && this.hasDeletePermission();
   }
 
-  protected deleteReturn(row: SalesReturnListItemDto, event: Event): void {
-    event.stopPropagation();
+  protected deleteReturn(row: SalesReturnListItemDto, event?: Event): void {
+    event?.stopPropagation();
     if (!this.canDeleteRow(row)) return;
-    const msg = this.i18n.translate('salesReturnManagement.confirmDelete');
-    if (!window.confirm(msg)) return;
+    this.pendingDelete.set(row);
+    this.deleteVisible.set(true);
+  }
+
+  protected executeDelete(): void {
+    const row = this.pendingDelete();
+    if (!row || !this.canDeleteRow(row)) return;
     this.deletingId.set(row.publicId);
     this.error.set(null);
     this.api
       .cancel(row.publicId)
-      .pipe(finalize(() => this.deletingId.set(null)))
+      .pipe(finalize(() => {
+        this.deletingId.set(null);
+        this.deleteVisible.set(false);
+        this.pendingDelete.set(null);
+      }))
       .subscribe({
         next: () => this.requestLoad(),
         error: (err) =>
@@ -336,8 +404,8 @@ export class SalesReturnManagementComponent extends BaseReportComponent {
       });
   }
 
-  protected printRow(row: SalesReturnListItemDto, event: Event): void {
-    event.stopPropagation();
+  protected printRow(row: SalesReturnListItemDto, event?: Event): void {
+    event?.stopPropagation();
     if (!this.hasPrintPermission()) return;
     this.printBusyId.set(row.publicId);
     this.error.set(null);
@@ -355,6 +423,14 @@ export class SalesReturnManagementComponent extends BaseReportComponent {
         error: (err) =>
           this.error.set(resolveSalesReturnError(err, this.i18n, 'salesReturnManagement.actionError')),
       });
+  }
+
+  protected statusSeverity(className: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    if (className.includes('paid') || className.includes('posted') || className.includes('active') || className.includes('complete') || className.includes('approved')) return 'success';
+    if (className.includes('partial') || className.includes('pending') || className.includes('draft')) return 'warn';
+    if (className.includes('cancel') || className.includes('void') || className.includes('reject') || className.includes('inactive')) return 'danger';
+    if (className.includes('unknown') || className.includes('closed')) return 'secondary';
+    return 'info';
   }
 
   protected printList(): void {
@@ -410,9 +486,17 @@ export class SalesReturnManagementComponent extends BaseReportComponent {
     });
   }
 
+  protected onLazyLoad(event: AppTableLazyEvent): void {
+    this.listRequest.next(event);
+  }
+
+  private reloadFirstPage(): void {
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
+  }
+
   private requestLoad(): void {
     if (!this.hasViewPermission()) return;
-    this.listRequest.next();
+    this.listRequest.next(this.lastLazy);
     this.refreshSummary();
   }
 }

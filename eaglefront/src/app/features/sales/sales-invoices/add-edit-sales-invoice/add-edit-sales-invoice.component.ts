@@ -35,6 +35,7 @@ import {
   DocumentAttachmentsSectionComponent,
   type DocumentAttachmentItem,
 } from '../../../../core/document-attachment/document-attachments-section.component';
+import { AppButtonComponent, AppFormPageComponent } from '../../../../shared/components';
 import { BranchesService } from '../../../../core/branches/branches.service';
 import { CurrencyLookupService } from '../../../../core/currencies/currency-lookup.service';
 import { EmployeesService } from '../../../../core/hr/employees.service';
@@ -165,6 +166,8 @@ function newLocalLineId(): string {
     FormFieldFooterComponent,
     SalesLineTrackingModalComponent,
     DocumentAttachmentsSectionComponent,
+    AppFormPageComponent,
+    AppButtonComponent,
   ],
   templateUrl: './add-edit-sales-invoice.component.html',
   styleUrls: [

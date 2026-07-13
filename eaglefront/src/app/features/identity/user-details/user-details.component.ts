@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
@@ -22,6 +22,13 @@ import type { RoleSummary } from '../../../core/models/identity.model';
 import type { UsersSummaryDto } from '../../../core/models/users.model';
 import { UsersService } from '../../../core/users/users.service';
 import {
+  AppButtonComponent,
+  AppCardComponent,
+  AppConfirmDialogComponent,
+  AppDetailsPageComponent,
+  AppStatusBadgeComponent,
+} from '../../../shared/components';
+import {
   mapUserListItemToRow,
   type UserAccountStatus,
   type UserManagementRow,
@@ -29,13 +36,23 @@ import {
 
 @Component({
   selector: 'app-user-details',
-  imports: [RouterLink, TranslatePipe, DatePipe, DecimalPipe],
+  imports: [
+    TranslatePipe,
+    DatePipe,
+    DecimalPipe,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppCardComponent,
+    AppStatusBadgeComponent,
+    AppConfirmDialogComponent,
+  ],
   templateUrl: './user-details.component.html',
   styleUrl: './user-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserDetailsComponent {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
@@ -51,6 +68,27 @@ export class UserDetailsComponent {
   protected readonly branchSearch = signal('');
   protected readonly branchPage = signal(0);
   protected readonly branchPageSize = 6;
+  protected readonly confirmVisible = signal(false);
+  protected readonly pendingActiveState = signal<boolean | null>(null);
+  protected readonly pendingConfirmUser = signal<UserManagementRow | null>(null);
+
+  protected readonly pageTitle = computed(() => {
+    const r = this.row();
+    return r ? this.primaryName(r) : this.i18n.translate('userDetails.loading');
+  });
+
+  protected readonly pageDescription = computed(() => {
+    const r = this.row();
+    return r ? `@${r.userName} · ${r.email}` : null;
+  });
+
+  protected readonly confirmMessage = computed(() => {
+    const active = this.pendingActiveState();
+    if (active === true) {
+      return this.i18n.translate('userDetails.confirmEnable');
+    }
+    return this.i18n.translate('userDetails.confirmDisable');
+  });
 
   protected readonly branchFilterQuery = computed(() => this.branchSearch().trim().toLowerCase());
 
@@ -136,6 +174,16 @@ export class UserDetailsComponent {
     return `ud-status ud-status--${st}`;
   }
 
+  protected statusSeverity(st: UserAccountStatus): 'success' | 'danger' | 'secondary' {
+    if (st === 'active') {
+      return 'success';
+    }
+    if (st === 'locked') {
+      return 'danger';
+    }
+    return 'secondary';
+  }
+
   protected securityPercent(r: UserManagementRow): number {
     let n = 0;
     if (r.email?.trim()) {
@@ -191,20 +239,43 @@ export class UserDetailsComponent {
     if (!this.hasEditPermission() || r.accountStatus === 'inactive') {
       return;
     }
-    if (!globalThis.confirm?.(this.i18n.translate('userDetails.confirmDisable'))) {
-      return;
-    }
-    this.patchActive(r, false);
+    this.pendingConfirmUser.set(r);
+    this.pendingActiveState.set(false);
+    this.confirmVisible.set(true);
   }
 
   protected confirmEnable(r: UserManagementRow): void {
     if (!this.hasEditPermission() || r.accountStatus === 'locked') {
       return;
     }
-    if (!globalThis.confirm?.(this.i18n.translate('userDetails.confirmEnable'))) {
+    this.pendingConfirmUser.set(r);
+    this.pendingActiveState.set(true);
+    this.confirmVisible.set(true);
+  }
+
+  protected executePendingAction(): void {
+    const r = this.pendingConfirmUser();
+    const active = this.pendingActiveState();
+    if (!r || active === null) {
       return;
     }
-    this.patchActive(r, true);
+    this.patchActive(r, active);
+  }
+
+  protected closeConfirm(): void {
+    if (this.actionBusy()) {
+      return;
+    }
+    this.confirmVisible.set(false);
+    this.pendingConfirmUser.set(null);
+    this.pendingActiveState.set(null);
+  }
+
+  protected editUser(r: UserManagementRow): void {
+    if (!this.hasEditPermission()) {
+      return;
+    }
+    void this.router.navigate(['/app/user-management', r.publicId, 'edit']);
   }
 
   private patchActive(r: UserManagementRow, isActive: boolean): void {
@@ -224,11 +295,15 @@ export class UserDetailsComponent {
     request$
       .pipe(finalize(() => this.actionBusy.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () =>
+        next: () => {
           this.row.set({
             ...r,
             accountStatus: isActive ? (r.isLocked ? 'locked' : 'active') : 'inactive',
-          }),
+          });
+          this.confirmVisible.set(false);
+          this.pendingConfirmUser.set(null);
+          this.pendingActiveState.set(null);
+        },
         error: (err: unknown) => this.error.set(this.resolveError(err)),
       });
   }

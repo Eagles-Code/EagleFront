@@ -44,10 +44,19 @@ import {
   formatQuotationFileSize,
   quotationTermsText,
 } from '../sales-quotation.util';
+import { AppButtonComponent } from '../../../../shared/components';
+import { AppDetailsPageComponent } from '../../../../shared/components';
 
 @Component({
   selector: 'app-sales-quotation-detail',
-  imports: [RouterLink, TranslatePipe, DecimalPipe, PrintExportToolbarComponent],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    DecimalPipe,
+    PrintExportToolbarComponent,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+  ],
   templateUrl: './sales-quotation-detail.component.html',
   styleUrl: './sales-quotation-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,6 +92,18 @@ export class SalesQuotationDetailComponent extends BaseReportComponent {
   private pendingPrint = false;
 
   protected readonly publicId = computed(() => this.route.snapshot.paramMap.get('publicId') ?? '');
+
+  protected readonly pageTitle = computed(() => {
+    const d = this.detail();
+    return d
+      ? `${this.i18n.translate('salesQuotationDetail.pageTitle')} #${d.documentNo}`
+      : this.i18n.translate('salesQuotationDetail.pageTitle');
+  });
+
+  protected readonly pageDescription = computed(() => {
+    const d = this.detail();
+    return d ? this.customerName(d) : null;
+  });
 
   constructor() {
     super();

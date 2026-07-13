@@ -1,0 +1,31 @@
+@use '../../_base/component' as *;
+
+:host {
+  display: block;
+}
+
+.app-section {
+  @include app-stack(1rem);
+}
+
+.app-section__header {
+  @include app-stack(0.25rem);
+}
+
+.app-section__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--p-text-color, inherit);
+}
+
+.app-section__description {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--p-text-muted-color, var(--ds-color-text-muted, inherit));
+}
+
+.app-section__content {
+  @include app-stack;
+}

@@ -44,6 +44,7 @@ import { resolveEmployeeFormError } from '../employee.util';
 import { EmployeeContactsTabComponent } from './tabs/employee-contacts-tab.component';
 import { EmployeeDocumentsTabComponent } from './tabs/employee-documents-tab.component';
 import { EmployeeSalariesTabComponent } from './tabs/employee-salaries-tab.component';
+import { AppButtonComponent, AppFormPageComponent } from '../../../shared/components';
 
 export type EmployeeFormTabId = 'general' | 'contacts' | 'salaries' | 'documents';
 
@@ -59,13 +60,14 @@ const EMPLOYEE_FORM_TABS: ReadonlyArray<{ id: EmployeeFormTabId; labelKey: strin
 @Component({
   selector: 'app-add-edit-employee',
   imports: [
-    RouterLink,
     TranslatePipe,
     ReactiveFormsModule,
     FormFieldFooterComponent,
     EmployeeContactsTabComponent,
     EmployeeSalariesTabComponent,
     EmployeeDocumentsTabComponent,
+    AppFormPageComponent,
+    AppButtonComponent,
   ],
   templateUrl: './add-edit-employee.component.html',
   styleUrl: './add-edit-employee.component.scss',

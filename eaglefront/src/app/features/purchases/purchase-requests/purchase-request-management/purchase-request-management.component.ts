@@ -7,13 +7,32 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
-import { DecimalPipe } from '@angular/common';
-import { EMPTY, Subject, forkJoin, of } from 'rxjs';
-import { catchError, finalize, switchMap } from 'rxjs/operators';
-import { AuthService } from '../../../../core/auth/auth.service';
-import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import {
+  takeUntilDestroyed,
+} from '@angular/core/rxjs-interop';
+import {
+  Router,
+} from '@angular/router';
+import {
+  DecimalPipe,
+} from '@angular/common';
+import {
+  EMPTY,
+  Subject,
+  forkJoin,
+  of,
+} from 'rxjs';
+import {
+  catchError,
+  finalize,
+  switchMap,
+} from 'rxjs/operators';
+import {
+  AuthService,
+} from '../../../../core/auth/auth.service';
+import {
+  TranslatePipe,
+} from '../../../../core/i18n/translate.pipe';
 import {
   DocumentStatus,
   type DocumentStatusValue,
@@ -23,15 +42,42 @@ import {
   authHasPurchaseRequestCreatePermission,
   authHasPurchaseRequestViewPermission,
 } from '../../../../core/purchases/purchase-request-permissions';
-import { PurchaseRequestsService } from '../../../../core/purchases/purchase-requests.service';
+import {
+  PurchaseRequestsService,
+} from '../../../../core/purchases/purchase-requests.service';
 import type { PurchaseRequestsSummaryDto } from '../../../../core/purchases/purchase-request.model';
-import { resolvePurchaseRequestError } from '../../../../core/purchases/purchase-request-error.util';
-import { BranchesService } from '../../../../core/branches/branches.service';
+import {
+  resolvePurchaseRequestError,
+} from '../../../../core/purchases/purchase-request-error.util';
+import {
+  BranchesService,
+} from '../../../../core/branches/branches.service';
 import type { BranchListItemDto } from '../../../../core/models/branch.model';
-import { mapListRowsToDocument } from '../../../../core/print-export/mappers/list-rows.mapper';
-import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
+import {
+  mapListRowsToDocument,
+} from '../../../../core/print-export/mappers/list-rows.mapper';
+import {
+  PrintExportToolbarComponent,
+} from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
-import { BaseReportComponent } from '../../../../core/reporting/base-report.component';
+import {
+  BaseReportComponent,
+} from '../../../../core/reporting/base-report.component';
+import {
+  AppButtonComponent,
+  AppIconButtonComponent,
+  AppListPageComponent,
+  AppStatisticCardComponent,
+  AppStatusBadgeComponent,
+  AppTableActionsDirective,
+  AppTableCellDirective,
+  AppTableComponent,
+  type AppTableColumn,
+  type AppTableLazyEvent,
+} from '../../../../shared/components';
+import {
+  appTableLazyToPageQuery,
+} from '../../../../shared/utils/app-table-lazy.util';
 import {
   purchaseRequestStatusBadgeClass,
   purchaseRequestStatusLabelKey,
@@ -39,7 +85,19 @@ import {
 
 @Component({
   selector: 'app-purchase-request-management',
-  imports: [TranslatePipe, PrintExportToolbarComponent, DecimalPipe],
+  imports: [
+    TranslatePipe,
+    PrintExportToolbarComponent,
+    DecimalPipe,
+    AppTableComponent,
+    AppTableCellDirective,
+    AppTableActionsDirective,
+    AppButtonComponent,
+    AppIconButtonComponent,
+    AppListPageComponent,
+    AppStatisticCardComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './purchase-request-management.component.html',
   styleUrl: './purchase-request-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,11 +116,16 @@ export class PurchaseRequestManagementComponent extends BaseReportComponent {
   }
 
   private readonly router = inject(Router);
-  private readonly listRequest = new Subject<void>();
-
-  protected readonly pageSize = 10;
-  protected readonly pageIndex = signal(0);
-  protected readonly loading = signal(false);
+  private readonly listRequest = new Subject<AppTableLazyEvent>();
+  private lastLazy: AppTableLazyEvent = {
+    first: 0,
+    rows: 10,
+    sortField: null,
+    sortOrder: null,
+    globalFilter: '',
+    filters: {},
+  };
+protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<PurchaseRequestListItemDto[]>([]);
   protected readonly totalCount = signal(0);
@@ -77,40 +140,30 @@ export class PurchaseRequestManagementComponent extends BaseReportComponent {
   protected readonly appliedFromDate = signal('');
   protected readonly appliedToDate = signal('');
   protected readonly appliedSearch = signal('');
-
-  protected readonly pageSlice = computed(() => {
-    const total = this.totalCount();
-    const idx = this.pageIndex();
-    const ps = this.pageSize;
-    const slice = this.rows();
-    if (total === 0) return { from: 0, to: 0, idx, slice };
-    const from = idx * ps + 1;
-    const to = Math.min(total, (idx + 1) * ps);
-    return { from, to, idx, slice };
-  });
-
-  protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.totalCount() / this.pageSize)));
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    const current = this.pageSlice().idx + 1;
-    const start = Math.max(1, current - 2);
-    const end = Math.min(n, start + 4);
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-  });
+protected readonly columns = computed<AppTableColumn[]>(() => [
+    { field: 'documentNo', header: this.i18n.translate('purchaseRequestManagement.colDocumentNo'), minWidth: '8rem' },
+    { field: 'requestDate', header: this.i18n.translate('purchaseRequestManagement.colDate'), minWidth: '8rem' },
+    { field: 'branch', header: this.i18n.translate('purchaseRequestManagement.colBranch'), minWidth: '10rem' },
+    { field: 'supplier', header: this.i18n.translate('purchaseRequestManagement.colSupplier'), minWidth: '12rem' },
+    { field: 'lineCount', header: this.i18n.translate('purchaseRequestManagement.colLines'), minWidth: '6rem' },
+    { field: 'netTotal', header: this.i18n.translate('purchaseRequestManagement.colTotal'), minWidth: '8rem', align: 'end' },
+    { field: 'status', header: this.i18n.translate('purchaseRequestManagement.colStatus'), minWidth: '8rem' },
+  ]);
 
   constructor() {
     super();
     this.listRequest
       .pipe(
-        switchMap(() => {
+        switchMap((event) => {
           if (!this.hasViewPermission()) return EMPTY;
           this.loading.set(true);
           this.error.set(null);
+          this.lastLazy = event;
+          const page = appTableLazyToPageQuery(event);
           return this.api
             .listPaged({
-              pageNumber: this.pageIndex() + 1,
-              pageSize: this.pageSize,
+              pageNumber: page.pageNumber,
+              pageSize: page.pageSize,
               branchPublicId: this.appliedBranchId() || null,
               search: this.appliedSearch() || null,
               fromUtc: this.appliedFromDate() ? `${this.appliedFromDate()}T00:00:00Z` : null,
@@ -174,16 +227,9 @@ export class PurchaseRequestManagementComponent extends BaseReportComponent {
     this.appliedFromDate.set(this.draftFromDate());
     this.appliedToDate.set(this.draftToDate());
     this.appliedSearch.set(this.draftSearch().trim());
-    this.pageIndex.set(0);
-    this.requestLoad();
+    this.reloadFirstPage();
   }
-
-  protected goPage(p: number): void {
-    this.pageIndex.set(Math.max(0, p - 1));
-    this.requestLoad();
-  }
-
-  protected formatDate(dateLike: string): string {
+protected formatDate(dateLike: string): string {
     if (!dateLike) return '—';
     const d = new Date(dateLike);
     if (Number.isNaN(d.getTime())) return '—';
@@ -206,6 +252,14 @@ export class PurchaseRequestManagementComponent extends BaseReportComponent {
 
   protected canEdit(row: PurchaseRequestListItemDto): boolean {
     return row.status === DocumentStatus.Draft;
+  }
+
+  protected statusSeverity(className: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    if (className.includes('paid') || className.includes('posted') || className.includes('active') || className.includes('complete') || className.includes('approved')) return 'success';
+    if (className.includes('partial') || className.includes('pending') || className.includes('draft')) return 'warn';
+    if (className.includes('cancel') || className.includes('void') || className.includes('reject') || className.includes('inactive')) return 'danger';
+    if (className.includes('unknown') || className.includes('closed')) return 'secondary';
+    return 'info';
   }
 
   protected printList(): void {
@@ -257,8 +311,16 @@ export class PurchaseRequestManagementComponent extends BaseReportComponent {
     });
   }
 
+  protected onLazyLoad(event: AppTableLazyEvent): void {
+    this.listRequest.next(event);
+  }
+
+  private reloadFirstPage(): void {
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
+  }
+
   private requestLoad(): void {
     if (!this.hasViewPermission()) return;
-    this.listRequest.next();
+    this.listRequest.next(this.lastLazy);
   }
 }

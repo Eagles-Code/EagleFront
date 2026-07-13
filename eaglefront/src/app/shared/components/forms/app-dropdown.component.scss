@@ -1,0 +1,10 @@
+@use '../_base/component' as *;
+
+:host {
+  display: block;
+  @include app-control-states;
+
+  ::ng-deep .p-select {
+    inline-size: 100%;
+  }
+}

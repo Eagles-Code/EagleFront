@@ -50,10 +50,22 @@ import {
   PurchaseInvoicePostModalComponent,
   type PurchaseInvoicePostConfirm,
 } from '../purchase-invoice-post-modal/purchase-invoice-post-modal.component';
+import { AppButtonComponent } from '../../../../shared/components';
+import { AppDetailsPageComponent } from '../../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../../shared/components';
 
 @Component({
   selector: 'app-purchase-invoice-detail',
-  imports: [RouterLink, TranslatePipe, DecimalPipe, PurchaseInvoicePostModalComponent, DocumentAttachmentsSectionComponent],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    DecimalPipe,
+    PurchaseInvoicePostModalComponent,
+    DocumentAttachmentsSectionComponent,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './purchase-invoice-detail.component.html',
   styleUrl: './purchase-invoice-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -91,6 +103,18 @@ export class PurchaseInvoiceDetailComponent {
   protected readonly formatDate = formatPurchaseInvoiceDate;
   protected readonly settlementTermsLabelKey = settlementTermsLabelKey;
 
+  protected readonly pageTitle = computed(() => {
+    const d = this.detail();
+    return d
+      ? `${this.i18n.translate('purchaseInvoiceDetail.pageTitle')} #${d.documentNo}`
+      : this.i18n.translate('purchaseInvoiceDetail.pageTitle');
+  });
+
+  protected readonly pageDescription = computed(() => {
+    const d = this.detail();
+    return d ? this.supplierName(d) : null;
+  });
+
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
   }
@@ -123,6 +147,14 @@ export class PurchaseInvoiceDetailComponent {
 
   protected statusClass(d: PurchaseInvoiceDetailDto): string {
     return displayStatusBadgeClass(d);
+  }
+
+  protected statusSeverity(className: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    if (className.includes('paid') || className.includes('posted') || className.includes('active') || className.includes('complete') || className.includes('approved')) return 'success';
+    if (className.includes('partial') || className.includes('pending') || className.includes('draft')) return 'warn';
+    if (className.includes('cancel') || className.includes('void') || className.includes('reject') || className.includes('inactive') || className.includes('unpaid')) return 'danger';
+    if (className.includes('unknown') || className.includes('closed')) return 'secondary';
+    return 'info';
   }
 
   protected branchName(d: PurchaseInvoiceDetailDto): string {

@@ -1,50 +1,24 @@
-<div class="ade-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="ade-banner ade-banner--warn" role="status">
-      {{ 'departmentForm.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="ade-masthead">
-      <div class="ade-masthead__intro">
-        <a
-          class="ade-back-link"
-          routerLink="/app/hr/departments"
-          [attr.aria-label]="'departmentForm.backAria' | translate"
-        >
-          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
-        </a>
-        <p class="ade-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
-        <h1 class="ade-masthead__title">{{ pageTitleKey() | translate }}</h1>
-        <p class="ade-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
-      </div>
-      <div class="ade-masthead__actions">
-        <button type="button" class="ade-btn ade-btn--outline" [disabled]="saving()" (click)="cancel()">
-          {{ 'departmentForm.cancel' | translate }}
-        </button>
-        <button
-          type="button"
-          class="ade-btn ade-btn--primary"
-          [disabled]="!hasSavePermission() || saving() || catalogLoading() || detailLoading()"
-          (click)="save()"
-        >
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ 'departmentForm.save' | translate }}
-        </button>
-      </div>
-    </header>
-
-    @if (error()) {
-      <div class="ade-banner ade-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="ade-banner ade-banner--ok" role="status">{{ success() }}</div>
-    }
-
-    @if (catalogLoading()) {
-      <p class="ade-loading">{{ 'departmentForm.loadingCatalogs' | translate }}</p>
-    } @else {
-      <div class="ade-layout" [formGroup]="form">
-        <aside class="ade-aside">
+<app-form-page
+  [attr.data-locale]="lang()"
+  [title]="pageTitleKey() | translate"
+  [description]="pageSubtitleKey() | translate"
+  [loading]="catalogLoading() || detailLoading()"
+  [loadingMessage]="'departmentForm.loadingDetail' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [success]="success()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'departmentForm.noPermission' | translate"
+  [cancelLabel]="'departmentForm.cancel' | translate"
+  [saveLabel]="'departmentForm.save' | translate"
+  [saveDisabled]="!hasSavePermission()"
+  [withAside]="true"
+  (cancel)="cancel()"
+  (save)="save()"
+>
+  <span pageBreadcrumb>{{ breadcrumbKey() | translate }}</span>
+<div class="ade-layout" [formGroup]="form">
+        <aside formAside class="ade-aside">
           <section class="ade-promo surface-card">
             <div class="ade-promo__visual" aria-hidden="true"></div>
             <div class="ade-promo__overlay">
@@ -186,6 +160,4 @@
           </p>
         </div>
       </div>
-    }
-  }
-</div>
+</app-form-page>

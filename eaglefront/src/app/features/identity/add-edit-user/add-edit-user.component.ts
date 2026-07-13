@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, of, startWith } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
@@ -30,6 +30,7 @@ import type { UserListItemDto } from '../../../core/models/users.model';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { RolesService } from '../../../core/roles/roles.service';
 import { UsersService } from '../../../core/users/users.service';
+import { AppCardComponent, AppFormPageComponent } from '../../../shared/components';
 import { mapUserListItemToRow } from '../user-management/user-list.mapper';
 
 type UserFormValue = {
@@ -43,7 +44,13 @@ type UserFormValue = {
 
 @Component({
   selector: 'app-add-edit-user',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [
+    TranslatePipe,
+    ReactiveFormsModule,
+    FormFieldFooterComponent,
+    AppFormPageComponent,
+    AppCardComponent,
+  ],
   templateUrl: './add-edit-user.component.html',
   styleUrl: './add-edit-user.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -101,6 +108,18 @@ export class AddEditUserComponent {
   });
 
   protected readonly shouldShowFieldError = shouldShowFieldError;
+
+  protected readonly pageTitleKey = computed(() =>
+    this.isCreate() ? 'userForm.titleCreate' : 'userForm.titleEdit',
+  );
+
+  protected readonly breadcrumbKey = computed(() =>
+    this.isCreate() ? 'userForm.crumbCreate' : 'userForm.crumbEdit',
+  );
+
+  protected readonly permissionTitleKey = computed(() =>
+    this.isCreate() ? 'userForm.noCreatePermission' : 'userForm.noEditPermission',
+  );
 
   protected readonly branchFilterQuery = computed(() => this.branchSearch().trim().toLowerCase());
 

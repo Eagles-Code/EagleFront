@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, finalize, of } from 'rxjs';
@@ -13,10 +13,20 @@ import {
 } from '../../../../core/purchases/goods-receipt-permissions';
 import { GoodsReceiptsService } from '../../../../core/purchases/goods-receipts.service';
 import { DocumentStatus } from '../../../../core/purchases/purchase-order.model';
+import { AppButtonComponent } from '../../../../shared/components';
+import { AppDetailsPageComponent } from '../../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../../shared/components';
 
 @Component({
   selector: 'app-goods-receipt-detail',
-  imports: [TranslatePipe, DecimalPipe, RouterLink],
+  imports: [
+    TranslatePipe,
+    DecimalPipe,
+    RouterLink,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './goods-receipt-detail.component.html',
   styleUrl: './goods-receipt-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,6 +45,19 @@ export class GoodsReceiptDetailComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly message = signal<string | null>(null);
   protected readonly detail = signal<GoodsReceiptDetailDto | null>(null);
+
+  protected readonly pageTitle = computed(() => {
+    const d = this.detail();
+    return d
+      ? `${this.i18n.translate('goodsReceiptDetail.pageTitle')} #${d.documentNo}`
+      : this.i18n.translate('goodsReceiptDetail.pageTitle');
+  });
+
+  protected readonly pageDescription = computed(() => {
+    const d = this.detail();
+    if (!d) return null;
+    return this.i18n.lang() === 'en' ? d.supplierNameEn : d.supplierNameAr;
+  });
 
   constructor() {
     const id = this.route.snapshot.paramMap.get('publicId');
@@ -64,6 +87,14 @@ export class GoodsReceiptDetailComponent {
     if (status === DocumentStatus.Posted) return 'doc-badge--posted';
     if (status === DocumentStatus.Cancelled) return 'doc-badge--cancelled';
     return 'doc-badge--draft';
+  }
+
+  protected statusSeverity(className: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    if (className.includes('paid') || className.includes('posted') || className.includes('active') || className.includes('complete') || className.includes('approved')) return 'success';
+    if (className.includes('partial') || className.includes('pending') || className.includes('draft')) return 'warn';
+    if (className.includes('cancel') || className.includes('void') || className.includes('reject') || className.includes('inactive')) return 'danger';
+    if (className.includes('unknown') || className.includes('closed')) return 'secondary';
+    return 'info';
   }
 
   protected back(): void {

@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -24,10 +24,22 @@ import {
 import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
 import { buildSequencePreview, formatPaddingHint } from '../../../core/sequences/sequence-preview.util';
 import { SequencesService } from '../../../core/sequences/sequences.service';
+import { AppButtonComponent } from '../../../shared/components';
+import { AppCardComponent } from '../../../shared/components';
+import { AppConfirmDialogComponent } from '../../../shared/components';
+import { AppDetailsPageComponent } from '../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../shared/components';
 
 @Component({
   selector: 'app-sequence-details',
-  imports: [RouterLink, TranslatePipe],
+  imports: [
+    TranslatePipe,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppCardComponent,
+    AppConfirmDialogComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './sequence-details.component.html',
   styleUrl: './sequence-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,8 +62,19 @@ export class SequenceDetailsComponent {
   protected readonly row = signal<SequenceDetailDto | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly entities = signal<SequenceEntityLookupItem[]>([]);
+  protected readonly confirmVisible = signal(false);
 
   protected readonly publicId = computed(() => this.route.snapshot.paramMap.get('publicId') ?? '');
+
+  protected readonly pageTitle = computed(() => {
+    const r = this.row();
+    return r ? this.primaryName(r) : this.i18n.translate('sequenceDetails.pageTitle');
+  });
+
+  protected readonly pageDescription = computed(() => {
+    const r = this.row();
+    return r ? `${r.code} · ${this.entityLabel(r.entityName)}` : this.i18n.translate('sequenceDetails.pageSubtitle');
+  });
 
   protected readonly previewText = computed(() => {
     const r = this.row();
@@ -144,8 +167,19 @@ export class SequenceDetailsComponent {
     return new Intl.NumberFormat(this.lang() === 'ar' ? 'ar-EG' : 'en-US').format(value);
   }
 
+  protected statusSeverity(r: SequenceDetailDto): 'success' | 'secondary' {
+    return r.isActive ? 'success' : 'secondary';
+  }
+
   protected backToList(): void {
     void this.router.navigateByUrl('/app/sequences');
+  }
+
+  protected openEdit(r: SequenceDetailDto): void {
+    if (!this.hasEditPermission()) {
+      return;
+    }
+    void this.router.navigate(['/app/sequences', r.publicId, 'edit']);
   }
 
   protected confirmDeactivate(): void {
@@ -153,7 +187,19 @@ export class SequenceDetailsComponent {
     if (!r || !this.hasDeletePermission()) {
       return;
     }
-    if (!globalThis.confirm?.(this.i18n.translate('sequenceDetails.confirmDeactivate'))) {
+    this.confirmVisible.set(true);
+  }
+
+  protected closeConfirm(): void {
+    if (this.deactivating()) {
+      return;
+    }
+    this.confirmVisible.set(false);
+  }
+
+  protected executeDeactivate(): void {
+    const r = this.row();
+    if (!r || !this.hasDeletePermission()) {
       return;
     }
     this.deactivating.set(true);

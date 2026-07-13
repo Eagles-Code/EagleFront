@@ -30,14 +30,27 @@
     <div class="nc-banner nc-banner--error" role="alert">{{ error() }}</div>
   }
 
-  <div class="nc-toolbar surface-card">
+  <div class="surface-card nc-table-card">
+    <app-table
+      stateKey="notifications"
+      dataKey="publicId"
+      [value]="rows()"
+      [columns]="columns()"
+      [totalRecords]="totalCount()"
+      [loading]="loading()"
+      [lazy]="true"
+      [rows]="20"
+      [emptyTitle]="'shell.toolbar.notificationsEmpty' | translate"
+      [actionsHeader]="'notifications.colActions' | translate"
+      (lazyLoad)="onLazyLoad($event)"
+    >
+      <ng-template appTableToolbarStart>
+  <div class="nc-toolbar">
     <label class="nc-toolbar__search">
       <span class="material-symbols-outlined nc-toolbar__search-icon" translate="no">search</span>
       <input
         type="search"
         class="nc-toolbar__search-input"
-        [value]="searchInput()"
-        (input)="onSearchInput($any($event.target).value)"
         [attr.placeholder]="'notifications.searchPlaceholder' | translate"
         [attr.aria-label]="'notifications.searchPlaceholder' | translate"
       />
@@ -98,44 +111,16 @@
     </div>
   </div>
 
-  <div class="surface-card nc-table-card" [class.nc-table-card--busy]="loading()">
-    <div class="nc-table-scroll">
-      <table class="nc-table">
-        <thead>
-          <tr>
-            <th scope="col">{{ 'notifications.colTitle' | translate }}</th>
-            <th scope="col">{{ 'notifications.colPerformedBy' | translate }}</th>
-            <th scope="col">{{ 'notifications.colBody' | translate }}</th>
-            <th scope="col">{{ 'notifications.colCreatedAt' | translate }}</th>
-            <th scope="col">{{ 'notifications.colStatus' | translate }}</th>
-            <th scope="col">{{ 'notifications.colActions' | translate }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @if (!loading() && rows().length === 0) {
-            <tr>
-              <td colspan="6" class="nc-table__empty">{{ 'shell.toolbar.notificationsEmpty' | translate }}</td>
-            </tr>
-          } @else {
-            @for (n of rows(); track n.publicId) {
-              <tr [class.nc-table__row--unread]="!n.isRead">
-                <td>
-                  @if (linkFor(n); as route) {
-                    <a class="nc-table__link" [routerLink]="route">{{ titleFor(n) }}</a>
-                  } @else {
-                    {{ titleFor(n) }}
-                  }
-                </td>
-                <td>{{ performedByFor(n) }}</td>
-                <td class="nc-table__body-cell">{{ messageFor(n) || '—' }}</td>
-                <td>{{ dateFor(n) }}</td>
-                <td>
-                  <span class="app-chip" [class.app-chip--pending]="!n.isRead" [class.app-chip--success]="n.isRead">
-                    {{ (n.isRead ? 'notifications.statusRead' : 'notifications.statusUnread') | translate }}
-                  </span>
-                </td>
-                <td>
-                  <div class="nc-table__actions">
+      </ng-template>
+      <ng-template appTableCell="titleEn" let-n>
+        @if (linkFor(n); as route) { <a class="nc-table__link" [routerLink]="route">{{ titleFor(n) }}</a> } @else { {{ titleFor(n) }} }
+      </ng-template>
+      <ng-template appTableCell="performedByNameEn" let-n>{{ performedByFor(n) }}</ng-template>
+      <ng-template appTableCell="messageEn" let-n>{{ messageFor(n) || '—' }}</ng-template>
+      <ng-template appTableCell="createdAt" let-n>{{ dateFor(n) }}</ng-template>
+      <ng-template appTableCell="isRead" let-n><span class="app-chip" [class.app-chip--pending]="!n.isRead" [class.app-chip--success]="n.isRead">{{ (n.isRead ? 'notifications.statusRead' : 'notifications.statusUnread') | translate }}</span></ng-template>
+      <ng-template appTableActions let-n>
+        <div class="nc-table__actions">
                     @if (!n.isRead) {
                       <button type="button" class="nc-action-btn" [disabled]="rowBusy(n)" (click)="markRead(n)">
                         {{ 'notifications.markRead' | translate }}
@@ -148,54 +133,8 @@
                     <button type="button" class="nc-action-btn nc-action-btn--danger" [disabled]="rowBusy(n)" (click)="confirmDelete(n)">
                       {{ 'notifications.delete' | translate }}
                     </button>
-                  </div>
-                </td>
-              </tr>
-            }
-          }
-        </tbody>
-      </table>
-    </div>
-    @if (loading()) {
-      <div class="nc-table-overlay" aria-hidden="true"></div>
-    }
-  </div>
-
-  <div class="app-pagination app-pagination--in-card">
-    <p class="app-pagination__summary">
-      {{ 'notifications.paginationSummary' | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() } }}
-    </p>
-    <nav class="app-pagination__nav" [attr.aria-label]="'notifications.paginationNav' | translate">
-      <button
-        type="button"
-        class="app-pagination__btn"
-        [disabled]="pageSlice().idx <= 0 || loading()"
-        (click)="goPage(pageSlice().idx - 1)"
-        [attr.aria-label]="'notifications.paginationPrev' | translate"
-      >
-        <span class="material-symbols-outlined" translate="no">chevron_left</span>
-      </button>
-      @for (p of pageNumbers(); track p) {
-        <button
-          type="button"
-          class="app-pagination__btn"
-          [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
-          [disabled]="loading()"
-          (click)="goPage(p - 1)"
-          [attr.aria-label]="'notifications.paginationPage' | translate: { page: p }"
-        >
-          {{ p }}
-        </button>
-      }
-      <button
-        type="button"
-        class="app-pagination__btn"
-        [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
-        (click)="goPage(pageSlice().idx + 1)"
-        [attr.aria-label]="'notifications.paginationNext' | translate"
-      >
-        <span class="material-symbols-outlined" translate="no">chevron_right</span>
-      </button>
-    </nav>
+        </div>
+      </ng-template>
+    </app-table>
   </div>
 </div>

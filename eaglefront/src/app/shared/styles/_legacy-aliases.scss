@@ -1,0 +1,168 @@
+/**
+ * Legacy aliases — keep existing pages working without template changes.
+ * All values resolve to PrimeNG / design-system tokens (no hex).
+ */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+:root,
+[data-theme='light'],
+[data-theme='dark'] {
+  /* Colors → --p-* / --ds-* */
+  --color-primary: var(--p-primary-color);
+  --color-on-primary: var(--p-primary-contrast-color);
+  --color-primary-container: var(--p-primary-700);
+  --color-on-primary-container: var(--p-primary-200);
+  --color-primary-fixed: var(--p-primary-100);
+  --color-primary-fixed-dim: var(--p-primary-200);
+  --color-on-primary-fixed: var(--p-primary-900);
+  --color-inverse-primary: var(--p-primary-200);
+
+  --color-secondary: var(--p-surface-600);
+  --color-on-secondary: var(--p-surface-0);
+  --color-secondary-container: var(--p-surface-200);
+  --color-on-secondary-container: var(--p-surface-700);
+  --color-secondary-fixed: var(--p-surface-200);
+
+  --color-tertiary: var(--p-primary-900);
+  --color-on-tertiary: var(--p-primary-contrast-color);
+  --color-tertiary-container: var(--p-primary-700);
+  --color-on-tertiary-container: var(--p-primary-200);
+
+  --color-background: var(--p-surface-50);
+  --color-on-background: var(--p-text-color);
+  --color-surface: var(--p-surface-50);
+  --color-on-surface: var(--p-text-color);
+  --color-on-surface-variant: var(--p-text-muted-color);
+  --color-surface-variant: var(--p-surface-400);
+  --color-surface-lowest: var(--p-surface-0);
+  --color-surface-container-low: var(--p-surface-100);
+  --color-surface-container: var(--p-surface-200);
+  --color-surface-container-high: var(--p-surface-300);
+  --color-surface-container-highest: var(--p-surface-400);
+  --color-surface-tint: var(--p-primary-500);
+  --color-inverse-surface: var(--p-surface-800);
+  --color-inverse-on-surface: var(--p-surface-50);
+  --color-outline: var(--p-surface-600);
+  --color-outline-variant: var(--p-surface-500);
+  --color-card-border: var(--p-content-border-color);
+
+  --color-error: var(--p-eagle-danger-color);
+  --color-on-error: var(--p-eagle-danger-contrast-color);
+  --color-error-container: var(--p-eagle-danger-container);
+  --color-on-error-container: var(--p-eagle-danger-on-container);
+
+  --color-success: var(--p-eagle-success-color);
+  --color-on-success: var(--p-eagle-success-contrast-color);
+  --color-success-container: var(--p-eagle-success-container);
+  --color-on-success-container: var(--p-eagle-success-on-container);
+
+  --color-info: var(--p-eagle-info-color);
+  --color-on-info: var(--p-eagle-info-contrast-color);
+  --color-info-container: var(--p-eagle-info-container);
+  --color-on-info-container: var(--p-eagle-info-on-container);
+
+  --color-warning: var(--p-eagle-warning-color);
+  --color-on-warning: var(--p-eagle-warning-contrast-color);
+  --color-warning-container: var(--p-eagle-warning-container);
+  --color-on-warning-container: var(--p-eagle-warning-on-container);
+
+  --color-danger: var(--p-eagle-danger-color);
+  --color-on-danger: var(--p-eagle-danger-contrast-color);
+  --color-danger-container: var(--p-eagle-danger-container);
+  --color-on-danger-container: var(--p-eagle-danger-on-container);
+
+  --color-disabled-bg: var(--p-form-field-disabled-background);
+  --color-disabled-fg: var(--p-form-field-disabled-color);
+
+  /* Radius / spacing / elevation aliases */
+  --radius-sm: var(--ds-radius-xs);
+  --radius-default: var(--ds-radius-sm);
+  --radius-md: var(--ds-radius-md);
+  --radius-lg: var(--ds-radius-lg);
+  --radius-xl: var(--ds-radius-xl);
+  --radius-card: var(--ds-radius-card);
+  --radius-full: var(--ds-radius-full);
+
+  --space-xs: var(--ds-space-xs);
+  --space-sm: var(--ds-space-sm);
+  --space-md: var(--ds-space-md);
+  --space-lg: var(--ds-space-lg);
+  --space-xl: var(--ds-space-xl);
+
+  --margin-xs: var(--space-xs);
+  --margin-sm: var(--space-sm);
+  --margin-md: var(--space-md);
+  --margin-lg: var(--space-lg);
+  --margin-xl: var(--space-xl);
+  --padding-xs: var(--space-xs);
+  --padding-sm: var(--space-sm);
+  --padding-md: var(--space-md);
+  --padding-lg: var(--space-lg);
+  --padding-xl: var(--space-xl);
+  --margin-mobile: var(--ds-margin-mobile);
+  --margin-desktop: var(--ds-margin-desktop);
+
+  --control-height: var(--ds-control-height);
+  --control-height-compact: var(--ds-control-height-compact);
+  --control-radius: var(--ds-control-radius);
+  --control-border: var(--ds-control-border);
+  --control-bg: var(--ds-control-bg);
+  --control-focus-ring: var(--ds-control-focus-ring);
+  --form-field-gap: var(--ds-form-field-gap);
+  --form-footer-gap: var(--ds-form-footer-gap);
+
+  /* HR aliases → design tokens */
+  --hr-surface: var(--color-surface);
+  --hr-surface-container-lowest: var(--color-surface-lowest);
+  --hr-on-surface: var(--color-on-surface);
+  --hr-on-surface-variant: var(--color-on-surface-variant);
+  --hr-primary: var(--color-primary);
+  --hr-on-primary: var(--color-on-primary);
+  --hr-primary-container: var(--color-primary-container);
+  --hr-on-primary-container: var(--color-on-primary-container);
+  --hr-primary-fixed: var(--color-primary-fixed);
+  --hr-secondary: var(--color-secondary);
+  --hr-secondary-container: var(--color-secondary-container);
+  --hr-on-secondary-container: var(--color-on-secondary-container);
+  --hr-tertiary-container: var(--color-tertiary-container);
+  --hr-surface-container-low: var(--color-surface-container-low);
+  --hr-surface-container: var(--color-surface-container);
+  --hr-surface-container-highest: var(--color-surface-container-highest);
+  --hr-outline: var(--color-outline);
+  --hr-outline-variant: var(--color-outline-variant);
+  --hr-card-border: var(--color-card-border);
+  --hr-error: var(--color-error);
+  --hr-error-container: var(--color-error-container);
+  --hr-on-error-container: var(--color-on-error-container);
+  --hr-inverse-surface: var(--color-inverse-surface);
+  --hr-inverse-on-surface: var(--color-inverse-on-surface);
+  --hr-radius-input: var(--radius-default);
+  --hr-radius-card: var(--radius-card);
+  --hr-font-display: var(--font-display-lg);
+  --hr-font-headline: var(--font-headline-md);
+  --hr-font-title: var(--font-title-sm);
+  --hr-font-body: var(--font-body-md);
+  --hr-font-label: var(--font-label-md);
+  --hr-shadow-card: var(--shadow-elev-1);
+}
+
+[data-theme='dark'] {
+  --color-background: var(--p-surface-900);
+  --color-surface: var(--p-surface-900);
+  --color-surface-lowest: var(--p-surface-400);
+  --color-surface-container-low: var(--p-surface-300);
+  --color-surface-container: var(--p-surface-200);
+  --color-surface-container-high: var(--p-surface-100);
+  --color-surface-container-highest: var(--p-surface-50);
+  --color-primary-container: var(--p-primary-600);
+  --color-on-primary-container: var(--p-primary-100);
+  --color-card-border: var(--p-surface-500);
+}

@@ -1,0 +1,51 @@
+@use '../../_base/component' as *;
+
+:host {
+  display: block;
+}
+
+.app-page-header {
+  @include app-stack(1rem);
+}
+
+.app-page-header__breadcrumb:not(:empty) {
+  margin-block-end: 0.25rem;
+}
+
+.app-page-header__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.app-page-header__content {
+  @include app-stack(0.5rem);
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.app-page-header__title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--p-text-color, inherit);
+}
+
+.app-page-header__description {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--p-text-muted-color, var(--ds-color-text-muted, inherit));
+}
+
+.app-page-header__actions {
+  @include app-row(0.5rem);
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+.app-page-header__extra:not(:empty) {
+  margin-block-start: 0.25rem;
+}

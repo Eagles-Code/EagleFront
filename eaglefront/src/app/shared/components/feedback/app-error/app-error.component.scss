@@ -1,0 +1,41 @@
+@use '../../_base/component' as *;
+
+.app-error {
+  @include app-stack(var(--ds-space-md));
+  @include app-surface-card;
+  align-items: center;
+  text-align: center;
+  padding-block: var(--ds-space-2xl);
+  border-color: var(--ds-danger-container, var(--p-content-border-color));
+}
+
+.app-error__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: var(--ds-radius-full);
+  background: color-mix(in srgb, var(--ds-danger, var(--p-text-color)) 12%, transparent);
+  color: var(--ds-danger, var(--p-text-color));
+  font-size: 1.5rem;
+}
+
+.app-error__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--p-text-color, var(--ds-text));
+}
+
+.app-error__message {
+  margin: 0;
+  max-inline-size: 32rem;
+  color: var(--p-text-muted-color, var(--ds-text-muted));
+  line-height: 1.5;
+}
+
+.app-error__actions {
+  @include app-row(var(--ds-space-sm));
+  justify-content: center;
+}

@@ -23,13 +23,14 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import type { DepartmentListItemDto } from '../../../core/models/department.model';
 import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
+import { AppButtonComponent, AppDeleteDialogComponent, AppListPageComponent } from '../../../shared/components';
 import { resolveDepartmentListError } from '../department.util';
 
 export type DepartmentStatusFilter = 'all' | 'active' | 'inactive';
 
 @Component({
   selector: 'app-department-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, AppListPageComponent, AppButtonComponent, AppDeleteDialogComponent],
   templateUrl: './department-management.component.html',
   styleUrl: './department-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,6 +62,8 @@ export class DepartmentManagementComponent {
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly deleteVisible = signal(false);
+  protected readonly pendingDelete = signal<DepartmentListItemDto | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
 
   protected readonly statTotal = signal<number | null>(null);
@@ -101,6 +104,11 @@ export class DepartmentManagementComponent {
       return '';
     }
     return this.i18n.lang() === 'en' ? b.nameEn : b.nameAr;
+  });
+
+  protected readonly deleteEntityLabel = computed(() => {
+    const row = this.pendingDelete();
+    return row ? (this.i18n.lang() === 'en' ? row.nameEn || row.nameAr : row.nameAr || row.nameEn) : '';
   });
 
   constructor() {
@@ -274,14 +282,26 @@ export class DepartmentManagementComponent {
     if (!this.hasDeletePermission()) {
       return;
     }
-    const msg = this.i18n.translate('departmentManagement.confirmDelete');
-    if (!globalThis.confirm?.(msg)) {
+    this.pendingDelete.set(row);
+    this.deleteVisible.set(true);
+  }
+
+  protected executeDelete(): void {
+    const row = this.pendingDelete();
+    if (!row || !this.hasDeletePermission()) {
       return;
     }
     this.rowBusyPublicId.set(row.publicId);
     this.api
       .delete(row.publicId)
-      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => {
+          this.rowBusyPublicId.set(null);
+          this.deleteVisible.set(false);
+          this.pendingDelete.set(null);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => this.refreshData(),
         error: (err: unknown) => this.error.set(resolveDepartmentListError(err, this.i18n)),

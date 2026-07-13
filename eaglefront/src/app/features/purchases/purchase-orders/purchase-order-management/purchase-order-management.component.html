@@ -1,81 +1,31 @@
-<div class="pom-page">
-  @if (!hasViewPermission()) {
-    <div class="pom-banner pom-banner--warn" role="status">
-      {{ 'purchaseOrderManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="pom-masthead">
-      <div class="pom-masthead__intro">
-        <h1 class="pom-title">{{ 'purchaseOrderManagement.pageTitle' | translate }}</h1>
-        <p class="pom-subtitle">{{ 'purchaseOrderManagement.pageDescription' | translate }}</p>
-      </div>
-      <div class="pom-masthead__actions">
-        <app-print-export-toolbar
-          resourceCode="purchases.purchase-order"
-          [disabled]="rows().length === 0"
-          (printClick)="printList()"
-          (exportPdfClick)="exportPdf()"
-          (exportExcelClick)="exportExcel()"
-          (exportCsvClick)="exportCsv()"
-        />
-        @if (hasCreatePermission()) {
-          <button type="button" class="pom-btn pom-btn--primary" (click)="createOrder()">
-            <span class="material-symbols-outlined" translate="no">add</span>
-            {{ 'purchaseOrderManagement.addNew' | translate }}
-          </button>
-        }
-      </div>
-    </header>
+<app-list-page
+  [title]="'purchaseOrderManagement.pageTitle' | translate"
+  [description]="'purchaseOrderManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'purchaseOrderManagement.noPermission' | translate"
+>
+  <app-button
+    pageActions
+    [label]="'purchaseOrderManagement.addNew' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    (clicked)="createOrder()"
+  />
 
-    @if (error()) {
-      <div class="pom-banner pom-banner--error" role="alert">{{ error() }}</div>
-    }
 
-    <section class="pom-stats" aria-label="ملخص أوامر الشراء">
-      <article class="pom-stat-card pom-stat-card--total">
-        <div class="pom-stat-card__icon-badge pom-stat-card__icon-badge--light" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">receipt_long</span>
-        </div>
-        <div>
-          <p class="pom-stat-card__label">{{ 'purchaseOrderManagement.statTotalOrders' | translate }}</p>
-          <p class="pom-stat-card__value">{{ summary()?.totalOrders ?? totalCount() }}</p>
-        </div>
-      </article>
+    
+      <app-statistic-card listStats [label]="'purchaseOrderManagement.statTotalOrders' | translate" [value]="summary()?.totalOrders ?? totalCount()"><span statIcon class="material-symbols-outlined" translate="no">receipt_long</span></app-statistic-card>
 
-      <article class="pom-stat-card pom-stat-card--pending">
-        <div class="pom-stat-card__pin" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">pending_actions</span>
-        </div>
-        <div class="pom-stat-card__body">
-          <p class="pom-stat-card__label">{{ 'purchaseOrderManagement.statPendingPosting' | translate }}</p>
-          <p class="pom-stat-card__value">{{ summary()?.pendingPostingCount ?? 0 }}</p>
-        </div>
-      </article>
+      <app-statistic-card listStats [label]="'purchaseOrderManagement.statPendingPosting' | translate" [value]="summary()?.pendingPostingCount ?? 0"><span statIcon class="material-symbols-outlined" translate="no">pending_actions</span></app-statistic-card>
 
-      <article class="pom-stat-card pom-stat-card--delivery">
-        <div class="pom-stat-card__icon-badge" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">local_shipping</span>
-        </div>
-        <div>
-          <p class="pom-stat-card__label">{{ 'purchaseOrderManagement.statUnderDelivery' | translate }}</p>
-          <p class="pom-stat-card__value">{{ summary()?.underDeliveryCount ?? 0 }}</p>
-        </div>
-      </article>
+      <app-statistic-card listStats [label]="'purchaseOrderManagement.statUnderDelivery' | translate" [value]="summary()?.underDeliveryCount ?? 0"><span statIcon class="material-symbols-outlined" translate="no">local_shipping</span></app-statistic-card>
 
-      <article class="pom-stat-card pom-stat-card--cancelled">
-        <div class="pom-stat-card__icon-badge pom-stat-card__icon-badge--danger" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">cancel</span>
-        </div>
-        <div>
-          <p class="pom-stat-card__label">{{ 'purchaseOrderManagement.statCancelled' | translate }}</p>
-          <p class="pom-stat-card__value">{{ summary()?.cancelledCount ?? 0 }}</p>
-        </div>
-      </article>
-    </section>
+      <app-statistic-card listStats [label]="'purchaseOrderManagement.statCancelled' | translate" [value]="summary()?.cancelledCount ?? 0"><span statIcon class="material-symbols-outlined" translate="no">cancel</span></app-statistic-card>
+    
 
-    <section class="pom-table-panel">
-      <div class="pom-table-toolbar">
-        <div class="pom-status-filters" role="tablist">
+    <div listFilters class="pom-status-filters" role="tablist">
           @for (filter of statusFilters; track filter) {
             <button
               type="button"
@@ -87,7 +37,7 @@
             </button>
           }
         </div>
-        <div class="pom-table-toolbar__filters">
+        <ng-container listFilters>
           <span class="pom-filters__label">{{ 'purchaseOrderManagement.filterBy' | translate }}</span>
           <select
             class="pom-select"
@@ -120,147 +70,59 @@
             (input)="draftSearch.set($any($event.target).value)"
             [attr.placeholder]="'purchaseOrderManagement.searchPlaceholder' | translate"
           />
-          <button type="button" class="pom-btn pom-btn--primary pom-btn--compact" (click)="applyFilters()">
-            {{ 'purchaseOrderManagement.applyFilters' | translate }}
-          </button>
-        </div>
-      </div>
+          <app-button [label]="'purchaseOrderManagement.applyFilters' | translate" (clicked)="applyFilters()" />
+        </ng-container>
 
-      @if (loading()) {
-        <p class="pom-loading">{{ 'purchaseOrderManagement.loading' | translate }}</p>
-      } @else if (rows().length === 0) {
-        <p class="pom-empty">{{ 'purchaseOrderManagement.empty' | translate }}</p>
-      } @else {
-        <div class="pom-table-scroll">
-          <table class="pom-table">
-            <thead>
-              <tr>
-                <th>{{ 'purchaseOrderManagement.colDocumentNo' | translate }}</th>
-                <th>{{ 'purchaseOrderManagement.colOrderDate' | translate }}</th>
-                <th>{{ 'purchaseOrderManagement.colSupplier' | translate }}</th>
-                <th>{{ 'purchaseOrderManagement.colExpectedDelivery' | translate }}</th>
-                <th>{{ 'purchaseOrderManagement.colTotal' | translate }}</th>
-                <th>{{ 'purchaseOrderManagement.colStatus' | translate }}</th>
-                <th class="pom-th-actions">{{ 'purchaseOrderManagement.colActions' | translate }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of rows(); track row.publicId) {
-                <tr>
-                  <td class="pom-code">#{{ row.documentNo }}</td>
-                  <td>{{ formatDate(row.orderDate) }}</td>
-                  <td>{{ supplierName(row) }}</td>
-                  <td>{{ formatDate(row.expectedDeliveryDate) }}</td>
-                  <td>{{ row.netTotal | number: '1.2-2' }} {{ row.currencyCode }}</td>
-                  <td>
-                    <span class="po-badge" [class]="statusClass(row.status)">{{
-                      statusLabel(row.status)
-                    }}</span>
-                  </td>
-                  <td class="pom-actions">
-                    <button
-                      type="button"
-                      class="pom-icon-btn"
-                      (click)="openOrder(row)"
-                      [attr.title]="'purchaseOrderManagement.actionView' | translate"
-                    >
-                      <span class="material-symbols-outlined" translate="no">visibility</span>
-                    </button>
-                    @if (canEditRow(row)) {
-                      <button
-                        type="button"
-                        class="pom-icon-btn"
-                        (click)="editOrder(row)"
-                        [attr.title]="'purchaseOrderManagement.actionEdit' | translate"
-                      >
-                        <span class="material-symbols-outlined" translate="no">edit</span>
-                      </button>
-                    }
-                    @if (canPostRow(row)) {
-                      <button
-                        type="button"
-                        class="pom-icon-btn"
-                        [disabled]="actionBusyId() === row.publicId"
-                        (click)="postOrder(row, $event)"
-                        [attr.title]="'purchaseOrderManagement.actionPost' | translate"
-                      >
-                        <span class="material-symbols-outlined" translate="no">check_circle</span>
-                      </button>
-                    }
-                    @if (canStartDeliveryRow(row)) {
-                      <button
-                        type="button"
-                        class="pom-icon-btn"
-                        [disabled]="actionBusyId() === row.publicId"
-                        (click)="startDelivery(row, $event)"
-                        [attr.title]="'purchaseOrderManagement.actionStartDelivery' | translate"
-                      >
-                        <span class="material-symbols-outlined" translate="no">local_shipping</span>
-                      </button>
-                    }
-                    @if (canCompleteRow(row)) {
-                      <button
-                        type="button"
-                        class="pom-icon-btn"
-                        [disabled]="actionBusyId() === row.publicId"
-                        (click)="completeOrder(row, $event)"
-                        [attr.title]="'purchaseOrderManagement.actionComplete' | translate"
-                      >
-                        <span class="material-symbols-outlined" translate="no">done_all</span>
-                      </button>
-                    }
-                    @if (canCancelRow(row)) {
-                      <button
-                        type="button"
-                        class="pom-icon-btn pom-icon-btn--danger"
-                        [disabled]="actionBusyId() === row.publicId"
-                        (click)="cancelOrder(row, $event)"
-                        [attr.title]="'purchaseOrderManagement.actionCancel' | translate"
-                      >
-                        <span class="material-symbols-outlined" translate="no">block</span>
-                      </button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        <footer class="app-pagination app-pagination--in-card">
-          <span class="app-pagination__summary">{{
-            'purchaseOrderManagement.pagination'
-              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
-          }}</span>
-          <nav class="app-pagination__nav" aria-label="ترقيم الصفحات">
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageSlice().idx <= 0"
-              (click)="goPage(pageSlice().idx)"
-            >
-              <span class="material-symbols-outlined" translate="no">chevron_left</span>
-            </button>
-            @for (p of pageNumbers(); track p) {
-              <button
-                type="button"
-                class="app-pagination__btn"
-                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
-                (click)="goPage(p)"
-              >
-                {{ p }}
-              </button>
+  <app-table
+        stateKey="purchase-orders"
+        dataKey="publicId"
+        [value]="rows()"
+        [columns]="columns()"
+        [totalRecords]="totalCount()"
+        [loading]="loading()"
+        [lazy]="true"
+        [rows]="10"
+        [emptyTitle]="'purchaseOrderManagement.empty' | translate"
+        [actionsHeader]="'purchaseOrderManagement.colActions' | translate"
+        (lazyLoad)="onLazyLoad($event)"
+      >
+        <ng-template appTableCell="documentNo" let-row>
+          <span class="pom-code">#{{ row.documentNo }}</span>
+        </ng-template>
+        <ng-template appTableCell="orderDate" let-row>
+          {{ formatDate(row.orderDate) }}
+        </ng-template>
+        <ng-template appTableCell="supplier" let-row>
+          {{ supplierName(row) }}
+        </ng-template>
+        <ng-template appTableCell="expectedDeliveryDate" let-row>
+          {{ formatDate(row.expectedDeliveryDate) }}
+        </ng-template>
+        <ng-template appTableCell="netTotal" let-row>
+          {{ row.netTotal | number: '1.2-2' }} {{ row.currencyCode }}
+        </ng-template>
+        <ng-template appTableCell="status" let-row>
+          <app-status-badge [label]="statusLabel(row.status)" [severity]="statusSeverity(statusClass(row.status))" />
+        </ng-template>
+        <ng-template appTableActions let-row>
+          <div class="pom-actions">
+            <app-icon-button icon="pi pi-eye" [ariaLabel]="'purchaseOrderManagement.actionView' | translate" (clicked)="openOrder(row)" />
+            @if (canEditRow(row)) {
+              <app-icon-button icon="pi pi-pencil" [ariaLabel]="'purchaseOrderManagement.actionEdit' | translate" (clicked)="editOrder(row)" />
             }
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageSlice().idx >= totalPages() - 1"
-              (click)="goPage(pageSlice().idx + 2)"
-            >
-              <span class="material-symbols-outlined" translate="no">chevron_right</span>
-            </button>
-          </nav>
-        </footer>
-      }
-    </section>
-  }
-</div>
+            @if (canPostRow(row)) {
+              <app-icon-button icon="pi pi-check" [ariaLabel]="'purchaseOrderManagement.actionPost' | translate" [disabled]="actionBusyId() === row.publicId" (clicked)="postOrder(row)" />
+            }
+            @if (canStartDeliveryRow(row)) {
+              <app-icon-button icon="pi pi-truck" [ariaLabel]="'purchaseOrderManagement.actionStartDelivery' | translate" [disabled]="actionBusyId() === row.publicId" (clicked)="startDelivery(row)" />
+            }
+            @if (canCompleteRow(row)) {
+              <app-icon-button icon="pi pi-check-circle" [ariaLabel]="'purchaseOrderManagement.actionComplete' | translate" [disabled]="actionBusyId() === row.publicId" (clicked)="completeOrder(row)" />
+            }
+            @if (canCancelRow(row)) {
+              <app-icon-button icon="pi pi-ban" [ariaLabel]="'purchaseOrderManagement.actionCancel' | translate" [disabled]="actionBusyId() === row.publicId" severity="danger" (clicked)="cancelOrder(row)" />
+            }
+          </div>
+        </ng-template>
+      </app-table>
+</app-list-page>

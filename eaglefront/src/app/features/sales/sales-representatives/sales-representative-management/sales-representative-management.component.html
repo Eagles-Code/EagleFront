@@ -1,27 +1,12 @@
-<div class="grn-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="grn-banner grn-banner--warn" role="status">
-      {{ 'salesRepManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="grn-masthead">
-      <div class="grn-masthead__intro">
-        <h1 class="grn-title">{{ 'salesRepManagement.pageTitle' | translate }}</h1>
-        <p class="grn-subtitle">{{ 'salesRepManagement.pageSubtitle' | translate }}</p>
-      </div>
-      <div class="grn-masthead__actions">
-        @if (hasCreatePermission()) {
-          <button type="button" class="grn-btn grn-btn--primary" (click)="showForm.set(!showForm())">
-            <span class="material-symbols-outlined" translate="no">{{ showForm() ? 'close' : 'add' }}</span>
-            {{ showForm() ? ('salesRepManagement.cancel' | translate) : ('salesRepManagement.create' | translate) }}
-          </button>
-        }
-      </div>
-    </header>
+<app-list-page
+  [title]="'salesRepManagement.pageTitle' | translate"
+  [description]="'salesRepManagement.pageSubtitle' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'salesRepManagement.noPermission' | translate"
+>
 
-    @if (error()) {
-      <div class="grn-banner grn-banner--error" role="alert">{{ error() }}</div>
-    }
     @if (message()) {
       <div class="grn-banner grn-banner--ok" role="status">{{ message() }}</div>
     }
@@ -56,39 +41,25 @@
       </section>
     }
 
-    <section class="grn-table-panel">
-      @if (loading()) {
-        <p class="grn-loading">{{ 'salesRepManagement.loading' | translate }}</p>
-      } @else if (!rows().length) {
-        <p class="grn-empty">{{ 'salesRepManagement.empty' | translate }}</p>
-      } @else {
-        <div class="grn-table-wrap">
-          <table class="grn-table">
-            <thead>
-              <tr>
-                <th>{{ 'salesRepManagement.code' | translate }}</th>
-                <th>{{ 'salesRepManagement.name' | translate }}</th>
-                <th>{{ 'salesRepManagement.commissionPercent' | translate }}</th>
-                <th>{{ 'salesRepManagement.status' | translate }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of rows(); track row.publicId) {
-                <tr>
-                  <td class="grn-code">{{ row.code }}</td>
-                  <td>{{ name(row) }}</td>
-                  <td>{{ row.defaultCommissionPercent | number: '1.2-2' }}%</td>
-                  <td>
-                    <span class="doc-badge" [class]="row.isActive ? 'doc-badge--active' : 'doc-badge--inactive'">
-                      {{ (row.isActive ? 'salesRepManagement.active' : 'salesRepManagement.inactive') | translate }}
-                    </span>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    </section>
-  }
-</div>
+    <app-table
+        stateKey="sales-representatives"
+        dataKey="publicId"
+        [value]="rows()"
+        [columns]="columns()"
+        [totalRecords]="rows().length"
+        [loading]="loading()"
+        [lazy]="false"
+        [rows]="10"
+        [emptyTitle]="'salesRepManagement.empty' | translate"
+      >
+        <ng-template appTableCell="code" let-row>
+          <span class="grn-code">{{ row.code }}</span>
+        </ng-template>
+        <ng-template appTableCell="defaultCommissionPercent" let-row>
+          {{ row.defaultCommissionPercent | number: '1.2-2' }}%
+        </ng-template>
+        <ng-template appTableCell="isActive" let-row>
+          <app-status-badge [label]="(row.isActive ? 'salesRepManagement.active' : 'salesRepManagement.inactive') | translate" [severity]="statusSeverity(row.isActive ? 'doc-badge--active' : 'doc-badge--inactive')" />
+        </ng-template>
+      </app-table>
+</app-list-page>

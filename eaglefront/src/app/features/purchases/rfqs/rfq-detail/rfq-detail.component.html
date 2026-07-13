@@ -1,48 +1,52 @@
 <div class="grn-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="grn-banner grn-banner--warn" role="status">
-      {{ 'rfqDetail.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="surface-card grn-topbar">
-      <div>
-        <button type="button" class="grn-back" (click)="back()">
-          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
-          {{ 'rfqDetail.back' | translate }}
-        </button>
-        <h1>
-          {{ 'rfqDetail.pageTitle' | translate }}
-          @if (detail(); as d) {
-            <span>#{{ d.documentNo }}</span>
-          }
-        </h1>
-      </div>
-      <div class="grn-topbar__actions">
-        @if (canConvert()) {
-          <button type="button" class="grn-btn grn-btn--primary" [disabled]="actionBusy()" (click)="convertToPo()">
-            <span class="material-symbols-outlined" translate="no">shopping_cart</span>
-            {{ 'rfqDetail.convertToPo' | translate }}
-          </button>
-        }
-        @if (detail()?.convertedPurchaseOrderPublicId; as poId) {
-          <a class="grn-btn grn-btn--outline" [routerLink]="['/app/purchases/orders', poId]">
-            <span class="material-symbols-outlined" translate="no">receipt_long</span>
-            {{ 'rfqDetail.openPo' | translate }}
-          </a>
-        }
-      </div>
-    </header>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'rfqDetail.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'rfqDetail.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'rfqDetail.back' | translate }}</span>
 
-    @if (error()) {
-      <div class="grn-banner grn-banner--error" role="alert">{{ error() }}</div>
+  <ng-container detailStatus>
+    @if (detail(); as d) {
+      <app-status-badge
+        [label]="statusKey(d.status) | translate"
+        [severity]="statusSeverity(statusClass(d.status))"
+      />
     }
-    @if (message()) {
-      <div class="grn-banner grn-banner--ok" role="status">{{ message() }}</div>
-    }
+  </ng-container>
 
-    @if (loading()) {
-      <p class="grn-loading">{{ 'rfqDetail.loading' | translate }}</p>
-    } @else if (detail(); as d) {
+  <ng-container pageActions>
+    <app-button
+      [label]="'rfqDetail.back' | translate"
+      variant="outlined"
+      (clicked)="back()"
+    />
+    @if (canConvert()) {
+      <app-button
+        [label]="'rfqDetail.convertToPo' | translate"
+        icon="pi pi-shopping-cart"
+        [loading]="actionBusy()"
+        [disabled]="actionBusy()"
+        (clicked)="convertToPo()"
+      />
+    }
+    @if (detail()?.convertedPurchaseOrderPublicId; as poId) {
+      <a class="grn-btn grn-btn--outline" [routerLink]="['/app/purchases/orders', poId]">
+        <span class="material-symbols-outlined" translate="no">receipt_long</span>
+        {{ 'rfqDetail.openPo' | translate }}
+      </a>
+    }
+  </ng-container>
+
+  @if (message()) {
+    <div class="grn-banner grn-banner--ok" role="status">{{ message() }}</div>
+  }
+
+  @if (detail(); as d) {
       <section class="surface-card grn-card">
         <div class="grn-info__head">
           <h2>{{ 'rfqDetail.sectionInfo' | translate }}</h2>
@@ -183,6 +187,6 @@
           </div>
         </section>
       }
-    }
   }
+</app-details-page>
 </div>

@@ -1,74 +1,26 @@
-<div class="prm-page">
-  @if (!hasViewPermission()) {
-    <div class="prm-banner prm-banner--warn" role="status">
-      {{ 'purchaseReturnManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="prm-masthead">
-      <div class="prm-masthead__intro">
-        <h1 class="prm-title">{{ 'purchaseReturnManagement.pageTitle' | translate }}</h1>
-        <p class="prm-subtitle">{{ 'purchaseReturnManagement.pageDescription' | translate }}</p>
-      </div>
-      <div class="prm-masthead__actions">
-        <app-print-export-toolbar
-          resourceCode="purchases.return"
-          [disabled]="rows().length === 0"
-          (printClick)="printList()"
-          (exportPdfClick)="exportPdf()"
-          (exportExcelClick)="exportExcel()"
-          (exportCsvClick)="exportCsv()"
-        />
-        @if (hasCreatePermission()) {
-          <button type="button" class="prm-btn prm-btn--primary" (click)="createReturn()">
-            <span class="material-symbols-outlined" translate="no">add</span>
-            {{ 'purchaseReturnManagement.addNew' | translate }}
-          </button>
-        }
-      </div>
-    </header>
+<app-list-page
+  [title]="'purchaseReturnManagement.pageTitle' | translate"
+  [description]="'purchaseReturnManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'purchaseReturnManagement.noPermission' | translate"
+>
+  <app-button
+    pageActions
+    [label]="'purchaseReturnManagement.addNew' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    (clicked)="createReturn()"
+  />
 
-    @if (error()) {
-      <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
-    }
 
-    <section class="prm-stats" aria-label="ملخص مرتجعات المشتريات">
-      <article class="prm-stat-card prm-stat-card--primary">
-        <div class="prm-stat-card__icon prm-stat-card__icon--light" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">assignment_return</span>
-        </div>
-        <div>
-          <p class="prm-stat-card__label">{{ 'purchaseReturnManagement.statTotal' | translate }}</p>
-          <p class="prm-stat-card__value">{{ summary()?.totalCount ?? totalCount() }}</p>
-        </div>
-      </article>
-      <article class="prm-stat-card">
-        <div class="prm-stat-card__icon prm-stat-card__icon--draft" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">edit_note</span>
-        </div>
-        <div>
-          <p class="prm-stat-card__label">{{ 'purchaseReturnManagement.statDraft' | translate }}</p>
-          <p class="prm-stat-card__value">{{ summary()?.draftCount ?? 0 }}</p>
-        </div>
-      </article>
-      <article class="prm-stat-card">
-        <div class="prm-stat-card__icon prm-stat-card__icon--posted" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">check_circle</span>
-        </div>
-        <div>
-          <p class="prm-stat-card__label">{{ 'purchaseReturnManagement.statPosted' | translate }}</p>
-          <p class="prm-stat-card__value">{{ summary()?.postedCount ?? 0 }}</p>
-        </div>
-      </article>
-      <article class="prm-stat-card">
-        <div class="prm-stat-card__icon" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">payments</span>
-        </div>
-        <div>
-          <p class="prm-stat-card__label">{{ 'purchaseReturnManagement.statPostedValue' | translate }}</p>
-          <p class="prm-stat-card__value">{{ summary()?.totalPostedValue ?? 0 | number: '1.2-2' }}</p>
-        </div>
-      </article>
-    </section>
+    
+      <app-statistic-card listStats [label]="'purchaseReturnManagement.statTotal' | translate" [value]="summary()?.totalCount ?? totalCount()"><span statIcon class="material-symbols-outlined" translate="no">assignment_return</span></app-statistic-card>
+      <app-statistic-card listStats [label]="'purchaseReturnManagement.statDraft' | translate" [value]="summary()?.draftCount ?? 0"><span statIcon class="material-symbols-outlined" translate="no">edit_note</span></app-statistic-card>
+      <app-statistic-card listStats [label]="'purchaseReturnManagement.statPosted' | translate" [value]="summary()?.postedCount ?? 0"><span statIcon class="material-symbols-outlined" translate="no">check_circle</span></app-statistic-card>
+      <app-statistic-card listStats [label]="'purchaseReturnManagement.statPostedValue' | translate" [value]="(summary()?.totalPostedValue ?? 0 | number: '1.2-2') ?? '0'"><span statIcon class="material-symbols-outlined" translate="no">payments</span></app-statistic-card>
+    
 
     @if (reasonBreakdown().length > 0) {
       <section class="surface-card prm-reasons" aria-label="توزيع أسباب الإرجاع">
@@ -92,9 +44,7 @@
       </section>
     }
 
-    <section class="surface-card prm-panel">
-      <div class="prm-toolbar">
-        <div class="prm-status-filters" role="tablist">
+    <div listFilters class="prm-status-filters" role="tablist">
           @for (filter of statusFilters; track filter) {
             <button
               type="button"
@@ -106,7 +56,7 @@
             </button>
           }
         </div>
-        <div class="prm-toolbar__filters">
+        <ng-container listFilters>
           <span class="prm-filters__label">{{ 'purchaseReturnManagement.filterBy' | translate }}</span>
           <label class="prm-supplier-filter">
             @if (draftSupplierId()) {
@@ -153,142 +103,74 @@
             (change)="draftToDate.set($any($event.target).value)"
             [attr.aria-label]="'purchaseReturnManagement.dateTo' | translate"
           />
-          <button type="button" class="prm-btn prm-btn--primary" (click)="applyFilters()">
-            {{ 'purchaseReturnManagement.applyFilters' | translate }}
-          </button>
-        </div>
-      </div>
+          <app-button [label]="'purchaseReturnManagement.applyFilters' | translate" (clicked)="applyFilters()" />
+        </ng-container>
 
-      @if (loading()) {
-        <p class="prm-empty">{{ 'purchaseReturnManagement.loading' | translate }}</p>
-      } @else if (rows().length === 0) {
-        <p class="prm-empty">{{ 'purchaseReturnManagement.empty' | translate }}</p>
-      } @else {
-        <div class="prm-table-wrap">
-          <table class="prm-table">
-            <thead>
-              <tr>
-                <th>{{ 'purchaseReturnManagement.colReturnNo' | translate }}</th>
-                <th>{{ 'purchaseReturnManagement.colInvoiceRef' | translate }}</th>
-                <th>{{ 'purchaseReturnManagement.colSupplier' | translate }}</th>
-                <th>{{ 'purchaseReturnManagement.colDate' | translate }}</th>
-                <th>{{ 'purchaseReturnManagement.colReason' | translate }}</th>
-                <th class="prm-table__num">{{ 'purchaseReturnManagement.colAmount' | translate }}</th>
-                <th>{{ 'purchaseReturnManagement.colStatus' | translate }}</th>
-                <th>{{ 'purchaseReturnManagement.colActions' | translate }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of rows(); track row.publicId) {
-                <tr>
-                  <td class="prm-code">#{{ row.documentNo }}</td>
-                  <td>
-                    @if (row.originalPurchaseInvoicePublicId) {
-                      <a
-                        class="prm-link"
-                        [routerLink]="['/app/purchases/invoices', row.originalPurchaseInvoicePublicId]"
-                        (click)="$event.stopPropagation()"
-                      >
-                        #{{ row.originalPurchaseInvoiceDocumentNo }}
-                      </a>
-                    } @else {
-                      —
-                    }
-                  </td>
-                  <td>
-                    <div class="prm-supplier">
-                      <span class="prm-supplier__avatar" aria-hidden="true">{{ supplierAvatarInitials(row) }}</span>
-                      <span>{{ supplierName(row) }}</span>
-                    </div>
-                  </td>
-                  <td>{{ formatDate(row.returnDate) }}</td>
-                  <td>{{ returnReason(row) }}</td>
-                  <td class="prm-table__num">{{ row.refundAmount | number: '1.2-2' }} {{ row.currencyCode }}</td>
-                  <td>
-                    <span class="prm-badge" [class]="statusClass(row)">{{ statusLabel(row) }}</span>
-                  </td>
-                  <td class="prm-actions">
-                    <button
-                      type="button"
-                      class="prm-icon-btn"
-                      (click)="openReturn(row)"
-                      [attr.title]="'purchaseReturnManagement.actionView' | translate"
-                    >
-                      <span class="material-symbols-outlined" translate="no">visibility</span>
-                    </button>
-                    @if (canEditRow(row)) {
-                      <button
-                        type="button"
-                        class="prm-icon-btn"
-                        (click)="editReturn(row, $event)"
-                        [attr.title]="'purchaseReturnManagement.actionEdit' | translate"
-                      >
-                        <span class="material-symbols-outlined" translate="no">edit</span>
-                      </button>
-                    }
-                    @if (canDeleteRow(row)) {
-                      <button
-                        type="button"
-                        class="prm-icon-btn prm-icon-btn--danger"
-                        [disabled]="deletingId() === row.publicId"
-                        (click)="deleteReturn(row, $event)"
-                        [attr.title]="'purchaseReturnManagement.actionDelete' | translate"
-                      >
-                        <span class="material-symbols-outlined" translate="no">delete</span>
-                      </button>
-                    }
-                    @if (hasPrintPermission() && !canEditRow(row)) {
-                      <button
-                        type="button"
-                        class="prm-icon-btn"
-                        [disabled]="printBusyId() === row.publicId"
-                        (click)="printRow(row, $event)"
-                        [attr.title]="'purchaseReturnManagement.actionPrint' | translate"
-                      >
-                        <span class="material-symbols-outlined" translate="no">print</span>
-                      </button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        <footer class="prm-pagination app-pagination app-pagination--in-card">
-          <span class="app-pagination__summary">{{
-            'purchaseReturnManagement.pagination'
-              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
-          }}</span>
-          <nav class="app-pagination__nav" aria-label="ترقيم الصفحات">
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageSlice().idx <= 0"
-              (click)="goPage(pageSlice().idx)"
-            >
-              <span class="material-symbols-outlined" translate="no">chevron_left</span>
-            </button>
-            @for (p of pageNumbers(); track p) {
-              <button
-                type="button"
-                class="app-pagination__btn"
-                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
-                (click)="goPage(p)"
-              >
-                {{ p }}
-              </button>
+  <app-table
+        stateKey="purchase-returns"
+        dataKey="publicId"
+        [value]="rows()"
+        [columns]="columns()"
+        [totalRecords]="totalCount()"
+        [loading]="loading()"
+        [lazy]="true"
+        [rows]="10"
+        [emptyTitle]="'purchaseReturnManagement.empty' | translate"
+        [actionsHeader]="'purchaseReturnManagement.colActions' | translate"
+        (lazyLoad)="onLazyLoad($event)"
+      >
+        <ng-template appTableCell="documentNo" let-row>
+          <span class="prm-code">#{{ row.documentNo }}</span>
+        </ng-template>
+        <ng-template appTableCell="invoiceRef" let-row>
+          @if (row.originalPurchaseInvoicePublicId) {
+            <a class="prm-link" [routerLink]="['/app/purchases/invoices', row.originalPurchaseInvoicePublicId]" (click)="$event.stopPropagation()">
+              #{{ row.originalPurchaseInvoiceDocumentNo }}
+            </a>
+          } @else {
+            —
+          }
+        </ng-template>
+        <ng-template appTableCell="supplier" let-row>
+          <div class="prm-supplier">
+            <span class="prm-supplier__avatar" aria-hidden="true">{{ supplierAvatarInitials(row) }}</span>
+            <span>{{ supplierName(row) }}</span>
+          </div>
+        </ng-template>
+        <ng-template appTableCell="returnDate" let-row>
+          {{ formatDate(row.returnDate) }}
+        </ng-template>
+        <ng-template appTableCell="reason" let-row>
+          {{ returnReason(row) }}
+        </ng-template>
+        <ng-template appTableCell="refundAmount" let-row>
+          {{ row.refundAmount | number: '1.2-2' }} {{ row.currencyCode }}
+        </ng-template>
+        <ng-template appTableCell="status" let-row>
+          <app-status-badge [label]="statusLabel(row)" [severity]="statusSeverity(statusClass(row))" />
+        </ng-template>
+        <ng-template appTableActions let-row>
+          <div class="prm-actions">
+            <app-icon-button icon="pi pi-eye" [ariaLabel]="'purchaseReturnManagement.actionView' | translate" (clicked)="openReturn(row)" />
+            @if (canEditRow(row)) {
+              <app-icon-button icon="pi pi-pencil" [ariaLabel]="'purchaseReturnManagement.actionEdit' | translate" (clicked)="editReturn(row)" />
             }
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageSlice().idx >= totalPages() - 1"
-              (click)="goPage(pageSlice().idx + 2)"
-            >
-              <span class="material-symbols-outlined" translate="no">chevron_right</span>
-            </button>
-          </nav>
-        </footer>
-      }
-    </section>
-  }
-</div>
+            @if (canDeleteRow(row)) {
+              <app-icon-button icon="pi pi-trash" [ariaLabel]="'purchaseReturnManagement.actionDelete' | translate" [disabled]="deletingId() === row.publicId" severity="danger" (clicked)="deleteReturn(row)" />
+            }
+            @if (hasPrintPermission() && !canEditRow(row)) {
+              <app-icon-button icon="pi pi-print" [ariaLabel]="'purchaseReturnManagement.actionPrint' | translate" [disabled]="printBusyId() === row.publicId" (clicked)="printRow(row)" />
+            }
+          </div>
+        </ng-template>
+      </app-table>
+  <app-delete-dialog
+    listDialogs
+    [(visible)]="deleteVisible"
+    [entityLabel]="deleteEntityLabel()"
+    [message]="'purchaseReturnManagement.confirmDelete' | translate"
+    [confirmLabel]="'purchaseReturnManagement.actionDelete' | translate"
+    [loading]="!!deletingId()"
+    (confirmDelete)="executeDelete()"
+  />
+</app-list-page>

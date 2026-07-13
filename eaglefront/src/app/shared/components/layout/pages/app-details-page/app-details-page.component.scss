@@ -1,0 +1,24 @@
+@use '../app-crud-page' as *;
+
+:host {
+  @include app-crud-page-host;
+}
+
+.app-crud-page {
+  @include app-crud-page;
+}
+
+.app-details-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.app-details-page__status:empty {
+  display: none;
+}
+
+.app-details-page__body {
+  @include app-crud-body;
+}

@@ -1,0 +1,23 @@
+/* RTL / LTR helpers — prefer logical properties; flip only when needed. */
+
+[dir='rtl'] .ds-flip-x,
+html[dir='rtl'] .ds-flip-x {
+  transform: scaleX(-1);
+}
+
+[dir='ltr'] .ds-flip-x-ltr {
+  transform: scaleX(-1);
+}
+
+/* Pagination chevrons authored LTR — mirror in RTL */
+[dir='rtl'] .app-pagination__btn .material-symbols-outlined,
+[dir='rtl'] .app-pagination .material-symbols-outlined {
+  transform: scaleX(-1);
+}
+
+[dir='rtl'] .app-select,
+html[lang|='ar'] .app-select {
+  background-position:
+    1.35rem calc(50% + 0.1rem),
+    1rem calc(50% + 0.1rem);
+}

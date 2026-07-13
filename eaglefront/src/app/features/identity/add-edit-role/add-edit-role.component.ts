@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -24,10 +24,11 @@ import {
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { RolesService } from '../../../core/roles/roles.service';
+import { AppFormPageComponent } from '../../../shared/components';
 
 @Component({
   selector: 'app-add-edit-role',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppFormPageComponent],
   templateUrl: './add-edit-role.component.html',
   styleUrl: './add-edit-role.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

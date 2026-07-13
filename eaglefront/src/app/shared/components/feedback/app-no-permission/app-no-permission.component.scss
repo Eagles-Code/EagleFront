@@ -1,0 +1,46 @@
+@use '../../_base/component' as *;
+
+.app-no-permission {
+  @include app-stack(var(--ds-space-md));
+  @include app-surface-card;
+  align-items: center;
+  text-align: center;
+  padding-block: var(--ds-space-2xl);
+  border-color: var(--ds-warning-container, var(--p-content-border-color));
+  background: var(--ds-warning-container, var(--p-content-background));
+}
+
+.app-no-permission__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: var(--ds-radius-full);
+  background: color-mix(in srgb, var(--ds-warning, var(--p-text-color)) 12%, transparent);
+  color: var(--ds-warning, var(--p-text-color));
+  font-size: 1.5rem;
+}
+
+.app-no-permission__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--p-text-color, var(--ds-text));
+}
+
+.app-no-permission__description {
+  margin: 0;
+  max-inline-size: 32rem;
+  color: var(--p-text-muted-color, var(--ds-text-muted));
+  line-height: 1.5;
+}
+
+.app-no-permission__actions {
+  @include app-row(var(--ds-space-sm));
+  justify-content: center;
+
+  &:empty {
+    display: none;
+  }
+}

@@ -13,6 +13,7 @@ import { EMPTY, Subject, forkJoin, of } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { AppListPageComponent } from '../../../../shared/components';
 import {
   StockRequestStatus,
   type StockRequestListItemDto,
@@ -34,7 +35,7 @@ import { resolveStockRequestError } from '../stock-request-error.util';
 
 @Component({
   selector: 'app-stock-request-management',
-  imports: [TranslatePipe, PrintExportToolbarComponent],
+  imports: [AppListPageComponent, TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './stock-request-management.component.html',
   styleUrl: './stock-request-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

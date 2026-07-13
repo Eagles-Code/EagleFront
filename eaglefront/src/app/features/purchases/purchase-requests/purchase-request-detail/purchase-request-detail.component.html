@@ -1,66 +1,77 @@
 <div class="prd-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="prd-banner prd-banner--warn">{{ 'purchaseRequestManagement.noPermission' | translate }}</div>
-  } @else {
-    <header class="surface-card prd-topbar">
-      <div>
-        <button type="button" class="prd-back" (click)="back()">
-          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
-          {{ 'purchaseRequestDetail.backToList' | translate }}
-        </button>
-        <h1>
-          {{ 'purchaseRequestDetail.pageTitle' | translate }}
-          @if (detail(); as d) {
-            <span>#{{ d.documentNo }}</span>
-          }
-        </h1>
-      </div>
-      <div class="prd-topbar__actions">
-        @if (detail()) {
-          <button type="button" class="prd-btn prd-btn--outline" (click)="print()">
-            <span class="material-symbols-outlined" translate="no">print</span>
-            {{ 'purchaseRequestDetail.actionPrint' | translate }}
-          </button>
-        }
-        @if (canEditDraft()) {
-          <a class="prd-btn prd-btn--outline" [routerLink]="['/app/purchases/requests', detail()?.publicId, 'edit']">
-            <span class="material-symbols-outlined" translate="no">edit</span>
-            {{ 'purchaseRequestDetail.actionEdit' | translate }}
-          </a>
-        }
-        @if (canSubmit()) {
-          <button type="button" class="prd-btn prd-btn--primary" [disabled]="actionBusy()" (click)="submit()">
-            <span class="material-symbols-outlined" translate="no">send</span>
-            {{ 'purchaseRequestDetail.actionSubmit' | translate }}
-          </button>
-        }
-        @if (canConvert()) {
-          <a
-            class="prd-btn prd-btn--outline"
-            [routerLink]="['/app/purchases/rfqs/new']"
-            [queryParams]="{ purchaseRequestPublicId: detail()?.publicId }"
-          >
-            <span class="material-symbols-outlined" translate="no">request_quote</span>
-            {{ 'purchaseRequestDetail.actionCreateRfq' | translate }}
-          </a>
-          <button type="button" class="prd-btn prd-btn--primary" [disabled]="actionBusy()" (click)="convertToOrder()">
-            <span class="material-symbols-outlined" translate="no">shopping_cart_checkout</span>
-            {{ 'purchaseRequestDetail.actionConvert' | translate }}
-          </button>
-        }
-      </div>
-    </header>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'purchaseRequestDetail.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'purchaseRequestManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'purchaseRequestDetail.backToList' | translate }}</span>
 
-    @if (error()) {
-      <div class="prd-banner prd-banner--error" role="alert">{{ error() }}</div>
+  <ng-container detailStatus>
+    @if (detail(); as d) {
+      <app-status-badge
+        [label]="statusLabelKey(d.status) | translate"
+        [severity]="statusSeverity(statusBadgeClass(d.status))"
+      />
     }
-    @if (message()) {
-      <div class="prd-banner prd-banner--ok" role="status">{{ message() }}</div>
-    }
+  </ng-container>
 
-    @if (loading()) {
-      <p class="prd-loading">{{ 'purchaseRequestDetail.loading' | translate }}</p>
-    } @else if (detail(); as d) {
+  <ng-container pageActions>
+    @if (detail(); as d) {
+      <app-button
+        [label]="'purchaseRequestDetail.backToList' | translate"
+        variant="outlined"
+        (clicked)="back()"
+      />
+      <app-button
+        [label]="'purchaseRequestDetail.actionPrint' | translate"
+        icon="pi pi-print"
+        variant="outlined"
+        (clicked)="print()"
+      />
+      @if (canEditDraft()) {
+        <a class="prd-btn prd-btn--outline" [routerLink]="['/app/purchases/requests', d.publicId, 'edit']">
+          <span class="material-symbols-outlined" translate="no">edit</span>
+          {{ 'purchaseRequestDetail.actionEdit' | translate }}
+        </a>
+      }
+      @if (canSubmit()) {
+        <app-button
+          [label]="'purchaseRequestDetail.actionSubmit' | translate"
+          icon="pi pi-send"
+          [loading]="actionBusy()"
+          [disabled]="actionBusy()"
+          (clicked)="submit()"
+        />
+      }
+      @if (canConvert()) {
+        <a
+          class="prd-btn prd-btn--outline"
+          [routerLink]="['/app/purchases/rfqs/new']"
+          [queryParams]="{ purchaseRequestPublicId: d.publicId }"
+        >
+          <span class="material-symbols-outlined" translate="no">request_quote</span>
+          {{ 'purchaseRequestDetail.actionCreateRfq' | translate }}
+        </a>
+        <app-button
+          [label]="'purchaseRequestDetail.actionConvert' | translate"
+          icon="pi pi-shopping-cart"
+          [loading]="actionBusy()"
+          [disabled]="actionBusy()"
+          (clicked)="convertToOrder()"
+        />
+      }
+    }
+  </ng-container>
+
+  @if (message()) {
+    <div class="prd-banner prd-banner--ok" role="status">{{ message() }}</div>
+  }
+
+  @if (detail(); as d) {
       <main class="prd-grid">
         <section class="surface-card prd-info">
           <div class="prd-info__head">
@@ -258,5 +269,5 @@
         </footer>
       }
     }
-  }
+</app-details-page>
 </div>

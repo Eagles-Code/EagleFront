@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
@@ -17,13 +17,14 @@ import { PAYROLL_PERMISSIONS, authHasPayrollPermission } from '../../../core/hr/
 import { PayrollRunsService } from '../../../core/hr/payroll-runs.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { AppFormPageComponent } from '../../../shared/components';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import { branchLookupLabel } from '../../journal-entries/journal-entry.utils';
 import { firstDayOfMonthInput, lastDayOfMonthInput, resolvePayrollError } from '../payroll.util';
 
 @Component({
   selector: 'app-add-edit-payroll-run',
-  imports: [RouterLink, ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent],
+  imports: [ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent, AppFormPageComponent],
   templateUrl: './add-edit-payroll-run.component.html',
   styleUrls: ['../payroll-shared.scss', './add-edit-payroll-run.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

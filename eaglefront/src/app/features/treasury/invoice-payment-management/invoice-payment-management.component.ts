@@ -16,6 +16,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { AppButtonComponent, AppConfirmDialogComponent, AppIconButtonComponent, AppListPageComponent, AppStatisticCardComponent } from '../../../shared/components';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import {
   InvoicePaymentKindFilter,
@@ -43,7 +44,7 @@ import { InvoicePaymentPickerModalComponent } from './invoice-payment-picker-mod
 
 @Component({
   selector: 'app-invoice-payment-management',
-  imports: [TranslatePipe, DecimalPipe, InvoicePaymentPickerModalComponent],
+  imports: [TranslatePipe, DecimalPipe, InvoicePaymentPickerModalComponent, AppListPageComponent, AppButtonComponent, AppIconButtonComponent, AppStatisticCardComponent],
   templateUrl: './invoice-payment-management.component.html',
   styleUrl: './invoice-payment-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

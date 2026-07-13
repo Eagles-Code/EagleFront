@@ -1,250 +1,193 @@
-<div class="pm-page">
-  @if (!hasViewPermission()) {
-    <div class="pm-banner pm-banner--warn" role="status">
-      {{ 'productManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="pm-masthead">
-      <div>
-        <p class="pm-masthead__breadcrumb">{{ 'productManagement.breadcrumb' | translate }}</p>
-        <h1 class="pm-masthead__title">{{ 'productManagement.pageTitle' | translate }}</h1>
-        <p class="pm-masthead__subtitle">{{ 'productManagement.pageSubtitle' | translate }}</p>
-      </div>
-      <button
-        type="button"
-        class="pm-btn pm-btn--primary"
-        [disabled]="!hasCreatePermission()"
-        (click)="addProduct()"
-        [attr.aria-label]="'productManagement.addProductAria' | translate"
+<app-list-page
+  [title]="'productManagement.pageTitle' | translate"
+  [description]="'productManagement.pageSubtitle' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'productManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'productManagement.breadcrumb' | translate }}</span>
+
+  <app-button
+    pageActions
+    [label]="'productManagement.addProduct' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    [ariaLabel]="'productManagement.addProductAria' | translate"
+    (clicked)="addProduct()"
+  />
+  
+  <app-statistic-card
+    listStats
+    [label]="'productManagement.statTotal' | translate"
+    [value]="statDisplay(statTotal())"
+    [hint]="'productManagement.statTotalHint' | translate"
+    [loading]="statsLoading()"
+  >
+    <span statIcon class="material-symbols-outlined" translate="no">inventory_2</span>
+  </app-statistic-card>
+
+  <app-statistic-card
+    listStats
+    [label]="'productManagement.statCategories' | translate"
+    [value]="statDisplay(statCategories())"
+    [hint]="'productManagement.statCategoriesHint' | translate"
+    [loading]="statsLoading()"
+    severity="info"
+  >
+    <span statIcon class="material-symbols-outlined" translate="no">category</span>
+  </app-statistic-card>
+
+  <ng-container listFilters>
+    <label class="pm-filter">
+                <span>{{ 'productManagement.filterStatus' | translate }}</span>
+                <select
+                  [value]="includeInactive() ? 'all' : 'active'"
+                  (change)="onIncludeInactiveChange($any($event.target).value === 'all')"
+                >
+                  <option value="all">{{ 'productManagement.filterAll' | translate }}</option>
+                  <option value="active">{{ 'productManagement.filterActive' | translate }}</option>
+                </select>
+              </label>
+    
+              <label class="pm-filter">
+                <span>{{ 'productManagement.filterCategory' | translate }}</span>
+                <select [value]="categoryFilter()" (change)="onCategoryFilterChange($any($event.target).value)">
+                  <option value="">{{ 'productManagement.filterAny' | translate }}</option>
+                  @for (c of categories(); track c.publicId) {
+                    <option [value]="c.publicId">{{ categoryOptionLabel(c) }}</option>
+                  }
+                </select>
+              </label>
+    
+              <label class="pm-filter">
+                <span>{{ 'productManagement.filterBrand' | translate }}</span>
+                <select [value]="brandFilter()" (change)="onBrandFilterChange($any($event.target).value)">
+                  <option value="">{{ 'productManagement.filterAny' | translate }}</option>
+                  @for (b of brands(); track b.publicId) {
+                    <option [value]="b.publicId">{{ brandOptionLabel(b) }}</option>
+                  }
+                </select>
+              </label>
+    
+              <label class="pm-filter">
+                <span>{{ 'productManagement.filterProductType' | translate }}</span>
+                <select [value]="productTypeFilter()" (change)="onProductTypeFilterChange($any($event.target).value)">
+                  <option value="">{{ 'productManagement.filterAny' | translate }}</option>
+                  <option [value]="ProductType.StockItem">{{ 'productManagement.productTypeStockItem' | translate }}</option>
+                  <option [value]="ProductType.Service">{{ 'productManagement.productTypeService' | translate }}</option>
+                  <option [value]="ProductType.RawMaterial">{{ 'productManagement.productTypeRawMaterial' | translate }}</option>
+                  <option [value]="ProductType.FinishedGood">{{ 'productManagement.productTypeFinishedGood' | translate }}</option>
+                  <option [value]="ProductType.Consumable">{{ 'productManagement.productTypeConsumable' | translate }}</option>
+                  <option [value]="ProductType.Asset">{{ 'productManagement.productTypeAsset' | translate }}</option>
+                </select>
+              </label>
+  </ng-container>
+  
+  <app-icon-button
+    listToolbarEnd
+    icon="pi pi-refresh"
+    [ariaLabel]="'productManagement.refreshAria' | translate"
+    [disabled]="loading()"
+    [loading]="loading()"
+    (clicked)="refresh()"
+    />
+  
+  <app-table
+        stateKey="products"
+        dataKey="publicId"
+        [value]="rows()"
+        [columns]="columns()"
+        [totalRecords]="totalCount()"
+        [loading]="loading()"
+        [lazy]="true"
+        [rows]="10"
+        [emptyTitle]="'productManagement.empty' | translate"
+        [actionsHeader]="'productManagement.colActions' | translate"
+        (lazyLoad)="onLazyLoad($event)"
       >
-        <span class="material-symbols-outlined" translate="no">add</span>
-        {{ 'productManagement.addProduct' | translate }}
-      </button>
-    </header>
 
-    @if (error()) {
-      <div class="pm-banner pm-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    <div class="pm-summary">
-      <section class="surface-card pm-stat-card">
-        <span class="material-symbols-outlined pm-stat-card__icon" translate="no">inventory_2</span>
-        <span class="pm-stat-card__label">{{ 'productManagement.statTotal' | translate }}</span>
-        <strong>{{ statDisplay(statTotal()) }}</strong>
-        <span class="pm-stat-card__hint">{{ 'productManagement.statTotalHint' | translate }}</span>
-      </section>
-
-      <section class="surface-card pm-stat-card pm-stat-card--warn">
-        <span class="material-symbols-outlined pm-stat-card__icon" translate="no">warning</span>
-        <span class="pm-stat-card__label">{{ 'productManagement.statStockShortage' | translate }}</span>
-        <strong>—</strong>
-        <span class="pm-stat-card__hint">{{ 'productManagement.statStockShortageHint' | translate }}</span>
-      </section>
-
-      <section class="surface-card pm-stat-card pm-stat-card--accent">
-        <span class="material-symbols-outlined pm-stat-card__icon" translate="no">category</span>
-        <span class="pm-stat-card__label">{{ 'productManagement.statCategories' | translate }}</span>
-        <strong>{{ statDisplay(statCategories()) }}</strong>
-        <span class="pm-stat-card__hint">{{ 'productManagement.statCategoriesHint' | translate }}</span>
-      </section>
-    </div>
-
-    <section class="surface-card pm-table-card" [class.pm-table-card--busy]="loading()">
-      <div class="pm-toolbar">
-        <label class="pm-filter">
-          <span>{{ 'productManagement.filterStatus' | translate }}</span>
-          <select
-            [value]="includeInactive() ? 'all' : 'active'"
-            (change)="onIncludeInactiveChange($any($event.target).value === 'all')"
-          >
-            <option value="all">{{ 'productManagement.filterAll' | translate }}</option>
-            <option value="active">{{ 'productManagement.filterActive' | translate }}</option>
-          </select>
-        </label>
-
-        <label class="pm-filter">
-          <span>{{ 'productManagement.filterCategory' | translate }}</span>
-          <select [value]="categoryFilter()" (change)="onCategoryFilterChange($any($event.target).value)">
-            <option value="">{{ 'productManagement.filterAny' | translate }}</option>
-            @for (c of categories(); track c.publicId) {
-              <option [value]="c.publicId">{{ categoryOptionLabel(c) }}</option>
+        <ng-template appTableCell="image" let-row>
+          <span class="pm-logo">
+            @if (logoSrc(row); as src) {
+              <img [src]="src" [alt]="rowName(row)" />
+            } @else {
+              <span class="material-symbols-outlined" translate="no">image</span>
             }
-          </select>
-        </label>
+          </span>
+        </ng-template>
 
-        <label class="pm-filter">
-          <span>{{ 'productManagement.filterBrand' | translate }}</span>
-          <select [value]="brandFilter()" (change)="onBrandFilterChange($any($event.target).value)">
-            <option value="">{{ 'productManagement.filterAny' | translate }}</option>
-            @for (b of brands(); track b.publicId) {
-              <option [value]="b.publicId">{{ brandOptionLabel(b) }}</option>
-            }
-          </select>
-        </label>
+        <ng-template appTableCell="code" let-row>
+          <span class="pm-table__mono">{{ row.code }}</span>
+        </ng-template>
 
-        <label class="pm-filter">
-          <span>{{ 'productManagement.filterProductType' | translate }}</span>
-          <select [value]="productTypeFilter()" (change)="onProductTypeFilterChange($any($event.target).value)">
-            <option value="">{{ 'productManagement.filterAny' | translate }}</option>
-            <option [value]="ProductType.StockItem">{{ 'productManagement.productTypeStockItem' | translate }}</option>
-            <option [value]="ProductType.Service">{{ 'productManagement.productTypeService' | translate }}</option>
-            <option [value]="ProductType.RawMaterial">{{ 'productManagement.productTypeRawMaterial' | translate }}</option>
-            <option [value]="ProductType.FinishedGood">{{ 'productManagement.productTypeFinishedGood' | translate }}</option>
-            <option [value]="ProductType.Consumable">{{ 'productManagement.productTypeConsumable' | translate }}</option>
-            <option [value]="ProductType.Asset">{{ 'productManagement.productTypeAsset' | translate }}</option>
-          </select>
-        </label>
-
-        <label class="pm-search">
-          <span class="material-symbols-outlined" translate="no">search</span>
-          <input
-            type="search"
-            [value]="searchInput()"
-            (input)="onSearchInput($any($event.target).value)"
-            [attr.placeholder]="'productManagement.searchPlaceholder' | translate"
-            [attr.aria-label]="'productManagement.searchPlaceholder' | translate"
-          />
-        </label>
-
-        <button
-          type="button"
-          class="pm-icon-btn"
-          [disabled]="loading()"
-          (click)="refresh()"
-          [attr.aria-label]="'productManagement.refreshAria' | translate"
-        >
-          <span class="material-symbols-outlined" [class.pm-spin]="loading()" translate="no">refresh</span>
-        </button>
-      </div>
-
-      <div class="pm-table-scroll">
-        <table class="pm-table">
-          <thead>
-            <tr>
-              <th scope="col">{{ 'productManagement.colImage' | translate }}</th>
-              <th scope="col">{{ 'productManagement.colCode' | translate }}</th>
-              <th scope="col">{{ 'productManagement.colName' | translate }}</th>
-              <th scope="col">{{ 'productManagement.colSku' | translate }}</th>
-              <th scope="col">{{ 'productManagement.colCategory' | translate }}</th>
-              <th scope="col">{{ 'productManagement.colBrand' | translate }}</th>
-              <th scope="col">{{ 'productManagement.colUnit' | translate }}</th>
-              <th scope="col">{{ 'productManagement.colPurchasePrice' | translate }}</th>
-              <th scope="col">{{ 'productManagement.colSalePrice' | translate }}</th>
-              @if (showOnHandColumn()) {
-                <th scope="col">{{ 'productManagement.colOnHandQty' | translate }}</th>
-              }
-              <th scope="col">{{ 'productManagement.colStatus' | translate }}</th>
-              <th scope="col" class="pm-table__th-actions">{{ 'productManagement.colActions' | translate }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @if (!loading() && pageSlice().slice.length === 0) {
-              <tr>
-                <td [attr.colspan]="showOnHandColumn() ? 12 : 11" class="pm-table__empty">{{ 'productManagement.empty' | translate }}</td>
-              </tr>
-            }
-            @for (row of pageSlice().slice; track row.publicId) {
-              <tr [class.pm-table__row-busy]="rowBusyPublicId() === row.publicId">
-                <td>
-                  <span class="pm-logo">
-                    @if (logoSrc(row); as src) {
-                      <img [src]="src" [alt]="rowName(row)" />
-                    } @else {
-                      <span class="material-symbols-outlined" translate="no">image</span>
-                    }
-                  </span>
-                </td>
-                <td class="pm-table__mono">{{ row.code }}</td>
-                <td>
-                  <span class="pm-name-primary">{{ row.nameAr }}</span>
-                  @if (row.nameEn) {
-                    <span class="pm-name-secondary">/ {{ row.nameEn }}</span>
-                  }
-                </td>
-                <td class="pm-table__mono">{{ row.sku || '—' }}</td>
-                <td>{{ categoryLabel(row) }}</td>
-                <td>{{ brandLabel(row) }}</td>
-                <td>{{ unitLabel(row) }}</td>
-                <td class="pm-table__mono">{{ formatPrice(row.purchasePrice) }}</td>
-                <td class="pm-table__mono">{{ formatPrice(row.salePrice) }}</td>
-                @if (showOnHandColumn()) {
-                  <td class="pm-table__mono">{{ onHandQty(row) }}</td>
-                }
-                <td>
-                  @if (row.isActive) {
-                    <span class="pm-pill pm-pill--active">{{ 'productManagement.statusActive' | translate }}</span>
-                  } @else {
-                    <span class="pm-pill pm-pill--inactive">{{ 'productManagement.statusInactive' | translate }}</span>
-                  }
-                </td>
-                <td class="pm-table__actions">
-                  <button
-                    type="button"
-                    class="pm-icon-btn pm-icon-btn--ghost"
-                    [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
-                    (click)="openEdit(row)"
-                    [attr.title]="'productManagement.actionEditAria' | translate"
-                    [attr.aria-label]="'productManagement.actionEditAria' | translate"
-                  >
-                    <span class="material-symbols-outlined" translate="no">edit</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="pm-icon-btn pm-icon-btn--ghost pm-icon-btn--danger"
-                    [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
-                    (click)="confirmDelete(row)"
-                    [attr.title]="'productManagement.actionDeleteAria' | translate"
-                    [attr.aria-label]="'productManagement.actionDeleteAria' | translate"
-                  >
-                    <span class="material-symbols-outlined" translate="no">delete</span>
-                  </button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-
-      <div class="app-pagination app-pagination--in-card">
-        <p>
-          {{
-            'productManagement.pagination'
-              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
-          }}
-        </p>
-        <nav class="app-pagination__nav" [attr.aria-label]="'productManagement.paginationNav' | translate">
-          <button
-            type="button"
-            class="app-pagination__btn"
-            [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
-            (click)="goPage(pageSlice().idx - 1)"
-            [attr.aria-label]="'productManagement.paginationPrev' | translate"
-          >
-            <span class="material-symbols-outlined" translate="no">chevron_left</span>
-          </button>
-          @for (p of pageNumbers(); track p) {
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
-              [disabled]="loading()"
-              (click)="goPage(p - 1)"
-              [attr.aria-label]="'productManagement.paginationPage' | translate: { page: p }"
-            >
-              {{ p }}
-            </button>
+        <ng-template appTableCell="name" let-row>
+          <span class="pm-name-primary">{{ row.nameAr }}</span>
+          @if (row.nameEn) {
+            <span class="pm-name-secondary">/ {{ row.nameEn }}</span>
           }
-          <button
-            type="button"
-            class="app-pagination__btn"
-            [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
-            (click)="goPage(pageSlice().idx + 1)"
-            [attr.aria-label]="'productManagement.paginationNext' | translate"
-          >
-            <span class="material-symbols-outlined" translate="no">chevron_right</span>
-          </button>
-        </nav>
-      </div>
-    </section>
-  }
-</div>
+        </ng-template>
+
+        <ng-template appTableCell="sku" let-row>
+          <span class="pm-table__mono">{{ row.sku || '—' }}</span>
+        </ng-template>
+
+        <ng-template appTableCell="category" let-row>
+          {{ categoryLabel(row) }}
+        </ng-template>
+
+        <ng-template appTableCell="brand" let-row>
+          {{ brandLabel(row) }}
+        </ng-template>
+
+        <ng-template appTableCell="unit" let-row>
+          {{ unitLabel(row) }}
+        </ng-template>
+
+        <ng-template appTableCell="purchasePrice" let-row>
+          <span class="pm-table__mono">{{ formatPrice(row.purchasePrice) }}</span>
+        </ng-template>
+
+        <ng-template appTableCell="salePrice" let-row>
+          <span class="pm-table__mono">{{ formatPrice(row.salePrice) }}</span>
+        </ng-template>
+
+        <ng-template appTableCell="onHandQty" let-row>
+          <span class="pm-table__mono">{{ onHandQty(row) }}</span>
+        </ng-template>
+
+        <ng-template appTableCell="isActive" let-row>
+          <app-status-badge
+        [label]="(row.isActive ? 'productManagement.statusActive' : 'productManagement.statusInactive') | translate"
+        [severity]="row.isActive ? 'success' : 'secondary'"
+      />
+        </ng-template>
+
+        <ng-template appTableActions let-row>
+          <app-icon-button
+        icon="pi pi-pencil"
+        [ariaLabel]="'productManagement.actionEditAria' | translate"
+        [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+        (clicked)="openEdit(row)"
+      />
+          <app-icon-button
+        icon="pi pi-trash"
+        severity="danger"
+        [ariaLabel]="'productManagement.actionDeleteAria' | translate"
+        [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
+        (clicked)="askDelete(row)"
+      />
+        </ng-template>
+      </app-table>
+
+  <app-delete-dialog
+    listDialogs
+    [(visible)]="deleteVisible"
+    [entityLabel]="deleteEntityLabel()"
+    [message]="'productManagement.confirmDelete' | translate"
+    [confirmLabel]="'productManagement.actionDeleteAria' | translate"
+    [cancelLabel]="'brandForm.cancel' | translate"
+    [loading]="!!rowBusyPublicId()"
+    (confirmDelete)="executeDelete()"
+  />
+</app-list-page>

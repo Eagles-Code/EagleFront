@@ -1,89 +1,60 @@
-<div class="spsm-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasPermission()) {
-    <div class="rep-banner rep-banner--warn">{{ 'salesPosShifts.noPermission' | translate }}</div>
-  } @else {
-    <header class="spsm-header">
-      <div>
-        <h1>{{ 'salesPosShifts.pageTitle' | translate }}</h1>
-        <p class="spsm-muted">{{ 'salesPosShifts.pageDescription' | translate }}</p>
-      </div>
-      <div class="spsm-header__actions">
-        <a class="rep-btn rep-btn--outline" routerLink="/app/sales/pos">{{ 'salesPosShifts.openPos' | translate }}</a>
-      </div>
-    </header>
+<app-list-page
+  [title]="'salesPosShifts.pageTitle' | translate"
+  [description]="'salesPosShifts.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasPermission()"
+  [permissionTitle]="'salesPosShifts.noPermission' | translate"
+>
+  <app-button
+    pageActions
+    [label]="'salesPosShifts.openPos' | translate"
+    icon="pi pi-shopping-cart"
+    variant="outlined"
+    (clicked)="openPos()"
+  />
 
-    @if (error()) {
-      <div class="rep-banner rep-banner--error">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="rep-banner pos-banner--success">{{ success() }}</div>
-    }
-
-    <div class="spsm-toolbar surface-card">
-      <div class="spsm-filters" role="tablist">
-        <button type="button" class="spsm-chip" [class.spsm-chip--active]="statusFilter() === 'all'" (click)="setStatusFilter('all')">
-          {{ 'salesPosShifts.filterAll' | translate }}
-        </button>
-        <button type="button" class="spsm-chip" [class.spsm-chip--active]="statusFilter() === 'open'" (click)="setStatusFilter('open')">
-          {{ 'salesPosShifts.filterOpen' | translate }}
-        </button>
-        <button type="button" class="spsm-chip" [class.spsm-chip--active]="statusFilter() === 'closed'" (click)="setStatusFilter('closed')">
-          {{ 'salesPosShifts.filterClosed' | translate }}
-        </button>
-      </div>
-    </div>
-
-    @if (loading()) {
-      <p class="spsm-muted">{{ 'salesPosShifts.loading' | translate }}</p>
-    } @else if (!items().length) {
-      <p class="spsm-muted">{{ 'salesPosShifts.empty' | translate }}</p>
-    } @else {
-      <div class="spsm-table-wrap surface-card">
-        <table class="spsm-table">
-          <thead>
-            <tr>
-              <th>{{ 'salesPosShifts.colCode' | translate }}</th>
-              <th>{{ 'salesPosShifts.colWarehouse' | translate }}</th>
-              <th>{{ 'salesPosShifts.colCashier' | translate }}</th>
-              <th>{{ 'salesPosShifts.colOpenedAt' | translate }}</th>
-              <th>{{ 'salesPosShifts.colClosedAt' | translate }}</th>
-              <th>{{ 'salesPosShifts.colOpeningBalance' | translate }}</th>
-              <th>{{ 'salesPosShifts.colStatus' | translate }}</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of items(); track row.publicId) {
-              <tr>
-                <td>{{ row.code }}</td>
-                <td>{{ warehouseLabel(row) }}</td>
-                <td>{{ cashierLabel(row) }}</td>
-                <td>{{ row.openedAt | date: 'short' }}</td>
-                <td>{{ row.closedAt ? (row.closedAt | date: 'short') : '—' }}</td>
-                <td>{{ row.openingBalance | number: '1.2-2' }}</td>
-                <td>{{ statusLabel(row.status) }}</td>
-                <td>
-                  @if (row.status === ShiftStatus.Open) {
-                    <button type="button" class="rep-btn rep-btn--outline rep-btn--sm" [disabled]="busy()" (click)="closeShift(row)">
-                      {{ 'salesPosShifts.closeShift' | translate }}
-                    </button>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-
-      <div class="spsm-pager">
-        <button type="button" class="rep-btn rep-btn--outline" [disabled]="pageNumber() <= 1" (click)="prevPage()">
-          {{ 'salesPosShifts.prevPage' | translate }}
-        </button>
-        <span class="spsm-muted">{{ pageNumber() }} / {{ totalPages() }}</span>
-        <button type="button" class="rep-btn rep-btn--outline" [disabled]="pageNumber() >= totalPages()" (click)="nextPage()">
-          {{ 'salesPosShifts.nextPage' | translate }}
-        </button>
-      </div>
-    }
+  @if (success()) {
+    <div class="spsm-success" role="status">{{ success() }}</div>
   }
-</div>
+
+  <div listFilters class="spsm-filters" role="tablist">
+    <button type="button" class="spsm-chip" [class.spsm-chip--active]="statusFilter() === 'all'" (click)="setStatusFilter('all')">
+      {{ 'salesPosShifts.filterAll' | translate }}
+    </button>
+    <button type="button" class="spsm-chip" [class.spsm-chip--active]="statusFilter() === 'open'" (click)="setStatusFilter('open')">
+      {{ 'salesPosShifts.filterOpen' | translate }}
+    </button>
+    <button type="button" class="spsm-chip" [class.spsm-chip--active]="statusFilter() === 'closed'" (click)="setStatusFilter('closed')">
+      {{ 'salesPosShifts.filterClosed' | translate }}
+    </button>
+  </div>
+
+  <app-table
+    stateKey="sales-pos-shifts"
+    dataKey="publicId"
+    [value]="items()"
+    [columns]="columns()"
+    [totalRecords]="totalCount()"
+    [loading]="loading()"
+    [lazy]="true"
+    [rows]="20"
+    [emptyTitle]="'salesPosShifts.empty' | translate"
+    [actionsHeader]="''"
+    (lazyLoad)="onLazyLoad($event)"
+  >
+    <ng-template appTableCell="warehouse" let-row>{{ warehouseLabel(row) }}</ng-template>
+    <ng-template appTableCell="cashier" let-row>{{ cashierLabel(row) }}</ng-template>
+    <ng-template appTableCell="openedAt" let-row>{{ row.openedAt | date: 'short' }}</ng-template>
+    <ng-template appTableCell="closedAt" let-row>{{ row.closedAt ? (row.closedAt | date: 'short') : '—' }}</ng-template>
+    <ng-template appTableCell="openingBalance" let-row>{{ row.openingBalance | number: '1.2-2' }}</ng-template>
+    <ng-template appTableCell="status" let-row>
+      <app-status-badge [label]="statusLabel(row.status)" [severity]="row.status === ShiftStatus.Open ? 'success' : 'secondary'" />
+    </ng-template>
+    <ng-template appTableActions let-row>
+      @if (row.status === ShiftStatus.Open) {
+        <app-button size="small" variant="outlined" [label]="'salesPosShifts.closeShift' | translate" [disabled]="busy()" (clicked)="closeShift(row)" />
+      }
+    </ng-template>
+  </app-table>
+</app-list-page>

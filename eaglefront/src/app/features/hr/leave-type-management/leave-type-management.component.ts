@@ -20,13 +20,14 @@ import { LeaveTypesService } from '../../../core/hr/leave-types.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { LeaveTypeListItemDto } from '../../../core/models/leave-type.model';
+import { AppButtonComponent, AppDeleteDialogComponent, AppListPageComponent } from '../../../shared/components';
 import { resolveLeaveTypeListError } from '../leave-type.util';
 
 export type LeaveTypePaidFilter = 'all' | 'paid' | 'unpaid';
 
 @Component({
   selector: 'app-leave-type-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, AppListPageComponent, AppButtonComponent, AppDeleteDialogComponent],
   templateUrl: './leave-type-management.component.html',
   styleUrl: './leave-type-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +54,8 @@ export class LeaveTypeManagementComponent {
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly deleteVisible = signal(false);
+  protected readonly pendingDelete = signal<LeaveTypeListItemDto | null>(null);
   protected readonly listLoaded = signal(false);
   /** API returned zero rows (before client paid filter). */
   protected readonly apiHasNoLeaveTypes = signal(false);
@@ -78,6 +81,11 @@ export class LeaveTypeManagementComponent {
       return [];
     }
     return Array.from({ length: n }, (_, i) => i + 1);
+  });
+
+  protected readonly deleteEntityLabel = computed(() => {
+    const row = this.pendingDelete();
+    return row ? (this.i18n.lang() === 'en' ? row.nameEn || row.nameAr : row.nameAr || row.nameEn) : '';
   });
 
   constructor() {
@@ -185,14 +193,26 @@ export class LeaveTypeManagementComponent {
     if (!this.hasDeletePermission()) {
       return;
     }
-    const msg = this.i18n.translate('leaveTypeManagement.confirmDelete');
-    if (!globalThis.confirm?.(msg)) {
+    this.pendingDelete.set(row);
+    this.deleteVisible.set(true);
+  }
+
+  protected executeDelete(): void {
+    const row = this.pendingDelete();
+    if (!row || !this.hasDeletePermission()) {
       return;
     }
     this.rowBusyPublicId.set(row.publicId);
     this.api
       .delete(row.publicId)
-      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => {
+          this.rowBusyPublicId.set(null);
+          this.deleteVisible.set(false);
+          this.pendingDelete.set(null);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => this.refreshData(),
         error: (err: unknown) => this.error.set(resolveLeaveTypeListError(err, this.i18n)),

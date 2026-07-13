@@ -33,6 +33,9 @@ import {
   formatCrmMoney,
   opportunityStatusLabel,
 } from '../../crm.util';
+import { AppButtonComponent } from '../../../../shared/components';
+import { AppDetailsPageComponent } from '../../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../../shared/components';
 
 interface PipelineStepView {
   publicId: string;
@@ -43,7 +46,14 @@ interface PipelineStepView {
 
 @Component({
   selector: 'app-opportunity-detail',
-  imports: [TranslatePipe, RouterLink, ScheduleActivityModalComponent],
+  imports: [
+    TranslatePipe,
+    RouterLink,
+    ScheduleActivityModalComponent,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './opportunity-detail.component.html',
   styleUrl: './opportunity-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,6 +83,14 @@ export class OpportunityDetailComponent {
 
   protected readonly lang = computed(() => this.i18n.lang());
   protected readonly publicId = computed(() => this.route.snapshot.paramMap.get('publicId') ?? '');
+
+  protected readonly pageTitle = computed(() => this.detail()?.title ?? this.i18n.translate('crm.pipeline.breadcrumb'));
+
+  protected readonly pageDescription = computed(() => {
+    const d = this.detail();
+    if (!d) return null;
+    return `${this.money(d.estimatedValue)} · ${this.i18n.translate('crm.opportunity.expectedClose')}: ${this.dateLabel(d.expectedCloseDate)}`;
+  });
 
   protected readonly pipelineSteps = computed((): PipelineStepView[] => {
     const d = this.detail();

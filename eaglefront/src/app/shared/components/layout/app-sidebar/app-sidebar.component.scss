@@ -1,0 +1,43 @@
+@use '../../_base/component' as *;
+
+:host {
+  display: block;
+  block-size: 100%;
+}
+
+.app-sidebar {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  background: var(--p-content-background, var(--p-surface-0, transparent));
+  border-inline-end: 1px solid var(--p-content-border-color, var(--p-surface-200, transparent));
+  transition: inline-size 0.2s ease;
+  overflow: hidden;
+}
+
+.app-sidebar__header:not(:empty) {
+  flex-shrink: 0;
+  padding-block: 1rem;
+  padding-inline: 1rem;
+  border-block-end: 1px solid var(--p-content-border-color, var(--p-surface-200, transparent));
+}
+
+.app-sidebar__nav {
+  @include app-stack(0.25rem);
+  flex: 1 1 auto;
+  overflow: auto;
+  padding-block: 0.75rem;
+  padding-inline: 0.5rem;
+}
+
+.app-sidebar__footer:not(:empty) {
+  flex-shrink: 0;
+  padding-block: 0.75rem;
+  padding-inline: 1rem;
+  border-block-start: 1px solid var(--p-content-border-color, var(--p-surface-200, transparent));
+}
+
+:host(.app-sidebar-host--collapsed) .app-sidebar__header,
+:host(.app-sidebar-host--collapsed) .app-sidebar__footer {
+  padding-inline: 0.5rem;
+}

@@ -1,0 +1,62 @@
+@use '../../_base/component' as *;
+
+:host {
+  display: block;
+}
+
+.app-statistic-card {
+  @include app-surface-card;
+  @include app-stack(0.5rem);
+  position: relative;
+}
+
+.app-statistic-card--loading {
+  @include app-loading-overlay;
+}
+
+.app-statistic-card__header {
+  @include app-row(0.5rem);
+}
+
+.app-statistic-card__icon:empty {
+  display: none;
+}
+
+.app-statistic-card__label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--p-text-muted-color, var(--ds-color-text-muted, inherit));
+}
+
+.app-statistic-card__value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--p-text-color, inherit);
+}
+
+.app-statistic-card__hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--p-text-muted-color, var(--ds-color-text-muted, inherit));
+}
+
+.app-statistic-card[data-severity='success'] .app-statistic-card__value {
+  color: var(--p-green-500, var(--ds-color-success, inherit));
+}
+
+.app-statistic-card[data-severity='info'] .app-statistic-card__value {
+  color: var(--p-blue-500, var(--ds-color-info, inherit));
+}
+
+.app-statistic-card[data-severity='warn'] .app-statistic-card__value {
+  color: var(--p-yellow-600, var(--ds-color-warn, inherit));
+}
+
+.app-statistic-card[data-severity='danger'] .app-statistic-card__value {
+  color: var(--p-red-500, var(--ds-color-danger, inherit));
+}
+
+.app-statistic-card[data-severity='primary'] .app-statistic-card__value {
+  color: var(--p-primary-color, var(--ds-color-primary, inherit));
+}

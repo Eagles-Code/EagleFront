@@ -29,9 +29,11 @@ import type { JobTitleDetailDto } from '../../../core/models/job-title.model';
 import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
 import { resolveJobTitleFormError } from '../job-title.util';
 
+import { AppFormPageComponent } from '../../../shared/components';
+
 @Component({
   selector: 'app-add-edit-job-title',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppFormPageComponent],
   templateUrl: './add-edit-job-title.component.html',
   styleUrl: './add-edit-job-title.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

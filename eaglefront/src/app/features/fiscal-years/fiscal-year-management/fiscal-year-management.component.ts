@@ -31,6 +31,19 @@ import type { PrintDocumentRequest } from '../../../core/print-export/models/pri
 import { BaseReportComponent } from '../../../core/reporting/base-report.component';
 import type { TrialBalancePrintDto } from '../../../core/models/fiscal-year.model';
 import {
+  AppButtonComponent,
+  AppConfirmDialogComponent,
+  AppIconButtonComponent,
+  AppListPageComponent,
+  AppStatusBadgeComponent,
+  AppTableActionsDirective,
+  AppTableCellDirective,
+  AppTableComponent,
+  type AppTableColumn,
+  type AppTableLazyEvent,
+} from '../../../shared/components';
+import { appTableLazyToPageQuery } from '../../../shared/utils/app-table-lazy.util';
+import {
   buildTrialBalancePrintDocument,
   findCurrentPeriodIndex,
   fiscalYearLabel,
@@ -42,7 +55,20 @@ import {
 
 @Component({
   selector: 'app-fiscal-year-management',
-  imports: [DecimalPipe, TranslatePipe, FiscalYearPeriodChangeLogComponent, PrintExportToolbarComponent],
+  imports: [
+    DecimalPipe,
+    TranslatePipe,
+    FiscalYearPeriodChangeLogComponent,
+    PrintExportToolbarComponent,
+    AppListPageComponent,
+    AppButtonComponent,
+    AppConfirmDialogComponent,
+    AppIconButtonComponent,
+    AppStatusBadgeComponent,
+    AppTableComponent,
+    AppTableCellDirective,
+    AppTableActionsDirective,
+  ],
   templateUrl: './fiscal-year-management.component.html',
   styleUrl: './fiscal-year-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,12 +89,17 @@ export class FiscalYearManagementComponent extends BaseReportComponent {
 
   private trialBalancePrintData: TrialBalancePrintDto | null = null;
 
-  private readonly listRequest = new Subject<void>();
+  private readonly listRequest = new Subject<AppTableLazyEvent>();
   private readonly currentRequest = new Subject<void>();
   private readonly periodsRequest = new Subject<string>();
-
-  protected readonly tablePageSize = 10;
-  protected readonly pageIndex = signal(0);
+  private lastLazy: AppTableLazyEvent = {
+    first: 0,
+    rows: 10,
+    sortField: null,
+    sortOrder: null,
+    globalFilter: '',
+    filters: {},
+  };
 
   protected readonly loading = signal(false);
   protected readonly currentLoading = signal(false);
@@ -76,11 +107,13 @@ export class FiscalYearManagementComponent extends BaseReportComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly tableRows = signal<FiscalYearListItemDto[]>([]);
   protected readonly listTotalCount = signal(0);
-  protected readonly listTotalPages = signal(0);
   protected readonly currentYear = signal<FiscalYearDetailDto | null>(null);
   protected readonly periods = signal<AccountingPeriodListItemDto[]>([]);
   protected readonly rowBusyPublicId = signal<string | null>(null);
   protected readonly changeLogOpen = signal(false);
+  protected readonly closePeriodConfirmVisible = signal(false);
+  protected readonly finalCloseConfirmVisible = signal(false);
+  protected readonly pendingClosePeriod = signal<AccountingPeriodListItemDto | null>(null);
 
   protected readonly currentPeriodIndex = computed(() => findCurrentPeriodIndex(this.periods()));
 
@@ -103,26 +136,33 @@ export class FiscalYearManagementComponent extends BaseReportComponent {
     return Math.round((this.closedPeriodsCount() / total) * 100);
   });
 
-  protected readonly pageNumbers = computed(() => {
-    const n = this.listTotalPages();
-    if (n <= 0) {
-      return [];
-    }
-    return Array.from({ length: n }, (_, i) => i + 1);
-  });
-
-  protected readonly pageSlice = computed(() => {
-    const total = this.listTotalCount();
-    const idx = this.pageIndex();
-    const ps = this.tablePageSize;
-    const slice = this.tableRows();
-    if (total === 0) {
-      return { from: 0, to: 0, idx: 0, slice };
-    }
-    const from = idx * ps + 1;
-    const to = Math.min(total, (idx + 1) * ps);
-    return { from, to, idx, slice };
-  });
+  protected readonly columns = computed<AppTableColumn[]>(() => [
+    {
+      field: 'year',
+      header: this.i18n.translate('fiscalYearManagement.colYear'),
+      minWidth: '10rem',
+    },
+    {
+      field: 'startDate',
+      header: this.i18n.translate('fiscalYearManagement.colStart'),
+      minWidth: '9rem',
+    },
+    {
+      field: 'endDate',
+      header: this.i18n.translate('fiscalYearManagement.colEnd'),
+      minWidth: '9rem',
+    },
+    {
+      field: 'isClosed',
+      header: this.i18n.translate('fiscalYearManagement.colStatus'),
+      minWidth: '9rem',
+    },
+    {
+      field: 'closedOn',
+      header: this.i18n.translate('fiscalYearManagement.colClosedOn'),
+      minWidth: '9rem',
+    },
+  ]);
 
   constructor() {
     super();
@@ -160,16 +200,18 @@ export class FiscalYearManagementComponent extends BaseReportComponent {
 
     this.listRequest
       .pipe(
-        switchMap(() => {
+        switchMap((event) => {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
           this.loading.set(true);
+          this.lastLazy = event;
+          const page = appTableLazyToPageQuery(event);
           const currentId = this.currentYear()?.publicId;
           return this.fiscalApi
             .listPaged({
-              pageNumber: this.pageIndex() + 1,
-              pageSize: this.tablePageSize,
+              pageNumber: page.pageNumber,
+              pageSize: page.pageSize,
               sortBy: 'startDate',
               descending: true,
             })
@@ -188,12 +230,10 @@ export class FiscalYearManagementComponent extends BaseReportComponent {
         next: (pr) => {
           this.tableRows.set(pr.items);
           this.listTotalCount.set(pr.totalCount);
-          this.listTotalPages.set(Math.max(1, Math.ceil(pr.totalCount / this.tablePageSize)));
         },
         error: (err: unknown) => {
           this.tableRows.set([]);
           this.listTotalCount.set(0);
-          this.listTotalPages.set(0);
           this.error.set(this.resolveError(err));
         },
       });
@@ -349,15 +389,25 @@ export class FiscalYearManagementComponent extends BaseReportComponent {
     if (!fy || !this.hasPeriodEditPermission()) {
       return;
     }
-    const msg = this.i18n.translate('fiscalYearManagement.confirmClosePeriod');
-    if (!globalThis.confirm?.(msg)) {
+    this.pendingClosePeriod.set(period);
+    this.closePeriodConfirmVisible.set(true);
+  }
+
+  protected executeClosePeriod(): void {
+    const fy = this.currentYear();
+    const period = this.pendingClosePeriod();
+    if (!fy || !period || !this.hasPeriodEditPermission()) {
       return;
     }
     this.rowBusyPublicId.set(period.publicId);
     this.fiscalApi
       .closePeriod(fy.publicId, period.publicId)
       .pipe(
-        finalize(() => this.rowBusyPublicId.set(null)),
+        finalize(() => {
+          this.rowBusyPublicId.set(null);
+          this.closePeriodConfirmVisible.set(false);
+          this.pendingClosePeriod.set(null);
+        }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
@@ -374,15 +424,22 @@ export class FiscalYearManagementComponent extends BaseReportComponent {
     if (!fy || !this.hasEditPermission()) {
       return;
     }
-    const msg = this.i18n.translate('fiscalYearManagement.confirmCloseYear');
-    if (!globalThis.confirm?.(msg)) {
+    this.finalCloseConfirmVisible.set(true);
+  }
+
+  protected executeFinalClose(): void {
+    const fy = this.currentYear();
+    if (!fy || !this.hasEditPermission()) {
       return;
     }
     this.rowBusyPublicId.set(fy.publicId);
     this.fiscalApi
       .close(fy.publicId)
       .pipe(
-        finalize(() => this.rowBusyPublicId.set(null)),
+        finalize(() => {
+          this.rowBusyPublicId.set(null);
+          this.finalCloseConfirmVisible.set(false);
+        }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
@@ -404,10 +461,8 @@ export class FiscalYearManagementComponent extends BaseReportComponent {
     return y.code || y.nameAr;
   }
 
-  protected goPage(p: number): void {
-    const max = Math.max(0, this.listTotalPages() - 1);
-    this.pageIndex.set(Math.max(0, Math.min(max, p)));
-    this.requestListLoad();
+  protected onLazyLoad(event: AppTableLazyEvent): void {
+    this.listRequest.next(event);
   }
 
   private ensureUserThenLoad(): void {
@@ -432,7 +487,7 @@ export class FiscalYearManagementComponent extends BaseReportComponent {
     if (!this.hasViewPermission()) {
       return;
     }
-    this.listRequest.next();
+    this.listRequest.next(this.lastLazy);
   }
 
   private resolveError(err: unknown): string {

@@ -1,75 +1,73 @@
 <div class="itd-page">
-  <nav class="itd-breadcrumb" aria-label="Breadcrumb">
-    <a routerLink="/app/inventory/transfers">{{ 'inventoryTransferDetail.breadcrumbList' | translate }}</a>
-    <span class="material-symbols-outlined itd-breadcrumb__chevron" translate="no">chevron_left</span>
-    <span class="itd-breadcrumb__current">{{ 'inventoryTransferDetail.breadcrumbCurrent' | translate }}</span>
-  </nav>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'inventoryTransferDetail.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'inventoryTransferDetail.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'inventoryTransferDetail.breadcrumbList' | translate }}</span>
 
-  @if (!hasViewPermission()) {
-    <div class="itd-banner itd-banner--warn" role="status">
-      {{ 'inventoryTransferDetail.noPermission' | translate }}
-    </div>
-  } @else if (loading()) {
-    <p class="itd-loading">{{ 'inventoryTransferDetail.loading' | translate }}</p>
-  } @else if (error()) {
-    <div class="itd-banner itd-banner--error" role="alert">{{ error() }}</div>
-  } @else if (row(); as r) {
-    <header class="itd-masthead">
-      <div>
-        <p class="itd-masthead__eyebrow">{{ 'inventoryTransferDetail.pageTitle' | translate }}</p>
-        <h1 class="itd-masthead__title">#{{ r.code }}</h1>
-        <span class="itd-badge" [ngClass]="statusClass(r.fulfillmentStatus)">{{
-          statusLabel(r.fulfillmentStatus)
-        }}</span>
-      </div>
-      <div class="itd-masthead__actions">
-        <button
-          type="button"
-          class="itd-btn itd-btn--outline"
-          [disabled]="loading()"
-          (click)="printTransfer()"
+  <ng-container detailStatus>
+    @if (row(); as r) {
+      <app-status-badge
+        [label]="statusLabel(r.fulfillmentStatus)"
+        [severity]="statusSeverity(statusClass(r.fulfillmentStatus))"
+      />
+    }
+  </ng-container>
+
+  <ng-container pageActions>
+    @if (row(); as r) {
+      <app-button
+        [label]="'printExport.print' | translate"
+        icon="pi pi-print"
+        variant="outlined"
+        [disabled]="loading()"
+        (clicked)="printTransfer()"
+      />
+      <app-print-export-toolbar
+        resourceCode="inventory.transfer"
+        [hidePrint]="true"
+        [disabled]="loading()"
+        (printClick)="printTransfer()"
+        (exportPdfClick)="exportPdf()"
+        (exportExcelClick)="exportExcel()"
+        (exportCsvClick)="exportCsv()"
+      />
+      @if (canEdit()) {
+        <a
+          class="itd-btn itd-btn--primary"
+          [routerLink]="['/app/inventory/transfers', r.publicId, 'edit']"
         >
-          <span class="material-symbols-outlined" translate="no">print</span>
-          {{ 'printExport.print' | translate }}
-        </button>
-        <app-print-export-toolbar
-          resourceCode="inventory.transfer"
-          [hidePrint]="true"
-          [disabled]="loading()"
-          (printClick)="printTransfer()"
-          (exportPdfClick)="exportPdf()"
-          (exportExcelClick)="exportExcel()"
-          (exportCsvClick)="exportCsv()"
-        />
-        @if (canEdit()) {
-          <a
-            class="itd-btn itd-btn--primary"
-            [routerLink]="['/app/inventory/transfers', r.publicId, 'edit']"
-          >
-            <span class="material-symbols-outlined" translate="no">edit</span>
-            {{ 'inventoryTransferDetail.actionEdit' | translate }}
-          </a>
-        }
-        @if (canReceive()) {
-          <a
-            class="itd-btn itd-btn--outline"
-            [routerLink]="['/app/inventory/transfers', r.publicId, 'receive']"
-          >
-            <span class="material-symbols-outlined" translate="no">inventory_2</span>
-            {{ 'inventoryTransferDetail.actionReceive' | translate }}
-          </a>
-        }
-        @if (r.stockRequestPublicId) {
-          <a
-            class="itd-btn itd-btn--outline"
-            [routerLink]="['/app/inventory/stock-requests', r.stockRequestPublicId]"
-          >
-            <span class="material-symbols-outlined" translate="no">assignment</span>
-            {{ 'inventoryTransferDetail.viewStockRequest' | translate }}
-          </a>
-        }
-      </div>
-    </header>
+          <span class="material-symbols-outlined" translate="no">edit</span>
+          {{ 'inventoryTransferDetail.actionEdit' | translate }}
+        </a>
+      }
+      @if (canReceive()) {
+        <a
+          class="itd-btn itd-btn--outline"
+          [routerLink]="['/app/inventory/transfers', r.publicId, 'receive']"
+        >
+          <span class="material-symbols-outlined" translate="no">inventory_2</span>
+          {{ 'inventoryTransferDetail.actionReceive' | translate }}
+        </a>
+      }
+      @if (r.stockRequestPublicId) {
+        <a
+          class="itd-btn itd-btn--outline"
+          [routerLink]="['/app/inventory/stock-requests', r.stockRequestPublicId]"
+        >
+          <span class="material-symbols-outlined" translate="no">assignment</span>
+          {{ 'inventoryTransferDetail.viewStockRequest' | translate }}
+        </a>
+      }
+    }
+  </ng-container>
+
+  @if (row(); as r) {
 
     @if (showNotResponsibleHint()) {
       <div class="itd-banner itd-banner--warn" role="status">
@@ -217,4 +215,5 @@
       </section>
     </div>
   }
+</app-details-page>
 </div>

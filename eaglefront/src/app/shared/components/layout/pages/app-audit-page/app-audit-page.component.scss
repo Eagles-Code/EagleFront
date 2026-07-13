@@ -1,0 +1,25 @@
+@use '../app-crud-page' as *;
+
+:host {
+  @include app-crud-page-host;
+}
+
+.app-crud-page {
+  @include app-crud-page;
+}
+
+.app-audit-page__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.app-audit-page__body {
+  @include app-crud-body;
+  position: relative;
+}
+
+.app-audit-page__surface {
+  @include app-crud-surface;
+}

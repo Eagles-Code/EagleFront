@@ -1,0 +1,6 @@
+@use '../_base/component' as *;
+
+:host {
+  display: inline-block;
+  @include app-control-states;
+}

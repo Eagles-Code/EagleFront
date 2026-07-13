@@ -1,108 +1,54 @@
-<div class="grn-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="grn-banner grn-banner--warn" role="status">
-      {{ 'rfqManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="grn-masthead">
-      <div class="grn-masthead__intro">
-        <h1 class="grn-title">{{ 'rfqManagement.pageTitle' | translate }}</h1>
-        <p class="grn-subtitle">{{ 'rfqManagement.pageSubtitle' | translate }}</p>
-      </div>
-      <div class="grn-masthead__actions">
-        <button type="button" class="grn-btn grn-btn--primary" (click)="create()">
-          <span class="material-symbols-outlined" translate="no">add</span>
-          {{ 'rfqManagement.create' | translate }}
-        </button>
-      </div>
-    </header>
+<app-list-page
+  [title]="'rfqManagement.pageTitle' | translate"
+  [description]="'rfqManagement.pageSubtitle' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'rfqManagement.noPermission' | translate"
+>
+  <app-button
+    pageActions
+    [label]="'rfqManagement.create' | translate"
+    icon="pi pi-plus"
+    (clicked)="create()"
+  />
 
-    @if (error()) {
-      <div class="grn-banner grn-banner--error" role="alert">{{ error() }}</div>
-    }
 
-    <section class="grn-table-panel">
-      @if (loading()) {
-        <p class="grn-loading">{{ 'rfqManagement.loading' | translate }}</p>
-      } @else if (!rows().length) {
-        <p class="grn-empty">{{ 'rfqManagement.empty' | translate }}</p>
-      } @else {
-        <div class="grn-table-wrap">
-          <table class="grn-table">
-            <thead>
-              <tr>
-                <th>{{ 'rfqManagement.colDocumentNo' | translate }}</th>
-                <th>{{ 'rfqManagement.colDate' | translate }}</th>
-                <th>{{ 'rfqManagement.colPr' | translate }}</th>
-                <th>{{ 'rfqManagement.colSuppliers' | translate }}</th>
-                <th>{{ 'rfqManagement.colWinner' | translate }}</th>
-                <th>{{ 'rfqManagement.colStatus' | translate }}</th>
-                <th class="grn-th-actions">{{ 'rfqManagement.colActions' | translate }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of rows(); track row.publicId) {
-                <tr>
-                  <td class="grn-code">#{{ row.documentNo }}</td>
-                  <td>{{ formatDate(row.rfqDate) }}</td>
-                  <td>{{ row.purchaseRequestDocumentNo ? '#' + row.purchaseRequestDocumentNo : '—' }}</td>
-                  <td>{{ row.supplierCount }}</td>
-                  <td>{{ winnerName(row) }}</td>
-                  <td>
-                    <span class="doc-badge" [class]="statusClass(row.status)">{{
-                      statusKey(row.status) | translate
-                    }}</span>
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      class="grn-icon-btn"
-                      (click)="open(row)"
-                      [attr.title]="'rfqManagement.actionView' | translate"
-                    >
-                      <span class="material-symbols-outlined" translate="no">visibility</span>
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        <footer class="app-pagination app-pagination--in-card">
-          <span class="app-pagination__summary">{{
-            'rfqManagement.pagination'
-              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
-          }}</span>
-          <nav class="app-pagination__nav" [attr.aria-label]="'rfqManagement.paginationNav' | translate">
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageSlice().idx <= 0"
-              (click)="goPage(pageSlice().idx)"
-            >
-              <span class="material-symbols-outlined" translate="no">chevron_left</span>
-            </button>
-            @for (p of pageNumbers(); track p) {
-              <button
-                type="button"
-                class="app-pagination__btn"
-                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
-                (click)="goPage(p)"
-              >
-                {{ p }}
-              </button>
-            }
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageSlice().idx >= totalPages() - 1"
-              (click)="goPage(pageSlice().idx + 2)"
-            >
-              <span class="material-symbols-outlined" translate="no">chevron_right</span>
-            </button>
-          </nav>
-        </footer>
-      }
-    </section>
-  }
-</div>
+    <app-table
+        stateKey="rfqs"
+        dataKey="publicId"
+        [value]="rows()"
+        [columns]="columns()"
+        [totalRecords]="totalCount()"
+        [loading]="loading()"
+        [lazy]="true"
+        [rows]="10"
+        [emptyTitle]="'rfqManagement.empty' | translate"
+        [actionsHeader]="'rfqManagement.colActions' | translate"
+        (lazyLoad)="onLazyLoad($event)"
+      >
+        <ng-template appTableCell="documentNo" let-row>
+          <span class="grn-code">#{{ row.documentNo }}</span>
+        </ng-template>
+
+        <ng-template appTableCell="rfqDate" let-row>
+          {{ formatDate(row.rfqDate) }}
+        </ng-template>
+
+        <ng-template appTableCell="purchaseRequestDocumentNo" let-row>
+          {{ row.purchaseRequestDocumentNo ? '#' + row.purchaseRequestDocumentNo : '—' }}
+        </ng-template>
+
+        <ng-template appTableCell="winner" let-row>
+          {{ winnerName(row) }}
+        </ng-template>
+
+        <ng-template appTableCell="status" let-row>
+          <app-status-badge [label]="statusKey(row.status) | translate" [severity]="statusSeverity(statusClass(row.status))" />
+        </ng-template>
+
+        <ng-template appTableActions let-row>
+          <app-icon-button icon="pi pi-eye" [ariaLabel]="'rfqManagement.actionView' | translate" (clicked)="open(row)" />
+        </ng-template>
+      </app-table>
+</app-list-page>

@@ -42,10 +42,20 @@ import {
   purchaseOrderStatusBadgeClass,
   purchaseOrderStatusLabelKey,
 } from '../purchase-order.util';
+import { AppButtonComponent } from '../../../../shared/components';
+import { AppDetailsPageComponent } from '../../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../../shared/components';
 
 @Component({
   selector: 'app-purchase-order-detail',
-  imports: [RouterLink, TranslatePipe, DecimalPipe],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    DecimalPipe,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './purchase-order-detail.component.html',
   styleUrl: './purchase-order-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,6 +89,18 @@ export class PurchaseOrderDetailComponent {
   protected readonly statusLabelKey = purchaseOrderStatusLabelKey;
   protected readonly statusBadgeClass = purchaseOrderStatusBadgeClass;
 
+  protected readonly pageTitle = computed(() => {
+    const d = this.detail();
+    return d
+      ? `${this.i18n.translate('purchaseOrderDetail.pageTitle')} #${d.documentNo}`
+      : this.i18n.translate('purchaseOrderDetail.pageTitle');
+  });
+
+  protected readonly pageDescription = computed(() => {
+    const d = this.detail();
+    return d ? this.supplierName(d) : null;
+  });
+
   constructor() {
     const nav = this.router.getCurrentNavigation();
     this.pendingPrint = nav?.extras?.state?.['print'] === true;
@@ -87,6 +109,14 @@ export class PurchaseOrderDetailComponent {
 
   protected progressPercentLabel(d: PurchaseOrderDetailDto): number {
     return Math.round(d.progressPercent ?? 0);
+  }
+
+  protected statusSeverity(className: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    if (className.includes('paid') || className.includes('posted') || className.includes('active') || className.includes('complete') || className.includes('approved')) return 'success';
+    if (className.includes('partial') || className.includes('pending') || className.includes('draft')) return 'warn';
+    if (className.includes('cancel') || className.includes('void') || className.includes('reject') || className.includes('inactive')) return 'danger';
+    if (className.includes('unknown') || className.includes('closed')) return 'secondary';
+    return 'info';
   }
 
   protected hasViewPermission(): boolean {

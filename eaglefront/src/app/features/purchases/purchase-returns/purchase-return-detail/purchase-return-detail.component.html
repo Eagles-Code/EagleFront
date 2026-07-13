@@ -1,49 +1,56 @@
 <div class="prd-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="prd-banner prd-banner--warn">{{ 'purchaseReturnManagement.noPermission' | translate }}</div>
-  } @else {
-    <header class="surface-card prd-topbar">
-      <div>
-        <button type="button" class="prd-back" (click)="back()">
-          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
-          {{ 'purchaseReturnDetail.backToList' | translate }}
-        </button>
-        <h1>
-          {{ 'purchaseReturnDetail.pageTitle' | translate }}
-          @if (detail(); as d) {
-            <span>#{{ d.documentNo }}</span>
-          }
-        </h1>
-      </div>
-      <div class="prd-topbar__actions">
-        @if (detail() && hasPrintPermission()) {
-          <button type="button" class="prd-btn prd-btn--outline" (click)="print()">
-            <span class="material-symbols-outlined" translate="no">print</span>
-            {{ 'purchaseReturnDetail.actionPrint' | translate }}
-          </button>
-        }
-        @if (canEdit()) {
-          <a class="prd-btn prd-btn--outline" [routerLink]="['/app/purchases/returns', detail()?.publicId, 'edit']">
-            <span class="material-symbols-outlined" translate="no">edit</span>
-            {{ 'purchaseReturnDetail.actionEdit' | translate }}
-          </a>
-        }
-        @if (canPost()) {
-          <button type="button" class="prd-btn prd-btn--primary" (click)="goPost()">
-            <span class="material-symbols-outlined" translate="no">check_circle</span>
-            {{ 'purchaseReturnDetail.actionPost' | translate }}
-          </button>
-        }
-      </div>
-    </header>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'purchaseReturnDetail.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'purchaseReturnManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'purchaseReturnDetail.backToList' | translate }}</span>
 
-    @if (error()) {
-      <div class="prd-banner prd-banner--error" role="alert">{{ error() }}</div>
+  <ng-container detailStatus>
+    @if (detail(); as d) {
+      <app-status-badge
+        [label]="statusLabel(d)"
+        [severity]="statusSeverity(statusClass(d))"
+      />
     }
+  </ng-container>
 
-    @if (loading()) {
-      <p class="prd-loading">{{ 'purchaseReturnDetail.loading' | translate }}</p>
-    } @else if (detail(); as d) {
+  <ng-container pageActions>
+    @if (detail(); as d) {
+      <app-button
+        [label]="'purchaseReturnDetail.backToList' | translate"
+        variant="outlined"
+        (clicked)="back()"
+      />
+      @if (hasPrintPermission()) {
+        <app-button
+          [label]="'purchaseReturnDetail.actionPrint' | translate"
+          icon="pi pi-print"
+          variant="outlined"
+          (clicked)="print()"
+        />
+      }
+      @if (canEdit()) {
+        <a class="prd-btn prd-btn--outline" [routerLink]="['/app/purchases/returns', d.publicId, 'edit']">
+          <span class="material-symbols-outlined" translate="no">edit</span>
+          {{ 'purchaseReturnDetail.actionEdit' | translate }}
+        </a>
+      }
+      @if (canPost()) {
+        <app-button
+          [label]="'purchaseReturnDetail.actionPost' | translate"
+          icon="pi pi-check-circle"
+          (clicked)="goPost()"
+        />
+      }
+    }
+  </ng-container>
+
+  @if (detail(); as d) {
       <main class="prd-grid">
         <section class="surface-card prd-info">
           <div class="prd-info__head">
@@ -152,6 +159,6 @@
           </section>
         </aside>
       </main>
-    }
   }
+</app-details-page>
 </div>

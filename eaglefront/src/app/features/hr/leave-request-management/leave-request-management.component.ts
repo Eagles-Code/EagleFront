@@ -26,6 +26,7 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { LeaveTypeLookupItemDto } from '../../../core/models/leave-type.model';
 import type { EmployeeLookupItemDto } from '../../../core/models/employee.model';
+import { AppButtonComponent, AppListPageComponent } from '../../../shared/components';
 import {
   formatLeaveRequestDate,
   leaveRequestStatusBadgeClass,
@@ -37,7 +38,7 @@ type LeaveRequestTab = 'all' | 'mine' | 'pending' | 'archive';
 
 @Component({
   selector: 'app-leave-request-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, AppListPageComponent, AppButtonComponent],
   templateUrl: './leave-request-management.component.html',
   styleUrl: './leave-request-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

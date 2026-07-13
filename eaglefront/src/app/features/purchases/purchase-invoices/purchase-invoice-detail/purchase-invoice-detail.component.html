@@ -1,52 +1,60 @@
 <div class="pid-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="pid-banner pid-banner--warn">{{ 'purchaseInvoiceManagement.noPermission' | translate }}</div>
-  } @else {
-    <header class="surface-card pid-topbar">
-      <div>
-        <button type="button" class="pid-back" (click)="back()">
-          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
-          {{ 'purchaseInvoiceDetail.backToList' | translate }}
-        </button>
-        <h1>
-          {{ 'purchaseInvoiceDetail.pageTitle' | translate }}
-          @if (detail(); as d) {
-            <span>#{{ d.documentNo }}</span>
-          }
-        </h1>
-      </div>
-      <div class="pid-topbar__actions">
-        @if (detail()) {
-          <button type="button" class="pid-btn pid-btn--outline" (click)="print()">
-            <span class="material-symbols-outlined" translate="no">print</span>
-            {{ 'purchaseInvoiceDetail.actionPrint' | translate }}
-          </button>
-        }
-        @if (canEdit()) {
-          <a class="pid-btn pid-btn--outline" [routerLink]="['/app/purchases/invoices', detail()?.publicId, 'edit']">
-            <span class="material-symbols-outlined" translate="no">edit</span>
-            {{ 'purchaseInvoiceDetail.actionEdit' | translate }}
-          </a>
-        }
-        @if (canPost()) {
-          <button type="button" class="pid-btn pid-btn--primary" [disabled]="actionBusy()" (click)="postInvoice()">
-            <span class="material-symbols-outlined" translate="no">check_circle</span>
-            {{ 'purchaseInvoiceDetail.actionPost' | translate }}
-          </button>
-        }
-      </div>
-    </header>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'purchaseInvoiceDetail.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'purchaseInvoiceManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'purchaseInvoiceDetail.backToList' | translate }}</span>
 
-    @if (error()) {
-      <div class="pid-banner pid-banner--error" role="alert">{{ error() }}</div>
+  <ng-container detailStatus>
+    @if (detail(); as d) {
+      <app-status-badge
+        [label]="statusLabel(d)"
+        [severity]="statusSeverity(statusClass(d))"
+      />
     }
-    @if (message()) {
-      <div class="pid-banner pid-banner--ok" role="status">{{ message() }}</div>
-    }
+  </ng-container>
 
-    @if (loading()) {
-      <p class="pid-loading">{{ 'purchaseInvoiceDetail.loading' | translate }}</p>
-    } @else if (detail(); as d) {
+  <ng-container pageActions>
+    @if (detail(); as d) {
+      <app-button
+        [label]="'purchaseInvoiceDetail.backToList' | translate"
+        variant="outlined"
+        (clicked)="back()"
+      />
+      <app-button
+        [label]="'purchaseInvoiceDetail.actionPrint' | translate"
+        icon="pi pi-print"
+        variant="outlined"
+        (clicked)="print()"
+      />
+      @if (canEdit()) {
+        <a class="pid-btn pid-btn--outline" [routerLink]="['/app/purchases/invoices', d.publicId, 'edit']">
+          <span class="material-symbols-outlined" translate="no">edit</span>
+          {{ 'purchaseInvoiceDetail.actionEdit' | translate }}
+        </a>
+      }
+      @if (canPost()) {
+        <app-button
+          [label]="'purchaseInvoiceDetail.actionPost' | translate"
+          icon="pi pi-check-circle"
+          [loading]="actionBusy()"
+          [disabled]="actionBusy()"
+          (clicked)="postInvoice()"
+        />
+      }
+    }
+  </ng-container>
+
+  @if (message()) {
+    <div class="pid-banner pid-banner--ok" role="status">{{ message() }}</div>
+  }
+
+  @if (detail(); as d) {
       <main class="pid-grid">
         <section class="surface-card pid-info">
           <div class="pid-info__head">
@@ -230,8 +238,7 @@
         </footer>
       }
     }
-  }
-</div>
+</app-details-page>
 
 @if (postModalOpen() && detail(); as d) {
   <app-purchase-invoice-post-modal
@@ -244,3 +251,4 @@
     (confirmed)="confirmPostInvoice($event)"
   />
 }
+</div>

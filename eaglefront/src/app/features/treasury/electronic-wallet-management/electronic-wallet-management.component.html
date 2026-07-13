@@ -1,32 +1,22 @@
-<div class="bm-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn" role="status">
-      {{ 'electronicWalletManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="bm-masthead">
-      <div class="bm-masthead__intro">
-        <h1 class="bm-masthead__title">{{ 'electronicWalletManagement.pageTitle' | translate }}</h1>
-        <p class="bm-masthead__breadcrumb">{{ 'electronicWalletManagement.breadcrumb' | translate }}</p>
-        <p class="bm-masthead__description">{{ 'electronicWalletManagement.pageDescription' | translate }}</p>
-      </div>
-      <button
-        type="button"
-        class="bm-btn bm-btn--primary"
-        [disabled]="!hasCreatePermission()"
-        (click)="openCreate()"
-        [attr.aria-label]="'electronicWalletManagement.addWalletAria' | translate"
-      >
-        <span class="material-symbols-outlined" translate="no">add</span>
-        {{ 'electronicWalletManagement.addWallet' | translate }}
-      </button>
-    </header>
+<app-list-page
+  [title]="'electronicWalletManagement.pageTitle' | translate"
+  [description]="'electronicWalletManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'electronicWalletManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'electronicWalletManagement.breadcrumb' | translate }}</span>
 
-    @if (error()) {
-      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    <div class="bm-stats" role="group" [attr.aria-label]="'electronicWalletManagement.statsAria' | translate">
+  <app-button
+    pageActions
+    [label]="'electronicWalletManagement.addWallet' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    [ariaLabel]="'electronicWalletManagement.addWalletAria' | translate"
+    (clicked)="openCreate()"
+  />
+<div listStats class="bm-stats" role="group" [attr.aria-label]="'electronicWalletManagement.statsAria' | translate">
       <div class="surface-card bm-stat">
         <div class="bm-stat__icon-wrap">
           <span class="material-symbols-outlined" translate="no">account_balance</span>
@@ -67,7 +57,7 @@
       </div>
     </div>
 
-    <div class="bm-toolbar surface-card">
+    <div listFilters class="bm-toolbar surface-card">
       <label class="bm-toolbar__search">
         <span class="material-symbols-outlined bm-toolbar__search-icon" translate="no">search</span>
         <input
@@ -101,15 +91,7 @@
           <option value="active">{{ 'electronicWalletManagement.filterStatusActive' | translate }}</option>
           <option value="inactive">{{ 'electronicWalletManagement.filterStatusInactive' | translate }}</option>
         </select>
-        <button
-          type="button"
-          class="bm-icon-btn"
-          [disabled]="loading()"
-          (click)="refresh()"
-          [attr.aria-label]="'electronicWalletManagement.refreshAria' | translate"
-        >
-          <span class="material-symbols-outlined" [class.bm-spin]="loading()" translate="no">refresh</span>
-        </button>
+        <app-icon-button icon="pi pi-refresh" [disabled]="loading()" [loading]="loading()" (clicked)="refresh()" [ariaLabel]="'electronicWalletManagement.refreshAria' | translate" />
       </div>
     </div>
 
@@ -234,7 +216,6 @@
         </button>
       </nav>
     </div>
-  }
 
   @if (formOpen()) {
     <app-electronic-wallet-form-modal
@@ -243,5 +224,14 @@
       (saved)="onFormSaved()"
     />
   }
-</div>
 
+  <app-confirm-dialog
+    listDialogs
+    [(visible)]="deleteVisible"
+    [message]="'electronicWalletManagement.confirmDelete' | translate"
+    [confirmLabel]="'electronicWalletManagement.actionDeleteAria' | translate"
+    severity="danger"
+    [loading]="!!rowBusyPublicId()"
+    (confirmed)="executeDelete()"
+  />
+</app-list-page>

@@ -1,43 +1,24 @@
-<div class="awf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="awf-banner awf-banner--warn" role="status">
-      {{ 'warehouseForm.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="awf-masthead">
-      <div class="awf-masthead__intro">
-        <p class="awf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
-        <h1 class="awf-masthead__title">{{ 'warehouseForm.pageTitle' | translate }}</h1>
-        <p class="awf-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
-      </div>
-      <div class="awf-masthead__actions">
-        <button type="button" class="awf-btn awf-btn--outline" [disabled]="saving()" (click)="cancel()">
-          {{ 'warehouseForm.cancel' | translate }}
-        </button>
-        <button
-          type="button"
-          class="awf-btn awf-btn--primary"
-          [disabled]="!hasSavePermission() || saving() || catalogLoading() || detailLoading()"
-          (click)="save()"
-        >
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ 'warehouseForm.save' | translate }}
-        </button>
-      </div>
-    </header>
-
-    @if (error()) {
-      <div class="awf-banner awf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="awf-banner awf-banner--ok" role="status">{{ success() }}</div>
-    }
-
-    @if (catalogLoading()) {
-      <p class="awf-loading">{{ 'warehouseForm.loadingCatalogs' | translate }}</p>
-    } @else {
-      <div class="awf-layout" [formGroup]="form">
-        <aside class="awf-aside">
+<app-form-page
+  [attr.data-locale]="lang()"
+  [title]="'warehouseForm.pageTitle' | translate"
+  [description]="pageSubtitleKey()"
+  [loading]="catalogLoading() || detailLoading()"
+  [loadingMessage]="'warehouseForm.loadingDetail' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [success]="success()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'warehouseForm.noPermission' | translate"
+  [cancelLabel]="'warehouseForm.cancel' | translate"
+  [saveLabel]="'warehouseForm.save' | translate"
+  [saveDisabled]="!hasSavePermission()"
+  [withAside]="true"
+  (cancel)="cancel()"
+  (save)="save()"
+>
+  <span pageBreadcrumb>{{ breadcrumbKey() | translate }}</span>
+<div class="awf-layout" [formGroup]="form">
+        <aside formAside class="awf-aside">
           <section class="surface-card awf-settings">
             <h2 class="awf-settings__title">
               <span class="material-symbols-outlined" translate="no">tune</span>
@@ -189,8 +170,4 @@
           </p>
         </div>
       </div>
-    }
-  }
-</div>
-
-
+</app-form-page>

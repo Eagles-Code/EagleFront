@@ -1,49 +1,42 @@
-<div class="aee-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="aee-banner aee-banner--warn" role="status">{{ 'employeeForm.noPermission' | translate }}</div>
-  } @else {
-    <header class="aee-masthead">
-      <div class="aee-masthead__intro">
-        <a
-          class="aee-back-link"
-          routerLink="/app/hr/employees"
-          [attr.aria-label]="'employeeForm.backAria' | translate"
-        >
-          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
-        </a>
-        <p class="aee-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
-        <h1 class="aee-masthead__title">{{ pageTitleKey() | translate }}</h1>
-        <p class="aee-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
-      </div>
-      <div class="aee-masthead__actions">
-        <button type="button" class="aee-btn aee-btn--outline" [disabled]="saving()" (click)="cancel()">
-          {{ 'employeeForm.cancel' | translate }}
-        </button>
-        @if (activeTab() === 'general' || activeTab() === 'contacts') {
-          <button
-            type="button"
-            class="aee-btn aee-btn--primary"
-            [disabled]="!hasSavePermission() || saving() || catalogLoading() || detailLoading()"
-            (click)="save()"
-          >
-            <span class="material-symbols-outlined" translate="no">save</span>
-            {{ activeTab() === 'contacts' ? ('employeeContacts.save' | translate) : ('employeeForm.save' | translate) }}
-          </button>
-        }
-      </div>
-    </header>
+<app-form-page
+  class="aee-page"
+  [attr.data-locale]="lang()"
+  [title]="pageTitleKey() | translate"
+  [description]="pageSubtitleKey() | translate"
+  [loading]="catalogLoading() || detailLoading()"
+  [saving]="saving()"
+  [error]="error()"
+  [success]="success()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'employeeForm.noPermission' | translate"
+  [showDefaultActions]="false"
+  (cancel)="cancel()"
+>
+  <span pageBreadcrumb>{{ breadcrumbKey() | translate }}</span>
 
-    @if (error()) {
-      <div class="aee-banner aee-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="aee-banner aee-banner--ok" role="status">{{ success() }}</div>
-    }
-    @if (!tabsEnabled()) {
-      <div class="aee-banner aee-banner--warn">{{ 'employeeForm.tabsDisabledHint' | translate }}</div>
-    }
+  <app-button
+    pageActions
+    [label]="'employeeForm.cancel' | translate"
+    variant="outlined"
+    [disabled]="saving()"
+    (clicked)="cancel()"
+  />
+  @if (activeTab() === 'general' || activeTab() === 'contacts') {
+    <app-button
+      pageActions
+      [label]="(activeTab() === 'contacts' ? 'employeeContacts.save' : 'employeeForm.save') | translate"
+      icon="pi pi-save"
+      [disabled]="!hasSavePermission() || saving() || catalogLoading() || detailLoading()"
+      [loading]="saving()"
+      (clicked)="save()"
+    />
+  }
 
-    <div class="surface-card aee-workspace">
+  @if (!tabsEnabled()) {
+    <div class="aee-banner aee-banner--warn">{{ 'employeeForm.tabsDisabledHint' | translate }}</div>
+  }
+
+  <div class="surface-card aee-workspace">
       <nav class="aee-tabs" role="tablist">
         @for (tab of tabs; track tab.id) {
           <button
@@ -308,5 +301,4 @@
         }
       </div>
     </div>
-  }
-</div>
+</app-form-page>

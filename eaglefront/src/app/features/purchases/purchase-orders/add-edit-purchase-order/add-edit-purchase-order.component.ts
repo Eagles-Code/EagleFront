@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators, type AbstractControl } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   EMPTY,
   Subject,
@@ -71,6 +71,7 @@ import { UnitsService } from '../../../../core/units/units.service';
 import { WarehousesService } from '../../../../core/warehouses/warehouses.service';
 import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
 import { ReportCurrencyService } from '../../../accounting-reports/report-currency.service';
+import { AppFormPageComponent } from '../../../../shared/components';
 import { userDefaultCurrencyCode } from '../../../accounting-reports/report-currency.util';
 import {
   calcDocumentTotals,
@@ -109,7 +110,7 @@ function newLocalLineId(): string {
 
 @Component({
   selector: 'app-add-edit-purchase-order',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, FormFieldFooterComponent],
+  imports: [ReactiveFormsModule, TranslatePipe, DecimalPipe, FormFieldFooterComponent, AppFormPageComponent],
   templateUrl: './add-edit-purchase-order.component.html',
   styleUrls: [
     '../../../inventory/inventory-transfers/_inventory-document-form.scss',

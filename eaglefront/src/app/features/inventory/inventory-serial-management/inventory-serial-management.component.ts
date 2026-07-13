@@ -16,6 +16,7 @@ import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { AppListPageComponent } from '../../../shared/components';
 import {
   inventorySerialDisplayChipKind,
   inventorySerialDisplayLabelKey,
@@ -51,7 +52,7 @@ interface StatusDistributionRow {
 
 @Component({
   selector: 'app-inventory-serial-management',
-  imports: [TranslatePipe, RouterLink],
+  imports: [AppListPageComponent, TranslatePipe, RouterLink],
   templateUrl: './inventory-serial-management.component.html',
   styleUrl: './inventory-serial-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

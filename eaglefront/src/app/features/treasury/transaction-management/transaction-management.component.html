@@ -1,31 +1,22 @@
-<div class="bm-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn" role="status">
-      {{ 'transactionManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="bm-masthead">
-      <div class="bm-masthead__intro">
-        <h1 class="bm-masthead__title">{{ 'transactionManagement.pageTitle' | translate }}</h1>
-        <p class="bm-masthead__description">{{ 'transactionManagement.pageDescription' | translate }}</p>
-      </div>
-      <button
-        type="button"
-        class="bm-btn bm-btn--primary"
-        [disabled]="!hasCreatePermission()"
-        (click)="openCreate()"
-      >
-        <span class="material-symbols-outlined" translate="no">add_circle</span>
-        {{ 'transactionManagement.addTransaction' | translate }}
-      </button>
-    </header>
+<app-list-page
+  [title]="'transactionManagement.pageTitle' | translate"
+  [description]="'transactionManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'transactionManagement.noPermission' | translate"
+>
 
-    @if (error()) {
-      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    <div class="tx-filter-grid">
-      <div class="surface-card tx-filters">
+  <app-button
+    pageActions
+    [label]="'transactionManagement.addTransaction' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    [ariaLabel]="'transactionManagement.addTransaction' | translate"
+    (clicked)="openCreate()"
+  />
+<div listFilters class="tx-filter-grid">
+      <div listFilters class="surface-card tx-filters">
         <div class="tx-filters__row">
           <label class="tx-filters__field">
             <span class="tx-filters__label">{{ 'transactionManagement.filterBranch' | translate }}</span>
@@ -230,5 +221,13 @@
         </div>
       }
     </div>
-  }
-</div>
+  <app-confirm-dialog
+    listDialogs
+    [(visible)]="confirmVisible"
+    [message]="'transactionManagement.confirmCancel' | translate"
+    [confirmLabel]="'transactionManagement.actionCancel' | translate"
+    severity="danger"
+    [loading]="!!rowBusyPublicId()"
+    (confirmed)="executeCancel()"
+  />
+</app-list-page>

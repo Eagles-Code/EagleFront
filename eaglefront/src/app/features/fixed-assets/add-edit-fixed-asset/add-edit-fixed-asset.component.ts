@@ -41,6 +41,7 @@ import type { AccountLookupDto } from '../../../core/models/account.model';
 import type { CostCenterLookupDto } from '../../../core/models/cost-center.model';
 import type { EmployeeLookupItemDto } from '../../../core/models/employee.model';
 import { assetCategoryLookupLabel, usefulLifeYearsFromMonths } from '../fixed-assets.util';
+import { AppFormPageComponent } from '../../../shared/components';
 
 type EntryMode = 'manual' | 'invoice';
 
@@ -53,7 +54,7 @@ interface LinkedAccountLabels {
 @Component({
   selector: 'app-add-edit-fixed-asset',
   standalone: true,
-  imports: [TranslatePipe, ReactiveFormsModule, FormFieldComponent],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldComponent, AppFormPageComponent],
   templateUrl: './add-edit-fixed-asset.component.html',
   styleUrl: './add-edit-fixed-asset.component.scss',
 })

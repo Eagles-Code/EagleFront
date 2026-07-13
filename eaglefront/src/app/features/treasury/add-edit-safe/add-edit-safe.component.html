@@ -1,43 +1,24 @@
-<div class="asf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="asf-banner asf-banner--warn" role="status">
-      {{ 'safeForm.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="asf-masthead">
-      <div class="asf-masthead__intro">
-        <p class="asf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
-        <h1 class="asf-masthead__title">{{ 'safeForm.pageTitle' | translate }}</h1>
-        <p class="asf-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
-      </div>
-      <div class="asf-masthead__actions">
-        <button type="button" class="asf-btn asf-btn--outline" [disabled]="saving()" (click)="cancel()">
-          {{ 'safeForm.cancel' | translate }}
-        </button>
-        <button
-          type="button"
-          class="asf-btn asf-btn--primary"
-          [disabled]="!hasSavePermission() || saving() || catalogLoading() || detailLoading()"
-          (click)="save()"
-        >
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ 'safeForm.save' | translate }}
-        </button>
-      </div>
-    </header>
-
-    @if (error()) {
-      <div class="asf-banner asf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="asf-banner asf-banner--ok" role="status">{{ success() }}</div>
-    }
-
-    @if (catalogLoading()) {
-      <p class="asf-loading">{{ 'safeForm.loadingCatalogs' | translate }}</p>
-    } @else {
-      <div class="asf-layout" [formGroup]="form">
-        <aside class="asf-aside">
+<app-form-page
+  [attr.data-locale]="lang()"
+  [title]="'safeForm.pageTitle' | translate"
+  [description]="pageSubtitleKey()"
+  [loading]="catalogLoading() || detailLoading()"
+  [loadingMessage]="'safeForm.loadingDetail' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [success]="success()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'safeForm.noPermission' | translate"
+  [cancelLabel]="'safeForm.cancel' | translate"
+  [saveLabel]="'safeForm.save' | translate"
+  [saveDisabled]="!hasSavePermission()"
+  [withAside]="true"
+  (cancel)="cancel()"
+  (save)="save()"
+>
+  <span pageBreadcrumb>{{ breadcrumbKey() | translate }}</span>
+<div class="asf-layout" [formGroup]="form">
+        <aside formAside class="asf-aside">
           <section class="surface-card asf-settings">
             <h2 class="asf-settings__title">
               <span class="material-symbols-outlined" translate="no">payments</span>
@@ -206,6 +187,4 @@
           </p>
         </div>
       </div>
-    }
-  }
-</div>
+</app-form-page>

@@ -33,10 +33,13 @@ import {
   authHasWarehouseResponsibilityViewPermission,
 } from '../../../core/warehouses/warehouse-responsibility-permissions';
 import { userListItemDisplayName, localizedPersonName } from '../../../core/identity/user-display';
+import { AppButtonComponent } from '../../../shared/components';
+import { AppDetailsPageComponent } from '../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../shared/components';
 
 @Component({
   selector: 'app-warehouse-details',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, AppDetailsPageComponent, AppButtonComponent, AppStatusBadgeComponent],
   templateUrl: './warehouse-details.component.html',
   styleUrl: './warehouse-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,6 +69,16 @@ export class WarehouseDetailsComponent {
   protected readonly selectedUserPublicId = signal('');
 
   protected readonly publicId = computed(() => this.route.snapshot.paramMap.get('publicId') ?? '');
+
+  protected readonly pageTitle = computed(() => {
+    const r = this.row();
+    return r ? this.primaryName(r) : this.i18n.translate('warehouseDetails.pageTitle');
+  });
+
+  protected readonly pageDescription = computed(() => {
+    const r = this.row();
+    return r ? `${r.code} · ${this.secondaryName(r)}` : null;
+  });
 
   constructor() {
     this.branchLookup
@@ -157,6 +170,10 @@ export class WarehouseDetailsComponent {
     return isDefault
       ? this.i18n.translate('warehouseDetails.defaultYes')
       : this.i18n.translate('warehouseDetails.defaultNo');
+  }
+
+  protected statusSeverity(r: WarehouseDetailDto): 'success' | 'secondary' {
+    return r.isActive ? 'success' : 'secondary';
   }
 
   protected backToList(): void {

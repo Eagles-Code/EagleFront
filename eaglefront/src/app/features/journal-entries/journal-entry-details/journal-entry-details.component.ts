@@ -35,6 +35,10 @@ import {
   JournalEntryPurpose,
   type JournalEntryDetailDto,
 } from '../../../core/models/journal-entry.model';
+import { AppButtonComponent } from '../../../shared/components';
+import { AppConfirmDialogComponent } from '../../../shared/components';
+import { AppDetailsPageComponent } from '../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../shared/components';
 import { buildJournalLineDimensionIndexes, isGuidLike } from '../journal-line-dimensions.util';
 import {
   branchLookupLabel,
@@ -53,9 +57,20 @@ import {
   todayInputDateValue,
 } from '../journal-entry.utils';
 
+type PendingConfirmAction = 'post' | 'delete' | 'reverse';
+
 @Component({
   selector: 'app-journal-entry-details',
-  imports: [DecimalPipe, RouterLink, TranslatePipe, PrintExportToolbarComponent],
+  imports: [
+    DecimalPipe,
+    RouterLink,
+    TranslatePipe,
+    PrintExportToolbarComponent,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppConfirmDialogComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './journal-entry-details.component.html',
   styleUrl: './journal-entry-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -93,6 +108,12 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
   protected readonly partnerOptions = signal<DimensionOption[]>([]);
   protected readonly safeOptions = signal<DimensionOption[]>([]);
   protected readonly bankOptions = signal<DimensionOption[]>([]);
+  protected readonly confirmVisible = signal(false);
+  protected readonly pendingConfirmAction = signal<PendingConfirmAction | null>(null);
+
+  protected readonly pageTitle = computed(() => this.i18n.translate('journalEntryDetails.pageTitle'));
+
+  protected readonly pageDescription = computed(() => this.entry()?.documentNo ?? null);
 
   protected readonly totalDebit = computed(() => {
     const lines = this.entry()?.lines ?? [];
@@ -131,6 +152,32 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
   protected readonly printColumnFlags = computed(() => {
     const e = this.entry();
     return e ? journalPrintColumnFlags(e) : null;
+  });
+
+  protected readonly confirmMessage = computed(() => {
+    switch (this.pendingConfirmAction()) {
+      case 'post':
+        return this.i18n.translate('journalEntryDetails.confirmPost');
+      case 'delete':
+        return this.i18n.translate('journalEntryDetails.confirmDelete');
+      case 'reverse':
+        return this.i18n.translate('journalEntryDetails.confirmReverse');
+      default:
+        return '';
+    }
+  });
+
+  protected readonly confirmLabel = computed(() => {
+    switch (this.pendingConfirmAction()) {
+      case 'post':
+        return this.i18n.translate('journalEntryDetails.post');
+      case 'delete':
+        return this.i18n.translate('journalEntryDetails.delete');
+      case 'reverse':
+        return this.i18n.translate('journalEntryDetails.reverse');
+      default:
+        return '';
+    }
   });
 
   constructor() {
@@ -229,6 +276,19 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
         return 'jed-badge--cancelled';
       default:
         return '';
+    }
+  }
+
+  protected statusSeverity(status: JournalEntryStatus): 'success' | 'info' | 'danger' | 'secondary' {
+    switch (status) {
+      case JournalEntryStatus.Posted:
+        return 'success';
+      case JournalEntryStatus.Draft:
+        return 'info';
+      case JournalEntryStatus.Cancelled:
+        return 'danger';
+      default:
+        return 'secondary';
     }
   }
 
@@ -416,10 +476,8 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
     if (!detail || !this.hasEditPermission()) {
       return;
     }
-    if (!confirm(this.i18n.translate('journalEntryDetails.confirmPost'))) {
-      return;
-    }
-    this.runAction(() => this.journalApi.post(detail.publicId), () => this.loadEntry());
+    this.pendingConfirmAction.set('post');
+    this.confirmVisible.set(true);
   }
 
   protected deleteEntry(): void {
@@ -427,13 +485,8 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
     if (!detail || !this.hasDeletePermission()) {
       return;
     }
-    if (!confirm(this.i18n.translate('journalEntryDetails.confirmDelete'))) {
-      return;
-    }
-    this.runAction(
-      () => this.journalApi.delete(detail.publicId),
-      () => void this.router.navigate(['/app/journal-entries']),
-    );
+    this.pendingConfirmAction.set('delete');
+    this.confirmVisible.set(true);
   }
 
   protected reverseEntry(): void {
@@ -444,9 +497,49 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
     if (this.busy()) {
       return;
     }
-    if (!confirm(this.i18n.translate('journalEntryDetails.confirmReverse'))) {
+    this.pendingConfirmAction.set('reverse');
+    this.confirmVisible.set(true);
+  }
+
+  protected executeConfirm(): void {
+    const action = this.pendingConfirmAction();
+    const detail = this.entry();
+    if (!action || !detail) {
       return;
     }
+    if (action === 'post') {
+      this.runAction(() => this.journalApi.post(detail.publicId), () => {
+        this.clearConfirm();
+        this.loadEntry();
+      });
+      return;
+    }
+    if (action === 'delete') {
+      this.runAction(
+        () => this.journalApi.delete(detail.publicId),
+        () => {
+          this.clearConfirm();
+          void this.router.navigate(['/app/journal-entries']);
+        },
+      );
+      return;
+    }
+    this.executeReverse(detail);
+  }
+
+  protected closeConfirm(): void {
+    if (this.busy()) {
+      return;
+    }
+    this.clearConfirm();
+  }
+
+  private clearConfirm(): void {
+    this.confirmVisible.set(false);
+    this.pendingConfirmAction.set(null);
+  }
+
+  private executeReverse(detail: JournalEntryDetailDto): void {
     this.busy.set(true);
     this.error.set(null);
     this.journalApi
@@ -461,6 +554,7 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
       )
       .subscribe((newId) => {
         if (newId) {
+          this.clearConfirm();
           void this.router.navigate(['/app/journal-entries', newId]);
         }
       });

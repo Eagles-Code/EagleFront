@@ -1,44 +1,37 @@
-<div class="itf-page">
-  @if (!canAccessPage()) {
-    <div class="itf-banner itf-banner--warn">{{ 'purchaseOrderForm.noPermission' | translate }}</div>
-  } @else {
-    <div class="itf-top-bar">
-      <nav class="itf-breadcrumb" aria-label="مسار التنقل">
-        <a routerLink="/app/purchases/orders">{{ 'purchaseOrderForm.breadcrumbList' | translate }}</a>
-        <span class="material-symbols-outlined itf-breadcrumb__chevron" translate="no">chevron_left</span>
-        <span class="itf-breadcrumb__current">{{ (isCreate() ? 'purchaseOrderForm.breadcrumbNew' : 'purchaseOrderForm.breadcrumbEdit') | translate }}</span>
-      </nav>
-      <div class="itf-top-bar__actions">
-        <button type="button" class="itf-btn itf-btn--outline" [disabled]="saving() || posting()" (click)="cancel()">
-          {{ 'purchaseOrderForm.cancel' | translate }}
-        </button>
-        <button type="button" class="itf-btn itf-btn--primary" [disabled]="saving() || posting()" (click)="saveDraft()">
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ 'purchaseOrderForm.saveDraft' | translate }}
-        </button>
-        @if (canPostOrder()) {
-          <button type="button" class="itf-btn itf-btn--outline" [disabled]="saving() || posting()" (click)="saveAndPost()">
-            <span class="material-symbols-outlined" translate="no">check_circle</span>
-            {{ 'purchaseOrderForm.post' | translate }}
-          </button>
-        }
-      </div>
-    </div>
+<app-form-page
+  [title]="(isCreate() ? 'purchaseOrderForm.pageTitleNew' : 'purchaseOrderForm.pageTitleEdit') | translate"
+  [description]="'purchaseOrderForm.pageSubtitle' | translate"
+  [loading]="loading()"
+  [loadingMessage]="'purchaseOrderForm.loading' | translate"
+  [saving]="saving() || posting()"
+  [error]="error()"
+  [success]="success()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'purchaseOrderForm.noPermission' | translate"
+  [showDefaultActions]="false"
+  [withAside]="true"
+>
+  <span pageBreadcrumb>{{ (isCreate() ? 'purchaseOrderForm.breadcrumbNew' : 'purchaseOrderForm.breadcrumbEdit') | translate }}</span>
 
-    <header class="itf-page-header">
-      <h1 class="itf-page-title">{{ (isCreate() ? 'purchaseOrderForm.pageTitleNew' : 'purchaseOrderForm.pageTitleEdit') | translate }}</h1>
-      <p class="itf-page-subtitle">{{ 'purchaseOrderForm.pageSubtitle' | translate }}</p>
-      @if (documentNo()) {
-        <p class="pof-doc-no">#{{ documentNo() }}</p>
-      }
-    </header>
+  <div pageActions class="itf-top-bar__actions">
+    <button type="button" class="itf-btn itf-btn--outline" [disabled]="saving() || posting()" (click)="cancel()">
+      {{ 'purchaseOrderForm.cancel' | translate }}
+    </button>
+    <button type="button" class="itf-btn itf-btn--primary" [disabled]="saving() || posting()" (click)="saveDraft()">
+      <span class="material-symbols-outlined" translate="no">save</span>
+      {{ 'purchaseOrderForm.saveDraft' | translate }}
+    </button>
+    @if (canPostOrder()) {
+      <button type="button" class="itf-btn itf-btn--outline" [disabled]="saving() || posting()" (click)="saveAndPost()">
+        <span class="material-symbols-outlined" translate="no">check_circle</span>
+        {{ 'purchaseOrderForm.post' | translate }}
+      </button>
+    }
+  </div>
 
-    @if (error()) {
-      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="itf-banner itf-banner--ok" role="status">{{ success() }}</div>
-    }
+  @if (documentNo()) {
+    <p class="pof-doc-no">#{{ documentNo() }}</p>
+  }
     @if (hasUnsavedChanges() && !loading()) {
       <div class="itf-banner itf-banner--info" role="status">{{ 'purchaseOrderForm.pendingSaveHint' | translate }}</div>
     }
@@ -51,9 +44,6 @@
       <div class="itf-banner itf-banner--info" role="status">{{ 'purchaseOrderForm.loadingPurchaseRequest' | translate }}</div>
     }
 
-    @if (loading()) {
-      <p class="itf-loading">{{ 'purchaseOrderForm.loading' | translate }}</p>
-    } @else {
       <form [formGroup]="form" class="pof-layout">
         <div class="pof-main">
           <section class="itf-card itf-card--locations">
@@ -409,6 +399,4 @@
           }
         </aside>
       </form>
-    }
-  }
-</div>
+</app-form-page>

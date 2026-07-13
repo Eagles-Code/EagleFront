@@ -1,0 +1,11 @@
+@use '../_base/component' as *;
+
+:host {
+  display: block;
+  @include app-control-states;
+}
+
+.app-textarea {
+  inline-size: 100%;
+  resize: vertical;
+}

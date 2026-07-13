@@ -1,32 +1,22 @@
-<div class="sm-page">
-  @if (!hasViewPermission()) {
-    <div class="sm-banner sm-banner--warn" role="status">
-      {{ 'safeManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="sm-masthead">
-      <div class="sm-masthead__intro">
-        <h1 class="sm-masthead__title">{{ 'safeManagement.pageTitle' | translate }}</h1>
-        <p class="sm-masthead__breadcrumb">{{ 'safeManagement.breadcrumb' | translate }}</p>
-        <p class="sm-masthead__description">{{ 'safeManagement.pageDescription' | translate }}</p>
-      </div>
-      <button
-        type="button"
-        class="sm-btn sm-btn--primary"
-        [disabled]="!hasCreatePermission()"
-        (click)="addSafe()"
-        [attr.aria-label]="'safeManagement.addSafeAria' | translate"
-      >
-        <span class="material-symbols-outlined" translate="no">add</span>
-        {{ 'safeManagement.addSafe' | translate }}
-      </button>
-    </header>
+<app-list-page
+  [title]="'safeManagement.pageTitle' | translate"
+  [description]="'safeManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'safeManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'safeManagement.breadcrumb' | translate }}</span>
 
-    @if (error()) {
-      <div class="sm-banner sm-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    <div class="sm-stats" role="group" [attr.aria-label]="'safeManagement.statsAria' | translate">
+  <app-button
+    pageActions
+    [label]="'safeManagement.addSafe' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    [ariaLabel]="'safeManagement.addSafeAria' | translate"
+    (clicked)="addSafe()"
+  />
+<div listStats class="sm-stats" role="group" [attr.aria-label]="'safeManagement.statsAria' | translate">
       <div class="surface-card sm-stat">
         <div class="sm-stat__icon-wrap">
           <span class="material-symbols-outlined" translate="no">savings</span>
@@ -59,7 +49,7 @@
       </div>
     </div>
 
-    <div class="sm-toolbar surface-card">
+    <div listFilters class="sm-toolbar surface-card">
       <label class="sm-toolbar__search">
         <span class="material-symbols-outlined sm-toolbar__search-icon" translate="no">search</span>
         <input
@@ -95,15 +85,7 @@
             <span class="app-switch__track" aria-hidden="true"></span>
           </label>
         </div>
-        <button
-          type="button"
-          class="sm-icon-btn"
-          [disabled]="loading()"
-          (click)="refresh()"
-          [attr.aria-label]="'safeManagement.refreshAria' | translate"
-        >
-          <span class="material-symbols-outlined" [class.sm-spin]="loading()" translate="no">refresh</span>
-        </button>
+        <app-icon-button icon="pi pi-refresh" [disabled]="loading()" [loading]="loading()" (clicked)="refresh()" [ariaLabel]="'safeManagement.refreshAria' | translate" />
       </div>
     </div>
 
@@ -238,5 +220,13 @@
         </button>
       </nav>
     </div>
-  }
-</div>
+<app-confirm-dialog
+    listDialogs
+    [(visible)]="deleteVisible"
+    [message]="'safeManagement.confirmDelete' | translate"
+    [confirmLabel]="'safeManagement.actionDeleteAria' | translate"
+    severity="danger"
+    [loading]="!!rowBusyPublicId()"
+    (confirmed)="executeDelete()"
+  />
+</app-list-page>

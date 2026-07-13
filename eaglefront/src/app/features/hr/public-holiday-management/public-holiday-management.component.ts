@@ -22,6 +22,7 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import type { PublicHolidayListItemDto } from '../../../core/models/public-holiday.model';
+import { AppButtonComponent, AppDeleteDialogComponent, AppListPageComponent } from '../../../shared/components';
 import {
   publicHolidayDisplayName,
   publicHolidayPeriodLabel,
@@ -31,7 +32,7 @@ import {
 
 @Component({
   selector: 'app-public-holiday-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, AppListPageComponent, AppButtonComponent, AppDeleteDialogComponent],
   templateUrl: './public-holiday-management.component.html',
   styleUrl: '../leave-type-management/leave-type-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,6 +65,8 @@ export class PublicHolidayManagementComponent {
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly deleteVisible = signal(false);
+  protected readonly pendingDelete = signal<PublicHolidayListItemDto | null>(null);
   protected readonly apiHasNoRows = signal(false);
   protected readonly branches = signal<BranchLookupItem[]>([]);
 
@@ -95,6 +98,11 @@ export class PublicHolidayManagementComponent {
   protected readonly pageNumbers = computed(() => {
     const n = this.totalPages();
     return n > 0 ? Array.from({ length: n }, (_, i) => i + 1) : [];
+  });
+
+  protected readonly deleteEntityLabel = computed(() => {
+    const row = this.pendingDelete();
+    return row ? this.displayName(row) : '';
   });
 
   constructor() {
@@ -223,13 +231,26 @@ export class PublicHolidayManagementComponent {
     if (!this.hasDeletePermission()) {
       return;
     }
-    if (!globalThis.confirm?.(this.i18n.translate('publicHolidayManagement.confirmDelete'))) {
+    this.pendingDelete.set(row);
+    this.deleteVisible.set(true);
+  }
+
+  protected executeDelete(): void {
+    const row = this.pendingDelete();
+    if (!row || !this.hasDeletePermission()) {
       return;
     }
     this.rowBusyPublicId.set(row.publicId);
     this.api
       .delete(row.publicId)
-      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => {
+          this.rowBusyPublicId.set(null);
+          this.deleteVisible.set(false);
+          this.pendingDelete.set(null);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => this.refreshData(),
         error: (err: unknown) => this.error.set(resolvePublicHolidayListError(err, this.i18n)),

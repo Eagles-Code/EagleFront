@@ -1,74 +1,77 @@
 <div class="sid-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="sid-banner sid-banner--warn">{{ 'salesInvoiceManagement.noPermission' | translate }}</div>
-  } @else {
-    <header class="surface-card sid-topbar">
-      <div>
-        <button type="button" class="sid-back" (click)="back()">
-          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
-          {{ 'salesInvoiceDetail.backToList' | translate }}
-        </button>
-        <h1>
-          {{ 'salesInvoiceDetail.pageTitle' | translate }}
-          @if (detail(); as d) {
-            <span>#{{ d.documentNo }}</span>
-          }
-        </h1>
-      </div>
-      <div class="sid-topbar__actions">
-        <div class="sid-nav">
-          <button
-            type="button"
-            class="sid-btn sid-btn--outline"
-            [disabled]="!previousPublicId()"
-            (click)="goPrevious()"
-            [attr.title]="'salesInvoiceDetail.actionPrevious' | translate"
-          >
-            <span class="material-symbols-outlined" translate="no">chevron_right</span>
-            {{ 'salesInvoiceDetail.actionPrevious' | translate }}
-          </button>
-          <button
-            type="button"
-            class="sid-btn sid-btn--outline"
-            [disabled]="!nextPublicId()"
-            (click)="goNext()"
-            [attr.title]="'salesInvoiceDetail.actionNext' | translate"
-          >
-            {{ 'salesInvoiceDetail.actionNext' | translate }}
-            <span class="material-symbols-outlined" translate="no">chevron_left</span>
-          </button>
-        </div>
-        @if (detail() && hasPrintPermission()) {
-          <button type="button" class="sid-btn sid-btn--outline" (click)="print()">
-            <span class="material-symbols-outlined" translate="no">print</span>
-            {{ 'salesInvoiceDetail.actionPrint' | translate }}
-          </button>
-        }
-        @if (canEdit()) {
-          <a class="sid-btn sid-btn--outline" [routerLink]="['/app/sales/invoices', detail()?.publicId, 'edit']">
-            <span class="material-symbols-outlined" translate="no">edit</span>
-            {{ 'salesInvoiceDetail.actionEdit' | translate }}
-          </a>
-        }
-        @if (canPost()) {
-          <button type="button" class="sid-btn sid-btn--primary" [disabled]="posting()" (click)="confirmPost()">
-            <span class="material-symbols-outlined" translate="no">check_circle</span>
-            {{ 'salesInvoiceDetail.actionPost' | translate }}
-          </button>
-        }
-      </div>
-    </header>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'salesInvoiceDetail.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'salesInvoiceManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'salesInvoiceDetail.backToList' | translate }}</span>
 
-    @if (error()) {
-      <div class="sid-banner sid-banner--error" role="alert">{{ error() }}</div>
+  <ng-container detailStatus>
+    @if (detail(); as d) {
+      <app-status-badge
+        [label]="statusLabel(d)"
+        [severity]="statusSeverity(statusClass(d))"
+      />
     }
-    @if (success()) {
-      <div class="sid-banner sid-banner--success" role="status">{{ success() }}</div>
-    }
+  </ng-container>
 
-    @if (loading()) {
-      <p class="sid-loading">{{ 'salesInvoiceDetail.loading' | translate }}</p>
-    } @else if (detail(); as d) {
+  <ng-container pageActions>
+    @if (detail(); as d) {
+      <app-button
+        [label]="'salesInvoiceDetail.backToList' | translate"
+        variant="outlined"
+        (clicked)="back()"
+      />
+      <app-button
+        [label]="'salesInvoiceDetail.actionPrevious' | translate"
+        icon="pi pi-chevron-right"
+        variant="outlined"
+        [disabled]="!previousPublicId()"
+        (clicked)="goPrevious()"
+      />
+      <app-button
+        [label]="'salesInvoiceDetail.actionNext' | translate"
+        icon="pi pi-chevron-left"
+        iconPos="right"
+        variant="outlined"
+        [disabled]="!nextPublicId()"
+        (clicked)="goNext()"
+      />
+      @if (hasPrintPermission()) {
+        <app-button
+          [label]="'salesInvoiceDetail.actionPrint' | translate"
+          icon="pi pi-print"
+          variant="outlined"
+          (clicked)="print()"
+        />
+      }
+      @if (canEdit()) {
+        <a class="sid-btn sid-btn--outline" [routerLink]="['/app/sales/invoices', d.publicId, 'edit']">
+          <span class="material-symbols-outlined" translate="no">edit</span>
+          {{ 'salesInvoiceDetail.actionEdit' | translate }}
+        </a>
+      }
+      @if (canPost()) {
+        <app-button
+          [label]="'salesInvoiceDetail.actionPost' | translate"
+          icon="pi pi-check-circle"
+          [loading]="posting()"
+          [disabled]="posting()"
+          (clicked)="confirmPost()"
+        />
+      }
+    }
+  </ng-container>
+
+  @if (success()) {
+    <div class="sid-banner sid-banner--success" role="status">{{ success() }}</div>
+  }
+
+  @if (detail(); as d) {
       <main class="sid-grid">
         <section class="surface-card sid-info">
           <div class="sid-info__head">
@@ -215,6 +218,6 @@
           </section>
         </aside>
       </main>
-    }
   }
+</app-details-page>
 </div>

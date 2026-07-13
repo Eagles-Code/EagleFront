@@ -1,226 +1,193 @@
-<div class="fa-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="fa-banner fa-banner--warn">{{ 'fixedAssets.common.noPermission' | translate }}</div>
-  } @else {
-    <header class="fa-masthead">
-      <div class="fa-masthead__intro">
-        <h1 class="fa-title">{{ 'fixedAssets.assetManagement.pageTitle' | translate }}</h1>
-        <p class="fa-subtitle">{{ 'fixedAssets.assetManagement.pageDescription' | translate }}</p>
+<app-list-page
+  [title]="'fixedAssets.assetManagement.pageTitle' | translate"
+  [description]="'fixedAssets.assetManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'fixedAssets.common.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'fixedAssets.assetManagement.breadcrumb' | translate }}</span>
+
+  <section class="fa-filter-panel">
+    <div class="fa-filter-grid">
+      <div class="fa-filter-field">
+        <label class="fa-filter-field__label" for="fa-register-branch">{{ 'fixedAssets.common.branch' | translate }}</label>
+        <select id="fa-register-branch" class="fa-select fa-select--fluid" [value]="draftBranchId()" (change)="draftBranchId.set($any($event.target).value)">
+          <option value="">{{ 'fixedAssets.common.allBranches' | translate }}</option>
+          @for (b of branches(); track b.publicId) {
+            <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+          }
+        </select>
       </div>
-      <div class="fa-actions">
-        @if (hasCreatePermission()) {
-          <div class="fa-add-menu">
-            <button type="button" class="fa-btn fa-btn--primary" (click)="toggleAddMenu($event)">
-              <span class="material-symbols-outlined" translate="no">add_circle</span>
-              {{ 'fixedAssets.assetManagement.addAsset' | translate }}
-              <span class="material-symbols-outlined" translate="no">expand_more</span>
-            </button>
-            @if (addMenuOpen()) {
-              <div class="fa-add-menu__dropdown" (click)="$event.stopPropagation()">
-                <button type="button" class="fa-add-menu__item" (click)="createAsset()">
-                  <span class="material-symbols-outlined" translate="no">edit_note</span>
-                  {{ 'fixedAssets.assetManagement.addManual' | translate }}
-                </button>
-                <button type="button" class="fa-add-menu__item" (click)="createFromPurchase()">
-                  <span class="material-symbols-outlined" translate="no">receipt_long</span>
-                  {{ 'fixedAssets.assetManagement.addFromPurchase' | translate }}
-                </button>
-              </div>
-            }
-          </div>
-        }
-        <button type="button" class="fa-btn fa-btn--ghost" [disabled]="rows().length === 0" (click)="exportExcel()">
-          <span class="material-symbols-outlined" translate="no">download</span>
-          {{ 'fixedAssets.assetManagement.exportExcel' | translate }}
+      <div class="fa-filter-field">
+        <label class="fa-filter-field__label" for="fa-register-category">{{ 'fixedAssets.common.category' | translate }}</label>
+        <select id="fa-register-category" class="fa-select fa-select--fluid" [value]="draftCategoryId()" (change)="draftCategoryId.set($any($event.target).value)">
+          <option value="">{{ 'fixedAssets.common.allCategories' | translate }}</option>
+          @for (c of categories(); track c.publicId) {
+            <option [value]="c.publicId">{{ c.code }} — {{ categoryLabel(c) }}</option>
+          }
+        </select>
+      </div>
+      <div class="fa-filter-field">
+        <label class="fa-filter-field__label" for="fa-register-status">{{ 'fixedAssets.common.status' | translate }}</label>
+        <select
+          id="fa-register-status"
+          class="fa-select fa-select--fluid"
+          [value]="statusFilterOptionValue(draftStatusFilter())"
+          (change)="onDraftStatusChange($any($event.target).value)"
+        >
+          @for (filter of statusFilters; track filter) {
+            <option [value]="statusFilterOptionValue(filter)">{{ statusFilterKey(filter) | translate }}</option>
+          }
+        </select>
+      </div>
+      <div class="fa-filter-field">
+        <label class="fa-filter-field__label" for="fa-register-cost-center">{{ 'fixedAssets.common.costCenter' | translate }}</label>
+        <select id="fa-register-cost-center" class="fa-select fa-select--fluid" [value]="draftCostCenterId()" (change)="draftCostCenterId.set($any($event.target).value)">
+          <option value="">{{ 'fixedAssets.common.allCostCenters' | translate }}</option>
+          @for (cc of costCenters(); track cc.publicId) {
+            <option [value]="cc.publicId">{{ costCenterLabel(cc) }}</option>
+          }
+        </select>
+      </div>
+      <div class="fa-filter-actions">
+        <button type="button" class="fa-btn fa-btn--secondary" (click)="applyFilters()">
+          {{ 'fixedAssets.common.filterApply' | translate }}
+        </button>
+        <button type="button" class="fa-btn fa-btn--icon" (click)="resetFilters()" [attr.aria-label]="'fixedAssets.common.filterReset' | translate" [attr.title]="'fixedAssets.common.filterReset' | translate">
+          <span class="material-symbols-outlined" translate="no">restart_alt</span>
         </button>
       </div>
-    </header>
+    </div>
+  </section>
 
-    @if (error()) {
-      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    <section class="fa-filter-panel">
-      <div class="fa-filter-grid">
-        <div class="fa-filter-field">
-          <label class="fa-filter-field__label" for="fa-register-branch">{{ 'fixedAssets.common.branch' | translate }}</label>
-          <select id="fa-register-branch" class="fa-select fa-select--fluid" [value]="draftBranchId()" (change)="draftBranchId.set($any($event.target).value)">
-            <option value="">{{ 'fixedAssets.common.allBranches' | translate }}</option>
-            @for (b of branches(); track b.publicId) {
-              <option [value]="b.publicId">{{ branchLabel(b) }}</option>
-            }
-          </select>
-        </div>
-        <div class="fa-filter-field">
-          <label class="fa-filter-field__label" for="fa-register-category">{{ 'fixedAssets.common.category' | translate }}</label>
-          <select id="fa-register-category" class="fa-select fa-select--fluid" [value]="draftCategoryId()" (change)="draftCategoryId.set($any($event.target).value)">
-            <option value="">{{ 'fixedAssets.common.allCategories' | translate }}</option>
-            @for (c of categories(); track c.publicId) {
-              <option [value]="c.publicId">{{ c.code }} — {{ categoryLabel(c) }}</option>
-            }
-          </select>
-        </div>
-        <div class="fa-filter-field">
-          <label class="fa-filter-field__label" for="fa-register-status">{{ 'fixedAssets.common.status' | translate }}</label>
-          <select
-            id="fa-register-status"
-            class="fa-select fa-select--fluid"
-            [value]="statusFilterOptionValue(draftStatusFilter())"
-            (change)="onDraftStatusChange($any($event.target).value)"
-          >
-            @for (filter of statusFilters; track filter) {
-              <option [value]="statusFilterOptionValue(filter)">{{ statusFilterKey(filter) | translate }}</option>
-            }
-          </select>
-        </div>
-        <div class="fa-filter-field">
-          <label class="fa-filter-field__label" for="fa-register-cost-center">{{ 'fixedAssets.common.costCenter' | translate }}</label>
-          <select id="fa-register-cost-center" class="fa-select fa-select--fluid" [value]="draftCostCenterId()" (change)="draftCostCenterId.set($any($event.target).value)">
-            <option value="">{{ 'fixedAssets.common.allCostCenters' | translate }}</option>
-            @for (cc of costCenters(); track cc.publicId) {
-              <option [value]="cc.publicId">{{ costCenterLabel(cc) }}</option>
-            }
-          </select>
-        </div>
-        <div class="fa-filter-actions">
-          <button type="button" class="fa-btn fa-btn--secondary" (click)="applyFilters()">
-            {{ 'fixedAssets.common.filterApply' | translate }}
-          </button>
-          <button type="button" class="fa-btn fa-btn--icon" (click)="resetFilters()" [attr.aria-label]="'fixedAssets.common.filterReset' | translate" [attr.title]="'fixedAssets.common.filterReset' | translate">
-            <span class="material-symbols-outlined" translate="no">restart_alt</span>
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <section class="surface-card fa-table-panel" [class.fa-table-panel--row-menu-open]="rowMenuId() !== null">
-      <div class="fa-table-wrap">
-        <table class="fa-table fa-table--clickable">
-          <thead>
-            <tr>
-              <th>{{ 'fixedAssets.assetManagement.colAssetCode' | translate }}</th>
-              <th>{{ 'fixedAssets.common.name' | translate }}</th>
-              <th>{{ 'fixedAssets.common.category' | translate }}</th>
-              <th>{{ 'fixedAssets.common.acquisitionDate' | translate }}</th>
-              <th>{{ 'fixedAssets.assetManagement.colAcquisitionCost' | translate }}</th>
-              <th>{{ 'fixedAssets.assetManagement.colNetBookValue' | translate }}</th>
-              <th class="fa-table__status-cell">{{ 'fixedAssets.common.status' | translate }}</th>
-              <th>{{ 'fixedAssets.assetManagement.colCustodian' | translate }}</th>
-              <th class="fa-table__actions-head">{{ 'fixedAssets.common.actions' | translate }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @if (loading()) {
-              <tr><td class="fa-table__loading" colspan="9">{{ 'fixedAssets.common.loading' | translate }}</td></tr>
-            } @else if (!rows().length) {
-              <tr><td class="fa-table__empty" colspan="9">—</td></tr>
-            } @else {
-              @for (row of rows(); track row.publicId) {
-                <tr (click)="openAsset(row)" [class.fa-table__row--menu-open]="rowMenuId() === row.publicId">
-                  <td><span class="fa-mono">{{ row.code }}</span></td>
-                  <td>
-                    <div class="fa-name-cell">
-                      <span class="fa-asset-thumb">
-                        <span class="material-symbols-outlined" translate="no">{{ assetIcon(row) }}</span>
-                      </span>
-                      <span class="fa-name-cell__text">{{ displayName(row) }}</span>
+  <section class="surface-card fa-table-panel" [class.fa-table-panel--row-menu-open]="rowMenuId() !== null">
+    <div class="fa-table-wrap">
+      <table class="fa-table fa-table--clickable">
+        <thead>
+          <tr>
+            <th>{{ 'fixedAssets.assetManagement.colAssetCode' | translate }}</th>
+            <th>{{ 'fixedAssets.common.name' | translate }}</th>
+            <th>{{ 'fixedAssets.common.category' | translate }}</th>
+            <th>{{ 'fixedAssets.common.acquisitionDate' | translate }}</th>
+            <th>{{ 'fixedAssets.assetManagement.colAcquisitionCost' | translate }}</th>
+            <th>{{ 'fixedAssets.assetManagement.colNetBookValue' | translate }}</th>
+            <th class="fa-table__status-cell">{{ 'fixedAssets.common.status' | translate }}</th>
+            <th>{{ 'fixedAssets.assetManagement.colCustodian' | translate }}</th>
+            <th class="fa-table__actions-head">{{ 'fixedAssets.common.actions' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            <tr><td class="fa-table__loading" colspan="9">{{ 'fixedAssets.common.loading' | translate }}</td></tr>
+          } @else if (!rows().length) {
+            <tr><td class="fa-table__empty" colspan="9">—</td></tr>
+          } @else {
+            @for (row of rows(); track row.publicId) {
+              <tr (click)="openAsset(row)" [class.fa-table__row--menu-open]="rowMenuId() === row.publicId">
+                <td><span class="fa-mono">{{ row.code }}</span></td>
+                <td>
+                  <div class="fa-name-cell">
+                    <span class="fa-asset-thumb">
+                      <span class="material-symbols-outlined" translate="no">{{ assetIcon(row) }}</span>
+                    </span>
+                    <span class="fa-name-cell__text">{{ displayName(row) }}</span>
+                  </div>
+                </td>
+                <td>{{ categoryName(row) }}</td>
+                <td><span class="fa-mono">{{ formatDate(row.acquisitionDate) }}</span></td>
+                <td><span class="fa-mono">{{ formatMoney(row.acquisitionCost) }}</span></td>
+                <td><span class="fa-mono fa-mono--emphasis">{{ formatMoney(row.bookValue) }}</span></td>
+                <td class="fa-table__status-cell">
+                  <span [class]="statusClass(row.status)">{{ statusLabel(row.status) | translate }}</span>
+                </td>
+                <td>
+                  @if (custodianName(row); as custodian) {
+                    <div class="fa-custodian-cell">
+                      <span class="fa-custodian-cell__avatar">{{ personInitials(custodian) }}</span>
+                      <span class="fa-custodian-cell__name">{{ custodian }}</span>
                     </div>
-                  </td>
-                  <td>{{ categoryName(row) }}</td>
-                  <td><span class="fa-mono">{{ formatDate(row.acquisitionDate) }}</span></td>
-                  <td><span class="fa-mono">{{ formatMoney(row.acquisitionCost) }}</span></td>
-                  <td><span class="fa-mono fa-mono--emphasis">{{ formatMoney(row.bookValue) }}</span></td>
-                  <td class="fa-table__status-cell">
-                    <span [class]="statusClass(row.status)">{{ statusLabel(row.status) | translate }}</span>
-                  </td>
-                  <td>
-                    @if (custodianName(row); as custodian) {
-                      <div class="fa-custodian-cell">
-                        <span class="fa-custodian-cell__avatar">{{ personInitials(custodian) }}</span>
-                        <span class="fa-custodian-cell__name">{{ custodian }}</span>
+                  } @else {
+                    <span class="fa-custodian-cell__empty">{{ 'fixedAssets.assetManagement.custodianEmpty' | translate }}</span>
+                  }
+                </td>
+                <td class="fa-table__actions-head">
+                  <div class="fa-row-menu">
+                    <button type="button" class="fa-row-menu__btn" (click)="toggleRowMenu(row.publicId, $event)" [attr.aria-label]="'fixedAssets.common.actions' | translate">
+                      <span class="material-symbols-outlined" translate="no">more_vert</span>
+                    </button>
+                    @if (rowMenuId() === row.publicId) {
+                      <div class="fa-row-menu__dropdown" (click)="$event.stopPropagation()">
+                        <button type="button" class="fa-row-menu__item" (click)="openAsset(row, $event)">
+                          {{ 'fixedAssets.assetManagement.viewAsset' | translate }}
+                        </button>
                       </div>
-                    } @else {
-                      <span class="fa-custodian-cell__empty">{{ 'fixedAssets.assetManagement.custodianEmpty' | translate }}</span>
                     }
-                  </td>
-                  <td class="fa-table__actions-head">
-                    <div class="fa-row-menu">
-                      <button type="button" class="fa-row-menu__btn" (click)="toggleRowMenu(row.publicId, $event)" [attr.aria-label]="'fixedAssets.common.actions' | translate">
-                        <span class="material-symbols-outlined" translate="no">more_vert</span>
-                      </button>
-                      @if (rowMenuId() === row.publicId) {
-                        <div class="fa-row-menu__dropdown" (click)="$event.stopPropagation()">
-                          <button type="button" class="fa-row-menu__item" (click)="openAsset(row, $event)">
-                            {{ 'fixedAssets.assetManagement.viewAsset' | translate }}
-                          </button>
-                        </div>
-                      }
-                    </div>
-                  </td>
-                </tr>
-              }
+                  </div>
+                </td>
+              </tr>
             }
-          </tbody>
-        </table>
-      </div>
-
-      <div class="fa-pagination fa-pagination--split">
-        <span class="fa-table-toolbar__meta">
-          {{ 'fixedAssets.assetManagement.showingRange' | translate:{ from: showingFrom(), to: showingTo(), total: totalCount() } }}
-        </span>
-        <div class="fa-pagination__pages">
-          <button type="button" class="fa-page-btn" [disabled]="pageIndex() === 0" (click)="goPage(pageIndex())">
-            <span class="material-symbols-outlined" translate="no">chevron_right</span>
-          </button>
-          @for (page of pageNumbers(); track page) {
-            <button
-              type="button"
-              class="fa-page-btn"
-              [class.fa-page-btn--active]="pageIndex() + 1 === page"
-              (click)="goPage(page)"
-            >
-              {{ page }}
-            </button>
           }
-          <button type="button" class="fa-page-btn" [disabled]="pageIndex() + 1 >= totalPages()" (click)="goPage(pageIndex() + 2)">
-            <span class="material-symbols-outlined" translate="no">chevron_left</span>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="fa-pagination fa-pagination--split">
+      <span class="fa-table-toolbar__meta">
+        {{ 'fixedAssets.assetManagement.showingRange' | translate:{ from: showingFrom(), to: showingTo(), total: totalCount() } }}
+      </span>
+      <div class="fa-pagination__pages">
+        <button type="button" class="fa-page-btn" [disabled]="pageIndex() === 0" (click)="goPage(pageIndex())">
+          <span class="material-symbols-outlined" translate="no">chevron_right</span>
+        </button>
+        @for (page of pageNumbers(); track page) {
+          <button
+            type="button"
+            class="fa-page-btn"
+            [class.fa-page-btn--active]="pageIndex() + 1 === page"
+            (click)="goPage(page)"
+          >
+            {{ page }}
           </button>
-        </div>
+        }
+        <button type="button" class="fa-page-btn" [disabled]="pageIndex() + 1 >= totalPages()" (click)="goPage(pageIndex() + 2)">
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+        </button>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section class="fa-summary-cards" role="group">
-      <article class="fa-summary-card">
-        <div>
-          <p class="fa-summary-card__label">{{ 'fixedAssets.assetManagement.statTotalCost' | translate }}</p>
-          <p class="fa-summary-card__value fa-mono">{{ formatMoney(dashboard()?.totalAcquisitionCost ?? 0) }}</p>
-        </div>
-        <span class="fa-summary-card__icon fa-summary-card__icon--cost">
-          <span class="material-symbols-outlined" translate="no">payments</span>
-        </span>
-      </article>
-      <article class="fa-summary-card">
-        <div>
-          <p class="fa-summary-card__label">{{ 'fixedAssets.assetManagement.statNetValue' | translate }}</p>
-          <p class="fa-summary-card__value fa-mono">{{ formatMoney(dashboard()?.totalBookValue ?? 0) }}</p>
-        </div>
-        <span class="fa-summary-card__icon fa-summary-card__icon--value">
-          <span class="material-symbols-outlined" translate="no">show_chart</span>
-        </span>
-      </article>
-      <article class="fa-summary-card">
-        <div>
-          <p class="fa-summary-card__label">{{ 'fixedAssets.assetManagement.statPeriodDepreciation' | translate }}</p>
-          <p class="fa-summary-card__value fa-mono">{{ formatMoney(dashboard()?.totalAccumulatedDepreciation ?? 0) }}</p>
-        </div>
-        <span class="fa-summary-card__icon fa-summary-card__icon--depreciation">
-          <span class="material-symbols-outlined" translate="no">trending_down</span>
-        </span>
-      </article>
-    </section>
-  }
+  <section class="fa-summary-cards" role="group">
+    <article class="fa-summary-card">
+      <div>
+        <p class="fa-summary-card__label">{{ 'fixedAssets.assetManagement.statTotalCost' | translate }}</p>
+        <p class="fa-summary-card__value fa-mono">{{ formatMoney(dashboard()?.totalAcquisitionCost ?? 0) }}</p>
+      </div>
+      <span class="fa-summary-card__icon fa-summary-card__icon--cost">
+        <span class="material-symbols-outlined" translate="no">payments</span>
+      </span>
+    </article>
+    <article class="fa-summary-card">
+      <div>
+        <p class="fa-summary-card__label">{{ 'fixedAssets.assetManagement.statNetValue' | translate }}</p>
+        <p class="fa-summary-card__value fa-mono">{{ formatMoney(dashboard()?.totalBookValue ?? 0) }}</p>
+      </div>
+      <span class="fa-summary-card__icon fa-summary-card__icon--value">
+        <span class="material-symbols-outlined" translate="no">show_chart</span>
+      </span>
+    </article>
+    <article class="fa-summary-card">
+      <div>
+        <p class="fa-summary-card__label">{{ 'fixedAssets.assetManagement.statPeriodDepreciation' | translate }}</p>
+        <p class="fa-summary-card__value fa-mono">{{ formatMoney(dashboard()?.totalAccumulatedDepreciation ?? 0) }}</p>
+      </div>
+      <span class="fa-summary-card__icon fa-summary-card__icon--depreciation">
+        <span class="material-symbols-outlined" translate="no">trending_down</span>
+      </span>
+    </article>
+  </section>
 
-  @if (menuLayerOpen()) {
-    <button type="button" class="fa-menu-backdrop" (click)="closeMenus()" aria-hidden="true" tabindex="-1"></button>
-  }
-</div>
+@if (menuLayerOpen()) {
+  <button type="button" class="fa-menu-backdrop" (click)="closeMenus()" aria-hidden="true" tabindex="-1"></button>
+}
+</app-list-page>

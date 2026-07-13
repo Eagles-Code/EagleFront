@@ -1,43 +1,24 @@
-<div class="fyf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="fyf-banner fyf-banner--warn" role="status">
-      {{ 'fiscalYearForm.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="fyf-masthead">
-      <div class="fyf-masthead__intro">
-        <p class="fyf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
-        <h1 class="fyf-masthead__title">{{ 'fiscalYearForm.pageTitle' | translate }}</h1>
-        <p class="fyf-masthead__subtitle">{{ 'fiscalYearForm.pageSubtitle' | translate }}</p>
-      </div>
-      <div class="fyf-masthead__actions">
-        <button type="button" class="fyf-btn fyf-btn--outline" [disabled]="saving()" (click)="cancel()">
-          {{ 'fiscalYearForm.cancel' | translate }}
-        </button>
-        <button
-          type="button"
-          class="fyf-btn fyf-btn--primary"
-          [disabled]="!hasSavePermission() || saving() || detailLoading()"
-          (click)="save()"
-        >
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ 'fiscalYearForm.save' | translate }}
-        </button>
-      </div>
-    </header>
-
-    @if (error()) {
-      <div class="fyf-banner fyf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="fyf-banner fyf-banner--ok" role="status">{{ success() }}</div>
-    }
-
-    @if (detailLoading()) {
-      <p class="fyf-loading">{{ 'fiscalYearForm.loadingDetail' | translate }}</p>
-    } @else {
-      <div class="fyf-layout" [formGroup]="form">
-        <aside class="fyf-aside surface-card" aria-labelledby="fyf-guide-title">
+<app-form-page
+  [attr.data-locale]="lang()"
+  [title]="'fiscalYearForm.pageTitle' | translate"
+  [description]="'fiscalYearForm.pageSubtitle' | translate"
+  [loading]="detailLoading()"
+  [loadingMessage]="'fiscalYearForm.loadingDetail' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [success]="success()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'fiscalYearForm.noPermission' | translate"
+  [cancelLabel]="'fiscalYearForm.cancel' | translate"
+  [saveLabel]="'fiscalYearForm.save' | translate"
+  [saveDisabled]="!hasSavePermission()"
+  [withAside]="true"
+  (cancel)="cancel()"
+  (save)="save()"
+>
+  <span pageBreadcrumb>{{ breadcrumbKey() | translate }}</span>
+<div class="fyf-layout" [formGroup]="form">
+        <aside formAside class="fyf-aside surface-card" aria-labelledby="fyf-guide-title">
           <h2 id="fyf-guide-title" class="fyf-aside__title">
             <span class="material-symbols-outlined fyf-aside__title-icon" translate="no">help</span>
             {{ 'fiscalYearForm.guideTitle' | translate }}
@@ -150,6 +131,4 @@
           </p>
         </div>
       </div>
-    }
-  }
-</div>
+</app-form-page>

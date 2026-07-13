@@ -46,10 +46,21 @@ import {
   purchaseRequestStatusBadgeClass,
   purchaseRequestStatusLabelKey,
 } from '../purchase-request.util';
+import { AppButtonComponent } from '../../../../shared/components';
+import { AppDetailsPageComponent } from '../../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../../shared/components';
 
 @Component({
   selector: 'app-purchase-request-detail',
-  imports: [RouterLink, TranslatePipe, DecimalPipe, ReactiveFormsModule],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    DecimalPipe,
+    ReactiveFormsModule,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './purchase-request-detail.component.html',
   styleUrl: './purchase-request-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -91,6 +102,18 @@ export class PurchaseRequestDetailComponent {
   protected readonly approvalActionLabelKey = purchaseRequestApprovalActionLabelKey;
   protected readonly approvalActionIcon = purchaseRequestApprovalActionIcon;
 
+  protected readonly pageTitle = computed(() => {
+    const d = this.detail();
+    return d
+      ? `${this.i18n.translate('purchaseRequestDetail.pageTitle')} #${d.documentNo}`
+      : this.i18n.translate('purchaseRequestDetail.pageTitle');
+  });
+
+  protected readonly pageDescription = computed(() => {
+    const d = this.detail();
+    return d ? this.branchName(d) : null;
+  });
+
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
   }
@@ -105,6 +128,14 @@ export class PurchaseRequestDetailComponent {
 
   protected hasApprovePermission(): boolean {
     return authHasPurchaseRequestApprovePermission(this.auth);
+  }
+
+  protected statusSeverity(className: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    if (className.includes('paid') || className.includes('posted') || className.includes('active') || className.includes('complete') || className.includes('approved')) return 'success';
+    if (className.includes('partial') || className.includes('pending') || className.includes('draft')) return 'warn';
+    if (className.includes('cancel') || className.includes('void') || className.includes('reject') || className.includes('inactive')) return 'danger';
+    if (className.includes('unknown') || className.includes('closed')) return 'secondary';
+    return 'info';
   }
 
   protected canSubmit(): boolean {

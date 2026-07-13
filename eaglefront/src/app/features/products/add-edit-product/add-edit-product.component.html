@@ -1,74 +1,60 @@
-<div class="pf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="pf-banner pf-banner--warn" role="status">{{ 'productForm.noPermission' | translate }}</div>
-  } @else {
-    @if (error()) {
-      <div class="pf-banner pf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="pf-banner pf-banner--ok" role="status">{{ success() }}</div>
-    }
-    @if (!tabsEnabled()) {
-      <div class="pf-banner pf-banner--warn">{{ 'productForm.tabsDisabledHint' | translate }}</div>
-    }
+<app-form-page
+  [attr.data-locale]="lang()"
+  [title]="pageSubtitleKey() | translate"
+  [description]="breadcrumbKey() | translate"
+  [loading]="detailLoading()"
+  [loadingMessage]="'productForm.loadingDetail' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [success]="success()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'productForm.noPermission' | translate"
+  [cancelLabel]="'productForm.cancel' | translate"
+  [saveLabel]="saveButtonKey() | translate"
+  [saveDisabled]="!hasSavePermission() || detailLoading() || readOnlyTab()"
+  [withAside]="true"
+  (cancel)="cancel()"
+  (save)="save()"
+>
+  <span pageBreadcrumb>{{ breadcrumbKey() | translate }}</span>
 
-    <header class="pf-page__head">
-      <div class="pf-page__head-meta">
-        <p class="pf-page__breadcrumb">{{ breadcrumbKey() | translate }}</p>
-        <h1 class="pf-page__title">{{ pageSubtitleKey() | translate }}</h1>
-      </div>
-      <div class="pf-page__head-actions">
-        <button type="button" class="pf-btn pf-btn--outline" [disabled]="saving()" (click)="cancel()">
-          {{ 'productForm.cancel' | translate }}
-        </button>
-        <button
-          type="button"
-          class="pf-btn pf-btn--primary"
-          [disabled]="saving() || !hasSavePermission() || detailLoading() || readOnlyTab()"
-          (click)="save()"
-        >
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ saveButtonKey() | translate }}
-        </button>
-      </div>
-    </header>
+  @if (!tabsEnabled()) {
+    <div class="pf-banner pf-banner--warn">{{ 'productForm.tabsDisabledHint' | translate }}</div>
+  }
 
-    <div class="pf-layout">
-      <app-product-summary-panel
-        [detail]="detail()"
-        [previewLogoUrl]="logoPreviewUrl()"
-        [displayName]="summaryDisplayName()"
-        [linkedWarehouseCount]="summaryLinkedWarehouseCount()"
-        [totalOnHandQty]="summaryOnHandQty()"
-        [totalInventoryValue]="summaryInventoryValue()"
-        [inventoryLoading]="inventoryLoading()"
-      />
+  <div class="pf-layout">
+    <app-product-summary-panel
+      formAside
+      [detail]="detail()"
+      [previewLogoUrl]="logoPreviewUrl()"
+      [displayName]="summaryDisplayName()"
+      [linkedWarehouseCount]="summaryLinkedWarehouseCount()"
+      [totalOnHandQty]="summaryOnHandQty()"
+      [totalInventoryValue]="summaryInventoryValue()"
+      [inventoryLoading]="inventoryLoading()"
+    />
 
-      <div class="pf-workspace surface-card">
-        @if (detailLoading()) {
-          <p class="pf-workspace__loading">{{ 'productForm.loadingDetail' | translate }}</p>
+    <div class="pf-workspace surface-card">
+      <nav class="pf-tabs" role="tablist" [attr.aria-label]="'productForm.tabBasic' | translate">
+        @for (tab of tabs; track tab.id) {
+          <button
+            type="button"
+            class="pf-tab"
+            role="tab"
+            [class.pf-tab--active]="activeTab() === tab.id"
+            [class.pf-tab--locked]="tabDisabled(tab.id)"
+            [disabled]="tabDisabled(tab.id)"
+            [attr.aria-disabled]="tabDisabled(tab.id)"
+            [attr.aria-selected]="activeTab() === tab.id"
+            (click)="setTab(tab.id)"
+          >
+            <span class="material-symbols-outlined" translate="no">{{ tab.icon }}</span>
+            {{ tab.labelKey | translate }}
+          </button>
         }
+      </nav>
 
-        <nav class="pf-tabs" role="tablist" [attr.aria-label]="'productForm.tabBasic' | translate">
-          @for (tab of tabs; track tab.id) {
-            <button
-              type="button"
-              class="pf-tab"
-              role="tab"
-              [class.pf-tab--active]="activeTab() === tab.id"
-              [class.pf-tab--locked]="tabDisabled(tab.id)"
-              [disabled]="tabDisabled(tab.id)"
-              [attr.aria-disabled]="tabDisabled(tab.id)"
-              [attr.aria-selected]="activeTab() === tab.id"
-              (click)="setTab(tab.id)"
-            >
-              <span class="material-symbols-outlined" translate="no">{{ tab.icon }}</span>
-              {{ tab.labelKey | translate }}
-            </button>
-          }
-        </nav>
-
-        <div class="pf-tab-panel">
+      <div class="pf-tab-panel">
           @switch (activeTab()) {
             @case ('basic') {
               <app-product-basic-tab
@@ -155,5 +141,4 @@
         </div>
       </div>
     </div>
-  }
-</div>
+</app-form-page>

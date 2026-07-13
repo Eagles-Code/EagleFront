@@ -1,47 +1,43 @@
-<div class="trd-page" [attr.data-locale]="lang()">
-  <nav class="trd-crumbs" aria-label="Breadcrumb">
-    <a routerLink="/app/tax-rates" class="trd-crumb">{{ 'taxRateDetails.backToList' | translate }}</a>
-    <span class="trd-crumb-sep" aria-hidden="true">/</span>
-    <span class="trd-crumb trd-crumb--current">{{ 'taxRateDetails.pageTitle' | translate }}</span>
-  </nav>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'taxRateDetails.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'taxRateDetails.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'taxRateDetails.breadcrumb' | translate }}</span>
 
-  @if (!hasViewPermission()) {
-    <div class="trd-banner trd-banner--warn" role="status">
-      {{ 'taxRateDetails.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="trd-masthead">
-      <div class="trd-masthead__intro">
-        <p class="trd-masthead__breadcrumb">{{ 'taxRateDetails.breadcrumb' | translate }}</p>
-        <h1 class="trd-masthead__title">{{ 'taxRateDetails.pageTitle' | translate }}</h1>
-        <p class="trd-masthead__subtitle">{{ 'taxRateDetails.pageSubtitle' | translate }}</p>
-      </div>
-      <div class="trd-masthead__actions">
+  <ng-container detailStatus>
+    <app-status-badge
+      [label]="(form.controls.isActive.value ? 'taxRateDetails.statusActive' : 'taxRateDetails.statusInactive') | translate"
+      [severity]="statusSeverity()"
+    />
+  </ng-container>
+
+  <ng-container pageActions>
         @if (hasEditPermission()) {
           <a class="trd-btn trd-btn--outline" [routerLink]="['/app/tax-rates', publicId(), 'edit']">
             {{ 'taxRateDetails.editTaxRate' | translate }}
           </a>
         }
-        <button type="button" class="trd-btn trd-btn--outline" [disabled]="saving()" (click)="cancel()">
-          {{ 'taxRateDetails.cancel' | translate }}
-        </button>
+        <app-button
+          [label]="'taxRateDetails.cancel' | translate"
+          variant="outlined"
+          [disabled]="saving()"
+          (clicked)="cancel()"
+        />
         @if (hasEditPermission()) {
-          <button
-            type="button"
-            class="trd-btn trd-btn--primary"
+          <app-button
+            [label]="'taxRateDetails.save' | translate"
+            icon="pi pi-save"
             [disabled]="saving() || loading()"
-            (click)="save()"
-          >
-            <span class="material-symbols-outlined" translate="no">save</span>
-            {{ 'taxRateDetails.save' | translate }}
-          </button>
+            (clicked)="save()"
+          />
         }
-      </div>
-    </header>
+  </ng-container>
 
-    @if (error()) {
-      <div class="trd-banner trd-banner--error" role="alert">{{ error() }}</div>
-    }
     @if (success()) {
       <div class="trd-banner trd-banner--ok" role="status">{{ success() }}</div>
     }
@@ -49,9 +45,6 @@
       <div class="trd-banner trd-banner--info" role="status">{{ 'taxRateDetails.readOnlyHint' | translate }}</div>
     }
 
-    @if (loading()) {
-      <p class="trd-loading">{{ 'taxRateDetails.loading' | translate }}</p>
-    } @else {
       <div class="trd-layout" [formGroup]="form">
         <aside class="trd-aside">
           <section class="trd-preview">
@@ -188,6 +181,5 @@
           </footer>
         </div>
       </div>
-    }
-  }
-</div>
+    
+</app-details-page>

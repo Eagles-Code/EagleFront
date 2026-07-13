@@ -1,0 +1,42 @@
+@use 'variables' as *;
+
+@mixin ds-up($name) {
+  @media (min-width: ds-bp($name)) {
+    @content;
+  }
+}
+
+@mixin ds-down($name) {
+  $value: ds-bp($name);
+  @media (max-width: calc(#{$value} - 0.02px)) {
+    @content;
+  }
+}
+
+@mixin ds-between($min, $max) {
+  @media (min-width: ds-bp($min)) and (max-width: calc(#{ds-bp($max)} - 0.02px)) {
+    @content;
+  }
+}
+
+.ds-hide-mobile {
+  @include ds-down(md) {
+    display: none !important;
+  }
+}
+
+.ds-hide-desktop {
+  @include ds-up(md) {
+    display: none !important;
+  }
+}
+
+.ds-container {
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: var(--ds-margin-mobile);
+
+  @include ds-up(lg) {
+    padding-inline: var(--ds-margin-desktop);
+  }
+}

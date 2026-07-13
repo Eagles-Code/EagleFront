@@ -27,9 +27,9 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import type { PayrollRunListItemDto, PayrollRunStatus } from '../../../core/models/payroll-run.model';
 import { hrPayrollAppPath } from '../payroll.routes';
-import { RouterLink } from '@angular/router';
 import { HrBentoCardComponent } from '../design/hr-bento-card/hr-bento-card.component';
 import { branchLookupLabel } from '../../journal-entries/journal-entry.utils';
+import { AppButtonComponent, AppListPageComponent } from '../../../shared/components';
 import {
   formatPayrollDate,
   payrollRunStatusBadgeClass,
@@ -43,7 +43,7 @@ export type PayrollStatusFilter = 'all' | '1' | '2' | '3' | '4';
 
 @Component({
   selector: 'app-payroll-run-management',
-  imports: [RouterLink, TranslatePipe, HrBentoCardComponent],
+  imports: [TranslatePipe, HrBentoCardComponent, AppListPageComponent, AppButtonComponent],
   templateUrl: './payroll-run-management.component.html',
   styleUrls: ['../payroll-shared.scss', './payroll-run-management.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

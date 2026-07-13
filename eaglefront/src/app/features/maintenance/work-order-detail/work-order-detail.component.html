@@ -1,68 +1,75 @@
 <div class="mwod-page">
-  <nav class="mwod-breadcrumb" aria-label="Breadcrumb">
-    <a routerLink="/app/maintenance">{{ 'maintenanceWorkOrderDetail.breadcrumbMaintenance' | translate }}</a>
-    <span class="material-symbols-outlined mwod-breadcrumb__chevron" translate="no">chevron_left</span>
-    <a routerLink="/app/maintenance/work-orders">{{ 'maintenanceWorkOrderDetail.breadcrumbList' | translate }}</a>
-    <span class="material-symbols-outlined mwod-breadcrumb__chevron" translate="no">chevron_left</span>
-    <span class="mwod-breadcrumb__current">{{ 'maintenanceWorkOrderDetail.breadcrumbCurrent' | translate }}</span>
-  </nav>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'maintenanceWorkOrderDetail.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'maintenanceWorkOrderDetail.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'maintenanceWorkOrderDetail.breadcrumbList' | translate }}</span>
 
-  @if (!hasViewPermission()) {
-    <div class="mwod-banner mwod-banner--warn" role="status">
-      {{ 'maintenanceWorkOrderDetail.noPermission' | translate }}
-    </div>
-  } @else if (loading()) {
-    <p class="mwod-loading">{{ 'maintenanceWorkOrderDetail.loading' | translate }}</p>
-  } @else if (error()) {
-    <div class="mwod-banner mwod-banner--error" role="alert">{{ error() }}</div>
-  } @else if (row(); as r) {
-    <header class="mwod-masthead">
-      <div class="mwod-masthead__main">
-        <p class="mwod-masthead__eyebrow">{{ 'maintenanceWorkOrderDetail.pageTitle' | translate }}</p>
-        <div class="mwod-masthead__title-row">
-          <h1 class="mwod-masthead__title">#{{ r.documentNo }}</h1>
-          <span class="mwo-badge" [class]="statusClass(r.status)">{{ statusLabel(r.status) }}</span>
-        </div>
-        <p class="mwod-masthead__meta">
-          {{ 'maintenanceWorkOrderDetail.createdAt' | translate }}: {{ formatDate(r.createdAt) }}
-        </p>
-      </div>
-      <div class="mwod-masthead__actions">
-        @if (hasPrintPermission()) {
-          <button type="button" class="mwod-btn mwod-btn--outline" (click)="print()">
-            <span class="material-symbols-outlined" translate="no">print</span>
-            {{ 'maintenanceWorkOrderDetail.actionPrint' | translate }}
-          </button>
-        }
-        @if (canComplete()) {
-          <button type="button" class="mwod-btn mwod-btn--outline" [disabled]="submitting()" (click)="completeWorkOrder()">
-            <span class="material-symbols-outlined" translate="no">task_alt</span>
-            {{ 'maintenanceWorkOrderDetail.complete' | translate }}
-          </button>
-        }
-        @if (canCreateInvoice()) {
-          <button type="button" class="mwod-btn mwod-btn--primary" (click)="openInvoiceModal()">
-            <span class="material-symbols-outlined" translate="no">receipt_long</span>
-            {{ 'maintenanceWorkOrderDetail.createInvoice' | translate }}
-          </button>
-        }
-        @if (canCancel()) {
-          <button type="button" class="mwod-btn mwod-btn--ghost" [disabled]="submitting()" (click)="cancelWorkOrder()">
-            {{ 'maintenanceWorkOrderDetail.cancel' | translate }}
-          </button>
-        }
-        @if (r.linkedSalesInvoicePublicId) {
-          <a class="mwod-btn mwod-btn--outline" [routerLink]="['/app/sales/invoices', r.linkedSalesInvoicePublicId]">
-            <span class="material-symbols-outlined" translate="no">open_in_new</span>
-            {{ 'maintenanceWorkOrderDetail.viewSalesInvoice' | translate }}
-          </a>
-        }
-      </div>
-    </header>
-
-    @if (message()) {
-      <div class="mwod-banner mwod-banner--info" role="status">{{ message() }}</div>
+  <ng-container detailStatus>
+    @if (row(); as r) {
+      <app-status-badge
+        [label]="statusLabel(r.status)"
+        [severity]="statusSeverity(statusClass(r.status))"
+      />
     }
+  </ng-container>
+
+  <ng-container pageActions>
+    @if (row(); as r) {
+      @if (hasPrintPermission()) {
+        <app-button
+          [label]="'maintenanceWorkOrderDetail.actionPrint' | translate"
+          icon="pi pi-print"
+          variant="outlined"
+          (clicked)="print()"
+        />
+      }
+      @if (canComplete()) {
+        <app-button
+          [label]="'maintenanceWorkOrderDetail.complete' | translate"
+          icon="pi pi-check-circle"
+          variant="outlined"
+          [loading]="submitting()"
+          [disabled]="submitting()"
+          (clicked)="completeWorkOrder()"
+        />
+      }
+      @if (canCreateInvoice()) {
+        <app-button
+          [label]="'maintenanceWorkOrderDetail.createInvoice' | translate"
+          icon="pi pi-receipt"
+          (clicked)="openInvoiceModal()"
+        />
+      }
+      @if (canCancel()) {
+        <app-button
+          [label]="'maintenanceWorkOrderDetail.cancel' | translate"
+          severity="danger"
+          variant="text"
+          [loading]="submitting()"
+          [disabled]="submitting()"
+          (clicked)="cancelWorkOrder()"
+        />
+      }
+      @if (r.linkedSalesInvoicePublicId) {
+        <a class="mwod-btn mwod-btn--outline" [routerLink]="['/app/sales/invoices', r.linkedSalesInvoicePublicId]">
+          <span class="material-symbols-outlined" translate="no">open_in_new</span>
+          {{ 'maintenanceWorkOrderDetail.viewSalesInvoice' | translate }}
+        </a>
+      }
+    }
+  </ng-container>
+
+  @if (message()) {
+    <div class="mwod-banner mwod-banner--info" role="status">{{ message() }}</div>
+  }
+
+  @if (row(); as r) {
 
     @if (
       (r.status === MaintenanceWorkOrderStatus.ReadyForInvoice ||
@@ -405,4 +412,5 @@
       </div>
     </div>
   }
+</app-details-page>
 </div>

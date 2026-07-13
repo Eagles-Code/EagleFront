@@ -20,10 +20,33 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import { PRICE_TYPE_VALUES, PriceType, type PriceListListItemDto } from '../../../core/models/price-list.model';
 import { PriceListsService } from '../../../core/price-lists/price-lists.service';
+import {
+  AppButtonComponent,
+  AppDeleteDialogComponent,
+  AppIconButtonComponent,
+  AppListPageComponent,
+  AppStatusBadgeComponent,
+  AppTableActionsDirective,
+  AppTableCellDirective,
+  AppTableComponent,
+  type AppTableColumn,
+  type AppTableLazyEvent,
+} from '../../../shared/components';
+import { appTableLazyToPageQuery } from '../../../shared/utils/app-table-lazy.util';
 
 @Component({
   selector: 'app-price-list-management',
-  imports: [TranslatePipe],
+  imports: [
+    TranslatePipe,
+    AppListPageComponent,
+    AppButtonComponent,
+    AppIconButtonComponent,
+    AppStatusBadgeComponent,
+    AppDeleteDialogComponent,
+    AppTableComponent,
+    AppTableCellDirective,
+    AppTableActionsDirective,
+  ],
   templateUrl: './price-list-management.component.html',
   styleUrl: './price-list-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,64 +60,96 @@ export class PriceListManagementComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
 
-  private readonly listRequest = new Subject<void>();
-  private searchDebounceId?: ReturnType<typeof setTimeout>;
+  private readonly listRequest = new Subject<AppTableLazyEvent>();
+  private lastLazy: AppTableLazyEvent = {
+    first: 0,
+    rows: 10,
+    sortField: null,
+    sortOrder: null,
+    globalFilter: '',
+    filters: {},
+  };
 
-  protected readonly pageSize = 10;
-  protected readonly searchInput = signal('');
-  protected readonly searchQuery = signal('');
   protected readonly includeInactive = signal(true);
   protected readonly priceTypeFilter = signal<string>('');
   protected readonly branchFilter = signal<string>('');
-  protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<PriceListListItemDto[]>([]);
   protected readonly totalCount = signal(0);
-  protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly deleteVisible = signal(false);
+  protected readonly pendingDelete = signal<PriceListListItemDto | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
 
-  protected readonly pageSlice = computed(() => {
-    const total = this.totalCount();
-    const idx = this.pageIndex();
-    const ps = this.pageSize;
-    if (total === 0) {
-      return { from: 0, to: 0, idx, slice: this.rows() };
-    }
-    return {
-      from: idx * ps + 1,
-      to: Math.min(total, (idx + 1) * ps),
-      idx,
-      slice: this.rows(),
-    };
+  protected readonly deleteEntityLabel = computed(() => {
+    const row = this.pendingDelete();
+    return row?.nameAr || row?.nameEn || row?.code || '';
   });
 
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    if (n <= 0) {
-      return [];
-    }
-    return Array.from({ length: n }, (_, i) => i + 1);
-  });
+  protected readonly columns = computed<AppTableColumn[]>(() => [
+    {
+      field: 'code',
+      header: this.i18n.translate('priceListManagement.colCode'),
+      minWidth: '8rem',
+    },
+    {
+      field: 'nameAr',
+      header: this.i18n.translate('priceListManagement.colNameAr'),
+      minWidth: '12rem',
+    },
+    {
+      field: 'priceType',
+      header: this.i18n.translate('priceListManagement.colType'),
+      minWidth: '10rem',
+    },
+    {
+      field: 'branch',
+      header: this.i18n.translate('priceListManagement.colBranch'),
+      minWidth: '10rem',
+    },
+    {
+      field: 'isDefault',
+      header: this.i18n.translate('priceListManagement.colDefault'),
+      minWidth: '6rem',
+      align: 'center',
+    },
+    {
+      field: 'startDate',
+      header: this.i18n.translate('priceListManagement.colStartDate'),
+      minWidth: '9rem',
+    },
+    {
+      field: 'endDate',
+      header: this.i18n.translate('priceListManagement.colEndDate'),
+      minWidth: '9rem',
+    },
+    {
+      field: 'isActive',
+      header: this.i18n.translate('priceListManagement.colStatus'),
+      minWidth: '9rem',
+    },
+  ]);
 
   constructor() {
     this.listRequest
       .pipe(
-        switchMap(() => {
+        switchMap((event) => {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
           this.loading.set(true);
           this.error.set(null);
+          this.lastLazy = event;
+          const page = appTableLazyToPageQuery(event);
           const pt = this.priceTypeFilter();
           const bf = this.branchFilter();
           return this.priceListsApi
             .listPaged({
-              pageNumber: this.pageIndex() + 1,
-              pageSize: this.pageSize,
-              search: this.searchQuery() || null,
+              pageNumber: page.pageNumber,
+              pageSize: page.pageSize,
+              search: page.search || null,
               includeInactive: this.includeInactive(),
               priceType: pt ? (Number(pt) as PriceType) : null,
               branchPublicId: bf || null,
@@ -107,23 +162,15 @@ export class PriceListManagementComponent {
         next: (result) => {
           this.rows.set(result.items ?? []);
           this.totalCount.set(result.totalCount ?? 0);
-          this.totalPages.set(result.totalPages ?? 0);
         },
         error: (err: unknown) => {
           this.rows.set([]);
           this.totalCount.set(0);
-          this.totalPages.set(0);
           this.error.set(this.resolveListError(err));
         },
       });
 
     afterNextRender(() => this.ensureUserThenLoad());
-
-    this.destroyRef.onDestroy(() => {
-      if (this.searchDebounceId) {
-        clearTimeout(this.searchDebounceId);
-      }
-    });
   }
 
   protected hasViewPermission(): boolean {
@@ -140,6 +187,10 @@ export class PriceListManagementComponent {
 
   protected hasDeletePermission(): boolean {
     return this.auth.hasPermission('Catalog.PriceList.Delete');
+  }
+
+  protected onLazyLoad(event: AppTableLazyEvent): void {
+    this.listRequest.next(event);
   }
 
   protected rowActionsBlocked(row: PriceListListItemDto): boolean {
@@ -205,68 +256,61 @@ export class PriceListManagementComponent {
     void this.router.navigateByUrl('/app/products/price-lists/new');
   }
 
-  protected confirmDelete(row: PriceListListItemDto): void {
+  protected askDelete(row: PriceListListItemDto): void {
     if (!this.hasDeletePermission()) {
       return;
     }
-    const msg = this.i18n.translate('priceListManagement.confirmDelete');
-    if (!globalThis.confirm?.(msg)) {
+    this.pendingDelete.set(row);
+    this.deleteVisible.set(true);
+  }
+
+  protected executeDelete(): void {
+    const row = this.pendingDelete();
+    if (!row || !this.hasDeletePermission()) {
       return;
     }
     this.rowBusyPublicId.set(row.publicId);
     this.priceListsApi
       .delete(row.publicId)
-      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => {
+          this.rowBusyPublicId.set(null);
+          this.deleteVisible.set(false);
+          this.pendingDelete.set(null);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => this.refreshData(),
         error: (err: unknown) => this.error.set(this.resolveListError(err)),
       });
   }
 
-  protected onSearchInput(value: string): void {
-    this.searchInput.set(value);
-    if (this.searchDebounceId) {
-      clearTimeout(this.searchDebounceId);
-    }
-    this.searchDebounceId = setTimeout(() => {
-      this.searchQuery.set(this.searchInput());
-      this.pageIndex.set(0);
-      this.requestListLoad();
-    }, 350);
-  }
-
   protected onPriceTypeFilterChange(value: string): void {
     this.priceTypeFilter.set(value);
-    this.pageIndex.set(0);
-    this.refreshData();
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
   }
 
   protected onBranchFilterChange(value: string): void {
     this.branchFilter.set(value);
-    this.pageIndex.set(0);
-    this.refreshData();
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
   }
 
   protected onIncludeInactiveChange(checked: boolean): void {
     this.includeInactive.set(checked);
-    this.pageIndex.set(0);
-    this.refreshData();
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
   }
 
   protected refresh(): void {
-    this.searchInput.set('');
-    this.searchQuery.set('');
     this.priceTypeFilter.set('');
     this.branchFilter.set('');
     this.includeInactive.set(true);
-    this.pageIndex.set(0);
-    this.refreshData();
-  }
-
-  protected goPage(p: number): void {
-    const max = Math.max(0, this.totalPages() - 1);
-    this.pageIndex.set(Math.max(0, Math.min(max, p)));
-    this.requestListLoad();
+    this.listRequest.next({
+      ...this.lastLazy,
+      first: 0,
+      globalFilter: '',
+      filters: {},
+    });
   }
 
   private ensureUserThenLoad(): void {
@@ -301,14 +345,7 @@ export class PriceListManagementComponent {
     if (!this.hasViewPermission()) {
       return;
     }
-    this.requestListLoad();
-  }
-
-  private requestListLoad(): void {
-    if (!this.hasViewPermission()) {
-      return;
-    }
-    this.listRequest.next();
+    this.listRequest.next(this.lastLazy);
   }
 
   private resolveListError(err: unknown): string {

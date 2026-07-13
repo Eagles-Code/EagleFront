@@ -1,30 +1,21 @@
-<div class="dm-page">
-  @if (!hasViewPermission()) {
-    <div class="dm-banner dm-banner--warn" role="status">
-      {{ 'departmentManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="dm-masthead">
-      <div class="dm-masthead__intro">
-        <h1 class="dm-masthead__title">{{ 'departmentManagement.pageTitle' | translate }}</h1>
-        <p class="dm-masthead__breadcrumb">{{ 'departmentManagement.breadcrumb' | translate }}</p>
-        <p class="dm-masthead__description">{{ 'departmentManagement.pageDescription' | translate }}</p>
-      </div>
-      <button
-        type="button"
-        class="dm-btn dm-btn--primary"
-        [disabled]="!hasCreatePermission()"
-        (click)="openCreate()"
-        [attr.aria-label]="'departmentManagement.addDepartmentAria' | translate"
-      >
-        <span class="material-symbols-outlined" translate="no">add</span>
-        {{ 'departmentManagement.addDepartment' | translate }}
-      </button>
-    </header>
+<app-list-page
+  [title]="'departmentManagement.pageTitle' | translate"
+  [description]="'departmentManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'departmentManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'departmentManagement.breadcrumb' | translate }}</span>
 
-    @if (error()) {
-      <div class="dm-banner dm-banner--error" role="alert">{{ error() }}</div>
-    }
+  <app-button
+    pageActions
+    [label]="'departmentManagement.addDepartment' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    [ariaLabel]="'departmentManagement.addDepartmentAria' | translate"
+    (clicked)="openCreate()"
+  />
 
     <div class="dm-stats" role="group" [attr.aria-label]="'departmentManagement.statsAria' | translate">
       <div class="surface-card dm-stat">
@@ -254,5 +245,15 @@
         </button>
       </nav>
     </div>
-  }
-</div>
+
+  <app-delete-dialog
+    listDialogs
+    [(visible)]="deleteVisible"
+    [entityLabel]="deleteEntityLabel()"
+    [message]="'departmentManagement.confirmDelete' | translate"
+    [confirmLabel]="'departmentManagement.actionDeleteAria' | translate"
+    [cancelLabel]="'common.cancel' | translate"
+    [loading]="!!rowBusyPublicId()"
+    (confirmDelete)="executeDelete()"
+  />
+</app-list-page>

@@ -1,0 +1,62 @@
+@use '../../_base/component' as *;
+
+:host {
+  display: contents;
+}
+
+.app-toast {
+  @include app-surface-card;
+  position: fixed;
+  inset-block-start: var(--ds-space-lg);
+  inset-inline-end: var(--ds-space-lg);
+  z-index: var(--ds-z-toast);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-space-md);
+  inline-size: min(24rem, calc(100vw - 2 * var(--ds-space-lg)));
+  box-shadow: var(--ds-shadow-2);
+  pointer-events: auto;
+}
+
+.app-toast__content {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.app-toast__title {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--p-text-color, var(--ds-text));
+}
+
+.app-toast__body {
+  margin: var(--ds-space-xs) 0 0;
+  font-size: 0.875rem;
+  color: var(--p-text-muted-color, var(--ds-text-muted));
+  line-height: 1.45;
+}
+
+.app-toast__dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--ds-radius-md);
+  background: transparent;
+  color: var(--p-text-muted-color, var(--ds-text-muted));
+  cursor: pointer;
+  flex-shrink: 0;
+
+  &:hover {
+    background: color-mix(in srgb, var(--ds-primary, var(--p-primary-color)) 8%, transparent);
+    color: var(--ds-primary, var(--p-primary-color));
+  }
+
+  &:focus-visible {
+    @include app-focus-ring;
+  }
+}

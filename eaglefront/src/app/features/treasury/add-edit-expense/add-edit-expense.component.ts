@@ -58,10 +58,11 @@ import { PaymentMethodFieldsComponent } from '../shared/payment-method-fields/pa
 import { buildExpensePrintDocument } from '../expense-print.util';
 import { canPostExpense, resolveExpenseError } from '../expense.util';
 import { formatMoney } from '../../partners/partner.util';
+import { AppButtonComponent, AppFormPageComponent } from '../../../shared/components';
 
 @Component({
   selector: 'app-add-edit-expense',
-  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, PaymentMethodFieldsComponent],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, PaymentMethodFieldsComponent, AppFormPageComponent, AppButtonComponent],
   templateUrl: './add-edit-expense.component.html',
   styleUrl: './add-edit-expense.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

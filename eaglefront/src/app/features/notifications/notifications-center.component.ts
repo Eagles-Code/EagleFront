@@ -23,10 +23,19 @@ import {
   type NotificationStatusFilter,
   type UserNotificationDto,
 } from '../../core/notifications/notifications.service';
+import {
+  AppTableActionsDirective,
+  AppTableCellDirective,
+  AppTableComponent,
+  AppTableToolbarStartDirective,
+  type AppTableColumn,
+  type AppTableLazyEvent,
+} from '../../shared/components';
+import { appTableLazyToPageQuery } from '../../shared/utils/app-table-lazy.util';
 
 @Component({
   selector: 'app-notifications-center',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, AppTableComponent, AppTableCellDirective, AppTableActionsDirective, AppTableToolbarStartDirective],
   templateUrl: './notifications-center.component.html',
   styleUrl: './notifications-center.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,63 +46,51 @@ export class NotificationsCenterComponent {
   private readonly events = inject(NotificationEventsService);
   private readonly destroyRef = inject(DestroyRef);
 
-  private readonly listRequest = new Subject<void>();
-  private searchDebounceId?: ReturnType<typeof setTimeout>;
+  private readonly listRequest = new Subject<AppTableLazyEvent>();
+  private lastLazy: AppTableLazyEvent = { first: 0, rows: 20, sortField: 'createdAt', sortOrder: -1, globalFilter: '', filters: {} };
 
   protected readonly lang = this.i18n.lang;
-  protected readonly pageSize = 20;
-  protected readonly searchInput = signal('');
-  protected readonly searchQuery = signal('');
   protected readonly statusFilter = signal<NotificationStatusFilter>('All');
   protected readonly fromDate = signal('');
   protected readonly toDate = signal('');
   protected readonly sortBy = signal<'createdAt' | 'status' | 'title'>('createdAt');
   protected readonly descending = signal(true);
-  protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<UserNotificationDto[]>([]);
   protected readonly totalCount = signal(0);
-  protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
   protected readonly bulkBusy = signal(false);
 
-  protected readonly pageSlice = computed(() => {
-    const total = this.totalCount();
-    const idx = this.pageIndex();
-    const ps = this.pageSize;
-    const slice = this.rows();
-    if (total === 0) {
-      return { from: 0, to: 0, idx: 0, slice };
-    }
-    const from = idx * ps + 1;
-    const to = Math.min(total, (idx + 1) * ps);
-    return { from, to, idx, slice };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    if (n <= 0) {
-      return [];
-    }
-    return Array.from({ length: n }, (_, i) => i + 1);
-  });
+  protected readonly columns = computed<AppTableColumn[]>(() => [
+    { field: 'titleEn', header: this.i18n.translate('notifications.colTitle'), sortable: true },
+    { field: 'performedByNameEn', header: this.i18n.translate('notifications.colPerformedBy') },
+    { field: 'messageEn', header: this.i18n.translate('notifications.colBody') },
+    { field: 'createdAt', header: this.i18n.translate('notifications.colCreatedAt'), sortable: true },
+    { field: 'isRead', header: this.i18n.translate('notifications.colStatus') },
+  ]);
 
   constructor() {
     this.listRequest
       .pipe(
-        switchMap(() => {
+        switchMap((event) => {
           this.loading.set(true);
           this.error.set(null);
+          this.lastLazy = event;
+          const q = appTableLazyToPageQuery(event);
+          const sortBy =
+            q.sortBy === 'createdAt' || q.sortBy === 'status' || q.sortBy === 'title'
+              ? q.sortBy
+              : this.sortBy();
           return this.api
             .listPaged({
-              pageNumber: this.pageIndex() + 1,
-              pageSize: this.pageSize,
+              pageNumber: q.pageNumber,
+              pageSize: q.pageSize,
               status: this.statusFilter(),
-              search: this.searchQuery(),
-              sortBy: this.sortBy(),
-              descending: this.descending(),
+              search: q.search,
+              sortBy,
+              descending: q.sortBy ? q.descending : this.descending(),
               fromDate: this.fromDate() || undefined,
               toDate: this.toDate() || undefined,
             })
@@ -105,12 +102,10 @@ export class NotificationsCenterComponent {
         next: (pr) => {
           this.rows.set(pr.items ?? []);
           this.totalCount.set(pr.totalCount);
-          this.totalPages.set(pr.totalPages);
         },
         error: (err) => {
           this.rows.set([]);
           this.totalCount.set(0);
-          this.totalPages.set(0);
           this.error.set(resolveApiError(err, this.i18n));
         },
       });
@@ -121,11 +116,6 @@ export class NotificationsCenterComponent {
 
     afterNextRender(() => this.refresh());
 
-    this.destroyRef.onDestroy(() => {
-      if (this.searchDebounceId) {
-        clearTimeout(this.searchDebounceId);
-      }
-    });
   }
 
   protected titleFor(n: UserNotificationDto): string {
@@ -152,58 +142,33 @@ export class NotificationsCenterComponent {
     return notificationReferenceRoute(n.referenceEntityType, n.referenceEntityPublicId);
   }
 
-  protected onSearchInput(value: string): void {
-    this.searchInput.set(value);
-    if (this.searchDebounceId) {
-      clearTimeout(this.searchDebounceId);
-    }
-    this.searchDebounceId = setTimeout(() => {
-      this.searchQuery.set(value.trim());
-      this.pageIndex.set(0);
-      this.refresh();
-    }, 300);
-  }
-
   protected onStatusChange(value: string): void {
     this.statusFilter.set(value as NotificationStatusFilter);
-    this.pageIndex.set(0);
-    this.refresh();
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
   }
 
   protected onFromDateChange(value: string): void {
     this.fromDate.set(value);
-    this.pageIndex.set(0);
-    this.refresh();
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
   }
 
   protected onToDateChange(value: string): void {
     this.toDate.set(value);
-    this.pageIndex.set(0);
-    this.refresh();
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
   }
 
   protected onSortChange(value: string): void {
     this.sortBy.set(value as 'createdAt' | 'status' | 'title');
-    this.pageIndex.set(0);
-    this.refresh();
+    this.listRequest.next({ ...this.lastLazy, first: 0, sortField: value });
   }
 
   protected toggleSortDirection(): void {
     this.descending.update((v) => !v);
-    this.pageIndex.set(0);
-    this.refresh();
+    this.listRequest.next({ ...this.lastLazy, first: 0, sortOrder: this.descending() ? -1 : 1 });
   }
 
   protected refresh(): void {
-    this.listRequest.next();
-  }
-
-  protected goPage(idx: number): void {
-    if (idx < 0 || idx >= this.totalPages() || this.loading()) {
-      return;
-    }
-    this.pageIndex.set(idx);
-    this.refresh();
+    this.listRequest.next(this.lastLazy);
   }
 
   protected rowBusy(n: UserNotificationDto): boolean {
@@ -265,8 +230,7 @@ export class NotificationsCenterComponent {
       .pipe(finalize(() => this.bulkBusy.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.pageIndex.set(0);
-          this.refresh();
+          this.listRequest.next({ ...this.lastLazy, first: 0 });
         },
         error: (err) => this.error.set(resolveApiError(err, this.i18n)),
       });
@@ -288,4 +252,6 @@ export class NotificationsCenterComponent {
         error: (err) => this.error.set(resolveApiError(err, this.i18n)),
       });
   }
+
+  protected onLazyLoad(event: AppTableLazyEvent): void { this.listRequest.next(event); }
 }

@@ -1,0 +1,33 @@
+@use '../../_base/component' as *;
+
+:host {
+  display: contents;
+}
+
+.app-loading {
+  @include app-stack(var(--ds-space-md));
+  align-items: center;
+  justify-content: center;
+  padding: var(--ds-space-xl);
+  color: var(--p-text-muted-color, var(--ds-text-muted));
+}
+
+.app-loading--fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ds-z-overlay);
+  background: color-mix(in srgb, var(--p-surface-0, var(--ds-surface-0)) 72%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+.app-loading__spinner {
+  inline-size: 3rem;
+  block-size: 3rem;
+}
+
+.app-loading__message {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--p-text-color, var(--ds-text));
+  text-align: center;
+}

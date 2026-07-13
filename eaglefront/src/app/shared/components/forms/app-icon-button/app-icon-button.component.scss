@@ -1,0 +1,14 @@
+@use '../../_base/component' as *;
+
+:host {
+  display: inline-flex;
+
+  &.app-control--loading {
+    @include app-loading-overlay;
+  }
+
+  p-button {
+    @include app-control-states;
+    @include app-focus-ring;
+  }
+}

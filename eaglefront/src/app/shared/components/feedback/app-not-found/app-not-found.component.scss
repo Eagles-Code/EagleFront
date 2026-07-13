@@ -1,0 +1,41 @@
+@use '../../_base/component' as *;
+
+.app-not-found {
+  @include app-stack(var(--ds-space-md));
+  @include app-surface-card;
+  align-items: center;
+  text-align: center;
+  padding-block: var(--ds-space-2xl);
+}
+
+.app-not-found__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--p-text-muted-color, var(--ds-text-muted));
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.app-not-found__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--p-text-color, var(--ds-text));
+}
+
+.app-not-found__message {
+  margin: 0;
+  max-inline-size: 32rem;
+  color: var(--p-text-muted-color, var(--ds-text-muted));
+  line-height: 1.5;
+}
+
+.app-not-found__actions {
+  @include app-row(var(--ds-space-sm));
+  justify-content: center;
+
+  &:empty {
+    display: none;
+  }
+}

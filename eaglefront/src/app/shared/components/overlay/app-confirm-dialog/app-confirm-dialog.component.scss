@@ -1,0 +1,12 @@
+@use '../../_base/component' as *;
+
+.app-confirm-dialog__message {
+  margin: 0;
+  color: var(--p-text-color, var(--ds-text));
+  line-height: 1.5;
+}
+
+.app-confirm-dialog__footer {
+  @include app-row(var(--ds-space-sm));
+  justify-content: flex-end;
+}

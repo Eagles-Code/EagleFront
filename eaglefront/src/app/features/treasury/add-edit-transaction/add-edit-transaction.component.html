@@ -1,59 +1,60 @@
 <div class="aet-canvas" [attr.data-locale]="i18n.lang()">
-  <div class="aet-page">
-    @if (!hasSavePermission()) {
-      <div class="aet-banner aet-banner--warn" role="status">
-        {{ 'addEditTransaction.noPermission' | translate }}
-      </div>
-    } @else {
-      <header class="aet-masthead">
-        <div class="aet-masthead__intro">
-          <h1 class="aet-masthead__title">
-            {{ (isCreate() ? 'addEditTransaction.titleCreate' : 'addEditTransaction.titleEdit') | translate }}
-          </h1>
-          <p class="aet-masthead__subtitle">{{ 'addEditTransaction.subtitle' | translate }}</p>
-        </div>
-        <div class="aet-masthead__actions">
-          @if (hasPrintPermission()) {
-            <label class="aet-print-check">
-              <input
-                type="checkbox"
-                [checked]="printAfterSave()"
-                (change)="printAfterSave.set($any($event.target).checked)"
-              />
-              <span>{{ 'addEditTransaction.printAfterSave' | translate }}</span>
-            </label>
-          }
-          @if (canPrint()) {
-            <button type="button" class="aet-btn aet-btn--outline" (click)="printTransaction()">
-              <span class="material-symbols-outlined" translate="no">print</span>
-              {{ 'addEditTransaction.print' | translate }}
-            </button>
-          }
-          <button type="button" class="aet-btn aet-btn--outline" [disabled]="saving()" (click)="cancel()">
-            <span class="material-symbols-outlined" translate="no">close</span>
-            {{ 'addEditTransaction.cancel' | translate }}
-          </button>
-          <button type="button" class="aet-btn aet-btn--primary" [disabled]="!canSave()" (click)="save()">
-            <span class="material-symbols-outlined" translate="no">save</span>
-            {{ (saving() ? 'addEditTransaction.saving' : 'addEditTransaction.save') | translate }}
-          </button>
-        </div>
-      </header>
+  <app-form-page
+    class="aet-page"
+    [title]="(isCreate() ? 'addEditTransaction.titleCreate' : 'addEditTransaction.titleEdit') | translate"
+    [description]="'addEditTransaction.subtitle' | translate"
+    [loading]="loading()"
+    [loadingMessage]="'addEditTransaction.loading' | translate"
+    [saving]="saving()"
+    [error]="error()"
+    [success]="success()"
+    [noPermission]="!hasSavePermission()"
+    [permissionTitle]="'addEditTransaction.noPermission' | translate"
+    [showDefaultActions]="false"
+    (cancel)="cancel()"
+    (save)="save()"
+  >
+    @if (hasPrintPermission()) {
+      <label pageActions class="aet-print-check">
+        <input
+          type="checkbox"
+          [checked]="printAfterSave()"
+          (change)="printAfterSave.set($any($event.target).checked)"
+        />
+        <span>{{ 'addEditTransaction.printAfterSave' | translate }}</span>
+      </label>
+    }
+    @if (canPrint()) {
+      <app-button
+        pageActions
+        [label]="'addEditTransaction.print' | translate"
+        icon="pi pi-print"
+        variant="outlined"
+        (clicked)="printTransaction()"
+      />
+    }
+    <app-button
+      pageActions
+      [label]="'addEditTransaction.cancel' | translate"
+      variant="outlined"
+      icon="pi pi-times"
+      [disabled]="saving()"
+      (clicked)="cancel()"
+    />
+    <app-button
+      pageActions
+      [label]="(saving() ? 'addEditTransaction.saving' : 'addEditTransaction.save') | translate"
+      icon="pi pi-save"
+      [disabled]="!canSave()"
+      [loading]="saving()"
+      (clicked)="save()"
+    />
 
-      @if (error()) {
-        <div class="aet-banner aet-banner--error" role="alert">{{ error() }}</div>
-      }
-      @if (success()) {
-        <div class="aet-banner aet-banner--ok" role="status">{{ success() }}</div>
-      }
-      @if (isReadOnly()) {
-        <div class="aet-banner aet-banner--warn" role="status">{{ 'addEditTransaction.readOnlyPosted' | translate }}</div>
-      }
+    @if (isReadOnly()) {
+      <div class="aet-banner aet-banner--warn" role="status">{{ 'addEditTransaction.readOnlyPosted' | translate }}</div>
+    }
 
-      @if (loading()) {
-        <p class="aet-loading">{{ 'addEditTransaction.loading' | translate }}</p>
-      } @else {
-        <div class="aet-grid">
+    <div class="aet-grid">
           <div class="aet-grid__main">
             <section class="aet-panel aet-panel--type">
               <div class="aet-panel__body">
@@ -297,7 +298,5 @@
             </section>
           </aside>
         </div>
-      }
-    }
-  </div>
+  </app-form-page>
 </div>

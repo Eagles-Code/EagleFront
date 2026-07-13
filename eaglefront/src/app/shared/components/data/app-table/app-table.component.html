@@ -1,0 +1,528 @@
+<div class="app-table">
+  <div class="app-table__bar">
+    <div class="app-table__bar-start">
+      @if (toolbarStartTemplate(); as startTpl) {
+        <ng-container *ngTemplateOutlet="startTpl.template" />
+      }
+      @if (showClearFilters()) {
+        <button
+          type="button"
+          pButton
+          [outlined]="true"
+          size="small"
+          icon="pi pi-filter-slash"
+          [label]="'appTable.clearFilters' | translate"
+          (click)="clearFilters()"
+        ></button>
+      }
+      @if (hasSelection() && (bulkActions().length || bulkActionsTemplate())) {
+        <div class="app-table__bulk">
+          <span class="app-table__bulk-count">
+            {{ 'appTable.selectedCount' | translate: { count: selectionList().length } }}
+          </span>
+          @if (bulkActionsTemplate(); as bulkTpl) {
+            <ng-container *ngTemplateOutlet="bulkTpl.template; context: { $implicit: selectionList() }" />
+          } @else {
+            @for (action of bulkActions(); track action.id) {
+              @if (canShowAction(action, selectionList())) {
+                <button
+                  type="button"
+                  pButton
+                  [outlined]="true"
+                  size="small"
+                  [severity]="action.severity ?? 'secondary'"
+                  [icon]="action.icon ?? ''"
+                  [label]="action.label"
+                  [disabled]="isActionDisabled(action, selectionList())"
+                  (click)="emitBulkAction(action.id)"
+                ></button>
+              }
+            }
+          }
+        </div>
+      }
+    </div>
+
+    <div class="app-table__bar-end">
+      @if (showColumnToggle()) {
+        <p-multiSelect
+          [options]="toggleableColumns()"
+          [ngModel]="visibleFieldKeys()"
+          (ngModelChange)="onVisibleColumnsChange($event)"
+          optionLabel="header"
+          optionValue="field"
+          [placeholder]="'appTable.columns' | translate"
+          [selectedItemsLabel]="'appTable.columnsSelected' | translate"
+          [maxSelectedLabels]="0"
+          [filter]="false"
+          [showToggleAll]="true"
+          appendTo="body"
+          styleClass="app-table__col-toggle"
+          [attr.aria-label]="'appTable.columns' | translate"
+        />
+      }
+      @if (exportable() && resourceCode()) {
+        <app-print-export-toolbar
+          [resourceCode]="resourceCode()!"
+          [disabled]="loading()"
+          (printClick)="onExport('print')"
+          (exportPdfClick)="onExport('pdf')"
+          (exportExcelClick)="onExport('excel')"
+          (exportCsvClick)="onExport('csv')"
+        />
+      }
+      @if (showGlobalFilter()) {
+        <p-iconfield iconPosition="left" class="app-table__search">
+          <p-inputicon styleClass="pi pi-search" />
+          <input
+            pInputText
+            type="text"
+            [ngModel]="searchValue()"
+            (ngModelChange)="onGlobalSearchInput($event)"
+            [placeholder]="'appTable.keywordSearch' | translate"
+            class="app-table__search-input"
+          />
+        </p-iconfield>
+      }
+      @if (toolbarEndTemplate(); as endTpl) {
+        <ng-container *ngTemplateOutlet="endTpl.template" />
+      }
+    </div>
+  </div>
+
+  @if (captionTemplate(); as capTpl) {
+    <div class="app-table__caption">
+      <ng-container *ngTemplateOutlet="capTpl.template" />
+    </div>
+  }
+
+  <div class="app-table__frame">
+  <p-table
+    #dt
+    [value]="loading() && showSkeleton() && !value().length ? skeletonPlaceholder() : value()"
+    [lazy]="lazy()"
+    [lazyLoadOnInit]="false"
+    [totalRecords]="totalRecords()"
+    [loading]="loading() && !showSkeleton()"
+    [paginator]="showPaginator()"
+    [rows]="pageRows()"
+    [first]="first()"
+    [rowsPerPageOptions]="rowsPerPageOptions()"
+    [showCurrentPageReport]="true"
+    [currentPageReportTemplate]="pageReportTemplate()"
+    paginatorDropdownAppendTo="body"
+    [dataKey]="dataKey() ?? undefined"
+    [selectionMode]="selectionMode() ?? undefined"
+    [selection]="selectionMode() ? selection() : null"
+    (selectionChange)="onSelectionChange($event)"
+    [expandedRowKeys]="expandedRowKeys()"
+    [reorderableColumns]="reorderableColumns()"
+    [resizableColumns]="resizableColumns()"
+    columnResizeMode="expand"
+    [scrollable]="virtualScroll()"
+    [scrollHeight]="virtualScroll() ? scrollHeight() : undefined"
+    [virtualScroll]="virtualScroll()"
+    [virtualScrollItemSize]="46"
+    [globalFilterFields]="resolvedGlobalFilterFields()"
+    [filters]="tableFilters()"
+    (onLazyLoad)="handleLazyLoad($event)"
+    (onSort)="handleSort($event)"
+    (onRowSelect)="handleRowSelect($event)"
+    (onColReorder)="onColReorder($event)"
+    (onRowExpand)="onRowExpand($event.data)"
+    (onRowCollapse)="onRowCollapse($event.data)"
+    [showGridlines]="true"
+    styleClass="app-table__grid"
+    [tableStyle]="{ 'min-width': '50rem' }"
+  >
+    <ng-template pTemplate="header">
+      <tr>
+        @if (expandable()) {
+          <th style="width: 3rem"></th>
+        }
+        @if (selectionMode() === 'multiple') {
+          <th style="width: 3rem">
+            <p-tableHeaderCheckbox />
+          </th>
+        }
+        @if (selectionMode() === 'single') {
+          <th style="width: 3rem"></th>
+        }
+        @for (col of visibleColumns(); track col.field) {
+          <th
+            pReorderableColumn
+            [pSortableColumn]="col.sortable ? col.field : undefined"
+            [pSortableColumnDisabled]="!col.sortable"
+            [pReorderableColumnDisabled]="col.reorderable === false"
+            [style.width]="col.width ?? undefined"
+            [style.min-width]="col.minWidth ?? col.width ?? '10rem'"
+            [class]="cellAlignClass(col.align)"
+          >
+            <div class="app-table__th">
+              <span class="app-table__th-label">{{ col.header }}</span>
+              @if (col.sortable) {
+                <p-sortIcon [field]="col.field" />
+              }
+
+              @if (col.filter === 'text' && col.advancedFilter) {
+                <button
+                  type="button"
+                  pButton
+                  [text]="true"
+                  [rounded]="true"
+                  severity="secondary"
+                  [icon]="isAdvancedActive(col.field) ? 'pi pi-filter-fill' : 'pi pi-filter'"
+                  [attr.aria-label]="'appTable.filterBy' | translate: { header: col.header }"
+                  (click)="toggleAdvancedFilter(col, $event)"
+                ></button>
+              } @else if (col.filter === 'text') {
+                <p-columnFilter
+                  type="text"
+                  [field]="col.field"
+                  [matchMode]="col.matchMode ?? 'contains'"
+                  display="menu"
+                  [showOperator]="false"
+                  [showAddButton]="false"
+                  [matchModeOptions]="textMatchModes()"
+                  [pt]="filterOverlayPt"
+                  [placeholder]="col.placeholder ?? ('appTable.searchPlaceholder' | translate)"
+                >
+                  <ng-template pTemplate="header">
+                    <span class="app-table__filter-title">
+                      {{ 'appTable.filterBy' | translate: { header: col.header } }}
+                    </span>
+                  </ng-template>
+                </p-columnFilter>
+              } @else if (col.filter === 'numeric') {
+                <p-columnFilter
+                  type="numeric"
+                  [field]="col.field"
+                  [matchMode]="col.matchMode ?? 'equals'"
+                  display="menu"
+                  [showButtons]="false"
+                  [showOperator]="false"
+                  [showAddButton]="false"
+                  [matchModeOptions]="numericMatchModes()"
+                  [pt]="filterOverlayPt"
+                  [placeholder]="col.placeholder ?? ('appTable.searchPlaceholder' | translate)"
+                >
+                  <ng-template pTemplate="header">
+                    <span class="app-table__filter-title">
+                      {{ 'appTable.filterBy' | translate: { header: col.header } }}
+                    </span>
+                  </ng-template>
+                </p-columnFilter>
+              } @else if (col.filter === 'date') {
+                <p-columnFilter
+                  type="date"
+                  [field]="col.field"
+                  [matchMode]="col.matchMode ?? 'dateIs'"
+                  display="menu"
+                  [showOperator]="false"
+                  [showAddButton]="false"
+                  [matchModeOptions]="dateMatchModes()"
+                  [pt]="filterOverlayPt"
+                  [placeholder]="col.placeholder ?? 'mm/dd/yyyy'"
+                >
+                  <ng-template pTemplate="header">
+                    <span class="app-table__filter-title">
+                      {{ 'appTable.filterBy' | translate: { header: col.header } }}
+                    </span>
+                  </ng-template>
+                </p-columnFilter>
+              } @else if (col.filter === 'boolean') {
+                <p-columnFilter
+                  [field]="col.field"
+                  matchMode="equals"
+                  display="menu"
+                  [showMatchModes]="false"
+                  [showOperator]="false"
+                  [showAddButton]="false"
+                  [pt]="filterOverlayPt"
+                >
+                  <ng-template pTemplate="header">
+                    <span class="app-table__filter-title">
+                      {{ 'appTable.filterBy' | translate: { header: col.header } }}
+                    </span>
+                  </ng-template>
+                  <ng-template pTemplate="filter" let-value let-filter="filterCallback">
+                    <p-selectButton
+                      [options]="verifiedOptions()"
+                      [ngModel]="value === true ? 'true' : value === false ? 'false' : ''"
+                      optionLabel="label"
+                      optionValue="value"
+                      [allowEmpty]="false"
+                      (onChange)="filter($event.value === '' ? null : $event.value === 'true')"
+                    />
+                  </ng-template>
+                </p-columnFilter>
+              } @else if (col.filter === 'select') {
+                <p-columnFilter
+                  [field]="col.field"
+                  matchMode="equals"
+                  display="menu"
+                  [showMatchModes]="false"
+                  [showOperator]="false"
+                  [showAddButton]="false"
+                  [pt]="filterOverlayPt"
+                >
+                  <ng-template pTemplate="header">
+                    <span class="app-table__filter-title">
+                      {{ 'appTable.filterBy' | translate: { header: col.header } }}
+                    </span>
+                  </ng-template>
+                  <ng-template pTemplate="filter" let-value let-filter="filterCallback">
+                    <div class="app-table__select-filter">
+                      <label class="app-table__select-option">
+                        <p-radioButton
+                          [name]="col.field + 'Filter'"
+                          [value]="''"
+                          [ngModel]="value ?? ''"
+                          (ngModelChange)="filter($event || null)"
+                        />
+                        <span>{{ 'appTable.all' | translate }}</span>
+                      </label>
+                      @for (opt of col.filterOptions ?? []; track opt.value) {
+                        <label class="app-table__select-option">
+                          <p-radioButton
+                            [name]="col.field + 'Filter'"
+                            [value]="opt.value"
+                            [ngModel]="value ?? ''"
+                            (ngModelChange)="filter($event || null)"
+                          />
+                          <span>{{ opt.label }}</span>
+                        </label>
+                      }
+                    </div>
+                  </ng-template>
+                </p-columnFilter>
+              }
+            </div>
+          </th>
+        }
+        @if (hasActionsColumn()) {
+          <th class="app-table__actions-col" style="min-width: 8rem">{{ resolvedActionsHeader() }}</th>
+        }
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-row let-rowIndex="rowIndex" let-expanded="expanded">
+      @if (loading() && showSkeleton() && !value().length) {
+        <tr>
+          @if (expandable()) {
+            <td><p-skeleton width="1.5rem" height="1rem" /></td>
+          }
+          @if (selectionMode()) {
+            <td><p-skeleton width="1.5rem" height="1rem" /></td>
+          }
+          @for (col of visibleColumns(); track col.field) {
+            <td><p-skeleton width="80%" height="1rem" /></td>
+          }
+          @if (hasActionsColumn()) {
+            <td><p-skeleton width="4rem" height="1rem" /></td>
+          }
+        </tr>
+      } @else {
+        <tr
+          [pSelectableRow]="selectionMode() ? row : undefined"
+          [pSelectableRowIndex]="selectionMode() ? rowIndex : undefined"
+        >
+          @if (expandable()) {
+            <td>
+              <button
+                type="button"
+                pButton
+                [text]="true"
+                [rounded]="true"
+                severity="secondary"
+                [pRowToggler]="row"
+                [icon]="expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+              ></button>
+            </td>
+          }
+          @if (selectionMode() === 'multiple') {
+            <td>
+              <p-tableCheckbox [value]="row" />
+            </td>
+          }
+          @if (selectionMode() === 'single') {
+            <td>
+              <p-tableRadioButton [value]="row" />
+            </td>
+          }
+          @for (col of visibleColumns(); track col.field) {
+            <td [class]="cellAlignClass(col.align)">
+              @if (cellTemplateFor(col.field); as cellTpl) {
+                <ng-container
+                  *ngTemplateOutlet="
+                    cellTpl.template;
+                    context: { $implicit: row, row: row, column: col, rowIndex: rowIndex }
+                  "
+                />
+              } @else if (col.cellType === 'tag') {
+                <p-tag [value]="'' + (getCellValue(row, col.field) ?? '')" />
+              } @else if (col.cellType === 'currency') {
+                <span class="app-table__strong">{{ formatCurrency(getCellValue(row, col.field), col.currency) }}</span>
+              } @else if (col.cellType === 'date') {
+                {{ formatDate(getCellValue(row, col.field)) }}
+              } @else if (col.cellType === 'progress') {
+                <div class="app-table__progress">
+                  <div class="app-table__progress-track">
+                    <div class="app-table__progress-bar" [style.width.%]="getCellValue(row, col.field)"></div>
+                  </div>
+                  <span class="app-table__progress-label">{{ getCellValue(row, col.field) }}%</span>
+                </div>
+              } @else if (col.cellType === 'boolean') {
+                @if (getCellValue(row, col.field)) {
+                  <p-tag [value]="'appTable.booleanYes' | translate" severity="success" />
+                } @else {
+                  <p-tag value="—" severity="secondary" />
+                }
+              } @else {
+                <span class="app-table__cell-text">{{ getCellValue(row, col.field) }}</span>
+              }
+            </td>
+          }
+          @if (hasActionsColumn()) {
+            <td class="app-table__actions-col" (click)="$event.stopPropagation()">
+              <div class="app-table__row-actions">
+                @if (actionsTemplate(); as actTpl) {
+                  <ng-container
+                    *ngTemplateOutlet="actTpl.template; context: { $implicit: row, row: row, rowIndex: rowIndex }"
+                  />
+                } @else {
+                  @for (action of rowActions(); track action.id) {
+                    @if (canShowAction(action, row)) {
+                      <button
+                        type="button"
+                        pButton
+                        [text]="true"
+                        [rounded]="true"
+                        size="small"
+                        [severity]="action.severity ?? 'secondary'"
+                        [icon]="action.icon ?? 'pi pi-ellipsis-h'"
+                        [attr.aria-label]="action.label"
+                        [attr.title]="action.label"
+                        [disabled]="isActionDisabled(action, row)"
+                        (click)="emitRowAction(action.id, row, $event)"
+                      ></button>
+                    }
+                  }
+                }
+              </div>
+            </td>
+          }
+        </tr>
+      }
+    </ng-template>
+
+    @if (expandable()) {
+      <ng-template pTemplate="rowexpansion" let-row let-rowIndex="rowIndex">
+        <tr>
+          <td [attr.colspan]="colspan()">
+            @if (expansionTemplate(); as expTpl) {
+              <ng-container
+                *ngTemplateOutlet="expTpl.template; context: { $implicit: row, row: row, rowIndex: rowIndex }"
+              />
+            }
+          </td>
+        </tr>
+      </ng-template>
+    }
+
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td [attr.colspan]="colspan()">
+          <app-empty-state [title]="resolvedEmptyTitle()" [description]="emptyDescription()" />
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+  </div>
+
+  <p-popover #advOp [pt]="{ root: { class: 'app-table-filter-overlay' } }">
+    @if (advancedField(); as field) {
+      <div class="app-table__adv">
+        <div class="app-table__adv-head">
+          <span class="app-table__adv-title">
+            {{ 'appTable.filterBy' | translate: { header: advancedHeader() } }}
+          </span>
+          @if (advancedModel(field).constraints.length <= 1) {
+            <span class="app-table__adv-hint">{{ 'appTable.upToRules' | translate }}</span>
+          }
+        </div>
+        <p-select
+          [ngModel]="advancedModel(field).operator"
+          (ngModelChange)="updateAdvancedOperator(field, $event)"
+          [options]="operatorOptions()"
+          optionLabel="label"
+          optionValue="value"
+          styleClass="w-full mb-3"
+          appendTo="body"
+        />
+        @for (rule of advancedModel(field).constraints; track $index; let i = $index) {
+          <div class="app-table__adv-rule">
+            <div class="app-table__adv-rule-head">
+              <span>{{ 'appTable.ruleN' | translate: { n: i + 1 } }}</span>
+              @if (advancedModel(field).constraints.length > 1) {
+                <p-button
+                  type="button"
+                  [text]="true"
+                  [rounded]="true"
+                  severity="secondary"
+                  size="small"
+                  icon="pi pi-trash"
+                  [attr.aria-label]="'appTable.clear' | translate"
+                  (onClick)="removeAdvancedRule(field, i)"
+                />
+              }
+            </div>
+            <p-select
+              [ngModel]="rule.matchMode"
+              (ngModelChange)="updateAdvancedRule(field, i, { matchMode: $event })"
+              [options]="textMatchModes()"
+              optionLabel="label"
+              optionValue="value"
+              styleClass="w-full mb-2"
+              appendTo="body"
+            />
+            <input
+              pInputText
+              class="w-full"
+              [ngModel]="rule.value"
+              (ngModelChange)="updateAdvancedRule(field, i, { value: $event })"
+              [placeholder]="'appTable.searchPlaceholder' | translate"
+            />
+          </div>
+        }
+        @if (advancedModel(field).constraints.length < 3) {
+          <p-button
+            type="button"
+            [outlined]="true"
+            severity="secondary"
+            size="small"
+            styleClass="w-full mb-3"
+            icon="pi pi-plus"
+            [label]="'appTable.addRule' | translate"
+            (onClick)="addAdvancedRule(field)"
+          />
+        }
+        <div class="app-table__adv-actions">
+          <p-button
+            type="button"
+            [outlined]="true"
+            size="small"
+            [label]="'appTable.clear' | translate"
+            (onClick)="clearAdvancedFilter(field, advOp)"
+          />
+          <p-button
+            type="button"
+            size="small"
+            [label]="'appTable.apply' | translate"
+            (onClick)="applyAdvancedFilter(field, advOp)"
+          />
+        </div>
+      </div>
+    }
+  </p-popover>
+</div>

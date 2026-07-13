@@ -1,0 +1,13 @@
+@use '../../_base/component' as *;
+
+:host {
+  display: contents;
+}
+
+.app-drawer {
+  display: contents;
+}
+
+.app-drawer-panel {
+  display: block;
+}

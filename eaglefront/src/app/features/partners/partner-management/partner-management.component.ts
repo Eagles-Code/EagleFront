@@ -31,10 +31,35 @@ import {
   lookupLabel,
   partnerInitial,
 } from '../partner.util';
+import {
+  AppButtonComponent,
+  AppDeleteDialogComponent,
+  AppIconButtonComponent,
+  AppListPageComponent,
+  AppStatisticCardComponent,
+  AppStatusBadgeComponent,
+  AppTableActionsDirective,
+  AppTableCellDirective,
+  AppTableComponent,
+  type AppTableColumn,
+  type AppTableLazyEvent,
+} from '../../../shared/components';
+import { appTableLazyToPageQuery } from '../../../shared/utils/app-table-lazy.util';
 
 @Component({
   selector: 'app-partner-management',
-  imports: [TranslatePipe],
+  imports: [
+    TranslatePipe,
+    AppListPageComponent,
+    AppStatisticCardComponent,
+    AppButtonComponent,
+    AppIconButtonComponent,
+    AppStatusBadgeComponent,
+    AppDeleteDialogComponent,
+    AppTableComponent,
+    AppTableCellDirective,
+    AppTableActionsDirective,
+  ],
   templateUrl: './partner-management.component.html',
   styleUrl: './partner-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,52 +74,71 @@ export class PartnerManagementComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
 
-  private readonly listRequest = new Subject<void>();
+  private readonly listRequest = new Subject<AppTableLazyEvent>();
   private readonly statsRequest = new Subject<void>();
-  private searchDebounceId?: ReturnType<typeof setTimeout>;
+  private lastLazy: AppTableLazyEvent = {
+    first: 0,
+    rows: 10,
+    sortField: null,
+    sortOrder: null,
+    globalFilter: '',
+    filters: {},
+  };
 
-  protected readonly pageSize = 10;
-  protected readonly searchInput = signal('');
-  protected readonly searchQuery = signal('');
   protected readonly includeInactive = signal(false);
   protected readonly partnerTypeFilter = signal<string>('all');
-  protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
   protected readonly statsLoading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<PartnerListItemDto[]>([]);
   protected readonly totalCount = signal(0);
-  protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly deleteVisible = signal(false);
+  protected readonly pendingDelete = signal<PartnerListItemDto | null>(null);
   protected readonly countries = signal<CodeLookupItem[]>([]);
 
   protected readonly statTotal = signal<number | null>(null);
 
   protected readonly lang = computed(() => this.i18n.lang());
 
-  protected readonly pageSlice = computed(() => {
-    const total = this.totalCount();
-    const idx = this.pageIndex();
-    const ps = this.pageSize;
-    if (total === 0) {
-      return { from: 0, to: 0, idx, slice: this.rows() };
-    }
-    return {
-      from: idx * ps + 1,
-      to: Math.min(total, (idx + 1) * ps),
-      idx,
-      slice: this.rows(),
-    };
+  protected readonly deleteEntityLabel = computed(() => {
+    const row = this.pendingDelete();
+    return row?.nameAr || row?.nameEn || row?.code || '';
   });
 
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    if (n <= 0) {
-      return [];
-    }
-    return Array.from({ length: n }, (_, i) => i + 1);
-  });
+  protected readonly columns = computed<AppTableColumn[]>(() => [
+    {
+      field: 'code',
+      header: this.i18n.translate('partnerManagement.colCode'),
+      minWidth: '8rem',
+    },
+    {
+      field: 'name',
+      header: this.i18n.translate('partnerManagement.colName'),
+      minWidth: '14rem',
+    },
+    {
+      field: 'partnerType',
+      header: this.i18n.translate('partnerManagement.colType'),
+      minWidth: '9rem',
+    },
+    {
+      field: 'countryPublicId',
+      header: this.i18n.translate('partnerManagement.colCountry'),
+      minWidth: '10rem',
+    },
+    {
+      field: 'balance',
+      header: this.i18n.translate('partnerManagement.colBalance'),
+      minWidth: '10rem',
+    },
+    {
+      field: 'isActive',
+      header: this.i18n.translate('partnerManagement.colStatus'),
+      minWidth: '9rem',
+    },
+  ]);
 
   constructor() {
     this.countriesApi
@@ -107,18 +151,20 @@ export class PartnerManagementComponent {
 
     this.listRequest
       .pipe(
-        switchMap(() => {
+        switchMap((event) => {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
           this.loading.set(true);
           this.error.set(null);
+          this.lastLazy = event;
+          const page = appTableLazyToPageQuery(event);
           const typeFilter = this.partnerTypeFilter();
           return this.partnersApi
             .listPaged({
-              pageNumber: this.pageIndex() + 1,
-              pageSize: this.pageSize,
-              search: this.searchQuery() || null,
+              pageNumber: page.pageNumber,
+              pageSize: page.pageSize,
+              search: page.search || null,
               includeInactive: this.includeInactive(),
               partnerType:
                 typeFilter === 'all' ? null : (Number(typeFilter) as PartnerTypeValue),
@@ -152,12 +198,10 @@ export class PartnerManagementComponent {
         next: (result) => {
           this.rows.set(result.items ?? []);
           this.totalCount.set(result.totalCount ?? 0);
-          this.totalPages.set(result.totalPages ?? 0);
         },
         error: (err: unknown) => {
           this.rows.set([]);
           this.totalCount.set(0);
-          this.totalPages.set(0);
           this.error.set(this.resolveListError(err));
         },
       });
@@ -181,12 +225,6 @@ export class PartnerManagementComponent {
       });
 
     afterNextRender(() => this.ensureUserThenLoad());
-
-    this.destroyRef.onDestroy(() => {
-      if (this.searchDebounceId) {
-        clearTimeout(this.searchDebounceId);
-      }
-    });
   }
 
   protected hasViewPermission(): boolean {
@@ -207,6 +245,10 @@ export class PartnerManagementComponent {
 
   private can(permission: string): boolean {
     return this.auth.hasPermission(permission) || this.auth.tokenHasPermission(permission);
+  }
+
+  protected onLazyLoad(event: AppTableLazyEvent): void {
+    this.listRequest.next(event);
   }
 
   protected rowActionsBlocked(row: PartnerListItemDto): boolean {
@@ -306,61 +348,58 @@ export class PartnerManagementComponent {
     void this.router.navigateByUrl('/app/partners/new');
   }
 
-  protected confirmDelete(row: PartnerListItemDto): void {
+  protected askDelete(row: PartnerListItemDto): void {
     if (!this.hasDeletePermission()) {
       return;
     }
-    const msg = this.i18n.translate('partnerManagement.confirmDelete');
-    if (!globalThis.confirm?.(msg)) {
+    this.pendingDelete.set(row);
+    this.deleteVisible.set(true);
+  }
+
+  protected executeDelete(): void {
+    const row = this.pendingDelete();
+    if (!row || !this.hasDeletePermission()) {
       return;
     }
     this.rowBusyPublicId.set(row.publicId);
     this.partnersApi
       .delete(row.publicId)
-      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => {
+          this.rowBusyPublicId.set(null);
+          this.deleteVisible.set(false);
+          this.pendingDelete.set(null);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => this.refreshData(),
         error: (err: unknown) => this.error.set(this.resolveListError(err)),
       });
   }
 
-  protected onSearchInput(value: string): void {
-    this.searchInput.set(value);
-    if (this.searchDebounceId) {
-      clearTimeout(this.searchDebounceId);
-    }
-    this.searchDebounceId = setTimeout(() => {
-      this.searchQuery.set(this.searchInput());
-      this.pageIndex.set(0);
-      this.requestListLoad();
-    }, 350);
-  }
-
   protected onIncludeInactiveChange(checked: boolean): void {
     this.includeInactive.set(checked);
-    this.pageIndex.set(0);
-    this.refreshData();
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
+    this.requestStats();
   }
 
   protected onPartnerTypeChange(value: string): void {
     this.partnerTypeFilter.set(value);
-    this.pageIndex.set(0);
-    this.refreshData();
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
+    this.requestStats();
   }
 
   protected refresh(): void {
-    this.searchInput.set('');
-    this.searchQuery.set('');
     this.includeInactive.set(false);
     this.partnerTypeFilter.set('all');
-    this.pageIndex.set(0);
-    this.refreshData();
-  }
-
-  protected goPage(p: number): void {
-    const max = Math.max(0, this.totalPages() - 1);
-    this.pageIndex.set(Math.max(0, Math.min(max, p)));
-    this.requestListLoad();
+    this.listRequest.next({
+      ...this.lastLazy,
+      first: 0,
+      globalFilter: '',
+      filters: {},
+    });
+    this.requestStats();
   }
 
   protected statDisplay(v: number | null): string {
@@ -392,14 +431,7 @@ export class PartnerManagementComponent {
       return;
     }
     this.requestStats();
-    this.requestListLoad();
-  }
-
-  private requestListLoad(): void {
-    if (!this.hasViewPermission()) {
-      return;
-    }
-    this.listRequest.next();
+    this.listRequest.next(this.lastLazy);
   }
 
   private requestStats(): void {

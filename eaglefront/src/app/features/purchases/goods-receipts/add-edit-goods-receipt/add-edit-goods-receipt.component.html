@@ -1,31 +1,28 @@
-<div class="grn-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasCreatePermission()) {
-    <div class="grn-banner grn-banner--warn" role="status">
-      {{ 'goodsReceiptForm.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="surface-card grn-topbar">
-      <div>
-        <a routerLink="/app/purchases/goods-receipts" class="grn-back">
-          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
-          {{ 'goodsReceiptForm.back' | translate }}
-        </a>
-        <h1>{{ 'goodsReceiptForm.pageTitle' | translate }}</h1>
-      </div>
-      <div class="grn-topbar__actions">
-        <button type="button" class="grn-btn grn-btn--outline" (click)="receiveAllRemaining()" [disabled]="!lines().length">
-          {{ 'goodsReceiptForm.receiveAll' | translate }}
-        </button>
-        <button type="button" class="grn-btn grn-btn--primary" [disabled]="saving()" (click)="save()">
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ 'goodsReceiptForm.saveDraft' | translate }}
-        </button>
-      </div>
-    </header>
+<app-form-page
+  class="grn-page"
+  [attr.data-locale]="i18n.lang()"
+  [title]="'goodsReceiptForm.pageTitle' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [noPermission]="!hasCreatePermission()"
+  [permissionTitle]="'goodsReceiptForm.noPermission' | translate"
+  [showDefaultActions]="false"
+>
+  <span pageBreadcrumb>{{ 'goodsReceiptForm.back' | translate }}</span>
 
-    @if (error()) {
-      <div class="grn-banner grn-banner--error" role="alert">{{ error() }}</div>
-    }
+  <button
+    pageActions
+    type="button"
+    class="grn-btn grn-btn--outline"
+    (click)="receiveAllRemaining()"
+    [disabled]="!lines().length"
+  >
+    {{ 'goodsReceiptForm.receiveAll' | translate }}
+  </button>
+  <button pageActions type="button" class="grn-btn grn-btn--primary" [disabled]="saving()" (click)="save()">
+    <span class="material-symbols-outlined" translate="no">save</span>
+    {{ 'goodsReceiptForm.saveDraft' | translate }}
+  </button>
 
     <section class="surface-card grn-card">
       <h2>{{ 'goodsReceiptForm.sectionHeader' | translate }}</h2>
@@ -134,5 +131,4 @@
         </div>
       }
     </section>
-  }
-</div>
+</app-form-page>

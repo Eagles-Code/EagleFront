@@ -2,6 +2,7 @@ import { AR_ACCOUNTING_REPORTS_MESSAGES, EN_ACCOUNTING_REPORTS_MESSAGES } from '
 import { AR_AUDIT_LOG_MESSAGES, EN_AUDIT_LOG_MESSAGES } from './audit-log.messages';
 import { AR_FIXED_ASSETS_MESSAGES, EN_FIXED_ASSETS_MESSAGES } from './fixed-assets.messages';
 import { AR_PRINT_EXPORT_MESSAGES, EN_PRINT_EXPORT_MESSAGES } from './print-export.messages';
+import { AR_APP_TABLE_MESSAGES, EN_APP_TABLE_MESSAGES } from './app-table.messages';
 
 /** Nested message trees for AR / EN (flat dot-keys resolved at runtime). */
 export const AR_MESSAGES = {
@@ -882,6 +883,7 @@ export const AR_MESSAGES = {
   ...AR_AUDIT_LOG_MESSAGES,
   ...AR_FIXED_ASSETS_MESSAGES,
   ...AR_PRINT_EXPORT_MESSAGES,
+  ...AR_APP_TABLE_MESSAGES,
   journalEntryShared: {
     entryPurposeReversal: 'معكوس',
     errors: {
@@ -9621,6 +9623,7 @@ export const EN_MESSAGES = {
   ...EN_AUDIT_LOG_MESSAGES,
   ...EN_FIXED_ASSETS_MESSAGES,
   ...EN_PRINT_EXPORT_MESSAGES,
+  ...EN_APP_TABLE_MESSAGES,
   journalEntryShared: {
     entryPurposeReversal: 'Reversal',
     errors: {

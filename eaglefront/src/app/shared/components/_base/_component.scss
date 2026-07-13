@@ -1,0 +1,61 @@
+@mixin app-control-states {
+  &.app-control--disabled,
+  &[aria-disabled='true'] {
+    opacity: 0.6;
+    pointer-events: none;
+    cursor: not-allowed;
+  }
+
+  &.app-control--loading,
+  &[data-loading='true'] {
+    position: relative;
+    pointer-events: none;
+  }
+}
+
+@mixin app-focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color, var(--ds-color-primary, currentColor));
+    outline-offset: 2px;
+  }
+}
+
+@mixin app-loading-overlay {
+  &::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    background: color-mix(in srgb, var(--p-surface-0, #fff) 55%, transparent);
+    border-radius: inherit;
+    z-index: 1;
+  }
+
+  [data-theme='dark'] &::after {
+    background: color-mix(in srgb, var(--p-surface-900, #000) 45%, transparent);
+  }
+}
+
+@mixin app-surface-card {
+  background: var(--p-content-background, var(--p-surface-0, transparent));
+  color: var(--p-text-color, inherit);
+  border: 1px solid var(--p-content-border-color, var(--p-surface-200, transparent));
+  border-radius: var(--p-content-border-radius, 0.75rem);
+  padding: 1rem 1.25rem;
+}
+
+@mixin app-stack($gap: 0.75rem) {
+  display: flex;
+  flex-direction: column;
+  gap: $gap;
+}
+
+@mixin app-row($gap: 0.75rem) {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $gap;
+}

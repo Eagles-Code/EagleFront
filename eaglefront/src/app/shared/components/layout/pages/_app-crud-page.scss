@@ -1,0 +1,53 @@
+@use '../../_base/component' as *;
+
+$app-crud-page-gap: 1.25rem;
+$app-crud-section-gap: 1rem;
+
+@mixin app-crud-page-host {
+  display: block;
+}
+
+@mixin app-crud-page {
+  @include app-stack($app-crud-page-gap);
+  padding-block: 1.25rem;
+  padding-inline: 1.25rem;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+}
+
+@mixin app-crud-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: $app-crud-section-gap;
+}
+
+@mixin app-crud-body {
+  @include app-stack($app-crud-section-gap);
+  min-inline-size: 0;
+}
+
+@mixin app-crud-surface {
+  @include app-surface-card;
+  padding: 0;
+  overflow: hidden;
+}
+
+@mixin app-crud-form-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: $app-crud-page-gap;
+
+  @media (min-width: 960px) {
+    grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+@mixin app-crud-form-aside {
+  @include app-stack($app-crud-section-gap);
+}
+
+@mixin app-crud-form-main {
+  @include app-stack($app-crud-section-gap);
+  min-inline-size: 0;
+}

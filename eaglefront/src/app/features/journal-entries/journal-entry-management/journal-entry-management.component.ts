@@ -20,6 +20,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { AppListPageComponent, AppConfirmDialogComponent } from '../../../shared/components';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import {
   JournalEntryStatus,
@@ -39,7 +40,7 @@ import {
 
 @Component({
   selector: 'app-journal-entry-management',
-  imports: [DecimalPipe, FormsModule, TranslatePipe],
+  imports: [AppListPageComponent, AppConfirmDialogComponent, DecimalPipe, FormsModule, TranslatePipe],
   templateUrl: './journal-entry-management.component.html',
   styleUrl: './journal-entry-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,6 +72,10 @@ export class JournalEntryManagementComponent {
   protected readonly draftCount = signal(0);
   protected readonly postedCount = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly postConfirmVisible = signal(false);
+  protected readonly reverseConfirmVisible = signal(false);
+  protected readonly pendingPostRow = signal<JournalEntryListItemDto | null>(null);
+  protected readonly pendingReverseRow = signal<JournalEntryListItemDto | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
 
   protected readonly filterBranchId = signal('');
@@ -319,7 +324,13 @@ export class JournalEntryManagementComponent {
     if (!this.hasEditPermission()) {
       return;
     }
-    if (!confirm(this.i18n.translate('journalEntryManagement.confirmPost'))) {
+    this.pendingPostRow.set(row);
+    this.postConfirmVisible.set(true);
+  }
+
+  protected confirmPostRow(): void {
+    const row = this.pendingPostRow();
+    if (!row || !this.hasEditPermission()) {
       return;
     }
     this.rowBusyPublicId.set(row.publicId);
@@ -335,6 +346,8 @@ export class JournalEntryManagementComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((posted) => {
+        this.postConfirmVisible.set(false);
+        this.pendingPostRow.set(null);
         if (posted) {
           this.reloadAll();
         }
@@ -346,7 +359,13 @@ export class JournalEntryManagementComponent {
     if (!this.hasEditPermission() || !canReverseJournalEntry(row)) {
       return;
     }
-    if (!confirm(this.i18n.translate('journalEntryManagement.confirmReverse'))) {
+    this.pendingReverseRow.set(row);
+    this.reverseConfirmVisible.set(true);
+  }
+
+  protected confirmReverseRow(): void {
+    const row = this.pendingReverseRow();
+    if (!row || !this.hasEditPermission() || !canReverseJournalEntry(row)) {
       return;
     }
     this.error.set(null);
@@ -362,6 +381,8 @@ export class JournalEntryManagementComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((newId) => {
+        this.reverseConfirmVisible.set(false);
+        this.pendingReverseRow.set(null);
         if (newId) {
           void this.router.navigate(['/app/journal-entries', newId]);
         }

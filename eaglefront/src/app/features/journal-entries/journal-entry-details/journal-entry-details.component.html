@@ -1,30 +1,25 @@
-<div class="jed-page" [attr.data-locale]="lang()">
-  @if (!hasViewPermission()) {
-    <div class="jed-banner jed-banner--warn" role="status">
-      {{ 'journalEntryDetails.noPermission' | translate }}
-    </div>
-  } @else if (loading()) {
-    <p class="jed-loading">{{ 'journalEntryDetails.loading' | translate }}</p>
-  } @else if (!entry()) {
-    <div class="jed-banner jed-banner--error" role="alert">
-      {{ error() || ('journalEntryDetails.notFound' | translate) }}
-    </div>
-  } @else if (entry(); as e) {
-    @if (needsRelogin()) {
-      <div class="jed-banner jed-banner--warn" role="status">
-        {{ 'journalEntryDetails.staleSessionRelogin' | translate }}
-      </div>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'journalEntryDetails.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'journalEntryDetails.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'journalEntryDetails.breadcrumb' | translate }}</span>
+
+  <ng-container detailStatus>
+    @if (entry(); as e) {
+      <app-status-badge
+        [label]="displayStatusLabel(e)"
+        [severity]="statusSeverity(e.status)"
+      />
     }
+  </ng-container>
 
-    <nav class="jed-crumbs" aria-label="Breadcrumb">
-      <a class="jed-crumb" routerLink="/app/journal-entries">{{ 'journalEntryDetails.breadcrumb' | translate }}</a>
-      <span class="jed-crumb-sep" aria-hidden="true">›</span>
-      <span class="jed-crumb jed-crumb--current">{{ e.documentNo }}</span>
-    </nav>
-
-    <header class="jed-masthead">
-      <h1 class="jed-masthead__title">{{ 'journalEntryDetails.pageTitle' | translate }}</h1>
-      <div class="jed-masthead__actions">
+  <ng-container pageActions>
+    @if (entry(); as e) {
         <app-print-export-toolbar
           resourceCode="accounting.journal"
           [disabled]="busy()"
@@ -34,29 +29,46 @@
           (exportCsvClick)="exportCsv()"
         />
         @if (e.status === JournalEntryStatus.Draft && hasEditPermission()) {
-          <button type="button" class="jed-btn jed-btn--ghost" [disabled]="busy()" (click)="editEntry()">
-            {{ 'journalEntryDetails.edit' | translate }}
-          </button>
-          <button type="button" class="jed-btn jed-btn--primary" [disabled]="busy()" (click)="postEntry()">
-            <span class="material-symbols-outlined" translate="no">publish</span>
-            {{ 'journalEntryDetails.post' | translate }}
-          </button>
+          <app-button
+            [label]="'journalEntryDetails.edit' | translate"
+            variant="outlined"
+            [disabled]="busy()"
+            (clicked)="editEntry()"
+          />
+          <app-button
+            [label]="'journalEntryDetails.post' | translate"
+            icon="pi pi-upload"
+            [disabled]="busy()"
+            (clicked)="postEntry()"
+          />
         }
         @if (e.status === JournalEntryStatus.Posted && hasEditPermission() && canReverseJournalEntry(e)) {
-          <button type="button" class="jed-btn jed-btn--primary" [disabled]="busy()" (click)="reverseEntry()">
-            {{ 'journalEntryDetails.reverse' | translate }}
-          </button>
+          <app-button
+            [label]="'journalEntryDetails.reverse' | translate"
+            [disabled]="busy()"
+            (clicked)="reverseEntry()"
+          />
         }
         @if (e.status === JournalEntryStatus.Draft && hasDeletePermission()) {
-          <button type="button" class="jed-btn jed-btn--danger" [disabled]="busy()" (click)="deleteEntry()">
-            {{ 'journalEntryDetails.delete' | translate }}
-          </button>
+          <app-button
+            [label]="'journalEntryDetails.delete' | translate"
+            severity="danger"
+            [disabled]="busy()"
+            (clicked)="deleteEntry()"
+          />
         }
-      </div>
-    </header>
+    }
+  </ng-container>
 
-    @if (error()) {
-      <div class="jed-banner jed-banner--error" role="alert">{{ error() }}</div>
+  @if (!loading() && !entry()) {
+    <div class="jed-banner jed-banner--error" role="alert">
+      {{ error() || ('journalEntryDetails.notFound' | translate) }}
+    </div>
+  } @else if (entry(); as e) {
+    @if (needsRelogin()) {
+      <div class="jed-banner jed-banner--warn" role="status">
+        {{ 'journalEntryDetails.staleSessionRelogin' | translate }}
+      </div>
     }
 
     @if (showTreasuryBalanceHint()) {
@@ -231,4 +243,15 @@
       <a routerLink="/app/journal-entries">{{ 'journalEntryDetails.backToList' | translate }}</a>
     </p>
   }
-</div>
+  <app-confirm-dialog
+    [(visible)]="confirmVisible"
+    [header]="'journalEntryDetails.pageTitle' | translate"
+    [message]="confirmMessage()"
+    [confirmLabel]="confirmLabel()"
+    [cancelLabel]="'taxRateDetails.cancel' | translate"
+    [severity]="pendingConfirmAction() === 'delete' ? 'danger' : undefined"
+    [loading]="busy()"
+    (confirmed)="executeConfirm()"
+    (cancelled)="closeConfirm()"
+  />
+</app-details-page>

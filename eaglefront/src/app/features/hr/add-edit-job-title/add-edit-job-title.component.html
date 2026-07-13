@@ -1,35 +1,23 @@
-<div class="ajt-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="ajt-banner ajt-banner--warn" role="status">
-      {{ 'jobTitleForm.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="ajt-masthead">
-      <div class="ajt-masthead__intro">
-        <a
-          class="ajt-back-link"
-          routerLink="/app/hr/job-titles"
-          [attr.aria-label]="'jobTitleForm.backAria' | translate"
-        >
-          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
-        </a>
-        <p class="ajt-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
-        <h1 class="ajt-masthead__title">{{ pageTitleKey() | translate }}</h1>
-        <p class="ajt-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
-      </div>
-    </header>
-
-    @if (error()) {
-      <div class="ajt-banner ajt-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="ajt-banner ajt-banner--ok" role="status">{{ success() }}</div>
-    }
-
-    @if (catalogLoading()) {
-      <p class="ajt-loading">{{ 'jobTitleForm.loadingCatalogs' | translate }}</p>
-    } @else {
-      <div class="ajt-form-wrap">
+<app-form-page
+  [attr.data-locale]="lang()"
+  [title]="pageTitleKey() | translate"
+  [description]="pageSubtitleKey() | translate"
+  [loading]="catalogLoading() || detailLoading()"
+  [loadingMessage]="'jobTitleForm.loadingDetail' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [success]="success()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'jobTitleForm.noPermission' | translate"
+  [cancelLabel]="'jobTitleForm.cancel' | translate"
+  [saveLabel]="'jobTitleForm.save' | translate"
+  [saveDisabled]="!hasSavePermission()"
+  [withAside]="false"
+  (cancel)="cancel()"
+  (save)="save()"
+>
+  <span pageBreadcrumb>{{ breadcrumbKey() | translate }}</span>
+<div class="ajt-form-wrap">
         @if (detailLoading()) {
           <p class="ajt-loading">{{ 'jobTitleForm.loadingDetail' | translate }}</p>
         }
@@ -116,6 +104,4 @@
           <a class="ajt-link" routerLink="/app/hr/job-titles">{{ 'jobTitleForm.backToList' | translate }}</a>
         </p>
       </div>
-    }
-  }
-</div>
+</app-form-page>

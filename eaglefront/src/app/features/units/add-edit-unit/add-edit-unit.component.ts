@@ -15,10 +15,11 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { UnitDetailDto } from '../../../core/models/unit.model';
 import { UnitsService } from '../../../core/units/units.service';
+import { AppCardComponent, AppFormPageComponent } from '../../../shared/components';
 
 @Component({
   selector: 'app-add-edit-unit',
-  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppFormPageComponent, AppCardComponent],
   templateUrl: './add-edit-unit.component.html',
   styleUrl: './add-edit-unit.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,52 +1,48 @@
-<div class="identity-page">
-  <nav class="identity-page__crumbs" aria-label="{{ 'roleDetails.breadcrumbAria' | translate }}">
-    <a routerLink="/app" class="identity-page__crumb">{{ 'roleForm.crumbHome' | translate }}</a>
-    <span class="identity-page__crumb-sep" aria-hidden="true">/</span>
-    <a routerLink="/app/role-management" class="identity-page__crumb">{{ 'roleForm.crumbRoles' | translate }}</a>
-    <span class="identity-page__crumb-sep" aria-hidden="true">/</span>
-    <span class="identity-page__crumb identity-page__crumb--current">{{ 'roleDetails.crumbCurrent' | translate }}</span>
-  </nav>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'roleDetails.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'roleManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'roleDetails.crumbCurrent' | translate }}</span>
 
-  @if (!hasViewPermission()) {
-    <div class="identity-banner identity-banner--warn" role="status">
-      {{ 'roleManagement.noPermission' | translate }}
-    </div>
-  } @else if (error()) {
-    <div class="identity-banner identity-banner--error" role="alert">{{ error() }}</div>
-  } @else if (loading()) {
-    <p class="identity-page__loading">{{ 'roleDetails.loading' | translate }}</p>
-  } @else if (role(); as r) {
-    <header class="identity-page__masthead rd-masthead">
-      <div class="identity-page__intro">
-        <div class="rd-title-row">
-          <h1 class="identity-page__title">{{ displayName(r) }}</h1>
-          @if (r.isActive) {
-            <span class="rd-badge rd-badge--active">{{ 'roleManagement.statusActive' | translate }}</span>
-          } @else {
-            <span class="rd-badge rd-badge--inactive">{{ 'roleManagement.statusInactive' | translate }}</span>
-          }
-        </div>
-        <p class="identity-page__lede rd-subtitle">{{ r.nameAr }} / {{ r.nameEn }}</p>
-      </div>
-      <div class="identity-page__actions">
-        @if (hasEditPermission()) {
-          <button type="button" class="identity-btn identity-btn--outline" (click)="openPermissions()">
-            <span class="material-symbols-outlined" translate="no">rule_settings</span>
-            {{ 'roleDetails.permissions' | translate }}
-          </button>
-          <button type="button" class="identity-btn identity-btn--primary" (click)="edit()">
-            <span class="material-symbols-outlined" translate="no">edit</span>
-            {{ 'roleDetails.edit' | translate }}
-          </button>
-        }
-      </div>
-    </header>
+  <ng-container detailStatus>
+    @if (role(); as r) {
+      <app-status-badge
+        [label]="(r.isActive ? 'roleManagement.statusActive' : 'roleManagement.statusInactive') | translate"
+        [severity]="statusSeverity(r)"
+      />
+    }
+  </ng-container>
+
+  <ng-container pageActions>
+    @if (role(); as r) {
+      @if (hasEditPermission()) {
+        <app-button
+          [label]="'roleDetails.permissions' | translate"
+          icon="pi pi-shield"
+          variant="outlined"
+          (clicked)="openPermissions()"
+        />
+        <app-button
+          [label]="'roleDetails.edit' | translate"
+          icon="pi pi-pencil"
+          (clicked)="edit()"
+        />
+      }
+    }
+  </ng-container>
+
+  @if (role(); as r) {
 
     @if (r.isSystemRole) {
       <div class="identity-banner identity-banner--warn" role="status">{{ 'roleDetails.systemRoleHint' | translate }}</div>
     }
 
-    <section class="surface-card identity-card">
+    <app-card class="identity-card">
       <h2 class="identity-card__title">
         <span class="material-symbols-outlined identity-card__icon" translate="no">info</span>
         {{ 'roleDetails.basicTitle' | translate }}
@@ -68,9 +64,9 @@
           }
         </dd>
       </dl>
-    </section>
+    </app-card>
 
-    <section class="surface-card identity-card">
+    <app-card class="identity-card">
       <h2 class="identity-card__title">
         <span class="material-symbols-outlined identity-card__icon" translate="no">rule</span>
         {{ 'roleDetails.permissionsSnapshot' | translate }}
@@ -91,6 +87,6 @@
           <p class="identity-card__hint">{{ 'roleDetails.permissionsMore' | translate: { count: r.permissions.length - 40 } }}</p>
         }
       }
-    </section>
+    </app-card>
   }
-</div>
+</app-details-page>

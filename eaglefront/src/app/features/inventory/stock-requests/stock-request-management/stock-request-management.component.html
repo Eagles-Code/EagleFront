@@ -1,191 +1,167 @@
-<div class="itm-page">
-  @if (!hasViewPermission()) {
-    <div class="itm-banner itm-banner--warn" role="status">
-      {{ 'stockRequestManagement.noPermission' | translate }}
+<app-list-page
+  [title]="'stockRequestManagement.pageTitle' | translate"
+  [description]="'stockRequestManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'stockRequestManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'stockRequestManagement.breadcrumb' | translate }}</span>
+
+  <section class="itm-stats" aria-label="ملخص الطلبات">
+    <article class="itm-stat-card itm-stat-card--warehouse">
+      <div class="itm-stat-card__pin" aria-hidden="true">
+        <span class="material-symbols-outlined" translate="no">pending_actions</span>
+      </div>
+      <div class="itm-stat-card__body">
+        <p class="itm-stat-card__label">{{ 'stockRequestManagement.statPendingReview' | translate }}</p>
+        <p class="itm-stat-card__value">{{ summary()?.pendingReview ?? 0 }}</p>
+        <p class="itm-stat-card__hint">{{ 'stockRequestManagement.statPendingReviewHint' | translate }}</p>
+      </div>
+    </article>
+
+    <article class="itm-stat-card itm-stat-card--drafts">
+      <div class="itm-stat-card__icon-badge" aria-hidden="true">
+        <span class="material-symbols-outlined" translate="no">edit_note</span>
+      </div>
+      <div>
+        <p class="itm-stat-card__label">{{ 'stockRequestManagement.statDrafts' | translate }}</p>
+        <p class="itm-stat-card__value">{{ summary()?.pendingDrafts ?? 0 }}</p>
+        <p class="itm-stat-card__hint">{{ 'stockRequestManagement.statDraftsHint' | translate }}</p>
+      </div>
+    </article>
+
+    <article class="itm-stat-card itm-stat-card--total">
+      <div class="itm-stat-card__icon-badge itm-stat-card__icon-badge--light" aria-hidden="true">
+        <span class="material-symbols-outlined" translate="no">inventory</span>
+      </div>
+      <div>
+        <p class="itm-stat-card__label">{{ 'stockRequestManagement.statTotal' | translate }}</p>
+        <p class="itm-stat-card__value">{{ summary()?.totalRequests ?? totalCount() }}</p>
+        <p class="itm-stat-card__hint">
+          {{ 'stockRequestManagement.statApproved' | translate }}: {{ summary()?.approvedCount ?? 0 }}
+        </p>
+      </div>
+    </article>
+  </section>
+
+  <section class="itm-table-panel">
+    <div class="itm-table-toolbar">
+      <div class="itm-table-toolbar__filters">
+        <span class="itm-filters__label">{{ 'stockRequestManagement.filterBy' | translate }}</span>
+        <select
+          class="itm-select"
+          [value]="draftWarehouseId()"
+          (change)="draftWarehouseId.set($any($event.target).value)"
+        >
+          <option value="">{{ 'stockRequestManagement.allWarehouses' | translate }}</option>
+          @for (w of warehouses(); track w.publicId) {
+            <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
+          }
+        </select>
+        <select
+          class="itm-select"
+          [value]="draftStatus()"
+          (change)="draftStatus.set($any($event.target).value)"
+        >
+          <option value="">{{ 'stockRequestManagement.allStatuses' | translate }}</option>
+          <option [value]="StockRequestStatus.Draft">{{ statusLabel(StockRequestStatus.Draft) }}</option>
+          <option [value]="StockRequestStatus.Submitted">{{ statusLabel(StockRequestStatus.Submitted) }}</option>
+          <option [value]="StockRequestStatus.UnderReview">{{ statusLabel(StockRequestStatus.UnderReview) }}</option>
+          <option [value]="StockRequestStatus.Approved">{{ statusLabel(StockRequestStatus.Approved) }}</option>
+          <option [value]="StockRequestStatus.Rejected">{{ statusLabel(StockRequestStatus.Rejected) }}</option>
+          <option [value]="StockRequestStatus.TransferCreated">{{
+            statusLabel(StockRequestStatus.TransferCreated)
+          }}</option>
+        </select>
+        <button type="button" class="itm-btn itm-btn--primary itm-btn--compact" (click)="applyFilters()">
+          {{ 'stockRequestManagement.applyFilters' | translate }}
+        </button>
+      </div>
     </div>
-  } @else {
-    <header class="itm-masthead">
-      <div class="itm-masthead__intro">
-        <h1 class="itm-title">{{ 'stockRequestManagement.pageTitle' | translate }}</h1>
-        <p class="itm-subtitle">{{ 'stockRequestManagement.pageDescription' | translate }}</p>
-      </div>
-      <div class="itm-masthead__actions">
-        <app-print-export-toolbar
-          resourceCode="inventory.stock-request"
-          [disabled]="rows().length === 0"
-          (printClick)="printList()"
-          (exportPdfClick)="exportPdf()"
-          (exportExcelClick)="exportExcel()"
-          (exportCsvClick)="exportCsv()"
-        />
-        @if (hasCreatePermission()) {
-          <button type="button" class="itm-btn itm-btn--primary" (click)="createRequest()">
-            <span class="material-symbols-outlined" translate="no">add</span>
-            {{ 'stockRequestManagement.addNew' | translate }}
-          </button>
-        }
-      </div>
-    </header>
 
-    @if (error()) {
-      <div class="itm-banner itm-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    <section class="itm-stats" aria-label="ملخص الطلبات">
-      <article class="itm-stat-card itm-stat-card--warehouse">
-        <div class="itm-stat-card__pin" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">pending_actions</span>
-        </div>
-        <div class="itm-stat-card__body">
-          <p class="itm-stat-card__label">{{ 'stockRequestManagement.statPendingReview' | translate }}</p>
-          <p class="itm-stat-card__value">{{ summary()?.pendingReview ?? 0 }}</p>
-          <p class="itm-stat-card__hint">{{ 'stockRequestManagement.statPendingReviewHint' | translate }}</p>
-        </div>
-      </article>
-
-      <article class="itm-stat-card itm-stat-card--drafts">
-        <div class="itm-stat-card__icon-badge" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">edit_note</span>
-        </div>
-        <div>
-          <p class="itm-stat-card__label">{{ 'stockRequestManagement.statDrafts' | translate }}</p>
-          <p class="itm-stat-card__value">{{ summary()?.pendingDrafts ?? 0 }}</p>
-          <p class="itm-stat-card__hint">{{ 'stockRequestManagement.statDraftsHint' | translate }}</p>
-        </div>
-      </article>
-
-      <article class="itm-stat-card itm-stat-card--total">
-        <div class="itm-stat-card__icon-badge itm-stat-card__icon-badge--light" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">inventory</span>
-        </div>
-        <div>
-          <p class="itm-stat-card__label">{{ 'stockRequestManagement.statTotal' | translate }}</p>
-          <p class="itm-stat-card__value">{{ summary()?.totalRequests ?? totalCount() }}</p>
-          <p class="itm-stat-card__hint">
-            {{ 'stockRequestManagement.statApproved' | translate }}: {{ summary()?.approvedCount ?? 0 }}
-          </p>
-        </div>
-      </article>
-    </section>
-
-    <section class="itm-table-panel">
-      <div class="itm-table-toolbar">
-        <div class="itm-table-toolbar__filters">
-          <span class="itm-filters__label">{{ 'stockRequestManagement.filterBy' | translate }}</span>
-          <select
-            class="itm-select"
-            [value]="draftWarehouseId()"
-            (change)="draftWarehouseId.set($any($event.target).value)"
-          >
-            <option value="">{{ 'stockRequestManagement.allWarehouses' | translate }}</option>
-            @for (w of warehouses(); track w.publicId) {
-              <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
-            }
-          </select>
-          <select
-            class="itm-select"
-            [value]="draftStatus()"
-            (change)="draftStatus.set($any($event.target).value)"
-          >
-            <option value="">{{ 'stockRequestManagement.allStatuses' | translate }}</option>
-            <option [value]="StockRequestStatus.Draft">{{ statusLabel(StockRequestStatus.Draft) }}</option>
-            <option [value]="StockRequestStatus.Submitted">{{ statusLabel(StockRequestStatus.Submitted) }}</option>
-            <option [value]="StockRequestStatus.UnderReview">{{ statusLabel(StockRequestStatus.UnderReview) }}</option>
-            <option [value]="StockRequestStatus.Approved">{{ statusLabel(StockRequestStatus.Approved) }}</option>
-            <option [value]="StockRequestStatus.Rejected">{{ statusLabel(StockRequestStatus.Rejected) }}</option>
-            <option [value]="StockRequestStatus.TransferCreated">{{
-              statusLabel(StockRequestStatus.TransferCreated)
-            }}</option>
-          </select>
-          <button type="button" class="itm-btn itm-btn--primary itm-btn--compact" (click)="applyFilters()">
-            {{ 'stockRequestManagement.applyFilters' | translate }}
-          </button>
-        </div>
-      </div>
-
-      @if (loading()) {
-        <p class="itm-loading">{{ 'stockRequestManagement.loading' | translate }}</p>
-      } @else if (rows().length === 0) {
-        <p class="itm-empty">{{ 'stockRequestManagement.empty' | translate }}</p>
-      } @else {
-        <div class="itm-table-scroll">
-          <table class="itm-table">
-            <thead>
+    @if (loading()) {
+      <p class="itm-loading">{{ 'stockRequestManagement.loading' | translate }}</p>
+    } @else if (rows().length === 0) {
+      <p class="itm-empty">{{ 'stockRequestManagement.empty' | translate }}</p>
+    } @else {
+      <div class="itm-table-scroll">
+        <table class="itm-table">
+          <thead>
+            <tr>
+              <th>{{ 'stockRequestManagement.colCode' | translate }}</th>
+              <th>{{ 'stockRequestManagement.colRequesting' | translate }}</th>
+              <th>{{ 'stockRequestManagement.colSupplying' | translate }}</th>
+              <th>{{ 'stockRequestManagement.colDate' | translate }}</th>
+              <th>{{ 'stockRequestManagement.colRequestedBy' | translate }}</th>
+              <th>{{ 'stockRequestManagement.colLines' | translate }}</th>
+              <th>{{ 'stockRequestManagement.colStatus' | translate }}</th>
+              <th class="itm-th-actions">{{ 'stockRequestManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.publicId) {
               <tr>
-                <th>{{ 'stockRequestManagement.colCode' | translate }}</th>
-                <th>{{ 'stockRequestManagement.colRequesting' | translate }}</th>
-                <th>{{ 'stockRequestManagement.colSupplying' | translate }}</th>
-                <th>{{ 'stockRequestManagement.colDate' | translate }}</th>
-                <th>{{ 'stockRequestManagement.colRequestedBy' | translate }}</th>
-                <th>{{ 'stockRequestManagement.colLines' | translate }}</th>
-                <th>{{ 'stockRequestManagement.colStatus' | translate }}</th>
-                <th class="itm-th-actions">{{ 'stockRequestManagement.colActions' | translate }}</th>
+                <td class="itm-code">#{{ row.code }}</td>
+                <td>{{ warehouseName(row, 'requesting') }}</td>
+                <td>{{ warehouseName(row, 'supplying') }}</td>
+                <td>{{ formatDate(row.requestedAt) }}</td>
+                <td>{{ row.requestedByName }}</td>
+                <td>{{ row.lineCount }} · {{ row.totalRequestedQty }}</td>
+                <td>
+                  <span class="itm-badge" [class]="statusClass(row.status)">{{
+                    statusLabel(row.status)
+                  }}</span>
+                </td>
+                <td class="itm-actions">
+                  <button
+                    type="button"
+                    class="itm-icon-btn"
+                    (click)="openRequest(row)"
+                    [attr.title]="'stockRequestManagement.actionOpen' | translate"
+                  >
+                    <span class="material-symbols-outlined" translate="no">visibility</span>
+                  </button>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              @for (row of rows(); track row.publicId) {
-                <tr>
-                  <td class="itm-code">#{{ row.code }}</td>
-                  <td>{{ warehouseName(row, 'requesting') }}</td>
-                  <td>{{ warehouseName(row, 'supplying') }}</td>
-                  <td>{{ formatDate(row.requestedAt) }}</td>
-                  <td>{{ row.requestedByName }}</td>
-                  <td>{{ row.lineCount }} · {{ row.totalRequestedQty }}</td>
-                  <td>
-                    <span class="itm-badge" [class]="statusClass(row.status)">{{
-                      statusLabel(row.status)
-                    }}</span>
-                  </td>
-                  <td class="itm-actions">
-                    <button
-                      type="button"
-                      class="itm-icon-btn"
-                      (click)="openRequest(row)"
-                      [attr.title]="'stockRequestManagement.actionOpen' | translate"
-                    >
-                      <span class="material-symbols-outlined" translate="no">visibility</span>
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        <footer class="app-pagination app-pagination--in-card">
-          <span class="app-pagination__summary">{{
-            'stockRequestManagement.pagination'
-              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
-          }}</span>
-          <nav class="app-pagination__nav" aria-label="ترقيم الصفحات">
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageSlice().idx <= 0"
-              (click)="goPage(pageSlice().idx - 1)"
-            >
-              <span class="material-symbols-outlined" translate="no">chevron_left</span>
-            </button>
-            @for (p of pageNumbers(); track p) {
-              <button
-                type="button"
-                class="app-pagination__btn"
-                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
-                (click)="goPage(p - 1)"
-              >
-                {{ p }}
-              </button>
             }
+          </tbody>
+        </table>
+      </div>
+      <footer class="app-pagination app-pagination--in-card">
+        <span class="app-pagination__summary">{{
+          'stockRequestManagement.pagination'
+            | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+        }}</span>
+        <nav class="app-pagination__nav" aria-label="ترقيم الصفحات">
+          <button
+            type="button"
+            class="app-pagination__btn"
+            [disabled]="pageSlice().idx <= 0"
+            (click)="goPage(pageSlice().idx - 1)"
+          >
+            <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          </button>
+          @for (p of pageNumbers(); track p) {
             <button
               type="button"
               class="app-pagination__btn"
-              [disabled]="pageSlice().idx >= totalPages() - 1"
-              (click)="goPage(pageSlice().idx + 1)"
+              [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
+              (click)="goPage(p - 1)"
             >
-              <span class="material-symbols-outlined" translate="no">chevron_right</span>
+              {{ p }}
             </button>
-          </nav>
-        </footer>
-      }
-    </section>
-  }
-</div>
+          }
+          <button
+            type="button"
+            class="app-pagination__btn"
+            [disabled]="pageSlice().idx >= totalPages() - 1"
+            (click)="goPage(pageSlice().idx + 1)"
+          >
+            <span class="material-symbols-outlined" translate="no">chevron_right</span>
+          </button>
+        </nav>
+      </footer>
+    }
+  </section>
+</app-list-page>

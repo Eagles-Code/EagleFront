@@ -39,9 +39,11 @@ export interface BranchDepartmentStat {
   count: number;
 }
 
+import { AppFormPageComponent } from '../../../shared/components';
+
 @Component({
   selector: 'app-add-edit-department',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppFormPageComponent],
   templateUrl: './add-edit-department.component.html',
   styleUrl: './add-edit-department.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

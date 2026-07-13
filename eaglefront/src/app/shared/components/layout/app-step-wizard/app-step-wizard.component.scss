@@ -1,0 +1,29 @@
+@use '../../_base/component' as *;
+
+:host {
+  display: block;
+}
+
+.app-step-wizard {
+  display: block;
+  margin-block-end: 1.5rem;
+}
+
+.app-step-wizard__actions:not(:empty) {
+  @include app-row(0.5rem);
+  justify-content: flex-end;
+  margin-block-start: 1.5rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--p-content-border-color, var(--p-surface-200, transparent));
+}
+
+.app-step-wizard__step-label {
+  display: block;
+  font-weight: 600;
+}
+
+.app-step-wizard__step-description {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--p-text-muted-color, var(--ds-color-text-muted, inherit));
+}

@@ -16,6 +16,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { AppListPageComponent } from '../../../shared/components';
 import type { InventoryBatchListItemDto } from '../../../core/inventory/inventory-batch.model';
 import {
   authHasInventoryBatchCreatePermission,
@@ -30,7 +31,7 @@ import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 
 @Component({
   selector: 'app-inventory-batch-management',
-  imports: [TranslatePipe],
+  imports: [AppListPageComponent, TranslatePipe],
   templateUrl: './inventory-batch-management.component.html',
   styleUrl: './inventory-batch-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

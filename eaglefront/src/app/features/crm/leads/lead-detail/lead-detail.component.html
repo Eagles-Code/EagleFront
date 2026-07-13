@@ -1,67 +1,72 @@
 <div class="bm-page crm-lead-detail-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn">{{ 'crm.leads.noPermission' | translate }}</div>
-  } @else if (loading()) {
-    <p class="crm-loading">{{ 'crm.common.loading' | translate }}</p>
-  } @else if (error()) {
-    <div class="bm-banner bm-banner--error">{{ error() }}</div>
-  } @else if (detail(); as d) {
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'crm.common.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'crm.leads.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'crm.leads.breadcrumb' | translate }}</span>
+
+  <ng-container detailStatus>
+    @if (detail(); as d) {
+      <app-status-badge
+        [label]="statusLabel()"
+        [severity]="statusSeverity(statusClass())"
+      />
+    }
+  </ng-container>
+
+  <ng-container pageActions>
+    @if (detail(); as d) {
+      @if (canConvert()) {
+        <app-button
+          [label]="'crm.leads.actionConvert' | translate"
+          icon="pi pi-arrow-right-arrow-left"
+          (clicked)="openConvert()"
+        />
+      }
+      @if (hasEditPermission()) {
+        <app-button
+          [label]="'crm.activities.scheduleTitle' | translate"
+          variant="outlined"
+          (clicked)="openSchedule()"
+        />
+        <app-button
+          [label]="'crm.leads.assignOwner' | translate"
+          variant="outlined"
+          (clicked)="openAssignModal()"
+        />
+        <app-button
+          [label]="'crm.leads.actionEdit' | translate"
+          icon="pi pi-pencil"
+          variant="outlined"
+          (clicked)="openEdit()"
+        />
+        @if (canQualify()) {
+          <app-button
+            [label]="'crm.leads.actionQualify' | translate"
+            variant="outlined"
+            (clicked)="qualify()"
+          />
+        }
+        @if (canMarkLost()) {
+          <app-button
+            [label]="'crm.leads.markLost' | translate"
+            variant="outlined"
+            (clicked)="openLostModal()"
+          />
+        }
+      }
+    }
+  </ng-container>
+
+  @if (detail(); as d) {
     @if (actionError()) {
       <div class="bm-banner bm-banner--error" role="alert">{{ actionError() }}</div>
     }
-
-    <header class="crm-hero surface-card">
-      <div class="crm-hero__icon" aria-hidden="true">
-        <span class="material-symbols-outlined" translate="no">apartment</span>
-      </div>
-      <div class="crm-hero__main">
-        <p class="bm-masthead__breadcrumb">
-          <a routerLink="/app/crm/leads">{{ 'crm.leads.breadcrumb' | translate }}</a>
-          / {{ d.code }}
-        </p>
-        <h1>{{ displayName() }}</h1>
-        <p class="crm-hero__company">{{ companyLabel() }}</p>
-        <div class="crm-hero__meta">
-          <span [class]="statusClass()">{{ statusLabel() }}</span>
-          @if (d.email) {
-            <span><span class="material-symbols-outlined" translate="no">mail</span>{{ d.email }}</span>
-          }
-          <span>
-            <span class="material-symbols-outlined" translate="no">calendar_today</span>
-            {{ 'crm.leadDetail.addedOn' | translate }}: {{ dateLabel(d.createdAt) }}
-          </span>
-        </div>
-      </div>
-      <div class="crm-hero__actions">
-        @if (canConvert()) {
-          <button type="button" class="bm-btn bm-btn--primary" (click)="openConvert()">
-            <span class="material-symbols-outlined" translate="no">swap_horiz</span>
-            {{ 'crm.leads.actionConvert' | translate }}
-          </button>
-        }
-        @if (hasEditPermission()) {
-          <button type="button" class="bm-btn bm-btn--secondary" (click)="openSchedule()">
-            {{ 'crm.activities.scheduleTitle' | translate }}
-          </button>
-          <button type="button" class="bm-btn bm-btn--secondary" (click)="openAssignModal()">
-            {{ 'crm.leads.assignOwner' | translate }}
-          </button>
-          <button type="button" class="bm-btn bm-btn--secondary" (click)="openEdit()">
-            {{ 'crm.leads.actionEdit' | translate }}
-          </button>
-          @if (canQualify()) {
-            <button type="button" class="bm-btn bm-btn--secondary" (click)="qualify()">
-              {{ 'crm.leads.actionQualify' | translate }}
-            </button>
-          }
-          @if (canMarkLost()) {
-            <button type="button" class="bm-btn bm-btn--secondary" (click)="openLostModal()">
-              {{ 'crm.leads.markLost' | translate }}
-            </button>
-          }
-        }
-      </div>
-    </header>
 
     <nav class="crm-tabs crm-tabs--underline">
       <button type="button" [class.crm-tabs__active]="activeTab() === 'overview'" (click)="setTab('overview')">
@@ -234,4 +239,5 @@
       </div>
     </div>
   }
+</app-details-page>
 </div>

@@ -1,49 +1,56 @@
 <div class="srd-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="srd-banner srd-banner--warn">{{ 'salesReturnManagement.noPermission' | translate }}</div>
-  } @else {
-    <header class="surface-card srd-topbar">
-      <div>
-        <button type="button" class="srd-back" (click)="back()">
-          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
-          {{ 'salesReturnDetail.backToList' | translate }}
-        </button>
-        <h1>
-          {{ 'salesReturnDetail.pageTitle' | translate }}
-          @if (detail(); as d) {
-            <span>#{{ d.documentNo }}</span>
-          }
-        </h1>
-      </div>
-      <div class="srd-topbar__actions">
-        @if (detail() && hasPrintPermission()) {
-          <button type="button" class="srd-btn srd-btn--outline" (click)="print()">
-            <span class="material-symbols-outlined" translate="no">print</span>
-            {{ 'salesReturnDetail.actionPrint' | translate }}
-          </button>
-        }
-        @if (canEdit()) {
-          <a class="srd-btn srd-btn--outline" [routerLink]="['/app/sales/returns', detail()?.publicId, 'edit']">
-            <span class="material-symbols-outlined" translate="no">edit</span>
-            {{ 'salesReturnDetail.actionEdit' | translate }}
-          </a>
-        }
-        @if (canPost()) {
-          <button type="button" class="srd-btn srd-btn--primary" (click)="goPost()">
-            <span class="material-symbols-outlined" translate="no">check_circle</span>
-            {{ 'salesReturnDetail.actionPost' | translate }}
-          </button>
-        }
-      </div>
-    </header>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'salesReturnDetail.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'salesReturnManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'salesReturnDetail.backToList' | translate }}</span>
 
-    @if (error()) {
-      <div class="srd-banner srd-banner--error" role="alert">{{ error() }}</div>
+  <ng-container detailStatus>
+    @if (detail(); as d) {
+      <app-status-badge
+        [label]="statusLabel(d)"
+        [severity]="statusSeverity(statusClass(d))"
+      />
     }
+  </ng-container>
 
-    @if (loading()) {
-      <p class="srd-loading">{{ 'salesReturnDetail.loading' | translate }}</p>
-    } @else if (detail(); as d) {
+  <ng-container pageActions>
+    @if (detail(); as d) {
+      <app-button
+        [label]="'salesReturnDetail.backToList' | translate"
+        variant="outlined"
+        (clicked)="back()"
+      />
+      @if (hasPrintPermission()) {
+        <app-button
+          [label]="'salesReturnDetail.actionPrint' | translate"
+          icon="pi pi-print"
+          variant="outlined"
+          (clicked)="print()"
+        />
+      }
+      @if (canEdit()) {
+        <a class="srd-btn srd-btn--outline" [routerLink]="['/app/sales/returns', d.publicId, 'edit']">
+          <span class="material-symbols-outlined" translate="no">edit</span>
+          {{ 'salesReturnDetail.actionEdit' | translate }}
+        </a>
+      }
+      @if (canPost()) {
+        <app-button
+          [label]="'salesReturnDetail.actionPost' | translate"
+          icon="pi pi-check-circle"
+          (clicked)="goPost()"
+        />
+      }
+    }
+  </ng-container>
+
+  @if (detail(); as d) {
       <main class="srd-grid">
         <section class="surface-card srd-info">
           <div class="srd-info__head">
@@ -151,6 +158,6 @@
           </section>
         </aside>
       </main>
-    }
   }
+</app-details-page>
 </div>

@@ -34,10 +34,21 @@ import { InventoryTransfersService } from '../../../../core/inventory/inventory-
 import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
 import { BaseReportComponent } from '../../../../core/reporting/base-report.component';
+import { AppButtonComponent } from '../../../../shared/components';
+import { AppDetailsPageComponent } from '../../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../../shared/components';
 
 @Component({
   selector: 'app-inventory-transfer-detail',
-  imports: [NgClass, RouterLink, TranslatePipe, PrintExportToolbarComponent],
+  imports: [
+    NgClass,
+    RouterLink,
+    TranslatePipe,
+    PrintExportToolbarComponent,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './inventory-transfer-detail.component.html',
   styleUrl: './inventory-transfer-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,6 +75,18 @@ export class InventoryTransferDetailComponent extends BaseReportComponent {
   protected readonly publicId = computed(
     () => this.route.snapshot.paramMap.get('publicId') ?? '',
   );
+
+  protected readonly pageTitle = computed(() => {
+    const r = this.row();
+    return r
+      ? `${this.i18n.translate('inventoryTransferDetail.pageTitle')} #${r.code}`
+      : this.i18n.translate('inventoryTransferDetail.pageTitle');
+  });
+
+  protected readonly pageDescription = computed(() => {
+    const r = this.row();
+    return r ? this.warehouseName('from') + ' → ' + this.warehouseName('to') : null;
+  });
 
   constructor() {
     super();
@@ -125,6 +148,13 @@ export class InventoryTransferDetailComponent extends BaseReportComponent {
 
   protected statusClass(status: InventoryTransferFulfillmentStatusValue): string {
     return inventoryTransferFulfillmentStatusBadgeClass(status);
+  }
+
+  protected statusSeverity(className: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    if (className.includes('complete') || className.includes('received') || className.includes('fulfilled')) return 'success';
+    if (className.includes('partial') || className.includes('pending') || className.includes('draft') || className.includes('transit')) return 'warn';
+    if (className.includes('cancel')) return 'danger';
+    return 'info';
   }
 
   protected formatDate(dateLike?: string | null): string {

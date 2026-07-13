@@ -15,6 +15,7 @@ import { AccountsService } from '../../../core/accounting/accounts.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { AppButtonComponent, AppConfirmDialogComponent, AppIconButtonComponent, AppListPageComponent, AppStatisticCardComponent } from '../../../shared/components';
 import type { AccountLookupDto } from '../../../core/models/account.model';
 import type { ExpenseCategoryListItemDto } from '../../../core/models/expense-category.model';
 import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
@@ -30,7 +31,7 @@ export type ExpenseCategoryStatusFilter = 'all' | 'active' | 'inactive';
 
 @Component({
   selector: 'app-expense-category-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, AppListPageComponent, AppButtonComponent, AppIconButtonComponent, AppStatisticCardComponent, AppConfirmDialogComponent],
   templateUrl: './expense-category-management.component.html',
   styleUrl: './expense-category-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,6 +64,8 @@ export class ExpenseCategoryManagementComponent {
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly deleteVisible = signal(false);
+  protected readonly pendingDelete = signal<ExpenseCategoryListItemDto | null>(null);
   protected readonly lastRefreshedAt = signal<Date | null>(null);
 
   protected readonly statTotal = signal<number | null>(null);
@@ -276,20 +279,31 @@ export class ExpenseCategoryManagementComponent {
     if (!this.hasDeletePermission()) {
       return;
     }
-    const msg = this.i18n.translate('expenseCategoryManagement.confirmDelete');
-    if (!globalThis.confirm?.(msg)) {
+    this.pendingDelete.set(row);
+    this.deleteVisible.set(true);
+  }
+
+  protected executeDelete(): void {
+    const row = this.pendingDelete();
+    if (!row || !this.hasDeletePermission()) {
       return;
     }
     this.rowBusyPublicId.set(row.publicId);
     this.api
       .delete(row.publicId)
-      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => {
+          this.rowBusyPublicId.set(null);
+          this.deleteVisible.set(false);
+          this.pendingDelete.set(null);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => this.refreshData(),
         error: (err: unknown) => this.error.set(resolveExpenseCategoryListError(err, this.i18n)),
       });
   }
-
   protected onSearchInput(value: string): void {
     this.searchInput.set(value);
     if (this.searchDebounceId) {

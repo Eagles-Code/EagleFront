@@ -1,0 +1,68 @@
+@use '../../_base/component' as *;
+
+:host {
+  display: block;
+}
+
+.app-panel {
+  @include app-surface-card;
+  overflow: hidden;
+}
+
+.app-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  inline-size: 100%;
+  margin: 0;
+  padding-block: 0.875rem;
+  padding-inline: 1.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--p-text-color, inherit);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: start;
+}
+
+.app-panel__header--toggle {
+  cursor: pointer;
+  @include app-focus-ring;
+
+  &:hover {
+    background: color-mix(in srgb, var(--p-content-hover-background, var(--p-surface-100, #f3f4f6)) 65%, transparent);
+  }
+}
+
+.app-panel__header-text {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.app-panel__toggle-icon {
+  flex-shrink: 0;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: rotate(-135deg);
+  transition: transform 0.2s ease;
+}
+
+.app-panel__toggle-icon--collapsed {
+  transform: rotate(45deg);
+}
+
+.app-panel__content {
+  padding-block: 0 1.25rem;
+  padding-inline: 1.25rem;
+}
+
+:host(.app-panel--collapsed) .app-panel__header {
+  border-block-end: none;
+}
+
+.app-panel__header:not(:only-child) {
+  border-block-end: 1px solid var(--p-content-border-color, var(--p-surface-200, transparent));
+}

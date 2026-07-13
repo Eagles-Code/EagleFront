@@ -1,0 +1,45 @@
+@use '../../_base/component' as *;
+
+.app-empty-state {
+  @include app-stack(var(--ds-space-md));
+  @include app-surface-card;
+  align-items: center;
+  text-align: center;
+  padding-block: var(--ds-space-2xl);
+}
+
+.app-empty-state__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--p-text-muted-color, var(--ds-text-muted));
+  font-size: 2.5rem;
+  line-height: 1;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.app-empty-state__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--p-text-color, var(--ds-text));
+}
+
+.app-empty-state__description {
+  margin: 0;
+  max-inline-size: 32rem;
+  color: var(--p-text-muted-color, var(--ds-text-muted));
+  line-height: 1.5;
+}
+
+.app-empty-state__actions {
+  @include app-row(var(--ds-space-sm));
+  justify-content: center;
+
+  &:empty {
+    display: none;
+  }
+}

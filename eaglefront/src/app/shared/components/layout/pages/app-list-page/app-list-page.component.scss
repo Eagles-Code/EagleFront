@@ -1,0 +1,38 @@
+@use '../app-crud-page' as *;
+
+:host {
+  @include app-crud-page-host;
+}
+
+.app-crud-page {
+  @include app-crud-page;
+}
+
+.app-list-page__stats:empty {
+  display: none;
+}
+
+.app-list-page__stats:not(:empty) {
+  @include app-crud-stats;
+}
+
+.app-list-page__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.app-list-page__filters:empty,
+.app-toolbar:has(.app-list-page__filters:empty):has([toolbarEnd]:empty) {
+  display: none;
+}
+
+.app-list-page__body {
+  @include app-crud-body;
+  position: relative;
+}
+
+.app-list-page__surface {
+  @include app-crud-surface;
+}

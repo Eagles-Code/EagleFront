@@ -16,6 +16,7 @@ import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ApiBusinessError } from '../../../../core/errors/api-business.error';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { AppListPageComponent } from '../../../../shared/components';
 import {
   InventoryTransferFulfillmentStatus,
   type InventoryTransferFulfillmentStatusValue,
@@ -38,7 +39,7 @@ import { WarehousesService } from '../../../../core/warehouses/warehouses.servic
 
 @Component({
   selector: 'app-inventory-transfer-management',
-  imports: [NgClass, TranslatePipe, PrintExportToolbarComponent],
+  imports: [AppListPageComponent, NgClass, TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './inventory-transfer-management.component.html',
   styleUrl: './inventory-transfer-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

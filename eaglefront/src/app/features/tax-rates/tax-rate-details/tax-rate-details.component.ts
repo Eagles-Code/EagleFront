@@ -24,12 +24,23 @@ import type { TaxRateDetailDto } from '../../../core/models/tax-rate.model';
 import { TaxApplicationType, type TaxApplicationTypeValue } from '../../../core/models/tax-rate.model';
 import { TaxRatesService } from '../../../core/tax-rates/tax-rates.service';
 import { ReportCurrencyService } from '../../accounting-reports/report-currency.service';
+import { AppButtonComponent } from '../../../shared/components';
+import { AppDetailsPageComponent } from '../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../shared/components';
 
 const PREVIEW_BASE_PRICE = 100;
 
 @Component({
   selector: 'app-tax-rate-details',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    ReactiveFormsModule,
+    FormFieldFooterComponent,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './tax-rate-details.component.html',
   styleUrl: './tax-rate-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -82,6 +93,13 @@ export class TaxRateDetailsComponent {
     return rate.toFixed(2);
   });
 
+  protected readonly pageTitle = computed(() => {
+    const code = this.form.controls.code.value.trim();
+    return code || this.i18n.translate('taxRateDetails.pageTitle');
+  });
+
+  protected readonly pageDescription = computed(() => this.i18n.translate('taxRateDetails.pageSubtitle'));
+
   /** Saved organization default currency, falling back to the static label. */
   protected readonly previewCurrencyLabel = computed(
     () => this.reportCurrency.defaultCurrencyCode() ?? this.i18n.translate('taxRateForm.previewCurrency'),
@@ -112,6 +130,10 @@ export class TaxRateDetailsComponent {
     return this.form.controls.isActive.value
       ? this.i18n.translate('taxRateForm.activityOn')
       : this.i18n.translate('taxRateForm.activityOff');
+  }
+
+  protected statusSeverity(): 'success' | 'secondary' {
+    return this.form.controls.isActive.value ? 'success' : 'secondary';
   }
 
   protected selectApplicationType(type: TaxApplicationTypeValue): void {

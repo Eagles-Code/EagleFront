@@ -1,8 +1,10 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { PrimeNG } from 'primeng/config';
 import { I18N_STORAGE_KEY } from './i18n.constants';
 import { AR_MESSAGES, EN_MESSAGES } from './messages/ui.messages';
 import { normalizeLocale, type LocaleId } from './locale.util';
+import { primengTranslationFor } from './primeng-locale';
 import { interpolate, resolveMessage } from './resolve-message';
 
 const TREES: Record<LocaleId, unknown> = {
@@ -13,6 +15,7 @@ const TREES: Record<LocaleId, unknown> = {
 @Injectable({ providedIn: 'root' })
 export class I18nService {
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly primeNG = inject(PrimeNG);
   private readonly langSignal = signal<LocaleId>('ar');
   readonly lang = this.langSignal.asReadonly();
 
@@ -20,6 +23,7 @@ export class I18nService {
   applyStoredLocale(): void {
     if (!isPlatformBrowser(this.platformId)) {
       this.langSignal.set('ar');
+      this.primeNG.setTranslation(primengTranslationFor('ar'));
       return;
     }
     const raw = localStorage.getItem(I18N_STORAGE_KEY);
@@ -31,6 +35,7 @@ export class I18nService {
     const id = normalizeLocale(raw);
     this.langSignal.set(id);
     this.applyDom(id);
+    this.primeNG.setTranslation(primengTranslationFor(id));
     if (isPlatformBrowser(this.platformId)) {
       localStorage.setItem(I18N_STORAGE_KEY, id);
     }

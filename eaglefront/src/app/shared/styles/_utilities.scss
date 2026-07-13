@@ -1,0 +1,206 @@
+@use 'variables' as *;
+
+// Spacing utilities (logical properties where applicable)
+@each $key, $value in $spacing {
+  .ds-p-#{$key} {
+    padding: $value;
+  }
+  .ds-px-#{$key} {
+    padding-inline: $value;
+  }
+  .ds-py-#{$key} {
+    padding-block: $value;
+  }
+  .ds-pt-#{$key} {
+    padding-block-start: $value;
+  }
+  .ds-pb-#{$key} {
+    padding-block-end: $value;
+  }
+  .ds-ps-#{$key} {
+    padding-inline-start: $value;
+  }
+  .ds-pe-#{$key} {
+    padding-inline-end: $value;
+  }
+
+  .ds-m-#{$key} {
+    margin: $value;
+  }
+  .ds-mx-#{$key} {
+    margin-inline: $value;
+  }
+  .ds-my-#{$key} {
+    margin-block: $value;
+  }
+  .ds-mt-#{$key} {
+    margin-block-start: $value;
+  }
+  .ds-mb-#{$key} {
+    margin-block-end: $value;
+  }
+  .ds-ms-#{$key} {
+    margin-inline-start: $value;
+  }
+  .ds-me-#{$key} {
+    margin-inline-end: $value;
+  }
+
+  .ds-gap-#{$key} {
+    gap: $value;
+  }
+}
+
+.ds-m-auto {
+  margin: auto;
+}
+
+.ds-mx-auto {
+  margin-inline: auto;
+}
+
+// Typography utilities
+.ds-text-display {
+  font: var(--font-display-lg);
+}
+
+.ds-text-headline {
+  font: var(--font-headline-md);
+}
+
+.ds-text-title {
+  font: var(--font-title-sm);
+}
+
+.ds-text-body {
+  font: var(--font-body-md);
+}
+
+.ds-text-body-sm {
+  font: var(--font-body-sm);
+}
+
+.ds-text-label {
+  font: var(--font-label-md);
+}
+
+.ds-text-mono {
+  font: var(--font-data-mono);
+}
+
+.ds-text-primary {
+  color: var(--ds-primary);
+}
+
+.ds-text-muted {
+  color: var(--ds-text-muted);
+}
+
+.ds-text-success {
+  color: var(--ds-success);
+}
+
+.ds-text-warning {
+  color: var(--ds-warning);
+}
+
+.ds-text-danger,
+.ds-text-error {
+  color: var(--ds-danger);
+}
+
+.ds-text-info {
+  color: var(--ds-info);
+}
+
+// Surface utilities
+.ds-surface {
+  background: var(--ds-surface);
+  color: var(--ds-text);
+}
+
+.ds-surface-ground {
+  background: var(--ds-surface-ground);
+  color: var(--ds-text);
+}
+
+.ds-surface-card {
+  background: var(--ds-surface-0);
+  border: 1px solid var(--ds-surface-border);
+  border-radius: var(--ds-radius-card);
+  box-shadow: var(--ds-shadow-1);
+  color: var(--ds-text);
+}
+
+.ds-bg-primary {
+  background: var(--ds-primary);
+  color: var(--ds-on-primary);
+}
+
+.ds-bg-success {
+  background: var(--ds-success-container);
+  color: var(--ds-on-success-container);
+}
+
+.ds-bg-warning {
+  background: var(--ds-warning-container);
+  color: var(--ds-on-warning-container);
+}
+
+.ds-bg-danger {
+  background: var(--ds-danger-container);
+  color: var(--ds-on-danger-container);
+}
+
+.ds-bg-info {
+  background: var(--ds-info-container);
+  color: var(--ds-on-info-container);
+}
+
+// Radius utilities
+@each $key, $value in $radius {
+  .ds-rounded-#{$key} {
+    border-radius: $value;
+  }
+}
+
+// Flex helpers
+.ds-flex {
+  display: flex;
+}
+
+.ds-inline-flex {
+  display: inline-flex;
+}
+
+.ds-flex-col {
+  flex-direction: column;
+}
+
+.ds-flex-wrap {
+  flex-wrap: wrap;
+}
+
+.ds-items-center {
+  align-items: center;
+}
+
+.ds-justify-center {
+  justify-content: center;
+}
+
+.ds-justify-between {
+  justify-content: space-between;
+}
+
+.ds-flex-1 {
+  flex: 1 1 0%;
+}
+
+.ds-min-w-0 {
+  min-width: 0;
+}
+
+.ds-w-full {
+  width: 100%;
+}

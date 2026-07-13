@@ -38,10 +38,20 @@ import {
   leadStatusLabel,
   resolveCrmError,
 } from '../../crm.util';
+import { AppButtonComponent } from '../../../../shared/components';
+import { AppDetailsPageComponent } from '../../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../../shared/components';
 
 @Component({
   selector: 'app-lead-detail',
-  imports: [TranslatePipe, RouterLink, ScheduleActivityModalComponent],
+  imports: [
+    TranslatePipe,
+    RouterLink,
+    ScheduleActivityModalComponent,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './lead-detail.component.html',
   styleUrl: './lead-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,6 +82,15 @@ export class LeadDetailComponent {
 
   protected readonly lang = computed(() => this.i18n.lang());
   protected readonly publicId = computed(() => this.route.snapshot.paramMap.get('publicId') ?? '');
+
+  protected readonly pageTitle = computed(() => this.displayName() || this.i18n.translate('crm.leads.breadcrumb'));
+
+  protected readonly pageDescription = computed(() => {
+    const d = this.detail();
+    if (!d) return null;
+    const company = this.companyLabel();
+    return company !== '—' ? company : d.code;
+  });
 
   constructor() {
     this.repsApi
@@ -114,6 +133,13 @@ export class LeadDetailComponent {
   protected statusClass(): string {
     const d = this.detail();
     return d ? leadStatusBadgeClass(d.status) : 'crm-badge';
+  }
+
+  protected statusSeverity(className: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    if (className.includes('won') || className.includes('qualified') || className.includes('converted')) return 'success';
+    if (className.includes('new') || className.includes('open')) return 'info';
+    if (className.includes('lost') || className.includes('reject')) return 'danger';
+    return 'secondary';
   }
 
   protected companyLabel(): string {

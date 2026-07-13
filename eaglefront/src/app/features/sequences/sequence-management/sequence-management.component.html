@@ -1,275 +1,173 @@
-<div class="sqm-page">
-  @if (!hasViewPermission()) {
-    <div class="sqm-banner sqm-banner--warn" role="status">
-      {{ 'sequenceManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="sqm-masthead">
-      <div class="sqm-masthead__intro">
-        <h1 class="sqm-masthead__title">{{ 'sequenceManagement.pageTitle' | translate }}</h1>
-        <p class="sqm-masthead__breadcrumb">{{ 'sequenceManagement.breadcrumb' | translate }}</p>
-        <p class="sqm-masthead__description">{{ 'sequenceManagement.pageDescription' | translate }}</p>
-      </div>
-      <button
-        type="button"
-        class="sqm-btn sqm-btn--primary"
-        [disabled]="!hasCreatePermission()"
-        (click)="addSequence()"
-        [attr.aria-label]="'sequenceManagement.addSequenceAria' | translate"
+<app-list-page
+  [title]="'sequenceManagement.pageTitle' | translate"
+  [description]="'sequenceManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'sequenceManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'sequenceManagement.breadcrumb' | translate }}</span>
+
+  <app-button
+    pageActions
+    [label]="'sequenceManagement.addSequence' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    [ariaLabel]="'sequenceManagement.addSequenceAria' | translate"
+    (clicked)="addSequence()"
+  />
+  
+  <app-statistic-card
+    listStats
+    [label]="'sequenceManagement.statTotal' | translate"
+    [value]="statDisplay(statTotal())"
+    [hint]="'sequenceManagement.statTotalHint' | translate"
+    [loading]="statsLoading()"
+  >
+    <span statIcon class="material-symbols-outlined" translate="no">tag</span>
+  </app-statistic-card>
+
+  <app-statistic-card
+    listStats
+    [label]="'sequenceManagement.statActive' | translate"
+    [value]="statDisplay(statActive())"
+    [hint]="'sequenceManagement.statActiveHint' | translate"
+    [loading]="statsLoading()"
+    severity="success"
+  >
+    <span statIcon class="material-symbols-outlined" translate="no">check_circle</span>
+  </app-statistic-card>
+
+  <ng-container listFilters>
+    <select
+                class="sqm-select"
+                [value]="entityFilter()"
+                (change)="onEntityChange($any($event.target).value)"
+                [attr.aria-label]="'sequenceManagement.filterEntity' | translate"
+              >
+                <option value="">{{ 'sequenceManagement.filterEntityAll' | translate }}</option>
+                @for (e of entities(); track e.entityName) {
+                  <option [value]="e.entityName">{{ i18n.lang() === 'en' ? e.nameEn : e.nameAr }}</option>
+                }
+              </select>
+              <select
+                class="sqm-select"
+                [value]="branchFilter()"
+                (change)="onBranchChange($any($event.target).value)"
+                [attr.aria-label]="'sequenceManagement.filterBranch' | translate"
+              >
+                <option value="">{{ 'sequenceManagement.filterBranchAll' | translate }}</option>
+                @for (b of branches(); track b.publicId) {
+                  <option [value]="b.publicId">{{ i18n.lang() === 'en' ? b.nameEn : b.nameAr }}</option>
+                }
+              </select>
+              <div class="app-toggle-row sqm-toggle">
+                <span class="app-toggle-row__label">{{ 'sequenceManagement.includeInactive' | translate }}</span>
+                <label class="app-switch">
+                  <input
+                    type="checkbox"
+                    class="app-switch__input"
+                    [checked]="includeInactive()"
+                    (change)="onIncludeInactiveChange($any($event.target).checked)"
+                  />
+                  <span class="app-switch__track" aria-hidden="true"></span>
+                </label>
+              </div>
+  </ng-container>
+  
+  <app-icon-button
+    listToolbarEnd
+    icon="pi pi-refresh"
+    [ariaLabel]="'sequenceManagement.refreshAria' | translate"
+    [disabled]="loading()"
+    [loading]="loading()"
+    (clicked)="refresh()"
+    />
+  
+  <app-table
+        stateKey="sequences"
+        dataKey="publicId"
+        [value]="rows()"
+        [columns]="columns()"
+        [totalRecords]="totalCount()"
+        [loading]="loading()"
+        [lazy]="true"
+        [rows]="10"
+        [emptyTitle]="'sequenceManagement.empty' | translate"
+        [actionsHeader]="'sequenceManagement.colActions' | translate"
+        (lazyLoad)="onLazyLoad($event)"
       >
-        <span class="material-symbols-outlined" translate="no">add</span>
-        {{ 'sequenceManagement.addSequence' | translate }}
-      </button>
-    </header>
 
-    @if (error()) {
-      <div class="sqm-banner sqm-banner--error" role="alert">{{ error() }}</div>
-    }
+        <ng-template appTableCell="code" let-row>
+          <span class="sqm-table__mono">{{ row.code }}</span>
+        </ng-template>
 
-    <div class="sqm-stats" role="group" [attr.aria-label]="'sequenceManagement.statsAria' | translate">
-      <div class="surface-card sqm-stat">
-        <div class="sqm-stat__icon-wrap">
-          <span class="material-symbols-outlined" translate="no">pin</span>
-        </div>
-        <div class="sqm-stat__text">
-          <span class="sqm-stat__label">{{ 'sequenceManagement.statTotal' | translate }}</span>
-          <span class="sqm-stat__value">{{ statDisplay(statTotal()) }}</span>
-          <span class="sqm-stat__hint">{{ 'sequenceManagement.statTotalHint' | translate }}</span>
-        </div>
-      </div>
-      <div class="surface-card sqm-stat">
-        <div class="sqm-stat__icon-wrap sqm-stat__icon-wrap--active">
-          <span class="material-symbols-outlined" translate="no">check_circle</span>
-        </div>
-        <div class="sqm-stat__text">
-          <span class="sqm-stat__label">{{ 'sequenceManagement.statActive' | translate }}</span>
-          <span class="sqm-stat__value">{{ statDisplay(statActive()) }}</span>
-          <span class="sqm-stat__hint">{{ 'sequenceManagement.statActiveHint' | translate }}</span>
-        </div>
-      </div>
-      <div class="surface-card sqm-stat">
-        <div class="sqm-stat__icon-wrap sqm-stat__icon-wrap--muted">
-          <span class="material-symbols-outlined" translate="no">speed</span>
-        </div>
-        <div class="sqm-stat__text">
-          <span class="sqm-stat__label">{{ 'sequenceManagement.statDaily' | translate }}</span>
-          <span class="sqm-stat__value">{{ statUnavailableDisplay() }}</span>
-          <span class="sqm-stat__hint">{{ 'sequenceManagement.statDailyHint' | translate }}</span>
-        </div>
-      </div>
-      <div class="surface-card sqm-stat">
-        <div class="sqm-stat__icon-wrap sqm-stat__icon-wrap--inactive">
-          <span class="material-symbols-outlined" translate="no">error</span>
-        </div>
-        <div class="sqm-stat__text">
-          <span class="sqm-stat__label">{{ 'sequenceManagement.statErrors' | translate }}</span>
-          <span class="sqm-stat__value">{{ statUnavailableDisplay() }}</span>
-          <span class="sqm-stat__hint">{{ 'sequenceManagement.statErrorsHint' | translate }}</span>
-        </div>
-      </div>
-    </div>
+        <ng-template appTableCell="name" let-row>
+          <div class="sqm-name">
+            <span class="sqm-name__avatar" aria-hidden="true">{{ sequenceName(row).charAt(0) || '?' }}</span>
+            <div class="sqm-name__text">
+              <span class="sqm-name__primary">{{ sequenceName(row) }}</span>
+              <span class="sqm-name__secondary">{{ sequenceNameSecondary(row) }}</span>
+            </div>
+          </div>
+        </ng-template>
 
-    <div class="sqm-toolbar surface-card">
-      <label class="sqm-toolbar__search">
-        <span class="material-symbols-outlined sqm-toolbar__search-icon" translate="no">search</span>
-        <input
-          type="search"
-          class="sqm-toolbar__search-input"
-          [value]="searchInput()"
-          (input)="onSearchInput($any($event.target).value)"
-          [attr.placeholder]="'sequenceManagement.searchPlaceholder' | translate"
-        />
-      </label>
-      <div class="sqm-toolbar__filters">
-        <select
-          class="sqm-select"
-          [value]="entityFilter()"
-          (change)="onEntityChange($any($event.target).value)"
-          [attr.aria-label]="'sequenceManagement.filterEntity' | translate"
-        >
-          <option value="">{{ 'sequenceManagement.filterEntityAll' | translate }}</option>
-          @for (e of entities(); track e.entityName) {
-            <option [value]="e.entityName">{{ i18n.lang() === 'en' ? e.nameEn : e.nameAr }}</option>
-          }
-        </select>
-        <select
-          class="sqm-select"
-          [value]="branchFilter()"
-          (change)="onBranchChange($any($event.target).value)"
-          [attr.aria-label]="'sequenceManagement.filterBranch' | translate"
-        >
-          <option value="">{{ 'sequenceManagement.filterBranchAll' | translate }}</option>
-          @for (b of branches(); track b.publicId) {
-            <option [value]="b.publicId">{{ i18n.lang() === 'en' ? b.nameEn : b.nameAr }}</option>
-          }
-        </select>
-        <div class="app-toggle-row sqm-toggle">
-          <span class="app-toggle-row__label">{{ 'sequenceManagement.includeInactive' | translate }}</span>
-          <label class="app-switch">
-            <input
-              type="checkbox"
-              class="app-switch__input"
-              [checked]="includeInactive()"
-              (change)="onIncludeInactiveChange($any($event.target).checked)"
-            />
-            <span class="app-switch__track" aria-hidden="true"></span>
-          </label>
-        </div>
-        <button
-          type="button"
-          class="sqm-icon-btn"
-          [disabled]="loading()"
-          (click)="refresh()"
-          [attr.aria-label]="'sequenceManagement.refreshAria' | translate"
-        >
-          <span class="material-symbols-outlined" [class.sqm-spin]="loading()" translate="no">refresh</span>
-        </button>
-      </div>
-    </div>
+        <ng-template appTableCell="entityName" let-row>
+          {{ entityLabel(row.entityName) }}
+        </ng-template>
 
-    <div class="surface-card sqm-table-card" [class.sqm-table-card--busy]="loading()">
-      <div class="sqm-table-scroll">
-        <table class="sqm-table">
-          <colgroup>
-            <col class="sqm-table__col sqm-table__col--code" />
-            <col class="sqm-table__col sqm-table__col--name" />
-            <col class="sqm-table__col sqm-table__col--entity" />
-            <col class="sqm-table__col sqm-table__col--branch" />
-            <col class="sqm-table__col sqm-table__col--current" />
-            <col class="sqm-table__col sqm-table__col--reset" />
-            <col class="sqm-table__col sqm-table__col--status" />
-            <col class="sqm-table__col sqm-table__col--actions" />
-          </colgroup>
-          <thead>
-            <tr>
-              <th scope="col" class="sqm-table__col--code">{{ 'sequenceManagement.colCode' | translate }}</th>
-              <th scope="col" class="sqm-table__col--name">{{ 'sequenceManagement.colName' | translate }}</th>
-              <th scope="col" class="sqm-table__col--entity">{{ 'sequenceManagement.colEntity' | translate }}</th>
-              <th scope="col" class="sqm-table__col--branch">{{ 'sequenceManagement.colBranch' | translate }}</th>
-              <th scope="col" class="sqm-table__col--current">{{ 'sequenceManagement.colCurrentValue' | translate }}</th>
-              <th scope="col" class="sqm-table__col--reset">{{ 'sequenceManagement.colResetPolicy' | translate }}</th>
-              <th scope="col" class="sqm-table__col--status">{{ 'sequenceManagement.colStatus' | translate }}</th>
-              <th scope="col" class="sqm-table__col--actions sqm-table__th-actions">
-                {{ 'sequenceManagement.colActions' | translate }}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            @if (!loading() && pageSlice().slice.length === 0) {
-              <tr>
-                <td [attr.colspan]="tableColumnCount" class="sqm-table__empty">
-                  {{ 'sequenceManagement.empty' | translate }}
-                </td>
-              </tr>
-            }
-            @for (row of pageSlice().slice; track trackRow($index, row)) {
-              <tr [class.sqm-table__row-busy]="rowBusyPublicId() === row.publicId">
-                <td class="sqm-table__col--code sqm-table__mono">{{ row.code }}</td>
-                <td class="sqm-table__col--name">
-                  <button type="button" class="sqm-name-btn" (click)="openDetails(row)">
-                    <div class="sqm-name">
-                      <div class="sqm-name__text">
-                        <span class="sqm-name__primary">{{ sequenceName(row) }}</span>
-                        <span class="sqm-name__secondary">{{ sequenceNameSecondary(row) }}</span>
-                      </div>
-                    </div>
-                  </button>
-                </td>
-                <td class="sqm-table__col--entity">{{ entityLabel(row.entityName) }}</td>
-                <td class="sqm-table__col--branch">{{ branchLabel(row) }}</td>
-                <td class="sqm-table__col--current sqm-table__mono">{{ formatCurrentValue(row.currentValue) }}</td>
-                <td class="sqm-table__col--reset">
-                  <span [class]="'sqm-reset-badge ' + resetPolicyClass(row.resetPolicy)">
-                    {{ resetPolicyLabel(row.resetPolicy) }}
-                  </span>
-                </td>
-                <td class="sqm-table__col--status">
-                  @if (row.isActive) {
-                    <span class="sqm-pill sqm-pill--active">
-                      <span class="sqm-pill__dot" aria-hidden="true"></span>
-                      {{ 'sequenceManagement.statusActive' | translate }}
-                    </span>
-                  } @else {
-                    <span class="sqm-pill sqm-pill--inactive">
-                      <span class="sqm-pill__dot" aria-hidden="true"></span>
-                      {{ 'sequenceManagement.statusInactive' | translate }}
-                    </span>
-                  }
-                </td>
-                <td class="sqm-table__col--actions sqm-table__actions">
-                  <div class="sqm-actions-icons" role="group">
-                    <button
-                      type="button"
-                      class="sqm-icon-btn sqm-icon-btn--ghost"
-                      [disabled]="rowActionsBlocked(row)"
-                      (click)="openDetails(row)"
-                      [attr.aria-label]="'sequenceManagement.actionViewAria' | translate"
-                    >
-                      <span class="material-symbols-outlined" translate="no">visibility</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="sqm-icon-btn sqm-icon-btn--ghost"
-                      [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
-                      (click)="openEdit(row)"
-                      [attr.aria-label]="'sequenceManagement.actionEditAria' | translate"
-                    >
-                      <span class="material-symbols-outlined" translate="no">edit</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="sqm-icon-btn sqm-icon-btn--ghost sqm-icon-btn--danger"
-                      [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
-                      (click)="confirmDeactivate(row)"
-                      [attr.aria-label]="'sequenceManagement.actionDeleteAria' | translate"
-                    >
-                      <span class="material-symbols-outlined" translate="no">block</span>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
+        <ng-template appTableCell="branch" let-row>
+          {{ branchLabel(row) }}
+        </ng-template>
 
-    <div class="app-pagination app-pagination--in-card">
-      <p class="app-pagination__summary">
-        {{
-          'sequenceManagement.pagination'
-            | translate: { from: pageSlice().from, to: pageSlice().to, total: displayTotalCount() }
-        }}
-      </p>
-      <nav class="app-pagination__nav" [attr.aria-label]="'sequenceManagement.paginationNav' | translate">
-        <button
-          type="button"
-          class="app-pagination__btn"
-          [disabled]="displayTotalCount() === 0 || pageSlice().idx <= 0 || loading()"
-          (click)="goPage(pageSlice().idx - 1)"
-        >
-          <span class="material-symbols-outlined" translate="no">chevron_left</span>
-        </button>
-        @for (p of pageNumbers(); track p) {
-          <button
-            type="button"
-            class="app-pagination__btn"
-            [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
-            [disabled]="loading()"
-            (click)="goPage(p - 1)"
-          >
-            {{ p }}
-          </button>
-        }
-        <button
-          type="button"
-          class="app-pagination__btn"
-          [disabled]="displayTotalCount() === 0 || pageSlice().idx >= displayTotalPages() - 1 || loading()"
-          (click)="goPage(pageSlice().idx + 1)"
-        >
-          <span class="material-symbols-outlined" translate="no">chevron_right</span>
-        </button>
-      </nav>
-    </div>
-  }
-</div>
+        <ng-template appTableCell="currentValue" let-row>
+          <span class="sqm-table__mono">{{ formatCurrentValue(row.currentValue) }}</span>
+        </ng-template>
+
+        <ng-template appTableCell="resetPolicy" let-row>
+          <span [class]="'sqm-reset-badge ' + resetPolicyClass(row.resetPolicy)">
+            {{ resetPolicyLabel(row.resetPolicy) }}
+          </span>
+        </ng-template>
+
+        <ng-template appTableCell="isActive" let-row>
+          <app-status-badge
+        [label]="(row.isActive ? 'sequenceManagement.statusActive' : 'sequenceManagement.statusInactive') | translate"
+        [severity]="row.isActive ? 'success' : 'secondary'"
+      />
+        </ng-template>
+
+        <ng-template appTableActions let-row>
+            <app-icon-button
+        icon="pi pi-eye"
+        [ariaLabel]="'sequenceManagement.actionViewAria' | translate"
+        [disabled]="rowActionsBlocked(row)"
+        (clicked)="openDetails(row)"
+      />
+            <app-icon-button
+        icon="pi pi-pencil"
+        [ariaLabel]="'sequenceManagement.actionEditAria' | translate"
+        [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+        (clicked)="openEdit(row)"
+      />
+            <app-icon-button
+        icon="pi pi-trash"
+        severity="danger"
+        [ariaLabel]="'sequenceManagement.actionDeleteAria' | translate"
+        [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
+        (clicked)="askDelete(row)"
+      />
+        </ng-template>
+      </app-table>
+
+  <app-delete-dialog
+    listDialogs
+    [(visible)]="deleteVisible"
+    [entityLabel]="deleteEntityLabel()"
+    [message]="'sequenceManagement.confirmDeactivate' | translate"
+    [confirmLabel]="'sequenceManagement.actionDeleteAria' | translate"
+    [cancelLabel]="'brandForm.cancel' | translate"
+    [loading]="!!rowBusyPublicId()"
+    (confirmDelete)="executeDelete()"
+  />
+</app-list-page>

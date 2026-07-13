@@ -1,70 +1,88 @@
 <div class="pod-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="pod-banner pod-banner--warn">{{ 'purchaseOrderManagement.noPermission' | translate }}</div>
-  } @else {
-    <header class="surface-card pod-topbar">
-      <div>
-        <button type="button" class="pod-back" (click)="back()">
-          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
-          {{ 'purchaseOrderDetail.backToList' | translate }}
-        </button>
-        <h1>
-          {{ 'purchaseOrderDetail.pageTitle' | translate }}
-          @if (detail(); as d) {
-            <span>#{{ d.documentNo }}</span>
-          }
-        </h1>
-      </div>
-      <div class="pod-topbar__actions">
-        @if (detail()) {
-          <button type="button" class="pod-btn pod-btn--outline" (click)="print()">
-            <span class="material-symbols-outlined" translate="no">print</span>
-            {{ 'purchaseOrderDetail.actionPrint' | translate }}
-          </button>
-        }
-        @if (canEdit()) {
-          <a class="pod-btn pod-btn--outline" [routerLink]="['/app/purchases/orders', detail()?.publicId, 'edit']">
-            <span class="material-symbols-outlined" translate="no">edit</span>
-            {{ 'purchaseOrderDetail.actionEdit' | translate }}
-          </a>
-        }
-        @if (canPost()) {
-          <button type="button" class="pod-btn pod-btn--primary" [disabled]="actionBusy()" (click)="post()">
-            <span class="material-symbols-outlined" translate="no">check_circle</span>
-            {{ 'purchaseOrderDetail.actionPost' | translate }}
-          </button>
-        }
-        @if (canStartDelivery()) {
-          <button type="button" class="pod-btn pod-btn--primary" [disabled]="actionBusy()" (click)="startDelivery()">
-            <span class="material-symbols-outlined" translate="no">local_shipping</span>
-            {{ 'purchaseOrderDetail.actionStartDelivery' | translate }}
-          </button>
-        }
-        @if (canComplete()) {
-          <button type="button" class="pod-btn pod-btn--primary" [disabled]="actionBusy()" (click)="complete()">
-            <span class="material-symbols-outlined" translate="no">done_all</span>
-            {{ 'purchaseOrderDetail.actionComplete' | translate }}
-          </button>
-        }
-        @if (canCancel()) {
-          <button type="button" class="pod-btn pod-btn--danger" [disabled]="actionBusy()" (click)="cancelOrder()">
-            <span class="material-symbols-outlined" translate="no">block</span>
-            {{ 'purchaseOrderDetail.actionCancel' | translate }}
-          </button>
-        }
-      </div>
-    </header>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'purchaseOrderDetail.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'purchaseOrderManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'purchaseOrderDetail.backToList' | translate }}</span>
 
-    @if (error()) {
-      <div class="pod-banner pod-banner--error" role="alert">{{ error() }}</div>
+  <ng-container detailStatus>
+    @if (detail(); as d) {
+      <app-status-badge
+        [label]="statusLabelKey(d.status) | translate"
+        [severity]="statusSeverity(statusBadgeClass(d.status))"
+      />
     }
-    @if (message()) {
-      <div class="pod-banner pod-banner--ok" role="status">{{ message() }}</div>
-    }
+  </ng-container>
 
-    @if (loading()) {
-      <p class="pod-loading">{{ 'purchaseOrderDetail.loading' | translate }}</p>
-    } @else if (detail(); as d) {
+  <ng-container pageActions>
+    @if (detail(); as d) {
+      <app-button
+        [label]="'purchaseOrderDetail.backToList' | translate"
+        variant="outlined"
+        (clicked)="back()"
+      />
+      <app-button
+        [label]="'purchaseOrderDetail.actionPrint' | translate"
+        icon="pi pi-print"
+        variant="outlined"
+        (clicked)="print()"
+      />
+      @if (canEdit()) {
+        <a class="pod-btn pod-btn--outline" [routerLink]="['/app/purchases/orders', d.publicId, 'edit']">
+          <span class="material-symbols-outlined" translate="no">edit</span>
+          {{ 'purchaseOrderDetail.actionEdit' | translate }}
+        </a>
+      }
+      @if (canPost()) {
+        <app-button
+          [label]="'purchaseOrderDetail.actionPost' | translate"
+          icon="pi pi-check-circle"
+          [loading]="actionBusy()"
+          [disabled]="actionBusy()"
+          (clicked)="post()"
+        />
+      }
+      @if (canStartDelivery()) {
+        <app-button
+          [label]="'purchaseOrderDetail.actionStartDelivery' | translate"
+          icon="pi pi-truck"
+          [loading]="actionBusy()"
+          [disabled]="actionBusy()"
+          (clicked)="startDelivery()"
+        />
+      }
+      @if (canComplete()) {
+        <app-button
+          [label]="'purchaseOrderDetail.actionComplete' | translate"
+          icon="pi pi-check"
+          [loading]="actionBusy()"
+          [disabled]="actionBusy()"
+          (clicked)="complete()"
+        />
+      }
+      @if (canCancel()) {
+        <app-button
+          [label]="'purchaseOrderDetail.actionCancel' | translate"
+          icon="pi pi-ban"
+          severity="danger"
+          [loading]="actionBusy()"
+          [disabled]="actionBusy()"
+          (clicked)="cancelOrder()"
+        />
+      }
+    }
+  </ng-container>
+
+  @if (message()) {
+    <div class="pod-banner pod-banner--ok" role="status">{{ message() }}</div>
+  }
+
+  @if (detail(); as d) {
       <main class="pod-grid">
         <section class="surface-card pod-info">
           <div class="pod-info__head">
@@ -254,6 +272,6 @@
           </section>
         </aside>
       </main>
-    }
   }
+</app-details-page>
 </div>

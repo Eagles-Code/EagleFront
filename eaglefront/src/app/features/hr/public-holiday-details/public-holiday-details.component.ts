@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs/operators';
@@ -17,10 +17,20 @@ import {
   publicHolidayScopeLabel,
   resolvePublicHolidayDetailsError,
 } from '../public-holiday.util';
+import { AppButtonComponent } from '../../../shared/components';
+import { AppCardComponent } from '../../../shared/components';
+import { AppDetailsPageComponent } from '../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../shared/components';
 
 @Component({
   selector: 'app-public-holiday-details',
-  imports: [TranslatePipe],
+  imports: [
+    TranslatePipe,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppCardComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './public-holiday-details.component.html',
   styleUrl: './public-holiday-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +46,15 @@ export class PublicHolidayDetailsComponent {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly detail = signal<PublicHolidayDetailDto | null>(null);
+  protected readonly pageTitle = computed(() => {
+    const d = this.detail();
+    return d ? this.displayName(d) : this.i18n.translate('publicHolidayDetails.pageTitle');
+  });
+
+  protected readonly pageDescription = computed(() => {
+    const d = this.detail();
+    return d ? `${d.nameAr} / ${d.nameEn}` : null;
+  });
 
   constructor() {
     afterNextRender(() => this.load());
@@ -71,6 +90,10 @@ export class PublicHolidayDetailsComponent {
     return d.isActive
       ? this.i18n.translate('publicHolidayManagement.activeYes')
       : this.i18n.translate('publicHolidayManagement.activeNo');
+  }
+
+  protected statusSeverity(d: PublicHolidayDetailDto): 'success' | 'secondary' {
+    return d.isActive ? 'success' : 'secondary';
   }
 
   protected back(): void {

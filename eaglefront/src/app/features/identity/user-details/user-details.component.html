@@ -1,66 +1,58 @@
-<div class="identity-page">
-  <nav class="identity-page__crumbs" aria-label="{{ 'userDetails.breadcrumbAria' | translate }}">
-    <a routerLink="/app" class="identity-page__crumb">{{ 'userForm.crumbHome' | translate }}</a>
-    <span class="identity-page__crumb-sep" aria-hidden="true">/</span>
-    <a routerLink="/app/user-management" class="identity-page__crumb">{{ 'userForm.crumbUsers' | translate }}</a>
-    <span class="identity-page__crumb-sep" aria-hidden="true">/</span>
-    <span class="identity-page__crumb identity-page__crumb--current">{{ 'userDetails.crumbProfile' | translate }}</span>
-  </nav>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'userDetails.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'userManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'userDetails.crumbProfile' | translate }}</span>
 
-  @if (!hasViewPermission()) {
-    <div class="identity-banner identity-banner--warn" role="status">
-      {{ 'userManagement.noPermission' | translate }}
-    </div>
-  }
+  <ng-container detailStatus>
+    @if (row(); as r) {
+      <app-status-badge
+        [label]="statusLabelKey(r.accountStatus) | translate"
+        [severity]="statusSeverity(r.accountStatus)"
+      />
+    }
+  </ng-container>
 
-  @if (error()) {
-    <div class="identity-banner identity-banner--error" role="alert">{{ error() }}</div>
-  }
+  <ng-container pageActions>
+    @if (row(); as r) {
+    @if (hasEditPermission()) {
+      <app-button
+        [label]="'userDetails.editUser' | translate"
+        icon="pi pi-pencil"
+        variant="outlined"
+        (clicked)="editUser(r)"
+      />
+    }
+    @if (hasEditPermission() && r.accountStatus === 'active') {
+      <app-button
+        [label]="'userDetails.disableAccount' | translate"
+        variant="outlined"
+        severity="danger"
+        [disabled]="actionBusy()"
+        (clicked)="confirmDisable(r)"
+      />
+    }
+    @if (hasEditPermission() && r.accountStatus === 'inactive') {
+      <app-button
+        [label]="'userDetails.enableAccount' | translate"
+        icon="pi pi-check"
+        [disabled]="actionBusy()"
+        (clicked)="confirmEnable(r)"
+      />
+    }
+    }
+  </ng-container>
 
-  @if (loading()) {
-    <p class="identity-page__loading">{{ 'userDetails.loading' | translate }}</p>
-  } @else if (row(); as r) {
-    <header class="identity-page__masthead">
-      <div class="identity-page__intro">
-        <h1 class="identity-page__title">{{ primaryName(r) }}</h1>
-        <p class="identity-page__lede">
-          <span class="ud-mono">&#64;{{ r.userName }}</span>
-          · {{ r.email }}
-        </p>
-      </div>
-      <div class="identity-page__actions">
-        @if (hasEditPermission()) {
-          <a class="identity-btn identity-btn--outline" [routerLink]="['/app/user-management', r.publicId, 'edit']">
-            {{ 'userDetails.editUser' | translate }}
-          </a>
-        }
-        @if (hasEditPermission() && r.accountStatus === 'active') {
-          <button
-            type="button"
-            class="identity-btn identity-btn--outline"
-            [disabled]="actionBusy()"
-            (click)="confirmDisable(r)"
-          >
-            {{ 'userDetails.disableAccount' | translate }}
-          </button>
-        }
-        @if (hasEditPermission() && r.accountStatus === 'inactive') {
-          <button
-            type="button"
-            class="identity-btn identity-btn--primary"
-            [disabled]="actionBusy()"
-            (click)="confirmEnable(r)"
-          >
-            {{ 'userDetails.enableAccount' | translate }}
-          </button>
-        }
-      </div>
-    </header>
-
+  @if (row(); as r) {
     <section class="ud-metrics" aria-labelledby="ud-metrics-title">
       <h2 id="ud-metrics-title" class="ud-sr-only">{{ 'userDetails.metricsTitle' | translate }}</h2>
       <div class="ud-metrics__grid">
-        <div class="surface-card ud-metric">
+        <app-card class="ud-metric">
           <span class="material-symbols-outlined ud-metric__icon" translate="no">groups</span>
           <span class="ud-metric__label">{{ 'userDetails.metricActiveUsers' | translate }}</span>
           <span class="ud-metric__value">
@@ -70,8 +62,8 @@
               —
             }
           </span>
-        </div>
-        <div class="surface-card ud-metric">
+        </app-card>
+        <app-card class="ud-metric">
           <span class="material-symbols-outlined ud-metric__icon ud-metric__icon--warn" translate="no">mail</span>
           <span class="ud-metric__label">{{ 'userDetails.metricInvites' | translate }}</span>
           <span class="ud-metric__value">
@@ -81,8 +73,8 @@
               —
             }
           </span>
-        </div>
-        <div class="surface-card ud-metric">
+        </app-card>
+        <app-card class="ud-metric">
           <span class="material-symbols-outlined ud-metric__icon ud-metric__icon--success" translate="no">trending_up</span>
           <span class="ud-metric__label">{{ 'userDetails.metricGrowth' | translate }}</span>
           <span class="ud-metric__value">
@@ -92,17 +84,17 @@
               —
             }
           </span>
-        </div>
-        <div class="surface-card ud-metric">
+        </app-card>
+        <app-card class="ud-metric">
           <span class="material-symbols-outlined ud-metric__icon ud-metric__icon--info" translate="no">shield</span>
           <span class="ud-metric__label">{{ 'userDetails.metricSecurity' | translate }}</span>
           <span class="ud-metric__value">{{ securityPercent(r) }}%</span>
-        </div>
+        </app-card>
       </div>
     </section>
 
     <div class="ud-top-grid">
-      <section class="surface-card identity-card ud-card">
+      <app-card class="ud-card">
         <h2 class="identity-card__title">
           <span class="material-symbols-outlined identity-card__icon" translate="no">person</span>
           {{ 'userDetails.basicInfo' | translate }}
@@ -120,15 +112,15 @@
           <dd class="ud-mono">{{ r.phone }}</dd>
           <dt>{{ 'userManagement.colStatus' | translate }}</dt>
           <dd>
-            <span [class]="statusClass(r.accountStatus)">
-              <span class="ud-status__dot" aria-hidden="true"></span>
-              {{ statusLabelKey(r.accountStatus) | translate }}
-            </span>
+            <app-status-badge
+              [label]="statusLabelKey(r.accountStatus) | translate"
+              [severity]="statusSeverity(r.accountStatus)"
+            />
           </dd>
         </div>
-      </section>
+      </app-card>
 
-      <section class="surface-card identity-card ud-card ud-card--roles">
+      <app-card class="ud-card ud-card--roles">
         <div class="ud-roles-head">
           <div class="ud-roles-head__avatar" aria-hidden="true">{{ initials(r) }}</div>
           <div>
@@ -146,10 +138,10 @@
             <p class="identity-card__empty">{{ 'userDetails.rolesEmpty' | translate }}</p>
           }
         </div>
-      </section>
+      </app-card>
     </div>
 
-    <section class="surface-card identity-card ud-card ud-card--wide">
+    <app-card class="ud-card ud-card--wide">
       <div class="ud-branch-head">
         <h2 class="identity-card__title identity-card__title--tight">
           <span class="material-symbols-outlined identity-card__icon" translate="no">account_tree</span>
@@ -217,9 +209,9 @@
           </button>
         </div>
       </div>
-    </section>
+    </app-card>
 
-    <section class="surface-card identity-card ud-card ud-card--wide">
+    <app-card class="ud-card ud-card--wide">
       <h2 class="identity-card__title">
         <span class="material-symbols-outlined identity-card__icon" translate="no">history</span>
         {{ 'userDetails.activityTitle' | translate }}
@@ -237,9 +229,9 @@
           <li class="ud-activity__empty">{{ 'userDetails.activityEmpty' | translate }}</li>
         }
       </ul>
-    </section>
+    </app-card>
 
-    <section class="surface-card identity-card ud-card ud-card--wide ud-map">
+    <app-card class="ud-card ud-card--wide ud-map">
       <h2 class="identity-card__title">
         <span class="material-symbols-outlined identity-card__icon" translate="no">map</span>
         {{ 'userDetails.mapTitle' | translate }}
@@ -248,6 +240,18 @@
       <div class="ud-map__placeholder" role="img" [attr.aria-label]="'userDetails.mapPlaceholderAria' | translate">
         <span class="material-symbols-outlined ud-map__placeholder-icon" translate="no">location_on</span>
       </div>
-    </section>
+    </app-card>
+
+    <app-confirm-dialog
+      [(visible)]="confirmVisible"
+      [header]="'userDetails.crumbProfile' | translate"
+      [message]="confirmMessage()"
+      [confirmLabel]="pendingActiveState() ? ('userDetails.enableAccount' | translate) : ('userDetails.disableAccount' | translate)"
+      [cancelLabel]="'userForm.cancel' | translate"
+      [severity]="pendingActiveState() ? undefined : 'danger'"
+      [loading]="actionBusy()"
+      (confirmed)="executePendingAction()"
+      (cancelled)="closeConfirm()"
+    />
   }
-</div>
+</app-details-page>

@@ -1,47 +1,24 @@
-<div class="abf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="abf-banner abf-banner--warn" role="status">
-      {{ 'branchForm.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="abf-masthead">
-      <div class="abf-masthead__intro">
-        <h1 class="abf-masthead__title">{{ 'branchForm.pageTitle' | translate }}</h1>
-        <p class="abf-masthead__subtitle">{{ 'branchForm.pageSubtitle' | translate }}</p>
-      </div>
-      <div class="abf-masthead__actions">
-        <button
-          type="button"
-          class="abf-btn abf-btn--outline"
-          [disabled]="saving()"
-          (click)="cancel()"
-        >
-          {{ 'branchForm.cancel' | translate }}
-        </button>
-        <button
-          type="button"
-          class="abf-btn abf-btn--primary"
-          [disabled]="!hasSavePermission() || saving() || catalogLoading() || detailLoading()"
-          (click)="save()"
-        >
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ 'branchForm.save' | translate }}
-        </button>
-      </div>
-    </header>
-
-    @if (error()) {
-      <div class="abf-banner abf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="abf-banner abf-banner--ok" role="status">{{ success() }}</div>
-    }
-
-    @if (catalogLoading()) {
-      <p class="abf-loading">{{ 'branchForm.loadingCatalogs' | translate }}</p>
-    } @else {
-      <div class="abf-layout" [formGroup]="form">
-        <aside class="abf-aside surface-card" aria-labelledby="abf-guide-title">
+<app-form-page
+  [attr.data-locale]="lang()"
+  [title]="'branchForm.pageTitle' | translate"
+  [description]="'branchForm.pageSubtitle' | translate"
+  [loading]="catalogLoading() || detailLoading()"
+  [loadingMessage]="'branchForm.loadingDetail' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [success]="success()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'branchForm.noPermission' | translate"
+  [cancelLabel]="'branchForm.cancel' | translate"
+  [saveLabel]="'branchForm.save' | translate"
+  [saveDisabled]="!hasSavePermission()"
+  [withAside]="true"
+  (cancel)="cancel()"
+  (save)="save()"
+>
+  <span pageBreadcrumb>{{ 'branchForm.pageTitle' | translate }}</span>
+<div class="abf-layout" [formGroup]="form">
+        <aside formAside class="abf-aside surface-card" aria-labelledby="abf-guide-title">
           <h2 id="abf-guide-title" class="abf-aside__title">
             <span class="material-symbols-outlined abf-aside__title-icon" translate="no">help</span>
             {{ 'branchForm.guideTitle' | translate }}
@@ -179,6 +156,4 @@
           </p>
         </div>
       </div>
-    }
-  }
-</div>
+</app-form-page>

@@ -15,6 +15,7 @@ import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ApiBusinessError } from '../../../../core/errors/api-business.error';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { AppListPageComponent, AppConfirmDialogComponent } from '../../../../shared/components';
 import {
   InventoryCountDocumentStatus,
   type InventoryCountDocumentStatusValue,
@@ -37,7 +38,7 @@ type StatusTab = 'all' | 'open' | 'posted';
 
 @Component({
   selector: 'app-inventory-count-session-management',
-  imports: [TranslatePipe, PrintExportToolbarComponent],
+  imports: [AppListPageComponent, AppConfirmDialogComponent, TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './inventory-count-session-management.component.html',
   styleUrl: './inventory-count-session-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,6 +67,8 @@ export class InventoryCountSessionManagementComponent extends BaseReportComponen
   protected readonly totalPages = signal(0);
   protected readonly summary = signal<InventoryCountSessionsSummaryDto | null>(null);
   protected readonly statusTab = signal<StatusTab>('all');
+  protected readonly deleteConfirmVisible = signal(false);
+  protected readonly pendingDeleteRow = signal<InventoryCountSessionListItemDto | null>(null);
 
   protected readonly pageSlice = computed(() => {
     const total = this.totalCount();
@@ -208,11 +211,21 @@ export class InventoryCountSessionManagementComponent extends BaseReportComponen
     if (!this.hasDeletePermission() || row.status !== InventoryCountDocumentStatus.Draft) {
       return;
     }
-    if (!confirm(this.i18n.translate('inventoryCountSessionManagement.actionDelete') + '?')) {
+    this.pendingDeleteRow.set(row);
+    this.deleteConfirmVisible.set(true);
+  }
+
+  protected confirmDeleteSession(): void {
+    const row = this.pendingDeleteRow();
+    if (!row || !this.hasDeletePermission() || row.status !== InventoryCountDocumentStatus.Draft) {
       return;
     }
     this.sessionsApi.delete(row.publicId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => this.requestLoad(),
+      next: () => {
+        this.deleteConfirmVisible.set(false);
+        this.pendingDeleteRow.set(null);
+        this.requestLoad();
+      },
       error: (err) => this.error.set(resolveInventoryCountSessionError(err, this.i18n)),
     });
   }

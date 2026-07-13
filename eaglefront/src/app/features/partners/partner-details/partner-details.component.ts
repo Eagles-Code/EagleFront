@@ -44,12 +44,15 @@ import {
   partnerOpeningBalanceLabel,
   partnerTypeLabel,
 } from '../partner.util';
+import { AppButtonComponent } from '../../../shared/components';
+import { AppDetailsPageComponent } from '../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../shared/components';
 
 type DetailsTabId = 'overview' | 'contacts' | 'addresses' | 'price-lists';
 
 @Component({
   selector: 'app-partner-details',
-  imports: [TranslatePipe, PrintExportToolbarComponent],
+  imports: [TranslatePipe, PrintExportToolbarComponent, AppDetailsPageComponent, AppButtonComponent, AppStatusBadgeComponent],
   templateUrl: './partner-details.component.html',
   styleUrl: './partner-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,6 +88,10 @@ export class PartnerDetailsComponent extends BaseReportComponent {
   protected readonly currencies = signal<CodeLookupItem[]>([]);
   protected readonly catalogPriceLists = signal<PriceListLookupItem[]>([]);
   protected readonly activeTab = signal<DetailsTabId>('overview');
+
+  protected readonly pageTitle = computed(() => this.displayName() || this.i18n.translate('partnerDetails.pageTitle'));
+
+  protected readonly pageDescription = computed(() => this.detail()?.code ?? null);
 
   constructor() {
     super();
@@ -148,6 +155,10 @@ export class PartnerDetailsComponent extends BaseReportComponent {
 
   protected balanceLabel(d: PartnerDetailDto): string {
     return partnerOpeningBalanceLabel(d, this.i18n, this.lang());
+  }
+
+  protected statusSeverity(d: PartnerDetailDto): 'success' | 'secondary' {
+    return d.isActive ? 'success' : 'secondary';
   }
 
   protected contactName(row: PartnerContactDetailDto): string {

@@ -1,41 +1,38 @@
-<div class="ed-page" [attr.data-locale]="lang()">
-  @if (!hasViewPermission()) {
-    <div class="ed-banner ed-banner--warn" role="status">{{ 'employeeDetails.noPermission' | translate }}</div>
-  } @else {
-    @if (error()) {
-      <div class="ed-banner ed-banner--error" role="alert">{{ error() }}</div>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'employeeDetails.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'employeeDetails.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'employeeDetails.breadcrumb' | translate }}</span>
+
+  <ng-container detailStatus>
+    @if (detail(); as d) {
+      <app-status-badge
+        [label]="employmentStatusLabelKey(d.employmentStatus) | translate"
+        [severity]="statusSeverity()"
+      />
     }
+  </ng-container>
 
-    <header class="ed-masthead">
-      <div class="ed-masthead__identity">
-        @if (detail(); as d) {
-          <span class="ed-avatar" aria-hidden="true">{{ initials() }}</span>
-        }
-        <div>
-          <p class="ed-masthead__breadcrumb">{{ 'employeeDetails.breadcrumb' | translate }}</p>
-          <h1 class="ed-masthead__title">{{ displayName() || ('employeeDetails.pageTitle' | translate) }}</h1>
-          @if (detail(); as d) {
-            <p class="ed-masthead__code">{{ d.employeeCode }}</p>
-            <span [class]="employmentStatusBadgeClass(d.employmentStatus)">
-              {{ employmentStatusLabelKey(d.employmentStatus) | translate }}
-            </span>
-          }
-        </div>
-      </div>
-      <div class="ed-masthead__actions">
-        <button type="button" class="ed-btn ed-btn--outline" (click)="back()">
-          {{ 'employeeDetails.back' | translate }}
-        </button>
-        <button type="button" class="ed-btn ed-btn--primary" [disabled]="!hasEditPermission()" (click)="edit()">
-          <span class="material-symbols-outlined" translate="no">edit</span>
-          {{ 'employeeDetails.edit' | translate }}
-        </button>
-      </div>
-    </header>
+  <ng-container pageActions>
+        <app-button
+          [label]="'employeeDetails.back' | translate"
+          variant="outlined"
+          (clicked)="back()"
+        />
+        <app-button
+          [label]="'employeeDetails.edit' | translate"
+          icon="pi pi-pencil"
+          [disabled]="!hasEditPermission()"
+          (clicked)="edit()"
+        />
+  </ng-container>
 
-    @if (loading()) {
-      <p class="ed-loading">{{ 'employeeDetails.loading' | translate }}</p>
-    } @else if (detail(); as d) {
+    @if (detail(); as d) {
       <nav class="ed-tabs" role="tablist">
         <button type="button" class="ed-tab" [class.ed-tab--active]="activeTab() === 'overview'" (click)="setTab('overview')">
           {{ 'employeeDetails.tabOverview' | translate }}
@@ -232,6 +229,5 @@
           }
         }
       </div>
-    }
   }
-</div>
+</app-details-page>

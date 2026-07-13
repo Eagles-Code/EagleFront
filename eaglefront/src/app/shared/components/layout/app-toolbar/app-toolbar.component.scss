@@ -1,0 +1,39 @@
+@use '../../_base/component' as *;
+
+:host {
+  display: block;
+}
+
+.app-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
+  padding-inline: 1rem;
+  background: var(--p-content-background, var(--p-surface-0, transparent));
+  border: 1px solid var(--p-content-border-color, var(--p-surface-200, transparent));
+  border-radius: var(--p-content-border-radius, 0.5rem);
+}
+
+.app-toolbar__start,
+.app-toolbar__center,
+.app-toolbar__end {
+  @include app-row(0.5rem);
+}
+
+.app-toolbar__start {
+  justify-content: flex-start;
+}
+
+.app-toolbar__center {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-inline-size: 0;
+}
+
+.app-toolbar__end {
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}

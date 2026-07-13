@@ -1,249 +1,212 @@
-<div class="fym-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="fym-banner fym-banner--warn" role="status">
-      {{ 'fiscalYearManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="fym-masthead">
-      <div class="fym-masthead__intro">
-        <h1 class="fym-masthead__title">{{ 'fiscalYearManagement.pageTitle' | translate }}</h1>
-        <p class="fym-masthead__breadcrumb">{{ 'fiscalYearManagement.breadcrumb' | translate }}</p>
-        <p class="fym-masthead__description">{{ 'fiscalYearManagement.pageDescription' | translate }}</p>
-      </div>
-      <button
-        type="button"
-        class="fym-btn fym-btn--primary"
-        [disabled]="!hasCreatePermission()"
-        (click)="openNewYear()"
-        [attr.aria-label]="'fiscalYearManagement.openNewYearAria' | translate"
-      >
-        <span class="material-symbols-outlined" translate="no">add</span>
-        {{ 'fiscalYearManagement.openNewYear' | translate }}
-      </button>
-    </header>
+<app-list-page
+  [title]="'fiscalYearManagement.pageTitle' | translate"
+  [description]="'fiscalYearManagement.pageDescription' | translate"
+  [loading]="loading() || currentLoading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'fiscalYearManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'fiscalYearManagement.breadcrumb' | translate }}</span>
 
-    @if (error()) {
-      <div class="fym-banner fym-banner--error" role="alert">{{ error() }}</div>
-    }
+  <app-button
+    pageActions
+    [label]="'fiscalYearManagement.openNewYear' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    [ariaLabel]="'fiscalYearManagement.openNewYearAria' | translate"
+    (clicked)="openNewYear()"
+  />
 
-    <div class="fym-layout">
-      <aside class="fym-aside">
-        <section class="fym-closing-card">
-          <h2 class="fym-closing-card__title">{{ 'fiscalYearManagement.closingCardTitle' | translate }}</h2>
-          <div class="fym-closing-card__stat">
-            <span class="fym-closing-card__value">{{ closedPeriodsCount() | number: '2.0-0' }}</span>
-            <span class="fym-closing-card__label">{{ 'fiscalYearManagement.closingCardClosed' | translate }}</span>
-          </div>
-          <div class="fym-progress" role="progressbar" [attr.aria-valuenow]="closingProgress()" aria-valuemin="0" aria-valuemax="100">
-            <span class="fym-progress__bar" [style.width.%]="closingProgress()"></span>
-          </div>
-          @if (currentYear()) {
-            <p class="fym-closing-card__hint">
-              {{
-                'fiscalYearManagement.closingCardRemaining'
-                  | translate: { count: remainingPeriodsCount(), year: currentYearYearParam() }
-              }}
-            </p>
+  <div class="fym-layout">
+    <aside class="fym-aside">
+      <section class="fym-closing-card">
+        <h2 class="fym-closing-card__title">{{ 'fiscalYearManagement.closingCardTitle' | translate }}</h2>
+        <div class="fym-closing-card__stat">
+          <span class="fym-closing-card__value">{{ closedPeriodsCount() | number: '2.0-0' }}</span>
+          <span class="fym-closing-card__label">{{ 'fiscalYearManagement.closingCardClosed' | translate }}</span>
+        </div>
+        <div class="fym-progress" role="progressbar" [attr.aria-valuenow]="closingProgress()" aria-valuemin="0" aria-valuemax="100">
+          <span class="fym-progress__bar" [style.width.%]="closingProgress()"></span>
+        </div>
+        @if (currentYear()) {
+          <p class="fym-closing-card__hint">
+            {{
+              'fiscalYearManagement.closingCardRemaining'
+                | translate: { count: remainingPeriodsCount(), year: currentYearYearParam() }
+            }}
+          </p>
+        }
+      </section>
+
+      <section class="surface-card fym-quick">
+        <h2 class="fym-quick__title">{{ 'fiscalYearManagement.quickActionsTitle' | translate }}</h2>
+        <app-print-export-toolbar
+          resourceCode="accounting.fiscal-year"
+          [disabled]="!currentYear()"
+          (printClick)="printTrialBalance()"
+          (exportPdfClick)="exportTrialBalancePdf()"
+          (exportExcelClick)="exportTrialBalanceExcel()"
+          (exportCsvClick)="exportTrialBalanceCsv()"
+        />
+        <button type="button" class="fym-quick__btn" [disabled]="!currentYear()" (click)="openChangeLog()">
+          <span class="material-symbols-outlined" translate="no">history</span>
+          {{ 'fiscalYearManagement.quickPeriodLog' | translate }}
+        </button>
+        <button type="button" class="fym-quick__btn fym-quick__btn--danger" (click)="confirmFinalClose()">
+          <span class="material-symbols-outlined" translate="no">lock</span>
+          {{ 'fiscalYearManagement.quickFinalClose' | translate }}
+        </button>
+      </section>
+    </aside>
+
+    <div class="fym-main">
+      @if (currentLoading()) {
+        <p class="fym-periods-loading">{{ 'fiscalYearManagement.periodsLoading' | translate }}</p>
+      } @else if (currentYear(); as fy) {
+        <section class="surface-card fym-current">
+          <header class="fym-current__head">
+            <div class="fym-current__title-wrap">
+              <span class="material-symbols-outlined fym-current__icon" translate="no">calendar_month</span>
+              <div>
+                <h2 class="fym-current__title">
+                  {{ 'fiscalYearManagement.currentYearTitle' | translate: { year: currentYearTitle() } }}
+                </h2>
+                <p class="fym-current__range">
+                  {{
+                    'fiscalYearManagement.currentYearRange'
+                      | translate: { start: formatDate(fy.startDate), end: formatDate(fy.endDate) }
+                  }}
+                </p>
+              </div>
+            </div>
+            <app-status-badge
+                [label]="(fy.isClosed ? 'fiscalYearManagement.statusClosed' : 'fiscalYearManagement.statusOpen') | translate"
+                [severity]="fy.isClosed ? 'secondary' : 'success'"
+              />
+          </header>
+
+          @if (periodsLoading()) {
+            <p class="fym-periods-loading">{{ 'fiscalYearManagement.periodsLoading' | translate }}</p>
+          } @else {
+            <div class="fym-period-grid">
+              @for (period of periods(); track period.publicId; let i = $index) {
+                <article
+                  class="fym-period-card"
+                  [class.fym-period-card--closed]="period.isClosed"
+                  [class.fym-period-card--current]="isCurrentPeriod(i)"
+                  [class.fym-period-card--scheduled]="isScheduledPeriod(i)"
+                >
+                  <span class="fym-period-card__code">{{ periodCardCode(period) }}</span>
+                  <span class="fym-period-card__name">{{ periodDisplayName(period) }}</span>
+                  @if (period.isClosed) {
+                    <span class="material-symbols-outlined fym-period-card__check" translate="no">check_circle</span>
+                    <span class="fym-period-card__status">{{ 'fiscalYearManagement.periodClosed' | translate }}</span>
+                    <span class="fym-period-card__date">
+                      {{ 'fiscalYearManagement.closedOn' | translate: { date: periodClosedDate(period) } }}
+                    </span>
+                  } @else if (isCurrentPeriod(i)) {
+                    <span class="fym-period-card__status fym-period-card__status--current">
+                      {{ 'fiscalYearManagement.periodCurrent' | translate }}
+                    </span>
+                    @if (hasPeriodEditPermission()) {
+                      <button type="button" class="fym-period-card__link" (click)="confirmClosePeriod(period)">
+                        {{ 'fiscalYearManagement.periodCloseLink' | translate }}
+                      </button>
+                    }
+                  } @else if (isScheduledPeriod(i)) {
+                    <span class="material-symbols-outlined fym-period-card__lock" translate="no">lock</span>
+                    <span class="fym-period-card__status">{{ 'fiscalYearManagement.periodScheduled' | translate }}</span>
+                  }
+                </article>
+              }
+            </div>
           }
         </section>
+      } @else if (!currentLoading()) {
+        <p class="fym-empty-current">{{ 'fiscalYearManagement.noCurrentYear' | translate }}</p>
+      }
 
-        <section class="surface-card fym-quick">
-          <h2 class="fym-quick__title">{{ 'fiscalYearManagement.quickActionsTitle' | translate }}</h2>
-          <app-print-export-toolbar
-            resourceCode="accounting.fiscal-year"
-            [disabled]="!currentYear()"
-            (printClick)="printTrialBalance()"
-            (exportPdfClick)="exportTrialBalancePdf()"
-            (exportExcelClick)="exportTrialBalanceExcel()"
-            (exportCsvClick)="exportTrialBalanceCsv()"
-          />
-          <button type="button" class="fym-quick__btn" [disabled]="!currentYear()" (click)="openChangeLog()">
-            <span class="material-symbols-outlined" translate="no">history</span>
-            {{ 'fiscalYearManagement.quickPeriodLog' | translate }}
-          </button>
-          <button type="button" class="fym-quick__btn fym-quick__btn--danger" (click)="confirmFinalClose()">
-            <span class="material-symbols-outlined" translate="no">lock</span>
-            {{ 'fiscalYearManagement.quickFinalClose' | translate }}
-          </button>
-        </section>
-      </aside>
+      <section class="surface-card fym-table-section">
+        <header class="fym-table-section__head">
+          <h2 class="fym-table-section__title">{{ 'fiscalYearManagement.previousYearsTitle' | translate }}</h2>
+        </header>
+        <app-table
+          stateKey="fiscal-years"
+          dataKey="publicId"
+          [value]="tableRows()"
+          [columns]="columns()"
+          [totalRecords]="listTotalCount()"
+          [loading]="loading()"
+          [lazy]="true"
+          [rows]="10"
+          [emptyTitle]="'fiscalYearManagement.empty' | translate"
+          [actionsHeader]="'fiscalYearManagement.colActions' | translate"
+          (lazyLoad)="onLazyLoad($event)"
+        >
 
-      <div class="fym-main">
-        @if (currentLoading()) {
-          <p class="fym-periods-loading">{{ 'fiscalYearManagement.periodsLoading' | translate }}</p>
-        } @else if (currentYear(); as fy) {
-          <section class="surface-card fym-current">
-            <header class="fym-current__head">
-              <div class="fym-current__title-wrap">
-                <span class="material-symbols-outlined fym-current__icon" translate="no">calendar_month</span>
-                <div>
-                  <h2 class="fym-current__title">
-                    {{ 'fiscalYearManagement.currentYearTitle' | translate: { year: currentYearTitle() } }}
-                  </h2>
-                  <p class="fym-current__range">
-                    {{
-                      'fiscalYearManagement.currentYearRange'
-                        | translate: { start: formatDate(fy.startDate), end: formatDate(fy.endDate) }
-                    }}
-                  </p>
-                </div>
-              </div>
-              @if (fy.isClosed) {
-                <span class="fym-pill fym-pill--closed">{{ 'fiscalYearManagement.statusClosed' | translate }}</span>
-              } @else {
-                <span class="fym-pill fym-pill--open">{{ 'fiscalYearManagement.statusOpen' | translate }}</span>
-              }
-            </header>
+          <ng-template appTableCell="year" let-row>
+            <button type="button" class="fym-link-btn" (click)="openDetails(row)">{{ yearLabel(row) }}</button>
+          </ng-template>
 
-            @if (periodsLoading()) {
-              <p class="fym-periods-loading">{{ 'fiscalYearManagement.periodsLoading' | translate }}</p>
-            } @else {
-              <div class="fym-period-grid">
-                @for (period of periods(); track period.publicId; let i = $index) {
-                  <article
-                    class="fym-period-card"
-                    [class.fym-period-card--closed]="period.isClosed"
-                    [class.fym-period-card--current]="isCurrentPeriod(i)"
-                    [class.fym-period-card--scheduled]="isScheduledPeriod(i)"
-                  >
-                    <span class="fym-period-card__code">{{ periodCardCode(period) }}</span>
-                    <span class="fym-period-card__name">{{ periodDisplayName(period) }}</span>
-                    @if (period.isClosed) {
-                      <span class="material-symbols-outlined fym-period-card__check" translate="no">check_circle</span>
-                      <span class="fym-period-card__status">{{ 'fiscalYearManagement.periodClosed' | translate }}</span>
-                      <span class="fym-period-card__date">
-                        {{ 'fiscalYearManagement.closedOn' | translate: { date: periodClosedDate(period) } }}
-                      </span>
-                    } @else if (isCurrentPeriod(i)) {
-                      <span class="fym-period-card__status fym-period-card__status--current">
-                        {{ 'fiscalYearManagement.periodCurrent' | translate }}
-                      </span>
-                      @if (hasPeriodEditPermission()) {
-                        <button type="button" class="fym-period-card__link" (click)="confirmClosePeriod(period)">
-                          {{ 'fiscalYearManagement.periodCloseLink' | translate }}
-                        </button>
-                      }
-                    } @else if (isScheduledPeriod(i)) {
-                      <span class="material-symbols-outlined fym-period-card__lock" translate="no">lock</span>
-                      <span class="fym-period-card__status">{{ 'fiscalYearManagement.periodScheduled' | translate }}</span>
-                    }
-                  </article>
-                }
-              </div>
-            }
-          </section>
-        } @else if (!currentLoading()) {
-          <p class="fym-empty-current">{{ 'fiscalYearManagement.noCurrentYear' | translate }}</p>
-        }
+          <ng-template appTableCell="startDate" let-row>
+            {{ formatDate(row.startDate) }}
+          </ng-template>
 
-        <section class="surface-card fym-table-section">
-          <header class="fym-table-section__head">
-            <h2 class="fym-table-section__title">{{ 'fiscalYearManagement.previousYearsTitle' | translate }}</h2>
-            <button type="button" class="fym-btn fym-btn--outline fym-btn--sm" disabled>
-              {{ 'fiscalYearManagement.filter' | translate }}
-            </button>
-          </header>
-          <div class="fym-table-scroll" [class.fym-table-scroll--busy]="loading()">
-            <table class="fym-table">
-              <thead>
-                <tr>
-                  <th scope="col">{{ 'fiscalYearManagement.colYear' | translate }}</th>
-                  <th scope="col">{{ 'fiscalYearManagement.colStart' | translate }}</th>
-                  <th scope="col">{{ 'fiscalYearManagement.colEnd' | translate }}</th>
-                  <th scope="col">{{ 'fiscalYearManagement.colStatus' | translate }}</th>
-                  <th scope="col">{{ 'fiscalYearManagement.colClosedOn' | translate }}</th>
-                  <th scope="col" class="fym-table__th-actions">{{ 'fiscalYearManagement.colActions' | translate }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @if (!loading() && pageSlice().slice.length === 0) {
-                  <tr>
-                    <td colspan="6" class="fym-table__empty">{{ 'fiscalYearManagement.empty' | translate }}</td>
-                  </tr>
-                }
-                @for (row of pageSlice().slice; track row.publicId) {
-                  <tr>
-                    <td>
-                      <button type="button" class="fym-link-btn" (click)="openDetails(row)">{{ yearLabel(row) }}</button>
-                    </td>
-                    <td>{{ formatDate(row.startDate) }}</td>
-                    <td>{{ formatDate(row.endDate) }}</td>
-                    <td>
-                      @if (row.isClosed) {
-                        <span class="fym-pill fym-pill--closed">{{ 'fiscalYearManagement.statusClosed' | translate }}</span>
-                      } @else {
-                        <span class="fym-pill fym-pill--open">{{ 'fiscalYearManagement.statusOpen' | translate }}</span>
-                      }
-                    </td>
-                    <td>{{ row.isClosed ? formatDate(row.endDate) : '—' }}</td>
-                    <td class="fym-table__actions">
-                      <button
-                        type="button"
-                        class="fym-icon-btn"
-                        (click)="openDetails(row)"
-                        [attr.aria-label]="'fiscalYearManagement.actionViewAria' | translate"
-                      >
-                        <span class="material-symbols-outlined" translate="no">visibility</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="fym-icon-btn"
-                        (click)="openDetails(row)"
-                        [attr.aria-label]="'fiscalYearManagement.actionPrintAria' | translate"
-                        disabled
-                        [attr.title]="'fiscalYearManagement.actionSoon' | translate"
-                      >
-                        <span class="material-symbols-outlined" translate="no">print</span>
-                      </button>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-          <div class="app-pagination app-pagination--in-card">
-            <p class="app-pagination__summary">
-              {{
-                'fiscalYearManagement.pagination'
-                  | translate: { from: pageSlice().from, to: pageSlice().to, total: listTotalCount() }
-              }}
-            </p>
-            <nav class="app-pagination__nav" [attr.aria-label]="'fiscalYearManagement.paginationNav' | translate">
-              <button
-                type="button"
-                class="app-pagination__btn"
-                [disabled]="listTotalCount() === 0 || pageSlice().idx <= 0 || loading()"
-                (click)="goPage(pageSlice().idx - 1)"
-              >
-                {{ 'fiscalYearManagement.paginationPrev' | translate }}
-              </button>
-              @for (p of pageNumbers(); track p) {
-                <button
-                  type="button"
-                  class="app-pagination__btn"
-                  [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
-                  [disabled]="loading()"
-                  (click)="goPage(p - 1)"
-                >
-                  {{ p }}
-                </button>
-              }
-              <button
-                type="button"
-                class="app-pagination__btn"
-                [disabled]="listTotalCount() === 0 || pageSlice().idx >= listTotalPages() - 1 || loading()"
-                (click)="goPage(pageSlice().idx + 1)"
-              >
-                {{ 'fiscalYearManagement.paginationNext' | translate }}
-              </button>
-            </nav>
-          </div>
-        </section>
-      </div>
+          <ng-template appTableCell="endDate" let-row>
+            {{ formatDate(row.endDate) }}
+          </ng-template>
+
+          <ng-template appTableCell="isClosed" let-row>
+            <app-status-badge
+                [label]="(row.isClosed ? 'fiscalYearManagement.statusClosed' : 'fiscalYearManagement.statusOpen') | translate"
+                [severity]="row.isClosed ? 'secondary' : 'success'"
+              />
+          </ng-template>
+
+          <ng-template appTableCell="closedOn" let-row>
+            {{ row.isClosed ? formatDate(row.endDate) : '—' }}
+          </ng-template>
+
+          <ng-template appTableActions let-row>
+            <app-icon-button
+                icon="pi pi-eye"
+                [ariaLabel]="'fiscalYearManagement.actionViewAria' | translate"
+                (clicked)="openDetails(row)"
+              />
+            <app-icon-button
+                icon="pi pi-print"
+                [ariaLabel]="'fiscalYearManagement.actionPrintAria' | translate"
+                [disabled]="true"
+              />
+          </ng-template>
+        </app-table>
+      </section>
     </div>
+  </div>
 
-    @if (changeLogOpen() && currentYear(); as fy) {
-      <app-fiscal-year-period-change-log [fiscalYearPublicId]="fy.publicId" (closed)="closeChangeLog()" />
-    }
+  @if (changeLogOpen() && currentYear(); as fy) {
+    <app-fiscal-year-period-change-log [fiscalYearPublicId]="fy.publicId" (closed)="closeChangeLog()" />
   }
-</div>
+
+  <app-confirm-dialog
+    listDialogs
+    [(visible)]="closePeriodConfirmVisible"
+    [message]="'fiscalYearManagement.confirmClosePeriod' | translate"
+    [confirmLabel]="'fiscalYearManagement.periodCloseLink' | translate"
+    [cancelLabel]="'brandForm.cancel' | translate"
+    [loading]="!!rowBusyPublicId()"
+    (confirmed)="executeClosePeriod()"
+  />
+
+  <app-confirm-dialog
+    listDialogs
+    [(visible)]="finalCloseConfirmVisible"
+    [message]="'fiscalYearManagement.confirmCloseYear' | translate"
+    [confirmLabel]="'fiscalYearManagement.quickFinalClose' | translate"
+    [cancelLabel]="'brandForm.cancel' | translate"
+    severity="danger"
+    [loading]="!!rowBusyPublicId()"
+    (confirmed)="executeFinalClose()"
+  />
+
+</app-list-page>

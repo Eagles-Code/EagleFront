@@ -1,19 +1,25 @@
-<div class="aelt-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="aelt-banner aelt-banner--warn" role="status">
-      {{ 'leaveTypeForm.noPermission' | translate }}
-    </div>
-  } @else {
-    <div class="aelt-shell">
-      <aside class="aelt-aside">
-        <div class="aelt-actions">
-          <button type="button" class="aelt-btn aelt-btn--primary" [disabled]="!hasSavePermission() || saving() || detailLoading()" (click)="save()">
-            {{ 'leaveTypeForm.save' | translate }}
-          </button>
-          <button type="button" class="aelt-btn aelt-btn--outline" [disabled]="saving()" (click)="cancel()">
-            {{ 'leaveTypeForm.cancel' | translate }}
-          </button>
-        </div>
+<app-form-page
+  [attr.data-locale]="lang()"
+  [title]="pageTitleKey() | translate"
+  [description]="pageSubtitleKey() | translate"
+  [loading]="detailLoading()"
+  [loadingMessage]="'leaveTypeForm.loadingDetail' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [success]="success()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'leaveTypeForm.noPermission' | translate"
+  [cancelLabel]="'leaveTypeForm.cancel' | translate"
+  [saveLabel]="'leaveTypeForm.save' | translate"
+  [saveDisabled]="!hasSavePermission()"
+  [withAside]="true"
+  (cancel)="cancel()"
+  (save)="save()"
+>
+  <span pageBreadcrumb>{{ breadcrumbKey() | translate }}</span>
+<div class="aelt-shell">
+      <aside formAside class="aelt-aside">
+        
 
         <section class="aelt-summary">
           <div class="aelt-summary__title-row">
@@ -56,27 +62,15 @@
       </aside>
 
       <main class="aelt-main">
-        <nav class="aelt-breadcrumb" aria-label="breadcrumb">
-          <a routerLink="/app">{{ 'leaveTypeForm.breadcrumbHome' | translate }}</a>
-          <span>/</span>
-          <a routerLink="/app/hr/settings">{{ 'leaveTypeForm.breadcrumbSettings' | translate }}</a>
-          <span>/</span>
-          <a routerLink="/app/hr/leave-types">{{ 'leaveTypeForm.breadcrumbList' | translate }}</a>
-          <span>/</span>
-          <strong>{{ breadcrumbKey() | translate }}</strong>
-        </nav>
+        
 
         <header class="aelt-header">
           <h1>{{ pageTitleKey() | translate }}</h1>
           <p>{{ pageSubtitleKey() | translate }}</p>
         </header>
 
-        @if (error()) {
-          <div class="aelt-banner aelt-banner--error" role="alert">{{ error() }}</div>
-        }
-        @if (success()) {
-          <div class="aelt-banner aelt-banner--ok" role="status">{{ success() }}</div>
-        }
+        
+        
         @if (detailLoading()) {
           <p class="aelt-loading">{{ 'leaveTypeForm.loadingDetail' | translate }}</p>
         }
@@ -212,5 +206,4 @@
         </div>
       </main>
     </div>
-  }
-</div>
+</app-form-page>

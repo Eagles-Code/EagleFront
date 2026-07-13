@@ -1,1 +1,6 @@
-@use '../../../purchases/goods-receipts/goods-receipt-shared';
+/* Entity-specific visuals only - page chrome lives in app-list-page. */
+
+.grn-code {
+  font-family: var(--font-family-mono, monospace);
+  font-weight: 700;
+}

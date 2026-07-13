@@ -11,7 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
-import { catchError, finalize, switchMap } from 'rxjs/operators';
+import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
@@ -24,10 +24,35 @@ import {
 } from '../../../core/models/warehouse.model';
 import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
+import {
+  AppButtonComponent,
+  AppDeleteDialogComponent,
+  AppIconButtonComponent,
+  AppListPageComponent,
+  AppStatisticCardComponent,
+  AppStatusBadgeComponent,
+  AppTableActionsDirective,
+  AppTableCellDirective,
+  AppTableComponent,
+  type AppTableColumn,
+  type AppTableLazyEvent,
+} from '../../../shared/components';
+import { appTableLazyToPageQuery } from '../../../shared/utils/app-table-lazy.util';
 
 @Component({
   selector: 'app-warehouse-management',
-  imports: [TranslatePipe],
+  imports: [
+    TranslatePipe,
+    AppListPageComponent,
+    AppStatisticCardComponent,
+    AppButtonComponent,
+    AppIconButtonComponent,
+    AppStatusBadgeComponent,
+    AppDeleteDialogComponent,
+    AppTableComponent,
+    AppTableCellDirective,
+    AppTableActionsDirective,
+  ],
   templateUrl: './warehouse-management.component.html',
   styleUrl: './warehouse-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,25 +65,28 @@ export class WarehouseManagementComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
 
-  private readonly listRequest = new Subject<void>();
+  private readonly listRequest = new Subject<AppTableLazyEvent>();
   private readonly statsRequest = new Subject<void>();
-  private searchDebounceId?: ReturnType<typeof setTimeout>;
+  private lastLazy: AppTableLazyEvent = {
+    first: 0,
+    rows: 10,
+    sortField: null,
+    sortOrder: null,
+    globalFilter: '',
+    filters: {},
+  };
 
-  protected readonly pageSize = 10;
-  protected readonly searchInput = signal('');
-  protected readonly searchQuery = signal('');
   protected readonly branchFilter = signal('');
   protected readonly includeInactive = signal(true);
-  protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
   protected readonly statsLoading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<WarehouseListItemDto[]>([]);
   protected readonly totalCount = signal(0);
-  protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
-  protected readonly clientRows = signal<WarehouseListItemDto[]>([]);
+  protected readonly deleteVisible = signal(false);
+  protected readonly pendingDelete = signal<WarehouseListItemDto | null>(null);
 
   protected readonly statTotal = signal<number | null>(null);
   protected readonly statActive = signal<number | null>(null);
@@ -67,76 +95,50 @@ export class WarehouseManagementComponent {
 
   protected readonly branches = signal<BranchLookupItem[]>([]);
 
-  protected readonly useClientPaging = computed(() => this.branchFilter().trim().length > 0);
-
-  protected readonly filteredClientRows = computed(() => {
-    const q = this.searchQuery().trim().toLowerCase();
-    let list = this.clientRows();
-    if (!this.includeInactive()) {
-      list = list.filter((r) => r.isActive);
-    }
-    if (!q) {
-      return list;
-    }
-    return list.filter((r) => {
-      const name = `${r.nameAr} ${r.nameEn} ${r.code}`.toLowerCase();
-      return name.includes(q);
-    });
+  protected readonly deleteEntityLabel = computed(() => {
+    const row = this.pendingDelete();
+    return row?.nameAr || row?.nameEn || row?.code || '';
   });
 
-  protected readonly pageSlice = computed(() => {
-    if (this.useClientPaging()) {
-      const all = this.filteredClientRows();
-      const total = all.length;
-      const idx = this.pageIndex();
-      const ps = this.pageSize;
-      const slice = all.slice(idx * ps, idx * ps + ps);
-      if (total === 0) {
-        return { from: 0, to: 0, idx, slice };
-      }
-      return { from: idx * ps + 1, to: Math.min(total, (idx + 1) * ps), idx, slice };
-    }
-    const total = this.totalCount();
-    const idx = this.pageIndex();
-    const ps = this.pageSize;
-    const slice = this.rows();
-    if (total === 0) {
-      return { from: 0, to: 0, idx, slice };
-    }
-    const from = idx * ps + 1;
-    const to = Math.min(total, (idx + 1) * ps);
-    return { from, to, idx, slice };
-  });
-
-  protected readonly displayTotalCount = computed(() =>
-    this.useClientPaging() ? this.filteredClientRows().length : this.totalCount(),
-  );
-
-  protected readonly displayTotalPages = computed(() => {
-    if (this.useClientPaging()) {
-      const n = this.filteredClientRows().length;
-      return n === 0 ? 0 : Math.ceil(n / this.pageSize);
-    }
-    return this.totalPages();
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.displayTotalPages();
-    if (n <= 0) {
-      return [];
-    }
-    return Array.from({ length: n }, (_, i) => i + 1);
-  });
+  protected readonly columns = computed<AppTableColumn[]>(() => [
+    {
+      field: 'code',
+      header: this.i18n.translate('warehouseManagement.colCode'),
+      minWidth: '8rem',
+    },
+    {
+      field: 'name',
+      header: this.i18n.translate('warehouseManagement.colName'),
+      minWidth: '14rem',
+    },
+    {
+      field: 'branchPublicId',
+      header: this.i18n.translate('warehouseManagement.colBranch'),
+      minWidth: '12rem',
+    },
+    {
+      field: 'costingMethod',
+      header: this.i18n.translate('warehouseManagement.colCosting'),
+      minWidth: '10rem',
+    },
+    {
+      field: 'isActive',
+      header: this.i18n.translate('warehouseManagement.colStatus'),
+      minWidth: '9rem',
+    },
+  ]);
 
   constructor() {
     this.listRequest
       .pipe(
-        switchMap(() => {
+        switchMap((event) => {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
           this.loading.set(true);
           this.error.set(null);
+          this.lastLazy = event;
+          const page = appTableLazyToPageQuery(event);
           const branch = this.branchFilter().trim();
           if (branch) {
             return this.warehousesApi
@@ -145,15 +147,30 @@ export class WarehouseManagementComponent {
                 includeInactive: this.includeInactive(),
               })
               .pipe(
-                catchError(() => of([] as WarehouseListItemDto[])),
+                map((items) => {
+                  const q = page.search.toLowerCase();
+                  let list = items as WarehouseListItemDto[];
+                  if (!this.includeInactive()) {
+                    list = list.filter((r) => r.isActive);
+                  }
+                  if (q) {
+                    list = list.filter((r) => {
+                      const name = `${r.nameAr} ${r.nameEn} ${r.code}`.toLowerCase();
+                      return name.includes(q);
+                    });
+                  }
+                  const slice = list.slice(event.first, event.first + page.pageSize);
+                  return { items: slice, totalCount: list.length };
+                }),
+                catchError(() => of({ items: [] as WarehouseListItemDto[], totalCount: 0 })),
                 finalize(() => this.loading.set(false)),
               );
           }
           return this.warehousesApi
             .listPaged({
-              pageNumber: this.pageIndex() + 1,
-              pageSize: this.pageSize,
-              search: this.searchQuery() || null,
+              pageNumber: page.pageNumber,
+              pageSize: page.pageSize,
+              search: page.search || null,
               includeInactive: this.includeInactive(),
             })
             .pipe(finalize(() => this.loading.set(false)));
@@ -162,24 +179,12 @@ export class WarehouseManagementComponent {
       )
       .subscribe({
         next: (result) => {
-          if (this.useClientPaging()) {
-            const items = result as WarehouseListItemDto[];
-            this.clientRows.set(items);
-            const total = this.filteredClientRows().length;
-            this.totalCount.set(total);
-            this.totalPages.set(total === 0 ? 0 : Math.ceil(total / this.pageSize));
-            return;
-          }
-          const pr = result as { items: WarehouseListItemDto[]; totalCount: number; totalPages: number };
-          this.rows.set(pr.items ?? []);
-          this.totalCount.set(pr.totalCount ?? 0);
-          this.totalPages.set(pr.totalPages ?? 0);
+          this.rows.set(result.items ?? []);
+          this.totalCount.set(result.totalCount ?? 0);
         },
         error: (err: unknown) => {
           this.rows.set([]);
-          this.clientRows.set([]);
           this.totalCount.set(0);
-          this.totalPages.set(0);
           this.error.set(this.resolveListError(err));
         },
       });
@@ -228,12 +233,6 @@ export class WarehouseManagementComponent {
       });
 
     afterNextRender(() => this.ensureUserThenLoad());
-
-    this.destroyRef.onDestroy(() => {
-      if (this.searchDebounceId) {
-        clearTimeout(this.searchDebounceId);
-      }
-    });
   }
 
   protected hasViewPermission(): boolean {
@@ -250,6 +249,10 @@ export class WarehouseManagementComponent {
 
   protected hasDeletePermission(): boolean {
     return this.auth.hasPermission('Core.Warehouse.Delete');
+  }
+
+  protected onLazyLoad(event: AppTableLazyEvent): void {
+    this.listRequest.next(event);
   }
 
   protected rowActionsBlocked(row: WarehouseListItemDto): boolean {
@@ -304,63 +307,56 @@ export class WarehouseManagementComponent {
     void this.router.navigateByUrl('/app/inventory-warehouses/new');
   }
 
-  protected confirmDelete(row: WarehouseListItemDto): void {
+  protected askDelete(row: WarehouseListItemDto): void {
     if (!this.hasDeletePermission()) {
       return;
     }
-    const msg = this.i18n.translate('warehouseManagement.confirmDelete');
-    if (!globalThis.confirm?.(msg)) {
+    this.pendingDelete.set(row);
+    this.deleteVisible.set(true);
+  }
+
+  protected executeDelete(): void {
+    const row = this.pendingDelete();
+    if (!row || !this.hasDeletePermission()) {
       return;
     }
     this.rowBusyPublicId.set(row.publicId);
     this.warehousesApi
       .delete(row.publicId)
-      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => {
+          this.rowBusyPublicId.set(null);
+          this.deleteVisible.set(false);
+          this.pendingDelete.set(null);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => this.refreshData(),
         error: (err: unknown) => this.error.set(this.resolveListError(err)),
       });
   }
 
-  protected onSearchInput(value: string): void {
-    this.searchInput.set(value);
-    if (this.searchDebounceId) {
-      clearTimeout(this.searchDebounceId);
-    }
-    this.searchDebounceId = setTimeout(() => {
-      this.searchQuery.set(this.searchInput());
-      this.pageIndex.set(0);
-      this.requestListLoad();
-    }, 350);
-  }
-
   protected onBranchChange(value: string): void {
     this.branchFilter.set(value);
-    this.pageIndex.set(0);
-    this.requestListLoad();
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
   }
 
   protected onIncludeInactiveChange(checked: boolean): void {
     this.includeInactive.set(checked);
-    this.pageIndex.set(0);
-    this.requestListLoad();
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
   }
 
   protected refresh(): void {
-    this.searchInput.set('');
-    this.searchQuery.set('');
     this.branchFilter.set('');
     this.includeInactive.set(true);
-    this.pageIndex.set(0);
-    this.refreshData();
-  }
-
-  protected goPage(p: number): void {
-    const max = Math.max(0, this.displayTotalPages() - 1);
-    this.pageIndex.set(Math.max(0, Math.min(max, p)));
-    if (!this.useClientPaging()) {
-      this.requestListLoad();
-    }
+    this.listRequest.next({
+      ...this.lastLazy,
+      first: 0,
+      globalFilter: '',
+      filters: {},
+    });
+    this.requestStats();
   }
 
   protected statDisplay(v: number | null): string {
@@ -425,14 +421,7 @@ export class WarehouseManagementComponent {
       return;
     }
     this.requestStats();
-    this.requestListLoad();
-  }
-
-  private requestListLoad(): void {
-    if (!this.hasViewPermission()) {
-      return;
-    }
-    this.listRequest.next();
+    this.listRequest.next(this.lastLazy);
   }
 
   private requestStats(): void {

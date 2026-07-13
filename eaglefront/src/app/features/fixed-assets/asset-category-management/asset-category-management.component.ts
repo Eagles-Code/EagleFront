@@ -26,6 +26,7 @@ import { mapListRowsToDocument } from '../../../core/print-export/mappers/list-r
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
 import { BaseReportComponent } from '../../../core/reporting/base-report.component';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { AppListPageComponent, AppConfirmDialogComponent } from '../../../shared/components';
 import {
   assetCategoryIcon,
   depreciationMethodLabelKey,
@@ -35,7 +36,7 @@ import {
 
 @Component({
   selector: 'app-asset-category-management',
-  imports: [DecimalPipe, TranslatePipe, PrintExportToolbarComponent],
+  imports: [AppListPageComponent, AppConfirmDialogComponent, DecimalPipe, TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './asset-category-management.component.html',
   styleUrl: './asset-category-management.component.scss',
 })
@@ -62,6 +63,8 @@ export class AssetCategoryManagementComponent extends BaseReportComponent {
   protected readonly statsRows = signal<AssetCategoryListItemDto[]>([]);
   protected readonly statsTotalCount = signal(0);
   protected readonly rowBusyId = signal<string | null>(null);
+  protected readonly deleteConfirmVisible = signal(false);
+  protected readonly pendingDeleteRow = signal<AssetCategoryListItemDto | null>(null);
   protected readonly filtersOpen = signal(false);
 
   protected readonly draftSearch = signal('');
@@ -220,11 +223,24 @@ export class AssetCategoryManagementComponent extends BaseReportComponent {
   protected confirmDelete(row: AssetCategoryListItemDto, event: Event): void {
     event.stopPropagation();
     if (!this.hasDeletePermission()) return;
-    if (!globalThis.confirm?.(this.i18n.translate('fixedAssets.common.confirmDelete'))) return;
+    this.pendingDeleteRow.set(row);
+    this.deleteConfirmVisible.set(true);
+  }
+
+  protected executeDelete(): void {
+    const row = this.pendingDeleteRow();
+    if (!row || !this.hasDeletePermission()) return;
     this.rowBusyId.set(row.publicId);
     this.api
       .delete(row.publicId)
-      .pipe(finalize(() => this.rowBusyId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => {
+          this.rowBusyId.set(null);
+          this.deleteConfirmVisible.set(false);
+          this.pendingDeleteRow.set(null);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => this.refreshAll(),
         error: (err: unknown) => this.error.set(this.resolveError(err)),

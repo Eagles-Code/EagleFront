@@ -1,37 +1,23 @@
-<div class="bm-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn" role="status">
-      {{ 'invoicePaymentManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="bm-masthead">
-      <div class="bm-masthead__intro">
-        <h1 class="bm-masthead__title">{{ 'invoicePaymentManagement.pageTitle' | translate }}</h1>
-        <p class="bm-masthead__breadcrumb">{{ 'invoicePaymentManagement.breadcrumb' | translate }}</p>
-        <p class="bm-masthead__description">{{ 'invoicePaymentManagement.pageDescription' | translate }}</p>
-      </div>
-      <div class="ipm-masthead__actions">
-        <button
-          type="button"
-          class="bm-btn bm-btn--outline"
-          [disabled]="exportBusy() || !hasExportPermission()"
-          (click)="exportReport()"
-        >
-          <span class="material-symbols-outlined" translate="no">download</span>
-          {{ 'invoicePaymentManagement.export' | translate }}
-        </button>
-        <button type="button" class="bm-btn bm-btn--primary" [disabled]="!hasCreatePermission()" (click)="openPicker()">
-          <span class="material-symbols-outlined" translate="no">add_circle</span>
-          {{ 'invoicePaymentManagement.addPayment' | translate }}
-        </button>
-      </div>
-    </header>
+<app-list-page
+  [title]="'invoicePaymentManagement.pageTitle' | translate"
+  [description]="'invoicePaymentManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'invoicePaymentManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'invoicePaymentManagement.breadcrumb' | translate }}</span>
+  <app-button pageActions [label]="'invoicePaymentManagement.export' | translate" icon="pi pi-download" variant="outlined" [disabled]="exportBusy() || !hasExportPermission()" [loading]="exportBusy()" (clicked)="exportReport()" />
 
-    @if (error()) {
-      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    <div class="bm-stats" role="group" [attr.aria-label]="'invoicePaymentManagement.statsAria' | translate">
+  <app-button
+    pageActions
+    [label]="'invoicePaymentManagement.addPayment' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    [ariaLabel]="'invoicePaymentManagement.addPayment' | translate"
+    (clicked)="openPicker()"
+  />
+<div listStats class="bm-stats" role="group" [attr.aria-label]="'invoicePaymentManagement.statsAria' | translate">
       <div class="surface-card bm-stat">
         <div class="bm-stat__icon-wrap">
           <span class="material-symbols-outlined" translate="no">payments</span>
@@ -87,7 +73,7 @@
       </div>
     </div>
 
-    <div class="surface-card tx-filters">
+    <div listFilters class="surface-card tx-filters">
       <div class="tx-filters__row">
         <label class="tx-filters__field">
           <span class="tx-filters__label">{{ 'invoicePaymentManagement.filterMethod' | translate }}</span>
@@ -146,15 +132,7 @@
         <button type="button" class="bm-btn bm-btn--ghost bm-btn--sm" (click)="resetFilters()">
           {{ 'invoicePaymentManagement.reset' | translate }}
         </button>
-        <button
-          type="button"
-          class="bm-icon-btn"
-          [disabled]="loading() || summaryLoading()"
-          (click)="reload()"
-          [attr.aria-label]="'invoicePaymentManagement.refresh' | translate"
-        >
-          <span class="material-symbols-outlined" [class.bm-spin]="loading() || summaryLoading()" translate="no">refresh</span>
-        </button>
+        <app-icon-button icon="pi pi-refresh" [disabled]="loading() || summaryLoading()" [loading]="loading()" (clicked)="reload()" [ariaLabel]="'invoicePaymentManagement.refresh' | translate" />
       </div>
     </div>
 
@@ -267,11 +245,10 @@
         </p>
       </section>
     </div>
-  }
 
   <app-invoice-payment-picker-modal
     [open]="pickerOpen()"
     (picked)="onInvoicePicked($event)"
     (closed)="closePicker()"
   />
-</div>
+</app-list-page>

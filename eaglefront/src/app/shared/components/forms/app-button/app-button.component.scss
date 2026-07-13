@@ -1,0 +1,21 @@
+@use '../../_base/component' as *;
+
+:host {
+  display: inline-flex;
+
+  &.app-control--loading {
+    @include app-loading-overlay;
+  }
+
+  button,
+  p-button {
+    @include app-control-states;
+    @include app-focus-ring;
+  }
+}
+
+:host([data-fluid='true']),
+:host(.app-button--fluid) {
+  display: flex;
+  inline-size: 100%;
+}

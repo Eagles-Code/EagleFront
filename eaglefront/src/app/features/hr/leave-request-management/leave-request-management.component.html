@@ -1,22 +1,21 @@
-<div class="lrm-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="lrm-banner lrm-banner--warn" role="status">{{ 'leaveRequests.noPermission' | translate }}</div>
-  } @else {
-    <header class="lrm-header surface-card">
-      <div>
-        <p class="lrm-kicker">{{ 'leaveRequests.moduleTitle' | translate }}</p>
-        <h1>{{ 'leaveRequests.pageTitle' | translate }}</h1>
-        <p>{{ 'leaveRequests.pageDescription' | translate }}</p>
-      </div>
-      <button type="button" class="lrm-btn lrm-btn--primary" [disabled]="!hasCreatePermission()" (click)="openCreate()">
-        <span class="material-symbols-outlined" translate="no">add</span>
-        {{ 'leaveRequests.newRequest' | translate }}
-      </button>
-    </header>
+<app-list-page
+  [title]="'leaveRequests.pageTitle' | translate"
+  [description]="'leaveRequests.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'leaveRequests.noPermission' | translate"
+  [attr.data-locale]="i18n.lang()"
+>
+  <span pageBreadcrumb>{{ 'leaveRequests.moduleTitle' | translate }}</span>
 
-    @if (error()) {
-      <div class="lrm-banner lrm-banner--error" role="alert">{{ error() }}</div>
-    }
+  <app-button
+    pageActions
+    [label]="'leaveRequests.newRequest' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    (clicked)="openCreate()"
+  />
 
     <nav class="lrm-tabs" role="tablist">
       <button type="button" class="lrm-tab" [class.lrm-tab--active]="activeTab() === 'all'" (click)="setTab('all')">
@@ -167,5 +166,4 @@
         <strong>{{ totalRequestedDays() }}</strong>
       </article>
     </section>
-  }
-</div>
+</app-list-page>

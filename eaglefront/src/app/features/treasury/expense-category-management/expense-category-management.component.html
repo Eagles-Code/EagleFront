@@ -1,32 +1,22 @@
-<div class="ecm-page">
-  @if (!hasViewPermission()) {
-    <div class="ecm-banner ecm-banner--warn" role="status">
-      {{ 'expenseCategoryManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="ecm-masthead">
-      <div class="ecm-masthead__intro">
-        <h1 class="ecm-masthead__title">{{ 'expenseCategoryManagement.pageTitle' | translate }}</h1>
-        <p class="ecm-masthead__breadcrumb">{{ 'expenseCategoryManagement.breadcrumb' | translate }}</p>
-        <p class="ecm-masthead__description">{{ 'expenseCategoryManagement.pageDescription' | translate }}</p>
-      </div>
-      <button
-        type="button"
-        class="ecm-btn ecm-btn--primary"
-        [disabled]="!hasCreatePermission()"
-        (click)="openCreate()"
-        [attr.aria-label]="'expenseCategoryManagement.addCategoryAria' | translate"
-      >
-        <span class="material-symbols-outlined" translate="no">add</span>
-        {{ 'expenseCategoryManagement.addCategory' | translate }}
-      </button>
-    </header>
+<app-list-page
+  [title]="'expenseCategoryManagement.pageTitle' | translate"
+  [description]="'expenseCategoryManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'expenseCategoryManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'expenseCategoryManagement.breadcrumb' | translate }}</span>
 
-    @if (error()) {
-      <div class="ecm-banner ecm-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    <div class="ecm-stats" role="group" [attr.aria-label]="'expenseCategoryManagement.statsAria' | translate">
+  <app-button
+    pageActions
+    [label]="'expenseCategoryManagement.addCategory' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    [ariaLabel]="'expenseCategoryManagement.addCategoryAria' | translate"
+    (clicked)="openCreate()"
+  />
+<div listStats class="ecm-stats" role="group" [attr.aria-label]="'expenseCategoryManagement.statsAria' | translate">
       <div class="surface-card ecm-stat">
         <div class="ecm-stat__icon-wrap">
           <span class="material-symbols-outlined" translate="no">category</span>
@@ -65,7 +55,7 @@
       </div>
     </div>
 
-    <div class="ecm-toolbar surface-card">
+    <div listFilters class="ecm-toolbar surface-card">
       <label class="ecm-toolbar__search">
         <span class="material-symbols-outlined ecm-toolbar__search-icon" translate="no">search</span>
         <input
@@ -97,15 +87,7 @@
           <span class="material-symbols-outlined" translate="no">download</span>
           {{ 'expenseCategoryManagement.export' | translate }}
         </button>
-        <button
-          type="button"
-          class="ecm-icon-btn"
-          [disabled]="loading()"
-          (click)="refresh()"
-          [attr.aria-label]="'expenseCategoryManagement.refreshAria' | translate"
-        >
-          <span class="material-symbols-outlined" [class.ecm-spin]="loading()" translate="no">refresh</span>
-        </button>
+        <app-icon-button icon="pi pi-refresh" [disabled]="loading()" [loading]="loading()" (clicked)="refresh()" [ariaLabel]="'expenseCategoryManagement.refreshAria' | translate" />
       </div>
     </div>
 
@@ -234,5 +216,13 @@
       </h2>
       <p class="ecm-guide__body">{{ 'expenseCategoryManagement.guideBody' | translate }}</p>
     </section>
-  }
-</div>
+<app-confirm-dialog
+    listDialogs
+    [(visible)]="deleteVisible"
+    [message]="'expenseCategoryManagement.confirmDelete' | translate"
+    [confirmLabel]="'expenseCategoryManagement.actionDeleteAria' | translate"
+    severity="danger"
+    [loading]="!!rowBusyPublicId()"
+    (confirmed)="executeDelete()"
+  />
+</app-list-page>

@@ -23,10 +23,11 @@ import {
 import { ApiBusinessError } from '../../../../core/errors/api-business.error';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { AppFormPageComponent } from '../../../../shared/components';
 
 @Component({
   selector: 'app-add-edit-lead',
-  imports: [ReactiveFormsModule, TranslatePipe, RouterLink],
+  imports: [ReactiveFormsModule, TranslatePipe, RouterLink, AppFormPageComponent],
   templateUrl: './add-edit-lead.component.html',
   styleUrl: './add-edit-lead.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -84,6 +85,10 @@ export class AddEditLeadComponent {
   protected hasPermission(): boolean {
     const p = this.isEdit() ? CRM_LEAD_PERMISSIONS.edit : CRM_LEAD_PERMISSIONS.create;
     return this.auth.hasPermission(p) || this.auth.tokenHasPermission(p);
+  }
+
+  protected cancel(): void {
+    void this.router.navigateByUrl('/app/crm/leads');
   }
 
   protected submit(): void {

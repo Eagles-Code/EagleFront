@@ -30,9 +30,11 @@ import { normalizeGuidString } from '../../../core/organizations/organization-dt
 import { SafesService } from '../../../core/treasury/safes.service';
 import { formatMoney } from '../../partners/partner.util';
 
+import { AppFormPageComponent } from '../../../shared/components';
+
 @Component({
   selector: 'app-add-edit-safe',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppFormPageComponent],
   templateUrl: './add-edit-safe.component.html',
   styleUrl: './add-edit-safe.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

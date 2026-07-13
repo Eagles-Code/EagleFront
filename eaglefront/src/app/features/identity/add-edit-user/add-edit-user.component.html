@@ -1,31 +1,20 @@
-<div class="identity-page">
-  <nav class="identity-page__crumbs" aria-label="{{ 'userForm.breadcrumbAria' | translate }}">
-    <a routerLink="/app" class="identity-page__crumb">{{ 'userForm.crumbHome' | translate }}</a>
-    <span class="identity-page__crumb-sep" aria-hidden="true">/</span>
-    <a routerLink="/app/user-management" class="identity-page__crumb">{{ 'userForm.crumbUsers' | translate }}</a>
-    <span class="identity-page__crumb-sep" aria-hidden="true">/</span>
-    <span class="identity-page__crumb identity-page__crumb--current">
-      @if (isCreate()) {
-        {{ 'userForm.crumbCreate' | translate }}
-      } @else {
-        {{ 'userForm.crumbEdit' | translate }}
-      }
-    </span>
-  </nav>
-
-  @if (!hasSavePermission()) {
-    <div class="identity-banner identity-banner--warn" role="status">
-      @if (isCreate()) {
-        {{ 'userForm.noCreatePermission' | translate }}
-      } @else {
-        {{ 'userForm.noEditPermission' | translate }}
-      }
-    </div>
-  }
-
-  @if (error()) {
-    <div class="identity-banner identity-banner--error" role="alert">{{ error() }}</div>
-  }
+<app-form-page
+  [title]="pageTitleKey() | translate"
+  [description]="'userForm.subtitle' | translate"
+  [loading]="catalogLoading()"
+  [loadingMessage]="'userForm.loading' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [noPermission]="!hasSavePermission()"
+  [permissionTitle]="permissionTitleKey() | translate"
+  [cancelLabel]="'userForm.cancel' | translate"
+  [saveLabel]="'userForm.save' | translate"
+  [saveDisabled]="!hasSavePermission()"
+  [withAside]="true"
+  (cancel)="cancel()"
+  (save)="submit()"
+>
+  <span pageBreadcrumb>{{ breadcrumbKey() | translate }}</span>
 
   @if (rolesLoadFailed()) {
     <div class="identity-banner identity-banner--warn" role="status">{{ 'userForm.rolesLoadHint' | translate }}</div>
@@ -35,41 +24,36 @@
     <div class="identity-banner identity-banner--warn" role="status">{{ 'userForm.branchesLoadHint' | translate }}</div>
   }
 
-  @if (catalogLoading()) {
-    <p class="identity-page__loading">{{ 'userForm.loading' | translate }}</p>
-  } @else {
-    @if (userDetailLoading()) {
-      <p class="identity-page__loading identity-page__loading--sub">{{ 'userForm.loadingUserProfile' | translate }}</p>
-    }
-    <header class="identity-page__masthead">
-      <div class="identity-page__intro">
-        <h1 class="identity-page__title">
-          @if (isCreate()) {
-            {{ 'userForm.titleCreate' | translate }}
-          } @else {
-            {{ 'userForm.titleEdit' | translate }}
-          }
-        </h1>
-        <p class="identity-page__lede">{{ 'userForm.subtitle' | translate }}</p>
-      </div>
-      <div class="identity-page__actions">
-        <button type="button" class="identity-btn identity-btn--outline" (click)="cancel()" [disabled]="saving()">
-          {{ 'userForm.cancel' | translate }}
-        </button>
-        <button
-          type="button"
-          class="identity-btn identity-btn--primary"
-          (click)="submit()"
-          [disabled]="saving() || !hasSavePermission()"
-        >
-          {{ saving() ? ('userForm.saving' | translate) : ('userForm.save' | translate) }}
-        </button>
-      </div>
-    </header>
+  <app-card formAside>
+    <div class="identity-preview">
+      <div class="identity-preview__avatar" aria-hidden="true">{{ initialsPreview() }}</div>
+      <p class="identity-preview__name">{{ userFormUi().fullNameAr || '—' }}</p>
+      <p class="identity-preview__sub">{{ userFormUi().fullNameEn || '—' }}</p>
+      <p class="identity-preview__mono">&#64;{{ userFormUi().userName || '—' }}</p>
+    </div>
+  </app-card>
 
-    <div class="identity-layout">
-      <div class="identity-layout__main" [formGroup]="form">
-        <section class="surface-card identity-card">
+  <app-card formAside>
+    <section class="identity-security" aria-labelledby="identity-security-title">
+      <div class="identity-security__score" aria-hidden="true">
+        {{ 'shell.profile.securityScore' | translate: { percent: securityPercent() } }}
+      </div>
+      <div class="identity-security__body">
+        <h2 id="identity-security-title" class="identity-security__title">{{ 'shell.profile.securityTitle' | translate }}</h2>
+        <p class="identity-security__text">{{ 'userForm.securityBody' | translate }}</p>
+      </div>
+      <div class="identity-security__icon" aria-hidden="true">
+        <span class="material-symbols-outlined" translate="no">shield_lock</span>
+      </div>
+    </section>
+  </app-card>
+
+  @if (userDetailLoading()) {
+    <p class="identity-page__loading--sub">{{ 'userForm.loadingUserProfile' | translate }}</p>
+  }
+
+  <div [formGroup]="form">
+        <app-card>
           <h2 class="identity-card__title">
             <span class="material-symbols-outlined identity-card__icon" translate="no">badge</span>
             {{ 'userForm.sectionAccount' | translate }}
@@ -111,9 +95,9 @@
               />
             </label>
           </div>
-        </section>
+        </app-card>
 
-        <section class="surface-card identity-card">
+        <app-card>
           <h2 class="identity-card__title">
             <span class="material-symbols-outlined identity-card__icon" translate="no">person</span>
             {{ 'userForm.sectionPersonal' | translate }}
@@ -169,9 +153,9 @@
               </label>
             </div>
           </div>
-        </section>
+        </app-card>
 
-        <section class="surface-card identity-card">
+        <app-card>
           <h2 class="identity-card__title">
             <span class="material-symbols-outlined identity-card__icon" translate="no">admin_panel_settings</span>
             {{ 'userForm.sectionPermissions' | translate }}
@@ -245,29 +229,6 @@
               </button>
             </div>
           </div>
-        </section>
-      </div>
-
-      <aside class="identity-layout__aside">
-        <section class="surface-card identity-preview">
-          <div class="identity-preview__avatar" aria-hidden="true">{{ initialsPreview() }}</div>
-          <p class="identity-preview__name">{{ userFormUi().fullNameAr || '—' }}</p>
-          <p class="identity-preview__sub">{{ userFormUi().fullNameEn || '—' }}</p>
-          <p class="identity-preview__mono">&#64;{{ userFormUi().userName || '—' }}</p>
-        </section>
-        <section class="identity-security" aria-labelledby="identity-security-title">
-          <div class="identity-security__score" aria-hidden="true">
-            {{ 'shell.profile.securityScore' | translate: { percent: securityPercent() } }}
-          </div>
-          <div class="identity-security__body">
-            <h2 id="identity-security-title" class="identity-security__title">{{ 'shell.profile.securityTitle' | translate }}</h2>
-            <p class="identity-security__text">{{ 'userForm.securityBody' | translate }}</p>
-          </div>
-          <div class="identity-security__icon" aria-hidden="true">
-            <span class="material-symbols-outlined" translate="no">shield_lock</span>
-          </div>
-        </section>
-      </aside>
-    </div>
-  }
-</div>
+        </app-card>
+  </div>
+</app-form-page>

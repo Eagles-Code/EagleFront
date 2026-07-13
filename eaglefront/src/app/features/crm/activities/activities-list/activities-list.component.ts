@@ -19,12 +19,29 @@ import { CRM_ACTIVITY_PERMISSIONS } from '../../../../core/crm/crm-lead-permissi
 import { ApiBusinessError } from '../../../../core/errors/api-business.error';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import {
+  AppTableActionsDirective,
+  AppTableCellDirective,
+  AppTableComponent,
+  AppTableToolbarStartDirective,
+  type AppTableColumn,
+  type AppTableLazyEvent,
+} from '../../../../shared/components';
+import { appTableLazyToPageQuery } from '../../../../shared/utils/app-table-lazy.util';
 import { ScheduleActivityModalComponent } from '../../shared/schedule-activity-modal/schedule-activity-modal.component';
 import { activityTypeBadgeClass, activityTypeLabel, formatCrmDate } from '../../crm.util';
 
 @Component({
   selector: 'app-activities-list',
-  imports: [TranslatePipe, RouterLink, ScheduleActivityModalComponent],
+  imports: [
+    TranslatePipe,
+    RouterLink,
+    ScheduleActivityModalComponent,
+    AppTableComponent,
+    AppTableCellDirective,
+    AppTableActionsDirective,
+    AppTableToolbarStartDirective,
+  ],
   templateUrl: './activities-list.component.html',
   styleUrl: './activities-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,10 +52,16 @@ export class ActivitiesListComponent {
   private readonly activitiesApi = inject(CrmActivitiesService);
   private readonly destroyRef = inject(DestroyRef);
 
-  private readonly listRequest = new Subject<void>();
+  private readonly listRequest = new Subject<AppTableLazyEvent>();
+  private lastLazy: AppTableLazyEvent = {
+    first: 0,
+    rows: 15,
+    sortField: null,
+    sortOrder: null,
+    globalFilter: '',
+    filters: {},
+  };
 
-  protected readonly pageSize = 15;
-  protected readonly pageIndex = signal(0);
   protected readonly completedFilter = signal<string>('all');
   protected readonly typeFilter = signal<string>('all');
   protected readonly showScheduleModal = signal(false);
@@ -47,25 +70,54 @@ export class ActivitiesListComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<CrmActivityListItemDto[]>([]);
   protected readonly totalCount = signal(0);
-  protected readonly totalPages = signal(0);
 
   protected readonly lang = computed(() => this.i18n.lang());
   protected readonly CrmActivityType = CrmActivityType;
 
+  protected readonly columns = computed<AppTableColumn[]>(() => [
+    {
+      field: 'subject',
+      header: this.i18n.translate('crm.activities.colSubject'),
+      minWidth: '12rem',
+    },
+    {
+      field: 'activityType',
+      header: this.i18n.translate('crm.activities.colType'),
+      minWidth: '8rem',
+    },
+    {
+      field: 'dueDate',
+      header: this.i18n.translate('crm.activities.colDue'),
+      minWidth: '9rem',
+    },
+    {
+      field: 'assignedToEmployeeNameEn',
+      header: this.i18n.translate('crm.activities.colAssignee'),
+      minWidth: '10rem',
+    },
+    {
+      field: 'isCompleted',
+      header: this.i18n.translate('crm.leads.colStatus'),
+      minWidth: '8rem',
+    },
+  ]);
+
   constructor() {
     this.listRequest
       .pipe(
-        switchMap(() => {
+        switchMap((event) => {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
           this.loading.set(true);
+          this.lastLazy = event;
+          const q = appTableLazyToPageQuery(event);
           const completed = this.completedFilter();
           const type = this.typeFilter();
           return this.activitiesApi
             .listPaged({
-              pageNumber: this.pageIndex() + 1,
-              pageSize: this.pageSize,
+              pageNumber: q.pageNumber,
+              pageSize: q.pageSize,
               activityType: type === 'all' ? null : (Number(type) as CrmActivityListItemDto['activityType']),
               isCompleted: completed === 'all' ? null : completed === 'done',
             })
@@ -77,10 +129,10 @@ export class ActivitiesListComponent {
         next: (result) => {
           this.rows.set(result.items ?? []);
           this.totalCount.set(result.totalCount ?? 0);
-          this.totalPages.set(result.totalPages ?? 0);
         },
         error: (err: unknown) => {
           this.rows.set([]);
+          this.totalCount.set(0);
           this.error.set(this.resolveError(err));
         },
       });
@@ -101,6 +153,10 @@ export class ActivitiesListComponent {
   protected hasEditPermission(): boolean {
     const p = CRM_ACTIVITY_PERMISSIONS.edit;
     return this.auth.hasPermission(p) || this.auth.tokenHasPermission(p);
+  }
+
+  protected onLazyLoad(event: AppTableLazyEvent): void {
+    this.listRequest.next(event);
   }
 
   protected typeLabel(type: number): string {
@@ -154,20 +210,14 @@ export class ActivitiesListComponent {
   }
 
   protected onFilterChange(): void {
-    this.pageIndex.set(0);
-    this.refresh();
-  }
-
-  protected goPage(p: number): void {
-    this.pageIndex.set(Math.max(0, Math.min(this.totalPages() - 1, p)));
-    this.listRequest.next();
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
   }
 
   protected refresh(): void {
     if (!this.hasViewPermission()) {
       return;
     }
-    this.listRequest.next();
+    this.listRequest.next(this.lastLazy);
   }
 
   private resolveError(err: unknown): string {

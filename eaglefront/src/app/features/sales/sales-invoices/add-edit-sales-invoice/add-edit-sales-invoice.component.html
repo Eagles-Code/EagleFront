@@ -1,51 +1,53 @@
-<div class="sales-invoice-screen itf-page sif-page">
-  @if (!canAccessPage()) {
-    <div class="itf-banner itf-banner--warn">{{ 'salesInvoiceForm.noPermission' | translate }}</div>
-  } @else {
-    <nav class="itf-breadcrumb" aria-label="مسار التنقل">
-      <a routerLink="/app/sales/invoices">{{ 'salesInvoiceForm.breadcrumbList' | translate }}</a>
-      <span class="material-symbols-outlined itf-breadcrumb__chevron" translate="no">chevron_left</span>
-      <span class="itf-breadcrumb__current">{{ (isCreate() ? 'salesInvoiceForm.breadcrumbNew' : 'salesInvoiceForm.breadcrumbEdit') | translate }}</span>
-    </nav>
+<app-form-page
+  class="sales-invoice-screen itf-page sif-page"
+  [title]="(isCreate() ? 'salesInvoiceForm.pageTitleNew' : 'salesInvoiceForm.pageTitleEdit') | translate"
+  [description]="'salesInvoiceForm.pageSubtitle' | translate"
+  [loading]="loading()"
+  [loadingMessage]="'salesInvoiceForm.loading' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [success]="success()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'salesInvoiceForm.noPermission' | translate"
+  [showDefaultActions]="false"
+>
+  <span pageBreadcrumb>{{ (isCreate() ? 'salesInvoiceForm.breadcrumbNew' : 'salesInvoiceForm.breadcrumbEdit') | translate }}</span>
 
-    <div class="sif-hero">
-      <header class="itf-page-header">
-        <h1 class="itf-page-title">{{ (isCreate() ? 'salesInvoiceForm.pageTitleNew' : 'salesInvoiceForm.pageTitleEdit') | translate }}</h1>
-        <p class="itf-page-subtitle">{{ 'salesInvoiceForm.pageSubtitle' | translate }}</p>
-        @if (documentNo()) {
-          <p class="sqf-doc-no">#{{ documentNo() }}</p>
-        }
-      </header>
-      <div class="sif-hero__actions">
-        <button type="button" class="itf-btn itf-btn--outline" [disabled]="saving()" (click)="saveDraft()">
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ 'salesInvoiceForm.saveDraft' | translate }}
-        </button>
-        @if (canApprove()) {
-          <button type="button" class="itf-btn itf-btn--primary" [disabled]="saving()" (click)="saveAndApprove()">
-            <span class="material-symbols-outlined" translate="no">send</span>
-            {{ 'salesInvoiceForm.approve' | translate }}
-          </button>
-        }
-        <button type="button" class="itf-btn itf-btn--ghost" [disabled]="saving()" (click)="cancel()">
-          {{ 'salesInvoiceForm.cancel' | translate }}
-        </button>
-      </div>
-    </div>
+  <app-button
+    pageActions
+    [label]="'salesInvoiceForm.saveDraft' | translate"
+    icon="pi pi-save"
+    variant="outlined"
+    [disabled]="saving()"
+    (clicked)="saveDraft()"
+  />
+  @if (canApprove()) {
+    <app-button
+      pageActions
+      [label]="'salesInvoiceForm.approve' | translate"
+      icon="pi pi-send"
+      [disabled]="saving()"
+      [loading]="saving()"
+      (clicked)="saveAndApprove()"
+    />
+  }
+  <app-button
+    pageActions
+    [label]="'salesInvoiceForm.cancel' | translate"
+    variant="text"
+    [disabled]="saving()"
+    (clicked)="cancel()"
+  />
 
-    @if (error()) {
-      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="itf-banner itf-banner--ok" role="status">{{ success() }}</div>
-    }
-    @if (hasUnsavedChanges() && !loading()) {
-      <div class="itf-banner itf-banner--info" role="status">{{ 'salesInvoiceForm.pendingSaveHint' | translate }}</div>
-    }
+  @if (documentNo()) {
+    <p class="sqf-doc-no">#{{ documentNo() }}</p>
+  }
 
-    @if (loading()) {
-      <p class="itf-loading">{{ 'salesInvoiceForm.loading' | translate }}</p>
-    } @else {
+  @if (hasUnsavedChanges() && !loading()) {
+    <div class="itf-banner itf-banner--info" role="status">{{ 'salesInvoiceForm.pendingSaveHint' | translate }}</div>
+  }
+
+  @if (!loading()) {
       <form [formGroup]="form" class="sif-layout">
         <div class="sif-main">
           <section class="sif-card sif-card--customer">
@@ -511,7 +513,6 @@
           </div>
         </aside>
       </form>
-    }
   }
 
   @if (trackingModalOpen() && trackingProduct(); as tp) {
@@ -527,4 +528,4 @@
       (cancelled)="onTrackingCancelled()"
     />
   }
-</div>
+</app-form-page>

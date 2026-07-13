@@ -31,9 +31,11 @@ import {
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
 
+import { AppFormPageComponent } from '../../../shared/components';
+
 @Component({
   selector: 'app-add-edit-warehouse',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppFormPageComponent],
   templateUrl: './add-edit-warehouse.component.html',
   styleUrl: './add-edit-warehouse.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

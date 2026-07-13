@@ -1,198 +1,179 @@
-<div class="al-page">
-  @if (!hasViewPermission()) {
-    <div class="al-banner al-banner--warn" role="status">
-      {{ 'auditLog.noPermission' | translate }}
+<app-audit-page
+  [title]="'auditLog.pageTitle' | translate"
+  [description]="'auditLog.pageSubtitle' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'auditLog.noPermission' | translate"
+>
+  <div auditFilters class="surface-card al-filters">
+    <div class="al-filters__grid">
+      <label class="al-field">
+        <span class="al-field__label">{{ 'auditLog.filterFrom' | translate }}</span>
+        <input
+          type="date"
+          class="al-input"
+          [value]="draftFromDate()"
+          (change)="draftFromDate.set($any($event.target).value)"
+        />
+      </label>
+      <label class="al-field">
+        <span class="al-field__label">{{ 'auditLog.filterTo' | translate }}</span>
+        <input
+          type="date"
+          class="al-input"
+          [value]="draftToDate()"
+          (change)="draftToDate.set($any($event.target).value)"
+        />
+      </label>
+      <label class="al-field">
+        <span class="al-field__label">{{ 'auditLog.filterBranch' | translate }}</span>
+        <select
+          class="al-select"
+          [value]="draftBranchPublicId()"
+          (change)="draftBranchPublicId.set($any($event.target).value)"
+        >
+          <option value="">{{ 'auditLog.filterBranchAll' | translate }}</option>
+          @for (branch of branches(); track branch.publicId) {
+            <option [value]="branch.publicId">{{ branchLabel(branch) }}</option>
+          }
+        </select>
+      </label>
+      <label class="al-field">
+        <span class="al-field__label">{{ 'auditLog.filterUser' | translate }}</span>
+        <select
+          class="al-select"
+          [value]="draftUserPublicId()"
+          (change)="draftUserPublicId.set($any($event.target).value)"
+        >
+          <option value="">{{ 'auditLog.filterUserAll' | translate }}</option>
+          @for (user of users(); track user.publicId) {
+            <option [value]="user.publicId">{{ userLabel(user) }}</option>
+          }
+        </select>
+      </label>
+      <label class="al-field">
+        <span class="al-field__label">{{ 'auditLog.filterAction' | translate }}</span>
+        <select
+          class="al-select"
+          [value]="draftActionType()"
+          (change)="draftActionType.set($any($event.target).value)"
+        >
+          <option value="">{{ 'auditLog.filterActionAll' | translate }}</option>
+          @for (action of actionTypes; track action) {
+            <option [value]="action">{{ actionLabelKey(action) | translate }}</option>
+          }
+        </select>
+      </label>
+      <label class="al-field">
+        <span class="al-field__label">{{ 'auditLog.filterEntityName' | translate }}</span>
+        <input
+          type="search"
+          class="al-input"
+          [value]="draftEntityName()"
+          (input)="draftEntityName.set($any($event.target).value)"
+          [attr.placeholder]="'auditLog.filterEntityNamePlaceholder' | translate"
+        />
+      </label>
     </div>
-  } @else {
-    <header class="al-masthead">
-      <div class="al-masthead__intro">
-        <h1 class="al-masthead__title">{{ 'auditLog.pageTitle' | translate }}</h1>
-        <p class="al-masthead__lede">{{ 'auditLog.pageSubtitle' | translate }}</p>
+    <div class="al-filters__actions">
+      <button type="button" class="al-btn al-btn--primary" [disabled]="loading()" (click)="applyFilters()">
+        {{ 'auditLog.applyFilters' | translate }}
+      </button>
+      <button type="button" class="al-btn al-btn--outline" [disabled]="loading()" (click)="resetFilters()">
+        {{ 'auditLog.resetFilters' | translate }}
+      </button>
+    </div>
+  </div>
+
+  <div class="surface-card al-table-card" [class.al-table-card--busy]="loading()">
+    <div class="al-table-scroll">
+      <table class="al-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'auditLog.colOccurredAt' | translate }}</th>
+            <th scope="col">{{ 'auditLog.colAction' | translate }}</th>
+            <th scope="col">{{ 'auditLog.colEntity' | translate }}</th>
+            <th scope="col">{{ 'auditLog.colUser' | translate }}</th>
+            <th scope="col">{{ 'auditLog.colBranch' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (!loading() && pageSlice().slice.length === 0) {
+            <tr>
+              <td colspan="5" class="al-table__empty">{{ 'auditLog.empty' | translate }}</td>
+            </tr>
+          }
+          @for (row of pageSlice().slice; track row.publicId) {
+            <tr>
+              <td class="al-table__mono">{{ row.occurredAt | date: 'medium' }}</td>
+              <td>
+                <span [class]="actionChipClass(row.actionType)">
+                  {{ actionLabelKey(row.actionType) | translate }}
+                </span>
+              </td>
+              <td>
+                <div class="al-entity">
+                  <span class="al-entity__name">{{ row.entityName }}</span>
+                  @if (row.entityId !== null) {
+                    <span class="al-entity__id">
+                      {{ 'auditLog.entityIdSuffix' | translate: { id: row.entityId } }}
+                    </span>
+                  }
+                </div>
+              </td>
+              <td>{{ userDisplay(row) }}</td>
+              <td>{{ branchDisplay(row) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (loading()) {
+      <div class="al-table__overlay" aria-live="polite">
+        <span class="al-table__overlay-text">{{ 'auditLog.loading' | translate }}</span>
       </div>
+    }
+  </div>
+
+  <div class="app-pagination app-pagination--in-card">
+    <p class="app-pagination__summary">
+      {{
+        'auditLog.pagination'
+          | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+      }}
+    </p>
+    <nav class="app-pagination__nav" [attr.aria-label]="'auditLog.paginationNav' | translate">
       <button
         type="button"
-        class="al-icon-btn"
-        [disabled]="loading()"
-        (click)="refresh()"
-        [attr.aria-label]="'auditLog.refreshAria' | translate"
+        class="app-pagination__btn"
+        [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
+        (click)="goPage(pageSlice().idx - 1)"
+        [attr.aria-label]="'auditLog.paginationPrev' | translate"
       >
-        <span class="material-symbols-outlined" [class.al-spin]="loading()" translate="no">refresh</span>
+        <span class="material-symbols-outlined" translate="no">chevron_left</span>
       </button>
-    </header>
-
-    @if (error()) {
-      <div class="al-banner al-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    <div class="surface-card al-filters">
-      <div class="al-filters__grid">
-        <label class="al-field">
-          <span class="al-field__label">{{ 'auditLog.filterFrom' | translate }}</span>
-          <input
-            type="date"
-            class="al-input"
-            [value]="draftFromDate()"
-            (change)="draftFromDate.set($any($event.target).value)"
-          />
-        </label>
-        <label class="al-field">
-          <span class="al-field__label">{{ 'auditLog.filterTo' | translate }}</span>
-          <input
-            type="date"
-            class="al-input"
-            [value]="draftToDate()"
-            (change)="draftToDate.set($any($event.target).value)"
-          />
-        </label>
-        <label class="al-field">
-          <span class="al-field__label">{{ 'auditLog.filterBranch' | translate }}</span>
-          <select
-            class="al-select"
-            [value]="draftBranchPublicId()"
-            (change)="draftBranchPublicId.set($any($event.target).value)"
-          >
-            <option value="">{{ 'auditLog.filterBranchAll' | translate }}</option>
-            @for (branch of branches(); track branch.publicId) {
-              <option [value]="branch.publicId">{{ branchLabel(branch) }}</option>
-            }
-          </select>
-        </label>
-        <label class="al-field">
-          <span class="al-field__label">{{ 'auditLog.filterUser' | translate }}</span>
-          <select
-            class="al-select"
-            [value]="draftUserPublicId()"
-            (change)="draftUserPublicId.set($any($event.target).value)"
-          >
-            <option value="">{{ 'auditLog.filterUserAll' | translate }}</option>
-            @for (user of users(); track user.publicId) {
-              <option [value]="user.publicId">{{ userLabel(user) }}</option>
-            }
-          </select>
-        </label>
-        <label class="al-field">
-          <span class="al-field__label">{{ 'auditLog.filterAction' | translate }}</span>
-          <select
-            class="al-select"
-            [value]="draftActionType()"
-            (change)="draftActionType.set($any($event.target).value)"
-          >
-            <option value="">{{ 'auditLog.filterActionAll' | translate }}</option>
-            @for (action of actionTypes; track action) {
-              <option [value]="action">{{ actionLabelKey(action) | translate }}</option>
-            }
-          </select>
-        </label>
-        <label class="al-field">
-          <span class="al-field__label">{{ 'auditLog.filterEntityName' | translate }}</span>
-          <input
-            type="search"
-            class="al-input"
-            [value]="draftEntityName()"
-            (input)="draftEntityName.set($any($event.target).value)"
-            [attr.placeholder]="'auditLog.filterEntityNamePlaceholder' | translate"
-          />
-        </label>
-      </div>
-      <div class="al-filters__actions">
-        <button type="button" class="al-btn al-btn--primary" [disabled]="loading()" (click)="applyFilters()">
-          {{ 'auditLog.applyFilters' | translate }}
+      @for (p of pageNumbers(); track p) {
+        <button
+          type="button"
+          class="app-pagination__btn"
+          [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
+          [disabled]="loading()"
+          (click)="goPage(p - 1)"
+          [attr.aria-label]="'auditLog.paginationPage' | translate: { page: p }"
+        >
+          {{ p }}
         </button>
-        <button type="button" class="al-btn al-btn--outline" [disabled]="loading()" (click)="resetFilters()">
-          {{ 'auditLog.resetFilters' | translate }}
-        </button>
-      </div>
-    </div>
-
-    <div class="surface-card al-table-card" [class.al-table-card--busy]="loading()">
-      <div class="al-table-scroll">
-        <table class="al-table">
-          <thead>
-            <tr>
-              <th scope="col">{{ 'auditLog.colOccurredAt' | translate }}</th>
-              <th scope="col">{{ 'auditLog.colAction' | translate }}</th>
-              <th scope="col">{{ 'auditLog.colEntity' | translate }}</th>
-              <th scope="col">{{ 'auditLog.colUser' | translate }}</th>
-              <th scope="col">{{ 'auditLog.colBranch' | translate }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @if (!loading() && pageSlice().slice.length === 0) {
-              <tr>
-                <td colspan="5" class="al-table__empty">{{ 'auditLog.empty' | translate }}</td>
-              </tr>
-            }
-            @for (row of pageSlice().slice; track row.publicId) {
-              <tr>
-                <td class="al-table__mono">{{ row.occurredAt | date: 'medium' }}</td>
-                <td>
-                  <span [class]="actionChipClass(row.actionType)">
-                    {{ actionLabelKey(row.actionType) | translate }}
-                  </span>
-                </td>
-                <td>
-                  <div class="al-entity">
-                    <span class="al-entity__name">{{ row.entityName }}</span>
-                    @if (row.entityId !== null) {
-                      <span class="al-entity__id">
-                        {{ 'auditLog.entityIdSuffix' | translate: { id: row.entityId } }}
-                      </span>
-                    }
-                  </div>
-                </td>
-                <td>{{ userDisplay(row) }}</td>
-                <td>{{ branchDisplay(row) }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      @if (loading()) {
-        <div class="al-table__overlay" aria-live="polite">
-          <span class="al-table__overlay-text">{{ 'auditLog.loading' | translate }}</span>
-        </div>
       }
-    </div>
-
-    <div class="app-pagination app-pagination--in-card">
-      <p class="app-pagination__summary">
-        {{
-          'auditLog.pagination'
-            | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
-        }}
-      </p>
-      <nav class="app-pagination__nav" [attr.aria-label]="'auditLog.paginationNav' | translate">
-        <button
-          type="button"
-          class="app-pagination__btn"
-          [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
-          (click)="goPage(pageSlice().idx - 1)"
-          [attr.aria-label]="'auditLog.paginationPrev' | translate"
-        >
-          <span class="material-symbols-outlined" translate="no">chevron_left</span>
-        </button>
-        @for (p of pageNumbers(); track p) {
-          <button
-            type="button"
-            class="app-pagination__btn"
-            [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
-            [disabled]="loading()"
-            (click)="goPage(p - 1)"
-            [attr.aria-label]="'auditLog.paginationPage' | translate: { page: p }"
-          >
-            {{ p }}
-          </button>
-        }
-        <button
-          type="button"
-          class="app-pagination__btn"
-          [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
-          (click)="goPage(pageSlice().idx + 1)"
-          [attr.aria-label]="'auditLog.paginationNext' | translate"
-        >
-          <span class="material-symbols-outlined" translate="no">chevron_right</span>
-        </button>
-      </nav>
-    </div>
-  }
-</div>
+      <button
+        type="button"
+        class="app-pagination__btn"
+        [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+        (click)="goPage(pageSlice().idx + 1)"
+        [attr.aria-label]="'auditLog.paginationNext' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">chevron_right</span>
+      </button>
+    </nav>
+  </div>
+</app-audit-page>

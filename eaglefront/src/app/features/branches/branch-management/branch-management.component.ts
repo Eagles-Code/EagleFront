@@ -20,10 +20,35 @@ import type { BranchListItemDto } from '../../../core/models/branch.model';
 import type { CodeLookupItem } from '../../../core/models/code-lookup.model';
 import { BranchesService } from '../../../core/branches/branches.service';
 import { OrganizationService } from '../../../core/organizations/organization.service';
+import {
+  AppButtonComponent,
+  AppDeleteDialogComponent,
+  AppIconButtonComponent,
+  AppListPageComponent,
+  AppStatisticCardComponent,
+  AppStatusBadgeComponent,
+  AppTableActionsDirective,
+  AppTableCellDirective,
+  AppTableComponent,
+  type AppTableColumn,
+  type AppTableLazyEvent,
+} from '../../../shared/components';
+import { appTableLazyToPageQuery } from '../../../shared/utils/app-table-lazy.util';
 
 @Component({
   selector: 'app-branch-management',
-  imports: [TranslatePipe],
+  imports: [
+    TranslatePipe,
+    AppListPageComponent,
+    AppStatisticCardComponent,
+    AppButtonComponent,
+    AppIconButtonComponent,
+    AppStatusBadgeComponent,
+    AppDeleteDialogComponent,
+    AppTableComponent,
+    AppTableCellDirective,
+    AppTableActionsDirective,
+  ],
   templateUrl: './branch-management.component.html',
   styleUrl: './branch-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,24 +61,28 @@ export class BranchManagementComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
 
-  private readonly listRequest = new Subject<void>();
+  private readonly listRequest = new Subject<AppTableLazyEvent>();
   private readonly statsRequest = new Subject<void>();
-  private searchDebounceId?: ReturnType<typeof setTimeout>;
+  private lastLazy: AppTableLazyEvent = {
+    first: 0,
+    rows: 10,
+    sortField: null,
+    sortOrder: null,
+    globalFilter: '',
+    filters: {},
+  };
 
-  protected readonly pageSize = 10;
-  protected readonly searchInput = signal('');
-  protected readonly searchQuery = signal('');
   protected readonly organizationFilter = signal('');
   protected readonly includeInactive = signal(true);
-  protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
   protected readonly statsLoading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<BranchListItemDto[]>([]);
   protected readonly totalCount = signal(0);
-  protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly deleteVisible = signal(false);
+  protected readonly pendingDelete = signal<BranchListItemDto | null>(null);
 
   protected readonly statTotal = signal<number | null>(null);
   protected readonly statActive = signal<number | null>(null);
@@ -61,21 +90,51 @@ export class BranchManagementComponent {
 
   protected readonly organizations = signal<CodeLookupItem[]>([]);
 
+  protected readonly deleteEntityLabel = computed(() => {
+    const row = this.pendingDelete();
+    return row?.nameAr || row?.nameEn || row?.code || '';
+  });
+
+  protected readonly columns = computed<AppTableColumn[]>(() => [
+    {
+      field: 'code',
+      header: this.i18n.translate('branchManagement.colCode'),
+      minWidth: '8rem',
+    },
+    {
+      field: 'name',
+      header: this.i18n.translate('branchManagement.colName'),
+      minWidth: '14rem',
+    },
+    {
+      field: 'organizationPublicId',
+      header: this.i18n.translate('branchManagement.colOrganization'),
+      minWidth: '12rem',
+    },
+    {
+      field: 'isActive',
+      header: this.i18n.translate('branchManagement.colStatus'),
+      minWidth: '9rem',
+    },
+  ]);
+
   constructor() {
     this.listRequest
       .pipe(
-        switchMap(() => {
+        switchMap((event) => {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
           this.loading.set(true);
           this.error.set(null);
+          this.lastLazy = event;
+          const page = appTableLazyToPageQuery(event);
           const org = this.organizationFilter().trim();
           return this.branchesApi
             .listPaged({
-              pageNumber: this.pageIndex() + 1,
-              pageSize: this.pageSize,
-              search: this.searchQuery() || null,
+              pageNumber: page.pageNumber,
+              pageSize: page.pageSize,
+              search: page.search || null,
               includeInactive: this.includeInactive(),
               organizationPublicId: org.length ? org : null,
             })
@@ -87,12 +146,10 @@ export class BranchManagementComponent {
         next: (pr) => {
           this.rows.set(pr.items);
           this.totalCount.set(pr.totalCount);
-          this.totalPages.set(pr.totalPages);
         },
         error: (err: unknown) => {
           this.rows.set([]);
           this.totalCount.set(0);
-          this.totalPages.set(0);
           this.error.set(this.resolveListError(err));
         },
       });
@@ -141,12 +198,6 @@ export class BranchManagementComponent {
     afterNextRender(() => {
       this.ensureUserThenLoad();
     });
-
-    this.destroyRef.onDestroy(() => {
-      if (this.searchDebounceId) {
-        clearTimeout(this.searchDebounceId);
-      }
-    });
   }
 
   protected hasViewPermission(): boolean {
@@ -165,26 +216,9 @@ export class BranchManagementComponent {
     return this.auth.hasPermission('Core.Branch.Delete');
   }
 
-  protected readonly pageSlice = computed(() => {
-    const total = this.totalCount();
-    const idx = this.pageIndex();
-    const ps = this.pageSize;
-    const slice = this.rows();
-    if (total === 0) {
-      return { from: 0, to: 0, idx: 0, slice };
-    }
-    const from = idx * ps + 1;
-    const to = Math.min(total, (idx + 1) * ps);
-    return { from, to, idx, slice };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    if (n <= 0) {
-      return [];
-    }
-    return Array.from({ length: n }, (_, i) => i + 1);
-  });
+  protected onLazyLoad(event: AppTableLazyEvent): void {
+    this.listRequest.next(event);
+  }
 
   protected rowActionsBlocked(row: BranchListItemDto): boolean {
     return this.rowBusyPublicId() === row.publicId || this.loading();
@@ -225,18 +259,30 @@ export class BranchManagementComponent {
     void this.router.navigateByUrl('/app/branches/new');
   }
 
-  protected confirmDelete(row: BranchListItemDto): void {
+  protected askDelete(row: BranchListItemDto): void {
     if (!this.hasDeletePermission()) {
       return;
     }
-    const msg = this.i18n.translate('branchManagement.confirmDelete');
-    if (!globalThis.confirm?.(msg)) {
+    this.pendingDelete.set(row);
+    this.deleteVisible.set(true);
+  }
+
+  protected executeDelete(): void {
+    const row = this.pendingDelete();
+    if (!row || !this.hasDeletePermission()) {
       return;
     }
     this.rowBusyPublicId.set(row.publicId);
     this.branchesApi
       .delete(row.publicId)
-      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => {
+          this.rowBusyPublicId.set(null);
+          this.deleteVisible.set(false);
+          this.pendingDelete.set(null);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => this.refreshData(),
         error: (err: unknown) => this.error.set(this.resolveListError(err)),
@@ -272,14 +318,7 @@ export class BranchManagementComponent {
       return;
     }
     this.requestStats();
-    this.requestListLoad();
-  }
-
-  private requestListLoad(): void {
-    if (!this.hasViewPermission()) {
-      return;
-    }
-    this.listRequest.next();
+    this.listRequest.next(this.lastLazy);
   }
 
   private requestStats(): void {
@@ -302,43 +341,27 @@ export class BranchManagementComponent {
     return this.i18n.translate('login.errors.generic');
   }
 
-  protected onSearchInput(value: string): void {
-    this.searchInput.set(value);
-    if (this.searchDebounceId) {
-      clearTimeout(this.searchDebounceId);
-    }
-    this.searchDebounceId = setTimeout(() => {
-      this.searchQuery.set(this.searchInput());
-      this.pageIndex.set(0);
-      this.requestListLoad();
-    }, 350);
-  }
-
   protected onOrganizationChange(value: string): void {
     this.organizationFilter.set(value);
-    this.pageIndex.set(0);
-    this.refreshData();
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
+    this.requestStats();
   }
 
   protected onIncludeInactiveChange(checked: boolean): void {
     this.includeInactive.set(checked);
-    this.pageIndex.set(0);
-    this.requestListLoad();
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
   }
 
   protected refresh(): void {
-    this.searchInput.set('');
-    this.searchQuery.set('');
     this.organizationFilter.set('');
     this.includeInactive.set(true);
-    this.pageIndex.set(0);
-    this.refreshData();
-  }
-
-  protected goPage(p: number): void {
-    const max = Math.max(0, this.totalPages() - 1);
-    this.pageIndex.set(Math.max(0, Math.min(max, p)));
-    this.requestListLoad();
+    this.listRequest.next({
+      ...this.lastLazy,
+      first: 0,
+      globalFilter: '',
+      filters: {},
+    });
+    this.requestStats();
   }
 
   protected statDisplay(v: number | null): string {

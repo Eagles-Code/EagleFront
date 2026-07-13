@@ -1,71 +1,79 @@
 <div class="sqd-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="sqd-banner sqd-banner--warn">{{ 'salesQuotationManagement.noPermission' | translate }}</div>
-  } @else {
-    <header class="surface-card sqd-topbar">
-      <div>
-        <button type="button" class="sqd-back" (click)="back()">
-          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
-          {{ 'salesQuotationDetail.backToList' | translate }}
-        </button>
-        <h1>
-          {{ 'salesQuotationDetail.pageTitle' | translate }}
-          @if (detail(); as d) {
-            <span>#{{ d.documentNo }}</span>
-          }
-        </h1>
-      </div>
-      <div class="sqd-topbar__actions">
-        @if (detail() && hasPrintPermission()) {
-          <button type="button" class="sqd-btn sqd-btn--outline" (click)="print()">
-            <span class="material-symbols-outlined" translate="no">print</span>
-            {{ 'salesQuotationDetail.actionPrint' | translate }}
-          </button>
-          <app-print-export-toolbar
-            resourceCode="sales.quotation"
-            [hidePrint]="true"
-            [disabled]="loading()"
-            (printClick)="print()"
-            (exportPdfClick)="exportPdf()"
-            (exportExcelClick)="exportExcel()"
-            (exportCsvClick)="exportCsv()"
-          />
-        }
-        @if (canEdit()) {
-          <a class="sqd-btn sqd-btn--outline" [routerLink]="['/app/sales/quotations', detail()?.publicId, 'edit']">
-            <span class="material-symbols-outlined" translate="no">edit</span>
-            {{ 'salesQuotationDetail.actionEdit' | translate }}
-          </a>
-        }
-        @if (canPost()) {
-          <button type="button" class="sqd-btn sqd-btn--primary" [disabled]="actionBusy()" (click)="post()">
-            <span class="material-symbols-outlined" translate="no">send</span>
-            {{ 'salesQuotationDetail.actionApproveSend' | translate }}
-          </button>
-        }
-        @if (canCancel()) {
-          <button type="button" class="sqd-btn sqd-btn--danger" [disabled]="actionBusy()" (click)="cancelQuotation()">
-            <span class="material-symbols-outlined" translate="no">block</span>
-            {{ 'salesQuotationDetail.actionCancel' | translate }}
-          </button>
-        }
-        <button type="button" class="sqd-btn sqd-btn--primary" [disabled]="actionBusy()" (click)="convertToInvoice()">
-          <span class="material-symbols-outlined" translate="no">receipt_long</span>
-          {{ 'salesQuotationDetail.actionConvertInvoice' | translate }}
-        </button>
-      </div>
-    </header>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'salesQuotationDetail.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'salesQuotationManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'salesQuotationDetail.backToList' | translate }}</span>
 
-    @if (error()) {
-      <div class="sqd-banner sqd-banner--error" role="alert">{{ error() }}</div>
+  <ng-container pageActions>
+    @if (detail(); as d) {
+      <app-button
+        [label]="'salesQuotationDetail.backToList' | translate"
+        variant="outlined"
+        (clicked)="back()"
+      />
+      @if (hasPrintPermission()) {
+        <app-button
+          [label]="'salesQuotationDetail.actionPrint' | translate"
+          icon="pi pi-print"
+          variant="outlined"
+          (clicked)="print()"
+        />
+        <app-print-export-toolbar
+          resourceCode="sales.quotation"
+          [hidePrint]="true"
+          [disabled]="loading()"
+          (printClick)="print()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
+      }
+      @if (canEdit()) {
+        <a class="sqd-btn sqd-btn--outline" [routerLink]="['/app/sales/quotations', d.publicId, 'edit']">
+          <span class="material-symbols-outlined" translate="no">edit</span>
+          {{ 'salesQuotationDetail.actionEdit' | translate }}
+        </a>
+      }
+      @if (canPost()) {
+        <app-button
+          [label]="'salesQuotationDetail.actionApproveSend' | translate"
+          icon="pi pi-send"
+          [loading]="actionBusy()"
+          [disabled]="actionBusy()"
+          (clicked)="post()"
+        />
+      }
+      @if (canCancel()) {
+        <app-button
+          [label]="'salesQuotationDetail.actionCancel' | translate"
+          icon="pi pi-ban"
+          severity="danger"
+          [loading]="actionBusy()"
+          [disabled]="actionBusy()"
+          (clicked)="cancelQuotation()"
+        />
+      }
+      <app-button
+        [label]="'salesQuotationDetail.actionConvertInvoice' | translate"
+        icon="pi pi-receipt"
+        [loading]="actionBusy()"
+        [disabled]="actionBusy()"
+        (clicked)="convertToInvoice()"
+      />
     }
-    @if (message()) {
-      <div class="sqd-banner sqd-banner--ok" role="status">{{ message() }}</div>
-    }
+  </ng-container>
 
-    @if (loading()) {
-      <p class="sqd-loading">{{ 'salesQuotationDetail.loading' | translate }}</p>
-    } @else if (detail(); as d) {
+  @if (message()) {
+    <div class="sqd-banner sqd-banner--ok" role="status">{{ message() }}</div>
+  }
+
+  @if (detail(); as d) {
       <main class="sqd-main">
         <div class="sqd-bento">
           <section class="surface-card sqd-bento-card sqd-bento-card--customer">
@@ -201,6 +209,6 @@
           </aside>
         </div>
       </main>
-    }
   }
+</app-details-page>
 </div>

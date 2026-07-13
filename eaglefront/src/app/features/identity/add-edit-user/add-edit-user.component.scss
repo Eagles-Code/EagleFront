@@ -1,16 +1,40 @@
-@use '../identity-shell' as *;
+/* Entity-specific form styles only — page chrome lives in app-form-page. */
 
-.identity-layout {
+:host ::ng-deep .app-form-page__main > div {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.55fr);
   gap: var(--space-lg);
-  align-items: start;
 }
 
-@media (max-width: 960px) {
-  .identity-layout {
-    grid-template-columns: 1fr;
-  }
+.identity-banner {
+  padding: var(--space-md);
+  margin-bottom: var(--space-md);
+  border-radius: var(--radius-md);
+  font: var(--font-body-sm);
+}
+
+.identity-banner--warn {
+  color: var(--color-on-warning-container);
+  background: var(--color-warning-container);
+}
+
+.identity-card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-md);
+  font: var(--font-title-sm);
+  color: var(--color-on-surface);
+}
+
+.identity-card__icon {
+  color: var(--color-primary);
+}
+
+.identity-card__hint,
+.identity-card__empty {
+  margin: 0 0 var(--space-md);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
 }
 
 .identity-card__subtitle {
@@ -130,8 +154,6 @@
 }
 
 .identity-preview {
-  padding: var(--space-lg);
-  margin-bottom: var(--space-lg);
   text-align: center;
 }
 

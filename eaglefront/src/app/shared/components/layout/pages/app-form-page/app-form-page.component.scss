@@ -1,0 +1,36 @@
+@use '../app-crud-page' as *;
+
+:host {
+  @include app-crud-page-host;
+}
+
+.app-crud-page {
+  @include app-crud-page;
+}
+
+.app-form-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.app-form-page__layout {
+  @include app-crud-body;
+}
+
+.app-form-page__layout--with-aside {
+  @include app-crud-form-layout;
+}
+
+.app-form-page__aside:empty {
+  display: none;
+}
+
+.app-form-page__layout--with-aside .app-form-page__aside:not(:empty) {
+  @include app-crud-form-aside;
+}
+
+.app-form-page__main {
+  @include app-crud-form-main;
+}

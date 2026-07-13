@@ -9,9 +9,13 @@ import { HrRequestsService } from '../../../core/hr/hr-requests.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { HR_REQUEST_STATUS, type HrRequestDetailDto } from '../../../core/models/hr-request.model';
 import { formatHrRequestDate, hrRequestStatusBadgeClass, hrRequestStatusLabel, hrRequestTypeLabel, resolveHrRequestError } from '../hr-request.util';
+import { AppButtonComponent } from '../../../shared/components';
+import { AppDetailsPageComponent } from '../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../shared/components';
 
 @Component({
   selector: 'app-hr-request-details',
+  imports: [AppDetailsPageComponent, AppButtonComponent, AppStatusBadgeComponent],
   templateUrl: './hr-request-details.component.html',
   styleUrl: './hr-request-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,6 +45,32 @@ export class HrRequestDetailsComponent {
     const parts = this.displayName().split(/\s+/).filter(Boolean);
     return parts.length >= 2 ? `${parts[0][0]}${parts[1][0]}`.toUpperCase() : this.displayName().slice(0, 2);
   });
+
+  protected readonly pageTitle = computed(() => {
+    const d = this.detail();
+    const base = this.i18n.lang() === 'en' ? 'HR request details' : 'تفاصيل طلب الموارد البشرية';
+    return d ? `${base} #${d.publicId.slice(0, 8)}` : base;
+  });
+
+  protected readonly pageDescription = computed(() => this.displayName() || null);
+
+  protected breadcrumbLabel(): string {
+    return this.i18n.lang() === 'en' ? 'Back to requests' : 'رجوع للطلبات';
+  }
+
+  protected editLabel(): string {
+    return this.i18n.lang() === 'en' ? 'Edit' : 'تعديل';
+  }
+
+  protected loadingMessage(): string {
+    return this.i18n.lang() === 'en' ? 'Loading...' : 'جاري التحميل...';
+  }
+
+  protected permissionTitle(): string {
+    return this.i18n.lang() === 'en'
+      ? 'You do not have permission to view HR requests.'
+      : 'ليس لديك صلاحية عرض طلبات الموارد البشرية.';
+  }
 
   constructor() {
     afterNextRender(() => this.ensureUserThenLoad());
@@ -78,6 +108,13 @@ export class HrRequestDetailsComponent {
 
   protected statusClass(d: HrRequestDetailDto): string {
     return hrRequestStatusBadgeClass(d.status);
+  }
+
+  protected statusSeverity(className: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    if (className.includes('approved') || className.includes('active') || className.includes('complete')) return 'success';
+    if (className.includes('pending') || className.includes('draft')) return 'warn';
+    if (className.includes('reject') || className.includes('cancel')) return 'danger';
+    return 'secondary';
   }
 
   protected formatDate(value: string | null): string {

@@ -14,6 +14,7 @@ import { finalize, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { AppButtonComponent, AppConfirmDialogComponent, AppIconButtonComponent, AppListPageComponent, AppStatisticCardComponent } from '../../../shared/components';
 import { NoteInstrumentDirection, type ChequeListItemDto } from '../../../core/models/cheque.model';
 import { BankAccountsLookupService } from '../../../core/treasury/bank-accounts-lookup.service';
 import {
@@ -33,7 +34,7 @@ import {
 
 @Component({
   selector: 'app-cheque-payable-management',
-  imports: [TranslatePipe, ReactiveFormsModule],
+  imports: [TranslatePipe, ReactiveFormsModule, AppListPageComponent, AppButtonComponent, AppIconButtonComponent, AppStatisticCardComponent],
   templateUrl: './cheque-payable-management.component.html',
   styleUrl: './cheque-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

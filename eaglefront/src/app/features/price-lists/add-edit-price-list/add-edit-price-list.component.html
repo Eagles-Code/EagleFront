@@ -1,40 +1,24 @@
-<div class="plf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="plf-banner plf-banner--warn" role="status">
-      {{ 'priceListForm.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="plf-masthead">
-      <div>
-        <p class="plf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
-        <h1 class="plf-masthead__title">{{ pageTitleKey() | translate }}</h1>
-        <p class="plf-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
-      </div>
-      <div class="plf-masthead__actions">
-        <button type="button" class="plf-btn plf-btn--outline" [disabled]="saving()" (click)="cancel()">
-          {{ 'priceListForm.cancel' | translate }}
-        </button>
-        <button
-          type="button"
-          class="plf-btn plf-btn--primary"
-          [disabled]="!hasSavePermission() || saving() || detailLoading()"
-          (click)="save()"
-        >
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ 'priceListForm.save' | translate }}
-        </button>
-      </div>
-    </header>
-
-    @if (error()) {
-      <div class="plf-banner plf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="plf-banner plf-banner--ok" role="status">{{ success() }}</div>
-    }
-
-    <div class="plf-layout" [formGroup]="form">
-      <aside class="plf-aside">
+<app-form-page
+  [attr.data-locale]="lang()"
+  [title]="pageTitleKey() | translate"
+  [description]="pageSubtitleKey() | translate"
+  [loading]="detailLoading()"
+  [loadingMessage]="'priceListForm.loadingDetail' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [success]="success()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'priceListForm.noPermission' | translate"
+  [cancelLabel]="'priceListForm.cancel' | translate"
+  [saveLabel]="'priceListForm.save' | translate"
+  [saveDisabled]="!hasSavePermission()"
+  [withAside]="true"
+  (cancel)="cancel()"
+  (save)="save()"
+>
+  <span pageBreadcrumb>{{ breadcrumbKey() | translate }}</span>
+<div class="plf-layout" [formGroup]="form">
+      <aside formAside class="plf-aside">
         <section class="surface-card plf-system">
           <h2>
             <span class="material-symbols-outlined" translate="no">fingerprint</span>
@@ -174,5 +158,4 @@
         </section>
       </main>
     </div>
-  }
-</div>
+</app-form-page>

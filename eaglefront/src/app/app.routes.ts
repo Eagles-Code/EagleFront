@@ -4,6 +4,13 @@ import { guestGuard } from './core/auth/guest.guard';
 
 export const routes: Routes = [
   {
+    path: '__shared_library_smoke',
+    loadComponent: () =>
+      import('./shared/components/_smoke/shared-library-smoke.component').then(
+        (m) => m.SharedLibrarySmokeComponent,
+      ),
+  },
+  {
     path: 'login',
     canActivate: [guestGuard],
     loadComponent: () => import('./features/auth/login/login.component').then((m) => m.LoginComponent),

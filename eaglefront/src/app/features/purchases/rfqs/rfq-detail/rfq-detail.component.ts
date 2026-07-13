@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -16,10 +16,21 @@ import { authHasPurchaseOrderCreatePermission } from '../../../../core/purchases
 import type { RfqDetailDto, RfqItemDto, SupplierQuotationDto } from '../../../../core/purchases/rfq.model';
 import { RfqStatus } from '../../../../core/purchases/rfq.model';
 import { RfqsService } from '../../../../core/purchases/rfqs.service';
+import { AppButtonComponent } from '../../../../shared/components';
+import { AppDetailsPageComponent } from '../../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../../shared/components';
 
 @Component({
   selector: 'app-rfq-detail',
-  imports: [TranslatePipe, DecimalPipe, RouterLink, FormsModule],
+  imports: [
+    TranslatePipe,
+    DecimalPipe,
+    RouterLink,
+    FormsModule,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './rfq-detail.component.html',
   styleUrl: './rfq-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,6 +52,15 @@ export class RfqDetailComponent {
 
   protected readonly responseSupplierId = signal('');
   protected readonly linePrices = signal<Record<string, number>>({});
+
+  protected readonly pageTitle = computed(() => {
+    const d = this.detail();
+    return d
+      ? `${this.i18n.translate('rfqDetail.pageTitle')} #${d.documentNo}`
+      : this.i18n.translate('rfqDetail.pageTitle');
+  });
+
+  protected readonly pageDescription = computed(() => null);
 
   constructor() {
     const id = this.route.snapshot.paramMap.get('publicId');
@@ -107,6 +127,14 @@ export class RfqDetailComponent {
       [RfqStatus.Cancelled]: 'doc-badge--cancelled',
     };
     return map[status] ?? 'doc-badge--unknown';
+  }
+
+  protected statusSeverity(className: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    if (className.includes('paid') || className.includes('posted') || className.includes('active') || className.includes('complete') || className.includes('approved') || className.includes('converted')) return 'success';
+    if (className.includes('partial') || className.includes('pending') || className.includes('draft') || className.includes('sent') || className.includes('responses')) return 'warn';
+    if (className.includes('cancel') || className.includes('void') || className.includes('reject') || className.includes('inactive')) return 'danger';
+    if (className.includes('unknown') || className.includes('closed')) return 'secondary';
+    return 'info';
   }
 
   protected back(): void {

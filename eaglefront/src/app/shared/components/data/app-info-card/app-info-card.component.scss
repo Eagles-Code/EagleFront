@@ -1,0 +1,45 @@
+@use '../../_base/component' as *;
+
+:host {
+  display: block;
+}
+
+.app-info-card {
+  @include app-surface-card;
+  @include app-stack(0.75rem);
+}
+
+.app-info-card__header {
+  @include app-row(0.75rem);
+  justify-content: space-between;
+}
+
+.app-info-card__icon:empty {
+  display: none;
+}
+
+.app-info-card__title {
+  margin: 0;
+  flex: 1 1 auto;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--p-text-color, inherit);
+}
+
+.app-info-card__actions {
+  margin-inline-start: auto;
+}
+
+.app-info-card__actions:empty {
+  display: none;
+}
+
+.app-info-card__body {
+  @include app-stack(0.5rem);
+}
+
+.app-info-card__text {
+  margin: 0;
+  color: var(--p-text-muted-color, var(--ds-color-text-muted, inherit));
+  line-height: 1.5;
+}

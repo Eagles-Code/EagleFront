@@ -1,43 +1,24 @@
-<div class="trf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="trf-banner trf-banner--warn" role="status">
-      {{ 'taxRateForm.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="trf-masthead">
-      <div class="trf-masthead__intro">
-        <p class="trf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
-        <h1 class="trf-masthead__title">{{ 'taxRateForm.pageTitle' | translate }}</h1>
-        <p class="trf-masthead__subtitle">{{ 'taxRateForm.pageSubtitle' | translate }}</p>
-      </div>
-      <div class="trf-masthead__actions">
-        <button type="button" class="trf-btn trf-btn--outline" [disabled]="saving()" (click)="cancel()">
-          {{ 'taxRateForm.cancel' | translate }}
-        </button>
-        <button
-          type="button"
-          class="trf-btn trf-btn--primary"
-          [disabled]="!hasSavePermission() || saving() || detailLoading()"
-          (click)="save()"
-        >
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ 'taxRateForm.save' | translate }}
-        </button>
-      </div>
-    </header>
-
-    @if (error()) {
-      <div class="trf-banner trf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="trf-banner trf-banner--ok" role="status">{{ success() }}</div>
-    }
-
-    @if (detailLoading()) {
-      <p class="trf-loading">{{ 'taxRateForm.loadingDetail' | translate }}</p>
-    } @else {
-      <div class="trf-layout" [formGroup]="form">
-        <aside class="trf-aside">
+<app-form-page
+  [attr.data-locale]="lang()"
+  [title]="'taxRateForm.pageTitle' | translate"
+  [description]="'taxRateForm.pageSubtitle' | translate"
+  [loading]="detailLoading()"
+  [loadingMessage]="'taxRateForm.loadingDetail' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [success]="success()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'taxRateForm.noPermission' | translate"
+  [cancelLabel]="'taxRateForm.cancel' | translate"
+  [saveLabel]="'taxRateForm.save' | translate"
+  [saveDisabled]="!hasSavePermission()"
+  [withAside]="true"
+  (cancel)="cancel()"
+  (save)="save()"
+>
+  <span pageBreadcrumb>{{ breadcrumbKey() | translate }}</span>
+<div class="trf-layout" [formGroup]="form">
+        <aside formAside class="trf-aside">
           <section class="trf-preview">
             <h2 class="trf-preview__title">{{ 'taxRateForm.previewTitle' | translate }}</h2>
             <div class="trf-preview__row">
@@ -246,6 +227,4 @@
           </section>
         </div>
       </div>
-    }
-  }
-</div>
+</app-form-page>

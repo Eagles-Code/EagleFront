@@ -1,22 +1,13 @@
-<div class="bm-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn" role="status">
-      {{ 'chequeManagement.receivableNoPermission' | translate }}
-    </div>
-  } @else {
-    <header class="bm-masthead">
-      <div class="bm-masthead__intro">
-        <h1 class="bm-masthead__title">{{ 'chequeManagement.receivableTitle' | translate }}</h1>
-        <p class="bm-masthead__breadcrumb">{{ 'chequeManagement.receivableBreadcrumb' | translate }}</p>
-        <p class="bm-masthead__description">{{ 'chequeManagement.receivableDescription' | translate }}</p>
-      </div>
-    </header>
-
-    @if (error()) {
-      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    <div class="bm-stats" role="group" [attr.aria-label]="'chequeManagement.statsAria' | translate">
+<app-list-page
+  [title]="'chequeManagement.receivableTitle' | translate"
+  [description]="'chequeManagement.receivableDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'chequeManagement.receivableNoPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'chequeManagement.receivableBreadcrumb' | translate }}</span>
+<div listStats class="bm-stats" role="group" [attr.aria-label]="'chequeManagement.statsAria' | translate">
       <div class="surface-card bm-stat">
         <div class="bm-stat__icon-wrap">
           <span class="material-symbols-outlined" translate="no">receipt_long</span>
@@ -28,17 +19,9 @@
       </div>
     </div>
 
-    <div class="bm-toolbar surface-card">
+    <div listFilters class="bm-toolbar surface-card">
       <div class="bm-toolbar__filters">
-        <button
-          type="button"
-          class="bm-icon-btn"
-          [disabled]="loading()"
-          (click)="refresh()"
-          [attr.aria-label]="'chequeManagement.refresh' | translate"
-        >
-          <span class="material-symbols-outlined" [class.bm-spin]="loading()" translate="no">refresh</span>
-        </button>
+        <app-icon-button icon="pi pi-refresh" [disabled]="loading()" [loading]="loading()" (clicked)="refresh()" [ariaLabel]="'chequeManagement.refresh' | translate" />
       </div>
     </div>
 
@@ -133,7 +116,6 @@
         </button>
       </nav>
     </div>
-  }
 
   @if (modalOpen()) {
     <div class="chq-overlay" role="dialog" aria-modal="true" (click)="closeModal()">
@@ -175,4 +157,4 @@
       </div>
     </div>
   }
-</div>
+</app-list-page>

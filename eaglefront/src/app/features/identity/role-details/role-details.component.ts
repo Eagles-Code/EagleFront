@@ -3,11 +3,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   inject,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -15,10 +16,20 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { RoleDetailDto } from '../../../core/models/roles.model';
 import { RolesService } from '../../../core/roles/roles.service';
+import { AppButtonComponent } from '../../../shared/components';
+import { AppCardComponent } from '../../../shared/components';
+import { AppDetailsPageComponent } from '../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../shared/components';
 
 @Component({
   selector: 'app-role-details',
-  imports: [RouterLink, TranslatePipe],
+  imports: [
+    TranslatePipe,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppCardComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './role-details.component.html',
   styleUrl: './role-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +45,15 @@ export class RoleDetailsComponent {
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly role = signal<RoleDetailDto | null>(null);
+  protected readonly pageTitle = computed(() => {
+    const role = this.role();
+    return role ? this.displayName(role) : this.i18n.translate('roleDetails.crumbCurrent');
+  });
+
+  protected readonly pageDescription = computed(() => {
+    const role = this.role();
+    return role ? `${role.nameAr} / ${role.nameEn}` : null;
+  });
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((pm) => {
@@ -56,6 +76,10 @@ export class RoleDetailsComponent {
 
   protected displayName(dto: RoleDetailDto): string {
     return this.i18n.lang() === 'en' ? dto.nameEn : dto.nameAr;
+  }
+
+  protected statusSeverity(dto: RoleDetailDto): 'success' | 'secondary' {
+    return dto.isActive ? 'success' : 'secondary';
   }
 
   protected edit(): void {

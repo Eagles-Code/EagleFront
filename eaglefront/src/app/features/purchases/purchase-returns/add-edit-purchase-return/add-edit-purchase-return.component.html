@@ -1,43 +1,46 @@
-<div class="purchase-return-screen itf-page prf-page">
-  @if (!canAccessPage()) {
-    <div class="itf-banner itf-banner--warn">{{ 'purchaseReturnForm.noPermission' | translate }}</div>
-  } @else {
-    <nav class="itf-breadcrumb" aria-label="مسار التنقل">
-      <a routerLink="/app/purchases/returns">{{ 'purchaseReturnForm.breadcrumbList' | translate }}</a>
-      <span class="material-symbols-outlined itf-breadcrumb__chevron" translate="no">chevron_left</span>
-      <span class="itf-breadcrumb__current">{{ (isCreate() ? 'purchaseReturnForm.breadcrumbNew' : 'purchaseReturnForm.breadcrumbEdit') | translate }}</span>
-    </nav>
+<app-form-page
+  class="purchase-return-screen itf-page prf-page"
+  [title]="(isCreate() ? 'purchaseReturnForm.pageTitleNew' : 'purchaseReturnForm.pageTitleEdit') | translate"
+  [description]="'purchaseReturnForm.pageSubtitle' | translate"
+  [loading]="loading()"
+  [loadingMessage]="'purchaseReturnForm.loading' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'purchaseReturnForm.noPermission' | translate"
+  [showDefaultActions]="false"
+>
+  <span pageBreadcrumb>{{ (isCreate() ? 'purchaseReturnForm.breadcrumbNew' : 'purchaseReturnForm.breadcrumbEdit') | translate }}</span>
 
-    <div class="prf-hero">
-      <header class="itf-page-header">
-        <h1 class="itf-page-title">{{ (isCreate() ? 'purchaseReturnForm.pageTitleNew' : 'purchaseReturnForm.pageTitleEdit') | translate }}</h1>
-        <p class="itf-page-subtitle">{{ 'purchaseReturnForm.pageSubtitle' | translate }}</p>
-        @if (documentNo()) {
-          <p class="prf-doc-no">#{{ documentNo() }}</p>
-        }
-      </header>
-      <div class="prf-hero__actions">
-        <button type="button" class="itf-btn itf-btn--outline" [disabled]="saving()" (click)="saveDraft()">
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ 'purchaseReturnForm.saveDraft' | translate }}
-        </button>
-        <button type="button" class="itf-btn itf-btn--primary" [disabled]="saving()" (click)="saveAndPost()">
-          <span class="material-symbols-outlined" translate="no">send</span>
-          {{ 'purchaseReturnForm.continueToPost' | translate }}
-        </button>
-        <button type="button" class="itf-btn itf-btn--ghost" [disabled]="saving()" (click)="cancel()">
-          {{ 'purchaseReturnForm.cancel' | translate }}
-        </button>
-      </div>
-    </div>
+  <app-button
+    pageActions
+    [label]="'purchaseReturnForm.saveDraft' | translate"
+    icon="pi pi-save"
+    variant="outlined"
+    [disabled]="saving()"
+    (clicked)="saveDraft()"
+  />
+  <app-button
+    pageActions
+    [label]="'purchaseReturnForm.continueToPost' | translate"
+    icon="pi pi-send"
+    [disabled]="saving()"
+    [loading]="saving()"
+    (clicked)="saveAndPost()"
+  />
+  <app-button
+    pageActions
+    [label]="'purchaseReturnForm.cancel' | translate"
+    variant="text"
+    [disabled]="saving()"
+    (clicked)="cancel()"
+  />
 
-    @if (error()) {
-      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
-    }
+  @if (documentNo()) {
+    <p class="prf-doc-no">#{{ documentNo() }}</p>
+  }
 
-    @if (loading()) {
-      <p class="itf-loading">{{ 'purchaseReturnForm.loading' | translate }}</p>
-    } @else {
+  @if (!loading()) {
       <form [formGroup]="form" class="prf-layout">
         <div class="prf-main">
           <section class="prf-card">
@@ -248,6 +251,5 @@
           </section>
         </aside>
       </form>
-    }
   }
-</div>
+</app-form-page>

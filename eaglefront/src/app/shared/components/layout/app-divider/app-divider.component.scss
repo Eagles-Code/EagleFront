@@ -1,0 +1,61 @@
+@use '../../_base/component' as *;
+
+:host {
+  display: block;
+}
+
+.app-divider {
+  color: var(--p-text-muted-color, var(--ds-color-text-muted, inherit));
+}
+
+.app-divider--horizontal {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  block-size: 0;
+  border-block-start: 1px solid var(--p-content-border-color, var(--p-surface-200, #e5e7eb));
+  margin-block: 1rem;
+}
+
+.app-divider--horizontal .app-divider__label {
+  position: relative;
+  inset-block-start: -0.65rem;
+  padding-inline: 0.75rem;
+  background: var(--p-content-background, var(--p-surface-0, transparent));
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.app-divider--horizontal .app-divider__label--start {
+  margin-inline-end: auto;
+  margin-inline-start: 0;
+}
+
+.app-divider--horizontal .app-divider__label--center {
+  margin-inline: auto;
+}
+
+.app-divider--horizontal .app-divider__label--end {
+  margin-inline-start: auto;
+  margin-inline-end: 0;
+}
+
+.app-divider--vertical {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  inline-size: 0;
+  min-block-size: 100%;
+  border-inline-start: 1px solid var(--p-content-border-color, var(--p-surface-200, #e5e7eb));
+  margin-inline: 1rem;
+}
+
+.app-divider--vertical .app-divider__label {
+  padding-block: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}

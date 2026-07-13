@@ -1,44 +1,31 @@
-<div class="em-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="em-banner em-banner--warn" role="status">
-      {{ 'employeeManagement.noPermission' | translate }}
-    </div>
-  } @else if (needsReloginForView()) {
-    <div class="em-banner em-banner--warn" role="status">
-      {{ 'employeeManagement.needsRelogin' | translate }}
-    </div>
-  } @else {
-    <header class="em-masthead">
-      <div class="em-masthead__intro">
-        <h1 class="em-masthead__title">{{ 'employeeManagement.pageTitle' | translate }}</h1>
-        <p class="em-masthead__breadcrumb">{{ 'employeeManagement.breadcrumb' | translate }}</p>
-        <p class="em-masthead__description">{{ 'employeeManagement.pageDescription' | translate }}</p>
-      </div>
-      <div class="em-masthead__actions">
-        <app-print-export-toolbar
-          resourceCode="hr.employee"
-          [disabled]="loading() || filteredRows().length === 0"
-          (printClick)="printList()"
-          (exportPdfClick)="exportPdf()"
-          (exportExcelClick)="exportExcel()"
-          (exportCsvClick)="exportCsv()"
-        />
-        <button
-          type="button"
-          class="em-btn em-btn--primary"
-          [disabled]="!hasCreatePermission()"
-          (click)="openCreate()"
-          [attr.aria-label]="'employeeManagement.addEmployeeAria' | translate"
-        >
-          <span class="material-symbols-outlined" translate="no">add</span>
-          {{ 'employeeManagement.addEmployee' | translate }}
-        </button>
-      </div>
-    </header>
+<app-list-page
+  [title]="'employeeManagement.pageTitle' | translate"
+  [description]="'employeeManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission() || needsReloginForView()"
+  [permissionTitle]="(!hasViewPermission() ? 'employeeManagement.noPermission' : 'employeeManagement.needsRelogin') | translate"
+  [attr.data-locale]="i18n.lang()"
+>
+  <span pageBreadcrumb>{{ 'employeeManagement.breadcrumb' | translate }}</span>
 
-    @if (error()) {
-      <div class="em-banner em-banner--error" role="alert">{{ error() }}</div>
-    }
+  <app-print-export-toolbar
+    pageActions
+    resourceCode="hr.employee"
+    [disabled]="loading() || filteredRows().length === 0"
+    (printClick)="printList()"
+    (exportPdfClick)="exportPdf()"
+    (exportExcelClick)="exportExcel()"
+    (exportCsvClick)="exportCsv()"
+  />
+  <app-button
+    pageActions
+    [label]="'employeeManagement.addEmployee' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    [ariaLabel]="'employeeManagement.addEmployeeAria' | translate"
+    (clicked)="openCreate()"
+  />
 
     <div class="surface-card em-filters">
       <label class="em-filters__search">
@@ -241,5 +228,15 @@
         </nav>
       </div>
     </div>
-  }
-</div>
+
+  <app-delete-dialog
+    listDialogs
+    [(visible)]="deleteVisible"
+    [entityLabel]="deleteEntityLabel()"
+    [message]="'employeeManagement.confirmDelete' | translate"
+    [confirmLabel]="'employeeManagement.actionDeleteAria' | translate"
+    [cancelLabel]="'common.cancel' | translate"
+    [loading]="!!rowBusyPublicId()"
+    (confirmDelete)="executeDelete()"
+  />
+</app-list-page>

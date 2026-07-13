@@ -1,4 +1,33 @@
-@use '../identity-shell' as *;
+/* Entity-specific details styles only — page chrome lives in app-details-page. */
+
+:host ::ng-deep .app-details-page__body {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.identity-card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-md);
+  font: var(--font-title-sm);
+  color: var(--color-on-surface);
+}
+
+.identity-card__title--tight {
+  margin-bottom: var(--space-xs);
+}
+
+.identity-card__icon {
+  color: var(--color-primary);
+}
+
+.identity-card__hint,
+.identity-card__empty {
+  margin: 0 0 var(--space-md);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
 
 .ud-sr-only {
   position: absolute;
@@ -40,12 +69,15 @@
 }
 
 .ud-metric {
+  display: block;
+}
+
+:host ::ng-deep .ud-metric .app-card__body {
   display: grid;
   grid-template-columns: auto 1fr;
   grid-template-rows: auto auto;
   column-gap: var(--space-md);
   row-gap: var(--space-xs);
-  padding: var(--space-lg);
   align-items: center;
 }
 

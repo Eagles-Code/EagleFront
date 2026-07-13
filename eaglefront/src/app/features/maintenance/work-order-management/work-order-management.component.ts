@@ -14,6 +14,7 @@ import { EMPTY, Subject, catchError, finalize, forkJoin, of, switchMap } from 'r
 import { AuthService } from '../../../core/auth/auth.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { AppListPageComponent } from '../../../shared/components';
 import {
   MaintenanceWorkOrderStatus,
   type MaintenanceWorkOrderListItemDto,
@@ -47,7 +48,7 @@ const STATUS_FILTER_MAP: Record<Exclude<WorkOrderStatusFilter, ''>, MaintenanceW
 
 @Component({
   selector: 'app-work-order-management',
-  imports: [TranslatePipe, DecimalPipe],
+  imports: [AppListPageComponent, TranslatePipe, DecimalPipe],
   templateUrl: './work-order-management.component.html',
   styleUrls: ['./work-order-management.component.scss', '../work-orders/_maintenance-badges.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

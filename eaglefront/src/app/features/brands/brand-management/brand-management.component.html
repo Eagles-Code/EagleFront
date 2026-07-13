@@ -1,196 +1,131 @@
-<div class="bm-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn" role="status">
-      {{ 'brandManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="bm-masthead">
-      <div>
-        <p class="bm-masthead__breadcrumb">{{ 'brandManagement.breadcrumb' | translate }}</p>
-        <h1 class="bm-masthead__title">{{ 'brandManagement.pageTitle' | translate }}</h1>
-        <p class="bm-masthead__subtitle">{{ 'brandManagement.pageSubtitle' | translate }}</p>
-      </div>
-      <button
-        type="button"
-        class="bm-btn bm-btn--primary"
-        [disabled]="!hasCreatePermission()"
-        (click)="addBrand()"
-        [attr.aria-label]="'brandManagement.addBrandAria' | translate"
-      >
-        <span class="material-symbols-outlined" translate="no">add</span>
-        {{ 'brandManagement.addBrand' | translate }}
-      </button>
-    </header>
+<app-list-page
+  [title]="'brandManagement.pageTitle' | translate"
+  [description]="'brandManagement.pageSubtitle' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'brandManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'brandManagement.breadcrumb' | translate }}</span>
 
-    @if (error()) {
-      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
-    }
+  <app-button
+    pageActions
+    [label]="'brandManagement.addBrand' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    [ariaLabel]="'brandManagement.addBrandAria' | translate"
+    (clicked)="addBrand()"
+  />
 
-    <div class="bm-summary">
-      <section class="surface-card bm-stat-card">
-        <span class="material-symbols-outlined bm-stat-card__icon" translate="no">verified</span>
-        <span class="bm-stat-card__label">{{ 'brandManagement.statTotal' | translate }}</span>
-        <strong>{{ statDisplay(statTotal()) }}</strong>
-        <span class="bm-stat-card__hint">{{ 'brandManagement.statTotalHint' | translate }}</span>
-      </section>
+  <app-statistic-card
+    listStats
+    [label]="'brandManagement.statTotal' | translate"
+    [value]="statDisplay(statTotal())"
+    [hint]="'brandManagement.statTotalHint' | translate"
+    [loading]="statsLoading()"
+  >
+    <span statIcon class="material-symbols-outlined" translate="no">verified</span>
+  </app-statistic-card>
 
-      <section class="surface-card bm-stat-card bm-stat-card--accent">
-        <span class="material-symbols-outlined bm-stat-card__icon" translate="no">check_circle</span>
-        <span class="bm-stat-card__label">{{ 'brandManagement.statActive' | translate }}</span>
-        <strong>{{ statDisplay(statActive()) }}</strong>
-        <span class="bm-stat-card__hint">{{ 'brandManagement.statActiveHint' | translate }}</span>
-      </section>
+  <app-statistic-card
+    listStats
+    [label]="'brandManagement.statActive' | translate"
+    [value]="statDisplay(statActive())"
+    [hint]="'brandManagement.statActiveHint' | translate"
+    [loading]="statsLoading()"
+    severity="success"
+  >
+    <span statIcon class="material-symbols-outlined" translate="no">check_circle</span>
+  </app-statistic-card>
 
-      <section class="surface-card bm-stat-card">
-        <span class="material-symbols-outlined bm-stat-card__icon" translate="no">schedule</span>
-        <span class="bm-stat-card__label">{{ 'brandManagement.statRecent' | translate }}</span>
-        <strong>—</strong>
-        <span class="bm-stat-card__hint">{{ 'brandManagement.statRecentHint' | translate }}</span>
-      </section>
-    </div>
+  <app-statistic-card
+    listStats
+    [label]="'brandManagement.statRecent' | translate"
+    value="—"
+    [hint]="'brandManagement.statRecentHint' | translate"
+  >
+    <span statIcon class="material-symbols-outlined" translate="no">schedule</span>
+  </app-statistic-card>
 
-    <section class="surface-card bm-table-card" [class.bm-table-card--busy]="loading()">
-      <div class="bm-toolbar">
-        <label class="bm-filter">
-          <span>{{ 'brandManagement.filterStatus' | translate }}</span>
-          <select
-            [value]="includeInactive() ? 'all' : 'active'"
-            (change)="onIncludeInactiveChange($any($event.target).value === 'all')"
-          >
-            <option value="all">{{ 'brandManagement.filterAll' | translate }}</option>
-            <option value="active">{{ 'brandManagement.filterActive' | translate }}</option>
-          </select>
-        </label>
+  <label listFilters class="bm-filter">
+    <span>{{ 'brandManagement.filterStatus' | translate }}</span>
+    <select
+      [value]="includeInactive() ? 'all' : 'active'"
+      (change)="onIncludeInactiveChange($any($event.target).value === 'all')"
+    >
+      <option value="all">{{ 'brandManagement.filterAll' | translate }}</option>
+      <option value="active">{{ 'brandManagement.filterActive' | translate }}</option>
+    </select>
+  </label>
 
-        <label class="bm-search">
-          <span class="material-symbols-outlined" translate="no">tune</span>
-          <input
-            type="search"
-            [value]="searchInput()"
-            (input)="onSearchInput($any($event.target).value)"
-            [attr.placeholder]="'brandManagement.searchPlaceholder' | translate"
-            [attr.aria-label]="'brandManagement.searchPlaceholder' | translate"
-          />
-        </label>
+  <app-icon-button
+    listToolbarEnd
+    icon="pi pi-refresh"
+    [ariaLabel]="'brandManagement.refreshAria' | translate"
+    [disabled]="loading()"
+    [loading]="loading()"
+    (clicked)="refresh()"
+  />
 
-        <button
-          type="button"
-          class="bm-icon-btn"
-          [disabled]="loading()"
-          (click)="refresh()"
-          [attr.aria-label]="'brandManagement.refreshAria' | translate"
-        >
-          <span class="material-symbols-outlined" [class.bm-spin]="loading()" translate="no">refresh</span>
-        </button>
-      </div>
+  <app-table
+    stateKey="brands"
+    dataKey="publicId"
+    [value]="rows()"
+    [columns]="columns()"
+    [totalRecords]="totalCount()"
+    [loading]="loading()"
+    [lazy]="true"
+    [rows]="10"
+    [emptyTitle]="'brandManagement.empty' | translate"
+    [actionsHeader]="'brandManagement.colActions' | translate"
+    (lazyLoad)="onLazyLoad($event)"
+  >
+    <ng-template appTableCell="logoUrl" let-row>
+      <span class="bm-logo">
+        @if (logoSrc(row); as src) {
+          <img [src]="src" [alt]="row.nameAr || row.nameEn" />
+        } @else {
+          <span class="material-symbols-outlined" translate="no">image</span>
+        }
+      </span>
+    </ng-template>
 
-      <div class="bm-table-scroll">
-        <table class="bm-table">
-          <thead>
-            <tr>
-              <th scope="col">{{ 'brandManagement.colLogo' | translate }}</th>
-              <th scope="col">{{ 'brandManagement.colCode' | translate }}</th>
-              <th scope="col">{{ 'brandManagement.colNameAr' | translate }}</th>
-              <th scope="col">{{ 'brandManagement.colNameEn' | translate }}</th>
-              <th scope="col">{{ 'brandManagement.colStatus' | translate }}</th>
-              <th scope="col" class="bm-table__th-actions">{{ 'brandManagement.colActions' | translate }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @if (!loading() && pageSlice().slice.length === 0) {
-              <tr>
-                <td colspan="6" class="bm-table__empty">{{ 'brandManagement.empty' | translate }}</td>
-              </tr>
-            }
-            @for (row of pageSlice().slice; track row.publicId) {
-              <tr [class.bm-table__row-busy]="rowBusyPublicId() === row.publicId">
-                <td>
-                  <span class="bm-logo">
-                    @if (logoSrc(row); as src) {
-                      <img [src]="src" [alt]="row.nameAr || row.nameEn" />
-                    } @else {
-                      <span class="material-symbols-outlined" translate="no">image</span>
-                    }
-                  </span>
-                </td>
-                <td class="bm-table__mono">{{ row.code }}</td>
-                <td>{{ row.nameAr }}</td>
-                <td>{{ row.nameEn }}</td>
-                <td>
-                  @if (row.isActive) {
-                    <span class="bm-pill bm-pill--active">{{ 'brandManagement.statusActive' | translate }}</span>
-                  } @else {
-                    <span class="bm-pill bm-pill--inactive">{{ 'brandManagement.statusInactive' | translate }}</span>
-                  }
-                </td>
-                <td class="bm-table__actions">
-                  <button
-                    type="button"
-                    class="bm-icon-btn bm-icon-btn--ghost"
-                    [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
-                    (click)="openEdit(row)"
-                    [attr.title]="'brandManagement.actionEditAria' | translate"
-                    [attr.aria-label]="'brandManagement.actionEditAria' | translate"
-                  >
-                    <span class="material-symbols-outlined" translate="no">edit</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="bm-icon-btn bm-icon-btn--ghost bm-icon-btn--danger"
-                    [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
-                    (click)="confirmDelete(row)"
-                    [attr.title]="'brandManagement.actionDeleteAria' | translate"
-                    [attr.aria-label]="'brandManagement.actionDeleteAria' | translate"
-                  >
-                    <span class="material-symbols-outlined" translate="no">delete</span>
-                  </button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+    <ng-template appTableCell="code" let-row>
+      <span class="bm-table__mono">{{ row.code }}</span>
+    </ng-template>
 
-      <div class="app-pagination app-pagination--in-card">
-        <p>
-          {{
-            'brandManagement.pagination'
-              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
-          }}
-        </p>
-        <nav class="app-pagination__nav" [attr.aria-label]="'brandManagement.paginationNav' | translate">
-          <button
-            type="button"
-            class="app-pagination__btn"
-            [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
-            (click)="goPage(pageSlice().idx - 1)"
-            [attr.aria-label]="'brandManagement.paginationPrev' | translate"
-          >
-            <span class="material-symbols-outlined" translate="no">chevron_left</span>
-          </button>
-          @for (p of pageNumbers(); track p) {
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
-              [disabled]="loading()"
-              (click)="goPage(p - 1)"
-              [attr.aria-label]="'brandManagement.paginationPage' | translate: { page: p }"
-            >
-              {{ p }}
-            </button>
-          }
-          <button
-            type="button"
-            class="app-pagination__btn"
-            [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
-            (click)="goPage(pageSlice().idx + 1)"
-            [attr.aria-label]="'brandManagement.paginationNext' | translate"
-          >
-            <span class="material-symbols-outlined" translate="no">chevron_right</span>
-          </button>
-        </nav>
-      </div>
-    </section>
-  }
-</div>
+    <ng-template appTableCell="isActive" let-row>
+      <app-status-badge
+        [label]="(row.isActive ? 'brandManagement.statusActive' : 'brandManagement.statusInactive') | translate"
+        [severity]="row.isActive ? 'success' : 'secondary'"
+      />
+    </ng-template>
+
+    <ng-template appTableActions let-row>
+      <app-icon-button
+        icon="pi pi-pencil"
+        [ariaLabel]="'brandManagement.actionEditAria' | translate"
+        [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+        (clicked)="openEdit(row)"
+      />
+      <app-icon-button
+        icon="pi pi-trash"
+        severity="danger"
+        [ariaLabel]="'brandManagement.actionDeleteAria' | translate"
+        [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
+        (clicked)="askDelete(row)"
+      />
+    </ng-template>
+  </app-table>
+
+  <app-delete-dialog
+    listDialogs
+    [(visible)]="deleteVisible"
+    [entityLabel]="deleteEntityLabel()"
+    [message]="'brandManagement.confirmDelete' | translate"
+    [confirmLabel]="'brandManagement.actionDeleteAria' | translate"
+    [cancelLabel]="'brandForm.cancel' | translate"
+    [loading]="!!rowBusyPublicId()"
+    (confirmDelete)="executeDelete()"
+  />
+</app-list-page>

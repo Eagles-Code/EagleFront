@@ -22,9 +22,11 @@ import {
 } from '../../../core/models/price-list.model';
 import { PriceListsService } from '../../../core/price-lists/price-lists.service';
 
+import { AppFormPageComponent } from '../../../shared/components';
+
 @Component({
   selector: 'app-add-edit-price-list',
-  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppFormPageComponent],
   templateUrl: './add-edit-price-list.component.html',
   styleUrl: './add-edit-price-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

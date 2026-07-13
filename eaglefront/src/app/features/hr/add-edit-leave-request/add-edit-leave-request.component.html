@@ -1,114 +1,101 @@
-<div class="alr-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasCreatePermission()) {
-    <div class="alr-banner alr-banner--warn">{{ 'leaveRequests.noCreatePermission' | translate }}</div>
-  } @else {
-    <header class="alr-header">
-      <p>{{ 'leaveRequests.moduleTitle' | translate }}</p>
-      <h1>{{ 'leaveRequestForm.pageTitle' | translate }}</h1>
-      <span>{{ 'leaveRequestForm.pageDescription' | translate }}</span>
-    </header>
+<app-form-page
+  class="alr-page"
+  [attr.data-locale]="i18n.lang()"
+  [title]="'leaveRequestForm.pageTitle' | translate"
+  [description]="'leaveRequestForm.pageDescription' | translate"
+  [loading]="loading()"
+  [loadingMessage]="'leaveRequests.loading' | translate"
+  [saving]="submitting()"
+  [error]="error()"
+  [noPermission]="!hasCreatePermission()"
+  [permissionTitle]="'leaveRequests.noCreatePermission' | translate"
+  [cancelLabel]="'leaveRequests.cancel' | translate"
+  [saveLabel]="'leaveRequestForm.submit' | translate"
+  [saveDisabled]="!canSubmit()"
+  [withAside]="true"
+  (cancel)="cancel()"
+  (save)="submit()"
+>
+  <span pageBreadcrumb>{{ 'leaveRequests.moduleTitle' | translate }}</span>
 
-    @if (error()) {
-      <div class="alr-banner alr-banner--error" role="alert">{{ error() }}</div>
+  <section formAside class="surface-card alr-balance">
+    <h2>{{ 'leaveRequestForm.balanceTitle' | translate }}</h2>
+    @if (balance(); as b) {
+      <div><span>{{ 'leaveRequestForm.annualBalance' | translate }}</span><strong>{{ b.annualBalanceDays }}</strong></div>
+      <div><span>{{ 'leaveRequestForm.usedBalance' | translate }}</span><strong>{{ b.usedDays }}</strong></div>
+      <div><span>{{ 'leaveRequestForm.availableBalance' | translate }}</span><strong>{{ b.availableDays }}</strong></div>
+      <div><span>{{ 'leaveRequestForm.remainingBalance' | translate }}</span><strong>{{ b.remainingAfterRequestDays }}</strong></div>
+    } @else {
+      <p>{{ 'leaveRequestForm.balanceEmpty' | translate }}</p>
     }
+  </section>
+  <section formAside class="alr-hero">
+    <p>{{ 'leaveRequestForm.heroText' | translate }}</p>
+  </section>
 
-    <main class="alr-layout">
-      <section class="surface-card alr-form">
-        @if (loading()) {
-          <p class="alr-empty">{{ 'leaveRequests.loading' | translate }}</p>
-        } @else {
-          <label>
-            <span>{{ 'leaveRequests.colEmployee' | translate }}</span>
-            <select [value]="employeePublicId()" (change)="onEmployeeChange($any($event.target).value)">
-              <option value="">{{ 'leaveRequestForm.selectEmployee' | translate }}</option>
-              @for (employee of employees(); track employee.publicId) {
-                <option [value]="employee.publicId">{{ employeeLabel(employee) }} - {{ employee.employeeCode }}</option>
-              }
-            </select>
-          </label>
-
-          <label>
-            <span>{{ 'leaveRequests.colLeaveType' | translate }}</span>
-            <select [value]="leaveTypePublicId()" (change)="onLeaveTypeChange($any($event.target).value)">
-              <option value="">{{ 'leaveRequestForm.selectLeaveType' | translate }}</option>
-              @for (leaveType of leaveTypes(); track leaveType.publicId) {
-                <option [value]="leaveType.publicId">{{ leaveTypeLabel(leaveType) }}</option>
-              }
-            </select>
-          </label>
-
-          <div class="alr-grid">
-            <label>
-              <span>{{ 'leaveRequests.fromDate' | translate }}</span>
-              <input type="date" [value]="fromDate()" (input)="onDateChange('from', $any($event.target).value)" />
-            </label>
-            <label>
-              <span>{{ 'leaveRequests.toDate' | translate }}</span>
-              <input type="date" [value]="toDate()" (input)="onDateChange('to', $any($event.target).value)" />
-            </label>
-          </div>
-
-          <label>
-            <span>{{ 'leaveRequestForm.requestedDaysAuto' | translate }}</span>
-            <input class="alr-readonly" readonly [value]="'leaveRequests.daysCount' | translate: { count: requestedDays() }" />
-          </label>
-
-          <label>
-            <span>{{ 'leaveRequestForm.reason' | translate }}</span>
-            <textarea [value]="reason()" (input)="reason.set($any($event.target).value)" [attr.placeholder]="'leaveRequestForm.reasonPlaceholder' | translate"></textarea>
-          </label>
-
-          <div class="alr-upload">
-            <span>{{ 'leaveRequestForm.attachments' | translate }}</span>
-            <label class="alr-drop">
-              <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" (change)="onFilesSelected($any($event.target).files)" />
-              <span class="material-symbols-outlined" translate="no">cloud_upload</span>
-              <strong>{{ 'leaveRequestForm.uploadTitle' | translate }}</strong>
-              <small>{{ 'leaveRequestForm.uploadHint' | translate }}</small>
-            </label>
-            @if (files().length > 0) {
-              <ul class="alr-files">
-                @for (file of files(); track file.name + file.size; let i = $index) {
-                  <li>
-                    <span class="material-symbols-outlined" translate="no">attach_file</span>
-                    <span>{{ file.name }}</span>
-                    <button type="button" (click)="removeFile(i)" [attr.aria-label]="'leaveRequests.delete' | translate">
-                      <span class="material-symbols-outlined" translate="no">close</span>
-                    </button>
-                  </li>
-                }
-              </ul>
-            }
-          </div>
-
-          <div class="alr-actions">
-            <button type="button" class="alr-btn alr-btn--ghost" [disabled]="submitting()" (click)="cancel()">
-              {{ 'leaveRequests.cancel' | translate }}
-            </button>
-            <button type="button" class="alr-btn alr-btn--primary" [disabled]="!canSubmit()" (click)="submit()">
-              <span class="material-symbols-outlined" translate="no">send</span>
-              {{ submitting() ? ('leaveRequests.saving' | translate) : ('leaveRequestForm.submit' | translate) }}
-            </button>
-          </div>
+  <section class="surface-card alr-form">
+    <label>
+      <span>{{ 'leaveRequests.colEmployee' | translate }}</span>
+      <select [value]="employeePublicId()" (change)="onEmployeeChange($any($event.target).value)">
+        <option value="">{{ 'leaveRequestForm.selectEmployee' | translate }}</option>
+        @for (employee of employees(); track employee.publicId) {
+          <option [value]="employee.publicId">{{ employeeLabel(employee) }} - {{ employee.employeeCode }}</option>
         }
-      </section>
+      </select>
+    </label>
 
-      <aside class="alr-side">
-        <section class="surface-card alr-balance">
-          <h2>{{ 'leaveRequestForm.balanceTitle' | translate }}</h2>
-          @if (balance(); as b) {
-            <div><span>{{ 'leaveRequestForm.annualBalance' | translate }}</span><strong>{{ b.annualBalanceDays }}</strong></div>
-            <div><span>{{ 'leaveRequestForm.usedBalance' | translate }}</span><strong>{{ b.usedDays }}</strong></div>
-            <div><span>{{ 'leaveRequestForm.availableBalance' | translate }}</span><strong>{{ b.availableDays }}</strong></div>
-            <div><span>{{ 'leaveRequestForm.remainingBalance' | translate }}</span><strong>{{ b.remainingAfterRequestDays }}</strong></div>
-          } @else {
-            <p>{{ 'leaveRequestForm.balanceEmpty' | translate }}</p>
+    <label>
+      <span>{{ 'leaveRequests.colLeaveType' | translate }}</span>
+      <select [value]="leaveTypePublicId()" (change)="onLeaveTypeChange($any($event.target).value)">
+        <option value="">{{ 'leaveRequestForm.selectLeaveType' | translate }}</option>
+        @for (leaveType of leaveTypes(); track leaveType.publicId) {
+          <option [value]="leaveType.publicId">{{ leaveTypeLabel(leaveType) }}</option>
+        }
+      </select>
+    </label>
+
+    <div class="alr-grid">
+      <label>
+        <span>{{ 'leaveRequests.fromDate' | translate }}</span>
+        <input type="date" [value]="fromDate()" (input)="onDateChange('from', $any($event.target).value)" />
+      </label>
+      <label>
+        <span>{{ 'leaveRequests.toDate' | translate }}</span>
+        <input type="date" [value]="toDate()" (input)="onDateChange('to', $any($event.target).value)" />
+      </label>
+    </div>
+
+    <label>
+      <span>{{ 'leaveRequestForm.requestedDaysAuto' | translate }}</span>
+      <input class="alr-readonly" readonly [value]="'leaveRequests.daysCount' | translate: { count: requestedDays() }" />
+    </label>
+
+    <label>
+      <span>{{ 'leaveRequestForm.reason' | translate }}</span>
+      <textarea [value]="reason()" (input)="reason.set($any($event.target).value)" [attr.placeholder]="'leaveRequestForm.reasonPlaceholder' | translate"></textarea>
+    </label>
+
+    <div class="alr-upload">
+      <span>{{ 'leaveRequestForm.attachments' | translate }}</span>
+      <label class="alr-drop">
+        <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" (change)="onFilesSelected($any($event.target).files)" />
+        <span class="material-symbols-outlined" translate="no">cloud_upload</span>
+        <strong>{{ 'leaveRequestForm.uploadTitle' | translate }}</strong>
+        <small>{{ 'leaveRequestForm.uploadHint' | translate }}</small>
+      </label>
+      @if (files().length > 0) {
+        <ul class="alr-files">
+          @for (file of files(); track file.name + file.size; let i = $index) {
+            <li>
+              <span class="material-symbols-outlined" translate="no">attach_file</span>
+              <span>{{ file.name }}</span>
+              <button type="button" (click)="removeFile(i)" [attr.aria-label]="'leaveRequests.delete' | translate">
+                <span class="material-symbols-outlined" translate="no">close</span>
+              </button>
+            </li>
           }
-        </section>
-        <section class="alr-hero">
-          <p>{{ 'leaveRequestForm.heroText' | translate }}</p>
-        </section>
-      </aside>
-    </main>
-  }
-</div>
+        </ul>
+      }
+    </div>
+  </section>
+</app-form-page>

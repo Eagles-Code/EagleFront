@@ -112,6 +112,7 @@ import { InventorySerialsService } from '../../../../core/inventory/inventory-se
 import { InventorySerialStatus } from '../../../../core/inventory/inventory-serial.model';
 import { hasDuplicateSerialNumbers } from '../../../../core/util/parse-serial-numbers';
 import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
+import { AppButtonComponent, AppFormPageComponent } from '../../../../shared/components';
 import { ReportCurrencyService } from '../../../accounting-reports/report-currency.service';
 import {
   calcDocumentTotals,
@@ -171,6 +172,8 @@ function newLocalLineId(): string {
     DecimalPipe,
     FormFieldFooterComponent,
     DocumentAttachmentsSectionComponent,
+    AppFormPageComponent,
+    AppButtonComponent,
   ],
   templateUrl: './add-edit-purchase-invoice.component.html',
   styleUrls: [

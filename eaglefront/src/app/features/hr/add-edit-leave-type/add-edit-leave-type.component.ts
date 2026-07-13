@@ -18,9 +18,11 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { LeaveTypeDetailDto } from '../../../core/models/leave-type.model';
 import { resolveLeaveTypeFormError } from '../leave-type.util';
 
+import { AppFormPageComponent } from '../../../shared/components';
+
 @Component({
   selector: 'app-add-edit-leave-type',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppFormPageComponent],
   templateUrl: './add-edit-leave-type.component.html',
   styleUrl: './add-edit-leave-type.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -14,6 +14,7 @@ import { resolveApiError } from '../../../core/api/resolve-api-error.util';
 import { AuthService } from '../../../core/auth/auth.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { AppListPageComponent } from '../../../shared/components';
 import {
   InventoryDiscrepancyStatus,
   type DiscrepancyListItemDto,
@@ -27,7 +28,7 @@ import { InventoryDiscrepanciesService } from '../../../core/inventory/inventory
 
 @Component({
   selector: 'app-inventory-discrepancy-management',
-  imports: [RouterLink, TranslatePipe],
+  imports: [AppListPageComponent, RouterLink, TranslatePipe],
   templateUrl: './inventory-discrepancy-management.component.html',
   styleUrl: './inventory-discrepancy-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

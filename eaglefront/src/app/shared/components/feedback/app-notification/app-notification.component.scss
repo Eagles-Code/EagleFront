@@ -1,0 +1,87 @@
+@use '../../_base/component' as *;
+
+.app-notification {
+  @include app-row(var(--ds-space-md));
+  align-items: flex-start;
+  padding: var(--ds-space-md);
+  border-radius: var(--ds-radius-md);
+  border: 1px solid var(--p-content-border-color, var(--ds-surface-border));
+  background: var(--p-content-background, var(--ds-surface));
+  color: var(--p-text-color, var(--ds-text));
+  cursor: pointer;
+  transition: background var(--ds-duration-fast) var(--ds-easing-standard);
+
+  &:hover {
+    background: var(--p-content-hover-background, var(--ds-surface-hover));
+  }
+
+  &:focus-visible {
+    @include app-focus-ring;
+  }
+}
+
+.app-notification--unread {
+  border-inline-start: 3px solid var(--ds-primary, var(--p-primary-color));
+  background: color-mix(in srgb, var(--ds-primary, var(--p-primary-color)) 4%, var(--p-content-background, var(--ds-surface)));
+}
+
+.app-notification--read {
+  opacity: 0.88;
+}
+
+.app-notification__content {
+  @include app-stack(var(--ds-space-xs));
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.app-notification__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.app-notification__body {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--p-text-muted-color, var(--ds-text-muted));
+  line-height: 1.45;
+}
+
+.app-notification__time {
+  font-size: 0.75rem;
+  color: var(--p-text-muted-color, var(--ds-text-muted));
+}
+
+.app-notification__aside {
+  display: flex;
+  align-items: center;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.app-notification__dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--ds-radius-sm);
+  background: transparent;
+  color: var(--p-text-muted-color, var(--ds-text-muted));
+  cursor: pointer;
+  flex-shrink: 0;
+
+  &:hover {
+    background: color-mix(in srgb, var(--ds-danger, var(--p-text-color)) 10%, transparent);
+    color: var(--ds-danger, var(--p-text-color));
+  }
+
+  &:focus-visible {
+    @include app-focus-ring;
+  }
+}

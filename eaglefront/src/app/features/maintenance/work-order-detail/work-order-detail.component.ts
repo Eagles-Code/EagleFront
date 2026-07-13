@@ -59,6 +59,9 @@ import {
   workOrderStatusBadgeClass,
   workOrderStatusLabel,
 } from '../work-orders/work-order.util';
+import { AppButtonComponent } from '../../../shared/components';
+import { AppDetailsPageComponent } from '../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../shared/components';
 
 const PRODUCT_SEARCH_DEBOUNCE_MS = 300;
 const SERIAL_VERIFY_DEBOUNCE_MS = 400;
@@ -66,7 +69,16 @@ const MAX_VOUCHER_SIZE_BYTES = 5 * 1024 * 1024;
 
 @Component({
   selector: 'app-work-order-detail',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, DecimalPipe, WorkOrderLifecyclePanelComponent],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    ReactiveFormsModule,
+    DecimalPipe,
+    WorkOrderLifecyclePanelComponent,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './work-order-detail.component.html',
   styleUrls: ['./work-order-detail.component.scss', '../work-orders/_maintenance-badges.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -91,6 +103,21 @@ export class WorkOrderDetailComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly message = createTransientMessageSignal();
   protected readonly row = signal<MaintenanceWorkOrderDetailDto | null>(null);
+
+  protected readonly pageTitle = computed(() => {
+    const r = this.row();
+    return r
+      ? `${this.i18n.translate('maintenanceWorkOrderDetail.pageTitle')} #${r.documentNo}`
+      : this.i18n.translate('maintenanceWorkOrderDetail.pageTitle');
+  });
+
+  protected readonly pageDescription = computed(() => {
+    const r = this.row();
+    return r
+      ? `${this.i18n.translate('maintenanceWorkOrderDetail.createdAt')}: ${this.formatDate(r.createdAt)}`
+      : null;
+  });
+
   protected readonly partModalOpen = signal(false);
   protected readonly invoiceModalOpen = signal(false);
   protected readonly productOptions = signal<OpeningBalanceProductOption[]>([]);
@@ -329,6 +356,13 @@ export class WorkOrderDetailComponent {
 
   protected statusClass(status: MaintenanceWorkOrderStatusValue): string {
     return workOrderStatusBadgeClass(status);
+  }
+
+  protected statusSeverity(className: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    if (className.includes('complete') || className.includes('delivered') || className.includes('invoiced')) return 'success';
+    if (className.includes('ready') || className.includes('progress') || className.includes('draft')) return 'warn';
+    if (className.includes('cancel')) return 'danger';
+    return 'info';
   }
 
   protected formatDate(dateLike?: string | null): string {

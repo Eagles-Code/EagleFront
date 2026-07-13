@@ -25,10 +25,11 @@ import { ApiBusinessError } from '../../../../core/errors/api-business.error';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { CrmPartnerComboboxComponent } from '../../shared/partner-combobox/partner-combobox.component';
+import { AppFormPageComponent } from '../../../../shared/components';
 
 @Component({
   selector: 'app-add-edit-opportunity',
-  imports: [ReactiveFormsModule, TranslatePipe, RouterLink, CrmPartnerComboboxComponent],
+  imports: [ReactiveFormsModule, TranslatePipe, RouterLink, CrmPartnerComboboxComponent, AppFormPageComponent],
   templateUrl: './add-edit-opportunity.component.html',
   styleUrl: './add-edit-opportunity.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -100,6 +101,14 @@ export class AddEditOpportunityComponent {
   protected hasPermission(): boolean {
     const p = this.isEdit() ? CRM_OPPORTUNITY_PERMISSIONS.edit : CRM_OPPORTUNITY_PERMISSIONS.create;
     return this.auth.hasPermission(p) || this.auth.tokenHasPermission(p);
+  }
+
+  protected cancel(): void {
+    if (this.isEdit() && this.publicId()) {
+      void this.router.navigate(['/app/crm/opportunities', this.publicId()]);
+      return;
+    }
+    void this.router.navigateByUrl('/app/crm/pipeline');
   }
 
   protected stageLabel(s: PipelineStageListItemDto): string {

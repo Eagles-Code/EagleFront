@@ -34,6 +34,7 @@ import { ProductUnitConversionsTabComponent } from './tabs/product-unit-conversi
 import { ProductUnitPricesTabComponent } from './tabs/product-unit-prices-tab.component';
 import { ProductVariationsTabComponent } from './tabs/product-variations-tab.component';
 import { ProductWarehousesTabComponent } from './tabs/product-warehouses-tab.component';
+import { AppFormPageComponent } from '../../../shared/components';
 
 export type ProductFormTabId =
   | 'basic'
@@ -94,6 +95,7 @@ function normalizeProductFormTab(raw: string | null): ProductFormTabId | null {
     ProductVariationsTabComponent,
     ProductUnitPricesTabComponent,
     ProductPriceMovementsTabComponent,
+    AppFormPageComponent,
   ],
   templateUrl: './add-edit-product.component.html',
   styleUrls: ['./product-form.shared.scss', './add-edit-product.component.scss'],

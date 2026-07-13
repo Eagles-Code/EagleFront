@@ -10,6 +10,7 @@ import { authHasHrRequestApproveForType } from '../../../core/permissions/docume
 import { HrRequestsService } from '../../../core/hr/hr-requests.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { HR_REQUEST_STATUS, HR_REQUEST_TYPE, type HrRequestListItemDto, type HrRequestStatus, type HrRequestType } from '../../../core/models/hr-request.model';
+import { AppButtonComponent, AppListPageComponent } from '../../../shared/components';
 import {
   formatHrRequestDate,
   hrRequestStatusBadgeClass,
@@ -22,7 +23,7 @@ import {
 
 @Component({
   selector: 'app-hr-request-management',
-  imports: [TranslatePipe, HrBentoCardComponent],
+  imports: [TranslatePipe, HrBentoCardComponent, AppListPageComponent, AppButtonComponent],
   templateUrl: './hr-request-management.component.html',
   styleUrls: ['./hr-request-management.component.scss'],
   host: { class: 'hr-theme--enterprise' },

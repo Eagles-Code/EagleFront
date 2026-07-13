@@ -61,6 +61,7 @@ import { productLogoSrc } from '../../../products/product.util';
 import { UnitsService } from '../../../../core/units/units.service';
 import { WarehousesService } from '../../../../core/warehouses/warehouses.service';
 import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
+import { AppButtonComponent, AppFormPageComponent } from '../../../../shared/components';
 import { ReportCurrencyService } from '../../../accounting-reports/report-currency.service';
 import { userDefaultCurrencyCode } from '../../../accounting-reports/report-currency.util';
 import {
@@ -103,7 +104,7 @@ function newLocalLineId(): string {
 
 @Component({
   selector: 'app-add-edit-sales-quotation',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, FormFieldFooterComponent],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, FormFieldFooterComponent, AppFormPageComponent, AppButtonComponent],
   templateUrl: './add-edit-sales-quotation.component.html',
   styleUrls: [
     '../../../inventory/inventory-transfers/_inventory-document-form.scss',

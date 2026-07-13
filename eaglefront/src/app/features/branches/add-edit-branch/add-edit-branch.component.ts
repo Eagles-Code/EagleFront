@@ -28,9 +28,11 @@ import { CountriesLookupService } from '../../../core/countries/countries-lookup
 import { OrganizationService } from '../../../core/organizations/organization.service';
 import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
 
+import { AppFormPageComponent } from '../../../shared/components';
+
 @Component({
   selector: 'app-add-edit-branch',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppFormPageComponent],
   templateUrl: './add-edit-branch.component.html',
   styleUrl: './add-edit-branch.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

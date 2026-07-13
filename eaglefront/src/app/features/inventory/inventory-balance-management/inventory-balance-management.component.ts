@@ -16,6 +16,7 @@ import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { AppListPageComponent } from '../../../shared/components';
 import { authHasInventoryBalanceViewPermission } from '../../../core/inventory/inventory-balance-permissions';
 import type {
   InventoryBalanceDisplayRow,
@@ -34,7 +35,7 @@ const STATS_PAGE_SIZE = 100;
 
 @Component({
   selector: 'app-inventory-balance-management',
-  imports: [TranslatePipe],
+  imports: [AppListPageComponent, TranslatePipe],
   templateUrl: './inventory-balance-management.component.html',
   styleUrl: './inventory-balance-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

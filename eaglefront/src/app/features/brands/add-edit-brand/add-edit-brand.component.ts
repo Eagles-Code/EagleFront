@@ -16,12 +16,13 @@ import { arabicNameValidators, englishNameValidators } from '../../../core/forms
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BrandDetailDto } from '../../../core/models/brand.model';
+import { AppCardComponent, AppFormPageComponent } from '../../../shared/components';
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 
 @Component({
   selector: 'app-add-edit-brand',
-  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppFormPageComponent, AppCardComponent],
   templateUrl: './add-edit-brand.component.html',
   styleUrl: './add-edit-brand.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

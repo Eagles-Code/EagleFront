@@ -49,12 +49,15 @@ import {
   resolveEmployeeDetailsError,
 } from '../employee.util';
 import { payrollItemDescriptionKey } from '../payroll.util';
+import { AppButtonComponent } from '../../../shared/components';
+import { AppDetailsPageComponent } from '../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../shared/components';
 
 type DetailsTabId = 'overview' | 'contacts' | 'salaries' | 'documents';
 
 @Component({
   selector: 'app-employee-details',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, AppDetailsPageComponent, AppButtonComponent, AppStatusBadgeComponent],
   templateUrl: './employee-details.component.html',
   styleUrl: './employee-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -105,6 +108,10 @@ export class EmployeeDetailsComponent {
   });
 
   protected readonly initials = computed(() => employeeInitials(this.displayName()));
+
+  protected readonly pageTitle = computed(() => this.displayName() || this.i18n.translate('employeeDetails.pageTitle'));
+
+  protected readonly pageDescription = computed(() => this.detail()?.employeeCode ?? null);
 
   constructor() {
     afterNextRender(() => {
@@ -191,6 +198,20 @@ export class EmployeeDetailsComponent {
       default:
         return this.i18n.translate('employeeForm.maritalSingle');
     }
+  }
+
+  protected statusSeverity(): 'success' | 'warn' | 'danger' | 'secondary' {
+    const className = this.detail() ? this.employmentStatusBadgeClass(this.detail()!.employmentStatus) : '';
+    if (className.includes('active')) {
+      return 'success';
+    }
+    if (className.includes('terminated')) {
+      return 'danger';
+    }
+    if (className.includes('suspended')) {
+      return 'warn';
+    }
+    return 'secondary';
   }
 
   protected hasContactData(c: EmployeeContactInfoDto): boolean {

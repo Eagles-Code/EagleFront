@@ -16,6 +16,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { CurrencyLookupService } from '../../../core/currencies/currency-lookup.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { AppButtonComponent, AppConfirmDialogComponent, AppIconButtonComponent, AppListPageComponent, AppStatisticCardComponent } from '../../../shared/components';
 import type { CodeLookupItem } from '../../../core/models/code-lookup.model';
 import type { ElectronicWalletListItemDto } from '../../../core/models/electronic-wallet.model';
 import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
@@ -32,7 +33,7 @@ export type WalletStatusFilter = 'all' | 'active' | 'inactive';
 
 @Component({
   selector: 'app-electronic-wallet-management',
-  imports: [TranslatePipe, ElectronicWalletFormModalComponent],
+  imports: [TranslatePipe, ElectronicWalletFormModalComponent, AppListPageComponent, AppButtonComponent, AppIconButtonComponent, AppStatisticCardComponent, AppConfirmDialogComponent],
   templateUrl: './electronic-wallet-management.component.html',
   styleUrl: './electronic-wallet-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,6 +63,8 @@ export class ElectronicWalletManagementComponent {
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly deleteVisible = signal(false);
+  protected readonly pendingDelete = signal<ElectronicWalletListItemDto | null>(null);
 
   protected readonly statTotalBalance = signal<number | null>(null);
   protected readonly statActive = signal<number | null>(null);
@@ -314,20 +317,31 @@ export class ElectronicWalletManagementComponent {
     if (!this.hasDeletePermission()) {
       return;
     }
-    const msg = this.i18n.translate('electronicWalletManagement.confirmDelete');
-    if (!globalThis.confirm?.(msg)) {
+    this.pendingDelete.set(row);
+    this.deleteVisible.set(true);
+  }
+
+  protected executeDelete(): void {
+    const row = this.pendingDelete();
+    if (!row || !this.hasDeletePermission()) {
       return;
     }
     this.rowBusyPublicId.set(row.publicId);
     this.banksApi
       .delete(row.publicId)
-      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => {
+          this.rowBusyPublicId.set(null);
+          this.deleteVisible.set(false);
+          this.pendingDelete.set(null);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => this.refreshData(),
         error: (err: unknown) => this.error.set(this.resolveWalletListError(err)),
       });
   }
-
   protected onSearchInput(value: string): void {
     this.searchInput.set(value);
     if (this.searchDebounceId) {

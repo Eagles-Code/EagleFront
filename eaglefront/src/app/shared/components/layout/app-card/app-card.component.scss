@@ -1,0 +1,73 @@
+@use '../../_base/component' as *;
+
+:host {
+  display: block;
+  position: relative;
+  @include app-surface-card;
+  @include app-control-states;
+
+  &.app-card--loading {
+    @include app-loading-overlay;
+  }
+}
+
+.app-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+}
+
+.app-card__heading {
+  @include app-stack(0.25rem);
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.app-card__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--p-text-color, inherit);
+}
+
+.app-card__subtitle {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--p-text-muted-color, var(--ds-color-text-muted, inherit));
+}
+
+.app-card__header-slot,
+.app-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.app-card__actions {
+  margin-inline-start: auto;
+}
+
+.app-card__header-slot--only:not(:empty) {
+  margin-block-end: 1rem;
+}
+
+.app-card__actions--floating:not(:empty) {
+  position: absolute;
+  inset-block-start: 1rem;
+  inset-inline-end: 1.25rem;
+  z-index: 2;
+}
+
+.app-card__body {
+  @include app-stack;
+}
+
+.app-card__footer:not(:empty) {
+  margin-block-start: 1rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--p-content-border-color, var(--p-surface-200, transparent));
+}

@@ -1,43 +1,66 @@
-<div class="ehr-page hr-enterprise-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasCreatePermission()) {
-    <div class="ehr-banner ehr-banner--warn">{{ 'hrRequestForm.noPermission' | translate }}</div>
-  } @else {
-    <div class="hr-page-head">
-      <div>
-        <nav class="hr-page-head__crumb">
-          <a routerLink="/app/hr/requests">{{ 'hrRequestForm.breadcrumbHr' | translate }}</a>
-          <span>/</span>
-          <strong>{{ 'hrRequestForm.pageTitleNew' | translate }}</strong>
-        </nav>
-        <h1 class="hr-page-head__title">{{ pageTitle() }}</h1>
-        <p class="ehr-page__subtitle">{{ 'hrRequestForm.pageSubtitle' | translate }}</p>
-      </div>
-      @if (!isEditMode() && !loading()) {
-        <div class="hr-page-head__actions">
-          <button type="button" class="hr-btn hr-btn--outline" [disabled]="isBusy()" (click)="saveDraft()">
-            <span class="material-symbols-outlined" translate="no">save</span>
-            {{ savingDraft() ? ('hrRequestForm.saving' | translate) : ('hrRequestForm.saveDraft' | translate) }}
-          </button>
-          <button type="button" class="hr-btn hr-btn--primary" [disabled]="isBusy()" (click)="submit()">
-            <span class="material-symbols-outlined" translate="no">send</span>
-            {{ submitting() ? ('hrRequestForm.saving' | translate) : ('hrRequestForm.submitConfirm' | translate) }}
-          </button>
-        </div>
-      }
+<app-form-page
+  class="ehr-page hr-enterprise-page"
+  [attr.data-locale]="i18n.lang()"
+  [title]="pageTitle()"
+  [description]="'hrRequestForm.pageSubtitle' | translate"
+  [loading]="loading()"
+  [loadingMessage]="'hrRequestForm.loading' | translate"
+  [saving]="isBusy()"
+  [error]="error()"
+  [noPermission]="!hasCreatePermission()"
+  [permissionTitle]="'hrRequestForm.noPermission' | translate"
+  [showDefaultActions]="false"
+  [withAside]="true"
+>
+  <span pageBreadcrumb>
+    <a routerLink="/app/hr/requests">{{ 'hrRequestForm.breadcrumbHr' | translate }}</a>
+    / {{ 'hrRequestForm.pageTitleNew' | translate }}
+  </span>
+
+  @if (!isEditMode() && !loading()) {
+    <app-button
+      pageActions
+      [label]="'hrRequestForm.cancel' | translate"
+      variant="text"
+      [disabled]="isBusy()"
+      (clicked)="cancel()"
+    />
+    <app-button
+      pageActions
+      [label]="savingDraft() ? ('hrRequestForm.saving' | translate) : ('hrRequestForm.saveDraft' | translate)"
+      icon="pi pi-save"
+      variant="outlined"
+      [disabled]="isBusy()"
+      [loading]="savingDraft()"
+      (clicked)="saveDraft()"
+    />
+    <app-button
+      pageActions
+      [label]="submitting() ? ('hrRequestForm.saving' | translate) : ('hrRequestForm.submitConfirm' | translate)"
+      icon="pi pi-send"
+      [disabled]="isBusy()"
+      [loading]="submitting()"
+      (clicked)="submit()"
+    />
+  }
+
+  @if (validationHint()) {
+    <div class="ehr-banner ehr-banner--warn" role="alert">{{ validationHint() }}</div>
+  }
+
+  <section formAside class="hr-table-card ehr-tip">
+    <div class="ehr-tip__body">
+      <h2>{{ 'hrRequestForm.tipTitle' | translate }}</h2>
+      <p>{{ 'hrRequestForm.tipBody' | translate }}</p>
     </div>
+  </section>
+  <section formAside class="ehr-hero">
+    <p>{{ 'hrRequestForm.heroNote' | translate }}</p>
+  </section>
 
-    @if (error()) {
-      <div class="ehr-banner ehr-banner--error">{{ error() }}</div>
-    }
-    @if (validationHint()) {
-      <div class="ehr-banner ehr-banner--warn" role="alert">{{ validationHint() }}</div>
-    }
-
-    <main class="ehr-layout" [class.ehr-layout--request]="!isLoan()">
-      <section class="hr-table-card ehr-form">
-        @if (loading()) {
-          <p class="ehr-empty">{{ 'hrRequestForm.loading' | translate }}</p>
-        } @else if (isEditMode()) {
+  <main class="ehr-layout" [class.ehr-layout--request]="!isLoan()">
+    <section class="hr-table-card ehr-form">
+        @if (isEditMode()) {
           <div class="ehr-empty-state">
             <span class="material-symbols-outlined" translate="no">edit_note</span>
             <h2>{{ 'hrRequestForm.editReadyTitle' | translate }}</h2>
@@ -236,32 +259,7 @@
               </div>
             }
           </section>
-
-          <div class="ehr-actions">
-            <button type="button" class="hr-btn hr-btn--outline" [disabled]="isBusy()" (click)="cancel()">{{ 'hrRequestForm.cancel' | translate }}</button>
-            <button type="button" class="hr-btn hr-btn--outline" [disabled]="isBusy()" (click)="saveDraft()">
-              <span class="material-symbols-outlined" translate="no">save</span>
-              {{ savingDraft() ? ('hrRequestForm.saving' | translate) : ('hrRequestForm.saveDraft' | translate) }}
-            </button>
-            <button type="button" class="hr-btn hr-btn--primary" [disabled]="isBusy()" (click)="submit()">
-              <span class="material-symbols-outlined" translate="no">send</span>
-              {{ submitting() ? ('hrRequestForm.saving' | translate) : ('hrRequestForm.submit' | translate) }}
-            </button>
-          </div>
         }
       </section>
-
-      <aside class="ehr-side">
-        <section class="hr-table-card ehr-tip">
-          <div class="ehr-tip__body">
-            <h2>{{ 'hrRequestForm.tipTitle' | translate }}</h2>
-            <p>{{ 'hrRequestForm.tipBody' | translate }}</p>
-          </div>
-        </section>
-        <section class="ehr-hero">
-          <p>{{ 'hrRequestForm.heroNote' | translate }}</p>
-        </section>
-      </aside>
-    </main>
-  }
-</div>
+  </main>
+</app-form-page>

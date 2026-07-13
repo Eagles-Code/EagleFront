@@ -42,10 +42,21 @@ import {
   formatSalesReturnDate,
   reasonLabel,
 } from '../sales-return.util';
+import { AppButtonComponent } from '../../../../shared/components';
+import { AppDetailsPageComponent } from '../../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../../shared/components';
 
 @Component({
   selector: 'app-sales-return-detail',
-  imports: [RouterLink, TranslatePipe, DecimalPipe, DocumentAttachmentsSectionComponent],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    DecimalPipe,
+    DocumentAttachmentsSectionComponent,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './sales-return-detail.component.html',
   styleUrls: [
     '../../_sales-badges.scss',
@@ -77,6 +88,18 @@ export class SalesReturnDetailComponent {
   protected readonly canEditAttachments = computed(
     () => this.detail()?.status === DocumentStatus.Draft,
   );
+
+  protected readonly pageTitle = computed(() => {
+    const d = this.detail();
+    return d
+      ? `${this.i18n.translate('salesReturnDetail.pageTitle')} #${d.documentNo}`
+      : this.i18n.translate('salesReturnDetail.pageTitle');
+  });
+
+  protected readonly pageDescription = computed(() => {
+    const d = this.detail();
+    return d ? this.customerName(d) : null;
+  });
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
@@ -114,6 +137,14 @@ export class SalesReturnDetailComponent {
 
   protected statusClass(d: SalesReturnDetailDto): string {
     return displayReturnStatusBadgeClass(d.status);
+  }
+
+  protected statusSeverity(className: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    if (className.includes('paid') || className.includes('posted') || className.includes('active') || className.includes('complete') || className.includes('approved')) return 'success';
+    if (className.includes('partial') || className.includes('pending') || className.includes('draft')) return 'warn';
+    if (className.includes('cancel') || className.includes('void') || className.includes('reject') || className.includes('inactive')) return 'danger';
+    if (className.includes('unknown') || className.includes('closed')) return 'secondary';
+    return 'info';
   }
 
   protected branchName(d: SalesReturnDetailDto): string {

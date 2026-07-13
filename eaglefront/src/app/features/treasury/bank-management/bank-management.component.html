@@ -1,32 +1,22 @@
-<div class="bm-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn" role="status">
-      {{ 'bankManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="bm-masthead">
-      <div class="bm-masthead__intro">
-        <h1 class="bm-masthead__title">{{ 'bankManagement.pageTitle' | translate }}</h1>
-        <p class="bm-masthead__breadcrumb">{{ 'bankManagement.breadcrumb' | translate }}</p>
-        <p class="bm-masthead__description">{{ 'bankManagement.pageDescription' | translate }}</p>
-      </div>
-      <button
-        type="button"
-        class="bm-btn bm-btn--primary"
-        [disabled]="!hasCreatePermission()"
-        (click)="openCreate()"
-        [attr.aria-label]="'bankManagement.addBankAccountAria' | translate"
-      >
-        <span class="material-symbols-outlined" translate="no">add</span>
-        {{ 'bankManagement.addBankAccount' | translate }}
-      </button>
-    </header>
+<app-list-page
+  [title]="'bankManagement.pageTitle' | translate"
+  [description]="'bankManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'bankManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'bankManagement.breadcrumb' | translate }}</span>
 
-    @if (error()) {
-      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    <div class="bm-stats" role="group" [attr.aria-label]="'bankManagement.statsAria' | translate">
+  <app-button
+    pageActions
+    [label]="'bankManagement.addBankAccount' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    [ariaLabel]="'bankManagement.addBankAccountAria' | translate"
+    (clicked)="openCreate()"
+  />
+<div listStats class="bm-stats" role="group" [attr.aria-label]="'bankManagement.statsAria' | translate">
       <div class="surface-card bm-stat">
         <div class="bm-stat__icon-wrap">
           <span class="material-symbols-outlined" translate="no">account_balance</span>
@@ -67,7 +57,7 @@
       </div>
     </div>
 
-    <div class="bm-toolbar surface-card">
+    <div listFilters class="bm-toolbar surface-card">
       <label class="bm-toolbar__search">
         <span class="material-symbols-outlined bm-toolbar__search-icon" translate="no">search</span>
         <input
@@ -101,15 +91,7 @@
           <option value="active">{{ 'bankManagement.filterStatusActive' | translate }}</option>
           <option value="inactive">{{ 'bankManagement.filterStatusInactive' | translate }}</option>
         </select>
-        <button
-          type="button"
-          class="bm-icon-btn"
-          [disabled]="loading()"
-          (click)="refresh()"
-          [attr.aria-label]="'bankManagement.refreshAria' | translate"
-        >
-          <span class="material-symbols-outlined" [class.bm-spin]="loading()" translate="no">refresh</span>
-        </button>
+        <app-icon-button icon="pi pi-refresh" [disabled]="loading()" [loading]="loading()" (clicked)="refresh()" [ariaLabel]="'bankManagement.refreshAria' | translate" />
       </div>
     </div>
 
@@ -257,7 +239,6 @@
         </div>
       </section>
     </div>
-  }
 
   @if (formOpen()) {
     <app-bank-account-form-modal
@@ -266,4 +247,14 @@
       (saved)="onFormSaved()"
     />
   }
-</div>
+
+  <app-confirm-dialog
+    listDialogs
+    [(visible)]="deleteVisible"
+    [message]="'bankManagement.confirmDelete' | translate"
+    [confirmLabel]="'bankManagement.actionDeleteAria' | translate"
+    severity="danger"
+    [loading]="!!rowBusyPublicId()"
+    (confirmed)="executeDelete()"
+  />
+</app-list-page>

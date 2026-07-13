@@ -1,50 +1,40 @@
-<div class="jef-page" [attr.data-locale]="lang()">
-  @if (!hasPermission()) {
+<app-form-page
+  class="jef-page"
+  [attr.data-locale]="lang()"
+  [title]="pageTitleKey() | translate"
+  [loading]="loading()"
+  [loadingMessage]="'journalEntryForm.loading' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [noPermission]="!hasPermission()"
+  [permissionTitle]="'journalEntryForm.noPermission' | translate"
+  [cancelLabel]="'journalEntryForm.cancel' | translate"
+  [saveLabel]="'journalEntryForm.save' | translate"
+  [saveDisabled]="!canSave()"
+  (cancel)="cancel()"
+  (save)="save()"
+>
+  <span pageBreadcrumb>{{ breadcrumbKey() | translate }}</span>
+
+  @if (needsRelogin()) {
     <div class="jef-banner jef-banner--warn" role="status">
-      {{ 'journalEntryForm.noPermission' | translate }}
+      {{ 'journalEntryForm.staleSessionRelogin' | translate }}
     </div>
-  } @else if (loading()) {
-    <p class="jef-loading">{{ 'journalEntryForm.loading' | translate }}</p>
-  } @else {
-    <header class="jef-masthead">
-      <div class="jef-masthead__intro">
-        <p class="jef-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
-        <h1 class="jef-masthead__title">{{ pageTitleKey() | translate }}</h1>
-      </div>
-      <div class="jef-masthead__actions">
-        <button type="button" class="jef-btn jef-btn--ghost" [disabled]="saving()" (click)="cancel()">
-          {{ 'journalEntryForm.cancel' | translate }}
-        </button>
-        <button type="button" class="jef-btn jef-btn--primary" [disabled]="!canSave()" (click)="save()">
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ 'journalEntryForm.save' | translate }}
-        </button>
-      </div>
-    </header>
+  }
 
-    @if (needsRelogin()) {
-      <div class="jef-banner jef-banner--warn" role="status">
-        {{ 'journalEntryForm.staleSessionRelogin' | translate }}
-      </div>
-    }
+  @if (!hasBranchContext()) {
+    <div class="jef-banner jef-banner--warn" role="status">
+      {{ 'journalEntryForm.noBranch' | translate }}
+    </div>
+  }
 
-    @if (!hasBranchContext()) {
-      <div class="jef-banner jef-banner--warn" role="status">
-        {{ 'journalEntryForm.noBranch' | translate }}
-      </div>
-    }
+  @if (hasTreasuryInstrumentLines()) {
+    <div class="jef-banner jef-banner--info" role="note">
+      {{ 'journalEntryForm.treasuryBalancePostHint' | translate }}
+    </div>
+  }
 
-    @if (error()) {
-      <div class="jef-banner jef-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    @if (hasTreasuryInstrumentLines()) {
-      <div class="jef-banner jef-banner--info" role="note">
-        {{ 'journalEntryForm.treasuryBalancePostHint' | translate }}
-      </div>
-    }
-
-    <form [formGroup]="headerForm" class="jef-form" (ngSubmit)="$event.preventDefault(); save()">
+  <form [formGroup]="headerForm" class="jef-form" (ngSubmit)="$event.preventDefault(); save()">
       <section class="surface-card jef-section jef-section--header">
         <div class="jef-header-grid">
           <label class="jef-field">
@@ -332,5 +322,4 @@
         </section>
       </div>
     </form>
-  }
-</div>
+</app-form-page>

@@ -1,48 +1,43 @@
 <div class="prm-page">
-  @if (!hasViewPermission()) {
-    <div class="prm-banner prm-banner--warn">{{ 'payrollDetails.noPermission' | translate }}</div>
-  } @else {
-    <nav class="prm-breadcrumb">
-      <a routerLink="/app">{{ 'payrollForm.breadcrumbHome' | translate }}</a>
-      <span>/</span>
-      <a [routerLink]="hrPayrollAppPath('runs')">{{ 'payrollForm.breadcrumbList' | translate }}</a>
-      <span>/</span>
-      <strong>{{ detail()?.runCode ?? '…' }}</strong>
-    </nav>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'payrollDetails.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'payrollDetails.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'payrollForm.breadcrumbList' | translate }}</span>
 
-    @if (error()) {
-      <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
+  <ng-container detailStatus>
+    @if (detail(); as d) {
+      <app-status-badge
+        [label]="payrollRunStatusLabelKey(d.status) | translate"
+        [severity]="statusSeverity(payrollRunStatusBadgeClass(d.status))"
+      />
     }
-    @if (success()) {
-      <div class="prm-banner prm-banner--ok" role="status">{{ success() }}</div>
-    }
+  </ng-container>
 
-    @if (loading()) {
-      <p>{{ 'payrollDetails.loading' | translate }}</p>
-    } @else if (detail(); as d) {
-      <div class="hr-page-head">
-        <div>
-          <div class="hr-page-head__crumb" style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.875rem">
-            <span class="material-symbols-outlined" style="font-size: 1rem" translate="no">calendar_month</span>
-            {{ formatPayrollDate(d.periodStart, lang()) }} – {{ formatPayrollDate(d.periodEnd, lang()) }}
-            <span>·</span>
-            <span class="hr-mono">ID: {{ d.publicId }}</span>
-          </div>
-          <h1 class="hr-page-head__title">{{ 'payrollDetails.pageTitle' | translate }}</h1>
-          <p style="margin: 0.25rem 0 0">
-            <span [class]="payrollRunStatusBadgeClass(d.status)">{{ payrollRunStatusLabelKey(d.status) | translate }}</span>
-            @if (d.notes) { — {{ d.notes }} }
-          </p>
-        </div>
-        <div class="hr-page-head__actions">
-          <button type="button" class="hr-btn hr-btn--outline" disabled>
-            <span class="material-symbols-outlined" translate="no">account_balance</span>
-            {{ 'payrollDetails.bankFile' | translate }}
-          </button>
-          <button type="button" class="hr-btn hr-btn--outline" (click)="back()">{{ 'payrollDetails.back' | translate }}</button>
-        </div>
-      </div>
+  <ng-container pageActions>
+    <app-button
+      [label]="'payrollDetails.back' | translate"
+      variant="outlined"
+      (clicked)="back()"
+    />
+    <app-button
+      [label]="'payrollDetails.bankFile' | translate"
+      icon="pi pi-building-columns"
+      variant="outlined"
+      [disabled]="true"
+    />
+  </ng-container>
 
+  @if (success()) {
+    <div class="prm-banner prm-banner--ok" role="status">{{ success() }}</div>
+  }
+
+  @if (detail(); as d) {
       <div class="hr-bento hr-bento--4">
         <app-hr-bento-card [label]="'payrollSetup.runDetails.ruleLines' | translate" [value]="formatPayrollCount(totals().lineCount)" icon="rule" variant="payroll-primary" />
         <app-hr-bento-card [label]="'payrollSetup.runDetails.conflicts' | translate" [value]="formatPayrollCount(conflictCount())" icon="warning" variant="payroll-pending" />
@@ -202,8 +197,8 @@
           </table>
         </div>
       </div>
-    }
   }
+</app-details-page>
 </div>
 
 @if (showPayModal() && detail(); as d) {

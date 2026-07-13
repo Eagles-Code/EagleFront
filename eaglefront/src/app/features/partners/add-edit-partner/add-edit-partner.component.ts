@@ -25,6 +25,7 @@ import { PartnerAddressesTabComponent } from './tabs/partner-addresses-tab.compo
 import { PartnerBasicTabComponent } from './tabs/partner-basic-tab.component';
 import { PartnerContactsTabComponent } from './tabs/partner-contacts-tab.component';
 import { PartnerPriceListsTabComponent } from './tabs/partner-price-lists-tab.component';
+import { AppFormPageComponent } from '../../../shared/components';
 
 export type PartnerFormTabId = 'basic' | 'addresses' | 'price-lists' | 'contacts';
 
@@ -50,6 +51,7 @@ const PARTNER_FORM_TABS: ReadonlyArray<{
     PartnerAddressesTabComponent,
     PartnerPriceListsTabComponent,
     PartnerContactsTabComponent,
+    AppFormPageComponent,
   ],
   templateUrl: './add-edit-partner.component.html',
   styleUrls: ['../../products/add-edit-product/product-form.shared.scss', './add-edit-partner.component.scss'],

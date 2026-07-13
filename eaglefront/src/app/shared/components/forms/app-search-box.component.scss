@@ -1,0 +1,10 @@
+@use '../_base/component' as *;
+
+:host {
+  display: block;
+  @include app-control-states;
+}
+
+.app-search-box__input {
+  inline-size: 100%;
+}

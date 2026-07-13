@@ -1,69 +1,84 @@
 <div class="fa-page fa-page--detail-footer" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="fa-banner fa-banner--warn">{{ 'fixedAssets.common.noPermission' | translate }}</div>
-  } @else if (loading()) {
-    <p class="fa-loading">{{ 'fixedAssets.common.loading' | translate }}</p>
-  } @else if (detail(); as d) {
-    <header class="fa-detail-header">
-      <h1 class="fa-detail-header__title">
-        <span class="material-symbols-outlined" translate="no">diamond</span>
-        {{ 'fixedAssets.assetDetail.pageTitle' | translate }}
-      </h1>
-      <div class="fa-detail-header__actions">
-        <div class="fa-detail-menu">
-          <button
-            type="button"
-            class="fa-icon-btn"
-            [attr.aria-expanded]="menuOpen()"
-            [attr.aria-label]="'fixedAssets.assetDetail.moreActions' | translate"
-            (click)="toggleMenu($event)"
-          >
-            <span class="material-symbols-outlined" translate="no">more_vert</span>
-          </button>
-          @if (menuOpen()) {
-            <div class="fa-detail-menu__dropdown" (click)="$event.stopPropagation()">
-              @if (canActivate(d)) {
-                <button type="button" class="fa-detail-menu__item" [disabled]="actionBusy()" (click)="activateAsset(); closeMenu()">
-                  {{ 'fixedAssets.assetDetail.activate' | translate }}
-                </button>
-              }
-              @if (canPostAcquisitionJournal(d)) {
-                <button type="button" class="fa-detail-menu__item" [disabled]="actionBusy()" (click)="postAcquisitionJournal(); closeMenu()">
-                  {{ 'fixedAssets.assetDetail.postAcquisitionJournal' | translate }}
-                </button>
-              }
-              @if (canTransfer(d)) {
-                <button type="button" class="fa-detail-menu__item" (click)="transferAsset(); closeMenu()">
-                  {{ 'fixedAssets.assetDetail.transfer' | translate }}
-                </button>
-              }
-              @if (canDispose(d)) {
-                <button type="button" class="fa-detail-menu__item fa-detail-menu__item--danger" (click)="disposeAsset(); closeMenu()">
-                  {{ 'fixedAssets.assetDetail.dispose' | translate }}
-                </button>
-              }
-              @if (d.transfers.length) {
-                <button type="button" class="fa-detail-menu__item" (click)="setTab('transfers'); closeMenu()">
-                  {{ 'fixedAssets.assetDetail.tabTransfers' | translate }}
-                </button>
-              }
-            </div>
-          }
-        </div>
-        @if (canEdit(d)) {
-          <button type="button" class="fa-icon-btn" [attr.title]="'fixedAssets.assetDetail.edit' | translate" (click)="editAsset()">
-            <span class="material-symbols-outlined" translate="no">edit</span>
-          </button>
-        }
-        <button type="button" class="fa-icon-btn" [attr.title]="'fixedAssets.assetDetail.download' | translate" (click)="exportDepreciationCsv(d)">
-          <span class="material-symbols-outlined" translate="no">download</span>
-        </button>
-      </div>
-    </header>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'fixedAssets.common.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'fixedAssets.common.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'fixedAssets.assetDetail.pageTitle' | translate }}</span>
 
-    @if (error()) {
-      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
+  <ng-container detailStatus>
+    @if (detail(); as d) {
+      <app-status-badge
+        [label]="statusLabel(d.status) | translate"
+        [severity]="statusSeverity(statusClass(d.status))"
+      />
     }
+  </ng-container>
+
+  <ng-container pageActions>
+    @if (detail(); as d) {
+      <div class="fa-detail-menu">
+        <button
+          type="button"
+          class="fa-icon-btn"
+          [attr.aria-expanded]="menuOpen()"
+          [attr.aria-label]="'fixedAssets.assetDetail.moreActions' | translate"
+          (click)="toggleMenu($event)"
+        >
+          <span class="material-symbols-outlined" translate="no">more_vert</span>
+        </button>
+        @if (menuOpen()) {
+          <div class="fa-detail-menu__dropdown" (click)="$event.stopPropagation()">
+            @if (canActivate(d)) {
+              <button type="button" class="fa-detail-menu__item" [disabled]="actionBusy()" (click)="activateAsset(); closeMenu()">
+                {{ 'fixedAssets.assetDetail.activate' | translate }}
+              </button>
+            }
+            @if (canPostAcquisitionJournal(d)) {
+              <button type="button" class="fa-detail-menu__item" [disabled]="actionBusy()" (click)="postAcquisitionJournal(); closeMenu()">
+                {{ 'fixedAssets.assetDetail.postAcquisitionJournal' | translate }}
+              </button>
+            }
+            @if (canTransfer(d)) {
+              <button type="button" class="fa-detail-menu__item" (click)="transferAsset(); closeMenu()">
+                {{ 'fixedAssets.assetDetail.transfer' | translate }}
+              </button>
+            }
+            @if (canDispose(d)) {
+              <button type="button" class="fa-detail-menu__item fa-detail-menu__item--danger" (click)="disposeAsset(); closeMenu()">
+                {{ 'fixedAssets.assetDetail.dispose' | translate }}
+              </button>
+            }
+            @if (d.transfers.length) {
+              <button type="button" class="fa-detail-menu__item" (click)="setTab('transfers'); closeMenu()">
+                {{ 'fixedAssets.assetDetail.tabTransfers' | translate }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+      @if (canEdit(d)) {
+        <app-button
+          [label]="'fixedAssets.assetDetail.edit' | translate"
+          icon="pi pi-pencil"
+          variant="outlined"
+          (clicked)="editAsset()"
+        />
+      }
+      <app-button
+        [label]="'fixedAssets.assetDetail.download' | translate"
+        icon="pi pi-download"
+        variant="outlined"
+        (clicked)="exportDepreciationCsv(d)"
+      />
+    }
+  </ng-container>
+
+  @if (detail(); as d) {
 
     @if (canPostAcquisitionJournal(d)) {
       <div class="fa-banner fa-banner--warn">
@@ -326,4 +341,5 @@
   @if (menuOpen()) {
     <button type="button" class="fa-menu-backdrop" (click)="closeMenu()" aria-hidden="true" tabindex="-1"></button>
   }
+</app-details-page>
 </div>

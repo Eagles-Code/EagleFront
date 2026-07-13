@@ -1,0 +1,116 @@
+@use 'sass:map';
+@use 'variables' as *;
+
+// App semantic CSS variables → PrimeNG tokens only (no hex).
+
+:root {
+  /* Spacing */
+  --ds-space-xs: #{ds-space(xs)};
+  --ds-space-sm: #{ds-space(sm)};
+  --ds-space-md: #{ds-space(md)};
+  --ds-space-lg: #{ds-space(lg)};
+  --ds-space-xl: #{ds-space(xl)};
+  --ds-space-2xl: #{ds-space(2xl)};
+  --ds-space-3xl: #{ds-space(3xl)};
+
+  /* Radius → PrimeNG border.radius */
+  --ds-radius-none: var(--p-border-radius-none, 0);
+  --ds-radius-xs: var(--p-border-radius-xs);
+  --ds-radius-sm: var(--p-border-radius-sm);
+  --ds-radius-md: var(--p-border-radius-md);
+  --ds-radius-lg: var(--p-border-radius-lg);
+  --ds-radius-xl: var(--p-border-radius-xl);
+  --ds-radius-card: var(--p-border-radius-lg);
+  --ds-radius-full: 9999px;
+
+  /* Color aliases → PrimeNG semantic tokens */
+  --ds-primary: var(--p-primary-color);
+  --ds-on-primary: var(--p-primary-contrast-color);
+  --ds-primary-hover: var(--p-primary-hover-color);
+  --ds-primary-active: var(--p-primary-active-color);
+
+  --ds-surface-ground: var(--p-surface-50);
+  --ds-surface: var(--p-content-background);
+  --ds-surface-hover: var(--p-content-hover-background);
+  --ds-surface-border: var(--p-content-border-color);
+  --ds-surface-0: var(--p-surface-0);
+  --ds-surface-50: var(--p-surface-50);
+  --ds-surface-100: var(--p-surface-100);
+  --ds-surface-200: var(--p-surface-200);
+  --ds-surface-300: var(--p-surface-300);
+  --ds-surface-400: var(--p-surface-400);
+  --ds-surface-500: var(--p-surface-500);
+  --ds-surface-600: var(--p-surface-600);
+  --ds-surface-700: var(--p-surface-700);
+  --ds-surface-800: var(--p-surface-800);
+  --ds-surface-900: var(--p-surface-900);
+  --ds-surface-950: var(--p-surface-950);
+
+  --ds-text: var(--p-text-color);
+  --ds-text-muted: var(--p-text-muted-color);
+  --ds-text-hover: var(--p-text-hover-color);
+
+  --ds-success: var(--p-eagle-success-color);
+  --ds-on-success: var(--p-eagle-success-contrast-color);
+  --ds-success-container: var(--p-eagle-success-container);
+  --ds-on-success-container: var(--p-eagle-success-on-container);
+
+  --ds-info: var(--p-eagle-info-color);
+  --ds-on-info: var(--p-eagle-info-contrast-color);
+  --ds-info-container: var(--p-eagle-info-container);
+  --ds-on-info-container: var(--p-eagle-info-on-container);
+
+  --ds-warning: var(--p-eagle-warning-color);
+  --ds-on-warning: var(--p-eagle-warning-contrast-color);
+  --ds-warning-container: var(--p-eagle-warning-container);
+  --ds-on-warning-container: var(--p-eagle-warning-on-container);
+
+  --ds-danger: var(--p-eagle-danger-color);
+  --ds-on-danger: var(--p-eagle-danger-contrast-color);
+  --ds-danger-container: var(--p-eagle-danger-container);
+  --ds-on-danger-container: var(--p-eagle-danger-on-container);
+
+  --ds-error: var(--p-eagle-danger-color);
+  --ds-on-error: var(--p-eagle-danger-contrast-color);
+  --ds-error-container: var(--p-eagle-danger-container);
+  --ds-on-error-container: var(--p-eagle-danger-on-container);
+
+  --ds-disabled-bg: var(--p-form-field-disabled-background);
+  --ds-disabled-fg: var(--p-form-field-disabled-color);
+
+  /* Elevation */
+  --ds-shadow-1: var(--p-eagle-shadow-1);
+  --ds-shadow-2: var(--p-eagle-shadow-2);
+  --ds-shadow-3: var(--p-eagle-shadow-3);
+
+  /* Motion */
+  --ds-duration-fast: #{map.get($duration, fast)};
+  --ds-duration-normal: #{map.get($duration, normal)};
+  --ds-duration-slow: #{map.get($duration, slow)};
+  --ds-easing-standard: #{map.get($easing, standard)};
+  --ds-easing-emphasized: #{map.get($easing, emphasized)};
+  --ds-easing-exit: #{map.get($easing, exit)};
+
+  /* Form controls */
+  --ds-control-height: 2.75rem;
+  --ds-control-height-compact: 2.5rem;
+  --ds-control-radius: var(--ds-radius-sm);
+  --ds-control-border: 1px solid var(--p-form-field-border-color);
+  --ds-control-bg: var(--p-form-field-background);
+  --ds-control-focus-ring: var(--p-form-field-focus-ring-shadow);
+  --ds-form-field-gap: var(--ds-space-xs);
+  --ds-form-footer-gap: var(--ds-space-xs);
+
+  /* Layout margins */
+  --ds-margin-mobile: 1rem;
+  --ds-margin-desktop: 2rem;
+
+  /* Z-index */
+  --ds-z-dropdown: #{map.get($z-index, dropdown)};
+  --ds-z-sticky: #{map.get($z-index, sticky)};
+  --ds-z-overlay: #{map.get($z-index, overlay)};
+  --ds-z-modal: #{map.get($z-index, modal)};
+  --ds-z-popover: #{map.get($z-index, popover)};
+  --ds-z-toast: #{map.get($z-index, toast)};
+  --ds-z-tooltip: #{map.get($z-index, tooltip)};
+}

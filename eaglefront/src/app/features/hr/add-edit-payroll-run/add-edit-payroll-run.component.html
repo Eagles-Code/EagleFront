@@ -1,72 +1,59 @@
-<div class="prm-page">
-  @if (!hasCreatePermission()) {
-    <div class="prm-banner prm-banner--warn">{{ 'payrollForm.noPermission' | translate }}</div>
-  } @else {
-    <nav class="prm-breadcrumb">
-      <a routerLink="/app">{{ 'payrollForm.breadcrumbHome' | translate }}</a>
-      <span>/</span>
-      <a routerLink="/app/hr/payroll/runs">{{ 'payrollForm.breadcrumbList' | translate }}</a>
-      <span>/</span>
-      <strong>{{ 'payrollForm.pageTitleCreate' | translate }}</strong>
-    </nav>
+<app-form-page
+  [title]="'payrollForm.pageTitleCreate' | translate"
+  [description]="'payrollForm.pageSubtitleCreate' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [noPermission]="!hasCreatePermission()"
+  [permissionTitle]="'payrollForm.noPermission' | translate"
+  [showDefaultActions]="false"
+>
+  <span pageBreadcrumb>{{ 'payrollForm.breadcrumbHome' | translate }} / {{ 'payrollForm.breadcrumbList' | translate }} / {{ 'payrollForm.pageTitleCreate' | translate }}</span>
 
-    <header class="prm-header">
-      <div>
-        <h1 class="prm-header__title">{{ 'payrollForm.pageTitleCreate' | translate }}</h1>
-        <p class="prm-header__description">{{ 'payrollForm.pageSubtitleCreate' | translate }}</p>
-      </div>
-    </header>
-
-    @if (error()) {
-      <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    <form class="surface-card prm-form" [formGroup]="form" (ngSubmit)="save()">
-      <label class="prm-field">
-        <span class="prm-field__label">{{ 'payrollForm.branch' | translate }} *</span>
-        <select class="prm-select" formControlName="branchPublicId">
-          <option value="">{{ 'payrollForm.selectBranch' | translate }}</option>
-          @for (b of branches(); track b.publicId) {
-            <option [value]="b.publicId">{{ branchLabel(b) }}</option>
-          }
-        </select>
-        <app-form-field-footer
-          [forceShow]="showFieldErrors()"
-          [control]="form.controls.branchPublicId"
-          [forceShow]="showFieldErrors()"
-          [errorKeys]="{ required: 'forms.validation.required' }"
-        />
-      </label>
-      <label class="prm-field">
-        <span class="prm-field__label">{{ 'payrollForm.periodStart' | translate }} *</span>
-        <input type="date" class="prm-input" formControlName="periodStart" />
-        <app-form-field-footer
-          [forceShow]="showFieldErrors()"
-          [control]="form.controls.periodStart"
-          [forceShow]="showFieldErrors()"
-          [errorKeys]="{ required: 'forms.validation.required' }"
-        />
-      </label>
-      <label class="prm-field">
-        <span class="prm-field__label">{{ 'payrollForm.periodEnd' | translate }} *</span>
-        <input type="date" class="prm-input" formControlName="periodEnd" />
-        <app-form-field-footer
-          [forceShow]="showFieldErrors()"
-          [control]="form.controls.periodEnd"
-          [forceShow]="showFieldErrors()"
-          [errorKeys]="{ required: 'forms.validation.required' }"
-        />
-      </label>
-      <label class="prm-field">
-        <span class="prm-field__label">{{ 'payrollForm.notes' | translate }}</span>
-        <textarea class="prm-input" formControlName="notes" rows="3"></textarea>
-      </label>
-      <div class="prm-actions">
-        <button type="submit" class="prm-btn prm-btn--primary" [disabled]="saving()">
-          {{ 'payrollForm.save' | translate }}
-        </button>
-        <button type="button" class="prm-btn prm-btn--outline" (click)="cancel()">{{ 'payrollForm.cancel' | translate }}</button>
-      </div>
-    </form>
-  }
-</div>
+  <form class="surface-card prm-form" [formGroup]="form" (ngSubmit)="save()">
+        <label class="prm-field">
+          <span class="prm-field__label">{{ 'payrollForm.branch' | translate }} *</span>
+          <select class="prm-select" formControlName="branchPublicId">
+            <option value="">{{ 'payrollForm.selectBranch' | translate }}</option>
+            @for (b of branches(); track b.publicId) {
+              <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+            }
+          </select>
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.branchPublicId"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'forms.validation.required' }"
+          />
+        </label>
+        <label class="prm-field">
+          <span class="prm-field__label">{{ 'payrollForm.periodStart' | translate }} *</span>
+          <input type="date" class="prm-input" formControlName="periodStart" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.periodStart"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'forms.validation.required' }"
+          />
+        </label>
+        <label class="prm-field">
+          <span class="prm-field__label">{{ 'payrollForm.periodEnd' | translate }} *</span>
+          <input type="date" class="prm-input" formControlName="periodEnd" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.periodEnd"
+            [forceShow]="showFieldErrors()"
+            [errorKeys]="{ required: 'forms.validation.required' }"
+          />
+        </label>
+        <label class="prm-field">
+          <span class="prm-field__label">{{ 'payrollForm.notes' | translate }}</span>
+          <textarea class="prm-input" formControlName="notes" rows="3"></textarea>
+        </label>
+        <div class="prm-actions">
+          <button type="submit" class="prm-btn prm-btn--primary" [disabled]="saving()">
+            {{ 'payrollForm.save' | translate }}
+          </button>
+          <button type="button" class="prm-btn prm-btn--outline" (click)="cancel()">{{ 'payrollForm.cancel' | translate }}</button>
+        </div>
+      </form>
+</app-form-page>

@@ -13,10 +13,11 @@ import { HR_REQUEST_TYPE, type HrRequestPayload, type HrRequestType } from '../.
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { RouterLink } from '@angular/router';
 import { hrRequestTypeLabel, resolveHrRequestError } from '../hr-request.util';
+import { AppButtonComponent, AppFormPageComponent } from '../../../shared/components';
 
 @Component({
   selector: 'app-add-edit-hr-request',
-  imports: [TranslatePipe, RouterLink],
+  imports: [TranslatePipe, RouterLink, AppFormPageComponent, AppButtonComponent],
   templateUrl: './add-edit-hr-request.component.html',
   styleUrls: ['./add-edit-hr-request.component.scss'],
   host: { class: 'hr-theme--enterprise' },

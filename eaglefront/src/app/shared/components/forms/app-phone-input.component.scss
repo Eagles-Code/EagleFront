@@ -1,0 +1,35 @@
+@use '../_base/component' as *;
+
+:host {
+  display: block;
+  @include app-control-states;
+}
+
+.app-phone-input {
+  @include app-row(0);
+  inline-size: 100%;
+}
+
+.app-phone-input__prefix {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--p-content-border-color, var(--p-surface-200, transparent));
+  border-inline-end: 0;
+  border-start-start-radius: var(--p-content-border-radius, 0.375rem);
+  border-end-start-radius: var(--p-content-border-radius, 0.375rem);
+  background: var(--p-content-background, transparent);
+  color: var(--p-text-muted-color, inherit);
+  white-space: nowrap;
+}
+
+.app-phone-input__field {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  inline-size: 100%;
+
+  .app-phone-input:has(.app-phone-input__prefix) & {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+}

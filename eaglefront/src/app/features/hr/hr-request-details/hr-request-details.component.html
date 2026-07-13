@@ -1,28 +1,40 @@
 <div class="hrd-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="hrd-banner hrd-banner--warn">{{ i18n.lang() === 'en' ? 'You do not have permission to view HR requests.' : 'ليس لديك صلاحية عرض طلبات الموارد البشرية.' }}</div>
-  } @else {
-    <header class="surface-card hrd-topbar">
-      <div>
-        <button type="button" class="hrd-back" (click)="back()">
-          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
-          {{ i18n.lang() === 'en' ? 'Back to requests' : 'رجوع للطلبات' }}
-        </button>
-        <h1>{{ i18n.lang() === 'en' ? 'HR request details' : 'تفاصيل طلب الموارد البشرية' }} @if (detail(); as d) { <span>#{{ d.publicId.slice(0, 8) }}</span> }</h1>
-      </div>
-      <button type="button" class="hrd-print" [disabled]="!detail()" (click)="edit()">
-        <span class="material-symbols-outlined" translate="no">edit</span>
-        {{ i18n.lang() === 'en' ? 'Edit' : 'تعديل' }}
-      </button>
-    </header>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="loadingMessage()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="permissionTitle()"
+>
+  <span pageBreadcrumb>{{ breadcrumbLabel() }}</span>
 
-    @if (error()) {
-      <div class="hrd-banner hrd-banner--error">{{ error() }}</div>
+  <ng-container detailStatus>
+    @if (detail(); as d) {
+      <app-status-badge
+        [label]="statusLabel(d)"
+        [severity]="statusSeverity(statusClass(d))"
+      />
     }
+  </ng-container>
 
-    @if (loading()) {
-      <p class="hrd-loading">{{ i18n.lang() === 'en' ? 'Loading...' : 'جاري التحميل...' }}</p>
-    } @else if (detail(); as d) {
+  <ng-container pageActions>
+    <app-button
+      [label]="breadcrumbLabel()"
+      variant="outlined"
+      (clicked)="back()"
+    />
+    <app-button
+      [label]="editLabel()"
+      icon="pi pi-pencil"
+      variant="outlined"
+      [disabled]="!detail()"
+      (clicked)="edit()"
+    />
+  </ng-container>
+
+  @if (detail(); as d) {
       <main class="hrd-grid">
         <section class="hrd-main">
           <article class="surface-card hrd-employee-card">
@@ -80,6 +92,6 @@
           </section>
         </aside>
       </main>
-    }
   }
+</app-details-page>
 </div>

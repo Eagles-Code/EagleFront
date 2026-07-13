@@ -1,48 +1,52 @@
 <div class="grn-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="grn-banner grn-banner--warn" role="status">
-      {{ 'goodsReceiptDetail.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="surface-card grn-topbar">
-      <div>
-        <button type="button" class="grn-back" (click)="back()">
-          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
-          {{ 'goodsReceiptDetail.back' | translate }}
-        </button>
-        <h1>
-          {{ 'goodsReceiptDetail.pageTitle' | translate }}
-          @if (detail(); as d) {
-            <span>#{{ d.documentNo }}</span>
-          }
-        </h1>
-      </div>
-      <div class="grn-topbar__actions">
-        @if (canPost()) {
-          <button type="button" class="grn-btn grn-btn--primary" [disabled]="actionBusy()" (click)="post()">
-            <span class="material-symbols-outlined" translate="no">check_circle</span>
-            {{ 'goodsReceiptDetail.actionPost' | translate }}
-          </button>
-        }
-        @if (detail(); as d) {
-          <a class="grn-btn grn-btn--outline" [routerLink]="['/app/purchases/orders', d.purchaseOrderPublicId]">
-            <span class="material-symbols-outlined" translate="no">receipt_long</span>
-            {{ 'goodsReceiptDetail.openPo' | translate }}
-          </a>
-        }
-      </div>
-    </header>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'goodsReceiptDetail.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'goodsReceiptDetail.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'goodsReceiptDetail.back' | translate }}</span>
 
-    @if (error()) {
-      <div class="grn-banner grn-banner--error" role="alert">{{ error() }}</div>
+  <ng-container detailStatus>
+    @if (detail(); as d) {
+      <app-status-badge
+        [label]="statusKey(d.status) | translate"
+        [severity]="statusSeverity(statusClass(d.status))"
+      />
     }
-    @if (message()) {
-      <div class="grn-banner grn-banner--ok" role="status">{{ message() }}</div>
-    }
+  </ng-container>
 
-    @if (loading()) {
-      <p class="grn-loading">{{ 'goodsReceiptDetail.loading' | translate }}</p>
-    } @else if (detail(); as d) {
+  <ng-container pageActions>
+    @if (detail(); as d) {
+      <app-button
+        [label]="'goodsReceiptDetail.back' | translate"
+        variant="outlined"
+        (clicked)="back()"
+      />
+      @if (canPost()) {
+        <app-button
+          [label]="'goodsReceiptDetail.actionPost' | translate"
+          icon="pi pi-check-circle"
+          [loading]="actionBusy()"
+          [disabled]="actionBusy()"
+          (clicked)="post()"
+        />
+      }
+      <a class="grn-btn grn-btn--outline" [routerLink]="['/app/purchases/orders', d.purchaseOrderPublicId]">
+        <span class="material-symbols-outlined" translate="no">receipt_long</span>
+        {{ 'goodsReceiptDetail.openPo' | translate }}
+      </a>
+    }
+  </ng-container>
+
+  @if (message()) {
+    <div class="grn-banner grn-banner--ok" role="status">{{ message() }}</div>
+  }
+
+  @if (detail(); as d) {
       <main class="grn-grid">
         <section class="surface-card grn-card grn-info">
           <div class="grn-info__head">
@@ -102,6 +106,6 @@
           </div>
         </section>
       </main>
-    }
   }
+</app-details-page>
 </div>

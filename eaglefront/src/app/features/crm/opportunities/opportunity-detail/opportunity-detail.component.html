@@ -1,64 +1,69 @@
 <div class="bm-page crm-opportunity-detail-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn">{{ 'crm.opportunity.noPermission' | translate }}</div>
-  } @else if (loading()) {
-    <p class="crm-loading">{{ 'crm.common.loading' | translate }}</p>
-  } @else if (error()) {
-    <div class="bm-banner bm-banner--error">{{ error() }}</div>
-  } @else if (detail(); as d) {
-    <header class="crm-hero surface-card">
-      <div class="crm-hero__main">
-        <p class="bm-masthead__breadcrumb">
-          <a routerLink="/app/crm/pipeline">{{ 'crm.pipeline.breadcrumb' | translate }}</a>
-          / {{ d.code }}
-        </p>
-        <h1>{{ d.title }}</h1>
-        <div class="crm-hero__meta">
-          <span class="crm-badge crm-badge--lead-new">{{ stageLabel() }}</span>
-          <span>
-            <span class="material-symbols-outlined" translate="no">payments</span>
-            {{ money(d.estimatedValue) }}
-          </span>
-          <span>
-            <span class="material-symbols-outlined" translate="no">event</span>
-            {{ 'crm.opportunity.expectedClose' | translate }}: {{ dateLabel(d.expectedCloseDate) }}
-          </span>
-        </div>
-      </div>
-      <div class="crm-hero__actions">
-        @if (hasEditPermission() && d.status === OpportunityStatus.Open) {
-          <button type="button" class="bm-btn bm-btn--secondary" [routerLink]="['/app/crm/opportunities', publicId(), 'edit']">
-            {{ 'crm.leads.actionEdit' | translate }}
-          </button>
-          <button type="button" class="bm-btn bm-btn--secondary" (click)="openSchedule()">
-            <span class="material-symbols-outlined" translate="no">add</span>
-            {{ 'crm.activities.scheduleTitle' | translate }}
-          </button>
-        }
-        @if (canConvertQuotation()) {
-          <button type="button" class="bm-btn bm-btn--primary" [disabled]="saving()" (click)="convertToQuotation()">
-            <span class="material-symbols-outlined" translate="no">description</span>
-            {{ 'crm.opportunity.convertQuotation' | translate }}
-          </button>
-        }
-        @if (d.convertedQuotationPublicId) {
-          <a class="bm-btn bm-btn--primary" [routerLink]="['/app/sales/quotations', d.convertedQuotationPublicId]">
-            <span class="material-symbols-outlined" translate="no">description</span>
-            {{ 'crm.opportunity.viewQuotation' | translate }}
-          </a>
-        }
-        @if (hasApprovePermission() && d.status === 1) {
-          <button type="button" class="bm-btn bm-btn--primary" (click)="markWon()">
-            {{ 'crm.opportunity.markWon' | translate }}
-          </button>
-        }
-        @if (hasEditPermission() && d.status === 1) {
-          <button type="button" class="bm-btn bm-btn--secondary" (click)="openLostModal()">
-            {{ 'crm.opportunity.markLost' | translate }}
-          </button>
-        }
-      </div>
-    </header>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'crm.common.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'crm.opportunity.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'crm.pipeline.breadcrumb' | translate }}</span>
+
+  <ng-container detailStatus>
+    @if (detail(); as d) {
+      <app-status-badge
+        [label]="stageLabel()"
+        [severity]="'info'"
+      />
+    }
+  </ng-container>
+
+  <ng-container pageActions>
+    @if (detail(); as d) {
+      @if (hasEditPermission() && d.status === OpportunityStatus.Open) {
+        <a class="bm-btn bm-btn--secondary" [routerLink]="['/app/crm/opportunities', publicId(), 'edit']">
+          {{ 'crm.leads.actionEdit' | translate }}
+        </a>
+        <app-button
+          [label]="'crm.activities.scheduleTitle' | translate"
+          icon="pi pi-plus"
+          variant="outlined"
+          (clicked)="openSchedule()"
+        />
+      }
+      @if (canConvertQuotation()) {
+        <app-button
+          [label]="'crm.opportunity.convertQuotation' | translate"
+          icon="pi pi-file"
+          [loading]="saving()"
+          [disabled]="saving()"
+          (clicked)="convertToQuotation()"
+        />
+      }
+      @if (d.convertedQuotationPublicId) {
+        <a class="bm-btn bm-btn--primary" [routerLink]="['/app/sales/quotations', d.convertedQuotationPublicId]">
+          <span class="material-symbols-outlined" translate="no">description</span>
+          {{ 'crm.opportunity.viewQuotation' | translate }}
+        </a>
+      }
+      @if (hasApprovePermission() && d.status === 1) {
+        <app-button
+          [label]="'crm.opportunity.markWon' | translate"
+          (clicked)="markWon()"
+        />
+      }
+      @if (hasEditPermission() && d.status === 1) {
+        <app-button
+          [label]="'crm.opportunity.markLost' | translate"
+          variant="outlined"
+          (clicked)="openLostModal()"
+        />
+      }
+    }
+  </ng-container>
+
+  @if (detail(); as d) {
 
     @if (pipelineSteps().length > 0) {
       <div class="crm-stage-toolbar surface-card">
@@ -201,4 +206,5 @@
       </div>
     </div>
   }
+</app-details-page>
 </div>

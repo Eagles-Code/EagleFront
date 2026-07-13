@@ -30,10 +30,19 @@ import {
   leaveRequestStatusLabelKey,
   resolveLeaveRequestError,
 } from '../leave-request.util';
+import { AppButtonComponent } from '../../../shared/components';
+import { AppDetailsPageComponent } from '../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../shared/components';
 
 @Component({
   selector: 'app-leave-request-details',
-  imports: [TranslatePipe, PrintExportToolbarComponent],
+  imports: [
+    TranslatePipe,
+    PrintExportToolbarComponent,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './leave-request-details.component.html',
   styleUrl: './leave-request-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,6 +78,15 @@ export class LeaveRequestDetailsComponent extends BaseReportComponent {
   protected readonly statusLabelKey = leaveRequestStatusLabelKey;
   protected readonly statusBadgeClass = leaveRequestStatusBadgeClass;
   protected readonly LEAVE_REQUEST_APPROVED = LEAVE_REQUEST_APPROVED;
+
+  protected readonly pageTitle = computed(() => {
+    const d = this.detail();
+    return d
+      ? `${this.i18n.translate('leaveRequestDetails.pageTitle')} #${d.publicId.slice(0, 8)}`
+      : this.i18n.translate('leaveRequestDetails.pageTitle');
+  });
+
+  protected readonly pageDescription = computed(() => this.displayName() || null);
 
   protected readonly displayName = computed(() => {
     const d = this.detail();
@@ -107,6 +125,13 @@ export class LeaveRequestDetailsComponent extends BaseReportComponent {
 
   protected hasDeletePermission(): boolean {
     return authHasLeaveRequestPermission(this.auth, LEAVE_REQUEST_PERMISSIONS.delete);
+  }
+
+  protected statusSeverity(className: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    if (className.includes('approved') || className.includes('active') || className.includes('complete')) return 'success';
+    if (className.includes('pending') || className.includes('draft')) return 'warn';
+    if (className.includes('reject') || className.includes('cancel')) return 'danger';
+    return 'secondary';
   }
 
   protected canApproveAct(): boolean {

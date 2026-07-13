@@ -1,81 +1,31 @@
-<div class="pim-page">
-  @if (!hasViewPermission()) {
-    <div class="pim-banner pim-banner--warn" role="status">
-      {{ 'purchaseInvoiceManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="pim-masthead">
-      <div class="pim-masthead__intro">
-        <h1 class="pim-title">{{ 'purchaseInvoiceManagement.pageTitle' | translate }}</h1>
-        <p class="pim-subtitle">{{ 'purchaseInvoiceManagement.pageDescription' | translate }}</p>
-      </div>
-      <div class="pim-masthead__actions">
-        <app-print-export-toolbar
-          resourceCode="purchases.invoice"
-          [disabled]="rows().length === 0"
-          (printClick)="printList()"
-          (exportPdfClick)="exportPdf()"
-          (exportExcelClick)="exportExcel()"
-          (exportCsvClick)="exportCsv()"
-        />
-        @if (hasCreatePermission()) {
-          <button type="button" class="pim-btn pim-btn--primary" (click)="createInvoice()">
-            <span class="material-symbols-outlined" translate="no">add</span>
-            {{ 'purchaseInvoiceManagement.addNew' | translate }}
-          </button>
-        }
-      </div>
-    </header>
+<app-list-page
+  [title]="'purchaseInvoiceManagement.pageTitle' | translate"
+  [description]="'purchaseInvoiceManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'purchaseInvoiceManagement.noPermission' | translate"
+>
+  <app-button
+    pageActions
+    [label]="'purchaseInvoiceManagement.addNew' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    (clicked)="createInvoice()"
+  />
 
-    @if (error()) {
-      <div class="pim-banner pim-banner--error" role="alert">{{ error() }}</div>
-    }
 
-    <section class="pim-stats" aria-label="ملخص فواتير الشراء">
-      <article class="pim-stat-card pim-stat-card--total">
-        <div class="pim-stat-card__icon-badge pim-stat-card__icon-badge--light" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">receipt_long</span>
-        </div>
-        <div>
-          <p class="pim-stat-card__label">{{ 'purchaseInvoiceManagement.statTotalInvoices' | translate }}</p>
-          <p class="pim-stat-card__value">{{ summary()?.totalInvoices ?? totalCount() }}</p>
-        </div>
-      </article>
+    
+      <app-statistic-card listStats [label]="'purchaseInvoiceManagement.statTotalInvoices' | translate" [value]="summary()?.totalInvoices ?? totalCount()"><span statIcon class="material-symbols-outlined" translate="no">receipt_long</span></app-statistic-card>
 
-      <article class="pim-stat-card pim-stat-card--unpaid">
-        <div class="pim-stat-card__pin" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">pending_actions</span>
-        </div>
-        <div class="pim-stat-card__body">
-          <p class="pim-stat-card__label">{{ 'purchaseInvoiceManagement.statUnpaidCount' | translate }}</p>
-          <p class="pim-stat-card__value">{{ summary()?.unpaidCount ?? 0 }}</p>
-        </div>
-      </article>
+      <app-statistic-card listStats [label]="'purchaseInvoiceManagement.statUnpaidCount' | translate" [value]="summary()?.unpaidCount ?? 0"><span statIcon class="material-symbols-outlined" translate="no">pending_actions</span></app-statistic-card>
 
-      <article class="pim-stat-card pim-stat-card--amount">
-        <div class="pim-stat-card__icon-badge" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">payments</span>
-        </div>
-        <div>
-          <p class="pim-stat-card__label">{{ 'purchaseInvoiceManagement.statTotalNetAmount' | translate }}</p>
-          <p class="pim-stat-card__value">{{ formatSummaryMoney(summary()?.totalNetAmount ?? 0) }}</p>
-        </div>
-      </article>
+      <app-statistic-card listStats [label]="'purchaseInvoiceManagement.statTotalNetAmount' | translate" [value]="formatSummaryMoney(summary()?.totalNetAmount ?? 0)"><span statIcon class="material-symbols-outlined" translate="no">payments</span></app-statistic-card>
 
-      <article class="pim-stat-card pim-stat-card--average">
-        <div class="pim-stat-card__icon-badge pim-stat-card__icon-badge--accent" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">analytics</span>
-        </div>
-        <div>
-          <p class="pim-stat-card__label">{{ 'purchaseInvoiceManagement.statAverageInvoiceValue' | translate }}</p>
-          <p class="pim-stat-card__value">{{ formatSummaryMoney(summary()?.averageInvoiceValue ?? 0) }}</p>
-        </div>
-      </article>
-    </section>
+      <app-statistic-card listStats [label]="'purchaseInvoiceManagement.statAverageInvoiceValue' | translate" [value]="formatSummaryMoney(summary()?.averageInvoiceValue ?? 0)"><span statIcon class="material-symbols-outlined" translate="no">analytics</span></app-statistic-card>
+    
 
-    <section class="pim-table-panel">
-      <div class="pim-table-toolbar">
-        <div class="pim-status-filters" role="tablist">
+    <div listFilters class="pim-status-filters" role="tablist">
           @for (filter of statusFilters; track filter) {
             <button
               type="button"
@@ -87,7 +37,7 @@
             </button>
           }
         </div>
-        <div class="pim-table-toolbar__filters">
+        <ng-container listFilters>
           <span class="pim-filters__label">{{ 'purchaseInvoiceManagement.filterBy' | translate }}</span>
           <select
             class="pim-select"
@@ -120,114 +70,53 @@
             (input)="draftSearch.set($any($event.target).value)"
             [attr.placeholder]="'purchaseInvoiceManagement.searchPlaceholder' | translate"
           />
-          <button type="button" class="pim-btn pim-btn--primary pim-btn--compact" (click)="applyFilters()">
-            {{ 'purchaseInvoiceManagement.applyFilters' | translate }}
-          </button>
-        </div>
-      </div>
+          <app-button [label]="'purchaseInvoiceManagement.applyFilters' | translate" (clicked)="applyFilters()" />
+        </ng-container>
 
-      @if (loading()) {
-        <p class="pim-loading">{{ 'purchaseInvoiceManagement.loading' | translate }}</p>
-      } @else if (rows().length === 0) {
-        <p class="pim-empty">{{ 'purchaseInvoiceManagement.empty' | translate }}</p>
-      } @else {
-        <div class="pim-table-scroll">
-          <table class="pim-table">
-            <thead>
-              <tr>
-                <th>{{ 'purchaseInvoiceManagement.colDocumentNo' | translate }}</th>
-                <th>{{ 'purchaseInvoiceManagement.colSupplierInvoiceNo' | translate }}</th>
-                <th>{{ 'purchaseInvoiceManagement.colInvoiceDate' | translate }}</th>
-                <th>{{ 'purchaseInvoiceManagement.colSupplier' | translate }}</th>
-                <th>{{ 'purchaseInvoiceManagement.colNetTotal' | translate }}</th>
-                <th>{{ 'purchaseInvoiceManagement.colPaidAmount' | translate }}</th>
-                <th>{{ 'purchaseInvoiceManagement.colStatus' | translate }}</th>
-                <th class="pim-th-actions">{{ 'purchaseInvoiceManagement.colActions' | translate }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of rows(); track row.publicId) {
-                <tr>
-                  <td class="pim-code">#{{ row.documentNo }}</td>
-                  <td>{{ row.supplierInvoiceNo || '—' }}</td>
-                  <td>{{ formatDate(row.invoiceDate) }}</td>
-                  <td>{{ supplierName(row) }}</td>
-                  <td>{{ row.netTotal | number: '1.2-2' }} {{ row.currencyCode }}</td>
-                  <td>{{ row.paidAmount | number: '1.2-2' }} {{ row.currencyCode }}</td>
-                  <td>
-                    <span class="pim-badge" [class]="statusClass(row)">{{ statusLabel(row) }}</span>
-                  </td>
-                  <td class="pim-actions">
-                    <button
-                      type="button"
-                      class="pim-icon-btn"
-                      (click)="openInvoice(row)"
-                      [attr.title]="'purchaseInvoiceManagement.actionView' | translate"
-                    >
-                      <span class="material-symbols-outlined" translate="no">visibility</span>
-                    </button>
-                    @if (canEditRow(row)) {
-                      <button
-                        type="button"
-                        class="pim-icon-btn"
-                        (click)="editInvoice(row)"
-                        [attr.title]="'purchaseInvoiceManagement.actionEdit' | translate"
-                      >
-                        <span class="material-symbols-outlined" translate="no">edit</span>
-                      </button>
-                    }
-                    @if (canPostRow(row)) {
-                      <button
-                        type="button"
-                        class="pim-icon-btn"
-                        [disabled]="actionBusyId() === row.publicId"
-                        (click)="postInvoice(row, $event)"
-                        [attr.title]="'purchaseInvoiceManagement.actionPost' | translate"
-                      >
-                        <span class="material-symbols-outlined" translate="no">check_circle</span>
-                      </button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        <footer class="app-pagination app-pagination--in-card">
-          <span class="app-pagination__summary">{{
-            'purchaseInvoiceManagement.pagination'
-              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
-          }}</span>
-          <nav class="app-pagination__nav" aria-label="ترقيم الصفحات">
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageSlice().idx <= 0"
-              (click)="goPage(pageSlice().idx)"
-            >
-              <span class="material-symbols-outlined" translate="no">chevron_left</span>
-            </button>
-            @for (p of pageNumbers(); track p) {
-              <button
-                type="button"
-                class="app-pagination__btn"
-                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
-                (click)="goPage(p)"
-              >
-                {{ p }}
-              </button>
+  <app-table
+        stateKey="purchase-invoices"
+        dataKey="publicId"
+        [value]="rows()"
+        [columns]="columns()"
+        [totalRecords]="totalCount()"
+        [loading]="loading()"
+        [lazy]="true"
+        [rows]="10"
+        [emptyTitle]="'purchaseInvoiceManagement.empty' | translate"
+        [actionsHeader]="'purchaseInvoiceManagement.colActions' | translate"
+        (lazyLoad)="onLazyLoad($event)"
+      >
+        <ng-template appTableCell="documentNo" let-row>
+          <span class="pim-code">#{{ row.documentNo }}</span>
+        </ng-template>
+        <ng-template appTableCell="supplierInvoiceNo" let-row>
+          {{ row.supplierInvoiceNo || '—' }}
+        </ng-template>
+        <ng-template appTableCell="invoiceDate" let-row>
+          {{ formatDate(row.invoiceDate) }}
+        </ng-template>
+        <ng-template appTableCell="supplier" let-row>
+          {{ supplierName(row) }}
+        </ng-template>
+        <ng-template appTableCell="netTotal" let-row>
+          {{ row.netTotal | number: '1.2-2' }} {{ row.currencyCode }}
+        </ng-template>
+        <ng-template appTableCell="paidAmount" let-row>
+          {{ row.paidAmount | number: '1.2-2' }} {{ row.currencyCode }}
+        </ng-template>
+        <ng-template appTableCell="status" let-row>
+          <app-status-badge [label]="statusLabel(row)" [severity]="statusSeverity(statusClass(row))" />
+        </ng-template>
+        <ng-template appTableActions let-row>
+          <div class="pim-actions">
+            <app-icon-button icon="pi pi-eye" [ariaLabel]="'purchaseInvoiceManagement.actionView' | translate" (clicked)="openInvoice(row)" />
+            @if (canEditRow(row)) {
+              <app-icon-button icon="pi pi-pencil" [ariaLabel]="'purchaseInvoiceManagement.actionEdit' | translate" (clicked)="editInvoice(row)" />
             }
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageSlice().idx >= totalPages() - 1"
-              (click)="goPage(pageSlice().idx + 2)"
-            >
-              <span class="material-symbols-outlined" translate="no">chevron_right</span>
-            </button>
-          </nav>
-        </footer>
-      }
-    </section>
-  }
-</div>
+            @if (canPostRow(row)) {
+              <app-icon-button icon="pi pi-check" [ariaLabel]="'purchaseInvoiceManagement.actionPost' | translate" [disabled]="actionBusyId() === row.publicId" (clicked)="postInvoice(row)" />
+            }
+          </div>
+        </ng-template>
+      </app-table>
+</app-list-page>

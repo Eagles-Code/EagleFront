@@ -1,51 +1,52 @@
-<div class="itf-page sqf-page">
-  @if (!canAccessPage()) {
-    <div class="itf-banner itf-banner--warn">{{ 'salesQuotationForm.noPermission' | translate }}</div>
-  } @else {
-    <div class="itf-top-bar">
-      <nav class="itf-breadcrumb" aria-label="مسار التنقل">
-        <a routerLink="/app/sales/quotations">{{ 'salesQuotationForm.breadcrumbList' | translate }}</a>
-        <span class="material-symbols-outlined itf-breadcrumb__chevron" translate="no">chevron_left</span>
-        <span class="itf-breadcrumb__current">{{ (isCreate() ? 'salesQuotationForm.breadcrumbNew' : 'salesQuotationForm.breadcrumbEdit') | translate }}</span>
-      </nav>
-      <div class="itf-top-bar__actions">
-        <button type="button" class="itf-btn itf-btn--outline" [disabled]="saving() || posting()" (click)="cancel()">
-          {{ 'salesQuotationForm.cancel' | translate }}
-        </button>
-        <button type="button" class="itf-btn itf-btn--primary" [disabled]="saving() || posting()" (click)="saveDraft()">
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ 'salesQuotationForm.saveDraft' | translate }}
-        </button>
-        @if (canApproveSend()) {
-          <button type="button" class="itf-btn itf-btn--outline" [disabled]="saving() || posting()" (click)="saveAndApproveSend()">
-            <span class="material-symbols-outlined" translate="no">send</span>
-            {{ 'salesQuotationForm.approveSend' | translate }}
-          </button>
-        }
-      </div>
-    </div>
+<app-form-page
+  class="itf-page sqf-page"
+  [title]="(isCreate() ? 'salesQuotationForm.pageTitleNew' : 'salesQuotationForm.pageTitleEdit') | translate"
+  [description]="'salesQuotationForm.pageSubtitle' | translate"
+  [loading]="loading()"
+  [loadingMessage]="'salesQuotationForm.loading' | translate"
+  [saving]="saving() || posting()"
+  [error]="error()"
+  [success]="success()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'salesQuotationForm.noPermission' | translate"
+  [showDefaultActions]="false"
+>
+  <span pageBreadcrumb>{{ (isCreate() ? 'salesQuotationForm.breadcrumbNew' : 'salesQuotationForm.breadcrumbEdit') | translate }}</span>
 
-    <header class="itf-page-header">
-      <h1 class="itf-page-title">{{ (isCreate() ? 'salesQuotationForm.pageTitleNew' : 'salesQuotationForm.pageTitleEdit') | translate }}</h1>
-      <p class="itf-page-subtitle">{{ 'salesQuotationForm.pageSubtitle' | translate }}</p>
-      @if (documentNo()) {
-        <p class="sqf-doc-no">#{{ documentNo() }}</p>
-      }
-    </header>
+  <app-button
+    pageActions
+    [label]="'salesQuotationForm.cancel' | translate"
+    variant="text"
+    [disabled]="saving() || posting()"
+    (clicked)="cancel()"
+  />
+  <app-button
+    pageActions
+    [label]="'salesQuotationForm.saveDraft' | translate"
+    icon="pi pi-save"
+    [disabled]="saving() || posting()"
+    [loading]="saving() || posting()"
+    (clicked)="saveDraft()"
+  />
+  @if (canApproveSend()) {
+    <app-button
+      pageActions
+      [label]="'salesQuotationForm.approveSend' | translate"
+      icon="pi pi-send"
+      variant="outlined"
+      [disabled]="saving() || posting()"
+      (clicked)="saveAndApproveSend()"
+    />
+  }
 
-    @if (error()) {
-      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="itf-banner itf-banner--ok" role="status">{{ success() }}</div>
-    }
-    @if (hasUnsavedChanges() && !loading()) {
-      <div class="itf-banner itf-banner--info" role="status">{{ 'salesQuotationForm.pendingSaveHint' | translate }}</div>
-    }
+  @if (documentNo()) {
+    <p class="sqf-doc-no">#{{ documentNo() }}</p>
+  }
+  @if (hasUnsavedChanges() && !loading()) {
+    <div class="itf-banner itf-banner--info" role="status">{{ 'salesQuotationForm.pendingSaveHint' | translate }}</div>
+  }
 
-    @if (loading()) {
-      <p class="itf-loading">{{ 'salesQuotationForm.loading' | translate }}</p>
-    } @else {
+  @if (!loading()) {
       <form [formGroup]="form" class="sqf-form">
         <div class="sqf-bento">
           <section class="sqf-bento-card sqf-bento-card--customer">
@@ -353,6 +354,5 @@
           </aside>
         </div>
       </form>
-    }
   }
-</div>
+</app-form-page>

@@ -1,204 +1,140 @@
-<div class="plm-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="plm-banner plm-banner--warn" role="status">
-      {{ 'priceListManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="plm-masthead">
-      <div>
-        <p class="plm-masthead__breadcrumb">{{ 'priceListManagement.breadcrumb' | translate }}</p>
-        <h1 class="plm-masthead__title">{{ 'priceListManagement.pageTitle' | translate }}</h1>
-        <p class="plm-masthead__subtitle">{{ 'priceListManagement.pageSubtitle' | translate }}</p>
-      </div>
-      <button
-        type="button"
-        class="plm-btn plm-btn--primary"
-        [disabled]="!hasCreatePermission()"
-        (click)="addPriceList()"
-        [attr.aria-label]="'priceListManagement.addPriceListAria' | translate"
+<app-list-page
+  [title]="'priceListManagement.pageTitle' | translate"
+  [description]="'priceListManagement.pageSubtitle' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'priceListManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'priceListManagement.breadcrumb' | translate }}</span>
+
+  <app-button
+    pageActions
+    [label]="'priceListManagement.addPriceList' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    [ariaLabel]="'priceListManagement.addPriceListAria' | translate"
+    (clicked)="addPriceList()"
+  />
+  
+  <ng-container listFilters>
+    <label class="plm-filter">
+                <span>{{ 'priceListManagement.filterBranch' | translate }}</span>
+                <select [value]="branchFilter()" (change)="onBranchFilterChange($any($event.target).value)">
+                  <option value="">{{ 'priceListManagement.filterAllBranches' | translate }}</option>
+                  @for (b of branches(); track b.publicId) {
+                    <option [value]="b.publicId">{{ i18n.lang() === 'ar' ? b.nameAr || b.nameEn : b.nameEn || b.nameAr }}</option>
+                  }
+                </select>
+              </label>
+    
+              <label class="plm-filter">
+                <span>{{ 'priceListManagement.filterType' | translate }}</span>
+                <select [value]="priceTypeFilter()" (change)="onPriceTypeFilterChange($any($event.target).value)">
+                  <option value="">{{ 'priceListManagement.filterAllTypes' | translate }}</option>
+                  @for (t of priceTypes; track t) {
+                    <option [value]="t">{{ priceTypeLabel(t) }}</option>
+                  }
+                </select>
+              </label>
+    
+              <label class="plm-filter plm-filter--compact">
+                <span>{{ 'priceListManagement.filterStatus' | translate }}</span>
+                <select
+                  [value]="includeInactive() ? 'all' : 'active'"
+                  (change)="onIncludeInactiveChange($any($event.target).value === 'all')"
+                >
+                  <option value="all">{{ 'priceListManagement.filterAll' | translate }}</option>
+                  <option value="active">{{ 'priceListManagement.filterActive' | translate }}</option>
+                </select>
+              </label>
+  </ng-container>
+  
+  <app-icon-button
+    listToolbarEnd
+    icon="pi pi-refresh"
+    [ariaLabel]="'priceListManagement.refreshAria' | translate"
+    [disabled]="loading()"
+    [loading]="loading()"
+    (clicked)="refresh()"
+    />
+  
+  <app-table
+        stateKey="price-lists"
+        dataKey="publicId"
+        [value]="rows()"
+        [columns]="columns()"
+        [totalRecords]="totalCount()"
+        [loading]="loading()"
+        [lazy]="true"
+        [rows]="10"
+        [emptyTitle]="'priceListManagement.empty' | translate"
+        [actionsHeader]="'priceListManagement.colActions' | translate"
+        (lazyLoad)="onLazyLoad($event)"
       >
-        <span class="material-symbols-outlined" translate="no">add</span>
-        {{ 'priceListManagement.addPriceList' | translate }}
-      </button>
-    </header>
 
-    @if (error()) {
-      <div class="plm-banner plm-banner--error" role="alert">{{ error() }}</div>
-    }
+        <ng-template appTableCell="code" let-row>
+          <span class="plm-table__mono">{{ row.code }}</span>
+        </ng-template>
 
-    <section class="surface-card plm-table-card" [class.plm-table-card--busy]="loading()">
-      <div class="plm-toolbar">
-        <button type="button" class="plm-btn plm-btn--outline plm-btn--filter" disabled>
-          <span class="material-symbols-outlined" translate="no">tune</span>
-          {{ 'priceListManagement.advancedFilter' | translate }}
-        </button>
+        <ng-template appTableCell="priceType" let-row>
+          <span [class]="priceTypeBadgeClass(row.priceType)">{{ priceTypeLabel(row.priceType) }}</span>
+        </ng-template>
 
-        <label class="plm-filter">
-          <span>{{ 'priceListManagement.filterBranch' | translate }}</span>
-          <select [value]="branchFilter()" (change)="onBranchFilterChange($any($event.target).value)">
-            <option value="">{{ 'priceListManagement.filterAllBranches' | translate }}</option>
-            @for (b of branches(); track b.publicId) {
-              <option [value]="b.publicId">{{ i18n.lang() === 'ar' ? b.nameAr || b.nameEn : b.nameEn || b.nameAr }}</option>
+        <ng-template appTableCell="branch" let-row>
+          {{ branchLabel(row) }}
+        </ng-template>
+
+        <ng-template appTableCell="isDefault" let-row>
+          <span class="plm-table__center">
+            @if (row.isDefault) {
+              <span class="material-symbols-outlined plm-default-icon" translate="no" title="">check_circle</span>
+            } @else {
+              <span class="plm-muted">—</span>
             }
-          </select>
-        </label>
+          </span>
+        </ng-template>
 
-        <label class="plm-filter">
-          <span>{{ 'priceListManagement.filterType' | translate }}</span>
-          <select [value]="priceTypeFilter()" (change)="onPriceTypeFilterChange($any($event.target).value)">
-            <option value="">{{ 'priceListManagement.filterAllTypes' | translate }}</option>
-            @for (t of priceTypes; track t) {
-              <option [value]="t">{{ priceTypeLabel(t) }}</option>
-            }
-          </select>
-        </label>
+        <ng-template appTableCell="startDate" let-row>
+          {{ formatDate(row.startDate) }}
+        </ng-template>
 
-        <label class="plm-search">
-          <span class="material-symbols-outlined" translate="no">search</span>
-          <input
-            type="search"
-            [value]="searchInput()"
-            (input)="onSearchInput($any($event.target).value)"
-            [attr.placeholder]="'priceListManagement.searchPlaceholder' | translate"
-            [attr.aria-label]="'priceListManagement.searchPlaceholder' | translate"
-          />
-        </label>
+        <ng-template appTableCell="endDate" let-row>
+          {{ formatDate(row.endDate) }}
+        </ng-template>
 
-        <label class="plm-filter plm-filter--compact">
-          <span>{{ 'priceListManagement.filterStatus' | translate }}</span>
-          <select
-            [value]="includeInactive() ? 'all' : 'active'"
-            (change)="onIncludeInactiveChange($any($event.target).value === 'all')"
-          >
-            <option value="all">{{ 'priceListManagement.filterAll' | translate }}</option>
-            <option value="active">{{ 'priceListManagement.filterActive' | translate }}</option>
-          </select>
-        </label>
+        <ng-template appTableCell="isActive" let-row>
+          <app-status-badge
+        [label]="(row.isActive ? 'priceListManagement.statusActive' : 'priceListManagement.statusInactive') | translate"
+        [severity]="row.isActive ? 'success' : 'secondary'"
+      />
+        </ng-template>
 
-        <button
-          type="button"
-          class="plm-icon-btn"
-          [disabled]="loading()"
-          (click)="refresh()"
-          [attr.aria-label]="'priceListManagement.refreshAria' | translate"
-        >
-          <span class="material-symbols-outlined" [class.plm-spin]="loading()" translate="no">refresh</span>
-        </button>
-      </div>
+        <ng-template appTableActions let-row>
+          <app-icon-button
+        icon="pi pi-pencil"
+        [ariaLabel]="'priceListManagement.actionEditAria' | translate"
+        [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+        (clicked)="openEdit(row)"
+      />
+          <app-icon-button
+        icon="pi pi-trash"
+        severity="danger"
+        [ariaLabel]="'priceListManagement.actionDeleteAria' | translate"
+        [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
+        (clicked)="askDelete(row)"
+      />
+        </ng-template>
+      </app-table>
 
-      <div class="plm-table-scroll">
-        <table class="plm-table">
-          <thead>
-            <tr>
-              <th scope="col">{{ 'priceListManagement.colCode' | translate }}</th>
-              <th scope="col">{{ 'priceListManagement.colNameAr' | translate }}</th>
-              <th scope="col">{{ 'priceListManagement.colType' | translate }}</th>
-              <th scope="col">{{ 'priceListManagement.colBranch' | translate }}</th>
-              <th scope="col">{{ 'priceListManagement.colDefault' | translate }}</th>
-              <th scope="col">{{ 'priceListManagement.colStartDate' | translate }}</th>
-              <th scope="col">{{ 'priceListManagement.colEndDate' | translate }}</th>
-              <th scope="col">{{ 'priceListManagement.colStatus' | translate }}</th>
-              <th scope="col" class="plm-table__th-actions">{{ 'priceListManagement.colActions' | translate }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @if (!loading() && pageSlice().slice.length === 0) {
-              <tr>
-                <td colspan="9" class="plm-table__empty">{{ 'priceListManagement.empty' | translate }}</td>
-              </tr>
-            }
-            @for (row of pageSlice().slice; track row.publicId) {
-              <tr [class.plm-table__row-busy]="rowBusyPublicId() === row.publicId">
-                <td class="plm-table__mono">{{ row.code }}</td>
-                <td>{{ row.nameAr }}</td>
-                <td>
-                  <span [class]="priceTypeBadgeClass(row.priceType)">{{ priceTypeLabel(row.priceType) }}</span>
-                </td>
-                <td>{{ branchLabel(row) }}</td>
-                <td class="plm-table__center">
-                  @if (row.isDefault) {
-                    <span class="material-symbols-outlined plm-default-icon" translate="no" title="">check_circle</span>
-                  } @else {
-                    <span class="plm-muted">—</span>
-                  }
-                </td>
-                <td>{{ formatDate(row.startDate) }}</td>
-                <td>{{ formatDate(row.endDate) }}</td>
-                <td>
-                  @if (row.isActive) {
-                    <span class="plm-pill plm-pill--active">{{ 'priceListManagement.statusActive' | translate }}</span>
-                  } @else {
-                    <span class="plm-pill plm-pill--inactive">{{ 'priceListManagement.statusInactive' | translate }}</span>
-                  }
-                </td>
-                <td class="plm-table__actions">
-                  <button
-                    type="button"
-                    class="plm-icon-btn plm-icon-btn--ghost"
-                    [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
-                    (click)="openEdit(row)"
-                    [attr.title]="'priceListManagement.actionEditAria' | translate"
-                    [attr.aria-label]="'priceListManagement.actionEditAria' | translate"
-                  >
-                    <span class="material-symbols-outlined" translate="no">edit</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="plm-icon-btn plm-icon-btn--ghost plm-icon-btn--danger"
-                    [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
-                    (click)="confirmDelete(row)"
-                    [attr.title]="'priceListManagement.actionDeleteAria' | translate"
-                    [attr.aria-label]="'priceListManagement.actionDeleteAria' | translate"
-                  >
-                    <span class="material-symbols-outlined" translate="no">delete</span>
-                  </button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-
-      <div class="app-pagination app-pagination--in-card">
-        <p>
-          {{
-            'priceListManagement.pagination'
-              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
-          }}
-        </p>
-        <nav class="app-pagination__nav" [attr.aria-label]="'priceListManagement.paginationNav' | translate">
-          <button
-            type="button"
-            class="app-pagination__btn"
-            [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
-            (click)="goPage(pageSlice().idx - 1)"
-            [attr.aria-label]="'priceListManagement.paginationPrev' | translate"
-          >
-            <span class="material-symbols-outlined" translate="no">chevron_left</span>
-          </button>
-          @for (p of pageNumbers(); track p) {
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
-              [disabled]="loading()"
-              (click)="goPage(p - 1)"
-              [attr.aria-label]="'priceListManagement.paginationPage' | translate: { page: p }"
-            >
-              {{ p }}
-            </button>
-          }
-          <button
-            type="button"
-            class="app-pagination__btn"
-            [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
-            (click)="goPage(pageSlice().idx + 1)"
-            [attr.aria-label]="'priceListManagement.paginationNext' | translate"
-          >
-            <span class="material-symbols-outlined" translate="no">chevron_right</span>
-          </button>
-        </nav>
-      </div>
-    </section>
-  }
-</div>
+  <app-delete-dialog
+    listDialogs
+    [(visible)]="deleteVisible"
+    [entityLabel]="deleteEntityLabel()"
+    [message]="'priceListManagement.confirmDelete' | translate"
+    [confirmLabel]="'priceListManagement.actionDeleteAria' | translate"
+    [cancelLabel]="'brandForm.cancel' | translate"
+    [loading]="!!rowBusyPublicId()"
+    (confirmDelete)="executeDelete()"
+  />
+</app-list-page>

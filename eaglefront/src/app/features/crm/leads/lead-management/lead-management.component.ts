@@ -35,10 +35,27 @@ import {
   leadStatusDotClass,
   leadStatusLabel,
 } from '../../crm.util';
+import {
+  AppListPageComponent,
+  AppTableActionsDirective,
+  AppTableCellDirective,
+  AppTableComponent,
+  AppTableToolbarStartDirective,
+  type AppTableColumn,
+  type AppTableLazyEvent,
+} from '../../../../shared/components';
+import { appTableLazyToPageQuery } from '../../../../shared/utils/app-table-lazy.util';
 
 @Component({
   selector: 'app-lead-management',
-  imports: [TranslatePipe],
+  imports: [
+    TranslatePipe,
+    AppListPageComponent,
+    AppTableComponent,
+    AppTableCellDirective,
+    AppTableActionsDirective,
+    AppTableToolbarStartDirective,
+  ],
   templateUrl: './lead-management.component.html',
   styleUrl: './lead-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,46 +68,29 @@ export class LeadManagementComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
 
-  private readonly listRequest = new Subject<void>();
-  private searchDebounceId?: ReturnType<typeof setTimeout>;
+  private readonly listRequest = new Subject<AppTableLazyEvent>();
+  private lastLazy: AppTableLazyEvent = { first: 0, rows: 10, sortField: null, sortOrder: null, globalFilter: '', filters: {} };
 
-  protected readonly pageSize = 10;
-  protected readonly searchInput = signal('');
-  protected readonly searchQuery = signal('');
   protected readonly statusFilter = signal<string>('all');
   protected readonly sourceFilter = signal<string>('all');
   protected readonly ownerFilter = signal<string>('all');
-  protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<LeadListItemDto[]>([]);
   protected readonly totalCount = signal(0);
-  protected readonly totalPages = signal(0);
   protected readonly reps = signal<SalesRepresentativeListItemDto[]>([]);
   protected readonly openMenuId = signal<string | null>(null);
 
   protected readonly lang = computed(() => this.i18n.lang());
-
-  protected readonly pageSlice = computed(() => {
-    const total = this.totalCount();
-    const idx = this.pageIndex();
-    const ps = this.pageSize;
-    if (total === 0) {
-      return { from: 0, to: 0, idx, slice: this.rows() };
-    }
-    return {
-      from: idx * ps + 1,
-      to: Math.min(total, (idx + 1) * ps),
-      idx,
-      slice: this.rows(),
-    };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    return n <= 0 ? [] : Array.from({ length: n }, (_, i) => i + 1);
-  });
+  protected readonly columns = computed<AppTableColumn[]>(() => [
+    { field: 'code', header: this.i18n.translate('crm.leads.colName'), sortable: true, minWidth: '14rem' },
+    { field: 'nameEn', header: this.i18n.translate('crm.leads.colCompany'), minWidth: '12rem' },
+    { field: 'sourceType', header: this.i18n.translate('crm.leads.colSource'), minWidth: '9rem' },
+    { field: 'status', header: this.i18n.translate('crm.leads.colStatus'), minWidth: '9rem' },
+    { field: 'ownerSalesRepresentativePublicId', header: this.i18n.translate('crm.leads.colOwner'), minWidth: '11rem' },
+    { field: 'nextFollowUpDate', header: this.i18n.translate('crm.leads.colLastContact'), sortable: true, minWidth: '10rem' },
+  ]);
 
   constructor() {
     this.repsApi
@@ -100,20 +100,22 @@ export class LeadManagementComponent {
 
     this.listRequest
       .pipe(
-        switchMap(() => {
+        switchMap((event) => {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
           this.loading.set(true);
           this.error.set(null);
+          this.lastLazy = event;
+          const q = appTableLazyToPageQuery(event);
           const statusVal = this.statusFilter();
           const sourceVal = this.sourceFilter();
           const ownerVal = this.ownerFilter();
           return this.leadsApi
             .listPaged({
-              pageNumber: this.pageIndex() + 1,
-              pageSize: this.pageSize,
-              search: this.searchQuery() || null,
+              pageNumber: q.pageNumber,
+              pageSize: q.pageSize,
+              search: q.search || null,
               status: statusVal === 'all' ? null : (Number(statusVal) as LeadListItemDto['status']),
               sourceType: sourceVal === 'all' ? null : (Number(sourceVal) as LeadListItemDto['sourceType']),
               ownerSalesRepresentativePublicId: ownerVal === 'all' ? null : ownerVal,
@@ -126,23 +128,16 @@ export class LeadManagementComponent {
         next: (result) => {
           this.rows.set(result.items ?? []);
           this.totalCount.set(result.totalCount ?? 0);
-          this.totalPages.set(result.totalPages ?? 0);
         },
         error: (err: unknown) => {
           this.rows.set([]);
           this.totalCount.set(0);
-          this.totalPages.set(0);
           this.error.set(this.resolveListError(err));
         },
       });
 
     afterNextRender(() => this.ensureUserThenLoad());
 
-    this.destroyRef.onDestroy(() => {
-      if (this.searchDebounceId) {
-        clearTimeout(this.searchDebounceId);
-      }
-    });
   }
 
   protected hasViewPermission(): boolean {
@@ -195,7 +190,7 @@ export class LeadManagementComponent {
   }
 
   protected exportData(): void {
-    const rows = this.pageSlice().slice;
+    const rows = this.rows();
     if (rows.length === 0) {
       return;
     }
@@ -286,37 +281,19 @@ export class LeadManagementComponent {
     void this.router.navigateByUrl('/app/crm/leads/new');
   }
 
-  protected onSearchInput(value: string): void {
-    this.searchInput.set(value);
-    if (this.searchDebounceId) {
-      clearTimeout(this.searchDebounceId);
-    }
-    this.searchDebounceId = setTimeout(() => {
-      this.searchQuery.set(this.searchInput());
-      this.pageIndex.set(0);
-      this.requestListLoad();
-    }, 350);
+  protected onFilterChange(): void {
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
   }
 
-  protected onFilterChange(): void {
-    this.pageIndex.set(0);
-    this.refreshData();
+  protected onLazyLoad(event: AppTableLazyEvent): void {
+    this.listRequest.next(event);
   }
 
   protected refresh(): void {
-    this.searchInput.set('');
-    this.searchQuery.set('');
     this.statusFilter.set('all');
     this.sourceFilter.set('all');
     this.ownerFilter.set('all');
-    this.pageIndex.set(0);
-    this.refreshData();
-  }
-
-  protected goPage(p: number): void {
-    const max = Math.max(0, this.totalPages() - 1);
-    this.pageIndex.set(Math.max(0, Math.min(max, p)));
-    this.requestListLoad();
+    this.listRequest.next({ ...this.lastLazy, first: 0, globalFilter: '', filters: {} });
   }
 
   protected readonly LeadStatus = LeadStatus;
@@ -350,7 +327,7 @@ export class LeadManagementComponent {
     if (!this.hasViewPermission()) {
       return;
     }
-    this.listRequest.next();
+    this.listRequest.next(this.lastLazy);
   }
 
   private resolveListError(err: unknown): string {

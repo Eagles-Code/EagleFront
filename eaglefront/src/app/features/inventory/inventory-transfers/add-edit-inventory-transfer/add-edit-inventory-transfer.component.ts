@@ -38,6 +38,7 @@ import {
 } from '../../../../core/products/product-opening-catalog.util';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
+import { AppButtonComponent, AppFormPageComponent } from '../../../../shared/components';
 import { resolveInventoryTransferError } from '../inventory-transfer-error.util';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
@@ -95,7 +96,7 @@ function isLocalLineId(publicId: string): boolean {
 
 @Component({
   selector: 'app-add-edit-inventory-transfer',
-  imports: [TranslatePipe, ReactiveFormsModule, RouterLink, DecimalPipe, FormFieldFooterComponent],
+  imports: [TranslatePipe, ReactiveFormsModule, RouterLink, DecimalPipe, FormFieldFooterComponent, AppFormPageComponent, AppButtonComponent],
   templateUrl: './add-edit-inventory-transfer.component.html',
   styleUrl: './add-edit-inventory-transfer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

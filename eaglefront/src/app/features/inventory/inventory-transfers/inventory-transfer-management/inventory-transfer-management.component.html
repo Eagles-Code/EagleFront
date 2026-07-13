@@ -1,273 +1,249 @@
-<div class="itm-page">
-  @if (!hasViewPermission()) {
-    <div class="itm-banner itm-banner--warn" role="status">
-      {{ 'inventoryTransferManagement.noPermission' | translate }}
+<app-list-page
+  [title]="'inventoryTransferManagement.pageTitle' | translate"
+  [description]="'inventoryTransferManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'inventoryTransferManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'inventoryTransferManagement.breadcrumb' | translate }}</span>
+
+  <section class="itm-stats" aria-label="ملخص التحويلات">
+    <article class="itm-stat-card itm-stat-card--warehouse">
+      <div class="itm-stat-card__pin" aria-hidden="true">
+        <span class="material-symbols-outlined" translate="no">location_on</span>
+      </div>
+      <div class="itm-stat-card__body">
+        <p class="itm-stat-card__label">{{ 'inventoryTransferManagement.statActiveWh' | translate }}</p>
+        <p class="itm-stat-card__value itm-stat-card__value--name">
+          {{
+            i18n.lang() === 'en'
+              ? summary()?.mostActiveWarehouseNameEn || '—'
+              : summary()?.mostActiveWarehouseNameAr || '—'
+          }}
+        </p>
+        <div class="itm-stat-card__io">
+          <span class="itm-io itm-io--in">
+            <span class="material-symbols-outlined" translate="no">south</span>
+            {{ 'inventoryTransferManagement.incoming' | translate }}: {{ summary()?.incomingQty ?? 0 }}
+          </span>
+          <span class="itm-io itm-io--out">
+            <span class="material-symbols-outlined" translate="no">north</span>
+            {{ 'inventoryTransferManagement.outgoing' | translate }}: {{ summary()?.outgoingQty ?? 0 }}
+          </span>
+        </div>
+      </div>
+    </article>
+
+    <article class="itm-stat-card itm-stat-card--drafts">
+      <div class="itm-stat-card__icon-badge" aria-hidden="true">
+        <span class="material-symbols-outlined" translate="no">edit_note</span>
+      </div>
+      <div>
+        <p class="itm-stat-card__label">{{ 'inventoryTransferManagement.statDrafts' | translate }}</p>
+        <p class="itm-stat-card__value">{{ summary()?.pendingDrafts ?? 0 }}</p>
+        <p class="itm-stat-card__hint">{{ 'inventoryTransferManagement.statDraftsHint' | translate }}</p>
+      </div>
+    </article>
+
+    <article class="itm-stat-card itm-stat-card--total">
+      <div class="itm-stat-card__icon-badge itm-stat-card__icon-badge--light" aria-hidden="true">
+        <span class="material-symbols-outlined" translate="no">swap_horiz</span>
+      </div>
+      <div>
+        <p class="itm-stat-card__label">{{ 'inventoryTransferManagement.statTotal' | translate }}</p>
+        <p class="itm-stat-card__value">{{ summary()?.totalTransfers ?? totalCount() }}</p>
+        <p class="itm-stat-card__trend">
+          <span class="material-symbols-outlined" translate="no">trending_up</span>
+          {{ 'inventoryTransferManagement.statTrend' | translate }}
+        </p>
+      </div>
+    </article>
+  </section>
+
+  <section class="itm-table-panel">
+    <div class="itm-table-toolbar">
+      <div class="itm-view-toggle" role="group" aria-label="عرض القائمة">
+        <button type="button" class="itm-view-toggle__btn" disabled aria-disabled="true">
+          <span class="material-symbols-outlined" translate="no">grid_view</span>
+        </button>
+        <button type="button" class="itm-view-toggle__btn itm-view-toggle__btn--active" aria-pressed="true">
+          <span class="material-symbols-outlined" translate="no">view_list</span>
+        </button>
+      </div>
+      <div class="itm-table-toolbar__filters">
+        <span class="itm-filters__label">{{ 'inventoryTransferManagement.filterBy' | translate }}</span>
+        <select
+          class="itm-select"
+          [value]="draftWarehouseId()"
+          (change)="draftWarehouseId.set($any($event.target).value)"
+        >
+          <option value="">{{ 'inventoryTransferManagement.allWarehouses' | translate }}</option>
+          @for (w of warehouses(); track w.publicId) {
+            <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
+          }
+        </select>
+        <select
+          class="itm-select"
+          [value]="draftStatus()"
+          (change)="draftStatus.set($any($event.target).value)"
+        >
+          <option value="">{{ 'inventoryTransferManagement.allStatuses' | translate }}</option>
+          <option [value]="FulfillmentStatus.Draft">{{ statusLabel(FulfillmentStatus.Draft) }}</option>
+          <option [value]="FulfillmentStatus.InTransit">{{ statusLabel(FulfillmentStatus.InTransit) }}</option>
+          <option [value]="FulfillmentStatus.PartiallyReceived">{{
+            statusLabel(FulfillmentStatus.PartiallyReceived)
+          }}</option>
+          <option [value]="FulfillmentStatus.Received">{{ statusLabel(FulfillmentStatus.Received) }}</option>
+        </select>
+        <button type="button" class="itm-btn itm-btn--primary itm-btn--compact" (click)="applyFilters()">
+          {{ 'inventoryTransferManagement.applyFilters' | translate }}
+        </button>
+      </div>
     </div>
-  } @else {
-    <header class="itm-masthead">
-      <div class="itm-masthead__intro">
-        <h1 class="itm-title">{{ 'inventoryTransferManagement.pageTitle' | translate }}</h1>
-        <p class="itm-subtitle">{{ 'inventoryTransferManagement.pageDescription' | translate }}</p>
-      </div>
-      <div class="itm-masthead__actions">
-        <app-print-export-toolbar
-          resourceCode="inventory.transfer"
-          [disabled]="rows().length === 0"
-          (printClick)="printList()"
-          (exportPdfClick)="exportPdf()"
-          (exportExcelClick)="exportExcel()"
-          (exportCsvClick)="exportCsv()"
-        />
-        @if (hasCreatePermission()) {
-          <button type="button" class="itm-btn itm-btn--primary" (click)="createTransfer()">
-            <span class="material-symbols-outlined" translate="no">add</span>
-            {{ 'inventoryTransferManagement.addNew' | translate }}
-          </button>
-        }
-      </div>
-    </header>
 
-    @if (error()) {
-      <div class="itm-banner itm-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    <section class="itm-stats" aria-label="ملخص التحويلات">
-      <article class="itm-stat-card itm-stat-card--warehouse">
-        <div class="itm-stat-card__pin" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">location_on</span>
-        </div>
-        <div class="itm-stat-card__body">
-          <p class="itm-stat-card__label">{{ 'inventoryTransferManagement.statActiveWh' | translate }}</p>
-          <p class="itm-stat-card__value itm-stat-card__value--name">
-            {{
-              i18n.lang() === 'en'
-                ? summary()?.mostActiveWarehouseNameEn || '—'
-                : summary()?.mostActiveWarehouseNameAr || '—'
-            }}
-          </p>
-          <div class="itm-stat-card__io">
-            <span class="itm-io itm-io--in">
-              <span class="material-symbols-outlined" translate="no">south</span>
-              {{ 'inventoryTransferManagement.incoming' | translate }}: {{ summary()?.incomingQty ?? 0 }}
-            </span>
-            <span class="itm-io itm-io--out">
-              <span class="material-symbols-outlined" translate="no">north</span>
-              {{ 'inventoryTransferManagement.outgoing' | translate }}: {{ summary()?.outgoingQty ?? 0 }}
-            </span>
-          </div>
-        </div>
-      </article>
-
-      <article class="itm-stat-card itm-stat-card--drafts">
-        <div class="itm-stat-card__icon-badge" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">edit_note</span>
-        </div>
-        <div>
-          <p class="itm-stat-card__label">{{ 'inventoryTransferManagement.statDrafts' | translate }}</p>
-          <p class="itm-stat-card__value">{{ summary()?.pendingDrafts ?? 0 }}</p>
-          <p class="itm-stat-card__hint">{{ 'inventoryTransferManagement.statDraftsHint' | translate }}</p>
-        </div>
-      </article>
-
-      <article class="itm-stat-card itm-stat-card--total">
-        <div class="itm-stat-card__icon-badge itm-stat-card__icon-badge--light" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">swap_horiz</span>
-        </div>
-        <div>
-          <p class="itm-stat-card__label">{{ 'inventoryTransferManagement.statTotal' | translate }}</p>
-          <p class="itm-stat-card__value">{{ summary()?.totalTransfers ?? totalCount() }}</p>
-          <p class="itm-stat-card__trend">
-            <span class="material-symbols-outlined" translate="no">trending_up</span>
-            {{ 'inventoryTransferManagement.statTrend' | translate }}
-          </p>
-        </div>
-      </article>
-    </section>
-
-    <section class="itm-table-panel">
-      <div class="itm-table-toolbar">
-        <div class="itm-view-toggle" role="group" aria-label="عرض القائمة">
-          <button type="button" class="itm-view-toggle__btn" disabled aria-disabled="true">
-            <span class="material-symbols-outlined" translate="no">grid_view</span>
-          </button>
-          <button type="button" class="itm-view-toggle__btn itm-view-toggle__btn--active" aria-pressed="true">
-            <span class="material-symbols-outlined" translate="no">view_list</span>
-          </button>
-        </div>
-        <div class="itm-table-toolbar__filters">
-          <span class="itm-filters__label">{{ 'inventoryTransferManagement.filterBy' | translate }}</span>
-          <select
-            class="itm-select"
-            [value]="draftWarehouseId()"
-            (change)="draftWarehouseId.set($any($event.target).value)"
-          >
-            <option value="">{{ 'inventoryTransferManagement.allWarehouses' | translate }}</option>
-            @for (w of warehouses(); track w.publicId) {
-              <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
-            }
-          </select>
-          <select
-            class="itm-select"
-            [value]="draftStatus()"
-            (change)="draftStatus.set($any($event.target).value)"
-          >
-            <option value="">{{ 'inventoryTransferManagement.allStatuses' | translate }}</option>
-            <option [value]="FulfillmentStatus.Draft">{{ statusLabel(FulfillmentStatus.Draft) }}</option>
-            <option [value]="FulfillmentStatus.InTransit">{{ statusLabel(FulfillmentStatus.InTransit) }}</option>
-            <option [value]="FulfillmentStatus.PartiallyReceived">{{
-              statusLabel(FulfillmentStatus.PartiallyReceived)
-            }}</option>
-            <option [value]="FulfillmentStatus.Received">{{ statusLabel(FulfillmentStatus.Received) }}</option>
-          </select>
-          <button type="button" class="itm-btn itm-btn--primary itm-btn--compact" (click)="applyFilters()">
-            {{ 'inventoryTransferManagement.applyFilters' | translate }}
-          </button>
-        </div>
-      </div>
-
-      @if (loading()) {
-        <p class="itm-loading">{{ 'inventoryTransferManagement.loading' | translate }}</p>
-      } @else if (rows().length === 0) {
-        <p class="itm-empty">{{ 'inventoryTransferManagement.empty' | translate }}</p>
-      } @else {
-        <div class="itm-table-scroll">
-          <table class="itm-table">
-            <thead>
+    @if (loading()) {
+      <p class="itm-loading">{{ 'inventoryTransferManagement.loading' | translate }}</p>
+    } @else if (rows().length === 0) {
+      <p class="itm-empty">{{ 'inventoryTransferManagement.empty' | translate }}</p>
+    } @else {
+      <div class="itm-table-scroll">
+        <table class="itm-table">
+          <thead>
+            <tr>
+              <th>{{ 'inventoryTransferManagement.colCode' | translate }}</th>
+              <th>{{ 'inventoryTransferManagement.colFrom' | translate }}</th>
+              <th>{{ 'inventoryTransferManagement.colTo' | translate }}</th>
+              <th>{{ 'inventoryTransferManagement.colDate' | translate }}</th>
+              <th>{{ 'inventoryTransferManagement.colStatus' | translate }}</th>
+              <th class="itm-th-actions">{{ 'inventoryTransferManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.publicId) {
               <tr>
-                <th>{{ 'inventoryTransferManagement.colCode' | translate }}</th>
-                <th>{{ 'inventoryTransferManagement.colFrom' | translate }}</th>
-                <th>{{ 'inventoryTransferManagement.colTo' | translate }}</th>
-                <th>{{ 'inventoryTransferManagement.colDate' | translate }}</th>
-                <th>{{ 'inventoryTransferManagement.colStatus' | translate }}</th>
-                <th class="itm-th-actions">{{ 'inventoryTransferManagement.colActions' | translate }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of rows(); track row.publicId) {
-                <tr>
-                  <td class="itm-code">
-                    <button type="button" class="itm-code-link" (click)="viewTransfer(row)">#{{ row.code }}</button>
-                  </td>
-                  <td>{{ warehouseName(row, 'from') }}</td>
-                  <td>{{ warehouseName(row, 'to') }}</td>
-                  <td>{{ formatDate(row.transferDate) }}</td>
-                  <td>
-                    <span class="itm-badge" [ngClass]="statusClass(row.fulfillmentStatus)">{{
-                      statusLabel(row.fulfillmentStatus)
-                    }}</span>
-                  </td>
-                  <td class="itm-actions">
+                <td class="itm-code">
+                  <button type="button" class="itm-code-link" (click)="viewTransfer(row)">#{{ row.code }}</button>
+                </td>
+                <td>{{ warehouseName(row, 'from') }}</td>
+                <td>{{ warehouseName(row, 'to') }}</td>
+                <td>{{ formatDate(row.transferDate) }}</td>
+                <td>
+                  <span class="itm-badge" [ngClass]="statusClass(row.fulfillmentStatus)">{{
+                    statusLabel(row.fulfillmentStatus)
+                  }}</span>
+                </td>
+                <td class="itm-actions">
+                  <button
+                    type="button"
+                    class="itm-icon-btn"
+                    (click)="viewTransfer(row)"
+                    [attr.title]="'inventoryTransferManagement.actionView' | translate"
+                  >
+                    <span class="material-symbols-outlined" translate="no">visibility</span>
+                  </button>
+                  @if (row.fulfillmentStatus === FulfillmentStatus.Draft && hasEditPermission()) {
                     <button
                       type="button"
                       class="itm-icon-btn"
-                      (click)="viewTransfer(row)"
-                      [attr.title]="'inventoryTransferManagement.actionView' | translate"
+                      (click)="editTransfer(row)"
+                      [attr.title]="'inventoryTransferManagement.actionEdit' | translate"
                     >
-                      <span class="material-symbols-outlined" translate="no">visibility</span>
+                      <span class="material-symbols-outlined" translate="no">edit</span>
                     </button>
-                    @if (row.fulfillmentStatus === FulfillmentStatus.Draft && hasEditPermission()) {
-                      <button
-                        type="button"
-                        class="itm-icon-btn"
-                        (click)="editTransfer(row)"
-                        [attr.title]="'inventoryTransferManagement.actionEdit' | translate"
-                      >
-                        <span class="material-symbols-outlined" translate="no">edit</span>
-                      </button>
-                    }
-                    @if (
-                      row.canCurrentUserReceive &&
-                      (row.fulfillmentStatus === FulfillmentStatus.InTransit ||
-                        row.fulfillmentStatus === FulfillmentStatus.PartiallyReceived) &&
-                      hasEditPermission()
-                    ) {
-                      <button
-                        type="button"
-                        class="itm-icon-btn"
-                        (click)="receiveTransfer(row)"
-                        [attr.title]="'inventoryTransferManagement.actionReceive' | translate"
-                      >
-                        <span class="material-symbols-outlined" translate="no">inventory_2</span>
-                      </button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        <footer class="app-pagination app-pagination--in-card">
-          <span class="app-pagination__summary">{{
-            'inventoryTransferManagement.pagination'
-              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
-          }}</span>
-          <nav class="app-pagination__nav" aria-label="ترقيم الصفحات">
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageSlice().idx <= 0"
-              (click)="goPage(pageSlice().idx - 1)"
-            >
-              <span class="material-symbols-outlined" translate="no">chevron_left</span>
-            </button>
-            @for (p of pageNumbers(); track p) {
-              <button
-                type="button"
-                class="app-pagination__btn"
-                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
-                (click)="goPage(p - 1)"
-              >
-                {{ p }}
-              </button>
+                  }
+                  @if (
+                    row.canCurrentUserReceive &&
+                    (row.fulfillmentStatus === FulfillmentStatus.InTransit ||
+                      row.fulfillmentStatus === FulfillmentStatus.PartiallyReceived) &&
+                    hasEditPermission()
+                  ) {
+                    <button
+                      type="button"
+                      class="itm-icon-btn"
+                      (click)="receiveTransfer(row)"
+                      [attr.title]="'inventoryTransferManagement.actionReceive' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">inventory_2</span>
+                    </button>
+                  }
+                </td>
+              </tr>
             }
+          </tbody>
+        </table>
+      </div>
+      <footer class="app-pagination app-pagination--in-card">
+        <span class="app-pagination__summary">{{
+          'inventoryTransferManagement.pagination'
+            | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+        }}</span>
+        <nav class="app-pagination__nav" aria-label="ترقيم الصفحات">
+          <button
+            type="button"
+            class="app-pagination__btn"
+            [disabled]="pageSlice().idx <= 0"
+            (click)="goPage(pageSlice().idx - 1)"
+          >
+            <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          </button>
+          @for (p of pageNumbers(); track p) {
             <button
               type="button"
               class="app-pagination__btn"
-              [disabled]="pageSlice().idx >= totalPages() - 1"
-              (click)="goPage(pageSlice().idx + 1)"
+              [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
+              (click)="goPage(p - 1)"
             >
-              <span class="material-symbols-outlined" translate="no">chevron_right</span>
+              {{ p }}
             </button>
-          </nav>
-        </footer>
-      }
-    </section>
-
-    <section class="itm-widgets">
-      <article class="itm-widget itm-widget--ongoing">
-        <h3>{{ 'inventoryTransferManagement.widgetOngoing' | translate }}</h3>
-        <ul>
-          @for (row of inTransitRows().slice(0, 2); track row.publicId; let i = $index) {
-            <li>
-              <span class="itm-widget__icon" [class.itm-widget__icon--done]="i === 1 && inTransitRows().length > 1">
-                <span class="material-symbols-outlined" translate="no">{{
-                  i === 1 && inTransitRows().length > 1 ? 'check_circle' : 'local_shipping'
-                }}</span>
-              </span>
-              <div class="itm-widget__content">
-                <strong>#{{ row.code }}</strong>
-                <span>{{ warehouseName(row, 'from') }} → {{ warehouseName(row, 'to') }}</span>
-                @if (i === 0) {
-                  <div class="itm-progress" role="progressbar" aria-valuenow="34" aria-valuemin="0" aria-valuemax="100">
-                    <div class="itm-progress__bar" style="width: 34%"></div>
-                  </div>
-                } @else {
-                  <span class="itm-widget__meta">{{ 'inventoryTransferManagement.widgetRecent' | translate }}</span>
-                }
-              </div>
-            </li>
-          } @empty {
-            <li class="itm-widget__empty">{{ 'inventoryTransferManagement.widgetOngoingEmpty' | translate }}</li>
           }
-        </ul>
-      </article>
-      <article class="itm-widget itm-widget--tip">
-        <h3>{{ 'inventoryTransferManagement.widgetTipTitle' | translate }}</h3>
-        <p>{{ 'inventoryTransferManagement.widgetTipText' | translate }}</p>
-        <button type="button" class="itm-widget__cta">
-          {{ 'inventoryTransferManagement.widgetTipCta' | translate }}
-        </button>
-      </article>
-    </section>
-  }
-</div>
+          <button
+            type="button"
+            class="app-pagination__btn"
+            [disabled]="pageSlice().idx >= totalPages() - 1"
+            (click)="goPage(pageSlice().idx + 1)"
+          >
+            <span class="material-symbols-outlined" translate="no">chevron_right</span>
+          </button>
+        </nav>
+      </footer>
+    }
+  </section>
+
+  <section class="itm-widgets">
+    <article class="itm-widget itm-widget--ongoing">
+      <h3>{{ 'inventoryTransferManagement.widgetOngoing' | translate }}</h3>
+      <ul>
+        @for (row of inTransitRows().slice(0, 2); track row.publicId; let i = $index) {
+          <li>
+            <span class="itm-widget__icon" [class.itm-widget__icon--done]="i === 1 && inTransitRows().length > 1">
+              <span class="material-symbols-outlined" translate="no">{{
+                i === 1 && inTransitRows().length > 1 ? 'check_circle' : 'local_shipping'
+              }}</span>
+            </span>
+            <div class="itm-widget__content">
+              <strong>#{{ row.code }}</strong>
+              <span>{{ warehouseName(row, 'from') }} → {{ warehouseName(row, 'to') }}</span>
+              @if (i === 0) {
+                <div class="itm-progress" role="progressbar" aria-valuenow="34" aria-valuemin="0" aria-valuemax="100">
+                  <div class="itm-progress__bar" style="width: 34%"></div>
+                </div>
+              } @else {
+                <span class="itm-widget__meta">{{ 'inventoryTransferManagement.widgetRecent' | translate }}</span>
+              }
+            </div>
+          </li>
+        } @empty {
+          <li class="itm-widget__empty">{{ 'inventoryTransferManagement.widgetOngoingEmpty' | translate }}</li>
+        }
+      </ul>
+    </article>
+    <article class="itm-widget itm-widget--tip">
+      <h3>{{ 'inventoryTransferManagement.widgetTipTitle' | translate }}</h3>
+      <p>{{ 'inventoryTransferManagement.widgetTipText' | translate }}</p>
+      <button type="button" class="itm-widget__cta">
+        {{ 'inventoryTransferManagement.widgetTipCta' | translate }}
+      </button>
+    </article>
+  </section>
+</app-list-page>

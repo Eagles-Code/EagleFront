@@ -1,128 +1,92 @@
-<div class="auf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="auf-banner auf-banner--warn" role="status">
-      {{ 'unitForm.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="auf-masthead">
-      <div>
-        <p class="auf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
-        <h1 class="auf-masthead__title">{{ pageTitleKey() | translate }}</h1>
-        <p class="auf-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
+<app-form-page
+  [attr.data-locale]="lang()"
+  [title]="pageTitleKey() | translate"
+  [description]="pageSubtitleKey() | translate"
+  [loading]="detailLoading()"
+  [loadingMessage]="'unitForm.loadingDetail' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [success]="success()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'unitForm.noPermission' | translate"
+  [cancelLabel]="'unitForm.cancel' | translate"
+  [saveLabel]="'unitForm.save' | translate"
+  [saveDisabled]="!hasSavePermission()"
+  [withAside]="true"
+  (cancel)="cancel()"
+  (save)="save()"
+>
+  <span pageBreadcrumb>{{ breadcrumbKey() | translate }}</span>
+
+  <div [formGroup]="form">
+    <app-card formAside [title]="'unitForm.sectionSystem' | translate">
+      <label class="auf-field">
+        <span class="auf-field__label">{{ 'unitForm.unitCode' | translate }}</span>
+        <input type="text" class="auf-input auf-input--readonly" formControlName="code" readonly />
+        <span class="auf-field__hint">{{ 'unitForm.codeHint' | translate }}</span>
+      </label>
+      <div class="app-toggle-row">
+        <div>
+          <span class="app-toggle-row__label">{{ 'unitForm.activityStatus' | translate }}</span>
+          <span class="app-toggle-row__hint">{{ activityStatusHint() }}</span>
+        </div>
+        <label class="app-switch" [class.app-switch--readonly]="isCreate()">
+          <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+          <span class="app-switch__track" aria-hidden="true"></span>
+        </label>
       </div>
-      <div class="auf-masthead__actions">
-        <button type="button" class="auf-btn auf-btn--outline" [disabled]="saving()" (click)="cancel()">
-          {{ 'unitForm.cancel' | translate }}
-        </button>
-        <button
-          type="button"
-          class="auf-btn auf-btn--primary"
-          [disabled]="!hasSavePermission() || saving() || detailLoading()"
-          (click)="save()"
-        >
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ 'unitForm.save' | translate }}
-        </button>
+    </app-card>
+
+    <app-card formAside [title]="'unitForm.tipsTitle' | translate">
+      <p>{{ 'unitForm.tipsBody' | translate }}</p>
+    </app-card>
+
+    <app-card [title]="'unitForm.sectionBasic' | translate">
+      <div class="auf-grid">
+        <label class="auf-field">
+          <span class="auf-field__label">{{ 'unitForm.nameAr' | translate }} *</span>
+          <input
+            type="text"
+            class="auf-input"
+            formControlName="nameAr"
+            dir="rtl"
+            [attr.maxlength]="250"
+            [attr.placeholder]="'unitForm.nameArPlaceholder' | translate"
+          />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.nameAr"
+            [maxLength]="250"
+            [errorKeys]="{
+              required: 'unitForm.validation.nameArRequired',
+              arabicOnly: 'forms.validation.arabicOnly',
+              maxlength: 'forms.validation.maxLength'
+            }"
+          />
+        </label>
+
+        <label class="auf-field">
+          <span class="auf-field__label">{{ 'unitForm.nameEn' | translate }} *</span>
+          <input
+            type="text"
+            class="auf-input"
+            formControlName="nameEn"
+            dir="ltr"
+            [attr.maxlength]="250"
+            [attr.placeholder]="'unitForm.nameEnPlaceholder' | translate"
+          />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="form.controls.nameEn"
+            [maxLength]="250"
+            [errorKeys]="{
+              required: 'unitForm.validation.nameEnRequired',
+              englishOnly: 'forms.validation.englishOnly',
+              maxlength: 'forms.validation.maxLength'
+            }"
+          />
+        </label>
       </div>
-    </header>
-
-    @if (error()) {
-      <div class="auf-banner auf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="auf-banner auf-banner--ok" role="status">{{ success() }}</div>
-    }
-
-    <div class="auf-layout" [formGroup]="form">
-      <aside class="auf-aside">
-        <section class="surface-card auf-system">
-          <h2>
-            <span class="material-symbols-outlined" translate="no">fingerprint</span>
-            {{ 'unitForm.sectionSystem' | translate }}
-          </h2>
-          <label class="auf-field">
-            <span class="auf-field__label">{{ 'unitForm.unitCode' | translate }}</span>
-            <input type="text" class="auf-input auf-input--readonly" formControlName="code" readonly />
-            <span class="auf-field__hint">{{ 'unitForm.codeHint' | translate }}</span>
-          </label>
-          <div class="app-toggle-row">
-            <div>
-              <span class="app-toggle-row__label">{{ 'unitForm.activityStatus' | translate }}</span>
-              <span class="app-toggle-row__hint">{{ activityStatusHint() }}</span>
-            </div>
-            <label class="app-switch" [class.app-switch--readonly]="isCreate()">
-              <input type="checkbox" class="app-switch__input" formControlName="isActive" />
-              <span class="app-switch__track" aria-hidden="true"></span>
-            </label>
-          </div>
-        </section>
-
-        <section class="auf-tips">
-          <h2>
-            <span class="material-symbols-outlined" translate="no">info</span>
-            {{ 'unitForm.tipsTitle' | translate }}
-          </h2>
-          <p>{{ 'unitForm.tipsBody' | translate }}</p>
-        </section>
-      </aside>
-
-      <main class="auf-main">
-        @if (detailLoading()) {
-          <p class="auf-loading">{{ 'unitForm.loadingDetail' | translate }}</p>
-        }
-
-        <section class="surface-card auf-card">
-          <h2 class="auf-card__title">
-            <span class="material-symbols-outlined" translate="no">edit_note</span>
-            {{ 'unitForm.sectionBasic' | translate }}
-          </h2>
-          <div class="auf-grid">
-            <label class="auf-field">
-              <span class="auf-field__label">{{ 'unitForm.nameAr' | translate }} *</span>
-              <input
-                type="text"
-                class="auf-input"
-                formControlName="nameAr"
-                dir="rtl"
-                [attr.maxlength]="250"
-                [attr.placeholder]="'unitForm.nameArPlaceholder' | translate"
-              />
-              <app-form-field-footer
-                [forceShow]="showFieldErrors()"
-                [control]="form.controls.nameAr"
-                [maxLength]="250"
-                [errorKeys]="{
-                  required: 'unitForm.validation.nameArRequired',
-                  arabicOnly: 'forms.validation.arabicOnly',
-                  maxlength: 'forms.validation.maxLength'
-                }"
-              />
-            </label>
-
-            <label class="auf-field">
-              <span class="auf-field__label">{{ 'unitForm.nameEn' | translate }} *</span>
-              <input
-                type="text"
-                class="auf-input"
-                formControlName="nameEn"
-                dir="ltr"
-                [attr.maxlength]="250"
-                [attr.placeholder]="'unitForm.nameEnPlaceholder' | translate"
-              />
-              <app-form-field-footer
-                [forceShow]="showFieldErrors()"
-                [control]="form.controls.nameEn"
-                [maxLength]="250"
-                [errorKeys]="{
-                  required: 'unitForm.validation.nameEnRequired',
-                  englishOnly: 'forms.validation.englishOnly',
-                  maxlength: 'forms.validation.maxLength'
-                }"
-              />
-            </label>
-          </div>
-        </section>
-      </main>
-    </div>
-  }
-</div>
+    </app-card>
+  </div>
+</app-form-page>

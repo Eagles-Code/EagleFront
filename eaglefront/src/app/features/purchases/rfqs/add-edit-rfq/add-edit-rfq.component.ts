@@ -9,6 +9,7 @@ import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { PartnerListItemDto } from '../../../../core/models/partner.model';
 import { PartnerType } from '../../../../core/models/partner.model';
 import { PartnersService } from '../../../../core/partners/partners.service';
+import { AppFormPageComponent } from '../../../../shared/components';
 import { authHasPurchaseRequestCreatePermission } from '../../../../core/purchases/purchase-request-permissions';
 import { DocumentStatus } from '../../../../core/purchases/purchase-request.model';
 import type { PurchaseRequestListItemDto } from '../../../../core/purchases/purchase-request.model';
@@ -26,7 +27,7 @@ interface PrSearchOption {
 
 @Component({
   selector: 'app-add-edit-rfq',
-  imports: [TranslatePipe, FormsModule, RouterLink],
+  imports: [TranslatePipe, FormsModule, RouterLink, AppFormPageComponent],
   templateUrl: './add-edit-rfq.component.html',
   styleUrl: './add-edit-rfq.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

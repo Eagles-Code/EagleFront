@@ -30,10 +30,36 @@ import { CATALOG_PRODUCT_PERMISSIONS } from '../../../core/products/catalog-prod
 import { ProductsService } from '../../../core/products/products.service';
 import { formatPriceForInput } from '../../../core/products/product-pricing.util';
 import { bilingualLabel, localizedPair, productDisplayName, productLogoSrc } from '../product.util';
+import {
+  AppButtonComponent,
+  AppDeleteDialogComponent,
+  AppIconButtonComponent,
+  AppListPageComponent,
+  AppStatisticCardComponent,
+  AppStatusBadgeComponent,
+  AppTableActionsDirective,
+  AppTableCellDirective,
+  AppTableComponent,
+  type AppTableColumn,
+  type AppTableLazyEvent,
+} from '../../../shared/components';
+import { appTableLazyToPageQuery } from '../../../shared/utils/app-table-lazy.util';
+
 
 @Component({
   selector: 'app-product-management',
-  imports: [TranslatePipe],
+  imports: [
+    TranslatePipe,
+    AppListPageComponent,
+    AppStatisticCardComponent,
+    AppButtonComponent,
+    AppIconButtonComponent,
+    AppStatusBadgeComponent,
+    AppDeleteDialogComponent,
+    AppTableComponent,
+    AppTableCellDirective,
+    AppTableActionsDirective,
+  ],
   templateUrl: './product-management.component.html',
   styleUrl: './product-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,27 +75,31 @@ export class ProductManagementComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
 
-  private readonly listRequest = new Subject<void>();
+  private readonly listRequest = new Subject<AppTableLazyEvent>();
   private readonly statsRequest = new Subject<void>();
-  private searchDebounceId?: ReturnType<typeof setTimeout>;
+  private lastLazy: AppTableLazyEvent = {
+    first: 0,
+    rows: 10,
+    sortField: null,
+    sortOrder: null,
+    globalFilter: '',
+    filters: {},
+  };
 
   protected readonly ProductType = ProductType;
-  protected readonly pageSize = 10;
-  protected readonly searchInput = signal('');
-  protected readonly searchQuery = signal('');
   protected readonly includeInactive = signal(true);
   protected readonly categoryFilter = signal('');
   protected readonly brandFilter = signal('');
   protected readonly productTypeFilter = signal<ProductTypeValue | ''>('');
-  protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
   protected readonly statsLoading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<ProductListItemDto[]>([]);
   protected readonly totalCount = signal(0);
-  protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly deleteVisible = signal(false);
+  protected readonly pendingDelete = signal<ProductListItemDto | null>(null);
   protected readonly onHandByProductId = signal<Map<string, number>>(new Map());
   protected readonly onHandLoading = signal(false);
 
@@ -106,44 +136,46 @@ export class ProductManagementComponent {
     return map;
   });
 
-  protected readonly pageSlice = computed(() => {
-    const total = this.totalCount();
-    const idx = this.pageIndex();
-    const ps = this.pageSize;
-    if (total === 0) {
-      return { from: 0, to: 0, idx, slice: this.rows() };
-    }
-    return {
-      from: idx * ps + 1,
-      to: Math.min(total, (idx + 1) * ps),
-      idx,
-      slice: this.rows(),
-    };
+  protected readonly deleteEntityLabel = computed(() => {
+    const row = this.pendingDelete();
+    return row?.nameAr || row?.nameEn || row?.code || '';
   });
 
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    if (n <= 0) {
-      return [];
+  protected readonly columns = computed<AppTableColumn[]>(() => {
+    const cols: AppTableColumn[] = [
+      { field: 'image', header: this.i18n.translate('productManagement.colImage'), minWidth: '4rem', exportable: false },
+      { field: 'code', header: this.i18n.translate('productManagement.colCode'), minWidth: '7rem' },
+      { field: 'name', header: this.i18n.translate('productManagement.colName'), minWidth: '12rem' },
+      { field: 'sku', header: this.i18n.translate('productManagement.colSku'), minWidth: '7rem' },
+      { field: 'category', header: this.i18n.translate('productManagement.colCategory'), minWidth: '9rem' },
+      { field: 'brand', header: this.i18n.translate('productManagement.colBrand'), minWidth: '8rem' },
+      { field: 'unit', header: this.i18n.translate('productManagement.colUnit'), minWidth: '7rem' },
+      { field: 'purchasePrice', header: this.i18n.translate('productManagement.colPurchasePrice'), align: 'end', minWidth: '8rem' },
+      { field: 'salePrice', header: this.i18n.translate('productManagement.colSalePrice'), align: 'end', minWidth: '8rem' },
+    ];
+    if (this.showOnHandColumn()) {
+      cols.push({ field: 'onHandQty', header: this.i18n.translate('productManagement.colOnHandQty'), align: 'end', minWidth: '7rem' });
     }
-    return Array.from({ length: n }, (_, i) => i + 1);
+    cols.push({ field: 'isActive', header: this.i18n.translate('productManagement.colStatus'), minWidth: '8rem' });
+    return cols;
   });
 
   constructor() {
     this.listRequest
       .pipe(
-        switchMap(() => {
+        switchMap((event) => {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
           this.loading.set(true);
           this.error.set(null);
-          const typeFilter = this.productTypeFilter();
+          this.lastLazy = event;
+          const q = appTableLazyToPageQuery(event);
           return this.productsApi
             .listPaged({
-              pageNumber: this.pageIndex() + 1,
-              pageSize: this.pageSize,
-              search: this.searchQuery() || null,
+              pageNumber: q.pageNumber,
+              pageSize: q.pageSize,
+              search: q.search || null,
               includeInactive: this.includeInactive(),
               categoryPublicId: this.categoryFilter() || null,
               includeSubcategoriesOfCategory: true,
@@ -158,13 +190,11 @@ export class ProductManagementComponent {
           const items = result.items ?? [];
           this.rows.set(items);
           this.totalCount.set(result.totalCount ?? 0);
-          this.totalPages.set(result.totalPages ?? 0);
           this.loadOnHandForRows(items);
         },
         error: (err: unknown) => {
           this.rows.set([]);
           this.totalCount.set(0);
-          this.totalPages.set(0);
           this.error.set(this.resolveListError(err));
         },
       });
@@ -195,12 +225,6 @@ export class ProductManagementComponent {
       });
 
     afterNextRender(() => this.ensureUserThenLoad());
-
-    this.destroyRef.onDestroy(() => {
-      if (this.searchDebounceId) {
-        clearTimeout(this.searchDebounceId);
-      }
-    });
   }
 
   protected hasViewPermission(): boolean {
@@ -324,75 +348,67 @@ export class ProductManagementComponent {
     void this.router.navigateByUrl('/app/products/products/new');
   }
 
-  protected confirmDelete(row: ProductListItemDto): void {
+  protected askDelete(row: ProductListItemDto): void {
     if (!this.hasDeletePermission()) {
       return;
     }
-    const msg = this.i18n.translate('productManagement.confirmDelete');
-    if (!globalThis.confirm?.(msg)) {
+    this.pendingDelete.set(row);
+    this.deleteVisible.set(true);
+  }
+
+  protected executeDelete(): void {
+    const row = this.pendingDelete();
+    if (!row || !this.hasDeletePermission()) {
       return;
     }
     this.rowBusyPublicId.set(row.publicId);
     this.productsApi
       .delete(row.publicId)
-      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        finalize(() => {
+          this.rowBusyPublicId.set(null);
+          this.deleteVisible.set(false);
+          this.pendingDelete.set(null);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => this.refreshData(),
         error: (err: unknown) => this.error.set(this.resolveListError(err)),
       });
   }
 
-  protected onSearchInput(value: string): void {
-    this.searchInput.set(value);
-    if (this.searchDebounceId) {
-      clearTimeout(this.searchDebounceId);
-    }
-    this.searchDebounceId = setTimeout(() => {
-      this.searchQuery.set(this.searchInput());
-      this.pageIndex.set(0);
-      this.requestListLoad();
-    }, 350);
+  protected onLazyLoad(event: AppTableLazyEvent): void {
+    this.listRequest.next(event);
   }
 
   protected onIncludeInactiveChange(checked: boolean): void {
     this.includeInactive.set(checked);
-    this.pageIndex.set(0);
-    this.refreshData();
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
   }
 
   protected onCategoryFilterChange(value: string): void {
     this.categoryFilter.set(value);
-    this.pageIndex.set(0);
-    this.requestListLoad();
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
   }
 
   protected onBrandFilterChange(value: string): void {
     this.brandFilter.set(value);
-    this.pageIndex.set(0);
-    this.requestListLoad();
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
   }
 
   protected onProductTypeFilterChange(value: string): void {
     this.productTypeFilter.set(value === '' ? '' : (Number(value) as ProductTypeValue));
-    this.pageIndex.set(0);
-    this.requestListLoad();
+    this.listRequest.next({ ...this.lastLazy, first: 0 });
   }
 
   protected refresh(): void {
-    this.searchInput.set('');
-    this.searchQuery.set('');
     this.includeInactive.set(true);
     this.categoryFilter.set('');
     this.brandFilter.set('');
     this.productTypeFilter.set('');
-    this.pageIndex.set(0);
-    this.refreshData();
-  }
-
-  protected goPage(p: number): void {
-    const max = Math.max(0, this.totalPages() - 1);
-    this.pageIndex.set(Math.max(0, Math.min(max, p)));
-    this.requestListLoad();
+    this.listRequest.next({ ...this.lastLazy, first: 0, globalFilter: '', filters: {} });
+    this.requestStats();
   }
 
   protected statDisplay(v: number | null): string {
@@ -461,14 +477,7 @@ export class ProductManagementComponent {
       return;
     }
     this.requestStats();
-    this.requestListLoad();
-  }
-
-  private requestListLoad(): void {
-    if (!this.hasViewPermission()) {
-      return;
-    }
-    this.listRequest.next();
+    this.listRequest.next(this.lastLazy);
   }
 
   private requestStats(): void {

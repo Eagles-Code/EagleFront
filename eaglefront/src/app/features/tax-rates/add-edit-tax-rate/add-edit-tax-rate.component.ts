@@ -27,9 +27,11 @@ import { ReportCurrencyService } from '../../accounting-reports/report-currency.
 
 const PREVIEW_BASE_PRICE = 100;
 
+import { AppFormPageComponent } from '../../../shared/components';
+
 @Component({
   selector: 'app-add-edit-tax-rate',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppFormPageComponent],
   templateUrl: './add-edit-tax-rate.component.html',
   styleUrl: './add-edit-tax-rate.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

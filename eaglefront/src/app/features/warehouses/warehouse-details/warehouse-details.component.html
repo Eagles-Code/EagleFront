@@ -1,45 +1,40 @@
-<div class="wd-page" [attr.data-locale]="lang()">
-  <nav class="wd-crumbs" aria-label="Breadcrumb">
-    <a routerLink="/app/inventory-warehouses" class="wd-crumb">{{ 'warehouseDetails.backToList' | translate }}</a>
-    <span class="wd-crumb-sep" aria-hidden="true">/</span>
-    <span class="wd-crumb wd-crumb--current">{{ 'warehouseDetails.pageTitle' | translate }}</span>
-  </nav>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'warehouseDetails.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'warehouseDetails.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'warehouseDetails.breadcrumb' | translate }}</span>
 
-  @if (!hasViewPermission()) {
-    <div class="wd-banner wd-banner--warn" role="status">
-      {{ 'warehouseDetails.noPermission' | translate }}
-    </div>
-  }
+  <ng-container detailStatus>
+    @if (row(); as r) {
+      <app-status-badge
+        [label]="(r.isActive ? 'warehouseDetails.statusActive' : 'warehouseDetails.statusInactive') | translate"
+        [severity]="statusSeverity(r)"
+      />
+    }
+  </ng-container>
 
-  @if (error()) {
-    <div class="wd-banner wd-banner--error" role="alert">{{ error() }}</div>
-  }
-
-  @if (loading()) {
-    <p class="wd-loading">{{ 'warehouseDetails.loading' | translate }}</p>
-  } @else if (row(); as r) {
-    <header class="wd-masthead">
-      <div class="wd-masthead__intro">
-        <p class="wd-masthead__breadcrumb">{{ 'warehouseDetails.breadcrumb' | translate }}</p>
-        <h1 class="wd-masthead__title">{{ primaryName(r) }}</h1>
-        <p class="wd-masthead__lede">
-          <span class="wd-mono">{{ r.code }}</span>
-          · {{ secondaryName(r) }}
-        </p>
-      </div>
-      <div class="wd-masthead__actions">
-        <button type="button" class="wd-btn wd-btn--outline" (click)="backToList()">
-          {{ 'warehouseDetails.backToList' | translate }}
-        </button>
+  <ng-container pageActions>
+    @if (row(); as r) {
+        <app-button
+          [label]="'warehouseDetails.backToList' | translate"
+          variant="outlined"
+          (clicked)="backToList()"
+        />
         @if (hasEditPermission()) {
           <a class="wd-btn wd-btn--primary" [routerLink]="['/app/inventory-warehouses', r.publicId, 'edit']">
             <span class="material-symbols-outlined" translate="no">edit</span>
             {{ 'warehouseDetails.editWarehouse' | translate }}
           </a>
         }
-      </div>
-    </header>
+    }
+  </ng-container>
 
+  @if (row(); as r) {
     <div class="wd-grid">
       <section class="surface-card wd-card">
         <h2 class="wd-card__title">
@@ -200,5 +195,5 @@
       </section>
     </div>
   }
-</div>
+</app-details-page>
 

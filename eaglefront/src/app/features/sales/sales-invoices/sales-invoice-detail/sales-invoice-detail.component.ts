@@ -47,10 +47,21 @@ import {
   salesInvoiceNavigationQueryFromParamMap,
   settlementTermsLabelKey,
 } from '../sales-invoice.util';
+import { AppButtonComponent } from '../../../../shared/components';
+import { AppDetailsPageComponent } from '../../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../../shared/components';
 
 @Component({
   selector: 'app-sales-invoice-detail',
-  imports: [RouterLink, TranslatePipe, DecimalPipe, DocumentAttachmentsSectionComponent],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    DecimalPipe,
+    DocumentAttachmentsSectionComponent,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppStatusBadgeComponent,
+  ],
   templateUrl: './sales-invoice-detail.component.html',
   styleUrls: [
     '../../_sales-badges.scss',
@@ -86,6 +97,18 @@ export class SalesInvoiceDetailComponent {
   protected readonly canEditAttachments = computed(
     () => this.detail()?.status === DocumentStatus.Draft,
   );
+
+  protected readonly pageTitle = computed(() => {
+    const d = this.detail();
+    return d
+      ? `${this.i18n.translate('salesInvoiceDetail.pageTitle')} #${d.documentNo}`
+      : this.i18n.translate('salesInvoiceDetail.pageTitle');
+  });
+
+  protected readonly pageDescription = computed(() => {
+    const d = this.detail();
+    return d ? this.customerName(d) : null;
+  });
 
   private listContext: SalesInvoiceNavigationQuery = {};
 
@@ -137,6 +160,14 @@ export class SalesInvoiceDetailComponent {
 
   protected statusClass(d: SalesInvoiceDetailDto): string {
     return displayStatusBadgeClass(d);
+  }
+
+  protected statusSeverity(className: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    if (className.includes('paid') || className.includes('posted') || className.includes('active') || className.includes('complete') || className.includes('approved')) return 'success';
+    if (className.includes('partial') || className.includes('pending') || className.includes('draft')) return 'warn';
+    if (className.includes('cancel') || className.includes('void') || className.includes('reject') || className.includes('inactive') || className.includes('unpaid')) return 'danger';
+    if (className.includes('unknown') || className.includes('closed')) return 'secondary';
+    return 'info';
   }
 
   protected branchName(d: SalesInvoiceDetailDto): string {

@@ -46,6 +46,7 @@ import {
   authHasSalesReturnCreatePermission,
   authHasSalesReturnEditPermission,
 } from '../../../../core/sales/sales-return-permissions';
+import { AppButtonComponent, AppFormPageComponent } from '../../../../shared/components';
 import { resolveSalesReturnError, isSalesReturnQtyExceededError } from '../../../../core/sales/sales-return-error.util';
 import { SalesReturnsService } from '../../../../core/sales/sales-returns.service';
 import {
@@ -98,7 +99,7 @@ function todayDateInput(): string {
 
 @Component({
   selector: 'app-add-edit-sales-return',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, DocumentAttachmentsSectionComponent],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, DocumentAttachmentsSectionComponent, AppFormPageComponent, AppButtonComponent],
   templateUrl: './add-edit-sales-return.component.html',
   styleUrls: [
     '../../../inventory/inventory-transfers/_inventory-document-form.scss',

@@ -43,6 +43,9 @@ import {
   payrollRunStatusLabelKey,
   resolvePayrollError,
 } from '../payroll.util';
+import { AppButtonComponent } from '../../../shared/components';
+import { AppDetailsPageComponent } from '../../../shared/components';
+import { AppStatusBadgeComponent } from '../../../shared/components';
 
 @Component({
   selector: 'app-payroll-run-details',
@@ -53,6 +56,9 @@ import {
     HrBentoCardComponent,
     PayrollPayModalComponent,
     FormFieldFooterComponent,
+    AppDetailsPageComponent,
+    AppButtonComponent,
+    AppStatusBadgeComponent,
   ],
   templateUrl: './payroll-run-details.component.html',
   styleUrls: ['../payroll-shared.scss', './payroll-run-details.component.scss'],
@@ -86,6 +92,19 @@ export class PayrollRunDetailsComponent {
   protected readonly payrollRunStatusLabelKey = payrollRunStatusLabelKey;
   protected readonly payrollRunStatusBadgeClass = payrollRunStatusBadgeClass;
   protected readonly formatPayrollDate = formatPayrollDate;
+
+  protected readonly pageTitle = computed(() => {
+    const d = this.detail();
+    return d?.runCode ?? this.i18n.translate('payrollDetails.pageTitle');
+  });
+
+  protected readonly pageDescription = computed(() => {
+    const d = this.detail();
+    if (!d) return null;
+    const period = `${formatPayrollDate(d.periodStart, this.lang())} – ${formatPayrollDate(d.periodEnd, this.lang())}`;
+    return d.notes ? `${period} · ${d.notes}` : period;
+  });
+
   protected formatPayrollMoney = (amount: number) => this.currencyFormat.format(amount);
   protected formatPayrollCount = (count: number) => String(count);
   protected payrollCurrencySuffix = (): string => this.currencyFormat.currencySuffix();
@@ -137,6 +156,13 @@ export class PayrollRunDetailsComponent {
 
   protected hasViewPermission(): boolean {
     return authHasPayrollPermission(this.auth, PAYROLL_PERMISSIONS.view);
+  }
+
+  protected statusSeverity(className: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    if (className.includes('complete') || className.includes('paid') || className.includes('posted')) return 'success';
+    if (className.includes('draft') || className.includes('pending')) return 'warn';
+    if (className.includes('cancel')) return 'danger';
+    return 'info';
   }
 
   protected hasEditPermission(): boolean {

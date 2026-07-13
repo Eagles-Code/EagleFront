@@ -11,6 +11,7 @@ import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { AppFormPageComponent } from '../../../shared/components';
 import {
   authHasInventoryBatchCreatePermission,
   authHasInventoryBatchEditPermission,
@@ -24,7 +25,7 @@ import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 
 @Component({
   selector: 'app-add-edit-inventory-batch',
-  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppFormPageComponent],
   templateUrl: './add-edit-inventory-batch.component.html',
   styleUrl: './add-edit-inventory-batch.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

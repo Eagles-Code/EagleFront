@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError, finalize, startWith } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
@@ -36,10 +36,11 @@ import {
 import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
 import { buildSequencePreview, formatPaddingHint } from '../../../core/sequences/sequence-preview.util';
 import { SequencesService } from '../../../core/sequences/sequences.service';
+import { AppFormPageComponent } from '../../../shared/components';
 
 @Component({
   selector: 'app-add-edit-sequence',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppFormPageComponent],
   templateUrl: './add-edit-sequence.component.html',
   styleUrl: './add-edit-sequence.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

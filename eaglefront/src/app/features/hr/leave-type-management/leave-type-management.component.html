@@ -1,29 +1,19 @@
-<div class="ltm-page">
-  @if (!hasViewPermission()) {
-    <div class="ltm-banner ltm-banner--warn" role="status">
-      {{ 'leaveTypeManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="ltm-header">
-      <div class="ltm-header__intro">
-        <h1 class="ltm-header__title">{{ 'leaveTypeManagement.pageTitle' | translate }}</h1>
-        <p class="ltm-header__description">{{ 'leaveTypeManagement.pageDescription' | translate }}</p>
-      </div>
-      <button
-        type="button"
-        class="ltm-btn ltm-btn--primary"
-        [disabled]="!hasCreatePermission()"
-        (click)="openCreate()"
-        [attr.aria-label]="'leaveTypeManagement.addLeaveTypeAria' | translate"
-      >
-        <span class="material-symbols-outlined" translate="no">add</span>
-        {{ 'leaveTypeManagement.addLeaveType' | translate }}
-      </button>
-    </header>
-
-    @if (error()) {
-      <div class="ltm-banner ltm-banner--error" role="alert">{{ error() }}</div>
-    }
+<app-list-page
+  [title]="'leaveTypeManagement.pageTitle' | translate"
+  [description]="'leaveTypeManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'leaveTypeManagement.noPermission' | translate"
+>
+  <app-button
+    pageActions
+    [label]="'leaveTypeManagement.addLeaveType' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    [ariaLabel]="'leaveTypeManagement.addLeaveTypeAria' | translate"
+    (clicked)="openCreate()"
+  />
 
     <div class="surface-card ltm-toolbar">
       <label class="ltm-search">
@@ -182,5 +172,15 @@
         </nav>
       </div>
     </div>
-  }
-</div>
+
+  <app-delete-dialog
+    listDialogs
+    [(visible)]="deleteVisible"
+    [entityLabel]="deleteEntityLabel()"
+    [message]="'leaveTypeManagement.confirmDelete' | translate"
+    [confirmLabel]="'leaveTypeManagement.actionDeleteAria' | translate"
+    [cancelLabel]="'common.cancel' | translate"
+    [loading]="!!rowBusyPublicId()"
+    (confirmDelete)="executeDelete()"
+  />
+</app-list-page>

@@ -16,6 +16,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { AppButtonComponent, AppConfirmDialogComponent, AppIconButtonComponent, AppListPageComponent, AppStatisticCardComponent } from '../../../shared/components';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import { DocumentStatus } from '../../../core/models/expense.model';
 import type { ExpenseListItemDto } from '../../../core/models/expense.model';
@@ -43,7 +44,7 @@ import {
 
 @Component({
   selector: 'app-expense-management',
-  imports: [TranslatePipe, ExpenseDetailsModalComponent],
+  imports: [TranslatePipe, ExpenseDetailsModalComponent, AppListPageComponent, AppButtonComponent, AppIconButtonComponent, AppStatisticCardComponent, AppConfirmDialogComponent],
   templateUrl: './expense-management.component.html',
   styleUrl: './expense-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,6 +78,8 @@ export class ExpenseManagementComponent {
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly confirmVisible = signal(false);
+  protected readonly pendingConfirm = signal<ExpenseListItemDto | null>(null);
   protected readonly detailsPublicId = signal<string | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
 
@@ -249,22 +252,33 @@ export class ExpenseManagementComponent {
   }
 
   protected confirmCancel(row: ExpenseListItemDto): void {
-    if (!this.canCancel(row)) {
+    if (!(this.canCancel(row))) {
       return;
     }
-    if (!globalThis.confirm?.(this.i18n.translate('expenseManagement.confirmCancel'))) {
+    this.pendingConfirm.set(row);
+    this.confirmVisible.set(true);
+  }
+
+  protected executeCancel(): void {
+    const row = this.pendingConfirm();
+    if (!row || !(this.canCancel(row))) {
       return;
     }
     this.rowBusyPublicId.set(row.publicId);
-    this.api
-      .cancel(row.publicId)
-      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
+    this.api.cancel(row.publicId)
+      .pipe(
+        finalize(() => {
+          this.rowBusyPublicId.set(null);
+          this.confirmVisible.set(false);
+          this.pendingConfirm.set(null);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => this.refreshData(),
         error: (err: unknown) => this.error.set(resolveExpenseError(err, this.i18n)),
       });
   }
-
   protected onBranchChange(value: string): void {
     this.branchFilter.set(value);
     this.pageIndex.set(0);

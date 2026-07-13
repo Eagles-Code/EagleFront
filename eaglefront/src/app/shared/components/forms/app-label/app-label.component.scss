@@ -1,0 +1,15 @@
+@use '../../_base/component' as *;
+
+.app-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--p-text-color, var(--ds-color-text, inherit));
+  font-size: var(--p-form-field-label-font-size, 0.875rem);
+  font-weight: var(--p-form-field-label-font-weight, 500);
+  line-height: 1.4;
+}
+
+.app-label__required {
+  color: var(--p-red-500, var(--ds-color-danger, #ef4444));
+}

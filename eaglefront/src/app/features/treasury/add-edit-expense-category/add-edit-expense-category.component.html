@@ -1,43 +1,24 @@
-<div class="aec-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="aec-banner aec-banner--warn" role="status">
-      {{ 'expenseCategoryForm.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="aec-masthead">
-      <div class="aec-masthead__intro">
-        <p class="aec-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
-        <h1 class="aec-masthead__title">{{ 'expenseCategoryForm.pageTitle' | translate }}</h1>
-        <p class="aec-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
-      </div>
-      <div class="aec-masthead__actions">
-        <button type="button" class="aec-btn aec-btn--outline" [disabled]="saving()" (click)="cancel()">
-          {{ 'expenseCategoryForm.cancel' | translate }}
-        </button>
-        <button
-          type="button"
-          class="aec-btn aec-btn--primary"
-          [disabled]="!hasSavePermission() || saving() || catalogLoading() || detailLoading()"
-          (click)="save()"
-        >
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ 'expenseCategoryForm.save' | translate }}
-        </button>
-      </div>
-    </header>
-
-    @if (error()) {
-      <div class="aec-banner aec-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="aec-banner aec-banner--ok" role="status">{{ success() }}</div>
-    }
-
-    @if (catalogLoading()) {
-      <p class="aec-loading">{{ 'expenseCategoryForm.loadingCatalogs' | translate }}</p>
-    } @else {
-      <div class="aec-layout" [formGroup]="form">
-        <aside class="aec-aside">
+<app-form-page
+  [attr.data-locale]="lang()"
+  [title]="'expenseCategoryForm.pageTitle' | translate"
+  [description]="pageSubtitleKey()"
+  [loading]="catalogLoading() || detailLoading()"
+  [loadingMessage]="'expenseCategoryForm.loadingDetail' | translate"
+  [saving]="saving()"
+  [error]="error()"
+  [success]="success()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'expenseCategoryForm.noPermission' | translate"
+  [cancelLabel]="'expenseCategoryForm.cancel' | translate"
+  [saveLabel]="'expenseCategoryForm.save' | translate"
+  [saveDisabled]="!hasSavePermission()"
+  [withAside]="true"
+  (cancel)="cancel()"
+  (save)="save()"
+>
+  <span pageBreadcrumb>{{ breadcrumbKey() | translate }}</span>
+<div class="aec-layout" [formGroup]="form">
+        <aside formAside class="aec-aside">
           <section class="surface-card aec-settings">
             <h2 class="aec-settings__title">
               <span class="material-symbols-outlined" translate="no">tune</span>
@@ -197,6 +178,4 @@
           </p>
         </div>
       </div>
-    }
-  }
-</div>
+</app-form-page>

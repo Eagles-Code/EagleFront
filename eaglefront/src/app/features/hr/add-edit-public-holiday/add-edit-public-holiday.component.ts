@@ -29,9 +29,11 @@ function toDateAfterFromValidator(control: AbstractControl): ValidationErrors | 
   return to >= from ? null : { dateRange: true };
 }
 
+import { AppFormPageComponent } from '../../../shared/components';
+
 @Component({
   selector: 'app-add-edit-public-holiday',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppFormPageComponent],
   templateUrl: './add-edit-public-holiday.component.html',
   styleUrl: './add-edit-public-holiday.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -15,6 +15,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { AppButtonComponent, AppConfirmDialogComponent, AppIconButtonComponent, AppListPageComponent, AppStatisticCardComponent } from '../../../shared/components';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import type { TransactionListItemDto } from '../../../core/models/transaction.model';
 import {
@@ -47,7 +48,7 @@ import {
 
 @Component({
   selector: 'app-transaction-management',
-  imports: [TranslatePipe, RouterLink],
+  imports: [TranslatePipe, RouterLink, AppListPageComponent, AppButtonComponent, AppIconButtonComponent, AppStatisticCardComponent, AppConfirmDialogComponent],
   templateUrl: './transaction-management.component.html',
   styleUrl: './transaction-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -92,6 +93,8 @@ export class TransactionManagementComponent {
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
+  protected readonly confirmVisible = signal(false);
+  protected readonly pendingConfirm = signal<TransactionListItemDto | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly liquidityTotal = signal<number | null>(null);
 
@@ -270,22 +273,33 @@ export class TransactionManagementComponent {
   }
 
   protected cancelRow(row: TransactionListItemDto): void {
-    if (!canCancelTransaction(row.status) || !this.hasDeletePermission()) {
+    if (!(canCancelTransaction(row.status) && this.hasDeletePermission())) {
       return;
     }
-    if (!confirm(this.i18n.translate('transactionManagement.confirmCancel'))) {
+    this.pendingConfirm.set(row);
+    this.confirmVisible.set(true);
+  }
+
+  protected executeCancel(): void {
+    const row = this.pendingConfirm();
+    if (!row || !(canCancelTransaction(row.status) && this.hasDeletePermission())) {
       return;
     }
     this.rowBusyPublicId.set(row.publicId);
-    this.api
-      .cancel(row.publicId)
-      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
+    this.api.cancel(row.publicId)
+      .pipe(
+        finalize(() => {
+          this.rowBusyPublicId.set(null);
+          this.confirmVisible.set(false);
+          this.pendingConfirm.set(null);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => this.refresh(),
         error: (err: unknown) => this.error.set(resolveTransactionError(err, this.i18n)),
       });
   }
-
   private ensureUserThenLoad(): void {
     this.branchLookup
       .getLookup()

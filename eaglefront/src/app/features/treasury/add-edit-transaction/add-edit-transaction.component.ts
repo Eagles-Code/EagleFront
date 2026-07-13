@@ -74,6 +74,7 @@ import type { TreasuryCashReconciliationItemDto } from '../../../core/models/tra
 import { PaymentMethodFieldsComponent } from '../shared/payment-method-fields/payment-method-fields.component';
 import { TransferInstrumentFieldsComponent } from '../shared/transfer-instrument-fields/transfer-instrument-fields.component';
 import { formatMoney } from '../../partners/partner.util';
+import { AppButtonComponent, AppFormPageComponent } from '../../../shared/components';
 
 @Component({
   selector: 'app-add-edit-transaction',
@@ -84,6 +85,8 @@ import { formatMoney } from '../../partners/partner.util';
     PaymentMethodFieldsComponent,
     TransferInstrumentFieldsComponent,
     DocumentAttachmentsSectionComponent,
+    AppFormPageComponent,
+    AppButtonComponent,
   ],
   templateUrl: './add-edit-transaction.component.html',
   styleUrl: './add-edit-transaction.component.scss',

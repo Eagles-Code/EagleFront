@@ -1,31 +1,24 @@
-<div class="prm-page hr-payroll-list">
-  @if (!hasViewPermission()) {
-    <div class="prm-banner prm-banner--warn" role="status">{{ 'payrollManagement.noPermission' | translate }}</div>
-  } @else {
-    <div class="hr-page-head">
-      <div>
-        <nav class="hr-page-head__crumb">
-          <a routerLink="/app">{{ 'payrollForm.breadcrumbHome' | translate }}</a>
-          <span>/</span>
-          <span>{{ 'payrollShell.breadcrumbRuns' | translate }}</span>
-        </nav>
-        <h1 class="hr-page-head__title">{{ 'payrollManagement.pageTitle' | translate }}</h1>
-      </div>
-      <div class="hr-page-head__actions">
-        <button type="button" class="hr-btn hr-btn--outline" disabled>
-          <span class="material-symbols-outlined" translate="no">download</span>
-          {{ 'payrollManagement.exportReport' | translate }}
-        </button>
-        <button type="button" class="hr-btn hr-btn--primary" [disabled]="!hasCreatePermission()" (click)="openCreate()">
-          <span class="material-symbols-outlined" translate="no">add_task</span>
-          {{ 'payrollManagement.addRun' | translate }}
-        </button>
-      </div>
-    </div>
+<app-list-page
+  class="prm-page hr-payroll-list"
+  [title]="'payrollManagement.pageTitle' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'payrollManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'payrollForm.breadcrumbHome' | translate }} / {{ 'payrollShell.breadcrumbRuns' | translate }}</span>
 
-    @if (error()) {
-      <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
-    }
+  <button pageActions type="button" class="hr-btn hr-btn--outline" disabled>
+    <span class="material-symbols-outlined" translate="no">download</span>
+    {{ 'payrollManagement.exportReport' | translate }}
+  </button>
+  <app-button
+    pageActions
+    [label]="'payrollManagement.addRun' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    (clicked)="openCreate()"
+  />
     @if (needsBranchSelection()) {
       <div class="prm-banner prm-banner--warn" role="status">{{ 'payrollManagement.branchRequired' | translate }}</div>
     }
@@ -145,5 +138,4 @@
         </nav>
       }
     </div>
-  }
-</div>
+</app-list-page>

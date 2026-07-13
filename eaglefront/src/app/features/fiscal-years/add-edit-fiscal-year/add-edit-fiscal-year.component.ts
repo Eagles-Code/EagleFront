@@ -39,9 +39,11 @@ function fiscalYearFormValidators(group: AbstractControl): ValidationErrors | nu
   return null;
 }
 
+import { AppFormPageComponent } from '../../../shared/components';
+
 @Component({
   selector: 'app-add-edit-fiscal-year',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppFormPageComponent],
   templateUrl: './add-edit-fiscal-year.component.html',
   styleUrl: './add-edit-fiscal-year.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

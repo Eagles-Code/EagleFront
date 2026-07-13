@@ -1,0 +1,21 @@
+:root {
+  --shadow-elev-1: var(--ds-shadow-1);
+  --shadow-elev-2: var(--ds-shadow-2);
+  --shadow-elev-3: var(--ds-shadow-3);
+}
+
+.ds-elev-0 {
+  box-shadow: none;
+}
+
+.ds-elev-1 {
+  box-shadow: var(--ds-shadow-1);
+}
+
+.ds-elev-2 {
+  box-shadow: var(--ds-shadow-2);
+}
+
+.ds-elev-3 {
+  box-shadow: var(--ds-shadow-3);
+}

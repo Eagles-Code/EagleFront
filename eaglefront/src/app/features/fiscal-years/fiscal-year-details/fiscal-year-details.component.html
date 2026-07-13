@@ -1,37 +1,31 @@
-<div class="fyd-page" [attr.data-locale]="i18n.lang()">
-  <nav class="fyd-crumbs" aria-label="Breadcrumb">
-    <a routerLink="/app" class="fyd-crumb">{{ 'dashboard.title' | translate }}</a>
-    <span class="fyd-crumb-sep" aria-hidden="true">/</span>
-    <a routerLink="/app/fiscal-years" class="fyd-crumb">{{ 'fiscalYearDetails.backToList' | translate }}</a>
-    <span class="fyd-crumb-sep" aria-hidden="true">/</span>
-    <span class="fyd-crumb fyd-crumb--current">{{ yearTitle() }}</span>
-  </nav>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'fiscalYearDetails.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'fiscalYearDetails.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'fiscalYearDetails.backToList' | translate }}</span>
 
-  @if (!hasViewPermission()) {
-    <div class="fyd-banner fyd-banner--warn" role="status">
-      {{ 'fiscalYearDetails.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="fyd-masthead">
-      <div class="fyd-masthead__intro">
-        <p class="fyd-masthead__breadcrumb">
-          {{ 'fiscalYearDetails.breadcrumb' | translate: { year: yearTitle() } }}
-        </p>
-        <h1 class="fyd-masthead__title">
-          {{ 'fiscalYearDetails.pageTitle' | translate: { year: yearTitle() } }}
-        </h1>
-      </div>
-      <div class="fyd-masthead__actions">
+  <ng-container detailStatus>
+    @if (detail(); as d) {
+      <app-status-badge
+        [label]="(d.isClosed ? 'fiscalYearDetails.cardStatusClosed' : 'fiscalYearDetails.cardStatusActive') | translate"
+        [severity]="statusSeverity(d)"
+      />
+    }
+  </ng-container>
+
+  <ng-container pageActions>
         @if (hasEditPermission() && detail() && !detail()!.isClosed) {
-          <button
-            type="button"
-            class="fyd-btn fyd-btn--primary"
+          <app-button
+            [label]="'fiscalYearDetails.closeYear' | translate"
+            icon="pi pi-lock"
             [disabled]="saving() || loading()"
-            (click)="confirmCloseYear()"
-          >
-            <span class="material-symbols-outlined" translate="no">lock</span>
-            {{ 'fiscalYearDetails.closeYear' | translate }}
-          </button>
+            (clicked)="confirmCloseYear()"
+          />
         }
         <app-print-export-toolbar
           resourceCode="accounting.fiscal-year"
@@ -41,20 +35,15 @@
           (exportCsvClick)="exportCsv()"
         />
         @if (hasEditPermission()) {
-          <button type="button" class="fyd-btn fyd-btn--outline" (click)="openEdit()">
-            <span class="material-symbols-outlined" translate="no">edit</span>
-          </button>
+          <app-button
+            icon="pi pi-pencil"
+            variant="outlined"
+            (clicked)="openEdit()"
+          />
         }
-      </div>
-    </header>
+  </ng-container>
 
-    @if (error()) {
-      <div class="fyd-banner fyd-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    @if (loading()) {
-      <p class="fyd-loading">{{ 'fiscalYearDetails.loading' | translate }}</p>
-    } @else if (detail(); as d) {
+    @if (detail(); as d) {
       <div class="fyd-summary">
         <article class="surface-card fyd-summary-card">
           <span class="material-symbols-outlined fyd-summary-card__icon" translate="no">event</span>
@@ -227,6 +216,16 @@
           }
         </section>
       </div>
-    }
   }
-</div>
+  <app-confirm-dialog
+    [(visible)]="confirmVisible"
+    [header]="'fiscalYearDetails.backToList' | translate"
+    [message]="confirmMessage()"
+    [confirmLabel]="confirmLabel()"
+    [cancelLabel]="'taxRateDetails.cancel' | translate"
+    severity="danger"
+    [loading]="saving() || !!rowBusyPublicId()"
+    (confirmed)="executeConfirm()"
+    (cancelled)="closeConfirm()"
+  />
+</app-details-page>

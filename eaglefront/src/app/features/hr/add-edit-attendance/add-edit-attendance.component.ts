@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { EMPTY, Observable, of } from 'rxjs';
 import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -28,6 +28,7 @@ import { AttendanceRecordsService } from '../../../core/hr/attendance-records.se
 import { EmployeesService } from '../../../core/hr/employees.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { AppFormPageComponent } from '../../../shared/components';
 import {
   ATTENDANCE_ABSENT,
   ATTENDANCE_PRESENT,
@@ -45,7 +46,7 @@ import {
 
 @Component({
   selector: 'app-add-edit-attendance',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppFormPageComponent],
   templateUrl: './add-edit-attendance.component.html',
   styleUrl: './add-edit-attendance.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

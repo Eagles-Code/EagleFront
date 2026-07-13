@@ -1,31 +1,22 @@
-<div class="bm-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn" role="status">
-      {{ 'expenseManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="bm-masthead">
-      <div class="bm-masthead__intro">
-        <h1 class="bm-masthead__title">{{ 'expenseManagement.pageTitle' | translate }}</h1>
-        <p class="bm-masthead__breadcrumb">{{ 'expenseManagement.breadcrumb' | translate }}</p>
-        <p class="bm-masthead__description">{{ 'expenseManagement.pageDescription' | translate }}</p>
-      </div>
-      <button
-        type="button"
-        class="bm-btn bm-btn--primary"
-        [disabled]="!hasCreatePermission()"
-        (click)="openCreate()"
-      >
-        <span class="material-symbols-outlined" translate="no">add</span>
-        {{ 'expenseManagement.addExpense' | translate }}
-      </button>
-    </header>
+<app-list-page
+  [title]="'expenseManagement.pageTitle' | translate"
+  [description]="'expenseManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'expenseManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'expenseManagement.breadcrumb' | translate }}</span>
 
-    @if (error()) {
-      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    <div class="bm-stats" role="group" [attr.aria-label]="'expenseManagement.statsAria' | translate">
+  <app-button
+    pageActions
+    [label]="'expenseManagement.addExpense' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    [ariaLabel]="'expenseManagement.addExpense' | translate"
+    (clicked)="openCreate()"
+  />
+<div listStats class="bm-stats" role="group" [attr.aria-label]="'expenseManagement.statsAria' | translate">
       <div class="surface-card bm-stat">
         <div class="bm-stat__icon-wrap">
           <span class="material-symbols-outlined" translate="no">edit_note</span>
@@ -55,7 +46,7 @@
       </div>
     </div>
 
-    <div class="bm-toolbar surface-card">
+    <div listFilters class="bm-toolbar surface-card">
       <div class="bm-toolbar__filters">
         <select
           class="bm-select"
@@ -78,15 +69,7 @@
             <option [value]="filter">{{ expenseStatusFilterKey(filter) | translate }}</option>
           }
         </select>
-        <button
-          type="button"
-          class="bm-icon-btn"
-          [disabled]="loading()"
-          (click)="refresh()"
-          [attr.aria-label]="'expenseManagement.refresh' | translate"
-        >
-          <span class="material-symbols-outlined" [class.bm-spin]="loading()" translate="no">refresh</span>
-        </button>
+        <app-icon-button icon="pi pi-refresh" [disabled]="loading()" [loading]="loading()" (clicked)="refresh()" [ariaLabel]="'expenseManagement.refresh' | translate" />
       </div>
     </div>
 
@@ -220,5 +203,14 @@
     @if (detailsPublicId(); as detailsId) {
       <app-expense-details-modal [publicId]="detailsId" (closed)="closeDetails()" />
     }
-  }
-</div>
+
+  <app-confirm-dialog
+    listDialogs
+    [(visible)]="confirmVisible"
+    [message]="'expenseManagement.confirmCancel' | translate"
+    [confirmLabel]="'expenseManagement.actionCancel' | translate"
+    severity="danger"
+    [loading]="!!rowBusyPublicId()"
+    (confirmed)="executeCancel()"
+  />
+</app-list-page>

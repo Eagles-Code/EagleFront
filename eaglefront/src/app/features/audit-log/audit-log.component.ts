@@ -24,11 +24,12 @@ import type { BranchLookupItem } from '../../core/models/branch-lookup.model';
 import type { UserListItemDto } from '../../core/models/users.model';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { AppAuditPageComponent } from '../../shared/components';
 import { UsersService } from '../../core/users/users.service';
 
 @Component({
   selector: 'app-audit-log',
-  imports: [TranslatePipe, DatePipe],
+  imports: [AppAuditPageComponent, TranslatePipe, DatePipe],
   templateUrl: './audit-log.component.html',
   styleUrl: './audit-log.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

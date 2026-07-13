@@ -1,34 +1,21 @@
-<div class="jtm-page">
-  @if (!hasViewPermission()) {
-    <div class="jtm-banner jtm-banner--warn" role="status">
-      {{ 'jobTitleManagement.noPermission' | translate }}
-    </div>
-  } @else if (needsReloginForView()) {
-    <div class="jtm-banner jtm-banner--warn" role="status">
-      {{ 'jobTitleManagement.needsRelogin' | translate }}
-    </div>
-  } @else {
-    <header class="jtm-masthead">
-      <div class="jtm-masthead__intro">
-        <h1 class="jtm-masthead__title">{{ 'jobTitleManagement.pageTitle' | translate }}</h1>
-        <p class="jtm-masthead__breadcrumb">{{ 'jobTitleManagement.breadcrumb' | translate }}</p>
-        <p class="jtm-masthead__description">{{ 'jobTitleManagement.pageDescription' | translate }}</p>
-      </div>
-      <button
-        type="button"
-        class="jtm-btn jtm-btn--primary"
-        [disabled]="!hasCreatePermission()"
-        (click)="openCreate()"
-        [attr.aria-label]="'jobTitleManagement.addJobTitleAria' | translate"
-      >
-        <span class="material-symbols-outlined" translate="no">add</span>
-        {{ 'jobTitleManagement.addJobTitle' | translate }}
-      </button>
-    </header>
+<app-list-page
+  [title]="'jobTitleManagement.pageTitle' | translate"
+  [description]="'jobTitleManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission() || needsReloginForView()"
+  [permissionTitle]="(!hasViewPermission() ? 'jobTitleManagement.noPermission' : 'jobTitleManagement.needsRelogin') | translate"
+>
+  <span pageBreadcrumb>{{ 'jobTitleManagement.breadcrumb' | translate }}</span>
 
-    @if (error()) {
-      <div class="jtm-banner jtm-banner--error" role="alert">{{ error() }}</div>
-    }
+  <app-button
+    pageActions
+    [label]="'jobTitleManagement.addJobTitle' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    [ariaLabel]="'jobTitleManagement.addJobTitleAria' | translate"
+    (clicked)="openCreate()"
+  />
 
     <div class="surface-card jtm-toolbar">
       <label class="jtm-toolbar__search">
@@ -181,5 +168,15 @@
         </button>
       </nav>
     </div>
-  }
-</div>
+
+  <app-delete-dialog
+    listDialogs
+    [(visible)]="deleteVisible"
+    [entityLabel]="deleteEntityLabel()"
+    [message]="'jobTitleManagement.confirmDelete' | translate"
+    [confirmLabel]="'jobTitleManagement.actionDeleteAria' | translate"
+    [cancelLabel]="'common.cancel' | translate"
+    [loading]="!!rowBusyPublicId()"
+    (confirmDelete)="executeDelete()"
+  />
+</app-list-page>

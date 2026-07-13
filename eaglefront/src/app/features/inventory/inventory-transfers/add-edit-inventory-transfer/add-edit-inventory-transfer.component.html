@@ -1,45 +1,40 @@
-<div class="itf-page">
-  @if (!canAccessPage()) {
-    <div class="itf-banner itf-banner--warn">{{ 'inventoryTransferForm.noPermission' | translate }}</div>
-  } @else {
-    <div class="itf-top-bar">
-      <nav class="itf-breadcrumb" aria-label="مسار التنقل">
-        <a routerLink="/app/inventory-warehouses">{{ 'inventoryTransferForm.breadcrumbWarehouses' | translate }}</a>
-        <span class="material-symbols-outlined itf-breadcrumb__chevron" translate="no">chevron_left</span>
-        <a routerLink="/app/inventory/transfers">{{ 'inventoryTransferForm.breadcrumbList' | translate }}</a>
-        <span class="material-symbols-outlined itf-breadcrumb__chevron" translate="no">chevron_left</span>
-        <span class="itf-breadcrumb__current">{{ 'inventoryTransferForm.breadcrumbCurrent' | translate }}</span>
-      </nav>
-      <div class="itf-top-bar__actions">
-        <button type="button" class="itf-btn itf-btn--outline" [disabled]="saving()" (click)="saveDraft()">
-          <span class="material-symbols-outlined" translate="no">save</span>
-          {{ 'inventoryTransferForm.saveDraft' | translate }}
-        </button>
-        <button type="button" class="itf-btn itf-btn--primary" [disabled]="posting()" (click)="postTransfer()">
-          <span class="material-symbols-outlined" translate="no">send</span>
-          {{ 'inventoryTransferForm.post' | translate }}
-        </button>
-      </div>
-    </div>
+<app-form-page
+  class="itf-page"
+  [title]="'inventoryTransferForm.pageTitle' | translate"
+  [description]="'inventoryTransferForm.pageSubtitle' | translate"
+  [loading]="loading()"
+  [loadingMessage]="'inventoryTransferForm.loading' | translate"
+  [saving]="saving() || posting()"
+  [error]="error()"
+  [success]="success()"
+  [noPermission]="!canAccessPage()"
+  [permissionTitle]="'inventoryTransferForm.noPermission' | translate"
+  [showDefaultActions]="false"
+>
+  <span pageBreadcrumb>{{ 'inventoryTransferForm.breadcrumbCurrent' | translate }}</span>
 
-    <header class="itf-page-header">
-      <h1 class="itf-page-title">{{ 'inventoryTransferForm.pageTitle' | translate }}</h1>
-      <p class="itf-page-subtitle">{{ 'inventoryTransferForm.pageSubtitle' | translate }}</p>
-    </header>
+  <app-button
+    pageActions
+    [label]="'inventoryTransferForm.saveDraft' | translate"
+    icon="pi pi-save"
+    variant="outlined"
+    [disabled]="saving() || posting()"
+    (clicked)="saveDraft()"
+  />
+  <app-button
+    pageActions
+    [label]="'inventoryTransferForm.post' | translate"
+    icon="pi pi-send"
+    [disabled]="saving() || posting()"
+    [loading]="posting()"
+    (clicked)="postTransfer()"
+  />
 
-    @if (error()) {
-      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="itf-banner itf-banner--ok" role="status">{{ success() }}</div>
-    }
-    @if (hasUnsavedChanges() && !loading()) {
-      <div class="itf-banner itf-banner--info" role="status">{{ 'inventoryTransferForm.pendingSaveHint' | translate }}</div>
-    }
+  @if (hasUnsavedChanges() && !loading()) {
+    <div class="itf-banner itf-banner--info" role="status">{{ 'inventoryTransferForm.pendingSaveHint' | translate }}</div>
+  }
 
-    @if (loading()) {
-      <p class="itf-loading">{{ 'inventoryTransferForm.loading' | translate }}</p>
-    } @else {
+  @if (!loading()) {
       <form [formGroup]="form" class="itf-layout">
         <section class="itf-card itf-card--locations">
           <header class="itf-card__head">
@@ -501,6 +496,5 @@
           </div>
         </section>
       </form>
-    }
   }
-</div>
+</app-form-page>

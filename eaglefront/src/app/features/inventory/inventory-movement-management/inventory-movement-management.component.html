@@ -1,306 +1,297 @@
-<div class="imm-page">
-  @if (!hasViewPermission()) {
+<app-list-page
+  [title]="'inventoryMovementManagement.pageTitle' | translate"
+  [description]="'inventoryMovementManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'inventoryMovementManagement.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'inventoryMovementManagement.breadcrumb' | translate }}</span>
+
+  @if (warnManyProducts()) {
     <div class="imm-banner imm-banner--warn" role="status">
-      {{ 'inventoryMovementManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="imm-masthead">
-      <div class="imm-masthead__intro">
-        <h1 class="imm-masthead__title">{{ 'inventoryMovementManagement.pageTitle' | translate }}</h1>
-        <p class="imm-masthead__breadcrumb">{{ 'inventoryMovementManagement.breadcrumb' | translate }}</p>
-        <p class="imm-masthead__description">{{ 'inventoryMovementManagement.pageDescription' | translate }}</p>
-      </div>
-    </header>
-
-    @if (error()) {
-      <div class="imm-banner imm-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    @if (warnManyProducts()) {
-      <div class="imm-banner imm-banner--warn" role="status">
-        {{
-          'inventoryMovementManagement.warnManyProducts'
-            | translate: { count: productCountLoaded(), max: maxProductsWarn }
-        }}
-      </div>
-    }
-
-    <div class="surface-card imm-filters">
-      <div class="imm-filters__grid">
-        <label class="imm-field">
-          <span class="imm-field__label">{{ 'inventoryMovementManagement.filterWarehouseLabel' | translate }}</span>
-          <select
-            class="imm-select"
-            [value]="draftWarehouseId()"
-            (change)="onDraftWarehouseChange($any($event.target).value)"
-            [attr.aria-label]="'inventoryMovementManagement.filterWarehouseLabel' | translate"
-          >
-            <option value="">{{ 'inventoryMovementManagement.filterWarehousePlaceholder' | translate }}</option>
-            @for (w of warehouses(); track w.publicId) {
-              <option [value]="w.publicId">{{ warehouseOptionLabel(w) }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="imm-field imm-field--search">
-          <span class="imm-field__label">{{ 'inventoryMovementManagement.filterProductLabel' | translate }}</span>
-          <div class="imm-field__control-wrap">
-            <span class="material-symbols-outlined imm-field__icon" translate="no">search</span>
-            <input
-              type="search"
-              class="imm-field__input"
-              [value]="draftProductSearch()"
-              (input)="onDraftProductSearchInput($any($event.target).value)"
-              (focus)="productPickerOpen.set(true)"
-              [attr.placeholder]="'inventoryMovementManagement.filterProductPlaceholder' | translate"
-              autocomplete="off"
-            />
-            @if (draftProductId()) {
-              <button
-                type="button"
-                class="imm-field__clear"
-                (click)="clearProductFilter()"
-                [attr.aria-label]="'inventoryMovementManagement.filterClearProduct' | translate"
-              >
-                <span class="material-symbols-outlined" translate="no">close</span>
-              </button>
-            }
-          </div>
-          @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
-            <ul class="imm-suggestions" role="listbox">
-              @for (p of filteredProductSuggestions(); track p.publicId) {
-                <li role="option">
-                  <button type="button" class="imm-suggestions__item" (mousedown)="selectProduct(p)">
-                    {{ productOptionLabel(p) }}
-                  </button>
-                </li>
-              }
-            </ul>
-          }
-        </label>
-
-        <label class="imm-field">
-          <span class="imm-field__label">{{ 'inventoryMovementManagement.filterFromLabel' | translate }}</span>
-          <input
-            type="date"
-            class="imm-select"
-            [value]="draftFromDate()"
-            (change)="onDraftFromDate($any($event.target).value)"
-          />
-        </label>
-
-        <label class="imm-field">
-          <span class="imm-field__label">{{ 'inventoryMovementManagement.filterToLabel' | translate }}</span>
-          <input
-            type="date"
-            class="imm-select"
-            [value]="draftToDate()"
-            (change)="onDraftToDate($any($event.target).value)"
-          />
-        </label>
-
-        <div class="imm-filters__action">
-          <button
-            type="button"
-            class="imm-btn imm-btn--primary"
-            [disabled]="loading()"
-            (click)="applyFilters()"
-            [attr.aria-label]="'inventoryMovementManagement.filterApplyAria' | translate"
-          >
-            <span class="material-symbols-outlined" translate="no">tune</span>
-            {{ 'inventoryMovementManagement.filterApply' | translate }}
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <div class="imm-stats" role="group" [attr.aria-label]="'inventoryMovementManagement.statsAria' | translate">
-      <div class="surface-card imm-stat imm-stat--primary">
-        <div class="imm-stat__icon-wrap">
-          <span class="material-symbols-outlined" translate="no">download</span>
-        </div>
-        <div class="imm-stat__text">
-          <span class="imm-stat__label">{{ 'inventoryMovementManagement.statIncoming' | translate }}</span>
-          <span class="imm-stat__value"
-            >{{ formatQty(kpiIncoming()) }} {{ 'inventoryMovementManagement.qtyUnit' | translate }}</span
-          >
-        </div>
-      </div>
-      <div class="surface-card imm-stat">
-        <div class="imm-stat__icon-wrap imm-stat__icon-wrap--out">
-          <span class="material-symbols-outlined" translate="no">upload</span>
-        </div>
-        <div class="imm-stat__text">
-          <span class="imm-stat__label">{{ 'inventoryMovementManagement.statOutgoing' | translate }}</span>
-          <span class="imm-stat__value"
-            >{{ formatQty(-kpiOutgoing()) }} {{ 'inventoryMovementManagement.qtyUnit' | translate }}</span
-          >
-        </div>
-      </div>
-      <div class="surface-card imm-stat">
-        <div class="imm-stat__icon-wrap imm-stat__icon-wrap--net">
-          <span class="material-symbols-outlined" translate="no">trending_up</span>
-        </div>
-        <div class="imm-stat__text">
-          <span class="imm-stat__label">{{ 'inventoryMovementManagement.statNet' | translate }}</span>
-          <span class="imm-stat__value"
-            >{{ formatQty(kpiNet()) }} {{ 'inventoryMovementManagement.qtyUnit' | translate }}</span
-          >
-        </div>
-      </div>
-    </div>
-
-    <div class="surface-card imm-table-card imm-print-target" [class.imm-table-card--busy]="loading()">
-      <div class="imm-table-card__head">
-        <h2 class="imm-table-card__title">{{ 'inventoryMovementManagement.tableTitle' | translate }}</h2>
-        <div class="imm-table-card__actions imm-no-print">
-          <app-print-export-toolbar
-            resourceCode="inventory.movement"
-            [disabled]="totalCount() === 0"
-            (printClick)="printTable()"
-            (exportPdfClick)="exportPdf()"
-            (exportExcelClick)="exportExcel()"
-            (exportCsvClick)="exportCsv()"
-          />
-        </div>
-      </div>
-      <div class="imm-table-scroll">
-        <table class="imm-table">
-          <thead>
-            <tr>
-              <th scope="col">{{ 'inventoryMovementManagement.colDate' | translate }}</th>
-              <th scope="col">{{ 'inventoryMovementManagement.colType' | translate }}</th>
-              <th scope="col">{{ 'inventoryMovementManagement.colReference' | translate }}</th>
-              <th scope="col">{{ 'inventoryMovementManagement.colWarehouse' | translate }}</th>
-              <th scope="col">{{ 'inventoryMovementManagement.colProduct' | translate }}</th>
-              <th scope="col">{{ 'inventoryMovementManagement.colQty' | translate }}</th>
-              <th scope="col">{{ 'inventoryMovementManagement.colCost' | translate }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @if (!loading() && !appliedWarehouseId()) {
-              <tr>
-                <td colspan="7" class="imm-table__empty">
-                  {{ 'inventoryMovementManagement.selectWarehouseHint' | translate }}
-                </td>
-              </tr>
-            } @else if (!loading() && pageSlice().slice.length === 0) {
-              <tr>
-                <td colspan="7" class="imm-table__empty">{{ 'inventoryMovementManagement.empty' | translate }}</td>
-              </tr>
-            }
-            @for (row of pageSlice().slice; track rowTrackKey(row)) {
-              <tr>
-                <td>{{ formatDate(row.movementDate) }}</td>
-                <td>
-                  <span class="imm-badge imm-badge--{{ badgeTone(row.movementType) }}">
-                    {{ movementTypeLabel(row.movementType) }}
-                  </span>
-                </td>
-                <td class="imm-table__mono">
-                  @if (referenceRoute(row); as route) {
-                    <a class="imm-link" [routerLink]="route">{{ row.referenceLabel }}</a>
-                  } @else {
-                    {{ row.referenceLabel }}
-                  }
-                </td>
-                <td>{{ row.warehouseLabel }}</td>
-                <td>
-                  <span class="imm-name-primary">{{ row.productLabel }}</span>
-                  @if (row.productLabelSecondary) {
-                    <span class="imm-name-secondary">{{ row.productLabelSecondary }}</span>
-                  }
-                </td>
-                <td class="imm-table__num" [class.imm-qty--pos]="row.qty > 0" [class.imm-qty--neg]="row.qty < 0">
-                  {{ formatQty(row.qty) }}
-                </td>
-                <td class="imm-table__num">{{ formatMoney(row.unitCost) }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="app-pagination app-pagination--in-card">
-      <p class="app-pagination__summary">
-        {{
-          'inventoryMovementManagement.pagination'
-            | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
-        }}
-      </p>
-      <nav class="app-pagination__nav" [attr.aria-label]="'inventoryMovementManagement.paginationNav' | translate">
-        <button
-          type="button"
-          class="app-pagination__btn"
-          [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
-          (click)="goPage(pageSlice().idx - 1)"
-        >
-          <span class="material-symbols-outlined" translate="no">chevron_left</span>
-        </button>
-        @for (p of pageNumbers(); track p) {
-          <button
-            type="button"
-            class="app-pagination__btn"
-            [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
-            [disabled]="loading()"
-            (click)="goPage(p - 1)"
-          >
-            {{ p }}
-          </button>
-        }
-        <button
-          type="button"
-          class="app-pagination__btn"
-          [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
-          (click)="goPage(pageSlice().idx + 1)"
-        >
-          <span class="material-symbols-outlined" translate="no">chevron_right</span>
-        </button>
-      </nav>
-    </div>
-
-    <div class="imm-analytics imm-no-print">
-      <div class="imm-report-card">
-        <h3 class="imm-report-card__title">{{ 'inventoryMovementManagement.reportTitle' | translate }}</h3>
-        <p class="imm-report-card__text">{{ 'inventoryMovementManagement.reportDescription' | translate }}</p>
-        <div class="imm-report-card__metric">
-          <span class="imm-report-card__metric-label">{{
-            'inventoryMovementManagement.reportTurnover' | translate
-          }}</span>
-          <span class="imm-report-card__metric-value">{{ turnoverPercent() }}%</span>
-        </div>
-        <div class="imm-progress" role="progressbar" [attr.aria-valuenow]="turnoverPercent()" aria-valuemin="0" aria-valuemax="100">
-          <div class="imm-progress__bar" [style.width.%]="turnoverPercent()"></div>
-        </div>
-      </div>
-
-      <div class="surface-card imm-chart-card">
-        <h3 class="imm-chart-card__title">{{ 'inventoryMovementManagement.chartTitle' | translate }}</h3>
-        <div class="imm-chart-card__legend">
-          <span class="imm-chart-card__legend-item imm-chart-card__legend-item--in">{{
-            'inventoryMovementManagement.chartIncoming' | translate
-          }}</span>
-          <span class="imm-chart-card__legend-item imm-chart-card__legend-item--out">{{
-            'inventoryMovementManagement.chartOutgoing' | translate
-          }}</span>
-        </div>
-        @if (chartBuckets().length === 0) {
-          <p class="imm-chart-card__empty">{{ 'inventoryMovementManagement.chartEmpty' | translate }}</p>
-        } @else {
-          <div class="imm-chart" role="img" [attr.aria-label]="'inventoryMovementManagement.chartTitle' | translate">
-            @for (b of chartBuckets(); track b.label) {
-              <div class="imm-chart__group">
-                <div class="imm-chart__bars">
-                  <div class="imm-chart__bar imm-chart__bar--in" [style.height]="chartBarHeight(b.incoming)"></div>
-                  <div class="imm-chart__bar imm-chart__bar--out" [style.height]="chartBarHeight(b.outgoing)"></div>
-                </div>
-                <span class="imm-chart__label">{{ b.label }}</span>
-              </div>
-            }
-          </div>
-        }
-      </div>
+      {{
+        'inventoryMovementManagement.warnManyProducts'
+          | translate: { count: productCountLoaded(), max: maxProductsWarn }
+      }}
     </div>
   }
-</div>
+
+  <div class="surface-card imm-filters">
+    <div class="imm-filters__grid">
+      <label class="imm-field">
+        <span class="imm-field__label">{{ 'inventoryMovementManagement.filterWarehouseLabel' | translate }}</span>
+        <select
+          class="imm-select"
+          [value]="draftWarehouseId()"
+          (change)="onDraftWarehouseChange($any($event.target).value)"
+          [attr.aria-label]="'inventoryMovementManagement.filterWarehouseLabel' | translate"
+        >
+          <option value="">{{ 'inventoryMovementManagement.filterWarehousePlaceholder' | translate }}</option>
+          @for (w of warehouses(); track w.publicId) {
+            <option [value]="w.publicId">{{ warehouseOptionLabel(w) }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="imm-field imm-field--search">
+        <span class="imm-field__label">{{ 'inventoryMovementManagement.filterProductLabel' | translate }}</span>
+        <div class="imm-field__control-wrap">
+          <span class="material-symbols-outlined imm-field__icon" translate="no">search</span>
+          <input
+            type="search"
+            class="imm-field__input"
+            [value]="draftProductSearch()"
+            (input)="onDraftProductSearchInput($any($event.target).value)"
+            (focus)="productPickerOpen.set(true)"
+            [attr.placeholder]="'inventoryMovementManagement.filterProductPlaceholder' | translate"
+            autocomplete="off"
+          />
+          @if (draftProductId()) {
+            <button
+              type="button"
+              class="imm-field__clear"
+              (click)="clearProductFilter()"
+              [attr.aria-label]="'inventoryMovementManagement.filterClearProduct' | translate"
+            >
+              <span class="material-symbols-outlined" translate="no">close</span>
+            </button>
+          }
+        </div>
+        @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
+          <ul class="imm-suggestions" role="listbox">
+            @for (p of filteredProductSuggestions(); track p.publicId) {
+              <li role="option">
+                <button type="button" class="imm-suggestions__item" (mousedown)="selectProduct(p)">
+                  {{ productOptionLabel(p) }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </label>
+
+      <label class="imm-field">
+        <span class="imm-field__label">{{ 'inventoryMovementManagement.filterFromLabel' | translate }}</span>
+        <input
+          type="date"
+          class="imm-select"
+          [value]="draftFromDate()"
+          (change)="onDraftFromDate($any($event.target).value)"
+        />
+      </label>
+
+      <label class="imm-field">
+        <span class="imm-field__label">{{ 'inventoryMovementManagement.filterToLabel' | translate }}</span>
+        <input
+          type="date"
+          class="imm-select"
+          [value]="draftToDate()"
+          (change)="onDraftToDate($any($event.target).value)"
+        />
+      </label>
+
+      <div class="imm-filters__action">
+        <button
+          type="button"
+          class="imm-btn imm-btn--primary"
+          [disabled]="loading()"
+          (click)="applyFilters()"
+          [attr.aria-label]="'inventoryMovementManagement.filterApplyAria' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">tune</span>
+          {{ 'inventoryMovementManagement.filterApply' | translate }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="imm-stats" role="group" [attr.aria-label]="'inventoryMovementManagement.statsAria' | translate">
+    <div class="surface-card imm-stat imm-stat--primary">
+      <div class="imm-stat__icon-wrap">
+        <span class="material-symbols-outlined" translate="no">download</span>
+      </div>
+      <div class="imm-stat__text">
+        <span class="imm-stat__label">{{ 'inventoryMovementManagement.statIncoming' | translate }}</span>
+        <span class="imm-stat__value"
+          >{{ formatQty(kpiIncoming()) }} {{ 'inventoryMovementManagement.qtyUnit' | translate }}</span
+        >
+      </div>
+    </div>
+    <div class="surface-card imm-stat">
+      <div class="imm-stat__icon-wrap imm-stat__icon-wrap--out">
+        <span class="material-symbols-outlined" translate="no">upload</span>
+      </div>
+      <div class="imm-stat__text">
+        <span class="imm-stat__label">{{ 'inventoryMovementManagement.statOutgoing' | translate }}</span>
+        <span class="imm-stat__value"
+          >{{ formatQty(-kpiOutgoing()) }} {{ 'inventoryMovementManagement.qtyUnit' | translate }}</span
+        >
+      </div>
+    </div>
+    <div class="surface-card imm-stat">
+      <div class="imm-stat__icon-wrap imm-stat__icon-wrap--net">
+        <span class="material-symbols-outlined" translate="no">trending_up</span>
+      </div>
+      <div class="imm-stat__text">
+        <span class="imm-stat__label">{{ 'inventoryMovementManagement.statNet' | translate }}</span>
+        <span class="imm-stat__value"
+          >{{ formatQty(kpiNet()) }} {{ 'inventoryMovementManagement.qtyUnit' | translate }}</span
+        >
+      </div>
+    </div>
+  </div>
+
+  <div class="surface-card imm-table-card imm-print-target" [class.imm-table-card--busy]="loading()">
+    <div class="imm-table-card__head">
+      <h2 class="imm-table-card__title">{{ 'inventoryMovementManagement.tableTitle' | translate }}</h2>
+      <div class="imm-table-card__actions imm-no-print">
+        <app-print-export-toolbar
+          resourceCode="inventory.movement"
+          [disabled]="totalCount() === 0"
+          (printClick)="printTable()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
+      </div>
+    </div>
+    <div class="imm-table-scroll">
+      <table class="imm-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'inventoryMovementManagement.colDate' | translate }}</th>
+            <th scope="col">{{ 'inventoryMovementManagement.colType' | translate }}</th>
+            <th scope="col">{{ 'inventoryMovementManagement.colReference' | translate }}</th>
+            <th scope="col">{{ 'inventoryMovementManagement.colWarehouse' | translate }}</th>
+            <th scope="col">{{ 'inventoryMovementManagement.colProduct' | translate }}</th>
+            <th scope="col">{{ 'inventoryMovementManagement.colQty' | translate }}</th>
+            <th scope="col">{{ 'inventoryMovementManagement.colCost' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (!loading() && !appliedWarehouseId()) {
+            <tr>
+              <td colspan="7" class="imm-table__empty">
+                {{ 'inventoryMovementManagement.selectWarehouseHint' | translate }}
+              </td>
+            </tr>
+          } @else if (!loading() && pageSlice().slice.length === 0) {
+            <tr>
+              <td colspan="7" class="imm-table__empty">{{ 'inventoryMovementManagement.empty' | translate }}</td>
+            </tr>
+          }
+          @for (row of pageSlice().slice; track rowTrackKey(row)) {
+            <tr>
+              <td>{{ formatDate(row.movementDate) }}</td>
+              <td>
+                <span class="imm-badge imm-badge--{{ badgeTone(row.movementType) }}">
+                  {{ movementTypeLabel(row.movementType) }}
+                </span>
+              </td>
+              <td class="imm-table__mono">
+                @if (referenceRoute(row); as route) {
+                  <a class="imm-link" [routerLink]="route">{{ row.referenceLabel }}</a>
+                } @else {
+                  {{ row.referenceLabel }}
+                }
+              </td>
+              <td>{{ row.warehouseLabel }}</td>
+              <td>
+                <span class="imm-name-primary">{{ row.productLabel }}</span>
+                @if (row.productLabelSecondary) {
+                  <span class="imm-name-secondary">{{ row.productLabelSecondary }}</span>
+                }
+              </td>
+              <td class="imm-table__num" [class.imm-qty--pos]="row.qty > 0" [class.imm-qty--neg]="row.qty < 0">
+                {{ formatQty(row.qty) }}
+              </td>
+              <td class="imm-table__num">{{ formatMoney(row.unitCost) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="app-pagination app-pagination--in-card">
+    <p class="app-pagination__summary">
+      {{
+        'inventoryMovementManagement.pagination'
+          | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+      }}
+    </p>
+    <nav class="app-pagination__nav" [attr.aria-label]="'inventoryMovementManagement.paginationNav' | translate">
+      <button
+        type="button"
+        class="app-pagination__btn"
+        [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
+        (click)="goPage(pageSlice().idx - 1)"
+      >
+        <span class="material-symbols-outlined" translate="no">chevron_left</span>
+      </button>
+      @for (p of pageNumbers(); track p) {
+        <button
+          type="button"
+          class="app-pagination__btn"
+          [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
+          [disabled]="loading()"
+          (click)="goPage(p - 1)"
+        >
+          {{ p }}
+        </button>
+      }
+      <button
+        type="button"
+        class="app-pagination__btn"
+        [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+        (click)="goPage(pageSlice().idx + 1)"
+      >
+        <span class="material-symbols-outlined" translate="no">chevron_right</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="imm-analytics imm-no-print">
+    <div class="imm-report-card">
+      <h3 class="imm-report-card__title">{{ 'inventoryMovementManagement.reportTitle' | translate }}</h3>
+      <p class="imm-report-card__text">{{ 'inventoryMovementManagement.reportDescription' | translate }}</p>
+      <div class="imm-report-card__metric">
+        <span class="imm-report-card__metric-label">{{
+          'inventoryMovementManagement.reportTurnover' | translate
+        }}</span>
+        <span class="imm-report-card__metric-value">{{ turnoverPercent() }}%</span>
+      </div>
+      <div class="imm-progress" role="progressbar" [attr.aria-valuenow]="turnoverPercent()" aria-valuemin="0" aria-valuemax="100">
+        <div class="imm-progress__bar" [style.width.%]="turnoverPercent()"></div>
+      </div>
+    </div>
+
+    <div class="surface-card imm-chart-card">
+      <h3 class="imm-chart-card__title">{{ 'inventoryMovementManagement.chartTitle' | translate }}</h3>
+      <div class="imm-chart-card__legend">
+        <span class="imm-chart-card__legend-item imm-chart-card__legend-item--in">{{
+          'inventoryMovementManagement.chartIncoming' | translate
+        }}</span>
+        <span class="imm-chart-card__legend-item imm-chart-card__legend-item--out">{{
+          'inventoryMovementManagement.chartOutgoing' | translate
+        }}</span>
+      </div>
+      @if (chartBuckets().length === 0) {
+        <p class="imm-chart-card__empty">{{ 'inventoryMovementManagement.chartEmpty' | translate }}</p>
+      } @else {
+        <div class="imm-chart" role="img" [attr.aria-label]="'inventoryMovementManagement.chartTitle' | translate">
+          @for (b of chartBuckets(); track b.label) {
+            <div class="imm-chart__group">
+              <div class="imm-chart__bars">
+                <div class="imm-chart__bar imm-chart__bar--in" [style.height]="chartBarHeight(b.incoming)"></div>
+                <div class="imm-chart__bar imm-chart__bar--out" [style.height]="chartBarHeight(b.outgoing)"></div>
+              </div>
+              <span class="imm-chart__label">{{ b.label }}</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</app-list-page>

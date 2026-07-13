@@ -1,0 +1,14 @@
+:host {
+  display: inline-flex;
+}
+
+.app-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.app-toggle__label {
+  cursor: pointer;
+  user-select: none;
+}

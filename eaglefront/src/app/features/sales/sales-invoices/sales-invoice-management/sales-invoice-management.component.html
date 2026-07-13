@@ -1,104 +1,31 @@
-<div class="sim-page">
-  @if (!hasViewPermission()) {
-    <div class="sim-banner sim-banner--warn" role="status">
-      {{ 'salesInvoiceManagement.noPermission' | translate }}
-    </div>
-  } @else {
-    <header class="sim-masthead">
-      <div class="sim-masthead__intro">
-        <h1 class="sim-title">{{ 'salesInvoiceManagement.pageTitle' | translate }}</h1>
-        <p class="sim-subtitle">{{ 'salesInvoiceManagement.pageDescription' | translate }}</p>
-      </div>
-      <div class="sim-masthead__actions">
-        <app-print-export-toolbar
-          resourceCode="sales.invoice"
-          [disabled]="rows().length === 0"
-          (printClick)="printList()"
-          (exportPdfClick)="exportPdf()"
-          (exportExcelClick)="exportExcel()"
-          (exportCsvClick)="exportCsv()"
-        />
-        @if (hasApprovePermission()) {
-          <button
-            type="button"
-            class="sim-btn sim-btn--outline"
-            [disabled]="batchPosting() || postableOnPage().length === 0"
-            (click)="approveVisibleDrafts()"
-          >
-            {{ 'salesInvoiceManagement.approveVisible' | translate: { count: postableOnPage().length } }}
-          </button>
-          <button
-            type="button"
-            class="sim-btn sim-btn--outline"
-            [disabled]="batchPosting()"
-            (click)="approveTodayDrafts()"
-          >
-            {{ 'salesInvoiceManagement.approveToday' | translate }}
-          </button>
-        }
-        @if (hasCreatePermission()) {
-          <button type="button" class="sim-btn sim-btn--primary" (click)="createInvoice()">
-            <span class="material-symbols-outlined" translate="no">add</span>
-            {{ 'salesInvoiceManagement.addNew' | translate }}
-          </button>
-        }
-      </div>
-    </header>
+<app-list-page
+  [title]="'salesInvoiceManagement.pageTitle' | translate"
+  [description]="'salesInvoiceManagement.pageDescription' | translate"
+  [loading]="loading()"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'salesInvoiceManagement.noPermission' | translate"
+>
+  <app-button
+    pageActions
+    [label]="'salesInvoiceManagement.addNew' | translate"
+    icon="pi pi-plus"
+    [disabled]="!hasCreatePermission()"
+    (clicked)="createInvoice()"
+  />
 
-    @if (error()) {
-      <div class="sim-banner sim-banner--error" role="alert">{{ error() }}</div>
-    }
     @if (success()) {
       <div class="sim-banner sim-banner--success" role="status">{{ success() }}</div>
     }
 
-    <section class="sim-stats" aria-label="ملخص فواتير المبيعات">
-      <article class="sim-stat-card sim-stat-card--primary">
-        <div class="sim-stat-card__icon sim-stat-card__icon--light" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">receipt_long</span>
-        </div>
-        <div>
-          <p class="sim-stat-card__label">{{ 'salesInvoiceManagement.statTotal' | translate }}</p>
-          <p class="sim-stat-card__value">{{ summary()?.totalInvoices ?? totalCount() }}</p>
-        </div>
-      </article>
-      <article class="sim-stat-card">
-        <div class="sim-stat-card__icon sim-stat-card__icon--success" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">payments</span>
-        </div>
-        <div>
-          <p class="sim-stat-card__label">{{ 'salesInvoiceManagement.statCollected' | translate }}</p>
-          <p class="sim-stat-card__value">{{ formatSummaryMoney(summary()?.collectedAmount ?? 0) }}</p>
-        </div>
-      </article>
-      <article class="sim-stat-card">
-        <div class="sim-stat-card__icon sim-stat-card__icon--warn" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">pending_actions</span>
-        </div>
-        <div>
-          <p class="sim-stat-card__label">{{ 'salesInvoiceManagement.statDue' | translate }}</p>
-          <p class="sim-stat-card__value sim-stat-card__value--credit">{{ formatSummaryMoney(summary()?.dueAmount ?? 0) }}</p>
-        </div>
-      </article>
-      <article class="sim-stat-card">
-        <div class="sim-stat-card__icon" aria-hidden="true">
-          <span class="material-symbols-outlined" translate="no">trending_up</span>
-        </div>
-        <div>
-          <p class="sim-stat-card__label">{{ 'salesInvoiceManagement.statMonthly' | translate }}</p>
-          <p class="sim-stat-card__value">
-            {{ formatSummaryMoney(summary()?.monthlySales ?? 0) }}
-            @if (summary()?.monthlyGrowthPercent != null) {
-              <small class="sim-growth">+{{ summary()!.monthlyGrowthPercent | number: '1.1-1' }}%</small>
-            }
-          </p>
-        </div>
-      </article>
-    </section>
+    
+      <app-statistic-card listStats [label]="'salesInvoiceManagement.statTotal' | translate" [value]="summary()?.totalInvoices ?? totalCount()"><span statIcon class="material-symbols-outlined" translate="no">receipt_long</span></app-statistic-card>
+      <app-statistic-card listStats [label]="'salesInvoiceManagement.statCollected' | translate" [value]="formatSummaryMoney(summary()?.collectedAmount ?? 0)"><span statIcon class="material-symbols-outlined" translate="no">payments</span></app-statistic-card>
+      <app-statistic-card listStats [label]="'salesInvoiceManagement.statDue' | translate" [value]="formatSummaryMoney(summary()?.dueAmount ?? 0)"><span statIcon class="material-symbols-outlined" translate="no">pending_actions</span></app-statistic-card>
+      <app-statistic-card listStats [label]="'salesInvoiceManagement.statMonthly' | translate" [value]="formatSummaryMoney(summary()?.monthlySales ?? 0)"><span statIcon class="material-symbols-outlined" translate="no">trending_up</span></app-statistic-card>
+    
 
-    <section class="surface-card sim-panel">
-      <div class="sim-toolbar">
-        <div class="sim-status-filters" role="tablist">
+    <div listFilters class="sim-status-filters" role="tablist">
           @for (filter of statusFilters; track filter) {
             <button
               type="button"
@@ -110,7 +37,7 @@
             </button>
           }
         </div>
-        <div class="sim-toolbar__filters">
+        <ng-container listFilters>
           <span class="sim-filters__label">{{ 'salesInvoiceManagement.filterBy' | translate }}</span>
           <select
             class="sim-control"
@@ -136,120 +63,66 @@
             (change)="draftToDate.set($any($event.target).value)"
             [attr.aria-label]="'salesInvoiceManagement.dateTo' | translate"
           />
-          <button type="button" class="sim-btn sim-btn--primary" (click)="applyFilters()">
-            {{ 'salesInvoiceManagement.applyFilters' | translate }}
-          </button>
-        </div>
-      </div>
+          <app-button [label]="'salesInvoiceManagement.applyFilters' | translate" (clicked)="applyFilters()" />
+        </ng-container>
 
-      @if (loading()) {
-        <p class="sim-empty">{{ 'salesInvoiceManagement.loading' | translate }}</p>
-      } @else if (rows().length === 0) {
-        <p class="sim-empty">{{ 'salesInvoiceManagement.empty' | translate }}</p>
-      } @else {
-        <div class="sim-table-wrap">
-          <table class="sim-table">
-            <thead>
-              <tr>
-                <th>{{ 'salesInvoiceManagement.colDocumentNo' | translate }}</th>
-                <th>{{ 'salesInvoiceManagement.colInvoiceDate' | translate }}</th>
-                <th>{{ 'salesInvoiceManagement.colCustomer' | translate }}</th>
-                <th class="sim-table__num">{{ 'salesInvoiceManagement.colNetTotal' | translate }}</th>
-                <th class="sim-table__num">{{ 'salesInvoiceManagement.colPaidAmount' | translate }}</th>
-                <th class="sim-table__num">{{ 'salesInvoiceManagement.colRemaining' | translate }}</th>
-                <th>{{ 'salesInvoiceManagement.colStatus' | translate }}</th>
-                <th>{{ 'salesInvoiceManagement.colActions' | translate }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of rows(); track row.publicId) {
-                <tr>
-                  <td class="sim-code">#{{ row.documentNo }}</td>
-                  <td>{{ formatDate(row.invoiceDate) }}</td>
-                  <td>
-                    <div class="sim-customer">
-                      <span class="sim-customer__avatar" aria-hidden="true">{{ customerAvatarInitials(row) }}</span>
-                      <span>{{ customerName(row) }}</span>
-                    </div>
-                  </td>
-                  <td class="sim-table__num">{{ row.netTotal | number: '1.2-2' }} {{ row.currencyCode }}</td>
-                  <td class="sim-table__num">{{ row.paidAmount | number: '1.2-2' }} {{ row.currencyCode }}</td>
-                  <td class="sim-table__num" [class.sim-remaining--due]="remainingAmount(row) > 0">
-                    {{ remainingAmount(row) | number: '1.2-2' }} {{ row.currencyCode }}
-                  </td>
-                  <td>
-                    <span class="sim-badge" [class]="statusClass(row)">{{ statusLabel(row) }}</span>
-                  </td>
-                  <td class="sim-actions">
-                    <button
-                      type="button"
-                      class="sim-icon-btn"
-                      (click)="openInvoice(row)"
-                      [attr.title]="'salesInvoiceManagement.actionView' | translate"
-                    >
-                      <span class="material-symbols-outlined" translate="no">visibility</span>
-                    </button>
-                    @if (canEditRow(row)) {
-                      <button
-                        type="button"
-                        class="sim-icon-btn"
-                        (click)="editInvoice(row, $event)"
-                        [attr.title]="'salesInvoiceManagement.actionEdit' | translate"
-                      >
-                        <span class="material-symbols-outlined" translate="no">edit</span>
-                      </button>
-                    }
-                    @if (canPostRow(row)) {
-                      <button
-                        type="button"
-                        class="sim-icon-btn"
-                        (click)="postInvoice(row, $event)"
-                        [attr.title]="'salesInvoiceManagement.actionPost' | translate"
-                      >
-                        <span class="material-symbols-outlined" translate="no">check_circle</span>
-                      </button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        <footer class="sim-pagination app-pagination app-pagination--in-card">
-          <span class="app-pagination__summary">{{
-            'salesInvoiceManagement.pagination'
-              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
-          }}</span>
-          <nav class="app-pagination__nav" aria-label="ترقيم الصفحات">
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageSlice().idx <= 0"
-              (click)="goPage(pageSlice().idx)"
-            >
-              <span class="material-symbols-outlined" translate="no">chevron_left</span>
-            </button>
-            @for (p of pageNumbers(); track p) {
-              <button
-                type="button"
-                class="app-pagination__btn"
-                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
-                (click)="goPage(p)"
-              >
-                {{ p }}
-              </button>
+  <app-table
+        stateKey="sales-invoices"
+        dataKey="publicId"
+        [value]="rows()"
+        [columns]="columns()"
+        [totalRecords]="totalCount()"
+        [loading]="loading()"
+        [lazy]="true"
+        [rows]="10"
+        [emptyTitle]="'salesInvoiceManagement.empty' | translate"
+        [actionsHeader]="'salesInvoiceManagement.colActions' | translate"
+        (lazyLoad)="onLazyLoad($event)"
+      >
+        <ng-template appTableCell="documentNo" let-row>
+          <span class="sim-code">#{{ row.documentNo }}</span>
+        </ng-template>
+        <ng-template appTableCell="invoiceDate" let-row>
+          {{ formatDate(row.invoiceDate) }}
+        </ng-template>
+        <ng-template appTableCell="customer" let-row>
+          <div class="sim-customer">
+            <span class="sim-customer__avatar" aria-hidden="true">{{ customerAvatarInitials(row) }}</span>
+            <span>{{ customerName(row) }}</span>
+          </div>
+        </ng-template>
+        <ng-template appTableCell="netTotal" let-row>
+          {{ row.netTotal | number: '1.2-2' }} {{ row.currencyCode }}
+        </ng-template>
+        <ng-template appTableCell="paidAmount" let-row>
+          {{ row.paidAmount | number: '1.2-2' }} {{ row.currencyCode }}
+        </ng-template>
+        <ng-template appTableCell="remaining" let-row>
+          <span [class.sim-remaining--due]="remainingAmount(row) > 0">
+            {{ remainingAmount(row) | number: '1.2-2' }} {{ row.currencyCode }}
+          </span>
+        </ng-template>
+        <ng-template appTableCell="status" let-row>
+          <app-status-badge [label]="statusLabel(row)" [severity]="statusSeverity(statusClass(row))" />
+        </ng-template>
+        <ng-template appTableActions let-row>
+          <div class="sim-actions">
+            <app-icon-button icon="pi pi-eye" [ariaLabel]="'salesInvoiceManagement.actionView' | translate" (clicked)="openInvoice(row)" />
+            @if (canEditRow(row)) {
+              <app-icon-button icon="pi pi-pencil" [ariaLabel]="'salesInvoiceManagement.actionEdit' | translate" (clicked)="editInvoice(row)" />
             }
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageSlice().idx >= totalPages() - 1"
-              (click)="goPage(pageSlice().idx + 2)"
-            >
-              <span class="material-symbols-outlined" translate="no">chevron_right</span>
-            </button>
-          </nav>
-        </footer>
-      }
-    </section>
-  }
-</div>
+            @if (canPostRow(row)) {
+              <app-icon-button icon="pi pi-check" [ariaLabel]="'salesInvoiceManagement.actionPost' | translate" (clicked)="postInvoice(row)" />
+            }
+          </div>
+        </ng-template>
+      </app-table>
+  <app-confirm-dialog
+    listDialogs
+    [(visible)]="confirmVisible"
+    [message]="confirmMessage()"
+    [confirmLabel]="'salesInvoiceManagement.actionPost' | translate"
+    [loading]="batchPosting()"
+    (confirmed)="executeBatchApprove()"
+  />
+</app-list-page>

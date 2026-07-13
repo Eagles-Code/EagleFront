@@ -1,40 +1,47 @@
-<div class="phd-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="phd-banner phd-banner--warn">{{ 'publicHolidayDetails.noPermission' | translate }}</div>
-  } @else {
-    <header class="surface-card phd-topbar">
-      <div>
-        <button type="button" class="phd-back" (click)="back()">
-          <span class="material-symbols-outlined" translate="no">arrow_forward</span>
-          {{ 'publicHolidayDetails.backToList' | translate }}
-        </button>
-        <h1>{{ 'publicHolidayDetails.pageTitle' | translate }}</h1>
-      </div>
-      @if (hasEditPermission() && detail()) {
-        <button type="button" class="phd-btn phd-btn--primary" (click)="openEdit()">
-          <span class="material-symbols-outlined" translate="no">edit</span>
-          {{ 'publicHolidayDetails.edit' | translate }}
-        </button>
-      }
-    </header>
+<app-details-page
+  [title]="pageTitle()"
+  [description]="pageDescription()"
+  [loading]="loading()"
+  [loadingMessage]="'publicHolidayDetails.loading' | translate"
+  [error]="error()"
+  [noPermission]="!hasViewPermission()"
+  [permissionTitle]="'publicHolidayDetails.noPermission' | translate"
+>
+  <span pageBreadcrumb>{{ 'publicHolidayDetails.pageTitle' | translate }}</span>
 
-    @if (error()) {
-      <div class="phd-banner phd-banner--error" role="alert">{{ error() }}</div>
+  <ng-container detailStatus>
+    @if (detail(); as d) {
+      <app-status-badge
+        [label]="activeLabel(d)"
+        [severity]="statusSeverity(d)"
+      />
     }
+  </ng-container>
 
-    @if (loading()) {
-      <p class="phd-loading">{{ 'publicHolidayDetails.loading' | translate }}</p>
-    } @else if (detail(); as d) {
-      <article class="surface-card phd-card">
-        <h2>{{ displayName(d) }}</h2>
-        <p class="phd-subtitle">{{ d.nameAr }} / {{ d.nameEn }}</p>
+  <ng-container pageActions>
+    <app-button
+      [label]="'publicHolidayDetails.backToList' | translate"
+      icon="pi pi-arrow-left"
+      variant="outlined"
+      (clicked)="back()"
+    />
+    @if (hasEditPermission() && detail()) {
+      <app-button
+        [label]="'publicHolidayDetails.edit' | translate"
+        icon="pi pi-pencil"
+        (clicked)="openEdit()"
+      />
+    }
+  </ng-container>
+
+  @if (detail(); as d) {
+      <app-card class="phd-card">
         <dl class="phd-summary">
           <div><dt>{{ 'publicHolidayDetails.period' | translate }}</dt><dd>{{ periodLabel(d) }}</dd></div>
           <div><dt>{{ 'publicHolidayDetails.scope' | translate }}</dt><dd>{{ scopeLabel(d) }}</dd></div>
           <div><dt>{{ 'publicHolidayDetails.paid' | translate }}</dt><dd>{{ paidLabel(d) }}</dd></div>
           <div><dt>{{ 'publicHolidayDetails.active' | translate }}</dt><dd>{{ activeLabel(d) }}</dd></div>
         </dl>
-      </article>
-    }
+      </app-card>
   }
-</div>
+</app-details-page>

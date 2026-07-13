@@ -20,6 +20,8 @@ import {
   of,
   switchMap,
 } from 'rxjs';
+import { InventorySerialStatus } from '../../../core/inventory/inventory-serial.model';
+import { InventorySerialsService } from '../../../core/inventory/inventory-serials.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CostCentersService } from '../../../core/accounting/cost-centers.service';
 import type { CostCenterLookupDto } from '../../../core/models/cost-center.model';
@@ -62,6 +64,7 @@ const SERIAL_VERIFY_DEBOUNCE_MS = 400;
 export class WorkOrderCreateComponent {
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(MaintenanceWorkOrdersService);
+  private readonly serialsApi = inject(InventorySerialsService);
   private readonly branchLookup = inject(BranchLookupService);
   private readonly warehousesApi = inject(WarehousesService);
   private readonly partnersApi = inject(PartnersService);
@@ -99,6 +102,7 @@ export class WorkOrderCreateComponent {
   protected readonly productCatalogLoading = signal(false);
   protected readonly serialTimeline = signal<SerialInventoryTimelineItemDto[]>([]);
   protected readonly openWorkOrderWarning = signal<string | null>(null);
+  protected readonly serialInStockWarning = signal<string | null>(null);
   protected readonly verifyMessage = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
@@ -216,7 +220,7 @@ export class WorkOrderCreateComponent {
       )
       .subscribe((items) => this.apiProductHints.set(items));
 
-    // Auto-verify the device serial (history + open work order) once a product and serial exist.
+    // Auto-verify the device serial (inventory + open work order) once a product and serial exist.
     this.serialVerifyRequest
       .pipe(
         debounceTime(SERIAL_VERIFY_DEBOUNCE_MS),
@@ -224,6 +228,7 @@ export class WorkOrderCreateComponent {
           const productId = this.productId() || this.form.controls.deviceProductPublicId.value;
           const serialNo = this.form.controls.serialNo.value.trim();
           this.openWorkOrderWarning.set(null);
+          this.serialInStockWarning.set(null);
           this.verifyMessage.set(null);
           this.serialTimeline.set([]);
           if (!productId || !serialNo) {
@@ -234,12 +239,34 @@ export class WorkOrderCreateComponent {
           return forkJoin({
             open: this.api.getOpenBySerial(productId, serialNo).pipe(catchError(() => of(null))),
             timeline: this.api.getSerialTimeline(productId, serialNo).pipe(catchError(() => of([]))),
+            inStock: this.serialsApi
+              .listPaged({
+                pageNumber: 1,
+                pageSize: 10,
+                productPublicId: productId,
+                serialNo,
+                status: InventorySerialStatus.InStock,
+              })
+              .pipe(
+                map((page) =>
+                  (page.items ?? []).some(
+                    (row) => row.serialNo.trim().toLowerCase() === serialNo.toLowerCase(),
+                  ),
+                ),
+                catchError(() => of(false)),
+              ),
           }).pipe(finalize(() => this.verifying.set(false)));
         }),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(({ open, timeline }) => {
+      .subscribe(({ open, timeline, inStock }) => {
         this.serialTimeline.set(timeline);
+        if (inStock) {
+          this.serialInStockWarning.set(
+            this.i18n.translate('maintenanceWorkOrderForm.serialInStockRejected'),
+          );
+          return;
+        }
         if (open?.workOrderNo) {
           this.openWorkOrderWarning.set(
             this.i18n.translate('maintenanceWorkOrderForm.openWorkOrderExists', {
@@ -316,6 +343,7 @@ export class WorkOrderCreateComponent {
     this.productPickerOpen.set(value.trim().length > 0);
     this.serialTimeline.set([]);
     this.openWorkOrderWarning.set(null);
+    this.serialInStockWarning.set(null);
     this.verifyMessage.set(null);
     this.productSearchRequest.next(value);
   }
@@ -332,6 +360,7 @@ export class WorkOrderCreateComponent {
     this.apiProductHints.set([]);
     this.serialTimeline.set([]);
     this.openWorkOrderWarning.set(null);
+    this.serialInStockWarning.set(null);
     this.verifyMessage.set(null);
     // Re-run verification in case a serial was already entered before picking the product.
     this.serialVerifyRequest.next();
@@ -360,6 +389,9 @@ export class WorkOrderCreateComponent {
     this.form.markAllAsTouched();
     if (this.form.invalid) {
       this.showFieldErrors.set(true);
+      return;
+    }
+    if (this.openWorkOrderWarning() || this.serialInStockWarning()) {
       return;
     }
     const v = this.form.getRawValue();

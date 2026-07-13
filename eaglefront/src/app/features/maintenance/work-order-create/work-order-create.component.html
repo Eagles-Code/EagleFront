@@ -25,6 +25,9 @@
     @if (openWorkOrderWarning()) {
       <div class="mwoc-banner mwoc-banner--warn" role="status">{{ openWorkOrderWarning() }}</div>
     }
+    @if (serialInStockWarning()) {
+      <div class="mwoc-banner mwoc-banner--error" role="alert">{{ serialInStockWarning() }}</div>
+    }
     @if (verifyMessage()) {
       <div class="mwoc-banner mwoc-banner--info" role="status">{{ verifyMessage() }}</div>
     }

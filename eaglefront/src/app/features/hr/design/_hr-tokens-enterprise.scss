@@ -1,0 +1,5 @@
+/* Host-scoped alias — :root already defines --hr-* via styles.scss */
+:host.hr-theme--enterprise,
+.hr-theme--enterprise {
+  color: var(--hr-on-surface);
+}

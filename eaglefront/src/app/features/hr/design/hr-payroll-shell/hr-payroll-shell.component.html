@@ -1,0 +1,36 @@
+<div class="hr-payroll-layout">
+  <aside class="hr-payroll-sidebar" aria-label="payroll navigation">
+    <div class="hr-payroll-sidebar__brand">
+      <span class="material-symbols-outlined" translate="no">account_balance_wallet</span>
+      <div class="hr-payroll-sidebar__brand-text">
+        <h1 class="hr-payroll-sidebar__title">{{ 'payrollShell.title' | translate }}</h1>
+        <p class="hr-payroll-sidebar__subtitle">{{ 'payrollShell.subtitle' | translate }}</p>
+      </div>
+    </div>
+    <nav class="hr-payroll-sidebar__nav">
+      @for (item of nav; track item.path) {
+        @if (canSee(item)) {
+          <a
+            class="hr-payroll-sidebar__link"
+            [routerLink]="item.path"
+            routerLinkActive="hr-payroll-sidebar__link--active"
+          >
+            <span class="material-symbols-outlined" translate="no">{{ item.icon }}</span>
+            {{ item.labelKey | translate }}
+          </a>
+        }
+      }
+    </nav>
+    @if (canCreateRun()) {
+      <div class="hr-payroll-sidebar__cta">
+        <a class="hr-payroll-sidebar__cta-btn" routerLink="runs/new">
+          <span class="material-symbols-outlined" translate="no">add</span>
+          {{ 'payrollShell.newRun' | translate }}
+        </a>
+      </div>
+    }
+  </aside>
+  <main class="hr-payroll-main">
+    <router-outlet />
+  </main>
+</div>

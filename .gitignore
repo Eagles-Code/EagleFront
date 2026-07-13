@@ -28,7 +28,9 @@ yarn-debug.log*
 yarn-error.log*
 # IDE and editor specific files
 docs/
-Design/
+/Design/
+!eaglefront/src/app/features/hr/design/
+!eaglefront/src/app/features/hr/design/**
 
 # GitNexus — local knowledge-graph index (regenerate: npx gitnexus analyze)
 .gitnexus/

@@ -1,0 +1,146 @@
+.hr-bento-card {
+  position: relative;
+  overflow: hidden;
+  padding: 1.5rem;
+  border: 1px solid var(--hr-outline-variant, #c4c6cf);
+  border-radius: var(--hr-radius-card, var(--radius-card));
+  background: var(--hr-surface-container-lowest, #fff);
+  box-shadow: 0 1px 3px rgb(0 32 69 / 0.06);
+  transition: box-shadow 0.2s ease;
+
+  &:hover {
+    box-shadow: 0 4px 12px rgb(0 32 69 / 0.1);
+  }
+}
+
+.hr-bento-card__watermark {
+  position: absolute;
+  left: -1rem;
+  bottom: -1rem;
+  font-size: 6rem;
+  opacity: 0.05;
+  pointer-events: none;
+}
+
+.hr-bento-card__top {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.hr-bento-card__badge {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  .material-symbols-outlined {
+    font-size: 1.35rem;
+  }
+}
+
+.hr-bento-card__label {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--hr-on-surface-variant, #43474e);
+}
+
+.hr-bento-card__value {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: var(--hr-primary, #002045);
+}
+
+.hr-bento-card__mono {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.hr-bento-card__suffix {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--hr-on-surface-variant);
+}
+
+.hr-bento-card__subtitle {
+  margin: 0.5rem 0 0;
+  font-size: 0.75rem;
+  color: var(--hr-on-surface-variant);
+}
+
+/* Payroll variants */
+.hr-bento-card--payroll-primary .hr-bento-card__badge {
+  background: #d6e3ff;
+  color: #002045;
+}
+
+.hr-bento-card--payroll-pending .hr-bento-card__badge {
+  background: #d2e4ff;
+  color: #003762;
+}
+
+.hr-bento-card--payroll-done .hr-bento-card__badge {
+  background: #d9e3f9;
+  color: #555f71;
+}
+
+/* Enterprise request KPIs */
+.hr-bento-card--enterprise-loan .hr-bento-card__badge {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.hr-bento-card--enterprise-mission .hr-bento-card__badge {
+  background: #f5f3ff;
+  color: #6d28d9;
+}
+
+.hr-bento-card--enterprise-overtime .hr-bento-card__badge {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.hr-bento-card--enterprise-permission .hr-bento-card__badge {
+  background: var(--hr-surface-container-highest, #d3e4fe);
+  color: var(--hr-on-surface, #0b1c30);
+}
+
+.hr-bento-card--net-highlight {
+  background: var(--hr-primary, #002045);
+  border-color: var(--hr-primary);
+
+  .hr-bento-card__label,
+  .hr-bento-card__value,
+  .hr-bento-card__suffix,
+  .hr-bento-card__subtitle {
+    color: #fff;
+  }
+
+  .hr-bento-card__badge {
+    background: rgb(255 255 255 / 0.2);
+    color: #fff;
+  }
+
+  .hr-bento-card__watermark {
+    opacity: 0.08;
+    color: #fff;
+  }
+}
+
+.hr-bento-card--leave .hr-bento-card__badge {
+  background: #dae2fd;
+  color: #131b2e;
+}
+
+.hr-bento-card--attendance .hr-bento-card__badge {
+  background: var(--hr-primary-fixed);
+  color: var(--hr-primary);
+}

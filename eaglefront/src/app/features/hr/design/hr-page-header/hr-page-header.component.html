@@ -1,0 +1,24 @@
+<header class="hr-page-header">
+  @if (breadcrumb()) {
+    <nav class="hr-page-header__crumb" aria-label="breadcrumb">{{ breadcrumb() }}</nav>
+  }
+  <div class="hr-page-header__row">
+    <div>
+      <h1 class="hr-page-header__title">{{ title() }}</h1>
+      @if (description()) {
+        <p class="hr-page-header__desc">{{ description() }}</p>
+      }
+    </div>
+    @if (primaryLabel()) {
+      <button
+        type="button"
+        class="hr-btn hr-btn--primary"
+        [disabled]="primaryDisabled()"
+        (click)="primaryClick.emit()"
+      >
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ primaryLabel() }}
+      </button>
+    }
+  </div>
+</header>

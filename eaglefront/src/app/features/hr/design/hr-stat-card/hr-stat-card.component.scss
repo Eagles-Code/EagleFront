@@ -1,0 +1,29 @@
+.hr-stat-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding: var(--space-md);
+}
+
+.hr-stat-card__icon {
+  font-size: 1.75rem;
+  color: var(--hr-primary-container, var(--color-primary));
+}
+
+.hr-stat-card--primary .hr-stat-card__icon {
+  color: var(--hr-primary, var(--color-primary));
+}
+
+.hr-stat-card__label {
+  display: block;
+  font: var(--hr-font-label, var(--font-label-md));
+  color: var(--hr-on-surface-variant, var(--color-on-surface-variant));
+}
+
+.hr-stat-card__value {
+  display: block;
+  margin-top: var(--space-xs);
+  font: var(--hr-font-headline, var(--font-headline-sm));
+  font-weight: 700;
+  color: var(--hr-on-surface, var(--color-on-surface));
+}

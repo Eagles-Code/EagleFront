@@ -10,6 +10,7 @@ import type { MaintenanceWorkOrderListItemDto } from '../../../core/maintenance/
 import { authHasMaintenanceWorkOrderViewPermission } from '../../../core/maintenance/maintenance-work-order-permissions';
 import { MaintenanceWorkOrdersService } from '../../../core/maintenance/maintenance-work-orders.service';
 import {
+  customerInitials,
   formatWorkOrderDate,
   workOrderStatusBadgeClass,
   workOrderStatusLabel,
@@ -92,6 +93,10 @@ export class MaintenanceYearsComponent {
 
   protected localizedName(ar: string, en: string): string {
     return this.i18n.lang() === 'en' ? en : ar;
+  }
+
+  protected customerAvatar(row: MaintenanceWorkOrderListItemDto): string {
+    return customerInitials(row.customerNameAr, row.customerNameEn, this.i18n.lang());
   }
 
   protected openWorkOrder(row: MaintenanceWorkOrderListItemDto): void {

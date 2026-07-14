@@ -95,6 +95,41 @@
   font-family: var(--font-family-mono);
 }
 
+.myr-th-actions {
+  width: 5rem;
+  text-align: center !important;
+}
+
+.myr-customer {
+  @include mtx.mtx-customer-cell;
+}
+
+.myr-avatar {
+  @include mtx.mtx-avatar;
+}
+
+.myr-actions {
+  display: flex;
+  justify-content: center;
+}
+
+.myr-icon-btn {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: tr.$tr-muted;
+  display: grid;
+  place-items: center;
+
+  &:hover {
+    background: tr.$tr-surface;
+    color: tr.$tr-navy;
+  }
+}
+
 .myr-banner {
   padding: var(--space-md);
   border-radius: var(--radius-md);

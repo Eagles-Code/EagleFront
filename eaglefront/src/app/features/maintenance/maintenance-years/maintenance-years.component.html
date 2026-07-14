@@ -50,22 +50,41 @@
             <thead>
               <tr>
                 <th>{{ 'maintenanceYears.colOrderNo' | translate }}</th>
+                <th>{{ 'maintenanceYears.colCustomer' | translate }}</th>
                 <th>{{ 'maintenanceYears.colDate' | translate }}</th>
                 <th>{{ 'maintenanceYears.colDevice' | translate }}</th>
                 <th>{{ 'maintenanceYears.colStatus' | translate }}</th>
                 <th>{{ 'maintenanceYears.colCost' | translate }}</th>
+                <th class="myr-th-actions">{{ 'maintenanceYears.colActions' | translate }}</th>
               </tr>
             </thead>
             <tbody>
               @for (row of yearRows(); track row.publicId) {
                 <tr (click)="openWorkOrder(row)">
                   <td class="myr-code">#{{ row.documentNo }}</td>
+                  <td>
+                    <div class="myr-customer">
+                      <span class="myr-avatar" aria-hidden="true">{{ customerAvatar(row) }}</span>
+                      <span>{{ localizedName(row.customerNameAr, row.customerNameEn) }}</span>
+                    </div>
+                  </td>
                   <td>{{ formatDate(row.createdAt) }}</td>
                   <td>{{ localizedName(row.deviceProductNameAr, row.deviceProductNameEn) }}</td>
                   <td>
                     <span class="mwo-badge" [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span>
                   </td>
                   <td>{{ row.partsTotal | number: '1.2-2' }}</td>
+                  <td class="myr-actions" (click)="$event.stopPropagation()">
+                    <button
+                      type="button"
+                      class="myr-icon-btn"
+                      (click)="openWorkOrder(row)"
+                      [attr.title]="'maintenanceYears.actionOpen' | translate"
+                      [attr.aria-label]="'maintenanceYears.actionOpen' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">visibility</span>
+                    </button>
+                  </td>
                 </tr>
               }
             </tbody>

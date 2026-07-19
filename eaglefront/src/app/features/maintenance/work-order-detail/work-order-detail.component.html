@@ -34,6 +34,12 @@
             {{ 'maintenanceWorkOrderDetail.actionPrint' | translate }}
           </button>
         }
+        @if (hasViewPermission()) {
+          <a class="mwod-btn mwod-btn--outline" [routerLink]="['/app/maintenance/work-orders', r.publicId, 'teardown-log']">
+            <span class="material-symbols-outlined" translate="no">build_circle</span>
+            {{ 'maintenanceWorkOrderDetail.actionTeardownLog' | translate }}
+          </a>
+        }
         @if (canComplete()) {
           <button type="button" class="mwod-btn mwod-btn--outline" [disabled]="submitting()" (click)="completeWorkOrder()">
             <span class="material-symbols-outlined" translate="no">task_alt</span>

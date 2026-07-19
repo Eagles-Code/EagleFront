@@ -1,0 +1,67 @@
+.mro-badge {
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font: var(--font-label-bold);
+  font-size: 0.75rem;
+}
+
+.mro-badge--draft {
+  background: #f8fafc;
+  color: #94a3b8;
+}
+
+.mro-badge--confirmed {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.mro-badge--partial {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.mro-badge--closed {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.mro-badge--cancelled {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.mro-badge--removed {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.mro-badge--allocated {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.mro-badge--pending {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.mro-badge--reinstalled {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.mro-badge--new {
+  background: #ebeef0;
+  color: #44474e;
+}
+
+.mro-badge--damaged {
+  background: #ffdad6;
+  color: #93000a;
+}
+
+.mro-badge--inspection {
+  background: #d6e0f5;
+  color: #002045;
+}

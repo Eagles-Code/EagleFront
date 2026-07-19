@@ -1,0 +1,157 @@
+<div class="mro-detail-page">
+  @if (!hasViewPermission()) {
+    <div class="mro-banner mro-banner--warn">{{ 'teardownOrderDetail.noPermission' | translate }}</div>
+  } @else if (loading()) {
+    <p class="mro-loading">{{ 'teardownOrderDetail.loading' | translate }}</p>
+  } @else if (!detail()) {
+    <div class="mro-banner mro-banner--error">{{ 'teardownOrderDetail.notFound' | translate }}</div>
+  } @else {
+    <nav class="mro-breadcrumb">
+      <a routerLink="/app/mro/teardown-orders">{{ 'teardownOrderDetail.breadcrumbList' | translate }}</a>
+      <span class="material-symbols-outlined" translate="no">chevron_left</span>
+      <span>#{{ detail()!.documentNo }}</span>
+    </nav>
+
+    <header class="mro-detail-header">
+      <div>
+        <h1>{{ 'teardownOrderDetail.pageTitle' | translate }}</h1>
+        <p class="mro-mono">#{{ detail()!.documentNo }}</p>
+      </div>
+      <div class="mro-detail-header__actions">
+        @if (canEditDraft() && hasEditPermission()) {
+          <button type="button" class="mro-btn mro-btn--secondary" (click)="editDraft()">
+            {{ 'teardownOrderDetail.editDraft' | translate }}
+          </button>
+        }
+        @if (canConfirm() && hasApprovePermission()) {
+          <button type="button" class="mro-btn mro-btn--primary" [disabled]="acting()" (click)="confirmOrder()">
+            {{ 'teardownOrderDetail.confirm' | translate }}
+          </button>
+        }
+        @if (canClose() && hasApprovePermission()) {
+          <button type="button" class="mro-btn mro-btn--primary" [disabled]="acting()" (click)="closeOrder()">
+            {{ 'teardownOrderDetail.close' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mro-banner mro-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="mro-banner mro-banner--info" role="status">{{ success() }}</div>
+    }
+
+    <section class="mro-card">
+      <h2>{{ 'teardownOrderDetail.sectionHeader' | translate }}</h2>
+      <dl class="mro-meta-grid">
+        <div><dt>{{ 'teardownOrderManagement.colStatus' | translate }}</dt><dd><span class="mro-badge" [class]="statusClass(detail()!.status)">{{ statusLabel(detail()!.status) }}</span></dd></div>
+        <div><dt>{{ 'teardownOrderDetail.parentSerial' | translate }}</dt><dd class="mro-mono">{{ detail()!.parentSerialNo }}</dd></div>
+        <div><dt>{{ 'teardownOrderDetail.reason' | translate }}</dt><dd>{{ reasonLabel(detail()!.reason) }}</dd></div>
+        <div><dt>{{ 'teardownOrderForm.createdAt' | translate }}</dt><dd>{{ formatDate(detail()!.createdAt) }}</dd></div>
+        @if (detail()!.sourceBomPublicId) {
+          <div><dt>{{ 'teardownOrderDetail.bom' | translate }}</dt><dd class="mro-mono">{{ detail()!.sourceBomPublicId }}</dd></div>
+        }
+      </dl>
+    </section>
+
+    <section class="mro-card">
+      <h2>{{ 'teardownOrderDetail.sectionLines' | translate }}</h2>
+      <div class="mro-table-wrap">
+        <table class="mro-table">
+          <thead>
+            <tr>
+              <th>{{ 'teardownOrderDetail.colPart' | translate }}</th>
+              <th>{{ 'teardownOrderDetail.colSerial' | translate }}</th>
+              <th>{{ 'teardownOrderDetail.colStatus' | translate }}</th>
+              <th>{{ 'teardownOrderDetail.colDestination' | translate }}</th>
+              <th>{{ 'teardownOrderDetail.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of lines(); track line.publicId) {
+              <tr>
+                <td>
+                  <div class="mro-mono">{{ line.productCode }}</div>
+                  <div class="mro-sub">{{ localizedName(line.productNameAr, line.productNameEn) }}</div>
+                </td>
+                <td class="mro-mono">{{ line.removedSerialNumber || '—' }}</td>
+                <td><span class="mro-badge" [class]="lineStatusClass(line.lineStatus)">{{ lineStatusLabel(line.lineStatus) }}</span></td>
+                <td>
+                  @if (line.destination) {
+                    {{ destinationLabel(line.destination) }}
+                  } @else {
+                    —
+                  }
+                </td>
+                <td class="mro-actions">
+                  @if (canLineAllocate(line)) {
+                    <button type="button" class="mro-btn mro-btn--secondary mro-btn--compact" (click)="openAllocate(line)">
+                      {{ 'teardownOrderDetail.allocate' | translate }}
+                    </button>
+                  }
+                  @if (canLineReinstall(line)) {
+                    <button type="button" class="mro-btn mro-btn--secondary mro-btn--compact" (click)="openReinstall(line)">
+                      {{ 'teardownOrderDetail.reinstall' | translate }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  @if (allocateLineId()) {
+    <div class="mro-dialog-backdrop" (click)="closeDialogs()"></div>
+    <div class="mro-dialog" role="dialog">
+      <h3>{{ 'teardownOrderDetail.allocateDialogTitle' | translate }}</h3>
+      <form [formGroup]="allocateForm" (ngSubmit)="submitAllocate()">
+        <label>
+          <span>{{ 'teardownOrderDetail.allocateDestination' | translate }}</span>
+          <select formControlName="destination">
+            @for (d of allocateDestinations; track d) {
+              <option [value]="d">{{ destinationLabel(d) }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>{{ 'teardownOrderDetail.allocateReference' | translate }}</span>
+          <input type="text" formControlName="destinationReferencePublicId" />
+        </label>
+        <div class="mro-dialog__actions">
+          <button type="button" class="mro-btn mro-btn--secondary" (click)="closeDialogs()">{{ 'teardownOrderDetail.cancel' | translate }}</button>
+          <button type="submit" class="mro-btn mro-btn--primary" [disabled]="acting()">{{ 'teardownOrderDetail.save' | translate }}</button>
+        </div>
+      </form>
+    </div>
+  }
+
+  @if (reinstallLineId()) {
+    <div class="mro-dialog-backdrop" (click)="closeDialogs()"></div>
+    <div class="mro-dialog" role="dialog">
+      <h3>{{ 'teardownOrderDetail.reinstallDialogTitle' | translate }}</h3>
+      <form [formGroup]="reinstallForm" (ngSubmit)="submitReinstall()">
+        <label>
+          <span>{{ 'teardownOrderDetail.reinstallSourceType' | translate }}</span>
+          <select formControlName="reinstallSourceType">
+            @for (s of reinstallSources; track s) {
+              <option [value]="s">{{ reinstallSourceLabel(s) }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>{{ 'teardownOrderDetail.reinstallSerial' | translate }}</span>
+          <input type="text" formControlName="reinstallSerialNumber" />
+        </label>
+        <div class="mro-dialog__actions">
+          <button type="button" class="mro-btn mro-btn--secondary" (click)="closeDialogs()">{{ 'teardownOrderDetail.cancel' | translate }}</button>
+          <button type="submit" class="mro-btn mro-btn--primary" [disabled]="acting()">{{ 'teardownOrderDetail.save' | translate }}</button>
+        </div>
+      </form>
+    </div>
+  }
+</div>

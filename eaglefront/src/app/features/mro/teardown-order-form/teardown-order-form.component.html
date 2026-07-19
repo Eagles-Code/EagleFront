@@ -1,0 +1,263 @@
+<div class="mro-form-page">
+  <nav class="mro-breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/app/mro/teardown-orders">{{ 'teardownOrderForm.breadcrumbList' | translate }}</a>
+    <span class="material-symbols-outlined" translate="no">chevron_left</span>
+    <span>{{ (isEdit() ? 'teardownOrderForm.breadcrumbEdit' : 'teardownOrderForm.breadcrumbNew') | translate }}</span>
+  </nav>
+
+  @if (!canCreate() && !isEdit()) {
+    <div class="mro-banner mro-banner--warn">{{ 'teardownOrderForm.noPermission' | translate }}</div>
+  } @else if (loading()) {
+    <p class="mro-loading">{{ 'teardownOrderForm.loading' | translate }}</p>
+  } @else {
+    <header class="mro-form-header">
+      <h1>{{ pageTitleKey() | translate }}</h1>
+      <div class="mro-form-header__actions">
+        <button type="button" class="mro-btn mro-btn--secondary" (click)="cancel()">
+          {{ 'teardownOrderForm.cancel' | translate }}
+        </button>
+        @if (!readOnly()) {
+          <button type="button" class="mro-btn mro-btn--primary" [disabled]="saving()" (click)="save()">
+            {{ 'teardownOrderForm.save' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mro-banner mro-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (info()) {
+      <div class="mro-banner mro-banner--info" role="status">{{ info() }}</div>
+    }
+
+    <form class="mro-form-grid" [formGroup]="form">
+      <section class="mro-form-main">
+        <article class="mro-card">
+          <h2>
+            <span class="material-symbols-outlined" translate="no">info</span>
+            {{ 'teardownOrderForm.sectionUnitInfo' | translate }}
+          </h2>
+          <div class="mro-fields-grid">
+            <label>
+              <span>{{ 'teardownOrderForm.parentSerial' | translate }} *</span>
+              <select formControlName="parentAssetSerialPublicId">
+                <option value="">{{ 'teardownOrderForm.parentSerialPlaceholder' | translate }}</option>
+                @for (s of parentSerials(); track s.publicId) {
+                  <option [value]="s.publicId">
+                    {{ s.serialNo }} — {{ localizedName(s.productNameAr ?? s.productCode, s.productNameEn ?? s.productCode) }}
+                  </option>
+                }
+              </select>
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.parentAssetSerialPublicId"
+                [errorKeys]="{ required: 'teardownOrderForm.validationParentSerialRequired' }"
+              />
+            </label>
+            <label>
+              <span>{{ 'teardownOrderForm.bomOptional' | translate }}</span>
+              <select
+                [value]="form.controls.sourceBomPublicId.value"
+                (change)="onBomChange($any($event.target).value)"
+                [disabled]="readOnly() || bomLoading()"
+              >
+                <option value="">{{ 'teardownOrderForm.bomPlaceholder' | translate }}</option>
+                @for (b of bomOptions(); track b.publicId) {
+                  <option [value]="b.publicId">{{ b.productCode }} v{{ b.version }}</option>
+                }
+              </select>
+              <small>{{ 'teardownOrderForm.bomHint' | translate }}</small>
+            </label>
+          </div>
+        </article>
+
+        <article class="mro-card mro-card--table">
+          <header class="mro-card__toolbar">
+            <h2>
+              <span class="material-symbols-outlined" translate="no">format_list_bulleted</span>
+              {{ 'teardownOrderForm.sectionParts' | translate }}
+            </h2>
+            @if (!readOnly()) {
+              <button type="button" class="mro-link-btn" (click)="addEmptyLine()">
+                <span class="material-symbols-outlined" translate="no">add</span>
+                {{ 'teardownOrderForm.addPart' | translate }}
+              </button>
+            }
+          </header>
+
+          @if (!readOnly() && productPickerOpen()) {
+            <div class="mro-part-search">
+              <input
+                type="search"
+                [value]="productSearch()"
+                (input)="onProductSearchInput($any($event.target).value)"
+                (blur)="onProductSearchBlur()"
+                [placeholder]="'teardownOrderForm.partSearchPlaceholder' | translate"
+              />
+              @if (filteredProductSuggestions().length > 0) {
+                <ul class="mro-suggest">
+                  @for (p of filteredProductSuggestions(); track p.publicId) {
+                    <li>
+                      <button type="button" (mousedown)="addProductLine(p)">{{ productLabel(p) }}</button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+
+          <div class="mro-table-wrap">
+            <table class="mro-table">
+              <thead>
+                <tr>
+                  <th>{{ 'teardownOrderForm.colPartNo' | translate }}</th>
+                  <th>{{ 'teardownOrderForm.colQty' | translate }}</th>
+                  <th>{{ 'teardownOrderForm.colReason' | translate }}</th>
+                  <th>{{ 'teardownOrderForm.colStatus' | translate }}</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of draftLines(); track line.id) {
+                  <tr>
+                    <td class="mro-mono">
+                      {{ line.productCode || line.productPublicId }}
+                      <div class="mro-line-sub">{{ localizedName(line.productNameAr, line.productNameEn) }}</div>
+                      @if (!line.persisted && !readOnly()) {
+                        <input
+                          type="text"
+                          class="mro-inline-input"
+                          [value]="line.removedSerialNumber"
+                          (input)="updateLineSerial(line.id, $any($event.target).value)"
+                          placeholder="SN"
+                        />
+                      } @else if (line.removedSerialNumber) {
+                        <div class="mro-line-sub">{{ line.removedSerialNumber }}</div>
+                      }
+                    </td>
+                    <td>
+                      @if (!line.persisted && !readOnly()) {
+                        <input
+                          type="number"
+                          min="1"
+                          class="mro-qty-input"
+                          [value]="line.qty"
+                          (input)="updateLineQty(line.id, +$any($event.target).value)"
+                        />
+                      } @else {
+                        {{ line.qty }}
+                      }
+                    </td>
+                    <td>{{ reasonLabel(form.controls.reason.value) }}</td>
+                    <td>
+                      @if (line.persisted) {
+                        <span class="mro-badge mro-badge--inspection">{{ 'teardownOrderForm.lineStatusInspection' | translate }}</span>
+                      } @else {
+                        <span class="mro-badge mro-badge--new">{{ 'teardownOrderForm.lineStatusNew' | translate }}</span>
+                      }
+                    </td>
+                    <td>
+                      @if (!line.persisted && !readOnly()) {
+                        <button type="button" class="mro-icon-btn mro-icon-btn--danger" (click)="removeLine(line.id)">
+                          <span class="material-symbols-outlined" translate="no">delete</span>
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <footer class="mro-card__footer">
+            <span class="material-symbols-outlined" translate="no">lightbulb</span>
+            {{ 'teardownOrderForm.csvTip' | translate }}
+          </footer>
+        </article>
+      </section>
+
+      <aside class="mro-form-side">
+        <article class="mro-card">
+          <h2>{{ 'teardownOrderForm.sectionOrderDetails' | translate }}</h2>
+          <dl class="mro-meta">
+            <div>
+              <dt>{{ 'teardownOrderForm.orderNo' | translate }}</dt>
+              <dd>{{ orderDocumentNo() || '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'teardownOrderForm.createdAt' | translate }}</dt>
+              <dd>{{ formatDate(orderCreatedAt()) }}</dd>
+            </div>
+          </dl>
+          <label>
+            <span>{{ 'teardownOrderForm.orderReason' | translate }} *</span>
+            <select formControlName="reason">
+              @for (r of reasonOptions; track r) {
+                <option [value]="r">{{ reasonLabel(r) }}</option>
+              }
+            </select>
+          </label>
+          <div class="mro-tech-card">
+            <span class="mro-tech-card__avatar">{{ technicianInitials() }}</span>
+            <div>
+              <strong>{{ 'teardownOrderForm.responsibleTechnician' | translate }}</strong>
+              <p>{{ technicianName() }}</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="mro-card mro-preview-card">
+          <div class="mro-preview-card__visual">
+            <span class="material-symbols-outlined" translate="no">precision_manufacturing</span>
+          </div>
+          <p>{{ 'teardownOrderForm.unitPreview' | translate }}</p>
+          @if (selectedParentSerial(); as serial) {
+            <small>{{ serial.serialNo }} — {{ localizedName(serial.productNameAr ?? serial.productCode, serial.productNameEn ?? serial.productCode) }}</small>
+          } @else {
+            <small>{{ 'teardownOrderForm.unitPreviewHint' | translate }}</small>
+          }
+        </article>
+
+        <article class="mro-card">
+          <h2>{{ 'teardownOrderForm.storageWarehouse' | translate }}</h2>
+          <label>
+            <span>{{ 'teardownOrderForm.branch' | translate }} *</span>
+            <select formControlName="branchPublicId">
+              <option value=""></option>
+              @for (b of branches(); track b.publicId) {
+                <option [value]="b.publicId">{{ localizedName(b.nameAr, b.nameEn) }}</option>
+              }
+            </select>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.branchPublicId"
+              [errorKeys]="{ required: 'teardownOrderForm.validationBranchRequired' }"
+            />
+          </label>
+          <label>
+            <span>{{ 'teardownOrderForm.warehouse' | translate }} *</span>
+            <select formControlName="warehousePublicId">
+              <option value=""></option>
+              @for (w of warehouses(); track w.publicId) {
+                <option [value]="w.publicId">{{ localizedName(w.nameAr, w.nameEn) }}</option>
+              }
+            </select>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.warehousePublicId"
+              [errorKeys]="{ required: 'teardownOrderForm.validationWarehouseRequired' }"
+            />
+          </label>
+          <label>
+            <span>{{ 'teardownOrderForm.teardownNotes' | translate }}</span>
+            <textarea
+              formControlName="notesAr"
+              rows="4"
+              [placeholder]="'teardownOrderForm.teardownNotesPlaceholder' | translate"
+            ></textarea>
+          </label>
+        </article>
+      </aside>
+    </form>
+  }
+</div>

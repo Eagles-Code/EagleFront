@@ -1,0 +1,311 @@
+<div class="mwotl-page">
+  <nav class="mwotl-breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/app/maintenance">{{ 'maintenanceWorkOrderTeardownLog.breadcrumbMaintenance' | translate }}</a>
+    <span class="material-symbols-outlined" translate="no">chevron_left</span>
+    <a routerLink="/app/maintenance/work-orders">{{ 'maintenanceWorkOrderTeardownLog.breadcrumbList' | translate }}</a>
+    <span class="material-symbols-outlined" translate="no">chevron_left</span>
+    @if (data(); as d) {
+      <a [routerLink]="['/app/maintenance/work-orders', d.workOrderPublicId]">#{{ d.documentNo }}</a>
+      <span class="material-symbols-outlined" translate="no">chevron_left</span>
+    }
+    <span>{{ 'maintenanceWorkOrderTeardownLog.breadcrumbCurrent' | translate }}</span>
+  </nav>
+
+  @if (!hasViewPermission()) {
+    <div class="mwotl-banner mwotl-banner--warn">{{ 'maintenanceWorkOrderTeardownLog.noPermission' | translate }}</div>
+  } @else if (loading()) {
+    <p class="mwotl-loading">{{ 'maintenanceWorkOrderTeardownLog.loading' | translate }}</p>
+  } @else if (!data()) {
+    <div class="mwotl-banner mwotl-banner--error">{{ error() || ('maintenanceWorkOrderTeardownLog.notFound' | translate) }}</div>
+  } @else if (data(); as d) {
+    <header class="mwotl-masthead">
+      <div>
+        <div class="mwotl-masthead__title-row">
+          <h1>{{ 'maintenanceWorkOrderTeardownLog.pageTitle' | translate }}</h1>
+          <span class="mwo-badge" [class]="statusClass(d.status)">{{ statusLabel(d.status) }}</span>
+        </div>
+        <p class="mwotl-masthead__meta">
+          {{ 'maintenanceWorkOrderTeardownLog.orderNo' | translate }}:
+          <span class="mwotl-mono">#{{ d.documentNo }}</span>
+          · {{ 'maintenanceWorkOrderDetail.createdAt' | translate }}: {{ formatDate(d.createdAt) }}
+        </p>
+      </div>
+      <div class="mwotl-masthead__actions">
+        @if (hasPrintPermission()) {
+          <button type="button" class="mwotl-btn mwotl-btn--outline" (click)="printLog()">
+            <span class="material-symbols-outlined" translate="no">print</span>
+            {{ 'maintenanceWorkOrderTeardownLog.actionPrint' | translate }}
+          </button>
+        }
+        @if (canCloseTeardown()) {
+          <button type="button" class="mwotl-btn mwotl-btn--primary" [disabled]="acting()" (click)="closeTeardownOrder()">
+            <span class="material-symbols-outlined" translate="no">check_circle</span>
+            {{ 'maintenanceWorkOrderTeardownLog.actionClose' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mwotl-banner mwotl-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (message()) {
+      <div class="mwotl-banner mwotl-banner--info" role="status">{{ message() }}</div>
+    }
+
+    <div class="mwotl-kpi-grid">
+      <section class="mwotl-kpi">
+        <span class="mwotl-kpi__label">{{ 'maintenanceWorkOrderTeardownLog.kpiAsset' | translate }}</span>
+        <strong>{{ localizedName(d.deviceProductNameAr, d.deviceProductNameEn) }}</strong>
+        <span class="mwotl-mono">SN: {{ d.serialNo }}</span>
+      </section>
+      <section class="mwotl-kpi">
+        <span class="mwotl-kpi__label">{{ 'maintenanceWorkOrderTeardownLog.kpiParts' | translate }}</span>
+        <strong>{{ d.summary.totalLines }} {{ 'maintenanceWorkOrderTeardownLog.pieces' | translate }}</strong>
+        <span>{{ 'maintenanceWorkOrderTeardownLog.inspectedCount' | translate }}: {{ d.summary.inspectedLines }}</span>
+      </section>
+      <section class="mwotl-kpi">
+        <span class="mwotl-kpi__label">{{ 'maintenanceWorkOrderTeardownLog.kpiElapsed' | translate }}</span>
+        <strong class="mwotl-mono">{{ elapsedLabel() }}</strong>
+      </section>
+      <section class="mwotl-kpi">
+        <span class="mwotl-kpi__label">{{ 'maintenanceWorkOrderTeardownLog.kpiResponsible' | translate }}</span>
+        <strong>{{ localizedName(d.summary.responsibleTechnicianNameAr, d.summary.responsibleTechnicianNameEn) || '—' }}</strong>
+        <span>{{ localizedName(d.summary.departmentNameAr, d.summary.departmentNameEn) }}</span>
+      </section>
+    </div>
+
+    <section class="mwotl-tabs-card">
+      <nav class="mwotl-tabs" role="tablist">
+        <button type="button" role="tab" [class.mwotl-tabs__tab--active]="activeTab() === 'fault'" (click)="setTab('fault')">
+          {{ 'maintenanceWorkOrderTeardownLog.tabFault' | translate }}
+        </button>
+        <button type="button" role="tab" [class.mwotl-tabs__tab--active]="activeTab() === 'teardown'" (click)="setTab('teardown')">
+          {{ 'maintenanceWorkOrderTeardownLog.tabTeardown' | translate }}
+        </button>
+        <button type="button" role="tab" [class.mwotl-tabs__tab--active]="activeTab() === 'parts'" (click)="setTab('parts')">
+          {{ 'maintenanceWorkOrderTeardownLog.tabParts' | translate }}
+        </button>
+        <button type="button" role="tab" [class.mwotl-tabs__tab--active]="activeTab() === 'photos'" (click)="setTab('photos')">
+          {{ 'maintenanceWorkOrderTeardownLog.tabPhotos' | translate }}
+        </button>
+      </nav>
+
+      <div class="mwotl-tab-panel">
+        @switch (activeTab()) {
+          @case ('fault') {
+            @if (d.inspection; as insp) {
+              <dl class="mwotl-dl">
+                <div><dt>{{ 'maintenanceLifecycle.findings' | translate }}</dt><dd>{{ insp.findings }}</dd></div>
+                @if (insp.diagnosis) {
+                  <div><dt>{{ 'maintenanceLifecycle.diagnosis' | translate }}</dt><dd>{{ insp.diagnosis }}</dd></div>
+                }
+                <div><dt>{{ 'maintenanceWorkOrderTeardownLog.inspectedAt' | translate }}</dt><dd>{{ formatDate(insp.inspectedAt) }}</dd></div>
+              </dl>
+            } @else {
+              <p class="mwotl-empty">{{ 'maintenanceWorkOrderTeardownLog.noInspection' | translate }}</p>
+            }
+          }
+          @case ('teardown') {
+            @if (!d.teardownOrder) {
+              <div class="mwotl-empty-state">
+                <p>{{ 'maintenanceWorkOrderTeardownLog.noTeardownOrder' | translate }}</p>
+                @if (canCreateTeardown()) {
+                  <button type="button" class="mwotl-btn mwotl-btn--primary" [disabled]="creating()" (click)="createTeardownOrder()">
+                    {{ 'maintenanceWorkOrderTeardownLog.createTeardown' | translate }}
+                  </button>
+                }
+              </div>
+            } @else {
+              <div class="mwotl-table-toolbar">
+                <label class="mwotl-filter">
+                  <span>{{ 'maintenanceWorkOrderTeardownLog.filterCondition' | translate }}</span>
+                  <select [value]="conditionFilter()" (change)="onConditionFilter($any($event.target).value)">
+                    <option value="">{{ 'maintenanceWorkOrderTeardownLog.filterAll' | translate }}</option>
+                    @for (c of conditionOptions; track c) {
+                      <option [value]="c">{{ conditionLabel(c) }}</option>
+                    }
+                  </select>
+                </label>
+                <input
+                  type="search"
+                  class="mwotl-search"
+                  [placeholder]="'maintenanceWorkOrderTeardownLog.searchPlaceholder' | translate"
+                  [value]="search()"
+                  (input)="onSearch($any($event.target).value)"
+                />
+                <button type="button" class="mwotl-btn mwotl-btn--outline" (click)="exportCsv()">
+                  <span class="material-symbols-outlined" translate="no">download</span>
+                  {{ 'maintenanceWorkOrderTeardownLog.exportCsv' | translate }}
+                </button>
+              </div>
+
+              <div class="mwotl-table-wrap">
+                <table class="mwotl-table">
+                  <thead>
+                    <tr>
+                      <th>{{ 'maintenanceWorkOrderTeardownLog.colCode' | translate }}</th>
+                      <th>{{ 'maintenanceWorkOrderTeardownLog.colDescription' | translate }}</th>
+                      <th>{{ 'maintenanceWorkOrderTeardownLog.colSerial' | translate }}</th>
+                      <th>{{ 'maintenanceWorkOrderTeardownLog.colQty' | translate }}</th>
+                      <th>{{ 'maintenanceWorkOrderTeardownLog.colCondition' | translate }}</th>
+                      <th>{{ 'maintenanceWorkOrderTeardownLog.colAction' | translate }}</th>
+                      <th>{{ 'maintenanceWorkOrderTeardownLog.colStorage' | translate }}</th>
+                      @if (canEditLine()) {
+                        <th>{{ 'maintenanceWorkOrderTeardownLog.colActions' | translate }}</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (line of pagedLines(); track line.publicId) {
+                      <tr>
+                        <td class="mwotl-mono">{{ line.productCode }}</td>
+                        <td>{{ localizedName(line.productNameAr, line.productNameEn) }}</td>
+                        <td class="mwotl-mono">{{ line.removedSerialNumber || 'N/A' }}</td>
+                        <td class="mwotl-num">{{ line.qty }}</td>
+                        <td>
+                          @if (line.conditionAtTeardown; as cond) {
+                            <span [class]="conditionClass(cond)">{{ conditionLabel(cond) }}</span>
+                          } @else {
+                            —
+                          }
+                        </td>
+                        <td>{{ line.actionTakenNotes || '—' }}</td>
+                        <td>{{ line.storageLocationCode || '—' }}</td>
+                        @if (canEditLine()) {
+                          <td>
+                            <button type="button" class="mwotl-icon-btn" (click)="openEdit(line)">
+                              <span class="material-symbols-outlined" translate="no">edit</span>
+                            </button>
+                          </td>
+                        }
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td [attr.colspan]="canEditLine() ? 8 : 7">{{ 'maintenanceWorkOrderTeardownLog.noLines' | translate }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="mwotl-pagination">
+                <span>{{ paginationLabel() }}</span>
+                <div class="mwotl-pagination__btns">
+                  <button type="button" [disabled]="pageNumber() <= 1" (click)="goPage(pageNumber() - 1)">
+                    <span class="material-symbols-outlined" translate="no">chevron_right</span>
+                  </button>
+                  @for (p of pageNumbers(); track p) {
+                    <button type="button" [class.mwotl-pagination__active]="pageNumber() === p" (click)="goPage(p)">
+                      {{ p }}
+                    </button>
+                  }
+                  <button type="button" [disabled]="pageNumber() >= totalPages()" (click)="goPage(pageNumber() + 1)">
+                    <span class="material-symbols-outlined" translate="no">chevron_left</span>
+                  </button>
+                </div>
+              </div>
+            }
+          }
+          @case ('parts') {
+            @if (d.parts.length) {
+              <div class="mwotl-table-wrap">
+                <table class="mwotl-table">
+                  <thead>
+                    <tr>
+                      <th>{{ 'maintenanceWorkOrderDetail.colProduct' | translate }}</th>
+                      <th>{{ 'maintenanceWorkOrderDetail.colQty' | translate }}</th>
+                      <th>{{ 'maintenanceWorkOrderDetail.colUnitPrice' | translate }}</th>
+                      <th>{{ 'maintenanceWorkOrderDetail.colLineTotal' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (part of d.parts; track part.publicId) {
+                      <tr>
+                        <td>{{ localizedName(part.productNameAr, part.productNameEn) }}</td>
+                        <td class="mwotl-num">{{ part.qty | number:'1.0-2' }}</td>
+                        <td class="mwotl-num">{{ part.unitPrice | number:'1.2-2' }}</td>
+                        <td class="mwotl-num">{{ part.lineTotal | number:'1.2-2' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <p class="mwotl-empty">{{ 'maintenanceWorkOrderDetail.noParts' | translate }}</p>
+            }
+          }
+          @case ('photos') {
+            <app-document-attachments-section
+              i18nPrefix="maintenanceWorkOrderTeardownLog.attachments"
+              [attachments]="attachmentItems()"
+              [canEdit]="hasEditPermission()"
+              [uploadBusy]="attachmentUploadBusy()"
+              (uploadRequested)="onAttachmentUpload($event)"
+              (deleteRequested)="onAttachmentDelete($event)"
+            />
+          }
+        }
+      </div>
+    </section>
+
+    <div class="mwotl-bottom-grid">
+      <section class="mwotl-notes-card mwotl-notes-card--wide">
+        <h2>{{ 'maintenanceWorkOrderTeardownLog.visualDocs' | translate }}</h2>
+        <p class="mwotl-hint">{{ 'maintenanceWorkOrderTeardownLog.visualDocsHint' | translate }}</p>
+      </section>
+      <section class="mwotl-notes-card">
+        <h2>{{ 'maintenanceWorkOrderTeardownLog.notesTitle' | translate }}</h2>
+        <div class="mwotl-notes-list">
+          @for (note of d.comments; track note.publicId) {
+            <article class="mwotl-note">
+              <p>{{ note.comment }}</p>
+              <time class="mwotl-mono">{{ formatDate(note.createdAt) }}</time>
+            </article>
+          }
+        </div>
+        @if (hasEditPermission()) {
+          <textarea
+            rows="3"
+            [placeholder]="'maintenanceWorkOrderTeardownLog.notePlaceholder' | translate"
+            [value]="noteDraft()"
+            (input)="noteDraft.set($any($event.target).value)"
+          ></textarea>
+          <button type="button" class="mwotl-btn mwotl-btn--secondary" [disabled]="acting() || !noteDraft().trim()" (click)="saveNote()">
+            {{ 'maintenanceWorkOrderTeardownLog.saveNote' | translate }}
+          </button>
+        }
+      </section>
+    </div>
+  }
+
+  @if (editLine()) {
+    <div class="mwotl-dialog-backdrop" (click)="closeEdit()"></div>
+    <div class="mwotl-dialog" role="dialog">
+      <h3>{{ 'maintenanceWorkOrderTeardownLog.editTitle' | translate }}</h3>
+      <form [formGroup]="editForm" (ngSubmit)="submitEdit()">
+        <label>
+          <span>{{ 'maintenanceWorkOrderTeardownLog.colCondition' | translate }}</span>
+          <select formControlName="conditionAtTeardown">
+            <option value="">{{ 'maintenanceWorkOrderTeardownLog.filterAll' | translate }}</option>
+            @for (c of conditionOptions; track c) {
+              <option [value]="c">{{ conditionLabel(c) }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>{{ 'maintenanceWorkOrderTeardownLog.colStorage' | translate }}</span>
+          <input type="text" formControlName="storageLocationCode" />
+        </label>
+        <label>
+          <span>{{ 'maintenanceWorkOrderTeardownLog.colAction' | translate }}</span>
+          <textarea rows="3" formControlName="actionTakenNotes"></textarea>
+        </label>
+        <div class="mwotl-dialog__actions">
+          <button type="button" class="mwotl-btn mwotl-btn--outline" (click)="closeEdit()">{{ 'maintenanceWorkOrderDetail.modalCancel' | translate }}</button>
+          <button type="submit" class="mwotl-btn mwotl-btn--primary" [disabled]="acting()">{{ 'maintenanceWorkOrderDetail.modalConfirm' | translate }}</button>
+        </div>
+      </form>
+    </div>
+  }
+</div>

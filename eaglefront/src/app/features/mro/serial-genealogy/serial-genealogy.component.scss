@@ -1,0 +1,128 @@
+@use '../mro-shared' as mro;
+@use '../../inventory/inventory-transfers/transfer-design-tokens' as tr;
+
+.mro-genealogy-page {
+  @include mro.mro-page;
+
+  header {
+    h1 {
+      @include mro.mro-display-title;
+    }
+
+    p {
+      @include mro.mro-page-subtitle;
+    }
+  }
+}
+
+.mro-card {
+  @include mro.mro-card;
+}
+
+.mro-search-form {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto;
+  gap: var(--space-md);
+  align-items: end;
+
+  @media (max-width: 48rem) {
+    grid-template-columns: 1fr;
+  }
+
+  label {
+    @include mro.mro-field;
+  }
+}
+
+.mro-product-search {
+  position: relative;
+}
+
+.mro-suggest {
+  position: absolute;
+  z-index: 5;
+  inset-inline: 0;
+  top: calc(100% + 0.25rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: tr.$tr-surface;
+  border: 1px solid tr.$tr-border;
+  border-radius: var(--radius-md);
+  max-height: 12rem;
+  overflow: auto;
+
+  button {
+    width: 100%;
+    text-align: start;
+    padding: 0.5rem 0.75rem;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+
+    &:hover {
+      background: #f4f3f7;
+    }
+  }
+}
+
+.mro-btn {
+  @include mro.mro-btn-primary;
+}
+
+.mro-banner {
+  &--warn {
+    @include mro.mro-banner(#fef3c7, #b45309);
+  }
+
+  &--error {
+    @include mro.mro-banner(#fee2e2, #b91c1c);
+  }
+}
+
+.mro-loading,
+.mro-empty {
+  color: tr.$tr-muted;
+}
+
+.mro-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-md);
+
+  &__item {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-md);
+  }
+
+  &__dot {
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-top: 0.35rem;
+    border-radius: 999px;
+    background: tr.$tr-navy;
+  }
+
+  &__content {
+    @include mro.mro-card;
+    padding: var(--space-md);
+    display: grid;
+    gap: 0.25rem;
+
+    time {
+      font-size: 0.75rem;
+      color: tr.$tr-muted;
+    }
+
+    small {
+      color: tr.$tr-muted;
+    }
+  }
+}
+
+.mro-mono {
+  font-family: ui-monospace, monospace;
+}

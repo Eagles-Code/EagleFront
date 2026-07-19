@@ -1,0 +1,99 @@
+@use '../mro-shared' as mro;
+@use '../../inventory/inventory-transfers/transfer-design-tokens' as tr;
+
+.mro-list-page {
+  @include mro.mro-page;
+}
+
+.mro-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+
+.mro-list-title {
+  @include mro.mro-display-title;
+}
+
+.mro-list-subtitle {
+  @include mro.mro-page-subtitle;
+}
+
+.mro-list-panel {
+  @include mro.mro-card;
+  padding: 0;
+  overflow: hidden;
+}
+
+.mro-list-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border-bottom: 1px solid tr.$tr-border;
+  align-items: end;
+
+  label {
+    @include mro.mro-field;
+  }
+
+  &__search {
+    grid-column: span 2;
+  }
+}
+
+.mro-btn {
+  @include mro.mro-btn-secondary;
+
+  &--primary {
+    @include mro.mro-btn-primary;
+    text-decoration: none;
+  }
+}
+
+.mro-banner {
+  &--warn {
+    @include mro.mro-banner(#fef3c7, #b45309);
+  }
+
+  &--error {
+    @include mro.mro-banner(#fee2e2, #b91c1c);
+  }
+}
+
+.mro-table-wrap {
+  @include mro.mro-table-wrap;
+}
+
+.mro-table {
+  @include mro.mro-table;
+}
+
+.mro-mono {
+  font-family: ui-monospace, monospace;
+}
+
+.mro-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.mro-icon-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: tr.$tr-navy;
+  padding: 0.25rem;
+}
+
+.mro-loading,
+.mro-empty {
+  padding: var(--space-lg);
+  text-align: center;
+  color: tr.$tr-muted;
+}
+
+tbody tr {
+  cursor: pointer;
+}

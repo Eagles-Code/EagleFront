@@ -9,9 +9,21 @@ import {
   type MaintenanceWorkOrderPartLineDto,
   type MaintenanceWorkOrderStatusValue,
   type MaintenanceWorkOrderSummaryDto,
+  type MaintenanceWorkOrderTeardownLogDto,
+  type MaintenanceWorkOrderTeardownLogLineDto,
+  type MaintenanceWorkOrderTeardownLogSummaryDto,
   type OpenMaintenanceWorkOrderBySerialDto,
   type SerialInventoryTimelineItemDto,
 } from './maintenance-work-order.model';
+import { parseTeardownOrderStatus } from '../mro/teardown-order-dto-normalize';
+import {
+  TeardownLineDestination,
+  TeardownLineStatus,
+  TeardownPartCondition,
+  type TeardownLineDestinationValue,
+  type TeardownLineStatusValue,
+  type TeardownPartConditionValue,
+} from '../mro/teardown-order.model';
 
 function num(v: unknown, fallback = 0): number {
   const n = Number(v);
@@ -153,6 +165,10 @@ export function normalizeMaintenanceWorkOrderDetail(raw: unknown): MaintenanceWo
     currencyPublicId: str(r['currencyPublicId'] ?? r['CurrencyPublicId']),
     currencyCode: str(r['currencyCode'] ?? r['CurrencyCode']),
     linkedSalesInvoicePublicId: (r['linkedSalesInvoicePublicId'] ?? r['LinkedSalesInvoicePublicId']) as
+      | string
+      | null
+      | undefined,
+    linkedTeardownOrderPublicId: (r['linkedTeardownOrderPublicId'] ?? r['LinkedTeardownOrderPublicId']) as
       | string
       | null
       | undefined,
@@ -335,4 +351,129 @@ export function normalizeSerialTimeline(raw: unknown): SerialInventoryTimelineIt
       referenceEntityType: (r['referenceEntityType'] ?? r['ReferenceEntityType']) as number | null | undefined,
     };
   });
+}
+
+const PART_CONDITION_BY_NAME: Record<string, TeardownPartConditionValue> = {
+  Sound: TeardownPartCondition.Sound,
+  SevereWear: TeardownPartCondition.SevereWear,
+  TotalDamage: TeardownPartCondition.TotalDamage,
+  Usable: TeardownPartCondition.Usable,
+  NeedsMaintenance: TeardownPartCondition.NeedsMaintenance,
+};
+
+const LINE_STATUS_BY_NAME: Record<string, TeardownLineStatusValue> = {
+  Removed: TeardownLineStatus.Removed,
+  Allocated: TeardownLineStatus.Allocated,
+  PendingReturn: TeardownLineStatus.PendingReturn,
+  Reinstalled: TeardownLineStatus.Reinstalled,
+};
+
+const LINE_DESTINATION_BY_NAME: Record<string, TeardownLineDestinationValue> = {
+  ReturnToStock: TeardownLineDestination.ReturnToStock,
+  AllocatedToProduction: TeardownLineDestination.AllocatedToProduction,
+  AllocatedToMaintenance: TeardownLineDestination.AllocatedToMaintenance,
+};
+
+function parsePartCondition(v: unknown): TeardownPartConditionValue | null {
+  if (v == null) return null;
+  return parseApiEnum(v, PART_CONDITION_BY_NAME, TeardownPartCondition.Sound);
+}
+
+function normalizeTeardownLogLine(raw: unknown): MaintenanceWorkOrderTeardownLogLineDto {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const destRaw = r['destination'] ?? r['Destination'];
+  return {
+    publicId: str(r['publicId'] ?? r['PublicId']),
+    productCode: str(r['productCode'] ?? r['ProductCode']),
+    productNameAr: str(r['productNameAr'] ?? r['ProductNameAr']),
+    productNameEn: str(r['productNameEn'] ?? r['ProductNameEn']),
+    removedSerialNumber: (r['removedSerialNumber'] ?? r['RemovedSerialNumber']) as string | null | undefined,
+    qty: num(r['qty'] ?? r['Qty'], 1),
+    conditionAtTeardown: parsePartCondition(r['conditionAtTeardown'] ?? r['ConditionAtTeardown']),
+    actionTakenNotes: (r['actionTakenNotes'] ?? r['ActionTakenNotes']) as string | null | undefined,
+    storageLocationCode: (r['storageLocationCode'] ?? r['StorageLocationCode']) as string | null | undefined,
+    lineStatus: parseApiEnum(r['lineStatus'] ?? r['LineStatus'], LINE_STATUS_BY_NAME, TeardownLineStatus.Removed),
+    destination: destRaw != null ? parseApiEnum(destRaw, LINE_DESTINATION_BY_NAME, TeardownLineDestination.ReturnToStock) : null,
+  };
+}
+
+function normalizeTeardownLogSummary(raw: unknown): MaintenanceWorkOrderTeardownLogSummaryDto {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const plannedRaw = r['plannedSeconds'] ?? r['PlannedSeconds'];
+  return {
+    totalLines: num(r['totalLines'] ?? r['TotalLines']),
+    inspectedLines: num(r['inspectedLines'] ?? r['InspectedLines']),
+    elapsedSeconds: num(r['elapsedSeconds'] ?? r['ElapsedSeconds']),
+    plannedSeconds: plannedRaw == null ? null : num(plannedRaw),
+    isOverPlan: Boolean(r['isOverPlan'] ?? r['IsOverPlan']),
+    responsibleTechnicianNameAr: str(r['responsibleTechnicianNameAr'] ?? r['ResponsibleTechnicianNameAr']),
+    responsibleTechnicianNameEn: str(r['responsibleTechnicianNameEn'] ?? r['ResponsibleTechnicianNameEn']),
+    departmentNameAr: str(r['departmentNameAr'] ?? r['DepartmentNameAr']),
+    departmentNameEn: str(r['departmentNameEn'] ?? r['DepartmentNameEn']),
+  };
+}
+
+export function normalizeMaintenanceWorkOrderTeardownLog(raw: unknown): MaintenanceWorkOrderTeardownLogDto {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const linesRaw = (r['lines'] ?? r['Lines'] ?? []) as unknown[];
+  const partsRaw = (r['parts'] ?? r['Parts'] ?? []) as unknown[];
+  const commentsRaw = (r['comments'] ?? r['Comments'] ?? []) as unknown[];
+  const attachmentsRaw = (r['attachments'] ?? r['Attachments'] ?? []) as unknown[];
+  const inspectionRaw = r['inspection'] ?? r['Inspection'];
+  const teardownRaw = r['teardownOrder'] ?? r['TeardownOrder'];
+  const summaryRaw = r['summary'] ?? r['Summary'];
+
+  return {
+    workOrderPublicId: str(r['workOrderPublicId'] ?? r['WorkOrderPublicId']),
+    documentNo: str(r['documentNo'] ?? r['DocumentNo']),
+    status: status(r['status'] ?? r['Status']),
+    createdAt: str(r['createdAt'] ?? r['CreatedAt']),
+    deviceProductNameAr: str(r['deviceProductNameAr'] ?? r['DeviceProductNameAr']),
+    deviceProductNameEn: str(r['deviceProductNameEn'] ?? r['DeviceProductNameEn']),
+    serialNo: str(r['serialNo'] ?? r['SerialNo']),
+    branchPublicId: str(r['branchPublicId'] ?? r['BranchPublicId']),
+    warehousePublicId: str(r['warehousePublicId'] ?? r['WarehousePublicId']),
+    deviceProductPublicId: str(r['deviceProductPublicId'] ?? r['DeviceProductPublicId']),
+    inspection: inspectionRaw ? normalizeInspection(inspectionRaw) : null,
+    teardownOrder: teardownRaw
+      ? (() => {
+          const t = (teardownRaw ?? {}) as Record<string, unknown>;
+          return {
+            publicId: str(t['publicId'] ?? t['PublicId']),
+            documentNo: str(t['documentNo'] ?? t['DocumentNo']),
+            status: parseTeardownOrderStatus(t['status'] ?? t['Status']),
+            createdAt: str(t['createdAt'] ?? t['CreatedAt']),
+            updatedAt: (t['updatedAt'] ?? t['UpdatedAt']) as string | null | undefined,
+          };
+        })()
+      : null,
+    summary: normalizeTeardownLogSummary(summaryRaw),
+    lines: linesRaw.map(normalizeTeardownLogLine),
+    parts: partsRaw.map((item) => {
+      const p = (item ?? {}) as Record<string, unknown>;
+      return {
+        publicId: str(p['publicId'] ?? p['PublicId']),
+        productNameAr: str(p['productNameAr'] ?? p['ProductNameAr']),
+        productNameEn: str(p['productNameEn'] ?? p['ProductNameEn']),
+        qty: num(p['qty'] ?? p['Qty']),
+        unitPrice: num(p['unitPrice'] ?? p['UnitPrice']),
+        lineTotal: num(p['lineTotal'] ?? p['LineTotal']),
+        consumed: Boolean(p['consumed'] ?? p['Consumed']),
+      };
+    }),
+    comments: commentsRaw.map(normalizeComment),
+    attachments: attachmentsRaw.map((item) => {
+      const a = (item ?? {}) as Record<string, unknown>;
+      return {
+        publicId: str(a['publicId'] ?? a['PublicId']),
+        workOrderPublicId: str(r['workOrderPublicId'] ?? r['WorkOrderPublicId']),
+        attachmentType: num(a['attachmentType'] ?? a['AttachmentType']),
+        fileName: str(a['fileName'] ?? a['FileName']),
+        filePath: str(a['filePath'] ?? a['FilePath']),
+        fileSize: num(a['fileSize'] ?? a['FileSize']),
+        caption: (a['caption'] ?? a['Caption']) as string | null | undefined,
+        uploadedAt: str(a['uploadedAt'] ?? a['UploadedAt']),
+      };
+    }),
+  };
 }

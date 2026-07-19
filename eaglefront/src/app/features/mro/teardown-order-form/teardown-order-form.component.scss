@@ -1,0 +1,296 @@
+@use '../mro-shared' as mro;
+@use '../../inventory/inventory-transfers/transfer-design-tokens' as tr;
+
+.mro-form-page {
+  @include mro.mro-page;
+}
+
+.mro-breadcrumb {
+  @include mro.mro-breadcrumb;
+}
+
+.mro-form-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-md);
+
+  h1 {
+    @include mro.mro-display-title;
+  }
+
+  &__actions {
+    display: flex;
+    gap: var(--space-sm);
+  }
+}
+
+.mro-form-grid {
+  @include mro.mro-grid-8-4;
+}
+
+.mro-form-main,
+.mro-form-side {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.mro-form-main .mro-card,
+.mro-form-side .mro-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+
+  > h2 {
+    margin-bottom: 0;
+  }
+
+  .mro-meta,
+  .mro-tech-card,
+  .mro-part-search,
+  &__toolbar {
+    margin-block: 0;
+  }
+
+  &__footer {
+    margin-top: 0;
+  }
+}
+
+.mro-card {
+  @include mro.mro-card;
+
+  label {
+    @include mro.mro-field;
+  }
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0 0 var(--space-md);
+    font: var(--font-title-sm);
+    color: tr.$tr-navy;
+  }
+
+  &__toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-md);
+  }
+
+  &__footer {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: var(--space-md);
+    padding-top: var(--space-md);
+    border-top: 1px solid tr.$tr-border;
+    font-size: 0.75rem;
+    color: tr.$tr-muted;
+  }
+}
+
+.mro-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-md);
+}
+
+.mro-btn {
+  @include mro.mro-btn-secondary;
+
+  &--primary {
+    @include mro.mro-btn-primary;
+  }
+}
+
+.mro-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: none;
+  background: transparent;
+  color: tr.$tr-navy;
+  font: var(--font-label-bold);
+  cursor: pointer;
+}
+
+.mro-part-search {
+  position: relative;
+  margin-bottom: var(--space-md);
+
+  input {
+    @include mro.mro-control;
+    width: 100%;
+  }
+}
+
+.mro-suggest {
+  position: absolute;
+  z-index: 5;
+  inset-inline: 0;
+  top: calc(100% + 0.25rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: tr.$tr-surface;
+  border: 1px solid tr.$tr-border;
+  border-radius: var(--radius-md);
+  max-height: 12rem;
+  overflow: auto;
+
+  button {
+    width: 100%;
+    text-align: start;
+    padding: 0.5rem 0.75rem;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+
+    &:hover {
+      background: #f4f3f7;
+    }
+  }
+}
+
+.mro-table-wrap {
+  @include mro.mro-table-wrap;
+}
+
+.mro-table {
+  @include mro.mro-table;
+}
+
+.mro-mono {
+  font-family: ui-monospace, monospace;
+}
+
+.mro-line-sub {
+  font-size: 0.75rem;
+  color: tr.$tr-muted;
+}
+
+.mro-inline-input,
+.mro-qty-input {
+  @include mro.mro-control-compact;
+  margin-top: 0.25rem;
+  width: 100%;
+  max-width: 8rem;
+}
+
+.mro-qty-input {
+  max-width: 4rem;
+}
+
+.mro-icon-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: tr.$tr-navy;
+
+  &--danger {
+    color: #ba1a1a;
+  }
+}
+
+.mro-meta {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-md);
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding-block: 0.35rem;
+    border-bottom: 1px solid tr.$tr-border;
+  }
+
+  dt {
+    margin: 0;
+    color: tr.$tr-muted;
+  }
+
+  dd {
+    margin: 0;
+    font-family: ui-monospace, monospace;
+    font-weight: 700;
+  }
+}
+
+.mro-tech-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+  padding: var(--space-sm);
+  border: 1px solid tr.$tr-border;
+  border-radius: var(--radius-md);
+  background: #ebeef0;
+
+  &__avatar {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    background: #d2e4ff;
+    color: #00213e;
+    font: var(--font-label-bold);
+  }
+
+  p {
+    margin: 0.15rem 0 0;
+    font-size: 0.75rem;
+    color: tr.$tr-muted;
+  }
+}
+
+.mro-preview-card {
+  overflow: hidden;
+
+  &__visual {
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    margin: calc(var(--space-lg) * -1);
+    margin-bottom: var(--space-md);
+    background: linear-gradient(160deg, #002045, #465f87);
+    color: #d2e4ff;
+
+    .material-symbols-outlined {
+      font-size: 4rem;
+    }
+  }
+
+  small {
+    color: tr.$tr-muted;
+  }
+}
+
+.mro-banner {
+  &--warn {
+    @include mro.mro-banner(#fef3c7, #b45309);
+  }
+
+  &--error {
+    @include mro.mro-banner(#fee2e2, #b91c1c);
+  }
+
+  &--info {
+    @include mro.mro-banner(#dbeafe, #1d4ed8);
+  }
+}
+
+.mro-loading {
+  color: tr.$tr-muted;
+}
+
+.mro-hint {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: tr.$tr-muted;
+}

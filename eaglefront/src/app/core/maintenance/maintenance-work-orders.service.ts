@@ -6,6 +6,7 @@ import type { ApiResponse, PagedResult } from '../models/api-response.model';
 import {
   normalizeMaintenanceWorkOrderDetail,
   normalizeMaintenanceWorkOrderSummary,
+  normalizeMaintenanceWorkOrderTeardownLog,
   normalizeOpenBySerial,
   normalizePagedMaintenanceWorkOrders,
   normalizeSerialTimeline,
@@ -77,8 +78,10 @@ import type {
   MaintenanceWorkOrderDetailDto,
   MaintenanceWorkOrderListItemDto,
   MaintenanceWorkOrderSummaryDto,
+  MaintenanceWorkOrderTeardownLogDto,
   MaintenanceWorkOrdersListQuery,
   OpenMaintenanceWorkOrderBySerialDto,
+  PatchMaintenanceWorkOrderTeardownLogLinePayload,
   SerialInventoryTimelineItemDto,
 } from './maintenance-work-order.model';
 
@@ -116,6 +119,39 @@ export class MaintenanceWorkOrdersService {
     return this.http
       .get<ApiResponse<unknown>>(`${this.base}/${encodeURIComponent(publicId)}`)
       .pipe(map(unwrapApiResponse), map((raw) => normalizeMaintenanceWorkOrderDetail(raw)));
+  }
+
+  getTeardownLog(publicId: string): Observable<MaintenanceWorkOrderTeardownLogDto> {
+    return this.http
+      .get<ApiResponse<unknown>>(`${this.base}/${encodeURIComponent(publicId)}/teardown-log`)
+      .pipe(map(unwrapApiResponse), map((raw) => normalizeMaintenanceWorkOrderTeardownLog(raw)));
+  }
+
+  patchTeardownLogLine(
+    workOrderPublicId: string,
+    linePublicId: string,
+    payload: PatchMaintenanceWorkOrderTeardownLogLinePayload,
+  ): Observable<string> {
+    return this.http
+      .patch<ApiResponse<unknown>>(
+        `${this.base}/${encodeURIComponent(workOrderPublicId)}/teardown-log/lines/${encodeURIComponent(linePublicId)}`,
+        {
+          ConditionAtTeardown: payload.conditionAtTeardown,
+          StorageLocationCode: payload.storageLocationCode,
+          ActionTakenNotes: payload.actionTakenNotes,
+        },
+      )
+      .pipe(
+        map(unwrapApiResponse),
+        map((raw) => {
+          if (typeof raw === 'string') return raw;
+          if (raw && typeof raw === 'object') {
+            const r = raw as Record<string, unknown>;
+            return String(r['publicId'] ?? r['PublicId'] ?? raw);
+          }
+          return String(raw);
+        }),
+      );
   }
 
   getOpenBySerial(deviceProductPublicId: string, serialNo: string): Observable<OpenMaintenanceWorkOrderBySerialDto | null> {

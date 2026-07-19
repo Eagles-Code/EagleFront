@@ -1,0 +1,67 @@
+<div class="mro-genealogy-page">
+  @if (!hasViewPermission()) {
+    <div class="mro-banner mro-banner--warn">{{ 'serialGenealogy.noPermission' | translate }}</div>
+  } @else {
+    <header>
+      <h1>{{ 'serialGenealogy.pageTitle' | translate }}</h1>
+      <p>{{ 'serialGenealogy.pageDescription' | translate }}</p>
+    </header>
+
+    <section class="mro-card">
+      <form class="mro-search-form" [formGroup]="form" (ngSubmit)="search()">
+        <label class="mro-product-search">
+          <span>{{ 'serialGenealogy.product' | translate }} *</span>
+          <input
+            type="search"
+            [value]="productSearch()"
+            (input)="onProductSearchInput($any($event.target).value)"
+            (blur)="onProductSearchBlur()"
+            [placeholder]="'serialGenealogy.productPlaceholder' | translate"
+          />
+          @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
+            <ul class="mro-suggest">
+              @for (p of filteredProductSuggestions(); track p.publicId) {
+                <li>
+                  <button type="button" (mousedown)="selectProduct(p)">{{ productLabel(p) }}</button>
+                </li>
+              }
+            </ul>
+          }
+        </label>
+        <label>
+          <span>{{ 'serialGenealogy.serialNo' | translate }} *</span>
+          <input type="text" formControlName="serialNo" [placeholder]="'serialGenealogy.serialPlaceholder' | translate" />
+        </label>
+        <button type="submit" class="mro-btn mro-btn--primary" [disabled]="loading()">
+          {{ 'serialGenealogy.search' | translate }}
+        </button>
+      </form>
+    </section>
+
+    @if (error()) {
+      <div class="mro-banner mro-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="mro-loading">{{ 'serialGenealogy.loading' | translate }}</p>
+    } @else if (events().length === 0 && selectedProduct() && form.controls.serialNo.value) {
+      <p class="mro-empty">{{ 'serialGenealogy.empty' | translate }}</p>
+    } @else {
+      <ol class="mro-timeline">
+        @for (item of events(); track $index) {
+          <li class="mro-timeline__item">
+            <div class="mro-timeline__dot"></div>
+            <div class="mro-timeline__content">
+              <time>{{ formatDate(item.occurredAt) }}</time>
+              <strong>{{ eventTitle(item) }}</strong>
+              @if (item.documentNo) {
+                <span class="mro-mono">#{{ item.documentNo }}</span>
+              }
+              <small>{{ item.eventType }}</small>
+            </div>
+          </li>
+        }
+      </ol>
+    }
+  }
+</div>

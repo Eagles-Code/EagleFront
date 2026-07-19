@@ -596,6 +596,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'maintenance/work-orders/:publicId/teardown-log',
+        loadComponent: () =>
+          import('./features/maintenance/work-order-teardown-log/work-order-teardown-log.component').then(
+            (m) => m.WorkOrderTeardownLogComponent,
+          ),
+      },
+      {
         path: 'maintenance/work-orders/:publicId',
         loadComponent: () =>
           import('./features/maintenance/work-order-detail/work-order-detail.component').then(
@@ -614,6 +621,62 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/maintenance/maintenance-dashboard/maintenance-dashboard.component').then(
             (m) => m.MaintenanceDashboardComponent,
+          ),
+      },
+      {
+        path: 'mro',
+        loadComponent: () =>
+          import('./features/mro/mro-dashboard/mro-dashboard.component').then(
+            (m) => m.MroDashboardComponent,
+          ),
+      },
+      {
+        path: 'mro/disassembled-parts',
+        loadComponent: () =>
+          import('./features/mro/disassembled-parts-inventory/disassembled-parts-inventory.component').then(
+            (m) => m.DisassembledPartsInventoryComponent,
+          ),
+      },
+      {
+        path: 'mro/settings/reason-codes',
+        loadComponent: () =>
+          import('./features/mro/teardown-reason-code-management/teardown-reason-code-management.component').then(
+            (m) => m.TeardownReasonCodeManagementComponent,
+          ),
+      },
+      {
+        path: 'mro/teardown-orders/new',
+        loadComponent: () =>
+          import('./features/mro/teardown-order-form/teardown-order-form.component').then(
+            (m) => m.TeardownOrderFormComponent,
+          ),
+      },
+      {
+        path: 'mro/teardown-orders/:publicId/edit',
+        loadComponent: () =>
+          import('./features/mro/teardown-order-form/teardown-order-form.component').then(
+            (m) => m.TeardownOrderFormComponent,
+          ),
+      },
+      {
+        path: 'mro/teardown-orders/:publicId',
+        loadComponent: () =>
+          import('./features/mro/teardown-order-detail/teardown-order-detail.component').then(
+            (m) => m.TeardownOrderDetailComponent,
+          ),
+      },
+      {
+        path: 'mro/teardown-orders',
+        loadComponent: () =>
+          import('./features/mro/teardown-order-management/teardown-order-management.component').then(
+            (m) => m.TeardownOrderManagementComponent,
+          ),
+      },
+      {
+        path: 'mro/genealogy',
+        loadComponent: () =>
+          import('./features/mro/serial-genealogy/serial-genealogy.component').then(
+            (m) => m.SerialGenealogyComponent,
           ),
       },
       {

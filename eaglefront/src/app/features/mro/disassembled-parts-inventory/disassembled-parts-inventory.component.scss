@@ -1,0 +1,115 @@
+@use '../mro-shared' as mro;
+@use '../../inventory/inventory-transfers/transfer-design-tokens' as tr;
+
+.mro-inv-page {
+  @include mro.mro-page;
+}
+
+.mro-inv-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.mro-inv-title {
+  @include mro.mro-display-title;
+}
+
+.mro-inv-subtitle {
+  @include mro.mro-page-subtitle;
+}
+
+.mro-inv-kpis {
+  display: flex;
+  gap: var(--space-md);
+}
+
+.mro-inv-kpi {
+  @include mro.mro-card;
+  min-width: 7rem;
+  text-align: center;
+  padding: var(--space-md);
+
+  span {
+    display: block;
+    font: var(--font-body-sm);
+    color: tr.$tr-muted;
+  }
+
+  strong {
+    display: block;
+    margin-top: 0.25rem;
+    font: var(--font-title-sm);
+    color: tr.$tr-navy;
+  }
+
+  &--accent {
+    background: #d2e4ff;
+  }
+}
+
+.mro-inv-panel {
+  @include mro.mro-card;
+  padding: 0;
+  overflow: hidden;
+}
+
+.mro-inv-toolbar {
+  @include mro.mro-filter-bar;
+}
+
+.mro-inv-search {
+  @include mro.mro-search-field;
+  flex: 1;
+}
+
+.mro-table-wrap {
+  @include mro.mro-table-wrap;
+}
+
+.mro-table {
+  @include mro.mro-table;
+}
+
+.mro-mono {
+  @include mro.mro-mono;
+}
+
+.mro-sub {
+  font-size: 0.75rem;
+  color: tr.$tr-muted;
+}
+
+.mro-days--warn {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.mro-btn {
+  @include mro.mro-btn-secondary;
+  text-decoration: none;
+
+  &--compact {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.75rem;
+  }
+}
+
+.mro-banner {
+  &--warn {
+    @include mro.mro-banner(#fef3c7, #b45309);
+  }
+
+  &--error {
+    @include mro.mro-banner(#fee2e2, #b91c1c);
+  }
+}
+
+.mro-loading,
+.mro-empty {
+  padding: var(--space-lg);
+  text-align: center;
+  color: tr.$tr-muted;
+}

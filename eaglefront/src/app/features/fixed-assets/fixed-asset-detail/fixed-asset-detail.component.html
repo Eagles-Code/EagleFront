@@ -111,6 +111,9 @@
       <button type="button" class="fa-detail-tab" [class.fa-detail-tab--active]="activeTab() === 'maintenance'" (click)="setTab('maintenance')">
         {{ 'fixedAssets.assetDetail.tabMaintenance' | translate }}
       </button>
+      <button type="button" class="fa-detail-tab" [class.fa-detail-tab--active]="activeTab() === 'teardown'" (click)="setTab('teardown')">
+        {{ 'fixedAssets.assetDetail.tabTeardown' | translate }}
+      </button>
       <button type="button" class="fa-detail-tab" [class.fa-detail-tab--active]="activeTab() === 'attachments'" (click)="setTab('attachments')">
         {{ 'fixedAssets.assetDetail.tabAttachments' | translate }}
       </button>
@@ -279,6 +282,38 @@
                     <tr (click)="openWorkOrder(wo.workOrderPublicId)">
                       <td><span class="fa-mono">{{ wo.documentNo }}</span></td>
                       <td>{{ wo.status }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
+      @case ('teardown') {
+        <section class="fa-detail-panel fa-table-panel">
+          @if (teardownLoading()) {
+            <p class="fa-card-section fa-loading">{{ 'fixedAssets.common.loading' | translate }}</p>
+          } @else if (!teardownOrders().length) {
+            <p class="fa-card-section fa-loading">{{ 'fixedAssets.assetDetail.noTeardownHistory' | translate }}</p>
+          } @else {
+            <div class="fa-table-wrap">
+              <table class="fa-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'fixedAssets.common.code' | translate }}</th>
+                    <th>{{ 'fixedAssets.common.status' | translate }}</th>
+                    <th>{{ 'teardownOrderForm.createdAt' | translate }}</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (order of teardownOrders(); track order.publicId) {
+                    <tr>
+                      <td><span class="fa-mono">{{ order.documentNo }}</span></td>
+                      <td><span class="mro-badge" [class]="teardownStatusClass(order.status)">{{ teardownStatusLabel(order.status) }}</span></td>
+                      <td>{{ formatTeardownOrderDate(order.createdAt) }}</td>
+                      <td><a [routerLink]="['/app/mro/teardown-orders', order.publicId]">{{ 'disassembledPartsInventory.openOrder' | translate }}</a></td>
                     </tr>
                   }
                 </tbody>

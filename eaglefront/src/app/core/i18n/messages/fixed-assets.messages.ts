@@ -175,6 +175,7 @@ export const AR_FIXED_ASSETS_MESSAGES = {
       tabJournals: 'قيود اليومية',
       tabTransfers: 'سجل التحويلات',
       tabMaintenance: 'سجل الصيانة',
+      tabTeardown: 'سجل الفك',
       tabAttachments: 'المرفقات',
       metaCode: 'الرمز',
       metaLocation: 'الموقع',
@@ -207,6 +208,7 @@ export const AR_FIXED_ASSETS_MESSAGES = {
       noDepreciation: 'لا يوجد سجل إهلاك.',
       noTransfers: 'لا توجد تحويلات.',
       noMaintenance: 'لا توجد أوامر صيانة.',
+      noTeardownHistory: 'لا توجد طلبات فك مرتبطة بهذا الرقم التسلسلي.',
     },
     depreciationRun: {
       pageTitle: 'تشغيل إهلاك الأصول الثابتة',
@@ -579,6 +581,7 @@ export const EN_FIXED_ASSETS_MESSAGES = {
       tabJournals: 'Journal entries',
       tabTransfers: 'Transfer history',
       tabMaintenance: 'Maintenance log',
+      tabTeardown: 'Teardown history',
       tabAttachments: 'Attachments',
       metaCode: 'Code',
       metaLocation: 'Location',
@@ -611,6 +614,7 @@ export const EN_FIXED_ASSETS_MESSAGES = {
       noDepreciation: 'No depreciation history.',
       noTransfers: 'No transfers recorded.',
       noMaintenance: 'No maintenance work orders.',
+      noTeardownHistory: 'No teardown orders linked to this serial number.',
     },
     depreciationRun: {
       pageTitle: 'Fixed asset depreciation run',

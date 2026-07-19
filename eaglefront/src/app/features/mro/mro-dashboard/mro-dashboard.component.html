@@ -1,0 +1,89 @@
+<div class="mro-dash-page">
+  @if (!hasViewPermission()) {
+    <div class="mro-banner mro-banner--warn">{{ 'mroDashboard.noPermission' | translate }}</div>
+  } @else {
+    <header class="mro-dash-header">
+      <div>
+        <h1 class="mro-dash-title">{{ 'mroDashboard.pageTitle' | translate }}</h1>
+        <p class="mro-dash-subtitle">{{ 'mroDashboard.pageDescription' | translate }}</p>
+      </div>
+      <a routerLink="/app/mro/teardown-orders/new" class="mro-btn mro-btn--primary">
+        <span class="material-symbols-outlined" translate="no">add_circle</span>
+        {{ 'mroDashboard.newOrder' | translate }}
+      </a>
+    </header>
+
+    @if (error()) {
+      <div class="mro-banner mro-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="mro-loading">{{ 'mroDashboard.loading' | translate }}</p>
+    } @else {
+      <section class="mro-dash-stats">
+        <article class="mro-dash-stat">
+          <p class="mro-dash-stat__label">{{ 'mroDashboard.statOpenOrders' | translate }}</p>
+          <p class="mro-dash-stat__value">{{ openOrdersCount() }}</p>
+        </article>
+        <article class="mro-dash-stat">
+          <p class="mro-dash-stat__label">{{ 'mroDashboard.statAvgAging' | translate }}</p>
+          <p class="mro-dash-stat__value">{{ avgAgingDays() | number: '1.1-1' }}</p>
+        </article>
+        <article class="mro-dash-stat">
+          <p class="mro-dash-stat__label">{{ 'mroDashboard.statClosedToday' | translate }}</p>
+          <p class="mro-dash-stat__value">{{ closedTodayCount() }}</p>
+        </article>
+      </section>
+
+      <div class="mro-dash-bento">
+        <section class="mro-dash-card">
+          <h2>{{ 'mroDashboard.agingTitle' | translate }}</h2>
+          <div class="mro-dash-chart">
+            @for (key of bucketKeys; track key) {
+              <div class="mro-dash-chart__bar-wrap">
+                <div class="mro-dash-chart__bar" [style.height]="bucketHeight(key)" [title]="agingBuckets()[key] + ''"></div>
+                <span>{{ bucketLabel(key) }}</span>
+              </div>
+            }
+          </div>
+        </section>
+        <section class="mro-dash-card mro-dash-card--accent">
+          <h2>{{ 'mroDashboard.alertTitle' | translate }}</h2>
+          <p>{{ 'mroDashboard.alertBody' | translate }}</p>
+          <a routerLink="/app/mro/disassembled-parts" class="mro-btn mro-btn--light">{{ 'mroDashboard.viewInventory' | translate }}</a>
+        </section>
+      </div>
+
+      <section class="mro-dash-card mro-dash-card--table">
+        <div class="mro-dash-table-head">
+          <h2>{{ 'mroDashboard.recentTitle' | translate }}</h2>
+          <a routerLink="/app/mro/teardown-orders">{{ 'mroDashboard.viewAll' | translate }}</a>
+        </div>
+        <div class="mro-table-wrap">
+          <table class="mro-table">
+            <thead>
+              <tr>
+                <th>{{ 'mroDashboard.colOrder' | translate }}</th>
+                <th>{{ 'mroDashboard.colAsset' | translate }}</th>
+                <th>{{ 'mroDashboard.colStatus' | translate }}</th>
+                <th>{{ 'mroDashboard.colDate' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of recentRows(); track row.publicId) {
+                <tr>
+                  <td><a [routerLink]="['/app/mro/teardown-orders', row.publicId]" class="mro-mono">#{{ row.documentNo }}</a></td>
+                  <td class="mro-mono">{{ row.parentSerialNo }}</td>
+                  <td><span class="mro-badge" [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span></td>
+                  <td>{{ formatDate(row.createdAt) }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="4" class="mro-empty">{{ 'mroDashboard.emptyRecent' | translate }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
+</div>

@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -27,6 +27,13 @@ import {
   authHasFixedAssetsTransferCreatePermission,
 } from '../../../core/fixed-assets/fixed-assets-permissions';
 import { FixedAssetsService } from '../../../core/fixed-assets/fixed-assets.service';
+import type { TeardownOrderListItemDto } from '../../../core/mro/teardown-order.model';
+import { TeardownOrdersService } from '../../../core/mro/teardown-orders.service';
+import {
+  formatTeardownDate,
+  teardownOrderStatusBadgeClass,
+  teardownOrderStatusLabel,
+} from '../../mro/teardown-order.util';
 import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -45,13 +52,13 @@ import {
   localizedName,
 } from '../fixed-assets.util';
 
-type DetailTab = 'info' | 'depreciation' | 'journals' | 'maintenance' | 'attachments' | 'transfers';
+type DetailTab = 'info' | 'depreciation' | 'journals' | 'maintenance' | 'teardown' | 'attachments' | 'transfers';
 
 @Component({
   selector: 'app-fixed-asset-detail',
-  imports: [TranslatePipe, DocumentAttachmentsSectionComponent],
+  imports: [TranslatePipe, DocumentAttachmentsSectionComponent, RouterLink],
   templateUrl: './fixed-asset-detail.component.html',
-  styleUrl: './fixed-asset-detail.component.scss',
+  styleUrls: ['./fixed-asset-detail.component.scss', '../../mro/_mro-badges.scss'],
 })
 export class FixedAssetDetailComponent {
   protected readonly i18n = inject(I18nService);
@@ -60,6 +67,7 @@ export class FixedAssetDetailComponent {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly api = inject(FixedAssetsService);
+  private readonly teardownApi = inject(TeardownOrdersService);
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -70,6 +78,8 @@ export class FixedAssetDetailComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly detail = signal<FixedAssetDetailDto | null>(null);
   protected readonly attachments = signal<FixedAssetAttachmentDto[]>([]);
+  protected readonly teardownOrders = signal<TeardownOrderListItemDto[]>([]);
+  protected readonly teardownLoading = signal(false);
   protected readonly activeTab = signal<DetailTab>('info');
   protected readonly menuOpen = signal(false);
 
@@ -174,6 +184,7 @@ export class FixedAssetDetailComponent {
   protected setTab(tab: DetailTab): void {
     this.activeTab.set(tab);
     if (tab === 'attachments') this.loadAttachments();
+    if (tab === 'teardown') this.loadTeardownHistory();
   }
 
   protected editAsset(): void {
@@ -198,6 +209,32 @@ export class FixedAssetDetailComponent {
 
   protected openWorkOrder(publicId: string): void {
     void this.router.navigate(['/app/maintenance/work-orders', publicId]);
+  }
+
+  protected teardownStatusLabel = (status: TeardownOrderListItemDto['status']) =>
+    teardownOrderStatusLabel(this.i18n, status);
+
+  protected teardownStatusClass = teardownOrderStatusBadgeClass;
+
+  protected formatTeardownOrderDate = (value: string) => formatTeardownDate(this.i18n, value);
+
+  private loadTeardownHistory(): void {
+    const serial = this.detail()?.serialNumber?.trim();
+    if (!serial) {
+      this.teardownOrders.set([]);
+      return;
+    }
+    this.teardownLoading.set(true);
+    this.teardownApi
+      .listPaged({ pageNumber: 1, pageSize: 20, serialNo: serial })
+      .pipe(
+        finalize(() => this.teardownLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (page) => this.teardownOrders.set(page.items ?? []),
+        error: () => this.teardownOrders.set([]),
+      });
   }
 
   protected printAssetStatement(): void {

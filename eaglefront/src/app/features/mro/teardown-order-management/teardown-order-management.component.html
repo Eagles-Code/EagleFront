@@ -1,0 +1,168 @@
+<div class="mro-list-page">
+  @if (!hasViewPermission()) {
+    <div class="mro-banner mro-banner--warn" role="status">
+      {{ 'teardownOrderManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="mro-list-header">
+      <div>
+        <h1 class="mro-list-title">{{ 'teardownOrderManagement.pageTitle' | translate }}</h1>
+        <p class="mro-list-subtitle">{{ 'teardownOrderManagement.pageDescription' | translate }}</p>
+      </div>
+      @if (hasCreatePermission()) {
+        <a routerLink="/app/mro/teardown-orders/new" class="mro-btn mro-btn--primary">
+          <span class="material-symbols-outlined" translate="no">add_circle</span>
+          {{ 'teardownOrderManagement.addNew' | translate }}
+        </a>
+      }
+    </header>
+
+    @if (error()) {
+      <div class="mro-banner mro-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="mro-list-panel">
+      <div class="mro-list-filters">
+        <label>
+          <span>{{ 'teardownOrderManagement.branch' | translate }}</span>
+          <select [value]="draftBranchId()" (change)="onBranchChange($any($event.target).value)">
+            <option value="">{{ 'teardownOrderManagement.allBranches' | translate }}</option>
+            @for (b of branches(); track b.publicId) {
+              <option [value]="b.publicId">{{ localizedName(b.nameAr, b.nameEn) }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>{{ 'teardownOrderManagement.warehouse' | translate }}</span>
+          <select [value]="draftWarehouseId()" (change)="draftWarehouseId.set($any($event.target).value)">
+            <option value="">{{ 'teardownOrderManagement.allWarehouses' | translate }}</option>
+            @for (w of warehouses(); track w.publicId) {
+              <option [value]="w.publicId">{{ localizedName(w.nameAr, w.nameEn) }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>{{ 'teardownOrderManagement.colStatus' | translate }}</span>
+          <select
+            [value]="draftStatus()"
+            (change)="onStatusChange($any($event.target).value)"
+          >
+            <option value="">{{ 'teardownOrderManagement.allStatuses' | translate }}</option>
+            @for (s of statusOptions; track s) {
+              <option [value]="s">{{ statusLabel(s) }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>{{ 'teardownOrderManagement.serialNo' | translate }}</span>
+          <input type="text" [value]="draftSerialNo()" (input)="draftSerialNo.set($any($event.target).value)" />
+        </label>
+        <label>
+          <span>{{ 'teardownOrderManagement.dateFrom' | translate }}</span>
+          <input type="date" [value]="draftDateFrom()" (input)="draftDateFrom.set($any($event.target).value)" />
+        </label>
+        <label>
+          <span>{{ 'teardownOrderManagement.dateTo' | translate }}</span>
+          <input type="date" [value]="draftDateTo()" (input)="draftDateTo.set($any($event.target).value)" />
+        </label>
+        <label class="mro-list-filters__search">
+          <span>{{ 'teardownOrderManagement.filterBy' | translate }}</span>
+          <input
+            type="search"
+            [value]="draftSearch()"
+            (input)="draftSearch.set($any($event.target).value)"
+            (keydown)="onSearchKeydown($event)"
+            [placeholder]="'teardownOrderManagement.searchPlaceholder' | translate"
+          />
+        </label>
+        <button type="button" class="mro-btn mro-btn--secondary" (click)="applyFilters()">
+          {{ 'teardownOrderManagement.applyFilters' | translate }}
+        </button>
+      </div>
+
+      @if (loading()) {
+        <p class="mro-loading">{{ 'teardownOrderManagement.loading' | translate }}</p>
+      } @else if (rows().length === 0) {
+        <p class="mro-empty">{{ 'teardownOrderManagement.empty' | translate }}</p>
+      } @else {
+        <div class="mro-table-wrap">
+          <table class="mro-table">
+            <thead>
+              <tr>
+                <th>{{ 'teardownOrderManagement.colDocumentNo' | translate }}</th>
+                <th>{{ 'teardownOrderManagement.colDate' | translate }}</th>
+                <th>{{ 'teardownOrderManagement.colParentSerial' | translate }}</th>
+                <th>{{ 'teardownOrderManagement.colBranch' | translate }}</th>
+                <th>{{ 'teardownOrderManagement.colWarehouse' | translate }}</th>
+                <th>{{ 'teardownOrderManagement.colLines' | translate }}</th>
+                <th>{{ 'teardownOrderManagement.colReason' | translate }}</th>
+                <th>{{ 'teardownOrderManagement.colStatus' | translate }}</th>
+                <th>{{ 'teardownOrderManagement.colActions' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.publicId) {
+                <tr (click)="openOrder(row)">
+                  <td class="mro-mono">#{{ row.documentNo }}</td>
+                  <td>{{ formatDate(row.createdAt) }}</td>
+                  <td class="mro-mono">{{ row.parentSerialNo }}</td>
+                  <td>{{ localizedName(row.branchNameAr, row.branchNameEn) }}</td>
+                  <td>{{ localizedName(row.warehouseNameAr, row.warehouseNameEn) }}</td>
+                  <td>{{ row.lineCount }}</td>
+                  <td>{{ reasonLabel(row.reason) }}</td>
+                  <td>
+                    <span class="mro-badge" [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span>
+                  </td>
+                  <td class="mro-actions" (click)="$event.stopPropagation()">
+                    <button type="button" class="mro-icon-btn" (click)="openOrder(row)">
+                      <span class="material-symbols-outlined" translate="no">visibility</span>
+                    </button>
+                    @if (hasEditPermission() && row.status === TeardownOrderStatus.Draft) {
+                      <button type="button" class="mro-icon-btn" (click)="editOrder(row, $event)">
+                        <span class="material-symbols-outlined" translate="no">edit</span>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <footer class="app-pagination app-pagination--in-card">
+          <span class="app-pagination__summary">{{
+            'teardownOrderManagement.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}</span>
+          <nav class="app-pagination__nav" aria-label="pagination">
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx <= 0"
+              (click)="goPage(pageSlice().idx - 1)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_left</span>
+            </button>
+            @for (p of pageNumbers(); track p) {
+              <button
+                type="button"
+                class="app-pagination__btn"
+                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
+                (click)="goPage(p - 1)"
+              >
+                {{ p }}
+              </button>
+            }
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx >= totalPages() - 1"
+              (click)="goPage(pageSlice().idx + 1)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_right</span>
+            </button>
+          </nav>
+        </footer>
+      }
+    </section>
+  }
+</div>

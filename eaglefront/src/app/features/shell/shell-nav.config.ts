@@ -37,6 +37,11 @@ import { INVOICE_PAYMENT_PERMISSIONS } from '../../core/treasury/invoice-payment
 import { CHEQUE_PERMISSIONS } from '../../core/treasury/cheques-permissions';
 import { ELECTRONIC_WALLET_PERMISSIONS } from '../../core/treasury/electronic-wallets-permissions';
 import { MAINTENANCE_WORK_ORDER_PERMISSIONS } from '../../core/maintenance/maintenance-work-order-permissions';
+import {
+  TEARDOWN_ORDER_CREATE_NAV_PERMISSION_ALIASES,
+  TEARDOWN_ORDER_NAV_PERMISSION_ALIASES,
+} from '../../core/mro/teardown-order-permissions';
+import { TEARDOWN_REASON_CODE_NAV_PERMISSION_ALIASES } from '../../core/mro/teardown-reason-code-permissions';
 import { BOM_NAV_PERMISSION_ALIASES } from '../../core/manufacturing/bom-permissions';
 import { MANUFACTURING_SETTINGS_PERMISSIONS } from '../../core/manufacturing/manufacturing-settings-permissions';
 import { WORK_CENTER_PERMISSIONS } from '../../core/manufacturing/work-center-permissions';
@@ -412,6 +417,50 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     ],
   },
   {
+    id: 'mro',
+    labelKey: 'shell.nav.sections.mro',
+    items: [
+      {
+        path: '/app/mro',
+        labelKey: 'shell.nav.items.mroDashboard',
+        exact: true,
+        icon: 'dashboard',
+        viewPermissions: TEARDOWN_ORDER_NAV_PERMISSION_ALIASES,
+      },
+      {
+        path: '/app/mro/teardown-orders',
+        labelKey: 'shell.nav.items.mroTeardownOrders',
+        icon: 'build_circle',
+        excludeActiveUrlPatterns: [/^\/app\/mro\/teardown-orders\/new$/],
+        viewPermissions: TEARDOWN_ORDER_NAV_PERMISSION_ALIASES,
+      },
+      {
+        path: '/app/mro/teardown-orders/new',
+        labelKey: 'shell.nav.items.mroNewTeardownOrder',
+        icon: 'add_circle',
+        viewPermissions: TEARDOWN_ORDER_CREATE_NAV_PERMISSION_ALIASES,
+      },
+      {
+        path: '/app/mro/disassembled-parts',
+        labelKey: 'shell.nav.items.mroDisassembledParts',
+        icon: 'inventory_2',
+        viewPermissions: TEARDOWN_ORDER_NAV_PERMISSION_ALIASES,
+      },
+      {
+        path: '/app/mro/genealogy',
+        labelKey: 'shell.nav.items.mroSerialGenealogy',
+        icon: 'account_tree',
+        viewPermissions: TEARDOWN_ORDER_NAV_PERMISSION_ALIASES,
+      },
+      {
+        path: '/app/mro/settings/reason-codes',
+        labelKey: 'shell.nav.items.mroReasonCodes',
+        icon: 'settings',
+        viewPermissions: TEARDOWN_REASON_CODE_NAV_PERMISSION_ALIASES,
+      },
+    ],
+  },
+  {
     id: 'products',
     labelKey: 'shell.nav.sections.products',
     items: [
@@ -707,6 +756,9 @@ export function findSectionIdForUrl(url: string): string | null {
   }
   if (normalized === '/app/manufacturing' || normalized.startsWith('/app/manufacturing/')) {
     return 'manufacturing';
+  }
+  if (normalized === '/app/mro' || normalized.startsWith('/app/mro/')) {
+    return 'mro';
   }
 
   for (const section of SHELL_NAV_SECTIONS) {

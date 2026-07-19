@@ -334,6 +334,54 @@ export const PERMISSION_RESOURCE_CATALOG: readonly ResourcePermissionDefinition[
     nameAr: 'أوامر الصيانة',
     nameEn: 'Maintenance work orders',
   },
+  {
+    resourceCode: 'manufacturing.work-center',
+    moduleKey: 'Manufacturing',
+    nameAr: 'مراكز العمل',
+    nameEn: 'Work centers',
+  },
+  {
+    resourceCode: 'manufacturing.bom',
+    moduleKey: 'Manufacturing',
+    nameAr: 'قوائم المواد',
+    nameEn: 'Bills of material',
+  },
+  {
+    resourceCode: 'manufacturing.production-order',
+    moduleKey: 'Manufacturing',
+    nameAr: 'أوامر الإنتاج',
+    nameEn: 'Production orders',
+  },
+  {
+    resourceCode: 'manufacturing.settings',
+    moduleKey: 'Manufacturing',
+    nameAr: 'إعدادات التصنيع',
+    nameEn: 'Manufacturing settings',
+  },
+  {
+    resourceCode: 'manufacturing.reordering-rule',
+    moduleKey: 'Manufacturing',
+    nameAr: 'قواعد إعادة الطلب',
+    nameEn: 'Reordering rules',
+  },
+  {
+    resourceCode: 'manufacturing.report',
+    moduleKey: 'Manufacturing',
+    nameAr: 'تقارير التصنيع',
+    nameEn: 'Manufacturing reports',
+  },
+  {
+    resourceCode: 'mro.teardown-order',
+    moduleKey: 'MRO',
+    nameAr: 'طلبات الفك',
+    nameEn: 'Teardown orders',
+  },
+  {
+    resourceCode: 'mro.teardown-reason-code',
+    moduleKey: 'MRO',
+    nameAr: 'أكواد أسباب الفك',
+    nameEn: 'Teardown reason codes',
+  },
 ];
 
 /** Preferred module card order in the permissions UI. */
@@ -351,7 +399,9 @@ export const PERMISSION_MODULE_ORDER: readonly string[] = [
   'Platform',
   'POS',
   'Reports',
+  'Manufacturing',
   'Maintenance',
+  'MRO',
 ];
 
 function segmentToPascal(segment: string): string {

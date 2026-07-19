@@ -8,8 +8,9 @@ import { I18nService } from '../i18n/i18n.service';
 import { TokenStore } from './token-store.service';
 import type { ApiResponse } from '../models/api-response.model';
 import { permissionsMatch } from '../permissions/permission-catalog';
+import { jwtHasRole } from './jwt-roles.util';
 import { jwtHasPermission } from './jwt-permissions.util';
-import { withNormalizedRoles } from '../identity/normalize-role-summaries';
+import { normalizeCurrentUser } from '../identity/normalize-current-user';
 import type { CurrentUser, LoginRequest, LoginResponseData, PasswordResetRequest } from '../models/identity.model';
 
 @Injectable({ providedIn: 'root' })
@@ -38,7 +39,7 @@ export class AuthService {
       return;
     }
     try {
-      const user = withNormalizedRoles(JSON.parse(json) as CurrentUser);
+      const user = normalizeCurrentUser(JSON.parse(json) as CurrentUser);
       this.userSignal.set(user);
       this.applyDocumentLocale(user);
     } catch {
@@ -83,7 +84,7 @@ export class AuthService {
     }
     return this.http.get<ApiResponse<CurrentUser>>('identity/me').pipe(
       map(unwrapApiResponse),
-      map((user) => withNormalizedRoles(user)),
+      map((user) => normalizeCurrentUser(user)),
       tap((user) => {
         this.userSignal.set(user);
         this.tokenStore.setUserSnapshotJson(JSON.stringify(user));
@@ -106,10 +107,18 @@ export class AuthService {
    */
   isSuperAdmin(): boolean {
     const roles = this.userSignal()?.roles;
-    if (!roles?.length) {
-      return false;
+    if (roles?.length) {
+      if (roles.some((r) => r.code?.trim().toUpperCase() === AuthService.SUPER_ADMIN_ROLE_CODE)) {
+        return true;
+      }
     }
-    return roles.some((r) => r.code?.trim().toUpperCase() === AuthService.SUPER_ADMIN_ROLE_CODE);
+
+    const token = this.tokenStore.getAccessToken();
+    if (token?.trim()) {
+      return jwtHasRole(token, AuthService.SUPER_ADMIN_ROLE_CODE);
+    }
+
+    return false;
   }
 
   hasPermission(permission: string): boolean {

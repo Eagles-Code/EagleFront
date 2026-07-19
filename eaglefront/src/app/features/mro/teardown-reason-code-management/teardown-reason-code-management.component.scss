@@ -1,0 +1,166 @@
+@use '../mro-shared' as mro;
+@use '../../inventory/inventory-transfers/transfer-design-tokens' as tr;
+
+.mro-rc-page {
+  @include mro.mro-page;
+}
+
+.mro-rc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+
+.mro-rc-title {
+  @include mro.mro-display-title;
+}
+
+.mro-rc-subtitle {
+  @include mro.mro-page-subtitle;
+}
+
+.mro-rc-stats {
+  @include mro.mro-stat-grid;
+}
+
+.mro-rc-stat {
+  @include mro.mro-stat-card;
+
+  span {
+    margin: 0;
+    font: var(--font-label-bold);
+    color: tr.$tr-muted;
+  }
+
+  strong {
+    margin: 0;
+    font: var(--font-display-lg);
+    color: tr.$tr-navy;
+  }
+}
+
+.mro-rc-panel {
+  @include mro.mro-card;
+  padding: 0;
+  overflow: hidden;
+}
+
+.mro-rc-toolbar {
+  @include mro.mro-filter-bar;
+}
+
+.mro-rc-search {
+  @include mro.mro-search-field;
+  flex: 1;
+  min-width: 12rem;
+}
+
+.mro-table-wrap {
+  @include mro.mro-table-wrap;
+}
+
+.mro-table {
+  @include mro.mro-table;
+}
+
+.mro-mono {
+  @include mro.mro-mono;
+  color: tr.$tr-muted;
+}
+
+.mro-rc-code-name {
+  font: var(--font-label-bold);
+  color: tr.$tr-navy;
+}
+
+.mro-rc-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.mro-icon-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: tr.$tr-navy;
+  padding: 0.25rem;
+}
+
+.mro-btn {
+  @include mro.mro-btn-secondary;
+
+  &--primary {
+    @include mro.mro-btn-primary;
+  }
+}
+
+.mro-banner {
+  &--warn {
+    @include mro.mro-banner(#fef3c7, #b45309);
+  }
+
+  &--error {
+    @include mro.mro-banner(#fee2e2, #b91c1c);
+  }
+}
+
+.mro-empty {
+  text-align: center;
+  color: tr.$tr-muted;
+  padding: var(--space-lg);
+}
+
+.mro-rc-pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border-top: 1px solid tr.$tr-border;
+}
+
+.mro-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 40;
+}
+
+.mro-dialog {
+  position: fixed;
+  z-index: 50;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(32rem, calc(100vw - 2rem));
+  background: tr.$tr-surface;
+  border: 1px solid tr.$tr-border;
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  display: grid;
+  gap: var(--space-md);
+
+  h3 {
+    margin: 0;
+    font: var(--font-title-sm);
+    color: tr.$tr-navy;
+  }
+
+  label {
+    @include mro.mro-field;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-sm);
+  }
+}
+
+.mro-rc-check {
+  display: flex !important;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}

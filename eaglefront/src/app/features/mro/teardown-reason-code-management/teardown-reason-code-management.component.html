@@ -1,0 +1,139 @@
+<div class="mro-rc-page">
+  @if (!hasViewPermission()) {
+    <div class="mro-banner mro-banner--warn">{{ 'teardownReasonCodeManagement.noPermission' | translate }}</div>
+  } @else {
+    <header class="mro-rc-header">
+      <div>
+        <h1 class="mro-rc-title">{{ 'teardownReasonCodeManagement.pageTitle' | translate }}</h1>
+        <p class="mro-rc-subtitle">{{ 'teardownReasonCodeManagement.pageDescription' | translate }}</p>
+      </div>
+      @if (hasCreatePermission()) {
+        <button type="button" class="mro-btn mro-btn--primary" (click)="openCreate()">
+          <span class="material-symbols-outlined" translate="no">add</span>
+          {{ 'teardownReasonCodeManagement.addNew' | translate }}
+        </button>
+      }
+    </header>
+
+    @if (error()) {
+      <div class="mro-banner mro-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="mro-rc-stats">
+      <article class="mro-rc-stat">
+        <span>{{ 'teardownReasonCodeManagement.statTotal' | translate }}</span>
+        <strong>{{ stats().total }}</strong>
+      </article>
+      <article class="mro-rc-stat">
+        <span>{{ 'teardownReasonCodeManagement.statActive' | translate }}</span>
+        <strong>{{ stats().active }}</strong>
+      </article>
+    </section>
+
+    <section class="mro-rc-panel">
+      <div class="mro-rc-toolbar">
+        <label class="mro-rc-search">
+          <span class="material-symbols-outlined" translate="no">search</span>
+          <input
+            type="search"
+            [value]="searchInput()"
+            (input)="onSearchInput($any($event.target).value)"
+            [placeholder]="'teardownReasonCodeManagement.searchPlaceholder' | translate"
+          />
+        </label>
+      </div>
+
+      <div class="mro-table-wrap">
+        <table class="mro-table">
+          <thead>
+            <tr>
+              <th>{{ 'teardownReasonCodeManagement.colCode' | translate }}</th>
+              <th>{{ 'teardownReasonCodeManagement.colDescription' | translate }}</th>
+              <th>{{ 'teardownReasonCodeManagement.colStatus' | translate }}</th>
+              <th>{{ 'teardownReasonCodeManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading() && rows().length === 0) {
+              <tr><td colspan="4" class="mro-empty">{{ 'teardownReasonCodeManagement.loading' | translate }}</td></tr>
+            } @else if (rows().length === 0) {
+              <tr><td colspan="4" class="mro-empty">{{ 'teardownReasonCodeManagement.empty' | translate }}</td></tr>
+            } @else {
+              @for (row of rows(); track row.publicId) {
+                <tr>
+                  <td>
+                    <div class="mro-rc-code-name">{{ localizedName(row.nameAr, row.nameEn) }}</div>
+                    <div class="mro-mono">{{ row.code }}</div>
+                  </td>
+                  <td>{{ row.description || '—' }}</td>
+                  <td>
+                    <span class="mro-badge" [class.mro-badge--reinstalled]="row.isActive" [class.mro-badge--draft]="!row.isActive">
+                      {{ row.isActive ? ('teardownReasonCodeManagement.statusActive' | translate) : ('teardownReasonCodeManagement.statusInactive' | translate) }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="mro-rc-actions">
+                      @if (hasEditPermission()) {
+                        <button type="button" class="mro-icon-btn" (click)="openEdit(row)">
+                          <span class="material-symbols-outlined" translate="no">edit</span>
+                        </button>
+                      }
+                      @if (hasDeletePermission()) {
+                        <button type="button" class="mro-icon-btn" [disabled]="rowBusyPublicId() === row.publicId" (click)="confirmDelete(row)">
+                          <span class="material-symbols-outlined" translate="no">delete</span>
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalPages() > 1) {
+        <div class="mro-rc-pager">
+          <button type="button" class="mro-btn" [disabled]="pageIndex() === 0" (click)="goPage(pageIndex() - 1)">‹</button>
+          <span>{{ pageIndex() + 1 }} / {{ totalPages() }}</span>
+          <button type="button" class="mro-btn" [disabled]="pageIndex() >= totalPages() - 1" (click)="goPage(pageIndex() + 1)">›</button>
+        </div>
+      }
+    </section>
+  }
+</div>
+
+@if (dialogOpen()) {
+  <div class="mro-dialog-backdrop" (click)="closeDialog()"></div>
+  <div class="mro-dialog" role="dialog" (click)="$event.stopPropagation()">
+    <h3>{{ editing() ? ('teardownReasonCodeManagement.editTitle' | translate) : ('teardownReasonCodeManagement.createTitle' | translate) }}</h3>
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <label>
+        <span>{{ 'teardownReasonCodeManagement.fieldCode' | translate }} *</span>
+        <input type="text" formControlName="code" [readonly]="!!editing()" />
+      </label>
+      <label>
+        <span>{{ 'teardownReasonCodeManagement.fieldNameAr' | translate }} *</span>
+        <input type="text" formControlName="nameAr" />
+      </label>
+      <label>
+        <span>{{ 'teardownReasonCodeManagement.fieldNameEn' | translate }} *</span>
+        <input type="text" formControlName="nameEn" />
+      </label>
+      <label>
+        <span>{{ 'teardownReasonCodeManagement.fieldDescription' | translate }}</span>
+        <textarea rows="3" formControlName="description"></textarea>
+      </label>
+      @if (editing()) {
+        <label class="mro-rc-check">
+          <input type="checkbox" formControlName="isActive" />
+          <span>{{ 'teardownReasonCodeManagement.fieldActive' | translate }}</span>
+        </label>
+      }
+      <div class="mro-dialog__actions">
+        <button type="button" class="mro-btn" (click)="closeDialog()">{{ 'teardownReasonCodeManagement.cancel' | translate }}</button>
+        <button type="submit" class="mro-btn mro-btn--primary" [disabled]="saving()">{{ 'teardownReasonCodeManagement.save' | translate }}</button>
+      </div>
+    </form>
+  </div>
+}

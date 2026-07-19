@@ -1,0 +1,148 @@
+@use '../mro-shared' as mro;
+@use '../../inventory/inventory-transfers/transfer-design-tokens' as tr;
+
+.mro-detail-page {
+  @include mro.mro-page;
+}
+
+.mro-breadcrumb {
+  @include mro.mro-breadcrumb;
+}
+
+.mro-detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-md);
+
+  h1 {
+    @include mro.mro-display-title;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+  }
+}
+
+.mro-card {
+  @include mro.mro-card;
+
+  h2 {
+    margin: 0 0 var(--space-md);
+    font: var(--font-title-sm);
+    color: tr.$tr-navy;
+  }
+}
+
+.mro-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-md);
+
+  div {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  dt {
+    margin: 0;
+    color: tr.$tr-muted;
+    font: var(--font-label-bold);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.mro-table-wrap {
+  @include mro.mro-table-wrap;
+}
+
+.mro-table {
+  @include mro.mro-table;
+}
+
+.mro-mono {
+  font-family: ui-monospace, monospace;
+}
+
+.mro-sub {
+  font-size: 0.75rem;
+  color: tr.$tr-muted;
+}
+
+.mro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.mro-btn {
+  @include mro.mro-btn-secondary;
+
+  &--primary {
+    @include mro.mro-btn-primary;
+  }
+
+  &--compact {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.75rem;
+  }
+}
+
+.mro-banner {
+  &--warn {
+    @include mro.mro-banner(#fef3c7, #b45309);
+  }
+
+  &--error {
+    @include mro.mro-banner(#fee2e2, #b91c1c);
+  }
+
+  &--info {
+    @include mro.mro-banner(#dbeafe, #1d4ed8);
+  }
+}
+
+.mro-loading {
+  color: tr.$tr-muted;
+}
+
+.mro-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 40;
+}
+
+.mro-dialog {
+  position: fixed;
+  z-index: 50;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(28rem, calc(100vw - 2rem));
+  background: tr.$tr-surface;
+  border: 1px solid tr.$tr-border;
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  display: grid;
+  gap: var(--space-md);
+
+  h3 {
+    margin: 0;
+  }
+
+  label {
+    @include mro.mro-field;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-sm);
+  }
+}

@@ -78,7 +78,7 @@ export class RolesService {
   getByPublicId(publicId: string): Observable<RoleDetailDto> {
     return this.http
       .get<ApiResponse<RoleDetailDto>>(`roles/${encodeURIComponent(publicId)}`)
-      .pipe(map(unwrapApiResponse));
+      .pipe(map((res) => normalizeRoleDetail(unwrapApiResponse(res))));
   }
 
   /** `POST roles` — requires `Core.Role.Create`. Returns new role public id. */
@@ -165,4 +165,20 @@ export class RolesService {
       ),
     );
   }
+}
+
+/** Maps API `publicId` on permission rows to `permissionPublicId` expected by the UI. */
+function normalizeRoleDetail(role: RoleDetailDto): RoleDetailDto {
+  return {
+    ...role,
+    permissions: (role.permissions ?? []).map((p) => {
+      const raw = p as RoleDetailDto['permissions'][number] & { publicId?: string; PublicId?: string };
+      const permissionPublicId =
+        raw.permissionPublicId?.trim() ||
+        raw.publicId?.trim() ||
+        raw.PublicId?.trim() ||
+        '';
+      return { ...p, permissionPublicId };
+    }),
+  };
 }

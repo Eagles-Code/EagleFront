@@ -1,0 +1,83 @@
+<div class="mro-inv-page">
+  @if (!hasViewPermission()) {
+    <div class="mro-banner mro-banner--warn">{{ 'disassembledPartsInventory.noPermission' | translate }}</div>
+  } @else {
+    <header class="mro-inv-header">
+      <div>
+        <h1 class="mro-inv-title">{{ 'disassembledPartsInventory.pageTitle' | translate }}</h1>
+        <p class="mro-inv-subtitle">{{ 'disassembledPartsInventory.pageDescription' | translate }}</p>
+      </div>
+      <div class="mro-inv-kpis">
+        <div class="mro-inv-kpi">
+          <span>{{ 'disassembledPartsInventory.statTotal' | translate }}</span>
+          <strong>{{ stats().total }}</strong>
+        </div>
+        <div class="mro-inv-kpi mro-inv-kpi--accent">
+          <span>{{ 'disassembledPartsInventory.statPending' | translate }}</span>
+          <strong>{{ stats().pending }}</strong>
+        </div>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mro-banner mro-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="mro-inv-panel">
+      <div class="mro-inv-toolbar">
+        <label class="mro-inv-search">
+          <span class="material-symbols-outlined" translate="no">search</span>
+          <input
+            type="search"
+            [value]="searchInput()"
+            (input)="onSearch($any($event.target).value)"
+            [placeholder]="'disassembledPartsInventory.searchPlaceholder' | translate"
+          />
+        </label>
+      </div>
+
+      @if (loading()) {
+        <p class="mro-loading">{{ 'disassembledPartsInventory.loading' | translate }}</p>
+      } @else {
+        <div class="mro-table-wrap">
+          <table class="mro-table">
+            <thead>
+              <tr>
+                <th>{{ 'disassembledPartsInventory.colPart' | translate }}</th>
+                <th>{{ 'disassembledPartsInventory.colSourceAsset' | translate }}</th>
+                <th>{{ 'disassembledPartsInventory.colDays' | translate }}</th>
+                <th>{{ 'disassembledPartsInventory.colStatus' | translate }}</th>
+                <th>{{ 'disassembledPartsInventory.colLocation' | translate }}</th>
+                <th>{{ 'disassembledPartsInventory.colActions' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of filteredRows(); track row.linePublicId) {
+                <tr>
+                  <td>
+                    <div class="mro-mono">{{ row.productCode }}</div>
+                    <div class="mro-sub">{{ localizedName(row.productNameAr, row.productNameEn) }}</div>
+                    @if (row.removedSerialNumber) {
+                      <div class="mro-mono">{{ row.removedSerialNumber }}</div>
+                    }
+                  </td>
+                  <td class="mro-mono">{{ row.parentSerialNo }}</td>
+                  <td class="mro-mono" [class.mro-days--warn]="daysSince(row) > 30">{{ daysSince(row) }}</td>
+                  <td><span class="mro-badge" [class]="lineStatusClass(row.lineStatus)">{{ lineStatusLabel(row.lineStatus) }}</span></td>
+                  <td>{{ row.storageLocationCode || '—' }}</td>
+                  <td>
+                    <a [routerLink]="['/app/mro/teardown-orders', row.orderPublicId]" class="mro-btn mro-btn--compact">
+                      {{ 'disassembledPartsInventory.openOrder' | translate }}
+                    </a>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="mro-empty">{{ 'disassembledPartsInventory.empty' | translate }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

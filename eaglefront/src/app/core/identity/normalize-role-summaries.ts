@@ -51,8 +51,9 @@ export function normalizeRoleSummaries(raw: unknown): RoleSummary[] {
 
 /** Returns a shallow copy of the user with `roles` normalized for UI and storage. */
 export function withNormalizedRoles(user: CurrentUser): CurrentUser {
+  const raw = user as CurrentUser & { Roles?: unknown };
   return {
     ...user,
-    roles: normalizeRoleSummaries(user.roles as unknown),
+    roles: normalizeRoleSummaries(user.roles ?? raw.Roles),
   };
 }

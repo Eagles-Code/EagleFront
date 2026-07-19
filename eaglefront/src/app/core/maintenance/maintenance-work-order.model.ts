@@ -1,3 +1,10 @@
+import type {
+  TeardownLineDestinationValue,
+  TeardownLineStatusValue,
+  TeardownOrderStatusValue,
+  TeardownPartConditionValue,
+} from '../mro/teardown-order.model';
+
 export const MaintenanceWorkOrderStatus = {
   Open: 1,
   InProgress: 2,
@@ -213,6 +220,7 @@ export interface MaintenanceWorkOrderDetailDto {
   currencyPublicId: string;
   currencyCode: string;
   linkedSalesInvoicePublicId?: string | null;
+  linkedTeardownOrderPublicId?: string | null;
   partsSubTotal: number;
   laborSubTotal: number;
   parts: MaintenanceWorkOrderPartLineDto[];
@@ -320,4 +328,70 @@ export interface CreateMaintenanceInvoicePayload {
   exchangeRate?: number;
   paidAmount?: number | null;
   voucher?: File | null;
+}
+
+export interface MaintenanceWorkOrderTeardownLogSummaryDto {
+  totalLines: number;
+  inspectedLines: number;
+  elapsedSeconds: number;
+  plannedSeconds?: number | null;
+  isOverPlan: boolean;
+  responsibleTechnicianNameAr: string;
+  responsibleTechnicianNameEn: string;
+  departmentNameAr: string;
+  departmentNameEn: string;
+}
+
+export interface MaintenanceWorkOrderTeardownLogLineDto {
+  publicId: string;
+  productCode: string;
+  productNameAr: string;
+  productNameEn: string;
+  removedSerialNumber?: string | null;
+  qty: number;
+  conditionAtTeardown?: TeardownPartConditionValue | null;
+  actionTakenNotes?: string | null;
+  storageLocationCode?: string | null;
+  lineStatus: TeardownLineStatusValue;
+  destination?: TeardownLineDestinationValue | null;
+}
+
+export interface MaintenanceWorkOrderTeardownLogDto {
+  workOrderPublicId: string;
+  documentNo: string;
+  status: MaintenanceWorkOrderStatusValue;
+  createdAt: string;
+  deviceProductNameAr: string;
+  deviceProductNameEn: string;
+  serialNo: string;
+  branchPublicId: string;
+  warehousePublicId: string;
+  deviceProductPublicId: string;
+  inspection?: MaintenanceInspectionDto | null;
+  teardownOrder?: {
+    publicId: string;
+    documentNo: string;
+    status: TeardownOrderStatusValue;
+    createdAt: string;
+    updatedAt?: string | null;
+  } | null;
+  summary: MaintenanceWorkOrderTeardownLogSummaryDto;
+  lines: MaintenanceWorkOrderTeardownLogLineDto[];
+  parts: Array<{
+    publicId: string;
+    productNameAr: string;
+    productNameEn: string;
+    qty: number;
+    unitPrice: number;
+    lineTotal: number;
+    consumed: boolean;
+  }>;
+  comments: MaintenanceCommentDto[];
+  attachments: MaintenanceAttachmentDto[];
+}
+
+export interface PatchMaintenanceWorkOrderTeardownLogLinePayload {
+  conditionAtTeardown?: TeardownPartConditionValue | null;
+  storageLocationCode?: string | null;
+  actionTakenNotes?: string | null;
 }

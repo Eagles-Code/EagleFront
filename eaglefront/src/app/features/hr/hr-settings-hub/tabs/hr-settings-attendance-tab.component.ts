@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs/operators';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { HrAttendanceDeductionRulesService } from '../../../../core/hr/hr-attendance-deduction-rules.service';
@@ -17,7 +18,9 @@ import {
   AttendanceDeductionReason,
   type AttendanceDeductionRuleDto,
   type AttendanceDeductionRulePayload,
+  type HrAbsenceDeductionType,
   type HrAttendancePoliciesDto,
+  type HrPayrollDeductionType,
 } from '../../../../core/models/hr-settings.model';
 
 const WEEK_DAYS: readonly { day: number; key: string }[] = [
@@ -60,6 +63,10 @@ export class HrSettingsAttendanceTabComponent {
     autoCheckoutEnabled: [true],
     autoCheckoutMode: ['shift_end'],
     autoCheckoutNotifyEmployee: [false],
+    lateDeductionType: ['minutes' as HrPayrollDeductionType],
+    lateDeductionValue: [0],
+    absenceDeductionType: ['daymultiplier' as HrAbsenceDeductionType],
+    absenceDeductionValue: [2],
   });
 
   protected readonly ruleForm = this.fb.nonNullable.group({
@@ -91,6 +98,10 @@ export class HrSettingsAttendanceTabComponent {
             autoCheckoutEnabled: p.autoCheckoutEnabled,
             autoCheckoutMode: p.autoCheckoutMode,
             autoCheckoutNotifyEmployee: p.autoCheckoutNotifyEmployee,
+            lateDeductionType: p.lateDeductionType,
+            lateDeductionValue: p.lateDeductionValue,
+            absenceDeductionType: p.absenceDeductionType,
+            absenceDeductionValue: p.absenceDeductionValue,
           });
           const weekends = new Set<number>();
           for (const d of WEEK_DAYS) {
@@ -226,6 +237,19 @@ export class HrSettingsAttendanceTabComponent {
       });
   }
 
+  protected deductionValueHint(control: 'lateDeductionType' | 'absenceDeductionType'): string {
+    const type = this.form.controls[control].value;
+    const key =
+      type === 'fixedamount'
+        ? 'hrSettingsAttendance.deductionHintFixed'
+        : type === 'dailypercentage'
+          ? 'hrSettingsAttendance.deductionHintPercent'
+          : type === 'daymultiplier'
+            ? 'hrSettingsAttendance.deductionHintMultiplier'
+            : 'hrSettingsAttendance.deductionHintMinutes';
+    return this.i18n.translate(key);
+  }
+
   protected save(): void {
     if (!this.canEdit()) return;
     const raw = this.form.getRawValue();
@@ -240,17 +264,46 @@ export class HrSettingsAttendanceTabComponent {
         autoCheckoutEnabled: raw.autoCheckoutEnabled ?? true,
         autoCheckoutMode: (raw.autoCheckoutMode ?? 'shift_end') as HrAttendancePoliciesDto['autoCheckoutMode'],
         autoCheckoutNotifyEmployee: raw.autoCheckoutNotifyEmployee ?? false,
+        lateDeductionType: (raw.lateDeductionType ?? 'minutes') as HrPayrollDeductionType,
+        lateDeductionValue: Number(raw.lateDeductionValue ?? 0),
+        absenceDeductionType: (raw.absenceDeductionType ?? 'daymultiplier') as HrAbsenceDeductionType,
+        absenceDeductionValue: Number(raw.absenceDeductionValue ?? 0),
       })
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.saved.set(true);
           this.error.set(null);
-          this.saving.set(false);
+          this.reloadPolicies();
         },
         error: () => {
           this.error.set(this.i18n.translate('hrSettingsHub.policySaveError'));
-          this.saving.set(false);
+        },
+      });
+  }
+
+  private reloadPolicies(): void {
+    this.policies
+      .get()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (p) => {
+          this.policySnap = p;
+          this.form.patchValue({
+            graceMinutes: p.graceMinutes,
+            autoCheckoutEnabled: p.autoCheckoutEnabled,
+            autoCheckoutMode: p.autoCheckoutMode,
+            autoCheckoutNotifyEmployee: p.autoCheckoutNotifyEmployee,
+            lateDeductionType: p.lateDeductionType,
+            lateDeductionValue: p.lateDeductionValue,
+            absenceDeductionType: p.absenceDeductionType,
+            absenceDeductionValue: p.absenceDeductionValue,
+          });
+          const weekends = new Set<number>();
+          for (const d of WEEK_DAYS) {
+            if (!p.workingDays.includes(d.day)) weekends.add(d.day);
+          }
+          this.weekendDays.set(weekends);
         },
       });
   }
@@ -263,6 +316,10 @@ export class HrSettingsAttendanceTabComponent {
       autoCheckoutEnabled: snap.autoCheckoutEnabled,
       autoCheckoutMode: snap.autoCheckoutMode,
       autoCheckoutNotifyEmployee: snap.autoCheckoutNotifyEmployee,
+      lateDeductionType: snap.lateDeductionType,
+      lateDeductionValue: snap.lateDeductionValue,
+      absenceDeductionType: snap.absenceDeductionType,
+      absenceDeductionValue: snap.absenceDeductionValue,
     });
     const weekends = new Set<number>();
     for (const d of WEEK_DAYS) {

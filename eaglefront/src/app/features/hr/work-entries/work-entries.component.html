@@ -11,6 +11,19 @@
     <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
   }
 
+  @if (needsBranchSelection()) {
+    <div class="prm-banner prm-banner--warn" role="status">{{ 'payrollSetup.workEntries.emptyNoBranch' | translate }}</div>
+  }
+
+  @if (payrollRunFilter()) {
+    <div class="prm-banner work-entries-page__run-banner" role="status">
+      <span>{{ 'payrollSetup.workEntries.filterRun' | translate }}: <span class="hr-mono">{{ payrollRunFilter() }}</span></span>
+      <button type="button" class="prm-btn prm-btn--outline work-entries-page__action-btn" (click)="clearRunFilter()">
+        {{ 'payrollSetup.workEntries.clearRunFilter' | translate }}
+      </button>
+    </div>
+  }
+
   @if (conflictRows().length > 0) {
     <section class="surface-card work-entries-page__conflicts" [attr.aria-label]="'payrollSetup.runDetails.conflicts' | translate">
       <strong>
@@ -19,7 +32,7 @@
       <div class="work-entries-page__conflict-list">
         @for (row of conflictRows(); track row.publicId) {
           <span class="work-entries-page__conflict-chip">
-            {{ row.employeeName || row.employeeCode }} · {{ periodLabel(row) }}
+            {{ employeeRowName(row) }} · {{ periodLabel(row) }}
             @if (row.conflictReason) {
               <small>{{ row.conflictReason }}</small>
             }
@@ -31,20 +44,70 @@
 
   <form class="surface-card work-entries-page__filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
     <label class="prm-field">
+      <span class="prm-field__label">{{ 'payrollSetup.workEntries.filterBranch' | translate }}</span>
+      <select class="prm-input work-entries-page__control" [value]="branchFilter()" (change)="onBranchChange($any($event.target).value)">
+        <option value="">{{ 'payrollSetup.workEntries.selectBranch' | translate }}</option>
+        @for (branch of branches(); track branch.publicId) {
+          <option [value]="branch.publicId">{{ branchLabel(branch.publicId) }}</option>
+        }
+      </select>
+    </label>
+    <label class="prm-field work-entries-page__employee-field">
       <span class="prm-field__label">{{ 'payrollSetup.workEntries.employee' | translate }}</span>
-      <input class="prm-input" formControlName="employeePublicId" [placeholder]="'payrollSetup.workEntries.employeePlaceholder' | translate" />
+      <div class="work-entries-page__employee-search">
+        <span class="material-symbols-outlined work-entries-page__employee-icon" translate="no">person_search</span>
+        <input
+          type="search"
+          class="prm-input work-entries-page__control"
+          [value]="employeeSearch()"
+          (input)="onEmployeeSearchInput($any($event.target).value)"
+          (focus)="openEmployeePicker()"
+          [placeholder]="'payrollSetup.workEntries.employeeSearchPlaceholder' | translate"
+          autocomplete="off"
+        />
+        @if (filters.controls.employeePublicId.value) {
+          <button
+            type="button"
+            class="work-entries-page__employee-clear"
+            (click)="clearEmployeeSelection()"
+            [attr.aria-label]="'payrollSetup.workEntries.clearEmployee' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">close</span>
+          </button>
+        }
+        @if (employeePickerOpen() && filteredEmployees().length > 0) {
+          <div class="work-entries-page__employee-results" role="listbox">
+            @for (employee of filteredEmployees(); track employee.publicId) {
+              <button
+                type="button"
+                class="work-entries-page__employee-option"
+                role="option"
+                [attr.aria-selected]="filters.controls.employeePublicId.value === employee.publicId"
+                (click)="selectEmployee(employee)"
+              >
+                <span class="hr-mono">{{ employee.employeeCode }}</span>
+                <span>{{ employeeLabel(employee) }}</span>
+              </button>
+            }
+          </div>
+        } @else if (employeePickerOpen() && employeeSearch().trim() && filteredEmployees().length === 0) {
+          <div class="work-entries-page__employee-results work-entries-page__employee-results--empty">
+            {{ 'payrollSetup.workEntries.employeeNoResults' | translate }}
+          </div>
+        }
+      </div>
     </label>
     <label class="prm-field">
       <span class="prm-field__label">{{ 'payrollSetup.workEntries.periodFrom' | translate }}</span>
-      <input class="prm-input" type="date" formControlName="periodStart" />
+      <input class="prm-input work-entries-page__control" type="date" formControlName="periodStart" />
     </label>
     <label class="prm-field">
       <span class="prm-field__label">{{ 'payrollSetup.workEntries.periodTo' | translate }}</span>
-      <input class="prm-input" type="date" formControlName="periodEnd" />
+      <input class="prm-input work-entries-page__control" type="date" formControlName="periodEnd" />
     </label>
     <label class="prm-field">
       <span class="prm-field__label">{{ 'payrollSetup.workEntries.workEntryType' | translate }}</span>
-      <select class="prm-input" formControlName="workEntryTypePublicId">
+      <select class="prm-input work-entries-page__control" formControlName="workEntryTypePublicId">
         <option value="">{{ 'payrollSetup.workEntries.allTypes' | translate }}</option>
         @for (type of workEntryTypes(); track type['publicId']) {
           <option [value]="rowId(type)">{{ rowName(type) }}</option>
@@ -53,7 +116,7 @@
     </label>
     <label class="prm-field">
       <span class="prm-field__label">{{ 'payrollSetup.workEntries.state' | translate }}</span>
-      <select class="prm-input" formControlName="state">
+      <select class="prm-input work-entries-page__control" formControlName="state">
         <option value="">{{ 'payrollSetup.workEntries.allStates' | translate }}</option>
         <option value="draft">{{ 'payrollSetup.workEntries.stateDraft' | translate }}</option>
         <option value="validated">{{ 'payrollSetup.workEntries.stateValidated' | translate }}</option>
@@ -62,7 +125,7 @@
     </label>
     <label class="prm-field">
       <span class="prm-field__label">{{ 'payrollSetup.workEntries.source' | translate }}</span>
-      <select class="prm-input" formControlName="source">
+      <select class="prm-input work-entries-page__control" formControlName="source">
         <option value="">{{ 'payrollSetup.workEntries.allSources' | translate }}</option>
         <option value="attendance">{{ 'payrollSetup.workEntries.sourceAttendance' | translate }}</option>
         <option value="leave">{{ 'payrollSetup.workEntries.sourceLeave' | translate }}</option>
@@ -71,8 +134,8 @@
       </select>
     </label>
     <div class="work-entries-page__filter-actions">
-      <button type="submit" class="prm-btn prm-btn--primary">{{ 'payrollSetup.workEntries.apply' | translate }}</button>
-      <button type="button" class="prm-btn prm-btn--outline" (click)="clearFilters()">{{ 'payrollSetup.workEntries.clear' | translate }}</button>
+      <button type="submit" class="prm-btn prm-btn--primary work-entries-page__action-btn">{{ 'payrollSetup.workEntries.apply' | translate }}</button>
+      <button type="button" class="prm-btn prm-btn--outline work-entries-page__action-btn" (click)="clearFilters()">{{ 'payrollSetup.workEntries.clear' | translate }}</button>
     </div>
   </form>
 
@@ -93,17 +156,26 @@
           @if (loading()) {
             <tr><td colspan="6">{{ 'payrollSetup.common.loading' | translate }}</td></tr>
           } @else if (rows().length === 0) {
-            <tr><td colspan="6" class="work-entries-page__empty">{{ 'payrollSetup.workEntries.empty' | translate }}</td></tr>
+            <tr>
+              <td colspan="6" class="work-entries-page__empty">
+                <p>{{ emptyMessageKey() | translate }}</p>
+                @if (!needsBranchSelection() && !hasActiveFilters() && !payrollRunFilter()) {
+                  <a class="prm-btn prm-btn--outline work-entries-page__action-btn" [routerLink]="hrPayrollAppPath('runs')">
+                    {{ 'payrollSetup.workEntries.goToRuns' | translate }}
+                  </a>
+                }
+              </td>
+            </tr>
           } @else {
             @for (row of rows(); track row.publicId) {
               <tr>
                 <td>
-                  <strong>{{ row.employeeName || row.employeeCode }}</strong>
+                  <strong>{{ employeeRowName(row) }}</strong>
                   <div class="hr-mono work-entries-page__muted">{{ row.employeeCode }}</div>
                 </td>
                 <td>{{ periodLabel(row) }}</td>
                 <td class="hr-mono">{{ row.hours }}</td>
-                <td>{{ row.workEntryTypeName }}</td>
+                <td>{{ workEntryTypeDisplay(row) }}</td>
                 <td>{{ sourceLabel(row.source) }}</td>
                 <td>
                   <span [class]="stateClass(row.state)">{{ stateLabel(row.state) }}</span>

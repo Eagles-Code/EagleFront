@@ -18,6 +18,7 @@ export interface InventoryBatchListItemDto {
 export interface InventoryBatchesListQuery {
   pageNumber: number;
   pageSize: number;
+  search?: string | null;
   warehousePublicId?: string | null;
   productPublicId?: string | null;
   includeInactive?: boolean;

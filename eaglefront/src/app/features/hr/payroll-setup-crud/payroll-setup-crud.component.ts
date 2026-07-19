@@ -9,6 +9,7 @@ import { PayrollDomainService } from '../../../core/hr/payroll-domain.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { PayrollCrudConfig, PayrollCrudField, PayrollCrudRow, PayrollPrimitive } from '../../../core/models/payroll-domain.model';
+import { formatPayrollCrudCellValue } from '../payroll.util';
 
 const STRUCTURE_TYPE_OPTIONS = [
   { value: 'monthly', label: 'payrollSetup.crud.wageType.monthly' },
@@ -206,10 +207,7 @@ export class PayrollSetupCrudComponent {
   }
 
   protected formatValue(row: PayrollCrudRow, key: string): string {
-    const value = this.value(row, key);
-    if (typeof value === 'boolean') return this.i18n.translate(value ? 'payrollSetup.common.yes' : 'payrollSetup.common.no');
-    if (value === null || value === '') return '-';
-    return String(value);
+    return formatPayrollCrudCellValue(this.i18n, key, this.value(row, key));
   }
 
   protected rowDepth(row: PayrollCrudRow): number {

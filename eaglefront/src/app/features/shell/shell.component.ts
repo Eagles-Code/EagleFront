@@ -26,6 +26,7 @@ import { PrintPreviewDialogComponent } from '../../core/print-export/components/
 import {
   SHELL_NAV_SECTIONS,
   findSectionIdForUrl,
+  urlMatchesNavItem,
   type ShellNavItem,
   type ShellNavSection,
 } from './shell-nav.config';
@@ -64,6 +65,7 @@ export class ShellComponent {
   protected readonly theme = this.themeSvc.theme;
 
   protected readonly expandedSectionIds = signal<ReadonlySet<string>>(new Set());
+  protected readonly currentUrl = signal(this.router.url);
 
   constructor() {
     if (isPlatformBrowser(this.platformId) && this.auth.hasAccessToken()) {
@@ -84,6 +86,7 @@ export class ShellComponent {
         takeUntilDestroyed(),
       )
       .subscribe((e) => {
+        this.currentUrl.set(e.urlAfterRedirects);
         const id = findSectionIdForUrl(e.urlAfterRedirects);
         if (id !== null) {
           this.expandSection(id);
@@ -135,6 +138,10 @@ export class ShellComponent {
     this.notificationHub.disconnect();
     this.auth.clearSession();
     void this.router.navigateByUrl('/login');
+  }
+
+  protected isNavItemActive(item: ShellNavItem): boolean {
+    return urlMatchesNavItem(this.currentUrl(), item);
   }
 
   protected visibleItems(section: ShellNavSection): ShellNavItem[] {

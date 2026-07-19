@@ -1,0 +1,232 @@
+.mpof-page {
+  max-width: 48rem;
+  margin-inline: auto;
+  padding-block-end: var(--space-xl);
+}
+
+.mpof-loading {
+  color: var(--color-on-surface-variant);
+}
+
+.mpof-banner {
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-md);
+  font: var(--font-body-md);
+}
+
+.mpof-banner--warn {
+  background: var(--color-warning-container);
+  color: var(--color-on-warning-container);
+}
+
+.mpof-banner--error {
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+}
+
+.mpof-banner--success {
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+}
+
+.mpof-masthead {
+  margin-bottom: var(--space-lg);
+}
+
+.mpof-masthead__breadcrumb {
+  margin: 0 0 var(--space-xs);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+
+  a {
+    color: inherit;
+  }
+}
+
+.mpof-masthead h1 {
+  margin: 0 0 var(--space-sm);
+  font: var(--font-headline-md);
+  color: var(--color-primary);
+}
+
+.mpof-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.mpof-meta__doc {
+  font: var(--font-data-mono);
+  color: var(--color-on-surface-variant);
+}
+
+.mpof-readonly,
+.mpof-form-card {
+  padding: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.mpof-readonly h2,
+.mpof-form-card h2 {
+  margin: 0 0 var(--space-md);
+  font: var(--font-title-sm);
+  color: var(--color-primary);
+}
+
+.mpof-readonly__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+  margin: 0;
+}
+
+.mpof-readonly__grid div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  font: var(--font-body-sm);
+}
+
+.mpof-readonly__grid dt {
+  color: var(--color-on-surface-variant);
+}
+
+.mpof-readonly__grid dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.mpof-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-lg);
+}
+
+@media (max-width: 40rem) {
+  .mpof-readonly__grid,
+  .mpof-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mpof-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+
+  span {
+    font: var(--font-label-bold);
+  }
+
+  input,
+  select {
+    min-height: 2.75rem;
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--color-outline-variant);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-lowest);
+  }
+}
+
+.mpof-form-footer {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}
+
+.mpof-btn {
+  min-height: 2.75rem;
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: var(--radius-md);
+  font: var(--font-label-bold);
+  cursor: pointer;
+}
+
+.mpof-btn--primary {
+  border: none;
+  background: var(--color-primary-container);
+  color: var(--color-on-primary);
+}
+
+.mpof-btn--secondary {
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-surface-container-highest);
+  color: var(--color-on-surface);
+}
+
+.mpof-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.mpo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font: var(--font-label-bold);
+}
+
+.mpo-pill__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+
+.mpo-pill--draft {
+  color: var(--color-on-surface-variant);
+
+  .mpo-pill__dot {
+    background: var(--color-outline);
+  }
+}
+
+.mpo-pill--confirmed {
+  color: #1d4ed8;
+
+  .mpo-pill__dot {
+    background: #2563eb;
+  }
+}
+
+.mpo-pill--released {
+  color: #7c3aed;
+
+  .mpo-pill__dot {
+    background: #8b5cf6;
+  }
+}
+
+.mpo-pill--in-progress {
+  color: #b45309;
+
+  .mpo-pill__dot {
+    background: #d97706;
+  }
+}
+
+.mpo-pill--completed {
+  color: #15803d;
+
+  .mpo-pill__dot {
+    background: #16a34a;
+  }
+}
+
+.mpo-pill--closed {
+  color: var(--color-on-surface-variant);
+
+  .mpo-pill__dot {
+    background: var(--color-on-surface-variant);
+  }
+}
+
+.mpo-pill--cancelled {
+  color: var(--color-error);
+
+  .mpo-pill__dot {
+    background: var(--color-error);
+  }
+}

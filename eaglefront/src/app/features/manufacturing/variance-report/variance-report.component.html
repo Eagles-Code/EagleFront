@@ -1,0 +1,317 @@
+<div class="pvr-page mpo-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="mpo-banner mpo-banner--warn" role="status">
+      {{ 'manufacturingVarianceReport.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="pvr-masthead mpo-masthead">
+      <div>
+        <p class="mpo-masthead__breadcrumb">{{ 'manufacturingVarianceReport.breadcrumb' | translate }}</p>
+        <h1 class="mpo-masthead__title">{{ 'manufacturingVarianceReport.pageTitle' | translate }}</h1>
+        <p class="pvr-masthead__subtitle">{{ 'manufacturingVarianceReport.subtitle' | translate }}</p>
+      </div>
+      <div class="pvr-masthead__actions mpo-masthead__actions">
+        @if (hasExportPermission()) {
+          <button
+            type="button"
+            class="pvr-btn pvr-btn--outline mpo-btn"
+            [disabled]="loading() || !dashboard()"
+            (click)="exportReport()"
+          >
+            <span class="material-symbols-outlined" translate="no">download</span>
+            {{ 'manufacturingVarianceReport.exportExcel' | translate }}
+          </button>
+        }
+        <button
+          type="button"
+          class="pvr-btn pvr-btn--primary mpo-btn mpo-btn--primary"
+          [disabled]="loading() || !dashboard()"
+          (click)="printReport()"
+        >
+          <span class="material-symbols-outlined" translate="no">print</span>
+          {{ 'manufacturingVarianceReport.printReport' | translate }}
+        </button>
+        <button type="button" class="pvr-icon-btn" [disabled]="loading()" (click)="refresh()">
+          <span class="material-symbols-outlined" [class.pvr-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mpo-banner mpo-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="surface-card pvr-filters">
+      <div class="pvr-filters__grid">
+        <label class="pvr-field">
+          <span class="pvr-field__label">{{ 'manufacturingVarianceReport.filterPeriodLabel' | translate }}</span>
+          <div class="pvr-periods" role="tablist">
+            @for (preset of periodPresets; track preset) {
+              <button
+                type="button"
+                class="pvr-period"
+                [class.pvr-period--active]="activePeriod() === preset"
+                (click)="setPeriod(preset)"
+              >
+                {{ periodLabel(preset) }}
+              </button>
+            }
+          </div>
+        </label>
+
+        <label class="pvr-field">
+          <span class="pvr-field__label">{{ 'manufacturingVarianceReport.filterProductLabel' | translate }}</span>
+          <div class="pvr-field__control-wrap">
+            <span class="material-symbols-outlined pvr-field__icon" translate="no">inventory</span>
+            <input
+              type="search"
+              class="pvr-field__input"
+              [value]="productSearchInput()"
+              (input)="onProductSearchInput($any($event.target).value)"
+              [attr.placeholder]="'manufacturingVarianceReport.filterProductPlaceholder' | translate"
+            />
+          </div>
+        </label>
+
+        <div class="pvr-field">
+          <span class="pvr-field__label">{{ 'manufacturingVarianceReport.filterStatusLabel' | translate }}</span>
+          <div class="pvr-status-toggle" role="tablist">
+            <button
+              type="button"
+              class="pvr-status-toggle__btn"
+              [class.pvr-status-toggle__btn--active]="statusGroupFilter() === ProductionVarianceStatusGroup.All"
+              (click)="setStatusGroup(ProductionVarianceStatusGroup.All)"
+            >
+              {{ 'manufacturingVarianceReport.filterStatusAll' | translate }}
+            </button>
+            <button
+              type="button"
+              class="pvr-status-toggle__btn"
+              [class.pvr-status-toggle__btn--active]="statusGroupFilter() === ProductionVarianceStatusGroup.Completed"
+              (click)="setStatusGroup(ProductionVarianceStatusGroup.Completed)"
+            >
+              {{ 'manufacturingVarianceReport.filterStatusCompleted' | translate }}
+            </button>
+            <button
+              type="button"
+              class="pvr-status-toggle__btn"
+              [class.pvr-status-toggle__btn--active]="statusGroupFilter() === ProductionVarianceStatusGroup.InProgress"
+              (click)="setStatusGroup(ProductionVarianceStatusGroup.InProgress)"
+            >
+              {{ 'manufacturingVarianceReport.filterStatusInProgress' | translate }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    @if (loading() && !dashboard()) {
+      <p class="pvr-loading">{{ 'manufacturingVarianceReport.loading' | translate }}</p>
+    } @else if (dashboard(); as d) {
+      <section class="pvr-kpis" aria-label="KPIs">
+        <article class="pvr-kpi">
+          <span class="pvr-kpi__label">{{ 'manufacturingVarianceReport.kpiTotalPlanned' | translate }}</span>
+          <strong class="pvr-kpi__value">{{ formatCostAmount(d.summary.totalPlanned, i18n) }}</strong>
+          <span class="pvr-kpi__hint">{{ 'manufacturingVarianceReport.kpiTotalPlannedHint' | translate }}</span>
+        </article>
+        <article class="pvr-kpi">
+          <span class="pvr-kpi__label">{{ 'manufacturingVarianceReport.kpiTotalActual' | translate }}</span>
+          <strong class="pvr-kpi__value">{{ formatCostAmount(d.summary.totalActual, i18n) }}</strong>
+          <span class="pvr-kpi__hint pvr-kpi__hint--trend">{{ actualOverPlanHint() }}</span>
+        </article>
+        <article class="pvr-kpi pvr-kpi--variance">
+          <span class="pvr-kpi__label">{{ 'manufacturingVarianceReport.kpiNetVariance' | translate }}</span>
+          <strong class="pvr-kpi__value" [class]="varianceClass(d.summary.netVariance)">
+            {{ formatCostVariance(d.summary.netVariance, i18n) }}
+          </strong>
+          <span class="pvr-kpi__hint">{{ summaryVarianceHint() }}</span>
+        </article>
+        <article class="pvr-kpi pvr-kpi--count">
+          <span class="pvr-kpi__label">{{ 'manufacturingVarianceReport.kpiAnalyzedOrders' | translate }}</span>
+          <strong class="pvr-kpi__value">{{ d.summary.analyzedOrderCount | number: '1.0-0' }}</strong>
+          <span class="pvr-kpi__hint">{{ 'manufacturingVarianceReport.kpiAnalyzedOrdersHint' | translate }}</span>
+        </article>
+      </section>
+
+      <section class="pvr-analytics">
+        <article class="surface-card pvr-panel pvr-panel--trend">
+          <div class="pvr-panel__head">
+            <h2 class="pvr-panel__title">{{ 'manufacturingVarianceReport.trendTitle' | translate }}</h2>
+            <div class="pvr-legend">
+              <span class="pvr-legend__item">
+                <span class="pvr-legend__dot pvr-legend__dot--planned"></span>
+                {{ 'manufacturingVarianceReport.legendPlanned' | translate }}
+              </span>
+              <span class="pvr-legend__item">
+                <span class="pvr-legend__dot pvr-legend__dot--actual"></span>
+                {{ 'manufacturingVarianceReport.legendActual' | translate }}
+              </span>
+            </div>
+          </div>
+          <div class="pvr-trend-chart" role="img" [attr.aria-label]="'manufacturingVarianceReport.trendTitle' | translate">
+            @for (point of d.weeklyTrend; track point.weekLabel) {
+              <div class="pvr-trend-bar-wrap">
+                <div class="pvr-trend-bar-group">
+                  <span
+                    class="pvr-trend-bar pvr-trend-bar--planned"
+                    [style.height.%]="trendBarHeight(point.plannedAmount, trendChartMax())"
+                  ></span>
+                  <span
+                    class="pvr-trend-bar pvr-trend-bar--actual"
+                    [style.height.%]="trendBarHeight(point.actualAmount, trendChartMax())"
+                  ></span>
+                </div>
+                <span class="pvr-trend-bar-wrap__label">{{ point.weekLabel }}</span>
+              </div>
+            }
+            @if (d.weeklyTrend.length === 0) {
+              <p class="pvr-muted">{{ 'manufacturingVarianceReport.noChartData' | translate }}</p>
+            }
+          </div>
+        </article>
+
+        <article class="surface-card pvr-panel pvr-panel--reasons">
+          <h2 class="pvr-panel__title">{{ 'manufacturingVarianceReport.reasonTitle' | translate }}</h2>
+          <div class="pvr-reason-list">
+            @for (reason of d.reasonDistribution; track reason.kind) {
+              <div class="pvr-reason">
+                <div class="pvr-reason__head">
+                  <span>{{ reasonLabelKey(reason.kind) | translate }}</span>
+                  <strong>{{ reason.percent | number: '1.0-1' }}%</strong>
+                </div>
+                <div class="pvr-reason__track">
+                  <span [class]="reasonBarClass(reason.kind)" [style.width.%]="reason.percent"></span>
+                </div>
+              </div>
+            }
+            @if (d.reasonDistribution.length === 0) {
+              <p class="pvr-muted">{{ 'manufacturingVarianceReport.noChartData' | translate }}</p>
+            }
+          </div>
+          @if (d.insights.insightKey) {
+            <p class="pvr-insight">
+              <strong>{{ 'manufacturingVarianceReport.insightLabel' | translate }}</strong>
+              {{ insightKey(d.insights.insightKey) | translate: d.insights.params }}
+            </p>
+          }
+        </article>
+      </section>
+
+      <section class="surface-card pvr-table-card" [class.pvr-table-card--busy]="loading()">
+        <div class="pvr-table-card__head">
+          <h2 class="pvr-table-card__title">{{ 'manufacturingVarianceReport.tableTitle' | translate }}</h2>
+          <div class="pvr-field__control-wrap pvr-table-search">
+            <span class="material-symbols-outlined pvr-field__icon" translate="no">search</span>
+            <input
+              type="search"
+              class="pvr-field__input"
+              [value]="tableSearchInput()"
+              (input)="onTableSearchInput($any($event.target).value)"
+              [attr.placeholder]="'manufacturingVarianceReport.tableSearchPlaceholder' | translate"
+            />
+          </div>
+        </div>
+
+        <div class="pvr-table-scroll">
+          <table class="pvr-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'manufacturingVarianceReport.colOrder' | translate }}</th>
+                <th scope="col">{{ 'manufacturingVarianceReport.colProduct' | translate }}</th>
+                <th scope="col" class="pvr-table__th-num">{{ 'manufacturingVarianceReport.colPlanned' | translate }}</th>
+                <th scope="col" class="pvr-table__th-num">{{ 'manufacturingVarianceReport.colActual' | translate }}</th>
+                <th scope="col" class="pvr-table__th-num">{{ 'manufacturingVarianceReport.colVariance' | translate }}</th>
+                <th scope="col" class="pvr-table__th-num">{{ 'manufacturingVarianceReport.colVariancePercent' | translate }}</th>
+                <th scope="col">{{ 'manufacturingVarianceReport.colAction' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (!loading() && pageSlice().slice.length === 0) {
+                <tr>
+                  <td colspan="7" class="pvr-table__empty">{{ 'manufacturingVarianceReport.empty' | translate }}</td>
+                </tr>
+              }
+              @for (row of pageSlice().slice; track row.productionOrderPublicId) {
+                <tr class="pvr-table__row">
+                  <td class="pvr-table__order">{{ row.documentNo }}</td>
+                  <td>{{ row.productLabel }}</td>
+                  <td class="pvr-table__num">{{ formatCostAmount(row.totalPlanned, i18n) }}</td>
+                  <td class="pvr-table__num">{{ formatCostAmount(row.totalActual, i18n) }}</td>
+                  <td class="pvr-table__num" [class]="varianceClass(row.varianceAmount)">
+                    {{ formatCostVariance(row.varianceAmount, i18n) }}
+                  </td>
+                  <td class="pvr-table__num">
+                    <span [class]="percentBadgeClass(row.variancePercent)">
+                      {{ row.variancePercent | number: '1.1-1' }}% {{ percentArrow(row.variancePercent) }}
+                    </span>
+                  </td>
+                  <td>
+                    <a
+                      class="pvr-link"
+                      [routerLink]="['/app/manufacturing/production-orders', row.productionOrderPublicId]"
+                      [queryParams]="{ tab: 'costs' }"
+                    >
+                      {{ 'manufacturingVarianceReport.actionDetails' | translate }}
+                    </a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr class="pvr-table__totals">
+                <td colspan="2">{{ 'manufacturingVarianceReport.tableTotalsLabel' | translate }}</td>
+                <td class="pvr-table__num">{{ formatCostAmount(d.summary.totalPlanned, i18n) }}</td>
+                <td class="pvr-table__num">{{ formatCostAmount(d.summary.totalActual, i18n) }}</td>
+                <td class="pvr-table__num" [class]="varianceClass(d.summary.netVariance)">
+                  {{ formatCostVariance(d.summary.netVariance, i18n) }}
+                </td>
+                <td class="pvr-table__num" [class]="varianceClass(d.summary.netVariance)">
+                  {{ d.summary.variancePercent | number: '1.2-2' }}%
+                </td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div class="app-pagination app-pagination--in-card">
+          <p>
+            {{
+              'manufacturingVarianceReport.pagination'
+                | translate: { from: pageSlice().from, to: pageSlice().to, total: d.items.totalCount }
+            }}
+          </p>
+          <nav class="app-pagination__nav" [attr.aria-label]="'manufacturingVarianceReport.paginationAria' | translate">
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx <= 0 || loading()"
+              (click)="goToPage(pageSlice().idx)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_right</span>
+            </button>
+            @for (p of pageNumbers(); track p) {
+              <button
+                type="button"
+                class="app-pagination__btn"
+                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
+                [disabled]="loading()"
+                (click)="goToPage(p)"
+              >
+                {{ p }}
+              </button>
+            }
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx + 1 >= d.items.totalPages || loading()"
+              (click)="goToPage(pageSlice().idx + 2)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_left</span>
+            </button>
+          </nav>
+        </div>
+      </section>
+    }
+  }
+</div>

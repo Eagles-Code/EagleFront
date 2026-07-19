@@ -3,6 +3,10 @@ import { ApiBusinessError } from '../../core/errors/api-business.error';
 import type { I18nService } from '../../core/i18n/i18n.service';
 import { resolveApiError } from '../../core/api/resolve-api-error.util';
 import { formatReportMoney } from '../../core/currency/currency.util';
+import type {
+  SalaryRuleAmountType,
+  SalaryRuleConditionType,
+} from '../../core/models/payroll-domain.model';
 import type { PayrollItemListItemDto, PayrollRunStatus } from '../../core/models/payroll-run.model';
 import {
   PAYROLL_RUN_CANCELLED,
@@ -10,6 +14,102 @@ import {
   PAYROLL_RUN_DRAFT,
   PAYROLL_RUN_PROCESSING,
 } from '../../core/models/payroll-run.model';
+
+export function salaryRuleConditionTypeLabelKey(type: SalaryRuleConditionType | string): string {
+  switch (type) {
+    case 'always':
+      return 'payrollSetup.rules.conditionAlways';
+    case 'range':
+      return 'payrollSetup.rules.conditionRange';
+    case 'expression':
+      return 'payrollSetup.rules.conditionExpression';
+    default:
+      return String(type);
+  }
+}
+
+export function salaryRuleAmountTypeLabelKey(type: SalaryRuleAmountType | string): string {
+  switch (type) {
+    case 'fixed':
+      return 'payrollSetup.rules.amountFixed';
+    case 'percentage':
+      return 'payrollSetup.rules.amountPercentage';
+    case 'expression':
+      return 'payrollSetup.rules.amountExpression';
+    default:
+      return String(type);
+  }
+}
+
+export function translateSalaryRuleConditionType(i18n: I18nService, type: SalaryRuleConditionType | string): string {
+  const key = salaryRuleConditionTypeLabelKey(type);
+  return key.includes('.') ? i18n.translate(key) : key;
+}
+
+export function translateSalaryRuleAmountType(i18n: I18nService, type: SalaryRuleAmountType | string): string {
+  const key = salaryRuleAmountTypeLabelKey(type);
+  return key.includes('.') ? i18n.translate(key) : key;
+}
+
+export function wageTypeLabelKey(value: string): string | null {
+  switch (value) {
+    case 'monthly':
+      return 'payrollSetup.crud.wageType.monthly';
+    case 'hourly':
+      return 'payrollSetup.crud.wageType.hourly';
+    case 'daily':
+      return 'payrollSetup.crud.wageType.daily';
+    default:
+      return null;
+  }
+}
+
+export function payFrequencyLabelKey(value: string): string | null {
+  switch (value) {
+    case 'monthly':
+      return 'payrollSetup.crud.payFrequency.monthly';
+    case 'weekly':
+      return 'payrollSetup.crud.payFrequency.weekly';
+    case 'biweekly':
+      return 'payrollSetup.crud.payFrequency.biweekly';
+    default:
+      return null;
+  }
+}
+
+export function formatPayrollCrudCellValue(i18n: I18nService, columnKey: string, value: unknown): string {
+  if (typeof value === 'boolean') {
+    return i18n.translate(value ? 'payrollSetup.common.yes' : 'payrollSetup.common.no');
+  }
+  if (value === null || value === '') {
+    return i18n.translate('payrollSetup.common.emptyValue');
+  }
+  const str = String(value);
+  if (columnKey === 'wageType') {
+    const key = wageTypeLabelKey(str);
+    if (key) {
+      return i18n.translate(key);
+    }
+  }
+  if (columnKey === 'defaultPayFrequency') {
+    const key = payFrequencyLabelKey(str);
+    if (key) {
+      return i18n.translate(key);
+    }
+  }
+  return str;
+}
+
+export function workEntryTypeCodeLabelKey(code: string): string {
+  const normalized = code.trim().toUpperCase().replace(/\s+/g, '_');
+  return `payrollSetup.workEntries.typeCodes.${normalized}`;
+}
+
+export function translateWorkEntryTypeCode(i18n: I18nService, code: string): string {
+  const key = workEntryTypeCodeLabelKey(code);
+  const translated = i18n.translate(key);
+  return translated === key ? '' : translated;
+}
 
 export function resolvePayrollError(err: unknown, i18n: I18nService): string {
   if (err instanceof ApiBusinessError) {

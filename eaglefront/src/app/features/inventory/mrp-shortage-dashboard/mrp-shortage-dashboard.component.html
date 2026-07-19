@@ -1,0 +1,254 @@
+<div class="msd-page mpo-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="mpo-banner mpo-banner--warn" role="status">
+      {{ 'inventoryMrpShortageDashboard.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="msd-masthead mpo-masthead">
+      <div>
+        <p class="mpo-masthead__breadcrumb">{{ 'inventoryMrpShortageDashboard.breadcrumb' | translate }}</p>
+        <h1 class="mpo-masthead__title">{{ 'inventoryMrpShortageDashboard.pageTitle' | translate }}</h1>
+      </div>
+      <div class="msd-masthead__actions mpo-masthead__actions">
+        @if (hasExportPermission()) {
+          <button
+            type="button"
+            class="msd-btn msd-btn--outline mpo-btn"
+            [disabled]="loading() || !dashboard()"
+            (click)="exportReport()"
+          >
+            <span class="material-symbols-outlined" translate="no">download</span>
+            {{ 'inventoryMrpShortageDashboard.exportReport' | translate }}
+          </button>
+        }
+        <button type="button" class="msd-btn msd-btn--primary mpo-btn mpo-btn--primary" [disabled]="loading()" (click)="refresh()">
+          <span class="material-symbols-outlined" [class.msd-spin]="loading()" translate="no">refresh</span>
+          {{ 'inventoryMrpShortageDashboard.refresh' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mpo-banner mpo-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="msd-top-grid">
+      <div class="surface-card msd-filters">
+        <div class="msd-filters__grid">
+          <label class="msd-field">
+            <span class="msd-field__label">{{ 'inventoryMrpShortageDashboard.filterSearchLabel' | translate }}</span>
+            <div class="msd-field__control-wrap">
+              <span class="material-symbols-outlined msd-field__icon" translate="no">search</span>
+              <input
+                type="search"
+                class="msd-field__input"
+                [value]="searchInput()"
+                (input)="onSearchInput($any($event.target).value)"
+                [attr.placeholder]="'inventoryMrpShortageDashboard.filterSearchPlaceholder' | translate"
+              />
+            </div>
+          </label>
+
+          <label class="msd-field">
+            <span class="msd-field__label">{{ 'inventoryMrpShortageDashboard.filterWarehouseLabel' | translate }}</span>
+            <select
+              class="msd-select"
+              [value]="warehouseFilter()"
+              (change)="onWarehouseChange($any($event.target).value)"
+            >
+              <option value="">{{ 'inventoryMrpShortageDashboard.filterWarehouseAll' | translate }}</option>
+              @for (w of warehouses(); track w.publicId) {
+                <option [value]="w.publicId">
+                  {{ i18n.lang() === 'en' ? (w.nameEn || w.code) : (w.nameAr || w.code) }}
+                </option>
+              }
+            </select>
+          </label>
+
+          <label class="msd-field">
+            <span class="msd-field__label">{{ 'inventoryMrpShortageDashboard.filterStatusLabel' | translate }}</span>
+            <select
+              class="msd-select"
+              [value]="shortageStatusFilter()"
+              (change)="onShortageStatusChange($any($event.target).value)"
+            >
+              <option [value]="MrpShortageStatusFilter.BelowMinimum">
+                {{ 'inventoryMrpShortageDashboard.filterStatusBelowMinimum' | translate }}
+              </option>
+              <option [value]="MrpShortageStatusFilter.ZeroStock">
+                {{ 'inventoryMrpShortageDashboard.filterStatusZeroStock' | translate }}
+              </option>
+              <option [value]="MrpShortageStatusFilter.All">
+                {{ 'inventoryMrpShortageDashboard.filterStatusAll' | translate }}
+              </option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="msd-kpis">
+        <article class="msd-kpi msd-kpi--total">
+          <span class="msd-kpi__label">{{ 'inventoryMrpShortageDashboard.kpiTotalShortages' | translate }}</span>
+          <div class="msd-kpi__body">
+            <span class="msd-kpi__value">{{ (dashboard()?.summary?.totalShortages ?? 0) | number: '2.0-0' }}</span>
+            <span class="msd-kpi__hint">{{ 'inventoryMrpShortageDashboard.kpiTotalHint' | translate }}</span>
+          </div>
+        </article>
+        <article class="msd-kpi msd-kpi--critical">
+          <span class="msd-kpi__label">{{ 'inventoryMrpShortageDashboard.kpiCriticalZero' | translate }}</span>
+          <div class="msd-kpi__body">
+            <span class="msd-kpi__value">{{ (dashboard()?.summary?.criticalZeroCount ?? 0) | number: '2.0-0' }}</span>
+            <span class="msd-kpi__hint">{{ 'inventoryMrpShortageDashboard.kpiCriticalHint' | translate }}</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    @if (loading() && !dashboard()) {
+      <p class="msd-loading">{{ 'inventoryMrpShortageDashboard.loading' | translate }}</p>
+    } @else {
+      <div class="surface-card msd-table-card" [class.msd-table-card--busy]="loading()">
+        <div class="msd-table-scroll">
+          <table class="msd-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'inventoryMrpShortageDashboard.colProduct' | translate }}</th>
+                <th scope="col">{{ 'inventoryMrpShortageDashboard.colWarehouse' | translate }}</th>
+                <th scope="col" class="msd-table__th-num">{{ 'inventoryMrpShortageDashboard.colBalance' | translate }}</th>
+                <th scope="col" class="msd-table__th-num">{{ 'inventoryMrpShortageDashboard.colMin' | translate }}</th>
+                <th scope="col" class="msd-table__th-num">{{ 'inventoryMrpShortageDashboard.colRequired' | translate }}</th>
+                <th scope="col">{{ 'inventoryMrpShortageDashboard.colSuggestedAction' | translate }}</th>
+                <th scope="col" class="msd-table__th-actions">{{ 'inventoryMrpShortageDashboard.colOperations' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (!loading() && pageSlice().slice.length === 0) {
+                <tr>
+                  <td colspan="7" class="msd-table__empty">{{ 'inventoryMrpShortageDashboard.empty' | translate }}</td>
+                </tr>
+              }
+              @for (row of pageSlice().slice; track row.productPublicId + ':' + row.warehousePublicId) {
+                <tr class="msd-table__row">
+                  <td>
+                    <div class="msd-product-cell">
+                      <span class="msd-product-thumb" aria-hidden="true">
+                        <span class="material-symbols-outlined" translate="no">inventory_2</span>
+                      </span>
+                      <span>
+                        <span class="msd-product-name">{{ row.productLabel }}</span>
+                        <span class="msd-product-code">{{ row.productCode }}</span>
+                      </span>
+                    </div>
+                  </td>
+                  <td>{{ row.warehouseLabel }}</td>
+                  <td class="msd-table__num">
+                    <span [class]="balanceClass(row)">{{ row.availableQty | number: '1.0-2' }}</span>
+                  </td>
+                  <td class="msd-table__num msd-table__mono">{{ row.minQty | number: '1.0-2' }}</td>
+                  <td class="msd-table__num msd-table__mono msd-table__required">{{ row.requiredQty | number: '1.0-2' }}</td>
+                  <td>
+                    <span [class]="actionClass(row.actionType)">
+                      {{ actionTypeLabelKey(row.actionType) | translate }}
+                    </span>
+                  </td>
+                  <td class="msd-table__actions">
+                    @if (row.actionType === ReorderingActionType.CreatePurchaseRequest) {
+                      <a class="msd-row-btn msd-row-btn--primary" routerLink="/app/purchases/requests/new">
+                        {{ 'inventoryMrpShortageDashboard.createPo' | translate }}
+                      </a>
+                    } @else {
+                      <a class="msd-row-btn msd-row-btn--secondary" routerLink="/app/manufacturing/production-orders/new">
+                        {{ 'inventoryMrpShortageDashboard.createMo' | translate }}
+                      </a>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="app-pagination app-pagination--in-card">
+          <p>
+            {{
+              'inventoryMrpShortageDashboard.pagination'
+                | translate: { from: pageSlice().from, to: pageSlice().to, total: dashboard()?.items?.totalCount ?? 0 }
+            }}
+          </p>
+          <nav class="app-pagination__nav" [attr.aria-label]="'inventoryMrpShortageDashboard.paginationAria' | translate">
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx <= 0 || loading()"
+              (click)="goToPage(pageSlice().idx)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_right</span>
+            </button>
+            @for (p of pageNumbers(); track p) {
+              <button
+                type="button"
+                class="app-pagination__btn"
+                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
+                [disabled]="loading()"
+                (click)="goToPage(p)"
+              >
+                {{ p }}
+              </button>
+            }
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx + 1 >= (dashboard()?.items?.totalPages ?? 0) || loading()"
+              (click)="goToPage(pageSlice().idx + 2)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_left</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <section class="msd-analytics">
+        <article class="surface-card msd-panel msd-panel--categories">
+          <h2 class="msd-panel__title">{{ 'inventoryMrpShortageDashboard.categoryTitle' | translate }}</h2>
+          <div class="msd-category-list">
+            @for (cat of dashboard()?.categoryDistribution ?? []; track cat.productType) {
+              <div class="msd-category-row">
+                <span class="msd-category-row__label">{{ productTypeLabelKey(cat.productType) | translate }}</span>
+                <div class="msd-category-row__bar-wrap">
+                  <span class="msd-category-row__bar" [style.width.%]="cat.percent"></span>
+                </div>
+                <span class="msd-category-row__percent">{{ cat.percent | number: '1.0-1' }}%</span>
+              </div>
+            }
+            @if ((dashboard()?.categoryDistribution?.length ?? 0) === 0) {
+              <p class="msd-muted">{{ 'inventoryMrpShortageDashboard.noChartData' | translate }}</p>
+            }
+          </div>
+        </article>
+
+        <article class="surface-card msd-panel msd-panel--forecast">
+          <div class="msd-panel__head">
+            <div>
+              <h2 class="msd-panel__title">{{ 'inventoryMrpShortageDashboard.forecastTitle' | translate }}</h2>
+              <p class="msd-panel__subtitle">{{ 'inventoryMrpShortageDashboard.forecastSubtitle' | translate }}</p>
+            </div>
+            <span class="material-symbols-outlined msd-panel__icon" translate="no">trending_up</span>
+          </div>
+          <div class="msd-forecast-chart" role="img" [attr.aria-label]="'inventoryMrpShortageDashboard.forecastTitle' | translate">
+            @for (point of dashboard()?.weeklyForecast ?? []; track point.date) {
+              <div class="msd-forecast-bar-wrap">
+                <span class="msd-forecast-bar__value">{{ point.shortageQty | number: '1.0-0' }}</span>
+                <span
+                  class="msd-forecast-bar"
+                  [style.height.%]="forecastBarHeight(point.shortageQty, forecastChartMax())"
+                  [attr.title]="dayLabel(i18n, point)"
+                ></span>
+                <span class="msd-forecast-bar__label">{{ dayLabel(i18n, point) }}</span>
+              </div>
+            }
+          </div>
+        </article>
+      </section>
+    }
+  }
+</div>

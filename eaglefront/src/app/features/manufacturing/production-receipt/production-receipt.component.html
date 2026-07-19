@@ -1,0 +1,224 @@
+<div class="mpr-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="mpr-banner mpr-banner--warn">{{ 'manufacturingProductionReceipt.noPermission' | translate }}</div>
+  } @else {
+    <header class="mpr-topbar">
+      <div class="mpr-topbar__nav">
+        <button type="button" class="mpr-icon-btn" (click)="backToHub()">
+          <span class="material-symbols-outlined" translate="no">arrow_back</span>
+        </button>
+        <nav class="mpr-breadcrumb" aria-label="Breadcrumb">
+          <a routerLink="/app/manufacturing/production-orders">{{ 'manufacturingProductionReceipt.breadcrumbProduction' | translate }}</a>
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          <a routerLink="/app/manufacturing/production-receipt">{{ 'manufacturingProductionReceipt.breadcrumbReceiptHub' | translate }}</a>
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          <span class="mpr-breadcrumb__current">{{ 'manufacturingProductionReceipt.breadcrumbCurrent' | translate }}</span>
+        </nav>
+      </div>
+      <div class="mpr-topbar__actions">
+        <button type="button" class="mpr-btn mpr-btn--primary" [disabled]="!canSubmit()" (click)="confirmReceipt()">
+          {{ 'manufacturingProductionReceipt.confirmReceipt' | translate }}
+        </button>
+        <button type="button" class="mpr-btn mpr-btn--outline" (click)="backToHub()">
+          {{ 'manufacturingProductionReceipt.discard' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mpr-banner mpr-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (message()) {
+      <div class="mpr-banner mpr-banner--ok" role="status">{{ message() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="mpr-loading">{{ 'manufacturingProductionReceipt.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <section class="mpr-hero">
+        <div>
+          <h1>{{ 'manufacturingProductionReceipt.pageTitle' | translate }}</h1>
+          <p>{{ 'manufacturingProductionReceipt.pageSubtitle' | translate }}</p>
+          <p class="mpr-hero__order">
+            {{ 'manufacturingProductionReceipt.orderSubtitle' | translate: { documentNo: d.documentNo } }}
+          </p>
+        </div>
+        <div class="mpr-workstation surface-card">
+          <span class="material-symbols-outlined mpr-workstation__icon" translate="no">precision_manufacturing</span>
+          <div>
+            <p class="mpr-workstation__label">{{ 'manufacturingProductionReceipt.targetWorkstation' | translate }}</p>
+            <p class="mpr-workstation__value">{{ workstationLabel() }}</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="mpr-grid">
+        <section class="surface-card mpr-metrics">
+          <h2>
+            <span class="material-symbols-outlined" translate="no">inventory</span>
+            {{ 'manufacturingProductionReceipt.metricsTitle' | translate }}
+          </h2>
+          <div class="mpr-metrics__row">
+            <label class="mpr-field">
+              <span>{{ 'manufacturingProductionReceipt.producedQty' | translate }}</span>
+              <div class="mpr-qty-input">
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  [value]="producedQty()"
+                  (input)="onProducedQtyChange($any($event.target).value)"
+                />
+                <span>PCS</span>
+              </div>
+              @if (producedQtyError(); as err) {
+                <small class="mpr-field-error">{{ validationMessage(err) }}</small>
+              }
+            </label>
+            <label class="mpr-field mpr-field--scrap">
+              <span>{{ 'manufacturingProductionReceipt.scrapQty' | translate }}</span>
+              <div class="mpr-qty-input">
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  [value]="scrapQty()"
+                  (input)="onScrapQtyChange($any($event.target).value)"
+                />
+                <span>PCS</span>
+              </div>
+            </label>
+          </div>
+          <div class="mpr-metrics__row">
+            <label class="mpr-field">
+              <span>{{ 'manufacturingProductionReceipt.reasonCode' | translate }}</span>
+              <select [value]="reasonCode()" (change)="onReasonCodeChange($any($event.target).value)">
+                <option value="">{{ 'manufacturingProductionReceipt.reasonPlaceholder' | translate }}</option>
+                @for (code of reasonCodes; track code) {
+                  <option [value]="code">{{ reasonCodeLabelKey(code) | translate }}</option>
+                }
+              </select>
+              @if (scrapReasonError(); as err) {
+                <small class="mpr-field-error">{{ validationMessage(err) }}</small>
+              }
+            </label>
+            @if (product()?.hasBatch) {
+              <label class="mpr-field">
+                <span>{{ 'manufacturingProductionReceipt.lotSerial' | translate }}</span>
+                <div class="mpr-lot-row">
+                  <input
+                    type="text"
+                    [value]="batchNo()"
+                    (input)="onBatchNoChange($any($event.target).value)"
+                    [attr.placeholder]="'manufacturingProductionReceipt.lotPlaceholder' | translate"
+                  />
+                  <button type="button" class="mpr-icon-btn" disabled>
+                    <span class="material-symbols-outlined" translate="no">barcode_scanner</span>
+                  </button>
+                </div>
+                @if (batchError(); as err) {
+                  <small class="mpr-field-error">{{ validationMessage(err) }}</small>
+                }
+              </label>
+            }
+          </div>
+        </section>
+
+        <aside class="mpr-sidebar">
+          <section class="surface-card mpr-summary">
+            <h3>{{ 'manufacturingProductionReceipt.orderReference' | translate }}</h3>
+            <dl>
+              <div><dt>{{ 'manufacturingProductionReceipt.refProduct' | translate }}</dt><dd>{{ productLabel() }}</dd></div>
+              <div><dt>{{ 'manufacturingProductionReceipt.refPlannedQty' | translate }}</dt><dd>{{ formatQty(d.plannedQty) }} PCS</dd></div>
+              <div><dt>{{ 'manufacturingProductionReceipt.refPreviouslyReceived' | translate }}</dt><dd>{{ formatQty(d.actualProducedQty) }} PCS</dd></div>
+              <div class="mpr-summary__remaining"><dt>{{ 'manufacturingProductionReceipt.refRemaining' | translate }}</dt><dd>{{ formatQty(remainingQty()) }} PCS</dd></div>
+            </dl>
+          </section>
+          <section class="surface-card mpr-visual">
+            <div class="mpr-visual__placeholder">
+              <span class="material-symbols-outlined" translate="no">memory</span>
+            </div>
+            <p>{{ 'manufacturingProductionReceipt.visualHint' | translate: { productCode: product()?.code || '—' } }}</p>
+          </section>
+        </aside>
+      </div>
+
+      @if (byProductRows().length > 0) {
+        <section class="surface-card mpr-byproducts">
+          <header class="mpr-byproducts__head">
+            <h2>
+              <span class="material-symbols-outlined" translate="no">rebase_edit</span>
+              {{ 'manufacturingProductionReceipt.byProductsTitle' | translate }}
+            </h2>
+          </header>
+          <div class="mpr-table-scroll">
+            <table class="mpr-table">
+              <thead>
+                <tr>
+                  <th>{{ 'manufacturingProductionReceipt.colProductCode' | translate }}</th>
+                  <th>{{ 'manufacturingProductionReceipt.colDescription' | translate }}</th>
+                  <th>{{ 'manufacturingProductionReceipt.colDestinationWarehouse' | translate }}</th>
+                  <th>{{ 'manufacturingProductionReceipt.colQuantity' | translate }}</th>
+                  <th>{{ 'manufacturingProductionReceipt.colUnit' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of byProductRows(); track row.component.publicId) {
+                  <tr>
+                    <td class="mpr-mono">{{ row.component.productCode }}</td>
+                    <td>{{ componentName(row.component) }}</td>
+                    <td>
+                      <select
+                        [value]="row.destinationWarehousePublicId"
+                        (change)="onByProductWarehouseChange(row.component.publicId, $any($event.target).value)"
+                      >
+                        @for (wh of warehouses(); track wh.publicId) {
+                          <option [value]="wh.publicId">{{ warehouseLabel(wh.publicId) }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        class="mpr-table-qty"
+                        [value]="row.receivedQty"
+                        (input)="onByProductQtyChange(row.component.publicId, $any($event.target).value)"
+                      />
+                    </td>
+                    <td>{{ row.component.unitCode || '—' }}</td>
+                  </tr>
+                  @if (row.validationError; as err) {
+                    <tr>
+                      <td colspan="5" class="mpr-field-error">{{ validationMessage(err) }}</td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+
+      <label class="mpr-notes surface-card">
+        <span>{{ 'manufacturingProductionReceipt.notesLabel' | translate }}</span>
+        <textarea
+          rows="4"
+          [value]="notes()"
+          (input)="onNotesChange($any($event.target).value)"
+          [attr.placeholder]="'manufacturingProductionReceipt.notesPlaceholder' | translate"
+        ></textarea>
+      </label>
+
+      <footer class="mpr-footer surface-card">
+        <p>{{ 'manufacturingProductionReceipt.verifiedBy' | translate }}</p>
+        <label class="mpr-auto-moves">
+          <input type="checkbox" checked disabled />
+          <span>{{ 'manufacturingProductionReceipt.autoGenerateMoves' | translate }}</span>
+        </label>
+        <small>{{ 'manufacturingProductionReceipt.autoGenerateMovesHint' | translate }}</small>
+      </footer>
+    }
+  }
+</div>

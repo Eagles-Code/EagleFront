@@ -24,7 +24,7 @@
     <form class="surface-card prm-form" [formGroup]="form" (ngSubmit)="save()">
       <label class="prm-field">
         <span class="prm-field__label">{{ 'payrollForm.branch' | translate }} *</span>
-        <select class="prm-select" formControlName="branchPublicId">
+        <select class="prm-input" formControlName="branchPublicId">
           <option value="">{{ 'payrollForm.selectBranch' | translate }}</option>
           @for (b of branches(); track b.publicId) {
             <option [value]="b.publicId">{{ branchLabel(b) }}</option>

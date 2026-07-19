@@ -131,8 +131,8 @@
                     <td class="hr-mono">{{ rule.code }}</td>
                     <td>{{ rule.name }}</td>
                     <td>{{ rule.categoryCode || rule.categoryName }}</td>
-                    <td>{{ rule.conditionType }}</td>
-                    <td>{{ rule.amountType }}</td>
+                    <td>{{ conditionTypeLabel(rule.conditionType) }}</td>
+                    <td>{{ amountTypeLabel(rule.amountType) }}</td>
                     <td>{{ (rule.appearsOnPayslip ? 'payrollSetup.common.yes' : 'payrollSetup.common.no') | translate }}</td>
                   </tr>
                 }

@@ -1,0 +1,318 @@
+<div class="mpow-page">
+  @if (!hasCreatePermission()) {
+    <div class="mpow-banner mpow-banner--warn">{{ 'manufacturingProductionOrderWizard.noPermission' | translate }}</div>
+  } @else if (loading()) {
+    <p class="mpow-loading">{{ 'manufacturingProductionOrderWizard.loading' | translate }}</p>
+  } @else {
+    <header class="mpow-header surface-card">
+      <div class="mpow-header__title">
+        <span class="material-symbols-outlined" translate="no">factory</span>
+        <h1>{{ 'manufacturingProductionOrderWizard.title' | translate }}</h1>
+      </div>
+      <div class="mpow-header__actions">
+        <button type="button" class="mpow-btn mpow-btn--primary" [disabled]="saving()" (click)="saveDraft()">
+          {{ 'manufacturingProductionOrderWizard.save' | translate }}
+        </button>
+        <button type="button" class="mpow-btn mpow-btn--icon" (click)="closeWizard()" [attr.aria-label]="'manufacturingProductionOrderWizard.close' | translate">
+          <span class="material-symbols-outlined" translate="no">close</span>
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mpow-banner mpow-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <nav class="mpow-stepper" aria-label="wizard steps">
+      <button
+        type="button"
+        class="mpow-stepper__step"
+        [class.mpow-stepper__step--active]="step() === 1"
+        [class.mpow-stepper__step--done]="step() > 1"
+        (click)="goToStep(1)"
+      >
+        <span class="mpow-stepper__num">1</span>
+        <span>{{ 'manufacturingProductionOrderWizard.step1Title' | translate }}</span>
+      </button>
+      <span class="mpow-stepper__sep">/</span>
+      <button
+        type="button"
+        class="mpow-stepper__step"
+        [class.mpow-stepper__step--active]="step() === 2"
+        [class.mpow-stepper__step--done]="step() > 2"
+        (click)="goToStep(2)"
+      >
+        <span class="mpow-stepper__num">2</span>
+        <span>{{ 'manufacturingProductionOrderWizard.step2Title' | translate }}</span>
+      </button>
+      <span class="mpow-stepper__sep">/</span>
+      <button
+        type="button"
+        class="mpow-stepper__step"
+        [class.mpow-stepper__step--active]="step() === 3"
+        [class.mpow-stepper__step--done]="step() > 3"
+      >
+        <span class="mpow-stepper__num">3</span>
+        <span>{{ 'manufacturingProductionOrderWizard.step3Title' | translate }}</span>
+      </button>
+    </nav>
+
+    <section class="mpow-panel surface-card">
+      @if (step() === 1) {
+        <div class="mpow-step-intro">
+          <h2>{{ 'manufacturingProductionOrderWizard.step1Heading' | translate }}</h2>
+          <p>{{ 'manufacturingProductionOrderWizard.step1Hint' | translate }}</p>
+        </div>
+
+        <form [formGroup]="step1Form" class="mpow-form-grid">
+          <label class="mpow-field">
+            <span>{{ 'manufacturingProductionOrderWizard.finishedProduct' | translate }}</span>
+            <select formControlName="productPublicId">
+              <option value="">{{ 'manufacturingProductionOrderWizard.selectProduct' | translate }}</option>
+              @for (p of products(); track p.publicId) {
+                <option [value]="p.publicId">{{ productLabel(p) }}</option>
+              }
+            </select>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="step1Form.controls.productPublicId"
+              [errorKeys]="{ required: 'manufacturingProductionOrderWizard.productRequired' }"
+            />
+          </label>
+
+          <label class="mpow-field">
+            <span>{{ 'manufacturingProductionOrderWizard.bomLabel' | translate }}</span>
+            <input type="text" readonly [value]="bomLabel()" class="mpow-field__readonly" />
+            @if (resolvedBom()) {
+              <span class="mpow-badge mpow-badge--active">{{ 'manufacturingProductionOrderWizard.bomActive' | translate }}</span>
+            }
+          </label>
+          @if (bomWarning()) {
+            <div class="mpow-banner mpow-banner--warn mpow-bom-warning" role="status">{{ bomWarning() }}</div>
+          }
+        </form>
+
+        <div class="mpow-bom-table-wrap">
+          <div class="mpow-bom-table-head">
+            <h3>{{ 'manufacturingProductionOrderWizard.bomDetailsTitle' | translate }}</h3>
+            @if (resolvedBom()) {
+              <span class="mpow-badge mpow-badge--active">{{ 'manufacturingProductionOrderWizard.bomActive' | translate }}</span>
+            }
+          </div>
+          @if (bomLoading()) {
+            <p class="mpow-muted">{{ 'manufacturingProductionOrderWizard.bomLoading' | translate }}</p>
+          } @else {
+            <table class="mpow-bom-table">
+              <thead>
+                <tr>
+                  <th>{{ 'manufacturingProductionOrderWizard.colComponent' | translate }}</th>
+                  <th class="mpow-bom-table__num">{{ 'manufacturingProductionOrderWizard.colQtyPerUnit' | translate }}</th>
+                  <th>{{ 'manufacturingProductionOrderWizard.colUnit' | translate }}</th>
+                  <th class="mpow-bom-table__num">{{ 'manufacturingProductionOrderWizard.colAvailableStock' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @if (bomLines().length === 0) {
+                  <tr>
+                    <td colspan="4" class="mpow-bom-table__empty">{{ 'manufacturingProductionOrderWizard.noBomLines' | translate }}</td>
+                  </tr>
+                }
+                @for (row of bomLines(); track row.componentProductPublicId + row.level) {
+                  <tr>
+                    <td>{{ componentName(row) }}</td>
+                    <td class="mpow-bom-table__num">{{ row.qty | number: '1.2-4' }}</td>
+                    <td>{{ row.unitLabel }}</td>
+                    <td class="mpow-bom-table__num">
+                      @if (row.availableQty === null) {
+                        <span class="mpow-muted">—</span>
+                      } @else {
+                        <span [class.mpow-stock--ok]="row.stockClass === 'ok'" [class.mpow-stock--low]="row.stockClass === 'low'">
+                          {{ row.availableQty | number: '1.0-2' }}
+                        </span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      } @else if (step() === 2) {
+        <div class="mpow-step-intro">
+          <h2>{{ 'manufacturingProductionOrderWizard.step2Heading' | translate }}</h2>
+          <p>{{ 'manufacturingProductionOrderWizard.step2Hint' | translate }}</p>
+        </div>
+
+        <form [formGroup]="step2Form" class="mpow-form-grid mpow-form-grid--3">
+          <label class="mpow-field">
+            <span>{{ 'manufacturingProductionOrderWizard.branch' | translate }}</span>
+            <select formControlName="branchPublicId">
+              <option value="">{{ 'manufacturingProductionOrderWizard.selectBranch' | translate }}</option>
+              @for (b of branches(); track b.publicId) {
+                <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+              }
+            </select>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="step2Form.controls.branchPublicId"
+              [errorKeys]="{ required: 'manufacturingProductionOrderWizard.branchRequired' }"
+            />
+          </label>
+
+          <label class="mpow-field">
+            <span>{{ 'manufacturingProductionOrderWizard.plannedQty' | translate }}</span>
+            <input type="number" formControlName="plannedQty" min="0.0001" step="any" />
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="step2Form.controls.plannedQty"
+              [errorKeys]="{ required: 'manufacturingProductionOrderWizard.qtyRequired', min: 'manufacturingProductionOrderWizard.qtyRequired' }"
+            />
+          </label>
+
+          <label class="mpow-field">
+            <span>{{ 'manufacturingProductionOrderWizard.costCenter' | translate }}</span>
+            <select formControlName="costCenterPublicId">
+              <option value="">{{ 'manufacturingProductionOrderWizard.optional' | translate }}</option>
+              @for (c of costCenters(); track c.publicId) {
+                <option [value]="c.publicId">{{ costCenterLabel(c) }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="mpow-field">
+            <span>{{ 'manufacturingProductionOrderWizard.plannedStartDate' | translate }}</span>
+            <input type="date" formControlName="plannedStartDate" />
+          </label>
+
+          <label class="mpow-field">
+            <span>{{ 'manufacturingProductionOrderWizard.plannedEndDate' | translate }}</span>
+            <input type="date" formControlName="plannedEndDate" />
+          </label>
+        </form>
+
+        <div class="mpow-warehouse-panel">
+          <div class="mpow-warehouse-panel__form">
+            <h3>
+              <span class="material-symbols-outlined" translate="no">inventory_2</span>
+              {{ 'manufacturingProductionOrderWizard.warehouseSection' | translate }}
+            </h3>
+            <form [formGroup]="step2Form" class="mpow-form-grid">
+              <label class="mpow-field">
+                <span>{{ 'manufacturingProductionOrderWizard.sourceWarehouse' | translate }}</span>
+                <select formControlName="sourceWarehousePublicId">
+                  <option value="">{{ 'manufacturingProductionOrderWizard.selectWarehouse' | translate }}</option>
+                  @for (w of warehouses(); track w.publicId) {
+                    <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
+                  }
+                </select>
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="step2Form.controls.sourceWarehousePublicId"
+                  [errorKeys]="{ required: 'manufacturingProductionOrderWizard.sourceWarehouseRequired' }"
+                />
+              </label>
+              <label class="mpow-field">
+                <span>{{ 'manufacturingProductionOrderWizard.targetWarehouse' | translate }}</span>
+                <select formControlName="targetWarehousePublicId">
+                  <option value="">{{ 'manufacturingProductionOrderWizard.selectWarehouse' | translate }}</option>
+                  @for (w of warehouses(); track w.publicId) {
+                    <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
+                  }
+                </select>
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="step2Form.controls.targetWarehousePublicId"
+                  [errorKeys]="{ required: 'manufacturingProductionOrderWizard.targetWarehouseRequired' }"
+                />
+              </label>
+            </form>
+          </div>
+          <div class="mpow-warehouse-panel__info">
+            <p>{{ 'manufacturingProductionOrderWizard.warehouseHint' | translate }}</p>
+            @if (estimatedHours() !== null) {
+              <div class="mpow-info-box">
+                <span class="material-symbols-outlined" translate="no">info</span>
+                <span>{{ 'manufacturingProductionOrderWizard.estimatedHours' | translate: { hours: estimatedHours() ?? 0 } }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      } @else {
+        <div class="mpow-step-intro">
+          <h2>{{ 'manufacturingProductionOrderWizard.step3Heading' | translate }}</h2>
+          <p>{{ 'manufacturingProductionOrderWizard.step3Hint' | translate }}</p>
+        </div>
+
+        <div class="mpow-summary-grid">
+          <article class="mpow-summary-card">
+            <h3>
+              <span class="material-symbols-outlined" translate="no">description</span>
+              {{ 'manufacturingProductionOrderWizard.summaryProduct' | translate }}
+            </h3>
+            <dl>
+              <div><dt>{{ 'manufacturingProductionOrderWizard.summaryProductLabel' | translate }}</dt><dd>{{ summaryProductName() }}</dd></div>
+              <div><dt>{{ 'manufacturingProductionOrderWizard.plannedQty' | translate }}</dt><dd>{{ step2Form.controls.plannedQty.value | number: '1.2-4' }}</dd></div>
+              <div><dt>{{ 'manufacturingProductionOrderWizard.bomLabel' | translate }}</dt><dd>{{ bomLabel() }}</dd></div>
+            </dl>
+          </article>
+
+          <article class="mpow-summary-card">
+            <h3>
+              <span class="material-symbols-outlined" translate="no">calendar_today</span>
+              {{ 'manufacturingProductionOrderWizard.summarySchedule' | translate }}
+            </h3>
+            <dl>
+              <div><dt>{{ 'manufacturingProductionOrderWizard.plannedStartDate' | translate }}</dt><dd>{{ step2Form.controls.plannedStartDate.value || '—' }}</dd></div>
+              <div><dt>{{ 'manufacturingProductionOrderWizard.plannedEndDate' | translate }}</dt><dd>{{ step2Form.controls.plannedEndDate.value || '—' }}</dd></div>
+            </dl>
+          </article>
+
+          <article class="mpow-summary-card mpow-summary-card--wide">
+            <h3>
+              <span class="material-symbols-outlined" translate="no">inventory_2</span>
+              {{ 'manufacturingProductionOrderWizard.warehouseSection' | translate }}
+            </h3>
+            <dl>
+              <div><dt>{{ 'manufacturingProductionOrderWizard.sourceWarehouse' | translate }}</dt><dd>{{ selectedWarehouseLabel(step2Form.controls.sourceWarehousePublicId.value) }}</dd></div>
+              <div><dt>{{ 'manufacturingProductionOrderWizard.targetWarehouse' | translate }}</dt><dd>{{ selectedWarehouseLabel(step2Form.controls.targetWarehousePublicId.value) }}</dd></div>
+            </dl>
+          </article>
+
+          <article class="mpow-ready-card">
+            <div class="mpow-ready-card__head">
+              <span class="material-symbols-outlined" translate="no">verified_user</span>
+              <strong>{{ 'manufacturingProductionOrderWizard.readyToIssue' | translate }}</strong>
+            </div>
+            <p>{{ 'manufacturingProductionOrderWizard.readyHint' | translate }}</p>
+          </article>
+        </div>
+      }
+    </section>
+
+    <footer class="mpow-footer surface-card">
+      <button
+        type="button"
+        class="mpow-btn mpow-btn--secondary"
+        [class.mpow-btn--hidden]="step() === 1"
+        [disabled]="step() === 1"
+        (click)="prevStep()"
+      >
+        <span class="material-symbols-outlined" translate="no">arrow_forward</span>
+        {{ 'manufacturingProductionOrderWizard.back' | translate }}
+      </button>
+      <div class="mpow-footer__nav">
+        @if (step() < 3) {
+          <button type="button" class="mpow-btn mpow-btn--primary" (click)="nextStep()">
+            {{ 'manufacturingProductionOrderWizard.next' | translate }}
+            <span class="material-symbols-outlined" translate="no">arrow_back</span>
+          </button>
+        } @else {
+          <button type="button" class="mpow-btn mpow-btn--success" [disabled]="saving()" (click)="confirmAndIssue()">
+            {{ 'manufacturingProductionOrderWizard.confirmIssue' | translate }}
+            <span class="material-symbols-outlined" translate="no">send</span>
+          </button>
+        }
+      </div>
+    </footer>
+  }
+</div>

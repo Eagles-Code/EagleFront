@@ -69,6 +69,10 @@ export class InventoryBatchesService {
     let params = new HttpParams()
       .set('PageNumber', String(query.pageNumber))
       .set('PageSize', String(query.pageSize));
+    const search = query.search?.trim();
+    if (search) {
+      params = params.set('Search', search);
+    }
     const wh = query.warehousePublicId?.trim();
     if (wh) {
       params = params.set('WarehousePublicId', wh);

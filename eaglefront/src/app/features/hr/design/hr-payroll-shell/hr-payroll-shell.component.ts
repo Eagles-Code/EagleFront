@@ -26,14 +26,14 @@ export class HrPayrollShellComponent {
 
   protected readonly nav: HrPayrollNavItem[] = [
     { path: 'runs', labelKey: 'payrollShell.navRuns', icon: 'payments', permission: PAYROLL_PERMISSIONS.view },
-    { path: 'work-entries', labelKey: 'Work Entries', icon: 'pending_actions', permission: PAYROLL_PERMISSIONS.view },
-    { path: 'structure-types', labelKey: 'Structure Types', icon: 'schema', permission: PAYROLL_PERMISSIONS.view },
-    { path: 'structures', labelKey: 'Salary Structures', icon: 'account_tree', permission: PAYROLL_PERMISSIONS.view },
-    { path: 'rule-categories', labelKey: 'Rule Categories', icon: 'category', permission: PAYROLL_PERMISSIONS.view },
-    { path: 'rules', labelKey: 'Salary Rules', icon: 'rule', permission: PAYROLL_PERMISSIONS.view },
-    { path: 'rule-parameters', labelKey: 'Rule Parameters', icon: 'tune', permission: PAYROLL_PERMISSIONS.view },
-    { path: 'work-entry-types', labelKey: 'Work Entry Types', icon: 'schedule', permission: PAYROLL_PERMISSIONS.view },
-    { path: 'other-input-types', labelKey: 'Other Input Types', icon: 'input', permission: PAYROLL_PERMISSIONS.view },
+    { path: 'work-entries', labelKey: 'payrollShell.navWorkEntries', icon: 'pending_actions', permission: PAYROLL_PERMISSIONS.view },
+    { path: 'structure-types', labelKey: 'payrollShell.navStructureTypes', icon: 'schema', permission: PAYROLL_PERMISSIONS.view },
+    { path: 'structures', labelKey: 'payrollShell.navStructures', icon: 'account_tree', permission: PAYROLL_PERMISSIONS.view },
+    { path: 'rule-categories', labelKey: 'payrollShell.navRuleCategories', icon: 'category', permission: PAYROLL_PERMISSIONS.view },
+    { path: 'rules', labelKey: 'payrollShell.navSalaryRules', icon: 'rule', permission: PAYROLL_PERMISSIONS.view },
+    { path: 'rule-parameters', labelKey: 'payrollShell.navRuleParameters', icon: 'tune', permission: PAYROLL_PERMISSIONS.view },
+    { path: 'work-entry-types', labelKey: 'payrollShell.navWorkEntryTypes', icon: 'schedule', permission: PAYROLL_PERMISSIONS.view },
+    { path: 'other-input-types', labelKey: 'payrollShell.navOtherInputTypes', icon: 'input', permission: PAYROLL_PERMISSIONS.view },
     { path: 'reports', labelKey: 'payrollShell.navReports', icon: 'analytics', permission: PAYROLL_PERMISSIONS.view },
     { path: 'settings', labelKey: 'payrollShell.navSettings', icon: 'settings', permission: PAYROLL_PERMISSIONS.view },
   ];

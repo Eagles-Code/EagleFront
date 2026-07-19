@@ -1,0 +1,200 @@
+<div class="mwcf-page" [attr.data-locale]="lang()">
+  @if (!canAccessPage()) {
+    <div class="mwcf-banner mwcf-banner--warn" role="status">
+      {{ 'manufacturingWorkCenterForm.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="mwcf-masthead">
+      <div>
+        <p class="mwcf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
+        <h1 class="mwcf-masthead__title">{{ pageTitleKey() | translate }}</h1>
+        <p class="mwcf-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
+      </div>
+      <div class="mwcf-masthead__actions">
+        <button type="button" class="mwcf-btn mwcf-btn--outline" [disabled]="saving()" (click)="cancel()">
+          {{ 'manufacturingWorkCenterForm.cancel' | translate }}
+        </button>
+        <button
+          type="button"
+          class="mwcf-btn mwcf-btn--primary"
+          [disabled]="!hasSavePermission() || saving() || detailLoading() || catalogLoading()"
+          (click)="save()"
+        >
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'manufacturingWorkCenterForm.save' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mwcf-banner mwcf-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="mwcf-banner mwcf-banner--ok" role="status">{{ success() }}</div>
+    }
+
+    <div class="mwcf-layout" [formGroup]="form">
+      <aside class="mwcf-aside">
+        <section class="surface-card mwcf-system">
+          <h2>
+            <span class="material-symbols-outlined" translate="no">fingerprint</span>
+            {{ 'manufacturingWorkCenterForm.sectionSystem' | translate }}
+          </h2>
+          <label class="mwcf-field">
+            <span class="mwcf-field__label">{{ 'manufacturingWorkCenterForm.code' | translate }}</span>
+            <input type="text" class="mwcf-input mwcf-input--readonly" formControlName="code" readonly />
+            <span class="mwcf-field__hint">{{ 'manufacturingWorkCenterForm.codeHint' | translate }}</span>
+          </label>
+          <div class="app-toggle-row">
+            <div>
+              <span class="app-toggle-row__label">{{ 'manufacturingWorkCenterForm.activityStatus' | translate }}</span>
+              <span class="app-toggle-row__hint">{{ activityStatusHint() }}</span>
+            </div>
+            <label class="app-switch" [class.app-switch--readonly]="isCreate()">
+              <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+              <span class="app-switch__track" aria-hidden="true"></span>
+            </label>
+          </div>
+        </section>
+
+        <section class="mwcf-tips">
+          <h2>
+            <span class="material-symbols-outlined" translate="no">info</span>
+            {{ 'manufacturingWorkCenterForm.tipsTitle' | translate }}
+          </h2>
+          <p>{{ 'manufacturingWorkCenterForm.tipsBody' | translate }}</p>
+        </section>
+      </aside>
+
+      <main class="mwcf-main">
+        @if (detailLoading() || catalogLoading()) {
+          <p class="mwcf-loading">{{ 'manufacturingWorkCenterForm.loadingDetail' | translate }}</p>
+        }
+
+        <section class="surface-card mwcf-card">
+          <h2 class="mwcf-card__title">
+            <span class="material-symbols-outlined" translate="no">info</span>
+            {{ 'manufacturingWorkCenterForm.sectionGeneral' | translate }}
+          </h2>
+          <div class="mwcf-grid">
+            @if (isCreate()) {
+              <label class="mwcf-field">
+                <span class="mwcf-field__label">{{ 'manufacturingWorkCenterForm.branch' | translate }} *</span>
+                <select class="mwcf-input" formControlName="branchPublicId">
+                  <option value="" disabled>{{ 'manufacturingWorkCenterForm.selectBranch' | translate }}</option>
+                  @for (b of branches(); track b.publicId) {
+                    <option [value]="b.publicId">{{ lang() === 'en' ? b.nameEn : b.nameAr }}</option>
+                  }
+                </select>
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.branchPublicId"
+                  [errorKeys]="{ required: 'manufacturingWorkCenterForm.validation.branchRequired' }"
+                />
+              </label>
+            }
+
+            <label class="mwcf-field">
+              <span class="mwcf-field__label">{{ 'manufacturingWorkCenterForm.nameAr' | translate }} *</span>
+              <input type="text" class="mwcf-input" formControlName="nameAr" dir="rtl" maxlength="250" />
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.nameAr"
+                [maxLength]="250"
+                [errorKeys]="{
+                  required: 'manufacturingWorkCenterForm.validation.nameArRequired',
+                  arabicOnly: 'forms.validation.arabicOnly',
+                  maxlength: 'forms.validation.maxLength'
+                }"
+              />
+            </label>
+
+            <label class="mwcf-field">
+              <span class="mwcf-field__label">{{ 'manufacturingWorkCenterForm.nameEn' | translate }} *</span>
+              <input type="text" class="mwcf-input" formControlName="nameEn" dir="ltr" maxlength="250" />
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.nameEn"
+                [maxLength]="250"
+                [errorKeys]="{
+                  required: 'manufacturingWorkCenterForm.validation.nameEnRequired',
+                  englishOnly: 'forms.validation.englishOnly',
+                  maxlength: 'forms.validation.maxLength'
+                }"
+              />
+            </label>
+
+            <label class="mwcf-field mwcf-field--wide">
+              <span class="mwcf-field__label">{{ 'manufacturingWorkCenterForm.maintenanceAsset' | translate }}</span>
+              <select class="mwcf-input" formControlName="linkedMaintenanceAssetPublicId">
+                <option value="">{{ 'manufacturingWorkCenterForm.noMaintenanceAsset' | translate }}</option>
+                @for (asset of assets(); track asset.publicId) {
+                  <option [value]="asset.publicId">{{ assetLabel(asset) }}</option>
+                }
+              </select>
+              @if (assetsLoading()) {
+                <span class="mwcf-field__hint">{{ 'manufacturingWorkCenterForm.loadingAssets' | translate }}</span>
+              }
+            </label>
+          </div>
+        </section>
+
+        <section class="surface-card mwcf-card">
+          <h2 class="mwcf-card__title">
+            <span class="material-symbols-outlined" translate="no">payments</span>
+            {{ 'manufacturingWorkCenterForm.sectionCosting' | translate }}
+          </h2>
+          <div class="mwcf-grid">
+            <label class="mwcf-field">
+              <span class="mwcf-field__label">{{ 'manufacturingWorkCenterForm.hourlyLaborRate' | translate }} *</span>
+              <input type="number" class="mwcf-input" formControlName="hourlyLaborRate" min="0" step="0.01" />
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.hourlyLaborRate"
+                [errorKeys]="{
+                  required: 'manufacturingWorkCenterForm.validation.rateRequired',
+                  min: 'manufacturingWorkCenterForm.validation.rateMin'
+                }"
+              />
+            </label>
+
+            <label class="mwcf-field">
+              <span class="mwcf-field__label">{{ 'manufacturingWorkCenterForm.hourlyOverheadRate' | translate }} *</span>
+              <input type="number" class="mwcf-input" formControlName="hourlyOverheadRate" min="0" step="0.01" />
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.hourlyOverheadRate"
+                [errorKeys]="{
+                  required: 'manufacturingWorkCenterForm.validation.rateRequired',
+                  min: 'manufacturingWorkCenterForm.validation.rateMin'
+                }"
+              />
+            </label>
+          </div>
+        </section>
+
+        <section class="surface-card mwcf-card">
+          <h2 class="mwcf-card__title">
+            <span class="material-symbols-outlined" translate="no">bolt</span>
+            {{ 'manufacturingWorkCenterForm.sectionCapacity' | translate }}
+          </h2>
+          <div class="mwcf-grid">
+            <label class="mwcf-field">
+              <span class="mwcf-field__label">{{ 'manufacturingWorkCenterForm.capacityHoursPerDay' | translate }} *</span>
+              <input type="number" class="mwcf-input" formControlName="capacityHoursPerDay" min="0.1" max="24" step="0.1" />
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.capacityHoursPerDay"
+                [errorKeys]="{
+                  required: 'manufacturingWorkCenterForm.validation.capacityRequired',
+                  min: 'manufacturingWorkCenterForm.validation.capacityMin',
+                  max: 'manufacturingWorkCenterForm.validation.capacityMax'
+                }"
+              />
+            </label>
+          </div>
+        </section>
+      </main>
+    </div>
+  }
+</div>

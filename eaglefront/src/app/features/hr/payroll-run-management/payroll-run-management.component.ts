@@ -46,6 +46,7 @@ export type PayrollStatusFilter = 'all' | '1' | '2' | '3' | '4';
   imports: [RouterLink, TranslatePipe, HrBentoCardComponent],
   templateUrl: './payroll-run-management.component.html',
   styleUrls: ['../payroll-shared.scss', './payroll-run-management.component.scss'],
+  host: { class: 'hr-theme--payroll' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PayrollRunManagementComponent {

@@ -26,6 +26,7 @@ import { resolvePayrollError, todayInputDateValue } from '../payroll.util';
   imports: [ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent],
   templateUrl: './payroll-pay-modal.component.html',
   styleUrls: ['../payroll-shared.scss'],
+  host: { class: 'hr-theme--payroll' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PayrollPayModalComponent {

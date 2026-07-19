@@ -1,0 +1,206 @@
+<div class="mi-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="mi-banner mi-banner--warn">{{ 'manufacturingMaterialIssue.noPermission' | translate }}</div>
+  } @else {
+    <header class="mi-header">
+      <div class="mi-header__main">
+        <nav class="mi-breadcrumb" aria-label="Breadcrumb">
+          <a routerLink="/app/manufacturing/production-orders">{{ 'manufacturingMaterialIssue.breadcrumbProduction' | translate }}</a>
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          <a routerLink="/app/manufacturing/material-issue">{{ 'manufacturingMaterialIssue.breadcrumbIssueHub' | translate }}</a>
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          <span class="mi-breadcrumb__current">{{ 'manufacturingMaterialIssue.breadcrumbCurrent' | translate }}</span>
+        </nav>
+        <h1>{{ 'manufacturingMaterialIssue.pageTitle' | translate }}</h1>
+        @if (detail(); as d) {
+          <p class="mi-header__subtitle">
+            {{ 'manufacturingMaterialIssue.orderSubtitle' | translate: { documentNo: d.documentNo } }}
+          </p>
+        }
+      </div>
+
+      <div class="mi-scan">
+        <label class="mi-scan__label">{{ 'manufacturingMaterialIssue.scanLabel' | translate }}</label>
+        <div class="mi-scan__field">
+          <span class="material-symbols-outlined" translate="no">barcode_scanner</span>
+          <input
+            type="text"
+            [value]="scanInput()"
+            (input)="onScanInput($any($event.target).value)"
+            (keydown)="onScanKeydown($event)"
+            [attr.placeholder]="'manufacturingMaterialIssue.scanPlaceholder' | translate"
+          />
+          <button type="button" class="mi-scan__btn" (click)="applyScan()">
+            <span class="material-symbols-outlined" translate="no">add_circle</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mi-banner mi-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (message()) {
+      <div class="mi-banner mi-banner--ok" role="status">{{ message() }}</div>
+    }
+
+    @if (loading()) {
+      <p class="mi-loading">{{ 'manufacturingMaterialIssue.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <div class="mi-grid">
+        <aside class="mi-sidebar">
+          <section class="surface-card mi-card">
+            <div class="mi-card__head">
+              <h2>{{ 'manufacturingMaterialIssue.progressTitle' | translate }}</h2>
+              <span class="material-symbols-outlined" translate="no">inventory</span>
+            </div>
+            <div class="mi-progress__value">
+              <strong>{{ progress().percent }}%</strong>
+              <span>{{ 'manufacturingMaterialIssue.progressProvided' | translate }}</span>
+            </div>
+            <div class="mi-progress__bar" role="progressbar" [attr.aria-valuenow]="progress().percent" aria-valuemin="0" aria-valuemax="100">
+              <span [style.width.%]="progress().percent"></span>
+            </div>
+            <div class="mi-progress__stats">
+              <div>
+                <span>{{ 'manufacturingMaterialIssue.requiredItems' | translate }}</span>
+                <strong>{{ progress().requiredCount }}</strong>
+              </div>
+              <div>
+                <span>{{ 'manufacturingMaterialIssue.completedItems' | translate }}</span>
+                <strong>{{ progress().completedCount }}</strong>
+              </div>
+            </div>
+          </section>
+
+          <section class="surface-card mi-card">
+            <h2>{{ 'manufacturingMaterialIssue.warehouseTitle' | translate }}</h2>
+            <div class="mi-warehouse">
+              <div class="mi-warehouse__icon">
+                <span class="material-symbols-outlined" translate="no">warehouse</span>
+              </div>
+              <div>
+                <p class="mi-warehouse__name">{{ warehouseLabel() }}</p>
+                <p class="mi-warehouse__hint">{{ 'manufacturingMaterialIssue.warehouseReadOnly' | translate }}</p>
+              </div>
+            </div>
+          </section>
+        </aside>
+
+        <section class="surface-card mi-table-card">
+          <div class="mi-table-card__head">
+            <h2>{{ 'manufacturingMaterialIssue.materialsTitle' | translate }}</h2>
+            <button
+              type="button"
+              class="mi-btn mi-btn--primary"
+              [disabled]="!hasEditPermission() || balancesLoading() || submitting()"
+              (click)="issueAllAvailable()"
+            >
+              <span class="material-symbols-outlined" translate="no">done_all</span>
+              {{ 'manufacturingMaterialIssue.issueAll' | translate }}
+            </button>
+          </div>
+
+          @if (balancesLoading()) {
+            <p class="mi-loading mi-loading--inline">{{ 'manufacturingMaterialIssue.balancesLoading' | translate }}</p>
+          }
+
+          <div class="mi-table-scroll">
+            <table class="mi-table">
+              <thead>
+                <tr>
+                  <th>{{ 'manufacturingMaterialIssue.colItem' | translate }}</th>
+                  <th>{{ 'manufacturingMaterialIssue.colRequired' | translate }}</th>
+                  <th>{{ 'manufacturingMaterialIssue.colAvailable' | translate }}</th>
+                  <th>{{ 'manufacturingMaterialIssue.colIssueQty' | translate }}</th>
+                  <th>{{ 'manufacturingMaterialIssue.colAction' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @if (rows().length === 0) {
+                  <tr>
+                    <td colspan="5" class="mi-empty">{{ 'manufacturingMaterialIssue.noComponents' | translate }}</td>
+                  </tr>
+                } @else {
+                  @for (row of rows(); track row.component.publicId) {
+                    <tr
+                      [class.mi-row--shortage]="isRowShortage(row)"
+                      [class.mi-row--highlight]="row.highlighted"
+                    >
+                      <td>
+                        <div class="mi-item">
+                          <div class="mi-item__icon">
+                            <span class="material-symbols-outlined" translate="no">inventory_2</span>
+                          </div>
+                          <div>
+                            <p class="mi-item__name">{{ componentName(row.component) }}</p>
+                            <p class="mi-item__sku">{{ row.component.productCode }}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="mi-mono">
+                        {{ row.component.remainingQty | number: '1.2-4' }}
+                      </td>
+                      <td>
+                        @if (row.availableQty === null) {
+                          <span class="mi-badge mi-badge--unknown">{{ 'manufacturingMaterialIssue.availableUnknown' | translate }}</span>
+                        } @else if (isRowShortage(row)) {
+                          <span class="mi-badge mi-badge--shortage">
+                            {{ 'manufacturingMaterialIssue.availableShortage' | translate: { qty: formatQty(row.availableQty) } }}
+                          </span>
+                        } @else {
+                          <span class="mi-badge mi-badge--ok">
+                            {{ 'manufacturingMaterialIssue.availableOk' | translate: { qty: formatQty(row.availableQty) } }}
+                          </span>
+                        }
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          class="mi-qty-input"
+                          [class.mi-qty-input--error]="row.validationError"
+                          min="0"
+                          step="any"
+                          [disabled]="!hasEditPermission() || submitting() || row.component.remainingQty <= 0"
+                          [value]="row.issueQty || ''"
+                          (input)="onIssueQtyChange(row.component.publicId, $any($event.target).value)"
+                        />
+                        @if (row.validationError) {
+                          <span class="mi-field-error">{{ row.validationError | translate }}</span>
+                        }
+                      </td>
+                      <td class="mi-action">
+                        @if (isRowShortage(row)) {
+                          <span class="material-symbols-outlined mi-action__warn" translate="no">warning</span>
+                        } @else if (row.component.remainingQty <= 0) {
+                          <span class="material-symbols-outlined mi-action__done" translate="no">check_circle</span>
+                        } @else {
+                          <span class="material-symbols-outlined mi-action__ok" translate="no">check_circle</span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <footer class="mi-footer">
+            <button type="button" class="mi-btn mi-btn--outline" [disabled]="submitting()" (click)="backToHub()">
+              {{ 'manufacturingMaterialIssue.cancel' | translate }}
+            </button>
+            <button
+              type="button"
+              class="mi-btn mi-btn--primary"
+              [disabled]="!canSubmit()"
+              (click)="confirmIssue()"
+            >
+              <span class="material-symbols-outlined" translate="no">task_alt</span>
+              {{ 'manufacturingMaterialIssue.confirm' | translate }}
+            </button>
+          </footer>
+        </section>
+      </div>
+    }
+  }
+</div>

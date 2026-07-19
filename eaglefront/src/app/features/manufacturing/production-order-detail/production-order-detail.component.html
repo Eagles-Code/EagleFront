@@ -1,0 +1,844 @@
+<div class="mpod-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="mpod-banner mpod-banner--warn">{{ 'manufacturingProductionOrderDetail.noPermission' | translate }}</div>
+  } @else {
+    @if (loading()) {
+      <p class="mpod-loading">{{ 'manufacturingProductionOrderDetail.loading' | translate }}</p>
+    } @else if (detail(); as d) {
+      <header class="mpod-header">
+        <nav class="mpod-breadcrumb" aria-label="Breadcrumb">
+          <a routerLink="/app/manufacturing/production-operations">{{ 'manufacturingProductionOrderDetail.breadcrumbHome' | translate }}</a>
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          <a routerLink="/app/manufacturing/production-operations">{{ 'manufacturingProductionOrderDetail.breadcrumbOperationsHub' | translate }}</a>
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          <span class="mpod-breadcrumb__current">#{{ d.documentNo }}</span>
+        </nav>
+
+        <div class="mpod-header__main">
+          <div>
+            <h1>
+              {{ 'manufacturingProductionOrderDetail.pageTitle' | translate }}: #{{ d.documentNo }}
+            </h1>
+            @if (productSubtitle()) {
+              <p class="mpod-header__subtitle">{{ productSubtitle() }}</p>
+            }
+          </div>
+          <div class="mpod-header__meta">
+            <span class="mpo-pill" [class]="statusBadgeClass(d.status)">
+              <span class="mpo-pill__dot" aria-hidden="true"></span>
+              {{ statusLabelKey(d.status) | translate }}
+            </span>
+            <button type="button" class="mpod-icon-btn" (click)="printPage()" [attr.aria-label]="'manufacturingProductionOrderDetail.actionPrint' | translate">
+              <span class="material-symbols-outlined" translate="no">print</span>
+            </button>
+            <button type="button" class="mpod-icon-btn" (click)="sharePage()" [attr.aria-label]="'manufacturingProductionOrderDetail.actionShare' | translate">
+              <span class="material-symbols-outlined" translate="no">share</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="mpod-topbar__actions">
+          @if (canEdit()) {
+            <a class="mpod-btn mpod-btn--outline" [routerLink]="['/app/manufacturing/production-orders', d.publicId, 'edit']">
+              <span class="material-symbols-outlined" translate="no">edit</span>
+              {{ 'manufacturingProductionOrderDetail.actionEdit' | translate }}
+            </a>
+          }
+          @if (canConfirm()) {
+            <button type="button" class="mpod-btn mpod-btn--primary" [disabled]="actionBusy()" (click)="confirmOrder()">
+              <span class="material-symbols-outlined" translate="no">check_circle</span>
+              {{ 'manufacturingProductionOrderDetail.actionConfirm' | translate }}
+            </button>
+          }
+          @if (canRelease()) {
+            <button type="button" class="mpod-btn mpod-btn--primary" [disabled]="actionBusy()" (click)="releaseOrder()">
+              <span class="material-symbols-outlined" translate="no">play_arrow</span>
+              {{ 'manufacturingProductionOrderDetail.actionRelease' | translate }}
+            </button>
+          }
+          @if (canIssueMaterial()) {
+            <button type="button" class="mpod-btn mpod-btn--primary" (click)="openMaterialIssue()">
+              <span class="material-symbols-outlined" translate="no">output</span>
+              {{ 'manufacturingProductionOrderDetail.actionIssueMaterial' | translate }}
+            </button>
+          }
+          @if (canReceiveProduction()) {
+            <button type="button" class="mpod-btn mpod-btn--primary" (click)="openProductionReceipt()">
+              <span class="material-symbols-outlined" translate="no">inventory_2</span>
+              {{ 'manufacturingProductionOrderDetail.actionReceiveProduction' | translate }}
+            </button>
+          }
+          @if (canCancel()) {
+            <button type="button" class="mpod-btn mpod-btn--danger" [disabled]="actionBusy()" (click)="cancelOrder()">
+              <span class="material-symbols-outlined" translate="no">block</span>
+              {{ 'manufacturingProductionOrderDetail.actionCancel' | translate }}
+            </button>
+          }
+        </div>
+      </header>
+
+      @if (error()) {
+        <div class="mpod-banner mpod-banner--error" role="alert">{{ error() }}</div>
+      }
+      @if (message()) {
+        <div class="mpod-banner mpod-banner--ok" role="status">{{ message() }}</div>
+      }
+
+      <section class="mpod-bento">
+        <article class="surface-card mpod-kpi">
+          <div class="mpod-kpi__head">
+            <span>{{ 'manufacturingProductionOrderDetail.totalProgress' | translate }}</span>
+            <strong>{{ orderProgress() }}%</strong>
+          </div>
+          <div class="mpod-kpi__bar" role="progressbar" [attr.aria-valuenow]="orderProgress()" aria-valuemin="0" aria-valuemax="100">
+            <span [style.width.%]="orderProgress()"></span>
+          </div>
+          <div class="mpod-kpi__stats">
+            <div>
+              <span>{{ 'manufacturingProductionOrderDetail.plannedDuration' | translate }}</span>
+              <strong>{{ formatHours(hoursSummary().plannedHours, i18n.lang()) }}</strong>
+            </div>
+            <div>
+              <span>{{ 'manufacturingProductionOrderDetail.actualDuration' | translate }}</span>
+              <strong>{{ formatHours(hoursSummary().actualHours, i18n.lang()) }}</strong>
+            </div>
+          </div>
+        </article>
+
+        <article class="surface-card mpod-kpi mpod-kpi--wide">
+          <div class="mpod-kpi__head">
+            <span>{{ 'manufacturingProductionOrderDetail.operationsTimeline' | translate }}</span>
+            <div class="mpod-kpi__legend">
+              <span><i class="mpod-kpi__swatch mpod-kpi__swatch--planned"></i>{{ 'manufacturingProductionOrderDetail.timelineLegendPlanned' | translate }}</span>
+              <span><i class="mpod-kpi__swatch mpod-kpi__swatch--actual"></i>{{ 'manufacturingProductionOrderDetail.timelineLegendActual' | translate }}</span>
+            </div>
+          </div>
+          <div class="mpod-gantt">
+            @for (seg of timelineSegments(); track seg.sequenceNo) {
+              <div class="mpod-gantt__seg" [style.flex]="seg.plannedFlex">
+                <div class="mpod-gantt__planned">{{ seg.label }}</div>
+                <div class="mpod-gantt__actual" [style.width.%]="seg.actualPercent"></div>
+              </div>
+            } @empty {
+              <div class="mpod-gantt__empty"></div>
+            }
+          </div>
+        </article>
+      </section>
+
+      <section class="surface-card mpod-tabs-card">
+        <nav class="mpod-tabs" role="tablist">
+          <button type="button" role="tab" class="mpod-tab" [class.mpod-tab--active]="activeTab() === 'info'" (click)="setTab('info')">
+            {{ 'manufacturingProductionOrderDetail.tabInfo' | translate }}
+          </button>
+          <button type="button" role="tab" class="mpod-tab" [class.mpod-tab--active]="activeTab() === 'operations'" (click)="setTab('operations')">
+            {{ tabOperationsLabel() }}
+          </button>
+          <button type="button" role="tab" class="mpod-tab" [class.mpod-tab--active]="activeTab() === 'components'" (click)="setTab('components')">
+            {{ 'manufacturingProductionOrderDetail.tabComponents' | translate }}
+          </button>
+          <button type="button" role="tab" class="mpod-tab" [class.mpod-tab--active]="activeTab() === 'byProducts'" (click)="setTab('byProducts')">
+            {{ 'manufacturingProductionOrderDetail.tabByProducts' | translate }}
+          </button>
+          <button type="button" role="tab" class="mpod-tab" [class.mpod-tab--active]="activeTab() === 'traceability'" (click)="setTab('traceability')">
+            {{ 'manufacturingProductionOrderDetail.tabTraceability' | translate }}
+          </button>
+          <button type="button" role="tab" class="mpod-tab" [class.mpod-tab--active]="activeTab() === 'costs'" (click)="setTab('costs')">
+            {{ 'manufacturingProductionOrderDetail.tabCosts' | translate }}
+          </button>
+        </nav>
+
+        @if (tabLoading()) {
+          <p class="mpod-muted">{{ 'manufacturingProductionOrderDetail.tabLoading' | translate }}</p>
+        } @else if (activeTab() === 'info') {
+          <dl class="mpod-dl">
+            <div><dt>{{ 'manufacturingProductionOrderDetail.bomVersion' | translate }}</dt><dd>v{{ d.bomVersion }}</dd></div>
+            <div><dt>{{ 'manufacturingProductionOrderDetail.plannedQty' | translate }}</dt><dd>{{ d.plannedQty | number: '1.2-4' }}</dd></div>
+            <div><dt>{{ 'manufacturingProductionOrderDetail.actualQty' | translate }}</dt><dd>{{ d.actualProducedQty | number: '1.2-4' }}</dd></div>
+            <div><dt>{{ 'manufacturingProductionOrderDetail.plannedStartDate' | translate }}</dt><dd>{{ formatDate(d.plannedStartDate, i18n.lang()) }}</dd></div>
+            <div><dt>{{ 'manufacturingProductionOrderDetail.plannedEndDate' | translate }}</dt><dd>{{ formatDate(d.plannedEndDate, i18n.lang()) }}</dd></div>
+            @if (d.isAutoGenerated) {
+              <div><dt>{{ 'manufacturingProductionOrderDetail.autoGenerated' | translate }}</dt><dd>{{ 'manufacturingProductionOrderDetail.yes' | translate }}</dd></div>
+            }
+          </dl>
+        } @else if (activeTab() === 'operations') {
+          @if (operations().length === 0) {
+            <p class="mpod-muted">{{ 'manufacturingProductionOrderDetail.noOperations' | translate }}</p>
+          } @else {
+            <div class="mpod-table-wrap">
+              <table class="mpod-table mpod-table--ops">
+                <thead>
+                  <tr>
+                    <th>{{ 'manufacturingProductionOrderDetail.colSequence' | translate }}</th>
+                    <th>{{ 'manufacturingProductionOrderDetail.colOperation' | translate }}</th>
+                    <th>{{ 'manufacturingProductionOrderDetail.colWorkCenter' | translate }}</th>
+                    <th>{{ 'manufacturingProductionOrderDetail.colStatus' | translate }}</th>
+                    <th>{{ 'manufacturingProductionOrderDetail.colDuration' | translate }}</th>
+                    <th>{{ 'manufacturingProductionOrderDetail.colProgress' | translate }}</th>
+                    <th>{{ 'manufacturingProductionOrderDetail.colActions' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of operations(); track row.publicId) {
+                    @let hours = operationHours(row);
+                    <tr [class.mpod-row--active]="isRowActive(row)" [class.mpod-row--blocked]="isRowBlocked(row)">
+                      <td class="mpod-mono">{{ row.sequenceNo }}</td>
+                      <td>
+                        <strong>{{ operationName(row) }}</strong>
+                        <span class="mpod-muted">{{ workCenterLabel(row) }}</span>
+                      </td>
+                      <td>
+                        <span class="mpod-wc">
+                          <span class="material-symbols-outlined" translate="no">precision_manufacturing</span>
+                          {{ workCenterLabel(row) }}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="mpod-wo-pill" [class]="workOrderStatusBadgeClass(row.status)">
+                          {{ workOrderStatusLabelKey(row.status) | translate }}
+                        </span>
+                      </td>
+                      <td>
+                        <div class="mpod-duration">
+                          <div class="mpod-duration__labels">
+                            <span>{{ formatHours(hours.plannedHours, i18n.lang()) }}</span>
+                            <span [class.mpod-duration__over]="hours.isOverdue">{{ formatHours(hours.actualHours, i18n.lang()) }}</span>
+                          </div>
+                          <div class="mpod-duration__bar">
+                            <span [class.mpod-duration__fill--over]="hours.isOverdue" [style.width.%]="hours.progressPercent"></span>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="mpod-progress-cell">
+                          <strong>{{ hours.progressPercent }}%</strong>
+                          <div class="mpod-progress-cell__bar"><span [style.width.%]="hours.progressPercent"></span></div>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="mpod-row-actions">
+                          @if (canStart(row)) {
+                            <button type="button" class="mpod-btn mpod-btn--sm mpod-btn--primary" [disabled]="workOrderBusyId() === row.publicId" (click)="startWorkOrder(row)">
+                              {{ 'manufacturingProductionOrderDetail.actionStart' | translate }}
+                            </button>
+                          } @else if (canPause(row)) {
+                            <button type="button" class="mpod-btn mpod-btn--sm mpod-btn--primary" [disabled]="workOrderBusyId() === row.publicId" (click)="pauseWorkOrder(row)">
+                              {{ 'manufacturingProductionOrderDetail.actionUpdate' | translate }}
+                            </button>
+                          } @else if (canResume(row)) {
+                            <button type="button" class="mpod-btn mpod-btn--sm mpod-btn--danger-outline" [disabled]="workOrderBusyId() === row.publicId" (click)="resumeWorkOrder(row)">
+                              {{ 'manufacturingProductionOrderDetail.actionResolve' | translate }}
+                            </button>
+                          } @else if (canComplete(row)) {
+                            <button type="button" class="mpod-btn mpod-btn--sm mpod-btn--primary" [disabled]="workOrderBusyId() === row.publicId" (click)="completeWorkOrder(row)">
+                              {{ 'manufacturingProductionOrderDetail.actionComplete' | translate }}
+                            </button>
+                          } @else {
+                            <span class="mpod-link">{{ 'manufacturingProductionOrderDetail.actionView' | translate }}</span>
+                          }
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        } @else if (activeTab() === 'components') {
+          @if (materialComponents().length === 0) {
+            <p class="mpod-muted">{{ 'manufacturingProductionOrderDetail.noComponents' | translate }}</p>
+          } @else {
+            <div class="mpod-table-wrap">
+              <table class="mpod-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'manufacturingProductionOrderDetail.colComponent' | translate }}</th>
+                    <th>{{ 'manufacturingProductionOrderDetail.colPlannedQty' | translate }}</th>
+                    <th>{{ 'manufacturingProductionOrderDetail.colIssuedQty' | translate }}</th>
+                    <th>{{ 'manufacturingProductionOrderDetail.colRemainingQty' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of materialComponents(); track row.publicId) {
+                    <tr>
+                      <td>{{ componentName(row) }}</td>
+                      <td>{{ row.plannedQty | number: '1.2-4' }}</td>
+                      <td>{{ row.issuedQty | number: '1.2-4' }}</td>
+                      <td>{{ row.remainingQty | number: '1.2-4' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        } @else if (activeTab() === 'byProducts') {
+          <div class="mpod-by-products">
+            <div class="mpod-by-products__head">
+              <h3>{{ 'manufacturingProductionOrderDetail.byProductsSectionTitle' | translate }}</h3>
+              <span class="mpod-by-products__count">{{ byProductsCountLabel() }}</span>
+            </div>
+
+            @if (byProducts().length === 0) {
+              <p class="mpod-muted">{{ 'manufacturingProductionOrderDetail.noByProducts' | translate }}</p>
+            } @else {
+              <div class="mpod-table-wrap">
+                <table class="mpod-table mpod-table--by-products">
+                  <thead>
+                    <tr>
+                      <th>{{ 'manufacturingProductionOrderDetail.colProduct' | translate }}</th>
+                      <th>{{ 'manufacturingProductionOrderDetail.colQuantity' | translate }}</th>
+                      <th>{{ 'manufacturingProductionOrderDetail.colUnit' | translate }}</th>
+                      <th>{{ 'manufacturingProductionOrderDetail.colCostShare' | translate }}</th>
+                      @if (canManageByProducts()) {
+                        <th>{{ 'manufacturingProductionOrderDetail.colActions' | translate }}</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of byProducts(); track row.publicId) {
+                      <tr [class.mpod-row--editing]="editingByProductId() === row.publicId">
+                        <td>{{ componentName(row) }}</td>
+                        <td class="mpod-mono">{{ row.plannedQty | number: '1.2-2' }}</td>
+                        <td>{{ row.unitCode || '—' }}</td>
+                        <td>
+                          <span class="mpod-cost-share" [class.mpod-cost-share--zero]="row.costSharePercentage <= 0">
+                            {{ row.costSharePercentage | number: '1.0-2' }}%
+                          </span>
+                        </td>
+                        @if (canManageByProducts()) {
+                          <td class="mpod-by-products__actions">
+                            <button type="button" class="mpod-icon-btn" (click)="startEditByProduct(row)" [attr.aria-label]="'manufacturingProductionOrderDetail.actionUpdate' | translate">
+                              <span class="material-symbols-outlined" translate="no">edit</span>
+                            </button>
+                            <button type="button" class="mpod-icon-btn mpod-icon-btn--danger" (click)="deleteByProduct(row)">
+                              <span class="material-symbols-outlined" translate="no">delete</span>
+                            </button>
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+            @if (canManageByProducts()) {
+              <section class="mpod-by-products__form surface-card">
+                <div class="mpod-by-products__form-head">
+                  <span class="material-symbols-outlined" translate="no">add_circle</span>
+                  <h3>
+                    @if (editingByProductId()) {
+                      {{ 'manufacturingProductionOrderDetail.saveByProductEdit' | translate }}
+                    } @else {
+                      {{ 'manufacturingProductionOrderDetail.addByProductTitle' | translate }}
+                    }
+                  </h3>
+                </div>
+                <div class="mpod-by-products__fields">
+                  <label class="mpod-by-products__field">
+                    <span>{{ 'manufacturingProductionOrderDetail.colProduct' | translate }}</span>
+                    <select
+                      [value]="byProductDraftProductId()"
+                      [disabled]="!!editingByProductId()"
+                      (change)="onByProductDraftProductChange($any($event.target).value)"
+                    >
+                      <option value="">{{ 'manufacturingProductionOrderDetail.selectProduct' | translate }}</option>
+                      @for (p of products(); track p.publicId) {
+                        <option [value]="p.publicId">{{ displayProductLookup(p) }}</option>
+                      }
+                    </select>
+                  </label>
+                  <label class="mpod-by-products__field">
+                    <span>{{ 'manufacturingProductionOrderDetail.colQuantity' | translate }}</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      [value]="byProductDraftQty()"
+                      (input)="byProductDraftQty.set(+$any($event.target).value)"
+                    />
+                  </label>
+                  <label class="mpod-by-products__field">
+                    <span>{{ 'manufacturingProductionOrderDetail.colUnit' | translate }}</span>
+                    <input type="text" readonly [value]="byProductDraftUnitLabel() || '—'" />
+                  </label>
+                  <label class="mpod-by-products__field">
+                    <span>{{ 'manufacturingProductionOrderDetail.colCostShare' | translate }}</span>
+                    <div class="mpod-by-products__percent">
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        max="100"
+                        [value]="byProductDraftCostShare()"
+                        (input)="byProductDraftCostShare.set(+$any($event.target).value)"
+                      />
+                      <span>%</span>
+                    </div>
+                  </label>
+                </div>
+                <div class="mpod-by-products__form-actions">
+                  <button type="button" class="mpod-btn mpod-btn--ghost" (click)="resetByProductDraft()" [disabled]="byProductFormBusy()">
+                    {{ 'manufacturingProductionOrderDetail.cancelByProduct' | translate }}
+                  </button>
+                  <button type="button" class="mpod-btn mpod-btn--primary" (click)="saveByProduct()" [disabled]="byProductFormBusy()">
+                    <span class="material-symbols-outlined" translate="no">save</span>
+                    @if (editingByProductId()) {
+                      {{ 'manufacturingProductionOrderDetail.saveByProductEdit' | translate }}
+                    } @else {
+                      {{ 'manufacturingProductionOrderDetail.saveByProduct' | translate }}
+                    }
+                  </button>
+                </div>
+              </section>
+            } @else {
+              <p class="mpod-muted mpod-by-products__hint">{{ 'manufacturingProductionOrderDetail.byProductReadOnlyHint' | translate }}</p>
+            }
+
+            <article class="surface-card mpod-by-products__summary">
+              <span class="material-symbols-outlined" translate="no">monitoring</span>
+              <div>
+                <span>{{ 'manufacturingProductionOrderDetail.totalCostRecoveryRatio' | translate }}</span>
+                <strong>{{ totalCostSharePercent() | number: '1.2-2' }}%</strong>
+              </div>
+            </article>
+          </div>
+        } @else if (activeTab() === 'traceability') {
+          @if (traceability().length === 0) {
+            <p class="mpod-muted">{{ 'manufacturingProductionOrderDetail.noTraceability' | translate }}</p>
+          } @else {
+            <div class="mpod-trace">
+              <div class="mpod-trace-summary">
+                <article class="surface-card mpod-trace-stat">
+                  <span class="material-symbols-outlined" translate="no">inventory</span>
+                  <div>
+                    <span>{{ 'manufacturingProductionOrderDetail.traceFinalBatch' | translate }}</span>
+                    <strong>{{ traceabilitySummary().finalBatchNo }}</strong>
+                  </div>
+                </article>
+                <article class="surface-card mpod-trace-stat">
+                  <span class="material-symbols-outlined" translate="no">calendar_today</span>
+                  <div>
+                    <span>{{ 'manufacturingProductionOrderDetail.traceEndDate' | translate }}</span>
+                    <strong>{{ traceabilitySummary().endDateLabel }}</strong>
+                  </div>
+                </article>
+                <article class="surface-card mpod-trace-stat">
+                  <span class="material-symbols-outlined" translate="no">science</span>
+                  <div>
+                    <span>{{ 'manufacturingProductionOrderDetail.traceComplianceStatus' | translate }}</span>
+                    <strong>{{ traceabilitySummary().complianceLabelKey | translate }}</strong>
+                  </div>
+                </article>
+                <article class="surface-card mpod-trace-stat">
+                  <span class="material-symbols-outlined" translate="no">share</span>
+                  <div>
+                    <span>{{ 'manufacturingProductionOrderDetail.traceLevels' | translate }}</span>
+                    <strong>{{ traceabilitySummary().levelCount }}</strong>
+                  </div>
+                </article>
+              </div>
+
+              <div class="mpod-trace-main">
+                <section class="surface-card mpod-trace-flow" [style.--trace-zoom]="traceFlowZoom()">
+                  <div class="mpod-trace-flow__head">
+                    <h3>
+                      <span class="material-symbols-outlined" translate="no">schema</span>
+                      {{ 'manufacturingProductionOrderDetail.traceFlowTitle' | translate }}
+                    </h3>
+                    <div class="mpod-trace-flow__tools">
+                      <button type="button" class="mpod-icon-btn" (click)="zoomTraceFlow(-0.1)" [attr.aria-label]="'manufacturingProductionOrderDetail.traceZoomOut' | translate">
+                        <span class="material-symbols-outlined" translate="no">zoom_out</span>
+                      </button>
+                      <button type="button" class="mpod-icon-btn" (click)="zoomTraceFlow(0.1)" [attr.aria-label]="'manufacturingProductionOrderDetail.traceZoomIn' | translate">
+                        <span class="material-symbols-outlined" translate="no">zoom_in</span>
+                      </button>
+                      <button type="button" class="mpod-icon-btn" (click)="resetTraceFlowZoom()" [attr.aria-label]="'manufacturingProductionOrderDetail.traceFitScreen' | translate">
+                        <span class="material-symbols-outlined" translate="no">fit_screen</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="mpod-trace-flow__canvas">
+                    <div class="mpod-trace-flow__columns">
+                      <div class="mpod-trace-flow__col">
+                        <p class="mpod-trace-flow__col-label">{{ 'manufacturingProductionOrderDetail.traceNodeRaw' | translate }}</p>
+                        @for (node of traceGraphNodesByColumn().raw; track node.id) {
+                          <button
+                            type="button"
+                            class="mpod-trace-node mpod-trace-node--raw"
+                            [class.mpod-trace-node--selected]="selectedTraceBatchId() === node.batchPublicId"
+                            (click)="selectTraceNode(node)"
+                          >
+                            <span class="mpod-trace-node__code">{{ node.productCode }}</span>
+                            <strong>{{ node.productName }}</strong>
+                            <div class="mpod-trace-node__meta">
+                              <span>Lot: <b>{{ node.batchNo }}</b></span>
+                              <span>{{ node.qty | number: '1.2-4' }}</span>
+                            </div>
+                          </button>
+                        }
+                      </div>
+                      <div class="mpod-trace-flow__col">
+                        <p class="mpod-trace-flow__col-label">{{ 'manufacturingProductionOrderDetail.traceNodeSemi' | translate }}</p>
+                        @for (node of traceGraphNodesByColumn().semi; track node.id) {
+                          <button
+                            type="button"
+                            class="mpod-trace-node mpod-trace-node--semi"
+                            [class.mpod-trace-node--selected]="selectedTraceBatchId() === node.batchPublicId"
+                            (click)="selectTraceNode(node)"
+                          >
+                            <span class="mpod-trace-node__code">{{ node.productCode }}</span>
+                            <strong>{{ node.productName }}</strong>
+                            <div class="mpod-trace-node__meta">
+                              <span>Lot: <b>{{ node.batchNo }}</b></span>
+                              <span>{{ node.qty | number: '1.2-4' }}</span>
+                            </div>
+                          </button>
+                        }
+                      </div>
+                      <div class="mpod-trace-flow__col">
+                        <p class="mpod-trace-flow__col-label">{{ 'manufacturingProductionOrderDetail.traceNodeFg' | translate }}</p>
+                        @for (node of traceGraphNodesByColumn().fg; track node.id) {
+                          <button
+                            type="button"
+                            class="mpod-trace-node mpod-trace-node--fg"
+                            [class.mpod-trace-node--selected]="selectedTraceBatchId() === node.batchPublicId"
+                            (click)="selectTraceNode(node)"
+                          >
+                            <span class="mpod-trace-node__code">{{ node.productCode }}</span>
+                            <strong>{{ node.productName }}</strong>
+                            <div class="mpod-trace-node__meta">
+                              <span>Lot: <b>{{ node.batchNo }}</b></span>
+                              <span>{{ node.qty | number: '1.2-4' }}</span>
+                            </div>
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <aside class="mpod-trace-inspector">
+                  @if (traceabilityInspector(); as inspector) {
+                    <article class="surface-card mpod-trace-panel">
+                      <h4>{{ 'manufacturingProductionOrderDetail.traceInspectorTitle' | translate }}</h4>
+                      <dl class="mpod-trace-dl">
+                        <div><dt>{{ 'manufacturingProductionOrderDetail.traceInspectorProduct' | translate }}</dt><dd>{{ inspector.productName }}</dd></div>
+                        <div><dt>{{ 'manufacturingProductionOrderDetail.traceInspectorCode' | translate }}</dt><dd>{{ inspector.productCode }}</dd></div>
+                        <div><dt>{{ 'manufacturingProductionOrderDetail.colBatch' | translate }}</dt><dd>{{ inspector.batchNo }}</dd></div>
+                        <div><dt>{{ 'manufacturingProductionOrderDetail.traceColSource' | translate }}</dt><dd>{{ inspector.sourceWarehouseCode }}</dd></div>
+                        <div><dt>{{ 'manufacturingProductionOrderDetail.traceColUsedAt' | translate }}</dt><dd>{{ inspector.usedAtLabel }}</dd></div>
+                        <div><dt>{{ 'manufacturingProductionOrderDetail.traceInspectorExpiry' | translate }}</dt><dd>{{ inspector.expiryDateLabel }}</dd></div>
+                        <div><dt>{{ 'manufacturingProductionOrderDetail.colQty' | translate }}</dt><dd>{{ inspector.qty | number: '1.2-4' }}</dd></div>
+                      </dl>
+                      <button type="button" class="mpod-btn mpod-btn--outline mpod-btn--sm" disabled>
+                        {{ 'manufacturingProductionOrderDetail.traceViewCoa' | translate }}
+                      </button>
+                    </article>
+                  }
+
+                  @for (alert of traceabilityAlerts(); track alert.id) {
+                    <article class="surface-card mpod-trace-alert">
+                      <div class="mpod-trace-alert__head">
+                        <span class="material-symbols-outlined" translate="no">warning</span>
+                        <h4>{{ 'manufacturingProductionOrderDetail.traceAlertTitle' | translate }}</h4>
+                      </div>
+                      <p>{{ alert.messageKey | translate: alert.messageParams }}</p>
+                    </article>
+                  }
+
+                  <article class="surface-card mpod-trace-panel">
+                    <h4>{{ 'manufacturingProductionOrderDetail.traceAuditLog' | translate }}</h4>
+                    @if (traceabilityAuditEntries().length === 0) {
+                      <p class="mpod-muted">{{ 'manufacturingProductionOrderDetail.noTimeline' | translate }}</p>
+                    } @else {
+                      <ul class="mpod-trace-audit">
+                        @for (entry of traceabilityAuditEntries(); track entry.id) {
+                          <li>
+                            <strong>{{ entry.title }}</strong>
+                            <span>{{ entry.subtitle }}</span>
+                          </li>
+                        }
+                      </ul>
+                    }
+                  </article>
+                </aside>
+              </div>
+
+              <section class="surface-card mpod-trace-movements">
+                <div class="mpod-trace-movements__head">
+                  <h4>{{ 'manufacturingProductionOrderDetail.traceMovementTitle' | translate }}</h4>
+                  <label class="mpod-trace-filter">
+                    <span>{{ 'manufacturingProductionOrderDetail.traceFilterStatus' | translate }}</span>
+                    <select [value]="traceMovementFilter()" (change)="setTraceMovementFilter($any($event.target).value)">
+                      <option value="all">{{ 'manufacturingProductionOrderDetail.traceFilterAll' | translate }}</option>
+                      <option value="completed">{{ 'manufacturingProductionOrderDetail.traceStatusCompleted' | translate }}</option>
+                      <option value="pending">{{ 'manufacturingProductionOrderDetail.traceStatusPending' | translate }}</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="mpod-table-wrap">
+                  <table class="mpod-table">
+                    <thead>
+                      <tr>
+                        <th>{{ 'manufacturingProductionOrderDetail.traceColMaterial' | translate }}</th>
+                        <th>{{ 'manufacturingProductionOrderDetail.colBatch' | translate }}</th>
+                        <th>{{ 'manufacturingProductionOrderDetail.colQty' | translate }}</th>
+                        <th>{{ 'manufacturingProductionOrderDetail.traceColSource' | translate }}</th>
+                        <th>{{ 'manufacturingProductionOrderDetail.traceColUsedAt' | translate }}</th>
+                        <th>{{ 'manufacturingProductionOrderDetail.colStatus' | translate }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (row of traceabilityMovementRows(); track row.id) {
+                        <tr
+                          class="mpod-trace-row"
+                          [class.mpod-trace-row--selected]="selectedTraceBatchId() === row.batchPublicId"
+                          (click)="selectedTraceBatchId.set(row.batchPublicId)"
+                        >
+                          <td>{{ row.materialName }}</td>
+                          <td class="mpod-mono">{{ row.batchNo }}</td>
+                          <td>{{ row.qty | number: '1.2-4' }}</td>
+                          <td>{{ row.source }}</td>
+                          <td>{{ row.usedAtLabel }}</td>
+                          <td>
+                            <span class="mpod-trace-pill" [class]="traceMovementStatusClass(row.status)">
+                              {{ traceMovementStatusKey(row.status) | translate }}
+                            </span>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          }
+        } @else {
+          @if (costs(); as analysis) {
+            <div class="mpod-costs">
+              <section class="mpod-costs-summary">
+                <article class="surface-card mpod-costs-card">
+                  <div class="mpod-costs-card__head">
+                    <span>{{ 'manufacturingProductionOrderDetail.costsPlannedTotal' | translate }}</span>
+                    <span class="material-symbols-outlined" translate="no">analytics</span>
+                  </div>
+                  <strong class="mpod-costs-card__value">{{ formatCostAmount(analysis.summary.totalPlanned) }}</strong>
+                  <p class="mpod-costs-card__hint">{{ 'manufacturingProductionOrderDetail.costsBasedOnBom' | translate }}</p>
+                </article>
+                <article class="surface-card mpod-costs-card">
+                  <div class="mpod-costs-card__head">
+                    <span>{{ 'manufacturingProductionOrderDetail.costsActualTotal' | translate }}</span>
+                    <span class="material-symbols-outlined" translate="no">payments</span>
+                  </div>
+                  <strong class="mpod-costs-card__value">{{ formatCostAmount(analysis.summary.totalActual) }}</strong>
+                  <p class="mpod-costs-card__hint">{{ costUpdatedLabel(analysis.summary.lastUpdatedAt) }}</p>
+                </article>
+                <article class="surface-card mpod-costs-card mpod-costs-card--variance">
+                  <div class="mpod-costs-card__head">
+                    <span>{{ 'manufacturingProductionOrderDetail.costsVarianceTotal' | translate }}</span>
+                    <span class="material-symbols-outlined mpod-costs-card__warn" translate="no">warning</span>
+                  </div>
+                  <strong class="mpod-costs-card__value" [class]="costVarianceClass(analysis.summary.varianceAmount)">
+                    {{ formatCostVariance(analysis.summary.varianceAmount) }}
+                  </strong>
+                  <div class="mpod-costs-card__meta">
+                    @if (analysis.summary.variancePercent > analysis.summary.thresholdPercent) {
+                      <span class="mpod-costs-pill mpod-costs-pill--danger">
+                        +{{ analysis.summary.variancePercent | number: '1.1-1' }}%
+                      </span>
+                      <span class="mpod-costs-card__hint">{{ 'manufacturingProductionOrderDetail.costsAboveThreshold' | translate }}</span>
+                    } @else {
+                      <span class="mpod-costs-pill mpod-costs-pill--ok">
+                        {{ analysis.summary.variancePercent | number: '1.1-1' }}%
+                      </span>
+                    }
+                  </div>
+                </article>
+              </section>
+
+              <section class="surface-card mpod-costs-table-wrap">
+                <div class="mpod-costs-table__head">
+                  <h3>{{ 'manufacturingProductionOrderDetail.costsCategoryAnalysis' | translate }}</h3>
+                  <div class="mpod-costs-table__legend">
+                    <span><i class="mpod-kpi__swatch mpod-kpi__swatch--planned"></i>{{ 'manufacturingProductionOrderDetail.costsLegendPlanned' | translate }}</span>
+                    <span><i class="mpod-kpi__swatch mpod-kpi__swatch--actual"></i>{{ 'manufacturingProductionOrderDetail.costsLegendActual' | translate }}</span>
+                  </div>
+                </div>
+                <div class="mpod-table-wrap">
+                  <table class="mpod-table mpod-costs-table">
+                    <thead>
+                      <tr>
+                        <th>{{ 'manufacturingProductionOrderDetail.costsColCategory' | translate }}</th>
+                        <th>{{ 'manufacturingProductionOrderDetail.costsColPlanned' | translate }}</th>
+                        <th>{{ 'manufacturingProductionOrderDetail.costsColActual' | translate }}</th>
+                        <th>{{ 'manufacturingProductionOrderDetail.costsColVariance' | translate }}</th>
+                        <th>{{ 'manufacturingProductionOrderDetail.costsColUtilization' | translate }}</th>
+                        <th class="mpod-costs-table__status-col">{{ 'manufacturingProductionOrderDetail.costsColStatus' | translate }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (row of analysis.categories; track row.kind) {
+                        <tr>
+                          <td>
+                            <div class="mpod-costs-category">
+                              <span class="mpod-costs-category__icon">
+                                <span class="material-symbols-outlined" translate="no">{{ costCategoryIcon(row.kind) }}</span>
+                              </span>
+                              <div>
+                                <strong>{{ costCategoryLabelKey(row.kind) | translate }}</strong>
+                                @if (row.subLabels.length > 0) {
+                                  <p>{{ costSubLabelsText(row.subLabels, i18n.lang()) }}</p>
+                                }
+                              </div>
+                            </div>
+                          </td>
+                          <td class="mpod-mono">{{ formatCostAmount(row.plannedValue) }}</td>
+                          <td class="mpod-mono mpod-costs-table__actual">{{ formatCostAmount(row.actualValue) }}</td>
+                          <td class="mpod-mono" [class]="costVarianceClass(row.varianceAmount)">{{ formatCostVariance(row.varianceAmount) }}</td>
+                          <td>
+                            <div class="mpod-costs-util">
+                              <div class="mpod-costs-util__label">
+                                <span>{{ 'manufacturingProductionOrderDetail.costsBudgetUsed' | translate }}</span>
+                                <strong>{{ row.utilizationPercent | number: '1.1-1' }}%</strong>
+                              </div>
+                              <div class="mpod-costs-util__bar">
+                                <span
+                                  [class]="costUtilizationClass(row.utilizationPercent)"
+                                  [style.width.%]="costUtilizationBarWidth(row.utilizationPercent)"
+                                ></span>
+                              </div>
+                            </div>
+                          </td>
+                          <td class="mpod-costs-table__status-col">
+                            <span [class]="costStatusBadgeClass(row.status)">
+                              {{ costStatusLabelKey(row.status) | translate }}
+                            </span>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <td>{{ 'manufacturingProductionOrderDetail.costsTotalManufacturing' | translate }}</td>
+                        <td class="mpod-mono">{{ formatCostAmount(analysis.summary.totalPlanned) }}</td>
+                        <td class="mpod-mono">{{ formatCostAmount(analysis.summary.totalActual) }}</td>
+                        <td class="mpod-mono" [class]="costVarianceClass(analysis.summary.varianceAmount)">
+                          {{ formatCostVariance(analysis.summary.varianceAmount) }}
+                        </td>
+                        <td colspan="2">
+                          <div class="mpod-costs-footer-score">
+                            <div>
+                              <span>{{ 'manufacturingProductionOrderDetail.costsTotalVarianceScore' | translate }}</span>
+                              <strong [class]="costVarianceClass(analysis.summary.varianceAmount)">
+                                {{ costTotalVarianceScore() | number: '1.1-1' }}%
+                              </strong>
+                            </div>
+                            <span class="mpod-costs-footer-score__icon material-symbols-outlined" translate="no">trending_up</span>
+                          </div>
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </section>
+
+              <section class="mpod-costs-visuals">
+                <article class="surface-card mpod-costs-trend">
+                  <h4>{{ 'manufacturingProductionOrderDetail.costsTrendTitle' | translate }}</h4>
+                  <div class="mpod-costs-trend__chart">
+                    @for (point of analysis.weeklyTrend; track point.weekLabel) {
+                      <div class="mpod-costs-trend__col">
+                        <div class="mpod-costs-trend__stack">
+                          <span
+                            class="mpod-costs-trend__planned"
+                            [style.height.%]="costTrendBarHeight(point.plannedAmount, costTrendMax())"
+                          ></span>
+                          <span
+                            class="mpod-costs-trend__actual"
+                            [class.mpod-costs-trend__actual--spike]="point.actualAmount > point.plannedAmount * 1.05"
+                            [style.height.%]="costTrendBarHeight(point.actualAmount, costTrendMax())"
+                          ></span>
+                        </div>
+                        <span class="mpod-costs-trend__label">{{ point.weekLabel }}</span>
+                      </div>
+                    }
+                  </div>
+                </article>
+
+                <article class="surface-card mpod-costs-context">
+                  <h4>{{ 'manufacturingProductionOrderDetail.costsContextTitle' | translate }}</h4>
+                  <div class="mpod-costs-context__panel">
+                    <div class="mpod-costs-context__overlay">
+                      <div class="mpod-costs-context__card">
+                        <p class="mpod-costs-context__facility">{{ contextBranchLabel(analysis.context) }}</p>
+                        @if (contextWorkCenterLabel(analysis.context)) {
+                          <p class="mpod-costs-context__shift">{{ contextWorkCenterLabel(analysis.context) }}</p>
+                        }
+                        <div class="mpod-costs-context__metrics">
+                          <span>
+                            {{ 'manufacturingProductionOrderDetail.costsContextEfficiency' | translate }}:
+                            {{ analysis.context.efficiencyPercent | number: '1.1-1' }}%
+                          </span>
+                          <span class="mpod-costs-variance--over">
+                            {{ 'manufacturingProductionOrderDetail.costsContextWaste' | translate }}:
+                            +{{ analysis.context.wastePercent | number: '1.1-1' }}%
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              </section>
+
+              <section class="mpod-costs-details">
+                <h3>{{ 'manufacturingProductionOrderDetail.costsDetailsTitle' | translate }}</h3>
+                <p>
+                  {{ costInsightKey(analysis.insights.insightKey) | translate: analysis.insights.params }}
+                </p>
+              </section>
+            </div>
+          } @else {
+            <p class="mpod-muted">{{ 'manufacturingProductionOrderDetail.noCosts' | translate }}</p>
+          }
+        }
+      </section>
+
+      <section class="mpod-bottom">
+        <article class="surface-card mpod-oee">
+          <div class="mpod-oee__head">
+            <h2>{{ 'manufacturingProductionOrderDetail.oeeTitle' | translate }}</h2>
+          </div>
+          <div class="mpod-oee__gauges">
+            <div class="mpod-gauge" [style.--gauge-value]="oeeMetrics().availability">
+              <span class="mpod-gauge__value">{{ oeeMetrics().availability }}%</span>
+              <span class="mpod-gauge__label">{{ 'manufacturingProductionOrderDetail.oeeAvailability' | translate }}</span>
+            </div>
+            <div class="mpod-gauge" [style.--gauge-value]="oeeMetrics().performance">
+              <span class="mpod-gauge__value">{{ oeeMetrics().performance }}%</span>
+              <span class="mpod-gauge__label">{{ 'manufacturingProductionOrderDetail.oeePerformance' | translate }}</span>
+            </div>
+            <div class="mpod-gauge" [style.--gauge-value]="oeeMetrics().quality">
+              <span class="mpod-gauge__value">{{ oeeMetrics().quality }}%</span>
+              <span class="mpod-gauge__label">{{ 'manufacturingProductionOrderDetail.oeeQuality' | translate }}</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="surface-card mpod-notes">
+          <h2>{{ 'manufacturingProductionOrderDetail.notesTitle' | translate }}</h2>
+          @if (productionNotes().length === 0) {
+            <p class="mpod-muted">{{ 'manufacturingProductionOrderDetail.noNotes' | translate }}</p>
+          } @else {
+            <ul class="mpod-notes__list">
+              @for (note of productionNotes(); track note.id) {
+                <li [class.mpod-notes__item--critical]="note.kind === 'critical'">{{ note.text }}</li>
+              }
+            </ul>
+          }
+        </article>
+      </section>
+    }
+  }
+</div>

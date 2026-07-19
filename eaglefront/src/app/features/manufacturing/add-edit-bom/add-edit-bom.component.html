@@ -1,0 +1,555 @@
+<div class="mbomf-page" [attr.data-locale]="lang()">
+  @if (!canAccessPage()) {
+    <div class="mbomf-banner mbomf-banner--warn" role="status">
+      {{ 'manufacturingBomForm.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="mbomf-masthead">
+      <div>
+        <p class="mbomf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
+        <h1 class="mbomf-masthead__title">{{ pageTitleKey() | translate }}</h1>
+        <p class="mbomf-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
+      </div>
+      <div class="mbomf-masthead__actions">
+        @if (!isCreate() && detail()) {
+          <button
+            type="button"
+            class="mbomf-btn mbomf-btn--outline"
+            (click)="openRouting()"
+          >
+            <span class="material-symbols-outlined" translate="no">route</span>
+            {{ 'manufacturingRouting.openRouting' | translate }}
+          </button>
+          <button
+            type="button"
+            class="mbomf-btn mbomf-btn--outline"
+            [disabled]="!hasCreatePermission() || actionBusy()"
+            (click)="cloneAsNewVersion()"
+          >
+            <span class="material-symbols-outlined" translate="no">content_copy</span>
+            {{ 'manufacturingBomForm.clone' | translate }}
+          </button>
+        }
+        <button
+          type="button"
+          class="mbomf-btn mbomf-btn--outline"
+          [disabled]="!hasCreatePermission()"
+          (click)="navigateNew()"
+        >
+          <span class="material-symbols-outlined" translate="no">add</span>
+          {{ 'manufacturingBomForm.addBom' | translate }}
+        </button>
+        @if (isEditMode() && detail()?.status === BomStatus.Draft) {
+          <button type="button" class="mbomf-btn mbomf-btn--outline" [disabled]="actionBusy()" (click)="confirmDelete()">
+            {{ 'manufacturingBomForm.delete' | translate }}
+          </button>
+          <button
+            type="button"
+            class="mbomf-btn mbomf-btn--outline"
+            [disabled]="!hasApprovePermission() || actionBusy()"
+            (click)="confirmApprove()"
+          >
+            {{ 'manufacturingBomForm.approve' | translate }}
+          </button>
+        }
+        @if (!isCreate() && !isEditMode() && detail()?.status === BomStatus.Draft && hasEditPermission()) {
+          <button
+            type="button"
+            class="mbomf-btn mbomf-btn--outline"
+            (click)="openEdit()"
+          >
+            <span class="material-symbols-outlined" translate="no">edit</span>
+            {{ 'manufacturingBomManagement.actionEdit' | translate }}
+          </button>
+        }
+        @if (!isCreate() && !isEditMode() && detail()?.status === BomStatus.Approved) {
+          <button
+            type="button"
+            class="mbomf-btn mbomf-btn--outline"
+            [disabled]="!hasApprovePermission() || actionBusy()"
+            (click)="confirmObsolete()"
+          >
+            {{ 'manufacturingBomForm.obsolete' | translate }}
+          </button>
+        }
+        @if (canEditFields()) {
+          <button type="button" class="mbomf-btn mbomf-btn--outline" [disabled]="saving()" (click)="discard()">
+            {{ 'manufacturingBomForm.discard' | translate }}
+          </button>
+          <button
+            type="button"
+            class="mbomf-btn mbomf-btn--primary"
+            [disabled]="!hasSavePermission() || saving() || detailLoading() || catalogLoading()"
+            (click)="save()"
+          >
+            <span class="material-symbols-outlined" translate="no">save</span>
+            {{ 'manufacturingBomForm.save' | translate }}
+          </button>
+        } @else {
+          <button type="button" class="mbomf-btn mbomf-btn--outline" (click)="discard()">
+            {{ 'manufacturingBomForm.cancel' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mbomf-banner mbomf-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="mbomf-banner mbomf-banner--ok" role="status">{{ success() }}</div>
+    }
+    @if (isReadOnly() && !isCreate()) {
+      <div class="mbomf-banner mbomf-banner--warn" role="status">{{ 'manufacturingBomForm.readOnlyHint' | translate }}</div>
+    }
+
+    @if (detailLoading() || catalogLoading()) {
+      <p class="mbomf-loading">{{ 'manufacturingBomForm.loadingDetail' | translate }}</p>
+    } @else {
+      <div class="mbomf-layout">
+        <main class="mbomf-main">
+          <section class="surface-card mbomf-card">
+            <header class="mbomf-card__head">
+              <h2 class="mbomf-card__title">
+                <span class="material-symbols-outlined" translate="no">edit_note</span>
+                {{ 'manufacturingBomForm.detailTitle' | translate }}
+                @if (detail(); as d) {
+                  <span class="mbomf-card__ref">v{{ d.version }}</span>
+                }
+              </h2>
+              @if (detail()) {
+                <span class="mbomf-status-pill">{{ statusLabelKey() | translate }}</span>
+              }
+            </header>
+
+            <div class="mbomf-card__body" [formGroup]="form">
+              <div class="mbomf-grid mbomf-grid--header">
+                <label class="mbomf-field">
+                  <span class="mbomf-field__label">{{ 'manufacturingBomForm.finalProduct' | translate }} *</span>
+                  <select
+                    formControlName="productPublicId"
+                    [disabled]="!canEditFields() || !isCreate()"
+                    (change)="onProductChange($any($event.target).value)"
+                  >
+                    <option value="" disabled>{{ 'manufacturingBomForm.selectProduct' | translate }}</option>
+                    @for (p of products(); track p.publicId) {
+                      <option [value]="p.publicId">{{ displayProductLookup(p) }}</option>
+                    }
+                  </select>
+                  <app-form-field-footer [control]="form.controls.productPublicId" [forceShow]="showFieldErrors()" />
+                </label>
+
+                <fieldset class="mbomf-field mbomf-field--radio">
+                  <legend class="mbomf-field__label">{{ 'manufacturingBomForm.bomType' | translate }}</legend>
+                  <label>
+                    <input type="radio" [value]="BomType.Production" formControlName="bomType" [disabled]="!canEditFields() || !isCreate()" />
+                    {{ 'manufacturingBomForm.typeProduction' | translate }}
+                  </label>
+                  <label>
+                    <input type="radio" [value]="BomType.Kit" formControlName="bomType" [disabled]="!canEditFields() || !isCreate()" />
+                    {{ 'manufacturingBomForm.typeKit' | translate }}
+                  </label>
+                </fieldset>
+
+                <label class="mbomf-field">
+                  <span class="mbomf-field__label">{{ 'manufacturingBomForm.productVariant' | translate }}</span>
+                  <select formControlName="productVariantPublicId" [disabled]="!canEditFields() || !isCreate()">
+                    <option value="">{{ 'manufacturingBomForm.noVariant' | translate }}</option>
+                    @for (v of productVariants(); track v.publicId) {
+                      <option [value]="v.publicId">{{ i18n.lang() === 'en' ? v.nameEn : v.nameAr }}</option>
+                    }
+                  </select>
+                </label>
+
+                <label class="mbomf-field">
+                  <span class="mbomf-field__label">{{ 'manufacturingBomForm.yieldQty' | translate }} *</span>
+                  <input type="number" step="0.0001" min="0.0001" formControlName="yieldQty" [readonly]="!canEditFields()" />
+                  <app-form-field-footer [control]="form.controls.yieldQty" [forceShow]="showFieldErrors()" />
+                </label>
+
+                <label class="mbomf-field">
+                  <span class="mbomf-field__label">{{ 'manufacturingBomForm.yieldUnit' | translate }} *</span>
+                  <select formControlName="yieldUnitPublicId" [disabled]="!canEditFields()">
+                    <option value="" disabled>{{ 'manufacturingBomForm.selectUnit' | translate }}</option>
+                    @for (u of units(); track u.publicId) {
+                      <option [value]="u.publicId">{{ i18n.lang() === 'en' ? u.nameEn : u.nameAr }}</option>
+                    }
+                  </select>
+                  <app-form-field-footer [control]="form.controls.yieldUnitPublicId" [forceShow]="showFieldErrors()" />
+                </label>
+
+                <label class="mbomf-field">
+                  <span class="mbomf-field__label">{{ 'manufacturingBomForm.effectiveFrom' | translate }}</span>
+                  <input type="date" formControlName="effectiveFrom" [readonly]="!canEditFields()" />
+                </label>
+
+                <label class="mbomf-field">
+                  <span class="mbomf-field__label">{{ 'manufacturingBomForm.effectiveTo' | translate }}</span>
+                  <input type="date" formControlName="effectiveTo" [readonly]="!canEditFields()" />
+                </label>
+
+                <div class="app-toggle-row mbomf-toggle">
+                  <span class="app-toggle-row__label">{{ 'manufacturingBomForm.isActive' | translate }}</span>
+                  <label class="app-switch" [class.app-switch--readonly]="!canEditFields()">
+                    <input type="checkbox" class="app-switch__input" formControlName="isActive" [disabled]="!canEditFields()" />
+                    <span class="app-switch__track" aria-hidden="true"></span>
+                  </label>
+                </div>
+              </div>
+
+              <nav class="mbomf-tabs" role="tablist">
+                <button type="button" role="tab" class="mbomf-tab" [class.mbomf-tab--active]="activeTab() === 'components'" (click)="setTab('components')">
+                  {{ 'manufacturingBomForm.tabComponents' | translate }}
+                </button>
+                <button type="button" role="tab" class="mbomf-tab" [class.mbomf-tab--active]="activeTab() === 'tree'" (click)="setTab('tree')">
+                  {{ 'manufacturingBomForm.tabTree' | translate }}
+                </button>
+                <button type="button" role="tab" class="mbomf-tab" [class.mbomf-tab--active]="activeTab() === 'operations'" (click)="setTab('operations')">
+                  {{ 'manufacturingBomForm.tabOperations' | translate }}
+                </button>
+              </nav>
+
+              @if (activeTab() === 'components') {
+                <div class="mbomf-table-wrap">
+                  <table class="mbomf-table">
+                    <thead>
+                      <tr>
+                        <th>{{ 'manufacturingBomForm.colComponent' | translate }}</th>
+                        <th>{{ 'manufacturingBomForm.colVariant' | translate }}</th>
+                        <th>{{ 'manufacturingBomForm.colQty' | translate }}</th>
+                        <th>{{ 'manufacturingBomForm.colUnit' | translate }}</th>
+                        <th>{{ 'manufacturingBomForm.colScrap' | translate }}</th>
+                        <th>{{ 'manufacturingBomForm.colByProduct' | translate }}</th>
+                        <th>{{ 'manufacturingBomForm.colCostShare' | translate }}</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @if (lines().length === 0) {
+                        <tr>
+                          <td colspan="8" class="mbomf-table__empty">{{ 'manufacturingBomForm.noComponents' | translate }}</td>
+                        </tr>
+                      }
+                      @for (line of lines(); track line.id) {
+                        <tr>
+                          <td>
+                            @if (canEditFields()) {
+                              <select [value]="line.componentProductPublicId" (change)="onLineProductChange(line, $any($event.target).value)">
+                                @for (p of products(); track p.publicId) {
+                                  <option [value]="p.publicId">{{ displayProductLookup(p) }}</option>
+                                }
+                              </select>
+                            } @else {
+                              {{ displayLineProduct(line) }}
+                            }
+                          </td>
+                          <td>
+                            @if (canEditFields()) {
+                              <select
+                                [value]="line.componentVariantPublicId ?? ''"
+                                (change)="updateLineField(line, 'componentVariantPublicId', $any($event.target).value || null)"
+                              >
+                                <option value="">—</option>
+                                @for (v of variantsForLine(line); track v.publicId) {
+                                  <option [value]="v.publicId">{{ v.code }}</option>
+                                }
+                              </select>
+                            } @else {
+                              {{ line.componentVariantPublicId ?? '—' }}
+                            }
+                          </td>
+                          <td>
+                            <input
+                              type="number"
+                              step="0.0001"
+                              min="0"
+                              [value]="line.qty"
+                              [readonly]="!canEditFields()"
+                              (change)="updateLineField(line, 'qty', +$any($event.target).value)"
+                            />
+                          </td>
+                          <td>
+                            @if (canEditFields()) {
+                              <select [value]="line.unitPublicId" (change)="updateLineField(line, 'unitPublicId', $any($event.target).value)">
+                                @for (u of units(); track u.publicId) {
+                                  <option [value]="u.publicId">{{ i18n.lang() === 'en' ? u.nameEn : u.nameAr }}</option>
+                                }
+                              </select>
+                            } @else {
+                              {{ displayUnit(line.unitPublicId) }}
+                            }
+                          </td>
+                          <td>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              [value]="line.scrapPercentage"
+                              [readonly]="!canEditFields()"
+                              (change)="updateLineField(line, 'scrapPercentage', +$any($event.target).value)"
+                            />
+                          </td>
+                          <td class="mbomf-table__center">
+                            <input
+                              type="checkbox"
+                              [checked]="line.isByProduct"
+                              [disabled]="!canEditFields()"
+                              (change)="updateLineField(line, 'isByProduct', $any($event.target).checked)"
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              [value]="line.costSharePercentage"
+                              [readonly]="!canEditFields() || !line.isByProduct"
+                              (change)="updateLineField(line, 'costSharePercentage', +$any($event.target).value)"
+                            />
+                          </td>
+                          <td>
+                            @if (canEditFields()) {
+                              <button type="button" class="mbomf-icon-btn mbomf-icon-btn--danger" (click)="removeLine(line)">
+                                <span class="material-symbols-outlined" translate="no">delete</span>
+                              </button>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                  @if (canEditFields()) {
+                    <div class="mbomf-add-row">
+                      <div class="mbomf-add-row__fields">
+                        <select [value]="lineDraftProductId()" (change)="onLineDraftProductChange($any($event.target).value)">
+                          <option value="">{{ 'manufacturingBomForm.selectProduct' | translate }}</option>
+                          @for (p of products(); track p.publicId) {
+                            <option [value]="p.publicId">{{ displayProductLookup(p) }}</option>
+                          }
+                        </select>
+                        <select [value]="lineDraftVariantId()" (change)="lineDraftVariantId.set($any($event.target).value)">
+                          <option value="">—</option>
+                          @for (v of lineDraftVariants(); track v.publicId) {
+                            <option [value]="v.publicId">{{ v.code }}</option>
+                          }
+                        </select>
+                        <input type="number" step="0.0001" min="0" [value]="lineDraftQty()" (input)="lineDraftQty.set(+$any($event.target).value)" />
+                        <select [value]="lineDraftUnitId()" (change)="lineDraftUnitId.set($any($event.target).value)">
+                          @for (u of units(); track u.publicId) {
+                            <option [value]="u.publicId">{{ i18n.lang() === 'en' ? u.nameEn : u.nameAr }}</option>
+                          }
+                        </select>
+                        <input type="number" step="0.01" min="0" [value]="lineDraftScrap()" (input)="lineDraftScrap.set(+$any($event.target).value)" />
+                        <label class="mbomf-inline-check">
+                          <input type="checkbox" [checked]="lineDraftByProduct()" (change)="lineDraftByProduct.set($any($event.target).checked)" />
+                          {{ 'manufacturingBomForm.colByProduct' | translate }}
+                        </label>
+                      </div>
+                      <button type="button" class="mbomf-link-btn" (click)="addLine()">
+                        <span class="material-symbols-outlined" translate="no">add_circle</span>
+                        {{ 'manufacturingBomForm.addComponent' | translate }}
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+
+              @if (activeTab() === 'tree') {
+                @if (detail()?.status !== BomStatus.Approved && !isCreate()) {
+                  <p class="mbomf-hint">{{ 'manufacturingBomForm.noTree' | translate }}</p>
+                } @else if (treeTabRows().length === 0) {
+                  <p class="mbomf-hint">{{ 'manufacturingBomForm.treeEmpty' | translate }}</p>
+                } @else {
+                  <ul class="mbomf-tree">
+                    @for (row of treeTabRows(); track $index) {
+                      <li class="mbomf-tree__item" [style.padding-inline-start.rem]="row.level * 1.25">
+                        <span class="mbomf-tree__label">{{ row.label }}</span>
+                        <span class="mbomf-tree__qty">{{ row.qty | number: '1.2-4' }}</span>
+                        @if (row.isByProduct) {
+                          <span class="mbomf-tree__badge">{{ 'manufacturingBomForm.colByProduct' | translate }}</span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+              }
+
+              @if (activeTab() === 'operations') {
+                <div class="mbomf-table-wrap">
+                  <table class="mbomf-table">
+                    <thead>
+                      <tr>
+                        <th>{{ 'manufacturingBomForm.colSequence' | translate }}</th>
+                        <th>{{ 'manufacturingBomForm.colWorkCenter' | translate }}</th>
+                        <th>{{ 'manufacturingBomForm.colOpNameAr' | translate }}</th>
+                        <th>{{ 'manufacturingBomForm.colOpNameEn' | translate }}</th>
+                        <th>{{ 'manufacturingBomForm.colSetupTime' | translate }}</th>
+                        <th>{{ 'manufacturingBomForm.colRunTime' | translate }}</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @if (operations().length === 0) {
+                        <tr>
+                          <td colspan="7" class="mbomf-table__empty">{{ 'manufacturingBomForm.noOperations' | translate }}</td>
+                        </tr>
+                      }
+                      @for (op of operations(); track op.id) {
+                        <tr>
+                          <td>
+                            <input
+                              type="number"
+                              [value]="op.sequenceNo"
+                              [readonly]="!canEditFields()"
+                              (change)="updateOperationField(op, 'sequenceNo', +$any($event.target).value)"
+                            />
+                          </td>
+                          <td>
+                            @if (canEditFields()) {
+                              <select [value]="op.workCenterPublicId" (change)="updateOperationField(op, 'workCenterPublicId', $any($event.target).value)">
+                                @for (wc of workCenters(); track wc.publicId) {
+                                  <option [value]="wc.publicId">{{ wc.code }} — {{ i18n.lang() === 'en' ? wc.nameEn : wc.nameAr }}</option>
+                                }
+                              </select>
+                            } @else {
+                              {{ op.workCenterPublicId }}
+                            }
+                          </td>
+                          <td>
+                            <input
+                              type="text"
+                              [value]="op.nameAr"
+                              [readonly]="!canEditFields()"
+                              (change)="updateOperationField(op, 'nameAr', $any($event.target).value)"
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="text"
+                              [value]="op.nameEn"
+                              [readonly]="!canEditFields()"
+                              (change)="updateOperationField(op, 'nameEn', $any($event.target).value)"
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="number"
+                              min="0"
+                              [value]="op.setupTimeMinutes"
+                              [readonly]="!canEditFields()"
+                              (change)="updateOperationField(op, 'setupTimeMinutes', +$any($event.target).value)"
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              [value]="op.runTimeMinutesPerUnit"
+                              [readonly]="!canEditFields()"
+                              (change)="updateOperationField(op, 'runTimeMinutesPerUnit', +$any($event.target).value)"
+                            />
+                          </td>
+                          <td>
+                            @if (canEditFields()) {
+                              <button type="button" class="mbomf-icon-btn mbomf-icon-btn--danger" (click)="removeOperation(op)">
+                                <span class="material-symbols-outlined" translate="no">delete</span>
+                              </button>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                  @if (canEditFields()) {
+                    <div class="mbomf-add-row">
+                      <div class="mbomf-add-row__fields">
+                        <input type="number" [value]="opDraftSequence()" (input)="opDraftSequence.set(+$any($event.target).value)" />
+                        <select [value]="opDraftWorkCenterId()" (change)="opDraftWorkCenterId.set($any($event.target).value)">
+                          <option value="">{{ 'manufacturingBomForm.colWorkCenter' | translate }}</option>
+                          @for (wc of workCenters(); track wc.publicId) {
+                            <option [value]="wc.publicId">{{ wc.code }}</option>
+                          }
+                        </select>
+                        <input type="text" [value]="opDraftNameAr()" (input)="opDraftNameAr.set($any($event.target).value)" />
+                        <input type="text" [value]="opDraftNameEn()" (input)="opDraftNameEn.set($any($event.target).value)" />
+                        <input type="number" min="0" [value]="opDraftSetup()" (input)="opDraftSetup.set(+$any($event.target).value)" />
+                        <input type="number" step="0.01" min="0" [value]="opDraftRun()" (input)="opDraftRun.set(+$any($event.target).value)" />
+                      </div>
+                      <button type="button" class="mbomf-link-btn" (click)="addOperation()">
+                        <span class="material-symbols-outlined" translate="no">add_circle</span>
+                        {{ 'manufacturingBomForm.addOperation' | translate }}
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </section>
+        </main>
+
+        <aside class="mbomf-aside">
+          <section class="surface-card mbomf-side-card">
+            <h3>
+              <span class="material-symbols-outlined" translate="no">account_tree</span>
+              {{ 'manufacturingBomForm.sidebarHierarchy' | translate }}
+            </h3>
+            @if (sidebarLoading()) {
+              <p class="mbomf-hint">…</p>
+            } @else if (hierarchyRows().length === 0) {
+              <p class="mbomf-hint">{{ 'manufacturingBomForm.treeEmpty' | translate }}</p>
+            } @else {
+              <ul class="mbomf-tree mbomf-tree--compact">
+                @for (row of hierarchyRows(); track $index) {
+                  <li class="mbomf-tree__item" [style.padding-inline-start.rem]="row.level * 1">
+                    <span class="mbomf-tree__label">{{ row.label }}</span>
+                    <span class="mbomf-tree__qty">{{ row.qty | number: '1.2-4' }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+
+          <section class="surface-card mbomf-side-card mbomf-side-card--cost">
+            <h3>
+              <span class="material-symbols-outlined" translate="no">payments</span>
+              {{ 'manufacturingBomForm.sidebarCost' | translate }}
+            </h3>
+            @if (costSummary(); as cost) {
+              <dl class="mbomf-cost">
+                <div><dt>{{ 'manufacturingBomForm.costMaterial' | translate }}</dt><dd>{{ formatMoney(cost.totalMaterialCost) }}</dd></div>
+                <div><dt>{{ 'manufacturingBomForm.costLabor' | translate }}</dt><dd>{{ formatMoney(cost.totalLaborCost) }}</dd></div>
+                <div><dt>{{ 'manufacturingBomForm.costOverhead' | translate }}</dt><dd>{{ formatMoney(cost.totalOverheadCost) }}</dd></div>
+                <div class="mbomf-cost__total"><dt>{{ 'manufacturingBomForm.costTotal' | translate }}</dt><dd>{{ formatMoney(cost.totalCost) }}</dd></div>
+              </dl>
+            } @else {
+              <p class="mbomf-hint">{{ 'manufacturingBomForm.costUnavailable' | translate }}</p>
+            }
+          </section>
+
+          <section class="surface-card mbomf-side-card">
+            <h3>
+              <span class="material-symbols-outlined" translate="no">history</span>
+              {{ 'manufacturingBomForm.sidebarVersions' | translate }}
+            </h3>
+            @if (versionHistory().length === 0) {
+              <p class="mbomf-hint">{{ 'manufacturingBomForm.noVersions' | translate }}</p>
+            } @else {
+              <ul class="mbomf-versions">
+                @for (v of versionHistory(); track v.publicId) {
+                  <li>
+                    <span>v{{ v.version }}</span>
+                    <span class="mbomf-versions__status">{{ statusLabelKeyFor(v.status) | translate }}</span>
+                    <button type="button" class="mbomf-link-btn" (click)="openVersion(v)">
+                      {{ 'manufacturingBomForm.viewVersion' | translate }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        </aside>
+      </div>
+    }
+  }
+</div>

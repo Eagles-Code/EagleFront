@@ -56,20 +56,40 @@ export interface AttendanceReportResult {
 }
 
 const PRESENT_LIKE: AttendanceStatus[] = [ATTENDANCE_PRESENT, ATTENDANCE_REMOTE, ATTENDANCE_LATE];
+const WORK_START_MINUTES = 9 * 60;
+const GRACE_MINUTES = 15;
 
-function countWorkdaysInRange(from: string, to: string): number {
+function enumerateWorkdays(from: string, to: string): string[] {
   const start = new Date(from + 'T00:00:00');
   const end = new Date(to + 'T00:00:00');
-  let n = 0;
+  const days: string[] = [];
   const cur = new Date(start);
   while (cur <= end) {
     const dow = cur.getDay();
     if (dow !== 5 && dow !== 6) {
-      n += 1;
+      days.push(cur.toISOString().slice(0, 10));
     }
     cur.setDate(cur.getDate() + 1);
   }
-  return Math.max(1, n);
+  return days;
+}
+
+function countWorkdaysInRange(from: string, to: string): number {
+  return Math.max(1, enumerateWorkdays(from, to).length);
+}
+
+function delayMinutesForRecord(record: AttendanceListItemDto): number {
+  if (record.status !== ATTENDANCE_LATE && !record.checkInAt) {
+    return 0;
+  }
+
+  if (!record.checkInAt) {
+    return record.status === ATTENDANCE_LATE ? GRACE_MINUTES : 0;
+  }
+
+  const checkIn = new Date(record.checkInAt);
+  const checkInMinutes = checkIn.getHours() * 60 + checkIn.getMinutes();
+  return Math.max(0, checkInMinutes - (WORK_START_MINUTES + GRACE_MINUTES));
 }
 
 function disciplineFromRate(rate: number): DisciplineLevel {
@@ -138,7 +158,21 @@ export function computeAttendanceReport(params: {
     possibleSlots > 0 ? Math.round((presentCount / possibleSlots) * 1000) / 10 : 0;
 
   const morningDelays = filteredRecords.filter((r) => r.status === ATTENDANCE_LATE).length;
-  const totalAbsences = filteredRecords.filter((r) => r.status === ATTENDANCE_ABSENT).length;
+  const totalAbsences = filteredEmployees.reduce((sum, emp) => {
+    const empRecords = filteredRecords.filter((r) => r.employeePublicId === emp.publicId);
+    const recordsByDate = new Map(empRecords.map((r) => [r.workDate, r]));
+    const unexcused = enumerateWorkdays(fromDate, toDate).reduce((count, day) => {
+      const record = recordsByDate.get(day);
+      if (record?.status === ATTENDANCE_EXCUSED) {
+        return count;
+      }
+      if (!record || record.status === ATTENDANCE_ABSENT) {
+        return count + 1;
+      }
+      return count;
+    }, 0);
+    return sum + unexcused;
+  }, 0);
   const overtimeHours = Math.round(
     filteredRecords.reduce((s, r) => s + (r.overtimeHours ?? 0), 0) * 10,
   ) / 10;
@@ -199,10 +233,37 @@ export function computeAttendanceReport(params: {
 
   const employeeRows: EmployeeAttendanceStatRow[] = filteredEmployees.map((emp) => {
     const empRecords = filteredRecords.filter((r) => r.employeePublicId === emp.publicId);
-    const workDaysPresent = empRecords.filter((r) => PRESENT_LIKE.includes(r.status)).length;
-    const excusedAbsent = empRecords.filter((r) => r.status === ATTENDANCE_EXCUSED).length;
-    const unexcusedAbsent = empRecords.filter((r) => r.status === ATTENDANCE_ABSENT).length;
-    const delayMinutes = empRecords.filter((r) => r.status === ATTENDANCE_LATE).length * 15;
+    const recordsByDate = new Map(empRecords.map((r) => [r.workDate, r]));
+    const workDays = enumerateWorkdays(fromDate, toDate);
+    let workDaysPresent = 0;
+    let excusedAbsent = 0;
+    let unexcusedAbsent = 0;
+    let delayMinutes = 0;
+
+    for (const day of workDays) {
+      const record = recordsByDate.get(day);
+      if (record?.status === ATTENDANCE_EXCUSED) {
+        excusedAbsent += 1;
+        continue;
+      }
+
+      if (!record) {
+        unexcusedAbsent += 1;
+        continue;
+      }
+
+      if (record.status === ATTENDANCE_ABSENT) {
+        unexcusedAbsent += 1;
+        continue;
+      }
+
+      if (PRESENT_LIKE.includes(record.status)) {
+        workDaysPresent += 1;
+      }
+
+      delayMinutes += delayMinutesForRecord(record);
+    }
+
     const rate = workdaysTotal > 0 ? workDaysPresent / workdaysTotal : 0;
     const dept = departments.find((d) => d.publicId === emp.departmentPublicId);
     const departmentLabel = dept ? (lang === 'en' ? dept.nameEn : dept.nameAr) : '—';

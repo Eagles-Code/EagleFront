@@ -1,0 +1,41 @@
+@use '../production-order-management/production-order-management.component.scss';
+
+.mpo-masthead__subtitle {
+  margin: var(--space-xs) 0 0;
+  font: var(--font-body-md);
+  color: var(--color-on-surface-variant);
+}
+
+.mih-tabs {
+  display: inline-flex;
+  gap: var(--space-xs);
+  padding: var(--space-xs);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-low);
+}
+
+.mih-tab {
+  border: none;
+  background: transparent;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  font: var(--font-label-bold);
+  color: var(--color-on-surface-variant);
+  cursor: pointer;
+}
+
+.mih-tab--active {
+  background: var(--color-primary-container);
+  color: var(--color-on-primary);
+}
+
+.mpo-btn--sm {
+  min-height: 2.25rem;
+  padding: var(--space-xs) var(--space-sm);
+  font: var(--font-body-sm);
+}
+
+.mpo-muted {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}

@@ -1,0 +1,278 @@
+<div class="mwc-page">
+  @if (!hasViewPermission()) {
+    <div class="mwc-banner mwc-banner--warn" role="status">
+      {{ 'manufacturingWorkCenterManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="mwc-masthead">
+      <div>
+        <p class="mwc-masthead__breadcrumb">{{ 'manufacturingWorkCenterManagement.breadcrumb' | translate }}</p>
+        <h1 class="mwc-masthead__title">{{ 'manufacturingWorkCenterManagement.pageTitle' | translate }}</h1>
+      </div>
+      <div class="mwc-masthead__actions">
+        <button
+          type="button"
+          class="mwc-btn mwc-btn--outline"
+          [disabled]="!hasCreatePermission()"
+          (click)="openImport()"
+        >
+          <span class="material-symbols-outlined" translate="no">file_upload</span>
+          {{ 'manufacturingWorkCenterManagement.import' | translate }}
+        </button>
+        <button
+          type="button"
+          class="mwc-btn mwc-btn--primary"
+          [disabled]="!hasCreatePermission()"
+          (click)="addWorkCenter()"
+        >
+          <span class="material-symbols-outlined" translate="no">add</span>
+          {{ 'manufacturingWorkCenterManagement.addWorkCenter' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mwc-banner mwc-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="mwc-summary">
+      <section class="surface-card mwc-process-card">
+        <div class="mwc-process-card__icon">
+          <span class="material-symbols-outlined" translate="no">factory</span>
+        </div>
+        <div>
+          <h2>{{ 'manufacturingWorkCenterManagement.processTitle' | translate }}</h2>
+          <p>{{ 'manufacturingWorkCenterManagement.processBody' | translate }}</p>
+        </div>
+      </section>
+
+      <section class="surface-card mwc-stat-card">
+        <span class="mwc-stat-card__label">{{ 'manufacturingWorkCenterManagement.statTotal' | translate }}</span>
+        <strong>{{ statDisplay(statTotal()) }}</strong>
+        <span class="mwc-stat-card__hint">{{ 'manufacturingWorkCenterManagement.statTotalHint' | translate }}</span>
+      </section>
+
+      <section class="surface-card mwc-stat-card">
+        <span class="mwc-stat-card__label">{{ 'manufacturingWorkCenterManagement.statActive' | translate }}</span>
+        <strong>{{ statDisplay(statActive()) }}</strong>
+        <span class="mwc-stat-card__hint">{{ 'manufacturingWorkCenterManagement.statActiveHint' | translate }}</span>
+      </section>
+    </div>
+
+    <section class="surface-card mwc-table-card" [class.mwc-table-card--busy]="loading()">
+      <div class="mwc-toolbar">
+        <label class="mwc-search">
+          <span class="material-symbols-outlined" translate="no">search</span>
+          <input
+            type="search"
+            [value]="searchInput()"
+            (input)="onSearchInput($any($event.target).value)"
+            [attr.placeholder]="'manufacturingWorkCenterManagement.searchPlaceholder' | translate"
+          />
+        </label>
+        <div class="mwc-toolbar__actions">
+          <label class="mwc-filter">
+            <span>{{ 'manufacturingWorkCenterManagement.branchFilter' | translate }}</span>
+            <select [value]="branchFilter()" (change)="onBranchFilterChange($any($event.target).value)">
+              <option value="">{{ 'manufacturingWorkCenterManagement.allBranches' | translate }}</option>
+              @for (b of branches(); track b.publicId) {
+                <option [value]="b.publicId">{{ i18n.lang() === 'en' ? b.nameEn : b.nameAr }}</option>
+              }
+            </select>
+          </label>
+          <div class="app-toggle-row mwc-toggle">
+            <span class="app-toggle-row__label">{{ 'manufacturingWorkCenterManagement.includeInactive' | translate }}</span>
+            <label class="app-switch">
+              <input
+                type="checkbox"
+                class="app-switch__input"
+                [checked]="includeInactive()"
+                (change)="onIncludeInactiveChange($any($event.target).checked)"
+              />
+              <span class="app-switch__track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <button type="button" class="mwc-icon-btn" [disabled]="loading()" (click)="refresh()">
+            <span class="material-symbols-outlined" [class.mwc-spin]="loading()" translate="no">refresh</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mwc-table-scroll">
+        <table class="mwc-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'manufacturingWorkCenterManagement.colCode' | translate }}</th>
+              <th scope="col">{{ 'manufacturingWorkCenterManagement.colName' | translate }}</th>
+              <th scope="col">{{ 'manufacturingWorkCenterManagement.colCostRate' | translate }}</th>
+              <th scope="col">{{ 'manufacturingWorkCenterManagement.colCapacity' | translate }}</th>
+              <th scope="col">{{ 'manufacturingWorkCenterManagement.colMaintenanceAsset' | translate }}</th>
+              <th scope="col">{{ 'manufacturingWorkCenterManagement.colStatus' | translate }}</th>
+              <th scope="col" class="mwc-table__th-actions">{{ 'manufacturingWorkCenterManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="7" class="mwc-table__empty">{{ 'manufacturingWorkCenterManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr [class.mwc-table__row-busy]="rowBusyPublicId() === row.publicId">
+                <td class="mwc-table__mono">{{ row.code }}</td>
+                <td>{{ displayName(row) }}</td>
+                <td>{{ combinedCostRate(row) }}</td>
+                <td>{{ row.capacityHoursPerDay | number: '1.1-1' }}</td>
+                <td>
+                  @if (row.linkedMaintenanceAssetCode) {
+                    <span class="mwc-asset-badge">{{ row.linkedMaintenanceAssetCode }}</span>
+                  } @else {
+                    <span class="mwc-asset-empty">{{ 'manufacturingWorkCenterManagement.assetNotSet' | translate }}</span>
+                  }
+                </td>
+                <td>
+                  @if (row.isActive) {
+                    <span class="mwc-pill mwc-pill--active">
+                      <span class="mwc-pill__dot" aria-hidden="true"></span>
+                      {{ 'manufacturingWorkCenterManagement.statusActive' | translate }}
+                    </span>
+                  } @else {
+                    <span class="mwc-pill mwc-pill--inactive">
+                      <span class="mwc-pill__dot" aria-hidden="true"></span>
+                      {{ 'manufacturingWorkCenterManagement.statusInactive' | translate }}
+                    </span>
+                  }
+                </td>
+                <td class="mwc-table__actions">
+                  <button
+                    type="button"
+                    class="mwc-icon-btn mwc-icon-btn--ghost"
+                    [disabled]="rowActionsBlocked(row) || !hasEditPermission()"
+                    (click)="openEdit(row)"
+                  >
+                    <span class="material-symbols-outlined" translate="no">edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="mwc-icon-btn mwc-icon-btn--ghost mwc-icon-btn--danger"
+                    [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
+                    (click)="confirmDelete(row)"
+                  >
+                    <span class="material-symbols-outlined" translate="no">delete</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="app-pagination app-pagination--in-card">
+        <p>
+          {{
+            'manufacturingWorkCenterManagement.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}
+        </p>
+        <nav class="app-pagination__nav">
+          <button
+            type="button"
+            class="app-pagination__btn"
+            [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
+            (click)="goPage(pageSlice().idx - 1)"
+          >
+            <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          </button>
+          @for (p of pageNumbers(); track p) {
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
+              [disabled]="loading()"
+              (click)="goPage(p - 1)"
+            >
+              {{ p }}
+            </button>
+          }
+          <button
+            type="button"
+            class="app-pagination__btn"
+            [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
+            (click)="goPage(pageSlice().idx + 1)"
+          >
+            <span class="material-symbols-outlined" translate="no">chevron_right</span>
+          </button>
+        </nav>
+      </div>
+    </section>
+  }
+
+  @if (importOpen()) {
+    <div class="mwc-modal-backdrop" (click)="closeImport()" role="presentation"></div>
+    <div class="mwc-modal surface-card" role="dialog" aria-modal="true">
+      <header class="mwc-modal__header">
+        <h2>{{ 'manufacturingWorkCenterManagement.importTitle' | translate }}</h2>
+        <button type="button" class="mwc-icon-btn" [disabled]="importBusy()" (click)="closeImport()">
+          <span class="material-symbols-outlined" translate="no">close</span>
+        </button>
+      </header>
+
+      @if (importError()) {
+        <div class="mwc-banner mwc-banner--error" role="alert">{{ importError() }}</div>
+      }
+
+      @if (importResult(); as result) {
+        <div class="mwc-import-result">
+          <p>
+            {{
+              'manufacturingWorkCenterManagement.importSummary'
+                | translate: { success: result.successCount, failed: result.failureCount, total: result.totalRows }
+            }}
+          </p>
+          @if (result.errors.length > 0) {
+            <ul class="mwc-import-errors">
+              @for (err of result.errors; track err.rowNumber + err.message) {
+                <li>{{ 'manufacturingWorkCenterManagement.importRowError' | translate: { row: err.rowNumber, message: err.message } }}</li>
+              }
+            </ul>
+          }
+        </div>
+      } @else {
+        <div class="mwc-modal__body">
+          <label class="mwc-field">
+            <span class="mwc-field__label">{{ 'manufacturingWorkCenterManagement.importBranch' | translate }} *</span>
+            <select [value]="importBranchPublicId()" (change)="importBranchPublicId.set($any($event.target).value)">
+              <option value="" disabled>{{ 'manufacturingWorkCenterManagement.selectBranch' | translate }}</option>
+              @for (b of branches(); track b.publicId) {
+                <option [value]="b.publicId">{{ i18n.lang() === 'en' ? b.nameEn : b.nameAr }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="mwc-field">
+            <span class="mwc-field__label">{{ 'manufacturingWorkCenterManagement.importFile' | translate }} *</span>
+            <input type="file" accept=".xlsx,.xls,.xlsm" (change)="onImportFileSelected($event)" />
+            @if (importFile(); as f) {
+              <span class="mwc-field__hint">{{ f.name }}</span>
+            }
+          </label>
+
+          <button type="button" class="mwc-link-btn" (click)="downloadTemplate()">
+            {{ 'manufacturingWorkCenterManagement.downloadTemplate' | translate }}
+          </button>
+        </div>
+      }
+
+      <footer class="mwc-modal__footer">
+        <button type="button" class="mwc-btn mwc-btn--outline" [disabled]="importBusy()" (click)="closeImport()">
+          {{ 'manufacturingWorkCenterManagement.importClose' | translate }}
+        </button>
+        @if (!importResult()) {
+          <button type="button" class="mwc-btn mwc-btn--primary" [disabled]="importBusy()" (click)="submitImport()">
+            {{ 'manufacturingWorkCenterManagement.importSubmit' | translate }}
+          </button>
+        }
+      </footer>
+    </div>
+  }
+</div>

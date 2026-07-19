@@ -138,7 +138,7 @@
         </table>
       </div>
       @if (totalPages() > 1) {
-        <nav class="app-pagination app-pagination--in-card" aria-label="pagination">
+        <nav class="app-pagination app-pagination--in-card" [attr.aria-label]="'payrollManagement.paginationAria' | translate">
           @for (p of pageNumbers(); track p) {
             <button type="button" class="hr-btn hr-btn--outline" [disabled]="p - 1 === pageIndex()" (click)="goToPage(p)">{{ p }}</button>
           }

@@ -247,3 +247,41 @@
     transform: rotate(360deg);
   }
 }
+
+/* Uniform control height across payroll screens */
+$payroll-control-height: 2.75rem;
+
+:host {
+  .prm-input:not(textarea):not([type='checkbox']):not([type='radio']),
+  .prm-select,
+  select.prm-input,
+  input.prm-input[type='date'],
+  input.prm-input[type='search'],
+  input.prm-input[type='number'],
+  input.prm-input[type='text'] {
+    min-height: $payroll-control-height;
+    box-sizing: border-box;
+  }
+
+  textarea.prm-input {
+    min-height: auto;
+    height: auto;
+  }
+
+  .hr-filter-panel input,
+  .hr-filter-panel select {
+    min-height: $payroll-control-height;
+    box-sizing: border-box;
+  }
+
+  .prm-btn:not(.prm-icon-btn):not(.prm-page-btn) {
+    min-height: $payroll-control-height;
+    box-sizing: border-box;
+  }
+
+  .hsh-input-num,
+  .hsh-select {
+    min-height: $payroll-control-height;
+    box-sizing: border-box;
+  }
+}

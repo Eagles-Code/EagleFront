@@ -15,6 +15,7 @@ import type {
   SalaryRuleUpsertPayload,
   SalaryStructureListItemDto,
 } from '../../../core/models/payroll-domain.model';
+import { translateSalaryRuleAmountType, translateSalaryRuleConditionType } from '../payroll.util';
 
 type RuleTab = 'general' | 'condition' | 'amount' | 'accounting' | 'payslip';
 
@@ -67,6 +68,15 @@ export class SalaryRulesComponent {
   });
 
   protected readonly pageNumbers = computed(() => Array.from({ length: this.totalPages() }, (_, i) => i + 1));
+
+  protected conditionTypeLabel(type: SalaryRuleConditionType): string {
+    return translateSalaryRuleConditionType(this.i18n, type);
+  }
+
+  protected amountTypeLabel(type: SalaryRuleAmountType): string {
+    return translateSalaryRuleAmountType(this.i18n, type);
+  }
+
   protected readonly tabs: { id: RuleTab; label: string }[] = [
     { id: 'general', label: 'payrollSetup.rules.tabGeneral' },
     { id: 'condition', label: 'payrollSetup.rules.tabCondition' },
@@ -121,7 +131,8 @@ export class SalaryRulesComponent {
     const condition =
       raw.conditionType === 'always'
         ? this.i18n.translate('payrollSetup.rules.previewAlways')
-        : raw.conditionExpression.trim() || `${raw.conditionType} ${this.i18n.translate('payrollSetup.rules.previewCondition')}`;
+        : raw.conditionExpression.trim() ||
+          `${translateSalaryRuleConditionType(this.i18n, raw.conditionType)} ${this.i18n.translate('payrollSetup.rules.previewCondition')}`;
     const amount =
       raw.amountType === 'fixed'
         ? `${Number(raw.fixedAmount).toLocaleString()} ${this.i18n.translate('payrollSetup.rules.previewFixed')}`

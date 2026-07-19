@@ -226,6 +226,7 @@ export function normalizePayrollRuleItem(raw: unknown): PayrollRuleItemDto {
     creditAccountName: nullableStr(raw, 'creditAccountName', 'CreditAccountName'),
     costCenterName: nullableStr(raw, 'costCenterName', 'CostCenterName'),
     appearsOnPayslip: bool(raw, 'appearsOnPayslip', 'AppearsOnPayslip'),
+    quantityDays: nullableNum(raw, 'quantityDays', 'QuantityDays'),
   };
 }
 

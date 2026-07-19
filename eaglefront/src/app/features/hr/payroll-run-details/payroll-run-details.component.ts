@@ -88,6 +88,8 @@ export class PayrollRunDetailsComponent {
   protected readonly formatPayrollDate = formatPayrollDate;
   protected formatPayrollMoney = (amount: number) => this.currencyFormat.format(amount);
   protected formatPayrollCount = (count: number) => String(count);
+  protected formatPayrollDays = (days: number | null | undefined) =>
+    days != null && days > 0 ? String(days) : this.i18n.translate('payrollSetup.common.emptyValue');
   protected payrollCurrencySuffix = (): string => this.currencyFormat.currencySuffix();
   protected readonly totals = computed(() => {
     const employees = this.byEmployee();
@@ -189,12 +191,62 @@ export class PayrollRunDetailsComponent {
     void this.router.navigateByUrl(hrPayrollAppPath('runs'));
   }
 
+  protected workEntriesReviewQuery(d: PayrollRunDetailDto): Record<string, string> {
+    const query: Record<string, string> = {
+      run: d.publicId,
+      from: d.periodStart,
+      to: d.periodEnd,
+    };
+    if (d.branchPublicId?.trim()) {
+      query['branch'] = d.branchPublicId.trim();
+    }
+    return query;
+  }
+
   protected canGeneratePayroll(): boolean {
     return this.canRunWorkflow() && this.conflictCount() === 0 && this.workEntries().length > 0;
   }
 
   protected employeeDisplayName(row: PayrollRuleItemsByEmployeeDto): string {
-    return this.lang() === 'ar' ? row.employeeNameAr : row.employeeNameEn;
+    const ar = row.employeeNameAr?.trim();
+    const en = row.employeeNameEn?.trim();
+    if (this.lang() === 'ar') {
+      return ar || en || row.employeeCode;
+    }
+    return en || ar || row.employeeCode;
+  }
+
+  protected itemEmployeeLabel(row: PayrollRuleItemDto): string {
+    const match = this.byEmployee().find((employee) => employee.employeePublicId === row.employeePublicId);
+    if (match) {
+      return this.employeeDisplayName(match);
+    }
+    return row.employeeCode;
+  }
+
+  protected ruleLabel(row: PayrollRuleItemDto): string {
+    const code = row.ruleCode?.trim();
+    if (!code) {
+      return row.ruleName?.trim() || '—';
+    }
+    const key = `payrollSetup.runDetails.ruleCodes.${code}`;
+    const translated = this.i18n.translate(key);
+    if (translated !== key) {
+      return translated;
+    }
+    return row.ruleName?.trim() || code;
+  }
+
+  protected categoryLabel(row: PayrollRuleItemDto): string {
+    const code = row.categoryCode?.trim();
+    if (code) {
+      const key = `payrollSetup.runDetails.categoryCodes.${code}`;
+      const translated = this.i18n.translate(key);
+      if (translated !== key) {
+        return translated;
+      }
+    }
+    return row.categoryName?.trim() || row.categoryCode?.trim() || '—';
   }
 
   protected employeeInitials(row: PayrollRuleItemsByEmployeeDto): string {
@@ -281,7 +333,7 @@ export class PayrollRunDetailsComponent {
       .subscribe({
         next: () => {
           this.success.set(this.i18n.translate('payrollSetup.runDetails.payrollGenerated'));
-          this.loadItems();
+          this.load();
         },
         error: (err: unknown) => this.error.set(resolvePayrollError(err, this.i18n)),
       });
@@ -411,6 +463,7 @@ export class PayrollRunDetailsComponent {
       workEntries: this.domainApi.listWorkEntries({
         pageNumber: 1,
         pageSize: 500,
+        branchPublicId: d.branchPublicId ?? null,
         payrollRunPublicId: d.publicId,
         periodStart: null,
         periodEnd: null,

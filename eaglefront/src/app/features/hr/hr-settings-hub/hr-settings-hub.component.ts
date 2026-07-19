@@ -23,7 +23,7 @@ type SettingsTab = 'leave' | 'attendance' | 'overtime' | 'payroll';
   ],
   templateUrl: './hr-settings-hub.component.html',
   styleUrls: ['../payroll-shared.scss', '../design/hr-design-shared.scss', './hr-settings-hub.component.scss'],
-  host: { class: 'hr-theme--enterprise' },
+  host: { class: 'hr-theme--payroll hr-enterprise-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrSettingsHubComponent {

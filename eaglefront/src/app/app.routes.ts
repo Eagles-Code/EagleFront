@@ -385,6 +385,196 @@ export const routes: Routes = [
         loadChildren: () => import('./features/crm/crm.routes').then((m) => m.CRM_ROUTES),
       },
       {
+        path: 'manufacturing/boms/new',
+        loadComponent: () =>
+          import('./features/manufacturing/add-edit-bom/add-edit-bom.component').then(
+            (m) => m.AddEditBomComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/boms/:publicId/routing',
+        loadComponent: () =>
+          import('./features/manufacturing/bom-routing/bom-routing.component').then(
+            (m) => m.BomRoutingComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/boms/:publicId/edit',
+        loadComponent: () =>
+          import('./features/manufacturing/add-edit-bom/add-edit-bom.component').then(
+            (m) => m.AddEditBomComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/boms/:publicId',
+        loadComponent: () =>
+          import('./features/manufacturing/add-edit-bom/add-edit-bom.component').then(
+            (m) => m.AddEditBomComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/boms',
+        loadComponent: () =>
+          import('./features/manufacturing/bom-management/bom-management.component').then(
+            (m) => m.BomManagementComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/routing',
+        loadComponent: () =>
+          import('./features/manufacturing/bom-management/bom-management.component').then(
+            (m) => m.BomManagementComponent,
+          ),
+        data: { routingHub: true },
+      },
+      {
+        path: 'manufacturing/work-centers/new',
+        loadComponent: () =>
+          import('./features/manufacturing/add-edit-work-center/add-edit-work-center.component').then(
+            (m) => m.AddEditWorkCenterComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/work-centers/:publicId/edit',
+        loadComponent: () =>
+          import('./features/manufacturing/add-edit-work-center/add-edit-work-center.component').then(
+            (m) => m.AddEditWorkCenterComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/work-centers',
+        loadComponent: () =>
+          import('./features/manufacturing/work-center-management/work-center-management.component').then(
+            (m) => m.WorkCenterManagementComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/settings',
+        loadComponent: () =>
+          import('./features/manufacturing/manufacturing-settings/manufacturing-settings.component').then(
+            (m) => m.ManufacturingSettingsComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/reordering-rules/new',
+        loadComponent: () =>
+          import('./features/manufacturing/add-edit-reordering-rule/add-edit-reordering-rule.component').then(
+            (m) => m.AddEditReorderingRuleComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/production-dashboard',
+        loadComponent: () =>
+          import('./features/manufacturing/production-performance-dashboard/production-performance-dashboard.component').then(
+            (m) => m.ProductionPerformanceDashboardComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/variance-report',
+        loadComponent: () =>
+          import('./features/manufacturing/variance-report/variance-report.component').then(
+            (m) => m.VarianceReportComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/oee-report',
+        loadComponent: () =>
+          import('./features/manufacturing/oee-report/oee-report.component').then(
+            (m) => m.OeeReportComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/traceability-report',
+        loadComponent: () =>
+          import('./features/manufacturing/traceability-report/traceability-report.component').then(
+            (m) => m.TraceabilityReportComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/bom-cost-simulator',
+        loadComponent: () =>
+          import('./features/manufacturing/bom-cost-simulator/bom-cost-simulator.component').then(
+            (m) => m.BomCostSimulatorComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/material-issue',
+        loadComponent: () =>
+          import('./features/manufacturing/material-issue-hub/material-issue-hub.component').then(
+            (m) => m.MaterialIssueHubComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/production-receipt',
+        loadComponent: () =>
+          import('./features/manufacturing/production-receipt-hub/production-receipt-hub.component').then(
+            (m) => m.ProductionReceiptHubComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/production-operations',
+        loadComponent: () =>
+          import('./features/manufacturing/production-operations-hub/production-operations-hub.component').then(
+            (m) => m.ProductionOperationsHubComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/production-orders/:publicId/material-issue',
+        loadComponent: () =>
+          import('./features/manufacturing/material-issue/material-issue.component').then(
+            (m) => m.MaterialIssueComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/production-orders/:publicId/production-receipt',
+        loadComponent: () =>
+          import('./features/manufacturing/production-receipt/production-receipt.component').then(
+            (m) => m.ProductionReceiptComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/production-orders/new',
+        loadComponent: () =>
+          import('./features/manufacturing/production-order-wizard/production-order-wizard.component').then(
+            (m) => m.ProductionOrderWizardComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/production-orders/:publicId/edit',
+        loadComponent: () =>
+          import('./features/manufacturing/add-edit-production-order/add-edit-production-order.component').then(
+            (m) => m.AddEditProductionOrderComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/production-orders/:publicId',
+        loadComponent: () =>
+          import('./features/manufacturing/production-order-detail/production-order-detail.component').then(
+            (m) => m.ProductionOrderDetailComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/production-orders',
+        loadComponent: () =>
+          import('./features/manufacturing/production-order-management/production-order-management.component').then(
+            (m) => m.ProductionOrderManagementComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/reordering-rules/:publicId/edit',
+        loadComponent: () =>
+          import('./features/manufacturing/add-edit-reordering-rule/add-edit-reordering-rule.component').then(
+            (m) => m.AddEditReorderingRuleComponent,
+          ),
+      },
+      {
+        path: 'manufacturing/reordering-rules',
+        loadComponent: () =>
+          import('./features/manufacturing/reordering-rule-management/reordering-rule-management.component').then(
+            (m) => m.ReorderingRuleManagementComponent,
+          ),
+      },
+      {
         path: 'maintenance/work-orders/new',
         loadComponent: () =>
           import('./features/maintenance/work-order-create/work-order-create.component').then(
@@ -850,6 +1040,13 @@ export const routes: Routes = [
           import(
             './features/inventory/inventory-balance-management/inventory-balance-management.component'
           ).then((m) => m.InventoryBalanceManagementComponent),
+      },
+      {
+        path: 'inventory/mrp-shortages',
+        loadComponent: () =>
+          import('./features/inventory/mrp-shortage-dashboard/mrp-shortage-dashboard.component').then(
+            (m) => m.MrpShortageDashboardComponent,
+          ),
       },
       {
         path: 'inventory/movements',

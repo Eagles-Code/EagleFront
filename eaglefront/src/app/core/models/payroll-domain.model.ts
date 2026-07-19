@@ -143,6 +143,7 @@ export interface WorkEntryDto {
 }
 
 export interface WorkEntriesListQuery extends PayrollDomainListQuery {
+  branchPublicId?: string | null;
   payrollRunPublicId?: string | null;
   employeePublicId?: string | null;
   periodStart?: string | null;
@@ -165,6 +166,7 @@ export interface PayrollRuleItemDto {
   creditAccountName: string | null;
   costCenterName: string | null;
   appearsOnPayslip: boolean;
+  quantityDays?: number | null;
 }
 
 export interface PayslipCategoryGroupDto {

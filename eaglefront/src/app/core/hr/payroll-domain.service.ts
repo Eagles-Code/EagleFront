@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, throwError } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { unwrapApiResponse, unwrapVoidApiResponse } from '../api/unwrap-api-response';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
 import type {
@@ -176,6 +176,7 @@ export class PayrollDomainService {
 
   listWorkEntries(query: WorkEntriesListQuery): Observable<PagedResult<WorkEntryDto>> {
     let params = addListParams(new HttpParams(), query);
+    if (query.branchPublicId?.trim()) params = params.set('BranchPublicId', query.branchPublicId.trim());
     if (query.payrollRunPublicId?.trim()) params = params.set('PayrollRunPublicId', query.payrollRunPublicId.trim());
     if (query.employeePublicId?.trim()) params = params.set('EmployeePublicId', query.employeePublicId.trim());
     if (query.periodStart?.trim()) params = params.set('PeriodStart', query.periodStart.trim());
@@ -233,17 +234,10 @@ export class PayrollDomainService {
 
   generatePayroll(runPublicId: string): Observable<void> {
     return this.http
-      .post<ApiResponse<unknown>>(`hr/payroll-runs/${encodeURIComponent(runPublicId)}/generate-payroll`, {})
-      .pipe(
-        map(unwrapVoidApiResponse),
-        catchError((err: unknown) =>
-          this.http
-            .post<ApiResponse<unknown>>(`hr/payroll-runs/${encodeURIComponent(runPublicId)}/generate-items`, {
-              Source: 'PayrollRuleEngine',
-              SkipExistingEmployees: true,
-            })
-            .pipe(map(unwrapVoidApiResponse), catchError(() => throwError(() => err))),
-        ),
-      );
+      .post<ApiResponse<unknown>>(`hr/payroll-runs/${encodeURIComponent(runPublicId)}/generate-items`, {
+        Source: 1,
+        SkipExistingEmployees: true,
+      })
+      .pipe(map(unwrapVoidApiResponse));
   }
 }

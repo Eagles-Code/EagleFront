@@ -1,0 +1,238 @@
+<div class="mfg-set-canvas" [attr.data-locale]="lang()">
+  <div class="rep-page mfg-set-page">
+    @if (!hasViewPermission()) {
+      <div class="rep-banner rep-banner--warn">{{ 'manufacturingSettings.noPermission' | translate }}</div>
+    } @else {
+      <header class="rep-masthead mfg-set-masthead">
+        <div>
+          <h1 class="rep-masthead__title">{{ 'manufacturingSettings.pageTitle' | translate }}</h1>
+          <p class="rep-masthead__subtitle">{{ 'manufacturingSettings.pageSubtitle' | translate }}</p>
+        </div>
+        <div class="rep-masthead__actions mfg-set-masthead__actions">
+          <button type="button" class="rep-btn rep-btn--ghost" (click)="cancel()" [disabled]="saving()">
+            {{ 'manufacturingSettings.cancel' | translate }}
+          </button>
+          <button
+            type="button"
+            class="rep-btn rep-btn--primary"
+            (click)="save()"
+            [disabled]="saving() || loading() || !hasEditPermission()"
+          >
+            {{ 'manufacturingSettings.save' | translate }}
+          </button>
+        </div>
+      </header>
+
+      @if (!hasEditPermission()) {
+        <div class="rep-banner rep-banner--warn">{{ 'manufacturingSettings.noEditPermission' | translate }}</div>
+      }
+
+      @if (error()) {
+        <div class="rep-banner rep-banner--error">{{ error() }}</div>
+      }
+      @if (success()) {
+        <div class="rep-banner mfg-set-banner--success">{{ success() }}</div>
+      }
+
+      @if (branches().length > 1) {
+        <label class="mfg-set-branch">
+          <span class="mfg-set-branch__label">{{ 'manufacturingSettings.branch' | translate }}</span>
+          <select
+            class="mfg-set-branch__select"
+            [value]="branchPublicId()"
+            (change)="onBranchChange($any($event.target).value)"
+          >
+            @for (b of branches(); track b.publicId) {
+              <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+            }
+          </select>
+        </label>
+      }
+
+      @if (loading()) {
+        <p class="mfg-set-loading">{{ 'manufacturingSettings.loading' | translate }}</p>
+      } @else {
+        <form class="mfg-set-body" [formGroup]="form" (ngSubmit)="save()">
+          <section class="mfg-set-section">
+            <header class="mfg-set-section__head">
+              <span class="material-symbols-outlined" translate="no">tune</span>
+              <h2>{{ 'manufacturingSettings.generalTitle' | translate }}</h2>
+            </header>
+
+            <div class="mfg-set-grid">
+              <div class="surface-card mfg-set-card">
+                <div class="app-toggle-row">
+                  <div>
+                    <span class="app-toggle-row__label">{{ 'manufacturingSettings.bomManagement' | translate }}</span>
+                    <span class="app-toggle-row__hint">{{ 'manufacturingSettings.bomManagementHint' | translate }}</span>
+                  </div>
+                  <label class="app-switch">
+                    <input type="checkbox" class="app-switch__input" formControlName="isBomManagementEnabled" />
+                    <span class="app-switch__track" aria-hidden="true"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="surface-card mfg-set-card">
+                <div class="app-toggle-row">
+                  <div>
+                    <span class="app-toggle-row__label">{{ 'manufacturingSettings.workCenters' | translate }}</span>
+                    <span class="app-toggle-row__hint">{{ 'manufacturingSettings.workCentersHint' | translate }}</span>
+                  </div>
+                  <label class="app-switch">
+                    <input type="checkbox" class="app-switch__input" formControlName="isWorkCentersEnabled" />
+                    <span class="app-switch__track" aria-hidden="true"></span>
+                  </label>
+                </div>
+              </div>
+
+              <fieldset class="surface-card mfg-set-card mfg-set-card--wide mfg-set-fieldset">
+                <legend class="mfg-set-fieldset__legend">{{ 'manufacturingSettings.workOrders' | translate }}</legend>
+                <div class="mfg-set-radio-group">
+                  <label class="mfg-set-radio">
+                    <input
+                      type="radio"
+                      formControlName="workOrderSchedulingMode"
+                      [value]="WorkOrderSchedulingMode.Automatic"
+                    />
+                    <span>{{ 'manufacturingSettings.schedulingAutomatic' | translate }}</span>
+                  </label>
+                  <label class="mfg-set-radio">
+                    <input
+                      type="radio"
+                      formControlName="workOrderSchedulingMode"
+                      [value]="WorkOrderSchedulingMode.ManualOnly"
+                    />
+                    <span>{{ 'manufacturingSettings.schedulingManual' | translate }}</span>
+                  </label>
+                </div>
+              </fieldset>
+            </div>
+          </section>
+
+          <section class="mfg-set-section">
+            <header class="mfg-set-section__head">
+              <span class="material-symbols-outlined" translate="no">payments</span>
+              <h2>{{ 'manufacturingSettings.costingTitle' | translate }}</h2>
+            </header>
+
+            <div class="surface-card mfg-set-card">
+              <label class="mfg-set-field">
+                <span class="mfg-set-field__label">{{ 'manufacturingSettings.costingMethod' | translate }}</span>
+                <select class="mfg-set-field__control" formControlName="costingMethod">
+                  <option [value]="ManufacturingCostingMethod.Actual">
+                    {{ 'manufacturingSettings.costingActual' | translate }}
+                  </option>
+                  <option [value]="ManufacturingCostingMethod.Standard">
+                    {{ 'manufacturingSettings.costingStandard' | translate }}
+                  </option>
+                </select>
+                <span class="mfg-set-field__hint">{{ 'manufacturingSettings.costingHint' | translate }}</span>
+              </label>
+            </div>
+          </section>
+
+          <section class="mfg-set-section">
+            <header class="mfg-set-section__head">
+              <span class="material-symbols-outlined" translate="no">account_balance</span>
+              <h2>{{ 'manufacturingSettings.accountingTitle' | translate }}</h2>
+            </header>
+
+            <div class="surface-card mfg-set-card mfg-set-accounts">
+              <label class="mfg-set-account-field">
+                <span class="mfg-set-account-field__label">{{ 'manufacturingSettings.wipAccount' | translate }}</span>
+                <div class="mfg-set-account-field__box">
+                  <select class="mfg-set-account-field__select" formControlName="defaultWipAccountPublicId">
+                    <option value="">{{ 'manufacturingSettings.accountNone' | translate }}</option>
+                    @for (a of accounts(); track a.publicId) {
+                      <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+                    }
+                  </select>
+                  @if (selectedAccountLabel('defaultWipAccountPublicId'); as lbl) {
+                    <span class="mfg-set-account-field__display">{{ lbl }}</span>
+                  } @else {
+                    <span class="mfg-set-account-field__placeholder">{{
+                      'manufacturingSettings.accountNone' | translate
+                    }}</span>
+                  }
+                  <span class="material-symbols-outlined mfg-set-account-field__chevron" translate="no">expand_more</span>
+                </div>
+              </label>
+
+              <label class="mfg-set-account-field">
+                <span class="mfg-set-account-field__label">{{
+                  'manufacturingSettings.varianceAccount' | translate
+                }}</span>
+                <div class="mfg-set-account-field__box">
+                  <select class="mfg-set-account-field__select" formControlName="defaultProductionVarianceAccountPublicId">
+                    <option value="">{{ 'manufacturingSettings.accountNone' | translate }}</option>
+                    @for (a of accounts(); track a.publicId) {
+                      <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+                    }
+                  </select>
+                  @if (selectedAccountLabel('defaultProductionVarianceAccountPublicId'); as lbl) {
+                    <span class="mfg-set-account-field__display">{{ lbl }}</span>
+                  } @else {
+                    <span class="mfg-set-account-field__placeholder">{{
+                      'manufacturingSettings.accountNone' | translate
+                    }}</span>
+                  }
+                  <span class="material-symbols-outlined mfg-set-account-field__chevron" translate="no">expand_more</span>
+                </div>
+              </label>
+
+              <label class="mfg-set-account-field">
+                <span class="mfg-set-account-field__label">{{
+                  'manufacturingSettings.overheadAccount' | translate
+                }}</span>
+                <div class="mfg-set-account-field__box">
+                  <select class="mfg-set-account-field__select" formControlName="defaultOverheadAbsorptionAccountPublicId">
+                    <option value="">{{ 'manufacturingSettings.accountNone' | translate }}</option>
+                    @for (a of accounts(); track a.publicId) {
+                      <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+                    }
+                  </select>
+                  @if (selectedAccountLabel('defaultOverheadAbsorptionAccountPublicId'); as lbl) {
+                    <span class="mfg-set-account-field__display">{{ lbl }}</span>
+                  } @else {
+                    <span class="mfg-set-account-field__placeholder">{{
+                      'manufacturingSettings.accountNone' | translate
+                    }}</span>
+                  }
+                  <span class="material-symbols-outlined mfg-set-account-field__chevron" translate="no">expand_more</span>
+                </div>
+              </label>
+
+              <label class="mfg-set-account-field">
+                <span class="mfg-set-account-field__label">{{
+                  'manufacturingSettings.laborAccount' | translate
+                }}</span>
+                <div class="mfg-set-account-field__box">
+                  <select class="mfg-set-account-field__select" formControlName="defaultLaborClearingAccountPublicId">
+                    <option value="">{{ 'manufacturingSettings.accountNone' | translate }}</option>
+                    @for (a of accounts(); track a.publicId) {
+                      <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+                    }
+                  </select>
+                  @if (selectedAccountLabel('defaultLaborClearingAccountPublicId'); as lbl) {
+                    <span class="mfg-set-account-field__display">{{ lbl }}</span>
+                  } @else {
+                    <span class="mfg-set-account-field__placeholder">{{
+                      'manufacturingSettings.accountNone' | translate
+                    }}</span>
+                  }
+                  <span class="material-symbols-outlined mfg-set-account-field__chevron" translate="no">expand_more</span>
+                </div>
+              </label>
+            </div>
+          </section>
+
+          <aside class="surface-card mfg-set-callout">
+            <span class="material-symbols-outlined" translate="no">info</span>
+            <p>{{ 'manufacturingSettings.statusCallout' | translate }}</p>
+          </aside>
+        </form>
+      }
+    }
+  </div>
+</div>

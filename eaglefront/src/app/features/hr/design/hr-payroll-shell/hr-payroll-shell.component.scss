@@ -137,6 +137,15 @@
   flex: 1;
   min-width: 0;
   padding: 1.5rem 2rem 3rem;
+
+  .rep-filters select,
+  .rep-filters input[type='date'],
+  .rep-filters input[type='number'],
+  .rep-filters input[type='text'],
+  .rep-btn {
+    min-height: 2.75rem;
+    box-sizing: border-box;
+  }
 }
 
 @media (max-width: 900px) {

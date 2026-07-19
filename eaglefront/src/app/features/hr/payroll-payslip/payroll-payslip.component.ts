@@ -6,7 +6,7 @@ import { CurrencyFormatService } from '../../../core/currency/currency-format.se
 import { PayrollDomainService } from '../../../core/hr/payroll-domain.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
-import type { EmployeePayslipRedesignedDto } from '../../../core/models/payroll-domain.model';
+import type { EmployeePayslipRedesignedDto, PayrollRuleItemDto } from '../../../core/models/payroll-domain.model';
 import { hrPayrollAppPath } from '../payroll.routes';
 import { formatPayrollDate, resolvePayrollError } from '../payroll.util';
 
@@ -31,14 +31,18 @@ export class PayrollPayslipComponent {
   protected readonly payslipGroups = computed(() => {
     const slip = this.slip();
     if (!slip) return [];
+    const visible = (line: EmployeePayslipRedesignedDto['lines'][number]) =>
+      line.appearsOnPayslip && (line.amount !== 0 || (line.quantityDays ?? 0) > 0);
     if (slip.groups.length > 0) {
-      return slip.groups.map((group) => ({
-        ...group,
-        lines: group.lines.filter((line) => line.appearsOnPayslip),
-      }));
+      return slip.groups
+        .map((group) => ({
+          ...group,
+          lines: group.lines.filter(visible),
+        }))
+        .filter((group) => group.lines.length > 0);
     }
     const groups = new Map<string, EmployeePayslipRedesignedDto['groups'][number]>();
-    for (const line of slip.lines.filter((item) => item.appearsOnPayslip)) {
+    for (const line of slip.lines.filter(visible)) {
       const key = line.categoryCode || line.categoryName || 'UNCATEGORIZED';
       const existing = groups.get(key);
       if (existing) {
@@ -55,6 +59,7 @@ export class PayrollPayslipComponent {
     }
     return Array.from(groups.values());
   });
+  protected readonly allEmployeeLines = computed(() => this.slip()?.lines ?? []);
   protected readonly formatPayrollDate = formatPayrollDate;
   protected formatPayrollMoney = (amount: number) => this.currencyFormat.format(amount);
   protected readonly hrPayrollAppPath = hrPayrollAppPath;
@@ -84,12 +89,46 @@ export class PayrollPayslipComponent {
   }
 
   protected employeeName(dto: EmployeePayslipRedesignedDto): string {
-    return this.lang() === 'ar' ? dto.employee.nameAr : dto.employee.nameEn;
+    const ar = dto.employee.nameAr?.trim();
+    const en = dto.employee.nameEn?.trim();
+    if (this.lang() === 'ar') {
+      return ar || en || dto.employee.employeeCode;
+    }
+    return en || ar || dto.employee.employeeCode;
   }
 
   protected deptName(dto: EmployeePayslipRedesignedDto): string | null {
     const ar = dto.employee.departmentNameAr;
     const en = dto.employee.departmentNameEn;
     return this.lang() === 'ar' ? ar ?? en : en ?? ar;
+  }
+
+  protected ruleLabel(row: PayrollRuleItemDto): string {
+    const code = row.ruleCode?.trim();
+    if (!code) {
+      return row.ruleName?.trim() || '—';
+    }
+    const key = `payrollSetup.runDetails.ruleCodes.${code}`;
+    const translated = this.i18n.translate(key);
+    if (translated !== key) {
+      return translated;
+    }
+    return row.ruleName?.trim() || code;
+  }
+
+  protected categoryLabel(row: PayrollRuleItemDto): string {
+    const code = row.categoryCode?.trim();
+    if (code) {
+      const key = `payrollSetup.runDetails.categoryCodes.${code}`;
+      const translated = this.i18n.translate(key);
+      if (translated !== key) {
+        return translated;
+      }
+    }
+    return row.categoryName?.trim() || row.categoryCode?.trim() || '—';
+  }
+
+  protected formatPayrollDays(days: number | null | undefined): string {
+    return days != null && days > 0 ? String(days) : this.i18n.translate('payrollSetup.common.emptyValue');
   }
 }

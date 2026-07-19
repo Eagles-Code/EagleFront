@@ -1,0 +1,203 @@
+import { DecimalPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { EMPTY, Subject, finalize, switchMap } from 'rxjs';
+import { ApiBusinessError } from '../../../core/errors/api-business.error';
+import { AuthService } from '../../../core/auth/auth.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import {
+  ProductionOrderStatus,
+  type ProductionOrderListItemDto,
+} from '../../../core/manufacturing/production-order.model';
+import { resolveProductionOrderErrorKey } from '../../../core/manufacturing/production-order-error.util';
+import {
+  authHasProductionOrderEditPermission,
+  authHasProductionOrderViewPermission,
+} from '../../../core/manufacturing/production-order-permissions';
+import { ProductionOrdersService } from '../../../core/manufacturing/production-orders.service';
+import {
+  canIssueMaterial,
+  formatProductionOrderDate,
+  productionOrderProductName,
+  productionOrderStatusBadgeClass,
+  productionOrderStatusLabelKey,
+} from '../production-order.util';
+
+type IssueableStatusFilter =
+  | typeof ProductionOrderStatus.Released
+  | typeof ProductionOrderStatus.InProgress;
+
+@Component({
+  selector: 'app-material-issue-hub',
+  imports: [TranslatePipe, DecimalPipe],
+  templateUrl: './material-issue-hub.component.html',
+  styleUrl: './material-issue-hub.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class MaterialIssueHubComponent {
+  protected readonly i18n = inject(I18nService);
+  private readonly auth = inject(AuthService);
+  private readonly api = inject(ProductionOrdersService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
+
+  private readonly listRequest = new Subject<void>();
+  private searchDebounceId?: ReturnType<typeof setTimeout>;
+
+  protected readonly ProductionOrderStatus = ProductionOrderStatus;
+  protected readonly statusFilter = signal<IssueableStatusFilter>(ProductionOrderStatus.Released);
+  protected readonly pageSize = 10;
+
+  protected readonly searchInput = signal('');
+  protected readonly searchQuery = signal('');
+  protected readonly pageIndex = signal(0);
+
+  protected readonly loading = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly rows = signal<ProductionOrderListItemDto[]>([]);
+  protected readonly totalCount = signal(0);
+  protected readonly totalPages = signal(0);
+
+  protected readonly statusLabelKey = productionOrderStatusLabelKey;
+  protected readonly statusBadgeClass = productionOrderStatusBadgeClass;
+  protected readonly formatDate = formatProductionOrderDate;
+
+  protected readonly pageSlice = computed(() => {
+    const total = this.totalCount();
+    const idx = this.pageIndex();
+    const ps = this.pageSize;
+    if (total === 0) {
+      return { from: 0, to: 0, idx, slice: this.rows() };
+    }
+    return {
+      from: idx * ps + 1,
+      to: Math.min(total, (idx + 1) * ps),
+      idx,
+      slice: this.rows(),
+    };
+  });
+
+  protected readonly pageNumbers = computed(() => {
+    const n = this.totalPages();
+    if (n <= 0) {
+      return [];
+    }
+    return Array.from({ length: n }, (_, i) => i + 1);
+  });
+
+  constructor() {
+    this.listRequest
+      .pipe(
+        switchMap(() => {
+          if (!this.hasViewPermission()) {
+            return EMPTY;
+          }
+          this.loading.set(true);
+          this.error.set(null);
+          return this.api
+            .listPaged({
+              pageNumber: this.pageIndex() + 1,
+              pageSize: this.pageSize,
+              search: this.searchQuery() || null,
+              status: this.statusFilter(),
+            })
+            .pipe(finalize(() => this.loading.set(false)));
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (result) => {
+          this.rows.set(result.items ?? []);
+          this.totalCount.set(result.totalCount ?? 0);
+          this.totalPages.set(result.totalPages ?? 0);
+        },
+        error: (err: unknown) => {
+          this.rows.set([]);
+          this.totalCount.set(0);
+          this.totalPages.set(0);
+          this.error.set(this.resolveError(err));
+        },
+      });
+
+    afterNextRender(() => this.refresh());
+  }
+
+  protected hasViewPermission(): boolean {
+    return authHasProductionOrderViewPermission(this.auth);
+  }
+
+  protected hasEditPermission(): boolean {
+    return authHasProductionOrderEditPermission(this.auth);
+  }
+
+  protected canOpenIssue(row: ProductionOrderListItemDto): boolean {
+    return canIssueMaterial(row.status) && this.hasEditPermission();
+  }
+
+  protected productName(row: ProductionOrderListItemDto): string {
+    return productionOrderProductName(row, this.i18n.lang());
+  }
+
+  protected setStatusFilter(filter: IssueableStatusFilter): void {
+    if (this.statusFilter() === filter) {
+      return;
+    }
+    this.statusFilter.set(filter);
+    this.pageIndex.set(0);
+    this.refresh();
+  }
+
+  protected onSearchInput(value: string): void {
+    this.searchInput.set(value);
+    if (this.searchDebounceId) {
+      clearTimeout(this.searchDebounceId);
+    }
+    this.searchDebounceId = setTimeout(() => {
+      this.searchQuery.set(value.trim());
+      this.pageIndex.set(0);
+      this.refresh();
+    }, 300);
+  }
+
+  protected refresh(): void {
+    this.listRequest.next();
+  }
+
+  protected goToPage(page: number): void {
+    const idx = page - 1;
+    if (idx < 0 || idx >= this.totalPages()) {
+      return;
+    }
+    this.pageIndex.set(idx);
+    this.refresh();
+  }
+
+  protected openIssue(publicId: string): void {
+    void this.router.navigate(['/app/manufacturing/production-orders', publicId, 'material-issue']);
+  }
+
+  private resolveError(err: unknown): string {
+    const key = resolveProductionOrderErrorKey(err);
+    if (key) {
+      return this.i18n.translate(key);
+    }
+    if (err instanceof ApiBusinessError) {
+      return err.message;
+    }
+    if (err instanceof HttpErrorResponse && err.status === 403) {
+      return this.i18n.translate('manufacturingMaterialIssueHub.errorForbidden');
+    }
+    return this.i18n.translate('login.errors.generic');
+  }
+}

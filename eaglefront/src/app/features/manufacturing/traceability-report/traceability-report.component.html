@@ -1,0 +1,342 @@
+<div class="trr-page mpo-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="mpo-banner mpo-banner--warn" role="status">
+      {{ 'manufacturingTraceabilityReport.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="trr-masthead mpo-masthead">
+      <div>
+        <p class="mpo-masthead__breadcrumb">{{ 'manufacturingTraceabilityReport.breadcrumb' | translate }}</p>
+        <h1 class="mpo-masthead__title">{{ 'manufacturingTraceabilityReport.pageTitle' | translate }}</h1>
+        <p class="trr-masthead__subtitle">{{ 'manufacturingTraceabilityReport.subtitle' | translate }}</p>
+      </div>
+      <div class="trr-masthead__actions mpo-masthead__actions">
+        @if (hasExportPermission()) {
+          <button
+            type="button"
+            class="trr-btn trr-btn--outline mpo-btn"
+            [disabled]="loading() || (!hasRichData() && flatRows().length === 0)"
+            (click)="exportReport()"
+          >
+            <span class="material-symbols-outlined" translate="no">download</span>
+            {{ 'manufacturingTraceabilityReport.exportReport' | translate }}
+          </button>
+        }
+        <button
+          type="button"
+          class="trr-btn trr-btn--primary mpo-btn mpo-btn--primary"
+          [disabled]="loading() || (!hasRichData() && flatRows().length === 0)"
+          (click)="printReport()"
+        >
+          <span class="material-symbols-outlined" translate="no">print</span>
+          {{ 'manufacturingTraceabilityReport.printReport' | translate }}
+        </button>
+        <button type="button" class="trr-icon-btn" [disabled]="loading()" (click)="refresh()">
+          <span class="material-symbols-outlined" [class.trr-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mpo-banner mpo-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="surface-card trr-search">
+      <label class="trr-field trr-field--grow">
+        <span class="trr-field__label">{{ 'manufacturingTraceabilityReport.searchLabel' | translate }}</span>
+        <div class="trr-field__control-wrap">
+          <span class="material-symbols-outlined trr-field__icon" translate="no">barcode_scanner</span>
+          <input
+            type="search"
+            class="trr-field__input"
+            [value]="batchSearchInput()"
+            (input)="onBatchSearchInput($any($event.target).value)"
+            (keydown.enter)="startTracking()"
+            [attr.placeholder]="'manufacturingTraceabilityReport.searchPlaceholder' | translate"
+          />
+        </div>
+      </label>
+      <button
+        type="button"
+        class="trr-btn trr-btn--primary mpo-btn mpo-btn--primary"
+        [disabled]="loading()"
+        (click)="startTracking()"
+      >
+        <span class="material-symbols-outlined" translate="no">search</span>
+        {{ 'manufacturingTraceabilityReport.startTracking' | translate }}
+      </button>
+      @if (batch(); as currentBatch) {
+        <div class="trr-batch-status">
+          <span class="material-symbols-outlined" translate="no">check_circle</span>
+          <div>
+            <p class="trr-batch-status__label">{{ 'manufacturingTraceabilityReport.batchStatusLabel' | translate }}</p>
+            <p class="trr-batch-status__value">{{ batchStatusKey() | translate }}</p>
+          </div>
+        </div>
+      }
+    </section>
+
+    @if (loading()) {
+      <p class="trr-loading">{{ 'manufacturingTraceabilityReport.loading' | translate }}</p>
+    } @else if (searched() && !batch()) {
+      <p class="trr-empty">{{ 'manufacturingTraceabilityReport.batchNotFound' | translate }}</p>
+    } @else if (batch(); as currentBatch) {
+      <div class="trr-layout">
+        <div class="trr-layout__main">
+          @if (hasRichData()) {
+            <section class="surface-card trr-genealogy" [style.--trace-zoom]="traceFlowZoom()">
+              <div class="trr-genealogy__head">
+                <h3>
+                  <span class="material-symbols-outlined" translate="no">account_tree</span>
+                  {{ 'manufacturingTraceabilityReport.genealogyTitle' | translate }}
+                </h3>
+                <div class="trr-genealogy__tools">
+                  <button type="button" class="trr-icon-btn trr-icon-btn--sm" (click)="zoomTraceFlow(-0.1)">
+                    <span class="material-symbols-outlined" translate="no">zoom_out</span>
+                  </button>
+                  <button type="button" class="trr-icon-btn trr-icon-btn--sm" (click)="zoomTraceFlow(0.1)">
+                    <span class="material-symbols-outlined" translate="no">zoom_in</span>
+                  </button>
+                  <button type="button" class="trr-icon-btn trr-icon-btn--sm" (click)="resetTraceFlowZoom()">
+                    <span class="material-symbols-outlined" translate="no">fit_screen</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="trr-genealogy__target">
+                <div class="trr-genealogy__target-card">
+                  <span class="material-symbols-outlined" translate="no">settings_input_component</span>
+                  <h4>{{ 'manufacturingTraceabilityReport.targetBatchTitle' | translate }}</h4>
+                  <p class="trr-genealogy__target-lot">{{ currentBatch.batchNo }}</p>
+                  <div class="trr-genealogy__target-meta">
+                    <span>{{ 'manufacturingTraceabilityReport.targetQty' | translate }}: {{ currentBatch.qtyOnHand | number: '1.0-0' }}</span>
+                    <span>{{ 'manufacturingTraceabilityReport.targetProduct' | translate }}: {{ productLabel() }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="trr-genealogy__canvas">
+                <div class="trr-genealogy__columns">
+                  <div class="trr-genealogy__col">
+                    <p class="trr-genealogy__col-label">{{ 'manufacturingProductionOrderDetail.traceNodeRaw' | translate }}</p>
+                    @for (node of traceGraphNodesByColumn().raw; track node.id) {
+                      <button
+                        type="button"
+                        class="trr-node trr-node--raw"
+                        [class.trr-node--selected]="selectedTraceBatchId() === node.batchPublicId"
+                        (click)="selectTraceNode(node)"
+                      >
+                        <span class="trr-node__code">{{ node.productCode }}</span>
+                        <strong>{{ node.productName }}</strong>
+                        <div class="trr-node__meta">
+                          <span>Lot: <b>{{ node.batchNo }}</b></span>
+                          <span>{{ node.qty | number: '1.2-4' }}</span>
+                        </div>
+                      </button>
+                    }
+                  </div>
+                  <div class="trr-genealogy__col">
+                    <p class="trr-genealogy__col-label">{{ 'manufacturingProductionOrderDetail.traceNodeSemi' | translate }}</p>
+                    @for (node of traceGraphNodesByColumn().semi; track node.id) {
+                      <button
+                        type="button"
+                        class="trr-node trr-node--semi"
+                        [class.trr-node--selected]="selectedTraceBatchId() === node.batchPublicId"
+                        (click)="selectTraceNode(node)"
+                      >
+                        <span class="trr-node__code">{{ node.productCode }}</span>
+                        <strong>{{ node.productName }}</strong>
+                        <div class="trr-node__meta">
+                          <span>Lot: <b>{{ node.batchNo }}</b></span>
+                          <span>{{ node.qty | number: '1.2-4' }}</span>
+                        </div>
+                      </button>
+                    }
+                  </div>
+                  <div class="trr-genealogy__col">
+                    <p class="trr-genealogy__col-label">{{ 'manufacturingProductionOrderDetail.traceNodeFg' | translate }}</p>
+                    @for (node of traceGraphNodesByColumn().fg; track node.id) {
+                      <button
+                        type="button"
+                        class="trr-node trr-node--fg"
+                        [class.trr-node--selected]="selectedTraceBatchId() === node.batchPublicId"
+                        (click)="selectTraceNode(node)"
+                      >
+                        <span class="trr-node__code">{{ node.productCode }}</span>
+                        <strong>{{ node.productName }}</strong>
+                        <div class="trr-node__meta">
+                          <span>Lot: <b>{{ node.batchNo }}</b></span>
+                          <span>{{ node.qty | number: '1.2-4' }}</span>
+                        </div>
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="surface-card trr-table-section">
+              <div class="trr-table-section__head">
+                <h4>{{ 'manufacturingTraceabilityReport.detailTableTitle' | translate }}</h4>
+                <label class="trr-filter">
+                  <span>{{ 'manufacturingProductionOrderDetail.traceFilterStatus' | translate }}</span>
+                  <select [value]="traceMovementFilter()" (change)="setTraceMovementFilter($any($event.target).value)">
+                    <option value="all">{{ 'manufacturingProductionOrderDetail.traceFilterAll' | translate }}</option>
+                    <option value="completed">{{ 'manufacturingProductionOrderDetail.traceStatusCompleted' | translate }}</option>
+                    <option value="pending">{{ 'manufacturingProductionOrderDetail.traceStatusPending' | translate }}</option>
+                  </select>
+                </label>
+              </div>
+              <div class="trr-table-wrap">
+                <table class="trr-table">
+                  <thead>
+                    <tr>
+                      <th>{{ 'manufacturingProductionOrderDetail.traceColMaterial' | translate }}</th>
+                      <th>{{ 'manufacturingProductionOrderDetail.colBatch' | translate }}</th>
+                      <th>{{ 'manufacturingProductionOrderDetail.colQty' | translate }}</th>
+                      <th>{{ 'manufacturingProductionOrderDetail.traceColSource' | translate }}</th>
+                      <th>{{ 'manufacturingProductionOrderDetail.traceColUsedAt' | translate }}</th>
+                      <th>{{ 'manufacturingProductionOrderDetail.colStatus' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of traceabilityMovementRows(); track row.id) {
+                      <tr
+                        class="trr-table-row"
+                        [class.trr-table-row--selected]="selectedTraceBatchId() === row.batchPublicId"
+                        (click)="selectedTraceBatchId.set(row.batchPublicId)"
+                      >
+                        <td>{{ row.materialName }}</td>
+                        <td>{{ row.batchNo }}</td>
+                        <td>{{ row.qty | number: '1.2-4' }}</td>
+                        <td>{{ row.source }}</td>
+                        <td>{{ row.usedAtLabel }}</td>
+                        <td><span [class]="traceMovementStatusClass(row.status)">{{ traceMovementStatusKey(row.status) | translate }}</span></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          } @else if (flatRows().length > 0) {
+            <section class="surface-card trr-table-section">
+              <h4>{{ 'manufacturingTraceabilityReport.flatTableTitle' | translate }}</h4>
+              <div class="trr-table-wrap">
+                <table class="trr-table">
+                  <thead>
+                    <tr>
+                      <th>{{ 'manufacturingTraceabilityReport.exportColOrder' | translate }}</th>
+                      <th>{{ 'manufacturingTraceabilityReport.exportColParentBatch' | translate }}</th>
+                      <th>{{ 'manufacturingTraceabilityReport.exportColBatch' | translate }}</th>
+                      <th>{{ 'manufacturingTraceabilityReport.exportColQty' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of flatRows(); track row.productionOrderPublicId + row.componentBatchPublicId) {
+                      <tr>
+                        <td>
+                          <a [routerLink]="['/app/manufacturing/production-orders', row.productionOrderPublicId]">
+                            {{ row.productionOrderDocumentNo }}
+                          </a>
+                        </td>
+                        <td>{{ row.parentBatchNo ?? '—' }}</td>
+                        <td>{{ row.componentBatchNo }}</td>
+                        <td>{{ row.qty | number: '1.2-4' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          } @else {
+            <p class="trr-empty">{{ 'manufacturingTraceabilityReport.noData' | translate }}</p>
+          }
+        </div>
+
+        <aside class="trr-layout__side">
+          <div class="trr-stats">
+            <article class="surface-card trr-stat">
+              <p class="trr-stat__label">{{ 'manufacturingTraceabilityReport.creationDate' | translate }}</p>
+              <p class="trr-stat__value">{{ creationDateLabel() }}</p>
+            </article>
+            <article class="surface-card trr-stat">
+              <p class="trr-stat__label">{{ 'manufacturingTraceabilityReport.productCode' | translate }}</p>
+              <p class="trr-stat__value">{{ productLabel() }}</p>
+            </article>
+          </div>
+
+          @if (hasRichData()) {
+            <section class="surface-card trr-timeline">
+              <div class="trr-timeline__head">
+                <h3>
+                  <span class="material-symbols-outlined" translate="no">timeline</span>
+                  {{ 'manufacturingTraceabilityReport.timelineTitle' | translate }}
+                </h3>
+              </div>
+              @if (traceabilityAuditEntries().length === 0) {
+                <p class="trr-muted">{{ 'manufacturingProductionOrderDetail.noTimeline' | translate }}</p>
+              } @else {
+                <ul class="trr-timeline__list">
+                  @for (entry of traceabilityAuditEntries(); track entry.id) {
+                    <li class="trr-timeline__item">
+                      <strong>{{ entry.title }}</strong>
+                      <span>{{ entry.subtitle }}</span>
+                    </li>
+                  }
+                </ul>
+              }
+            </section>
+
+            @if (traceabilityInspector(); as inspector) {
+              <section class="surface-card trr-inspector">
+                <h4>{{ 'manufacturingProductionOrderDetail.traceInspectorTitle' | translate }}</h4>
+                <dl class="trr-dl">
+                  <div><dt>{{ 'manufacturingProductionOrderDetail.traceInspectorProduct' | translate }}</dt><dd>{{ inspector.productName }}</dd></div>
+                  <div><dt>{{ 'manufacturingProductionOrderDetail.traceInspectorCode' | translate }}</dt><dd>{{ inspector.productCode }}</dd></div>
+                  <div><dt>{{ 'manufacturingProductionOrderDetail.colBatch' | translate }}</dt><dd>{{ inspector.batchNo }}</dd></div>
+                  <div><dt>{{ 'manufacturingProductionOrderDetail.traceColSource' | translate }}</dt><dd>{{ inspector.sourceWarehouseCode }}</dd></div>
+                  <div><dt>{{ 'manufacturingProductionOrderDetail.traceColUsedAt' | translate }}</dt><dd>{{ inspector.usedAtLabel }}</dd></div>
+                  <div><dt>{{ 'manufacturingProductionOrderDetail.colQty' | translate }}</dt><dd>{{ inspector.qty | number: '1.2-4' }}</dd></div>
+                </dl>
+              </section>
+            }
+
+            @for (alert of traceabilityAlerts(); track alert.id) {
+              <article class="surface-card trr-alert">
+                <div class="trr-alert__head">
+                  <span class="material-symbols-outlined" translate="no">warning</span>
+                  <h4>{{ 'manufacturingProductionOrderDetail.traceAlertTitle' | translate }}</h4>
+                </div>
+                <p>{{ alert.messageKey | translate: alert.messageParams }}</p>
+              </article>
+            }
+          }
+
+          <section class="surface-card trr-warehouse">
+            <h4>{{ 'manufacturingTraceabilityReport.warehouseTitle' | translate }}</h4>
+            <ul class="trr-warehouse__list">
+              <li>
+                <span class="material-symbols-outlined" translate="no">warehouse</span>
+                <div>
+                  <strong>{{ currentBatch.warehouseCode }}</strong>
+                  <span>{{ currentBatch.qtyOnHand | number: '1.0-0' }} {{ 'manufacturingTraceabilityReport.units' | translate }}</span>
+                </div>
+              </li>
+            </ul>
+          </section>
+
+          @if (detail(); as orderDetail) {
+            <section class="surface-card trr-order-link">
+              <h4>{{ 'manufacturingTraceabilityReport.linkedOrderTitle' | translate }}</h4>
+              <a [routerLink]="['/app/manufacturing/production-orders', orderDetail.publicId]">
+                {{ orderDetail.documentNo }}
+              </a>
+            </section>
+          }
+        </aside>
+      </div>
+    } @else {
+      <p class="trr-empty">{{ 'manufacturingTraceabilityReport.prompt' | translate }}</p>
+    }
+  }
+</div>

@@ -1,0 +1,162 @@
+<div class="mrrf-page" [attr.data-locale]="lang()">
+  @if (!canAccessPage()) {
+    <div class="mrrf-banner mrrf-banner--warn" role="status">
+      {{ 'manufacturingReorderingRuleForm.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="mrrf-masthead">
+      <div>
+        <p class="mrrf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
+        <h1 class="mrrf-masthead__title">{{ pageTitleKey() | translate }}</h1>
+        <p class="mrrf-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
+      </div>
+      <div class="mrrf-masthead__actions">
+        <button type="button" class="mrrf-btn mrrf-btn--outline" [disabled]="saving()" (click)="cancel()">
+          {{ 'manufacturingReorderingRuleForm.cancel' | translate }}
+        </button>
+        <button
+          type="button"
+          class="mrrf-btn mrrf-btn--primary"
+          [disabled]="!hasSavePermission() || saving() || detailLoading() || catalogLoading()"
+          (click)="save()"
+        >
+          <span class="material-symbols-outlined" translate="no">save</span>
+          {{ 'manufacturingReorderingRuleForm.save' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mrrf-banner mrrf-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="mrrf-banner mrrf-banner--ok" role="status">{{ success() }}</div>
+    }
+
+    @if (detailLoading() || catalogLoading()) {
+      <p class="mrrf-loading">{{ 'manufacturingReorderingRuleForm.loadingDetail' | translate }}</p>
+    }
+
+    <div class="mrrf-layout" [formGroup]="form">
+      <section class="surface-card mrrf-card">
+        <h2 class="mrrf-card__title">
+          <span class="material-symbols-outlined" translate="no">inventory_2</span>
+          {{ 'manufacturingReorderingRuleForm.sectionGeneral' | translate }}
+        </h2>
+        <div class="mrrf-grid">
+          <label class="mrrf-field">
+            <span class="mrrf-field__label">{{ 'manufacturingReorderingRuleForm.product' | translate }} *</span>
+            <select class="mrrf-input" formControlName="productPublicId" [disabled]="!isCreate()">
+              <option value="" disabled>{{ 'manufacturingReorderingRuleForm.selectProduct' | translate }}</option>
+              @for (p of products(); track p.publicId) {
+                <option [value]="p.publicId">{{ displayProductLookup(p) }}</option>
+              }
+            </select>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.productPublicId"
+              [errorKeys]="{ required: 'manufacturingReorderingRuleForm.validation.productRequired' }"
+            />
+          </label>
+
+          <label class="mrrf-field">
+            <span class="mrrf-field__label">{{ 'manufacturingReorderingRuleForm.warehouse' | translate }} *</span>
+            <select class="mrrf-input" formControlName="warehousePublicId" [disabled]="!isCreate()">
+              <option value="" disabled>{{ 'manufacturingReorderingRuleForm.selectWarehouse' | translate }}</option>
+              @for (w of warehouses(); track w.publicId) {
+                <option [value]="w.publicId">{{ displayWarehouseLookup(w) }}</option>
+              }
+            </select>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.warehousePublicId"
+              [errorKeys]="{ required: 'manufacturingReorderingRuleForm.validation.warehouseRequired' }"
+            />
+          </label>
+
+          <label class="mrrf-field">
+            <span class="mrrf-field__label">{{ 'manufacturingReorderingRuleForm.minQty' | translate }} *</span>
+            <input type="number" class="mrrf-input mrrf-input--mono" formControlName="minQty" min="0" step="0.01" />
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.minQty"
+              [errorKeys]="{
+                required: 'manufacturingReorderingRuleForm.validation.minQtyRequired',
+                min: 'manufacturingReorderingRuleForm.validation.minQtyMin'
+              }"
+            />
+          </label>
+
+          <label class="mrrf-field">
+            <span class="mrrf-field__label">{{ 'manufacturingReorderingRuleForm.maxQty' | translate }} *</span>
+            <input type="number" class="mrrf-input mrrf-input--mono" formControlName="maxQty" min="0.01" step="0.01" />
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.maxQty"
+              [errorKeys]="{
+                required: 'manufacturingReorderingRuleForm.validation.maxQtyRequired',
+                min: 'manufacturingReorderingRuleForm.validation.maxQtyMin'
+              }"
+            />
+            @if (showFieldErrors() && form.hasError('maxGreaterThanMin')) {
+              <span class="mrrf-field__error">{{ 'manufacturingReorderingRuleForm.validation.maxGreaterThanMin' | translate }}</span>
+            }
+          </label>
+        </div>
+      </section>
+
+      <section class="surface-card mrrf-card">
+        <h2 class="mrrf-card__title">
+          <span class="material-symbols-outlined" translate="no">settings</span>
+          {{ 'manufacturingReorderingRuleForm.sectionBehavior' | translate }}
+        </h2>
+
+        <fieldset class="mrrf-fieldset">
+          <legend class="mrrf-field__label">{{ 'manufacturingReorderingRuleForm.actionType' | translate }}</legend>
+          <div class="mrrf-radio-group">
+            <label class="mrrf-radio">
+              <input type="radio" formControlName="actionType" [value]="ReorderingActionType.CreatePurchaseRequest" />
+              <span>{{ 'manufacturingReorderingRuleForm.actionBuy' | translate }}</span>
+            </label>
+            <label class="mrrf-radio">
+              <input type="radio" formControlName="actionType" [value]="ReorderingActionType.CreateProductionOrder" />
+              <span>{{ 'manufacturingReorderingRuleForm.actionManufacture' | translate }}</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="mrrf-fieldset">
+          <legend class="mrrf-field__label">{{ 'manufacturingReorderingRuleForm.triggerMode' | translate }}</legend>
+          <div class="mrrf-radio-group">
+            <label class="mrrf-radio">
+              <input type="radio" formControlName="triggerMode" [value]="ReorderingTriggerMode.Automatic" />
+              <span>{{ 'manufacturingReorderingRuleForm.triggerAutomatic' | translate }}</span>
+            </label>
+            <label class="mrrf-radio">
+              <input type="radio" formControlName="triggerMode" [value]="ReorderingTriggerMode.Manual" />
+              <span>{{ 'manufacturingReorderingRuleForm.triggerManual' | translate }}</span>
+            </label>
+          </div>
+        </fieldset>
+
+        @if (!isCreate()) {
+          <div class="app-toggle-row mrrf-toggle">
+            <div>
+              <span class="app-toggle-row__label">{{ 'manufacturingReorderingRuleForm.activityStatus' | translate }}</span>
+              <span class="app-toggle-row__hint">{{ activityStatusHint() }}</span>
+            </div>
+            <label class="app-switch">
+              <input type="checkbox" class="app-switch__input" formControlName="isActive" />
+              <span class="app-switch__track" aria-hidden="true"></span>
+            </label>
+          </div>
+        }
+
+        <div class="mrrf-callout">
+          <span class="material-symbols-outlined" translate="no">info</span>
+          <p>{{ 'manufacturingReorderingRuleForm.infoCallout' | translate }}</p>
+        </div>
+      </section>
+    </div>
+  }
+</div>

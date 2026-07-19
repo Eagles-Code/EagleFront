@@ -1,0 +1,92 @@
+<div class="mpof-page">
+  @if (!hasViewPermission()) {
+    <div class="mpof-banner mpof-banner--warn">{{ 'manufacturingProductionOrderForm.noPermission' | translate }}</div>
+  } @else if (loading()) {
+    <p class="mpof-loading">{{ 'manufacturingProductionOrderForm.loading' | translate }}</p>
+  } @else {
+    @if (detail(); as d) {
+      <header class="mpof-masthead">
+        <div>
+          <p class="mpof-masthead__breadcrumb">
+            <a routerLink="/app/manufacturing/production-orders">{{ 'manufacturingProductionOrderManagement.breadcrumb' | translate }}</a>
+            /
+            <a [routerLink]="['/app/manufacturing/production-orders', d.publicId]">{{ d.documentNo }}</a>
+            / {{ 'manufacturingProductionOrderForm.editTitle' | translate }}
+          </p>
+          <h1>{{ 'manufacturingProductionOrderForm.editTitle' | translate }}</h1>
+          <div class="mpof-meta">
+            <span class="mpo-pill" [class]="statusBadgeClass(d.status)">
+              {{ statusLabelKey(d.status) | translate }}
+            </span>
+            <span class="mpof-meta__doc">{{ d.documentNo }}</span>
+          </div>
+        </div>
+      </header>
+
+      @if (error()) {
+        <div class="mpof-banner mpof-banner--error" role="alert">{{ error() }}</div>
+      }
+      @if (message()) {
+        <div class="mpof-banner mpof-banner--success" role="status">{{ message() }}</div>
+      }
+
+      @if (!canEdit()) {
+        <div class="mpof-banner mpof-banner--warn">{{ 'manufacturingProductionOrderForm.notEditable' | translate }}</div>
+      }
+
+      <section class="surface-card mpof-readonly">
+        <h2>{{ 'manufacturingProductionOrderForm.readOnlyHeader' | translate }}</h2>
+        <dl class="mpof-readonly__grid">
+          <div><dt>{{ 'manufacturingProductionOrderForm.bomVersion' | translate }}</dt><dd>v{{ d.bomVersion }}</dd></div>
+          <div><dt>{{ 'manufacturingProductionOrderForm.plannedQty' | translate }}</dt><dd>{{ d.plannedQty | number: '1.2-4' }}</dd></div>
+          <div><dt>{{ 'manufacturingProductionOrderForm.plannedStartDate' | translate }}</dt><dd>{{ formatDate(d.plannedStartDate, i18n.lang()) }}</dd></div>
+          <div><dt>{{ 'manufacturingProductionOrderForm.plannedEndDate' | translate }}</dt><dd>{{ formatDate(d.plannedEndDate, i18n.lang()) }}</dd></div>
+        </dl>
+      </section>
+
+      <section class="surface-card mpof-form-card">
+        <h2>{{ 'manufacturingProductionOrderForm.editableHeader' | translate }}</h2>
+        <form [formGroup]="form" class="mpof-form-grid" (ngSubmit)="save()">
+          <label class="mpof-field">
+            <span>{{ 'manufacturingProductionOrderForm.plannedQty' | translate }}</span>
+            <input type="number" formControlName="plannedQty" min="0.0001" step="any" />
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="form.controls.plannedQty"
+              [errorKeys]="{ required: 'manufacturingProductionOrderForm.qtyRequired', min: 'manufacturingProductionOrderForm.qtyRequired' }"
+            />
+          </label>
+
+          <label class="mpof-field">
+            <span>{{ 'manufacturingProductionOrderForm.plannedStartDate' | translate }}</span>
+            <input type="date" formControlName="plannedStartDate" />
+          </label>
+
+          <label class="mpof-field">
+            <span>{{ 'manufacturingProductionOrderForm.plannedEndDate' | translate }}</span>
+            <input type="date" formControlName="plannedEndDate" />
+          </label>
+
+          <label class="mpof-field">
+            <span>{{ 'manufacturingProductionOrderForm.costCenter' | translate }}</span>
+            <select formControlName="costCenterPublicId">
+              <option value="">{{ 'manufacturingProductionOrderForm.optional' | translate }}</option>
+              @for (c of costCenters(); track c.publicId) {
+                <option [value]="c.publicId">{{ costCenterLabel(c) }}</option>
+              }
+            </select>
+          </label>
+
+          <footer class="mpof-form-footer">
+            <button type="button" class="mpof-btn mpof-btn--secondary" (click)="cancel()">
+              {{ 'manufacturingProductionOrderForm.cancel' | translate }}
+            </button>
+            <button type="submit" class="mpof-btn mpof-btn--primary" [disabled]="!canEdit() || saving()">
+              {{ 'manufacturingProductionOrderForm.save' | translate }}
+            </button>
+          </footer>
+        </form>
+      </section>
+    }
+  }
+</div>

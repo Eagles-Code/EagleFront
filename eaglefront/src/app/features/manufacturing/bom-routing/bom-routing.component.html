@@ -1,0 +1,335 @@
+<div class="mbr-page">
+  @if (!hasViewPermission()) {
+    <div class="mbr-banner mbr-banner--warn" role="status">
+      {{ 'manufacturingRouting.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="mbr-masthead">
+      <div>
+        <p class="mbr-masthead__breadcrumb">{{ 'manufacturingRouting.breadcrumb' | translate }}</p>
+        <h1 class="mbr-masthead__title">
+          {{ 'manufacturingRouting.pageTitle' | translate }}:
+          @if (summary(); as s) {
+            {{ s.bomCode }}
+          }
+        </h1>
+      </div>
+      <div class="mbr-masthead__actions">
+        <button type="button" class="mbr-btn mbr-btn--ghost" (click)="backToBom()">
+          <span class="material-symbols-outlined" translate="no">arrow_back</span>
+          {{ 'manufacturingRouting.backToBom' | translate }}
+        </button>
+        <button type="button" class="mbr-btn mbr-btn--ghost" [disabled]="!summary()" (click)="printRouting()">
+          <span class="material-symbols-outlined" translate="no">print</span>
+          {{ 'manufacturingRouting.printRouting' | translate }}
+        </button>
+        <button type="button" class="mbr-btn mbr-btn--primary" [disabled]="!canEdit() || saving()" (click)="openAddOperation()">
+          <span class="material-symbols-outlined" translate="no">add</span>
+          {{ 'manufacturingRouting.addOperation' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mbr-banner mbr-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="mbr-banner mbr-banner--success" role="status">{{ success() }}</div>
+    }
+
+    @if (loading()) {
+      <div class="mbr-loading">{{ 'manufacturingRouting.loading' | translate }}</div>
+    } @else if (summary(); as s) {
+      <div class="mbr-summary">
+        <section class="surface-card mbr-stat-card">
+          <span class="mbr-stat-card__label">{{ 'manufacturingRouting.statTotalSetup' | translate }}</span>
+          <strong>{{ s.totalSetupTimeMinutes }}</strong>
+          <span class="mbr-stat-card__hint">{{ 'manufacturingRouting.minutesUnit' | translate }}</span>
+        </section>
+        <section class="surface-card mbr-stat-card">
+          <span class="mbr-stat-card__label">{{ 'manufacturingRouting.statAvgCycle' | translate }}</span>
+          <strong>{{ s.averageCycleTimeMinutesPerUnit | number: '1.0-2' }}</strong>
+          <span class="mbr-stat-card__hint">{{ 'manufacturingRouting.minutesPerUnit' | translate }}</span>
+        </section>
+        <section class="surface-card mbr-stat-card">
+          <span class="mbr-stat-card__label">{{ 'manufacturingRouting.statWorkCenters' | translate }}</span>
+          <strong>{{ s.workCenterCount | number: '2.0-0' }}</strong>
+          <span class="mbr-stat-card__hint">{{ 'manufacturingRouting.workCentersUnit' | translate }}</span>
+        </section>
+        <section class="surface-card mbr-stat-card mbr-stat-card--accent">
+          <span class="mbr-stat-card__label">{{ 'manufacturingRouting.statEfficiency' | translate }}</span>
+          <strong>{{ s.routingEfficiencyPercent | number: '1.0-1' }}%</strong>
+          <div class="mbr-stat-card__progress" aria-hidden="true">
+            <span [style.width.%]="s.routingEfficiencyPercent"></span>
+          </div>
+        </section>
+      </div>
+
+      <section class="surface-card mbr-table-card" [class.mbr-table-card--busy]="saving()">
+        <div class="mbr-toolbar">
+          <h2>{{ 'manufacturingRouting.operationsTitle' | translate }}</h2>
+          <div class="mbr-toolbar__actions">
+            <label class="mbr-filter">
+              <span>{{ 'manufacturingRouting.colStatus' | translate }}</span>
+              <select [value]="statusFilter()" (change)="onStatusFilterChange($any($event.target).value)">
+                <option value="">{{ 'manufacturingRouting.allStatuses' | translate }}</option>
+                <option [value]="RoutingOperationStatus.Active">{{ 'manufacturingRouting.statusActive' | translate }}</option>
+                <option [value]="RoutingOperationStatus.UnderReview">{{ 'manufacturingRouting.statusUnderReview' | translate }}</option>
+              </select>
+            </label>
+            <button type="button" class="mbr-icon-btn" [disabled]="loading()" (click)="refresh()">
+              <span class="material-symbols-outlined" [class.mbr-spin]="loading()" translate="no">refresh</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="mbr-table-wrap">
+          <table class="mbr-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>{{ 'manufacturingRouting.colProcessName' | translate }}</th>
+                <th>{{ 'manufacturingRouting.colWorkCenter' | translate }}</th>
+                <th>{{ 'manufacturingBomForm.colSetupTime' | translate }}</th>
+                <th>{{ 'manufacturingBomForm.colRunTime' | translate }}</th>
+                <th>{{ 'manufacturingRouting.colStatus' | translate }}</th>
+                <th>{{ 'manufacturingRouting.colActions' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (pageSlice().rows.length === 0) {
+                <tr>
+                  <td colspan="7" class="mbr-table__empty">{{ 'manufacturingBomForm.noOperations' | translate }}</td>
+                </tr>
+              }
+              @for (op of pageSlice().rows; track op.id) {
+                <tr>
+                  <td>{{ op.sequenceNo }}</td>
+                  <td>{{ displayProcessName(op) }}</td>
+                  <td>{{ displayWorkCenter(op) }}</td>
+                  <td>{{ op.setupTimeMinutes | number: '1.0-2' }}</td>
+                  <td>{{ op.runTimeMinutesPerUnit | number: '1.0-2' }}</td>
+                  <td>
+                    <span
+                      class="mbr-badge"
+                      [class.mbr-badge--review]="op.status === RoutingOperationStatus.UnderReview"
+                    >
+                      {{
+                        op.status === RoutingOperationStatus.UnderReview
+                          ? ('manufacturingRouting.statusUnderReview' | translate)
+                          : ('manufacturingRouting.statusActive' | translate)
+                      }}
+                    </span>
+                  </td>
+                  <td>
+                    @if (canEdit()) {
+                      <div class="mbr-row-actions">
+                        <button type="button" class="mbr-icon-btn" (click)="openEditOperation(op)">
+                          <span class="material-symbols-outlined" translate="no">edit</span>
+                        </button>
+                        <button type="button" class="mbr-icon-btn mbr-icon-btn--danger" (click)="removeOperation(op)">
+                          <span class="material-symbols-outlined" translate="no">delete</span>
+                        </button>
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="app-pagination mbr-pagination">
+          <span>
+            {{
+              'manufacturingRouting.pagination'
+                | translate: { shown: pageSlice().total, total: draftOperations().length, page: pageSlice().idx + 1, pages: pageSlice().totalPages }
+            }}
+          </span>
+          <nav class="app-pagination__nav" aria-label="Pagination">
+            <button type="button" class="app-pagination__btn" [disabled]="pageSlice().idx <= 0" (click)="goPage(pageSlice().idx - 1)">
+              <span class="material-symbols-outlined" translate="no">chevron_right</span>
+            </button>
+            <button
+              type="button"
+              class="app-pagination__btn"
+              [disabled]="pageSlice().idx >= pageSlice().totalPages - 1"
+              (click)="goPage(pageSlice().idx + 1)"
+            >
+              <span class="material-symbols-outlined" translate="no">chevron_left</span>
+            </button>
+          </nav>
+        </div>
+      </section>
+
+      <div class="mbr-panels">
+        <section class="surface-card mbr-panel">
+          <header class="mbr-panel__head">
+            <h3>{{ 'manufacturingRouting.notesTitle' | translate }}</h3>
+            @if (canEdit() && !notesEditing()) {
+              <button type="button" class="mbr-link-btn" (click)="startNotesEdit()">
+                {{ 'manufacturingRouting.editNotes' | translate }}
+              </button>
+            }
+          </header>
+
+          @if (notesEditing()) {
+            <div class="mbr-notes-editor">
+              @for (note of notesDraft(); track $index) {
+                <div
+                  class="mbr-note mbr-note--editable"
+                  [class.mbr-note--primary]="note.accentKind === BomRoutingNoteAccentKind.Primary"
+                  [class.mbr-note--secondary]="note.accentKind === BomRoutingNoteAccentKind.Secondary"
+                >
+                  <textarea rows="3" [value]="note.textAr" (input)="updateNoteField(note, 'textAr', $any($event.target).value)"></textarea>
+                  <textarea rows="3" [value]="note.textEn" (input)="updateNoteField(note, 'textEn', $any($event.target).value)"></textarea>
+                  <button type="button" class="mbr-icon-btn mbr-icon-btn--danger" (click)="removeNoteDraft(note)">
+                    <span class="material-symbols-outlined" translate="no">delete</span>
+                  </button>
+                </div>
+              }
+              <div class="mbr-notes-editor__actions">
+                <button type="button" class="mbr-link-btn" (click)="addNoteDraft()">
+                  <span class="material-symbols-outlined" translate="no">add</span>
+                  {{ 'manufacturingRouting.addNote' | translate }}
+                </button>
+                <button type="button" class="mbr-btn mbr-btn--ghost" (click)="cancelNotesEdit()">
+                  {{ 'manufacturingBomForm.cancel' | translate }}
+                </button>
+                <button type="button" class="mbr-btn mbr-btn--primary" [disabled]="saving()" (click)="saveNotes()">
+                  {{ 'manufacturingBomForm.save' | translate }}
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="mbr-notes">
+              @if (s.notes.length === 0) {
+                <p class="mbr-notes__empty">{{ 'manufacturingRouting.noNotes' | translate }}</p>
+              }
+              @for (note of s.notes; track note.publicId) {
+                <div
+                  class="mbr-note"
+                  [class.mbr-note--primary]="note.accentKind === BomRoutingNoteAccentKind.Primary"
+                  [class.mbr-note--secondary]="note.accentKind === BomRoutingNoteAccentKind.Secondary"
+                >
+                  <p>{{ i18n.lang() === 'en' ? note.textEn : note.textAr }}</p>
+                </div>
+              }
+            </div>
+          }
+        </section>
+
+        <section class="surface-card mbr-panel mbr-panel--diagram">
+          <header class="mbr-panel__head">
+            <h3>{{ 'manufacturingRouting.diagramTitle' | translate }}</h3>
+          </header>
+          @if (diagramBlobUrl(); as url) {
+            <div class="mbr-diagram">
+              <img [src]="url" [alt]="'manufacturingRouting.diagramTitle' | translate" />
+              <div class="mbr-diagram__actions">
+                <button type="button" class="mbr-btn mbr-btn--ghost" (click)="openDiagramPreview()">
+                  {{ 'manufacturingRouting.viewFullDiagram' | translate }}
+                </button>
+                @if (canEdit()) {
+                  <button type="button" class="mbr-btn mbr-btn--ghost" [disabled]="saving()" (click)="removeDiagram()">
+                    {{ 'manufacturingRouting.removeDiagram' | translate }}
+                  </button>
+                }
+              </div>
+            </div>
+          } @else {
+            <div class="mbr-diagram mbr-diagram--empty">
+              <p>{{ 'manufacturingRouting.noDiagram' | translate }}</p>
+              @if (canEdit()) {
+                <label class="mbr-btn mbr-btn--primary">
+                  <span class="material-symbols-outlined" translate="no">upload</span>
+                  {{ 'manufacturingRouting.uploadDiagram' | translate }}
+                  <input type="file" accept="image/*,.pdf" hidden (change)="onDiagramSelected($event)" />
+                </label>
+              }
+            </div>
+          }
+        </section>
+      </div>
+    }
+  }
+
+  @if (operationModalOpen()) {
+    <div class="mbr-modal-backdrop" (click)="closeOperationModal()" role="presentation"></div>
+    <div class="mbr-modal surface-card" role="dialog" aria-modal="true">
+      <header class="mbr-modal__header">
+        <h2>
+          {{
+            editingOperationId()
+              ? ('manufacturingRouting.editOperation' | translate)
+              : ('manufacturingRouting.addOperation' | translate)
+          }}
+        </h2>
+        <button type="button" class="mbr-icon-btn" [disabled]="saving()" (click)="closeOperationModal()">
+          <span class="material-symbols-outlined" translate="no">close</span>
+        </button>
+      </header>
+      <div class="mbr-modal__body">
+        <label class="mbr-field">
+          <span>{{ 'manufacturingBomForm.colSequence' | translate }}</span>
+          <input type="number" min="1" [value]="modalSequence()" (input)="modalSequence.set(+$any($event.target).value)" />
+        </label>
+        <label class="mbr-field">
+          <span>{{ 'manufacturingBomForm.colWorkCenter' | translate }}</span>
+          <select [value]="modalWorkCenterId()" (change)="modalWorkCenterId.set($any($event.target).value)">
+            <option value="">{{ 'manufacturingBomForm.colWorkCenter' | translate }}</option>
+            @for (wc of workCenters(); track wc.publicId) {
+              <option [value]="wc.publicId">{{ wc.code }} — {{ i18n.lang() === 'en' ? wc.nameEn : wc.nameAr }}</option>
+            }
+          </select>
+        </label>
+        <label class="mbr-field">
+          <span>{{ 'manufacturingBomForm.colOpNameAr' | translate }}</span>
+          <input type="text" [value]="modalNameAr()" (input)="modalNameAr.set($any($event.target).value)" />
+        </label>
+        <label class="mbr-field">
+          <span>{{ 'manufacturingBomForm.colOpNameEn' | translate }}</span>
+          <input type="text" [value]="modalNameEn()" (input)="modalNameEn.set($any($event.target).value)" />
+        </label>
+        <label class="mbr-field">
+          <span>{{ 'manufacturingBomForm.colSetupTime' | translate }}</span>
+          <input type="number" min="0" [value]="modalSetup()" (input)="modalSetup.set(+$any($event.target).value)" />
+        </label>
+        <label class="mbr-field">
+          <span>{{ 'manufacturingBomForm.colRunTime' | translate }}</span>
+          <input type="number" step="0.01" min="0" [value]="modalRun()" (input)="modalRun.set(+$any($event.target).value)" />
+        </label>
+        <label class="mbr-field">
+          <span>{{ 'manufacturingRouting.colStatus' | translate }}</span>
+          <select [value]="modalStatus()" (change)="onModalStatusChange($any($event.target).value)">
+            <option [value]="RoutingOperationStatus.Active">{{ 'manufacturingRouting.statusActive' | translate }}</option>
+            <option [value]="RoutingOperationStatus.UnderReview">{{ 'manufacturingRouting.statusUnderReview' | translate }}</option>
+          </select>
+        </label>
+      </div>
+      <footer class="mbr-modal__footer">
+        <button type="button" class="mbr-btn mbr-btn--ghost" [disabled]="saving()" (click)="closeOperationModal()">
+          {{ 'manufacturingBomForm.cancel' | translate }}
+        </button>
+        <button type="button" class="mbr-btn mbr-btn--primary" [disabled]="saving()" (click)="confirmOperationModal()">
+          {{ 'manufacturingBomForm.save' | translate }}
+        </button>
+      </footer>
+    </div>
+  }
+
+  @if (diagramPreviewOpen() && diagramBlobUrl(); as url) {
+    <div class="mbr-modal-backdrop" (click)="closeDiagramPreview()" role="presentation"></div>
+    <div class="mbr-modal mbr-modal--wide surface-card" role="dialog" aria-modal="true">
+      <header class="mbr-modal__header">
+        <h2>{{ 'manufacturingRouting.diagramTitle' | translate }}</h2>
+        <button type="button" class="mbr-icon-btn" (click)="closeDiagramPreview()">
+          <span class="material-symbols-outlined" translate="no">close</span>
+        </button>
+      </header>
+      <div class="mbr-modal__body mbr-modal__body--center">
+        <img class="mbr-diagram-preview" [src]="url" [alt]="'manufacturingRouting.diagramTitle' | translate" />
+      </div>
+    </div>
+  }
+</div>

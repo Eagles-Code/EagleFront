@@ -1,6 +1,8 @@
 export type LeaveBalanceRenewalMode = 'jan1' | 'hiredate' | 'fiscal';
 export type LeaveColleagueOverlapMode = 'limited' | 'forbidden' | 'manager';
 export type AutoCheckoutMode = 'shift_end' | 'shift_plus_1h' | 'midnight';
+export type HrPayrollDeductionType = 'minutes' | 'dailypercentage' | 'fixedamount' | 'daymultiplier';
+export type HrAbsenceDeductionType = 'dailypercentage' | 'fixedamount' | 'daymultiplier';
 
 export interface SickLeaveTierDto {
   days: number;
@@ -56,6 +58,10 @@ export interface HrAttendancePoliciesDto {
   autoCheckoutEnabled: boolean;
   autoCheckoutMode: AutoCheckoutMode;
   autoCheckoutNotifyEmployee: boolean;
+  lateDeductionType: HrPayrollDeductionType;
+  lateDeductionValue: number;
+  absenceDeductionType: HrAbsenceDeductionType;
+  absenceDeductionValue: number;
 }
 
 export enum AttendanceDeductionReason {

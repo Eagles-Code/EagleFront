@@ -37,6 +37,11 @@ import { INVOICE_PAYMENT_PERMISSIONS } from '../../core/treasury/invoice-payment
 import { CHEQUE_PERMISSIONS } from '../../core/treasury/cheques-permissions';
 import { ELECTRONIC_WALLET_PERMISSIONS } from '../../core/treasury/electronic-wallets-permissions';
 import { MAINTENANCE_WORK_ORDER_PERMISSIONS } from '../../core/maintenance/maintenance-work-order-permissions';
+import { BOM_NAV_PERMISSION_ALIASES } from '../../core/manufacturing/bom-permissions';
+import { MANUFACTURING_SETTINGS_PERMISSIONS } from '../../core/manufacturing/manufacturing-settings-permissions';
+import { WORK_CENTER_PERMISSIONS } from '../../core/manufacturing/work-center-permissions';
+import { PRODUCTION_ORDER_PERMISSIONS } from '../../core/manufacturing/production-order-permissions';
+import { MANUFACTURING_REPORT_PERMISSIONS } from '../../core/manufacturing/manufacturing-report-permissions';
 import { FIXED_ASSETS_ASSET_PERMISSIONS } from '../../core/fixed-assets/fixed-assets-permissions';
 import {
   CRM_ACTIVITY_PERMISSIONS,
@@ -57,6 +62,10 @@ export interface ShellNavItem {
   viewPermission?: string;
   /** When set, the link is shown if the user has any of these permissions (profile or JWT). */
   viewPermissions?: readonly string[];
+  /** When set, the link is active if the URL matches any of these patterns. */
+  activeUrlPatterns?: readonly RegExp[];
+  /** When set, the link is not active if the URL matches any of these patterns. */
+  excludeActiveUrlPatterns?: readonly RegExp[];
 }
 
 export interface ShellNavSection {
@@ -107,6 +116,11 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     labelKey: 'shell.nav.sections.inventory',
     items: [
       { path: '/app/inventory/balances', labelKey: 'shell.nav.items.inventoryBalances' },
+      {
+        path: '/app/inventory/mrp-shortages',
+        labelKey: 'shell.nav.items.inventoryMrpShortages',
+        viewPermission: MANUFACTURING_REPORT_PERMISSIONS.view,
+      },
       {
         path: '/app/inventory/movements',
         labelKey: 'shell.nav.items.inventoryMovements',
@@ -274,6 +288,99 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         labelKey: 'crm.shell.navReports',
         icon: 'analytics',
         viewPermission: CRM_REPORT_PERMISSIONS.view,
+      },
+    ],
+  },
+  {
+    id: 'manufacturing',
+    labelKey: 'shell.nav.sections.manufacturing',
+    items: [
+      {
+        path: '/app/manufacturing/boms',
+        labelKey: 'shell.nav.items.manufacturingBoms',
+        icon: 'account_tree',
+        excludeActiveUrlPatterns: [/^\/app\/manufacturing\/boms\/[^/]+\/routing$/],
+      },
+      {
+        path: '/app/manufacturing/bom-cost-simulator',
+        labelKey: 'shell.nav.items.manufacturingBomCostSimulator',
+        icon: 'calculate',
+        viewPermission: MANUFACTURING_REPORT_PERMISSIONS.view,
+      },
+      {
+        path: '/app/manufacturing/routing',
+        labelKey: 'shell.nav.items.manufacturingRouting',
+        icon: 'route',
+        viewPermissions: BOM_NAV_PERMISSION_ALIASES,
+        activeUrlPatterns: [/^\/app\/manufacturing\/boms\/[^/]+\/routing$/],
+      },
+      {
+        path: '/app/manufacturing/work-centers',
+        labelKey: 'shell.nav.items.manufacturingWorkCenters',
+        icon: 'factory',
+        viewPermission: WORK_CENTER_PERMISSIONS.view,
+      },
+      {
+        path: '/app/manufacturing/production-dashboard',
+        labelKey: 'shell.nav.items.manufacturingProductionDashboard',
+        icon: 'dashboard',
+        viewPermission: MANUFACTURING_REPORT_PERMISSIONS.view,
+      },
+      {
+        path: '/app/manufacturing/variance-report',
+        labelKey: 'shell.nav.items.manufacturingVarianceReport',
+        icon: 'payments',
+        viewPermission: MANUFACTURING_REPORT_PERMISSIONS.view,
+      },
+      {
+        path: '/app/manufacturing/oee-report',
+        labelKey: 'shell.nav.items.manufacturingOeeReport',
+        icon: 'speed',
+        viewPermission: MANUFACTURING_REPORT_PERMISSIONS.view,
+      },
+      {
+        path: '/app/manufacturing/traceability-report',
+        labelKey: 'shell.nav.items.manufacturingTraceabilityReport',
+        icon: 'history_edu',
+        viewPermission: MANUFACTURING_REPORT_PERMISSIONS.view,
+      },
+      {
+        path: '/app/manufacturing/production-orders',
+        labelKey: 'shell.nav.items.manufacturingProductionOrders',
+        icon: 'precision_manufacturing',
+        viewPermission: PRODUCTION_ORDER_PERMISSIONS.view,
+      },
+      {
+        path: '/app/manufacturing/production-operations',
+        labelKey: 'shell.nav.items.manufacturingProductionOperations',
+        icon: 'engineering',
+        viewPermission: PRODUCTION_ORDER_PERMISSIONS.view,
+        activeUrlPatterns: [/^\/app\/manufacturing\/production-orders\/[^/]+$/],
+      },
+      {
+        path: '/app/manufacturing/material-issue',
+        labelKey: 'shell.nav.items.manufacturingMaterialIssue',
+        icon: 'output',
+        viewPermission: PRODUCTION_ORDER_PERMISSIONS.view,
+        activeUrlPatterns: [/^\/app\/manufacturing\/production-orders\/[^/]+\/material-issue$/],
+      },
+      {
+        path: '/app/manufacturing/production-receipt',
+        labelKey: 'shell.nav.items.manufacturingProductionReceipt',
+        icon: 'inventory_2',
+        viewPermission: PRODUCTION_ORDER_PERMISSIONS.view,
+        activeUrlPatterns: [/^\/app\/manufacturing\/production-orders\/[^/]+\/production-receipt$/],
+      },
+      {
+        path: '/app/manufacturing/reordering-rules',
+        labelKey: 'shell.nav.items.manufacturingReorderingRules',
+        icon: 'autorenew',
+      },
+      {
+        path: '/app/manufacturing/settings',
+        labelKey: 'shell.nav.items.manufacturingSettings',
+        icon: 'settings',
+        viewPermission: MANUFACTURING_SETTINGS_PERMISSIONS.view,
       },
     ],
   },
@@ -577,6 +684,15 @@ export function normalizeUrlPath(url: string): string {
 
 export function urlMatchesNavItem(url: string, item: ShellNavItem): boolean {
   const u = normalizeUrlPath(url);
+
+  if (item.excludeActiveUrlPatterns?.some((pattern) => pattern.test(u))) {
+    return false;
+  }
+
+  if (item.activeUrlPatterns?.some((pattern) => pattern.test(u))) {
+    return true;
+  }
+
   const p = normalizeUrlPath(item.path);
   if (item.exact) {
     return u === p;
@@ -588,6 +704,9 @@ export function findSectionIdForUrl(url: string): string | null {
   const normalized = normalizeUrlPath(url);
   if (normalized === '/app/crm' || normalized.startsWith('/app/crm/')) {
     return 'crm';
+  }
+  if (normalized === '/app/manufacturing' || normalized.startsWith('/app/manufacturing/')) {
+    return 'manufacturing';
   }
 
   for (const section of SHELL_NAV_SECTIONS) {

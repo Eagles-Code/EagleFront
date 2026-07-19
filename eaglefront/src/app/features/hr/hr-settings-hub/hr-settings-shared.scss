@@ -184,6 +184,7 @@
 
 .hsh-input-num {
   width: 5rem;
+  min-height: var(--control-height, 2.75rem);
   text-align: center;
   padding: 0.5rem 0.625rem;
   border: 1px solid var(--hr-outline-variant);

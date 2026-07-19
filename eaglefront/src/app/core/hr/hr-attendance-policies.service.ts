@@ -22,6 +22,10 @@ export class HrAttendancePoliciesService {
       AutoCheckoutEnabled: body.autoCheckoutEnabled,
       AutoCheckoutMode: body.autoCheckoutMode,
       AutoCheckoutNotifyEmployee: body.autoCheckoutNotifyEmployee,
+      LateDeductionType: body.lateDeductionType,
+      LateDeductionValue: body.lateDeductionValue,
+      AbsenceDeductionType: body.absenceDeductionType,
+      AbsenceDeductionValue: body.absenceDeductionValue,
     }).pipe(map(() => undefined));
   }
 }

@@ -1,0 +1,131 @@
+<div class="mpo-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="mpo-banner mpo-banner--warn" role="status">
+      {{ 'manufacturingProductionOperationsHub.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="mpo-masthead">
+      <div>
+        <p class="mpo-masthead__breadcrumb">{{ 'manufacturingProductionOperationsHub.breadcrumb' | translate }}</p>
+        <h1 class="mpo-masthead__title">{{ 'manufacturingProductionOperationsHub.pageTitle' | translate }}</h1>
+        <p class="mpo-masthead__subtitle">{{ 'manufacturingProductionOperationsHub.subtitle' | translate }}</p>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mpo-banner mpo-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="surface-card mpo-table-card" [class.mpo-table-card--busy]="loading()">
+      <div class="mpo-toolbar">
+        <label class="mpo-search">
+          <span class="material-symbols-outlined" translate="no">search</span>
+          <input
+            type="search"
+            [value]="searchInput()"
+            (input)="onSearchInput($any($event.target).value)"
+            [attr.placeholder]="'manufacturingProductionOperationsHub.searchPlaceholder' | translate"
+          />
+        </label>
+        <div class="mpo-toolbar__actions">
+          <div class="mpoh-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              class="mpoh-tab"
+              [class.mpoh-tab--active]="statusFilter() === ProductionOrderStatus.Released"
+              (click)="setStatusFilter(ProductionOrderStatus.Released)"
+            >
+              {{ 'manufacturingProductionOperationsHub.tabReleased' | translate }}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="mpoh-tab"
+              [class.mpoh-tab--active]="statusFilter() === ProductionOrderStatus.InProgress"
+              (click)="setStatusFilter(ProductionOrderStatus.InProgress)"
+            >
+              {{ 'manufacturingProductionOperationsHub.tabInProgress' | translate }}
+            </button>
+          </div>
+          <button type="button" class="mpo-icon-btn" [disabled]="loading()" (click)="refresh()">
+            <span class="material-symbols-outlined" [class.mpo-spin]="loading()" translate="no">refresh</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mpo-table-scroll">
+        <table class="mpo-table">
+          <thead>
+            <tr>
+              <th>{{ 'manufacturingProductionOperationsHub.colDocumentNo' | translate }}</th>
+              <th>{{ 'manufacturingProductionOperationsHub.colProduct' | translate }}</th>
+              <th>{{ 'manufacturingProductionOperationsHub.colPlannedQty' | translate }}</th>
+              <th>{{ 'manufacturingProductionOperationsHub.colProgress' | translate }}</th>
+              <th>{{ 'manufacturingProductionOperationsHub.colStatus' | translate }}</th>
+              <th>{{ 'manufacturingProductionOperationsHub.colPlannedStart' | translate }}</th>
+              <th>{{ 'manufacturingProductionOperationsHub.colAction' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading() && rows().length === 0) {
+              <tr>
+                <td colspan="7" class="mpo-empty">{{ 'manufacturingProductionOperationsHub.loading' | translate }}</td>
+              </tr>
+            } @else if (rows().length === 0) {
+              <tr>
+                <td colspan="7" class="mpo-empty">{{ 'manufacturingProductionOperationsHub.empty' | translate }}</td>
+              </tr>
+            } @else {
+              @for (row of pageSlice().slice; track row.publicId) {
+                <tr>
+                  <td class="mpo-mono">#{{ row.documentNo }}</td>
+                  <td>{{ productName(row) }}</td>
+                  <td>{{ row.plannedQty | number: '1.2-4' }}</td>
+                  <td>
+                    <div class="mpoh-progress">
+                      <span>{{ orderProgress(row) }}%</span>
+                      <div class="mpoh-progress__bar" role="progressbar" [attr.aria-valuenow]="orderProgress(row)" aria-valuemin="0" aria-valuemax="100">
+                        <span [style.width.%]="orderProgress(row)"></span>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="mpo-pill" [class]="statusBadgeClass(row.status)">
+                      {{ statusLabelKey(row.status) | translate }}
+                    </span>
+                  </td>
+                  <td>{{ formatDate(row.plannedStartDate, i18n.lang()) }}</td>
+                  <td>
+                    <button type="button" class="mpo-btn mpo-btn--primary mpo-btn--sm" (click)="openDetail(row.publicId)">
+                      <span class="material-symbols-outlined" translate="no">visibility</span>
+                      {{ 'manufacturingProductionOperationsHub.actionView' | translate }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalPages() > 1) {
+        <footer class="mpo-pagination">
+          <span>{{ 'manufacturingProductionOperationsHub.pagination' | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() } }}</span>
+          <div class="mpo-pagination__pages">
+            @for (page of pageNumbers(); track page) {
+              <button
+                type="button"
+                class="mpo-page-btn"
+                [class.mpo-page-btn--active]="pageSlice().idx + 1 === page"
+                (click)="goToPage(page)"
+              >
+                {{ page }}
+              </button>
+            }
+          </div>
+        </footer>
+      }
+    </section>
+  }
+</div>

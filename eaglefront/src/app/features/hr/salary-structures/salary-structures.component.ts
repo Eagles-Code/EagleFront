@@ -8,6 +8,7 @@ import { PayrollDomainService } from '../../../core/hr/payroll-domain.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { PayrollCrudRow, SalaryRuleDto, SalaryStructureDto, SalaryStructureListItemDto } from '../../../core/models/payroll-domain.model';
+import { translateSalaryRuleAmountType, translateSalaryRuleConditionType } from '../payroll.util';
 
 @Component({
   selector: 'app-salary-structures',
@@ -90,6 +91,14 @@ export class SalaryStructuresComponent {
   protected rowId(row: PayrollCrudRow): string {
     const id = row['publicId'];
     return typeof id === 'string' ? id : '';
+  }
+
+  protected conditionTypeLabel(type: SalaryRuleDto['conditionType']): string {
+    return translateSalaryRuleConditionType(this.i18n, type);
+  }
+
+  protected amountTypeLabel(type: SalaryRuleDto['amountType']): string {
+    return translateSalaryRuleAmountType(this.i18n, type);
   }
 
   protected openCreate(): void {

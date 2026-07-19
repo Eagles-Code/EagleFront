@@ -212,8 +212,8 @@
                 <td class="hr-mono">{{ row.code }}</td>
                 <td>{{ row.name }}</td>
                 <td>{{ row.categoryCode || row.categoryName }}</td>
-                <td>{{ row.conditionType }}</td>
-                <td>{{ row.amountType }}</td>
+                <td>{{ conditionTypeLabel(row.conditionType) }}</td>
+                <td>{{ amountTypeLabel(row.amountType) }}</td>
                 <td>{{ (row.appearsOnPayslip ? 'payrollSetup.common.yes' : 'payrollSetup.common.no') | translate }}</td>
                 <td class="prm-table__actions">
                   <button type="button" class="prm-icon-btn" (click)="openEdit(row)" [attr.aria-label]="'payrollSetup.common.edit' | translate">

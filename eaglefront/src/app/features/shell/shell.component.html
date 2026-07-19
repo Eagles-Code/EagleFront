@@ -25,9 +25,8 @@
                     <a
                       class="shell-nav__link"
                       [class.shell-nav__link--with-icon]="item.icon"
+                      [class.is-active]="isNavItemActive(item)"
                       [routerLink]="item.path"
-                      routerLinkActive="is-active"
-                      [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
                     >
                       @if (item.icon) {
                         <span class="material-symbols-outlined shell-nav__link-icon" translate="no">{{

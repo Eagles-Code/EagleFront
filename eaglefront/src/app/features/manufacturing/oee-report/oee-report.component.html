@@ -1,0 +1,257 @@
+<div class="oer-page mpo-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="mpo-banner mpo-banner--warn" role="status">
+      {{ 'manufacturingOeeReport.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="oer-masthead mpo-masthead">
+      <div>
+        <p class="mpo-masthead__breadcrumb">{{ 'manufacturingOeeReport.breadcrumb' | translate }}</p>
+        <h1 class="mpo-masthead__title">{{ 'manufacturingOeeReport.pageTitle' | translate }}</h1>
+        <p class="oer-masthead__subtitle">{{ 'manufacturingOeeReport.subtitle' | translate }}</p>
+      </div>
+      <div class="oer-masthead__actions mpo-masthead__actions">
+        <div class="oer-periods" role="tablist">
+          @for (period of periodPresets; track period) {
+            <button
+              type="button"
+              class="oer-period"
+              [class.oer-period--active]="activePeriod() === period"
+              (click)="setPeriod(period)"
+            >
+              <span class="material-symbols-outlined" translate="no">calendar_month</span>
+              {{ periodLabel(period) }}
+            </button>
+          }
+        </div>
+        @if (hasExportPermission()) {
+          <button
+            type="button"
+            class="oer-btn oer-btn--primary mpo-btn mpo-btn--primary"
+            [disabled]="loading() || !dashboard()"
+            (click)="exportReport()"
+          >
+            <span class="material-symbols-outlined" translate="no">download</span>
+            {{ 'manufacturingOeeReport.exportReport' | translate }}
+          </button>
+        }
+        <button type="button" class="oer-icon-btn" [disabled]="loading()" (click)="refresh()">
+          <span class="material-symbols-outlined" [class.oer-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mpo-banner mpo-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading() && !dashboard()) {
+      <p class="oer-loading">{{ 'manufacturingOeeReport.loading' | translate }}</p>
+    } @else if (dashboard(); as d) {
+      <section class="oer-kpis" aria-label="KPIs">
+        <article class="oer-kpi">
+          <div class="oer-kpi__icon oer-kpi__icon--performance">
+            <span class="material-symbols-outlined" translate="no">speed</span>
+          </div>
+          <div class="oer-kpi__body">
+            <p class="oer-kpi__label">{{ 'manufacturingOeeReport.kpiPerformance' | translate }}</p>
+            <p class="oer-kpi__value">{{ d.summary.averagePerformancePercent | number: '1.1-1' }}%</p>
+            <div class="oer-kpi__bar">
+              <span class="oer-kpi__bar-fill oer-kpi__bar-fill--performance" [style.width.%]="d.summary.averagePerformancePercent"></span>
+            </div>
+            <p class="oer-kpi__hint">{{ 'manufacturingOeeReport.kpiPerformanceHint' | translate }}</p>
+          </div>
+        </article>
+
+        <article class="oer-kpi">
+          <div class="oer-kpi__icon oer-kpi__icon--availability">
+            <span class="material-symbols-outlined" translate="no">event_available</span>
+          </div>
+          <div class="oer-kpi__body">
+            <p class="oer-kpi__label">{{ 'manufacturingOeeReport.kpiAvailability' | translate }}</p>
+            <p class="oer-kpi__value">{{ d.summary.averageAvailabilityPercent | number: '1.1-1' }}%</p>
+            <div class="oer-kpi__bar">
+              <span class="oer-kpi__bar-fill oer-kpi__bar-fill--availability" [style.width.%]="d.summary.averageAvailabilityPercent"></span>
+            </div>
+            <p class="oer-kpi__hint">{{ 'manufacturingOeeReport.kpiAvailabilityHint' | translate }}</p>
+          </div>
+        </article>
+
+        <article class="oer-kpi oer-kpi--featured">
+          <p class="oer-kpi__label">{{ 'manufacturingOeeReport.kpiAverageOee' | translate }}</p>
+          <div class="oer-kpi__featured-row">
+            <p class="oer-kpi__featured-value">{{ d.summary.averageOeePercent | number: '1.1-1' }}%</p>
+            <p [class]="trendClass(d.summary.oeeTrendPercent)">
+              {{ formatTrend(i18n, d.summary.oeeTrendPercent) }}
+            </p>
+          </div>
+          <div class="oer-mini-chart">
+            @for (point of d.trend; track point.date) {
+              <span
+                class="oer-mini-chart__bar"
+                [style.height.%]="trendBarHeight(point.oeePercent, trendChartMax())"
+              ></span>
+            }
+          </div>
+        </article>
+
+        <article class="oer-kpi">
+          <div class="oer-kpi__icon oer-kpi__icon--quality">
+            <span class="material-symbols-outlined" translate="no">verified</span>
+          </div>
+          <div class="oer-kpi__body">
+            <p class="oer-kpi__label">{{ 'manufacturingOeeReport.kpiQuality' | translate }}</p>
+            <p class="oer-kpi__value">{{ d.summary.averageQualityPercent | number: '1.1-1' }}%</p>
+            <div class="oer-kpi__bar">
+              <span class="oer-kpi__bar-fill oer-kpi__bar-fill--quality" [style.width.%]="d.summary.averageQualityPercent"></span>
+            </div>
+            <p class="oer-kpi__hint">{{ 'manufacturingOeeReport.kpiQualityHint' | translate }}</p>
+          </div>
+        </article>
+      </section>
+
+      <section class="oer-grid">
+        <div class="oer-side">
+          <article class="surface-card oer-panel oer-gauge">
+            <h2>{{ 'manufacturingOeeReport.gaugeTitle' | translate }}</h2>
+            <div class="oer-gauge__ring-wrap">
+              <div class="oer-gauge__ring" [style]="gaugeStyle()">
+                <div class="oer-gauge__inner">
+                  <strong>{{ d.summary.averageOeePercent | number: '1.1-1' }}%</strong>
+                  <span>{{ 'manufacturingOeeReport.gaugeScoreLabel' | translate }}</span>
+                </div>
+              </div>
+            </div>
+            <ul class="oer-gauge__stats">
+              <li>
+                <span>{{ 'manufacturingOeeReport.gaugeLowest' | translate }}</span>
+                <strong>{{ d.summary.lowestOeePercent | number: '1.0-0' }}%</strong>
+              </li>
+              <li>
+                <span>{{ 'manufacturingOeeReport.gaugeHighest' | translate }}</span>
+                <strong>{{ d.summary.highestOeePercent | number: '1.0-0' }}%</strong>
+              </li>
+              <li>
+                <span>{{ 'manufacturingOeeReport.gaugeTarget' | translate }}</span>
+                <strong>{{ d.summary.targetOeePercent | number: '1.0-0' }}%</strong>
+              </li>
+            </ul>
+          </article>
+
+          <article class="surface-card oer-panel">
+            <h2>{{ 'manufacturingOeeReport.alertsTitle' | translate }}</h2>
+            @if (d.alerts.length === 0) {
+              <p class="oer-muted">{{ 'manufacturingOeeReport.noAlerts' | translate }}</p>
+            } @else {
+              <ul class="oer-alerts">
+                @for (alert of d.alerts; track alert.workCenterPublicId + alert.occurredAt + alert.messageAr) {
+                  <li [class]="alertClass(alert.severity)">
+                    <span class="material-symbols-outlined" translate="no">warning</span>
+                    <div>
+                      <strong>{{ localizedName(i18n, alert.workCenterNameAr, alert.workCenterNameEn) }}</strong>
+                      <p>{{ alertMessage(i18n, alert) }}</p>
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+          </article>
+        </div>
+
+        <article class="surface-card oer-panel oer-table-panel">
+          <div class="oer-table-panel__head">
+            <h2>{{ 'manufacturingOeeReport.tableTitle' | translate }}</h2>
+            <label class="oer-search">
+              <span class="material-symbols-outlined" translate="no">search</span>
+              <input
+                type="search"
+                [value]="searchInput()"
+                (input)="onSearchInput($any($event.target).value)"
+                [attr.placeholder]="'manufacturingOeeReport.tableSearchPlaceholder' | translate"
+              />
+            </label>
+          </div>
+
+          @if (displayRows().length === 0) {
+            <p class="oer-muted">{{ 'manufacturingOeeReport.empty' | translate }}</p>
+          } @else {
+            <div class="oer-table-wrap">
+              <table class="oer-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'manufacturingOeeReport.colWorkCenter' | translate }}</th>
+                    <th>{{ 'manufacturingOeeReport.colStatus' | translate }}</th>
+                    <th>{{ 'manufacturingOeeReport.colUtilization' | translate }}</th>
+                    <th>{{ 'manufacturingOeeReport.colOee' | translate }}</th>
+                    <th>{{ 'manufacturingOeeReport.colLastUpdate' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of pageSlice().slice; track row.workCenterPublicId) {
+                    <tr>
+                      <td>
+                        <div class="oer-wc">
+                          <span class="material-symbols-outlined oer-wc__icon" translate="no">precision_manufacturing</span>
+                          <div>
+                            <strong>{{ row.workCenterLabel }}</strong>
+                            <span>{{ row.workCenterCode }}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <span [class]="statusClass(row.status)">
+                          <i></i>
+                          {{ statusKey(row.status) | translate }}
+                        </span>
+                      </td>
+                      <td>
+                        <div class="oer-util">
+                          <span>{{ row.utilizationPercent | number: '1.0-0' }}%</span>
+                          <div class="oer-util__bar">
+                            <span [class]="oeeBarClass(row.utilizationPercent)" [style.width.%]="row.utilizationPercent"></span>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <span [class]="oeeBadgeClass(row.oeePercent)">
+                          {{ row.oeePercent | number: '1.1-1' }}%
+                        </span>
+                      </td>
+                      <td>{{ relativeTime(i18n, row.lastUpdatedAt) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <footer class="oer-pagination">
+              <p>
+                {{
+                  'manufacturingOeeReport.pagination'
+                    | translate
+                      : {
+                          from: pageSlice().from,
+                          to: pageSlice().to,
+                          total: d.items.totalCount,
+                        }
+                }}
+              </p>
+              <nav class="oer-pagination__nav" [attr.aria-label]="'manufacturingOeeReport.paginationAria' | translate">
+                @for (page of pageNumbers(); track page) {
+                  <button
+                    type="button"
+                    class="oer-pagination__btn"
+                    [class.oer-pagination__btn--active]="page === pageSlice().idx + 1"
+                    (click)="goToPage(page)"
+                  >
+                    {{ page }}
+                  </button>
+                }
+              </nav>
+            </footer>
+          }
+        </article>
+      </section>
+    }
+  }
+</div>

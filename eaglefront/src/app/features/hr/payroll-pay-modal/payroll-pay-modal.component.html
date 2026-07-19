@@ -17,7 +17,7 @@
       </label>
       <label class="prm-field">
         <span class="prm-field__label">{{ 'payrollDetails.payMethod' | translate }} *</span>
-        <select class="prm-select" formControlName="paymentMethod" style="width: 100%">
+        <select class="prm-input" formControlName="paymentMethod" style="width: 100%">
           <option [value]="1">{{ 'payrollDetails.payMethodCash' | translate }}</option>
           <option [value]="2">{{ 'payrollDetails.payMethodBank' | translate }}</option>
         </select>
@@ -31,7 +31,7 @@
       @if (useSafe()) {
         <label class="prm-field">
           <span class="prm-field__label">{{ 'payrollDetails.paySafe' | translate }} *</span>
-          <select class="prm-select" formControlName="safePublicId" style="width: 100%">
+          <select class="prm-input" formControlName="safePublicId" style="width: 100%">
             <option value="">{{ 'payrollDetails.paySelectSafe' | translate }}</option>
             @for (s of safes(); track s.publicId) {
               <option [value]="s.publicId">{{ instrumentLabel(s) }}</option>
@@ -41,7 +41,7 @@
       } @else {
         <label class="prm-field">
           <span class="prm-field__label">{{ 'payrollDetails.payBank' | translate }} *</span>
-          <select class="prm-select" formControlName="bankAccountPublicId" style="width: 100%">
+          <select class="prm-input" formControlName="bankAccountPublicId" style="width: 100%">
             <option value="">{{ 'payrollDetails.paySelectBank' | translate }}</option>
             @for (b of banks(); track b.publicId) {
               <option [value]="b.publicId">{{ instrumentLabel(b) }}</option>

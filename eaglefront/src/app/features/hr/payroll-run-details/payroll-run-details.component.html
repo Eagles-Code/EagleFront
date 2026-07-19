@@ -26,7 +26,7 @@
             <span class="material-symbols-outlined" style="font-size: 1rem" translate="no">calendar_month</span>
             {{ formatPayrollDate(d.periodStart, lang()) }} – {{ formatPayrollDate(d.periodEnd, lang()) }}
             <span>·</span>
-            <span class="hr-mono">ID: {{ d.publicId }}</span>
+            <span class="hr-mono">{{ 'payrollDetails.runPublicId' | translate }}: {{ d.publicId }}</span>
           </div>
           <h1 class="hr-page-head__title">{{ 'payrollDetails.pageTitle' | translate }}</h1>
           <p style="margin: 0.25rem 0 0">
@@ -58,7 +58,7 @@
         }
         @if (canRunWorkflow()) {
           <button type="button" class="prm-btn prm-btn--outline" (click)="generateWorkEntries()">{{ 'payrollSetup.runDetails.generateWorkEntries' | translate }}</button>
-          <a class="prm-btn prm-btn--outline" [routerLink]="hrPayrollAppPath('work-entries')">{{ 'payrollSetup.runDetails.reviewConflicts' | translate }}</a>
+          <a class="prm-btn prm-btn--outline" [routerLink]="hrPayrollAppPath('work-entries')" [queryParams]="workEntriesReviewQuery(d)">{{ 'payrollSetup.runDetails.reviewConflicts' | translate }}</a>
           <button type="button" class="prm-btn prm-btn--primary" [disabled]="!canGeneratePayroll()" (click)="generatePayroll()">{{ 'payrollSetup.runDetails.generatePayroll' | translate }}</button>
         }
         @if (canComplete()) {
@@ -172,6 +172,7 @@
                 <th>{{ 'payrollDetails.colEmployee' | translate }}</th>
                 <th>{{ 'payrollSetup.runDetails.colRule' | translate }}</th>
                 <th>{{ 'payrollSetup.runDetails.colCategory' | translate }}</th>
+                <th>{{ 'payrollSetup.runDetails.colDays' | translate }}</th>
                 <th>{{ 'payrollSetup.runDetails.colAmount' | translate }}</th>
                 <th>{{ 'payrollSetup.runDetails.colDebitAccount' | translate }}</th>
                 <th>{{ 'payrollSetup.runDetails.colCreditAccount' | translate }}</th>
@@ -182,18 +183,19 @@
             <tbody>
               @if (items().length === 0) {
                 <tr>
-                  <td colspan="8">{{ 'payrollDetails.itemsEmpty' | translate }}</td>
+                  <td colspan="9">{{ 'payrollDetails.itemsEmpty' | translate }}</td>
                 </tr>
               } @else {
                 @for (row of items(); track row.publicId) {
                   <tr>
-                    <td>{{ row.employeeCode }}</td>
-                    <td><span class="hr-mono">{{ row.ruleCode }}</span> — {{ row.ruleName }}</td>
-                    <td>{{ row.categoryCode || row.categoryName }}</td>
+                    <td>{{ itemEmployeeLabel(row) }}</td>
+                    <td><span class="hr-mono">{{ row.ruleCode }}</span> — {{ ruleLabel(row) }}</td>
+                    <td>{{ categoryLabel(row) }}</td>
+                    <td>{{ formatPayrollDays(row.quantityDays) }}</td>
                     <td>{{ formatPayrollMoney(row.amount) }}</td>
-                    <td>{{ row.debitAccountName ?? '—' }}</td>
-                    <td>{{ row.creditAccountName ?? '—' }}</td>
-                    <td>{{ row.costCenterName ?? '—' }}</td>
+                    <td>{{ row.debitAccountName ?? ('payrollSetup.common.emptyValue' | translate) }}</td>
+                    <td>{{ row.creditAccountName ?? ('payrollSetup.common.emptyValue' | translate) }}</td>
+                    <td>{{ row.costCenterName ?? ('payrollSetup.common.emptyValue' | translate) }}</td>
                     <td>{{ (row.appearsOnPayslip ? 'payrollSetup.common.yes' : 'payrollSetup.common.no') | translate }}</td>
                   </tr>
                 }

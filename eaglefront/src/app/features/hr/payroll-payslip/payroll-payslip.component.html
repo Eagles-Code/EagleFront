@@ -26,6 +26,8 @@
       </div>
     </div>
 
+    <h2 class="hr-page-head__title" style="font-size: 1.125rem; margin-bottom: 0.75rem">{{ 'payrollSetup.payslip.payslipSectionTitle' | translate }}</h2>
+
     <div class="payslip-category-list">
       @for (group of payslipGroups(); track group.categoryCode) {
         <section class="payslip-column">
@@ -38,13 +40,15 @@
               <thead>
                 <tr>
                   <th>{{ 'payrollSetup.payslip.colRule' | translate }}</th>
+                  <th>{{ 'payrollSetup.runDetails.colDays' | translate }}</th>
                   <th>{{ 'payslip.colAmount' | translate }}</th>
                 </tr>
               </thead>
               <tbody>
                 @for (line of group.lines; track line.publicId) {
                   <tr>
-                    <td><span class="hr-mono">{{ line.ruleCode }}</span> — {{ line.ruleName }}</td>
+                    <td><span class="hr-mono">{{ line.ruleCode }}</span> — {{ ruleLabel(line) }}</td>
+                    <td>{{ formatPayrollDays(line.quantityDays) }}</td>
                     <td class="hr-mono payslip-amount">{{ formatPayrollMoney(line.amount) }}</td>
                   </tr>
                 }
@@ -57,9 +61,15 @@
           </div>
         </section>
       } @empty {
-        <div class="payslip-summary surface-card">
-          {{ 'payrollSetup.payslip.noLines' | translate }}
-        </div>
+        @if (allEmployeeLines().length === 0) {
+          <div class="payslip-summary surface-card">
+            {{ 'payrollSetup.payslip.noLines' | translate }}
+          </div>
+        } @else {
+          <div class="payslip-summary surface-card">
+            {{ 'payrollSetup.payslip.noVisibleLines' | translate }}
+          </div>
+        }
       }
     </div>
 
@@ -67,5 +77,38 @@
       <span>{{ 'payslip.netPayLabel' | translate }}</span>
       <strong class="hr-mono">{{ formatPayrollMoney(s.netPay) }}</strong>
     </div>
+
+    @if (allEmployeeLines().length > 0) {
+      <div class="hr-table-card" style="margin-top: 2rem">
+        <div class="hr-table-card__header">
+          <h2>{{ 'payrollSetup.payslip.allLinesTitle' | translate }}</h2>
+          <p class="hsh-muted">{{ 'payrollSetup.payslip.allLinesSubtitle' | translate }}</p>
+        </div>
+        <div class="hr-table-wrap">
+          <table class="hr-table">
+            <thead>
+              <tr>
+                <th>{{ 'payrollSetup.runDetails.colRule' | translate }}</th>
+                <th>{{ 'payrollSetup.runDetails.colCategory' | translate }}</th>
+                <th>{{ 'payrollSetup.runDetails.colDays' | translate }}</th>
+                <th>{{ 'payrollSetup.runDetails.colAmount' | translate }}</th>
+                <th>{{ 'payrollSetup.runDetails.colAppearsOnPayslip' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of allEmployeeLines(); track row.publicId) {
+                <tr>
+                  <td><span class="hr-mono">{{ row.ruleCode }}</span> — {{ ruleLabel(row) }}</td>
+                  <td>{{ categoryLabel(row) }}</td>
+                  <td>{{ formatPayrollDays(row.quantityDays) }}</td>
+                  <td class="hr-mono">{{ formatPayrollMoney(row.amount) }}</td>
+                  <td>{{ (row.appearsOnPayslip ? 'payrollSetup.common.yes' : 'payrollSetup.common.no') | translate }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
   }
 </div>

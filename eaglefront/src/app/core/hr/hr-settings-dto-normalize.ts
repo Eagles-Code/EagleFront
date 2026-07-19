@@ -101,13 +101,40 @@ export function normalizeAttendancePolicies(raw: unknown): HrAttendancePoliciesD
   const workingDays = Array.isArray(wd)
     ? wd.map((d) => Number(d)).filter((d) => !Number.isNaN(d))
     : [0, 1, 2, 3, 4];
+  const absenceValRaw = o['absenceDeductionValue'] ?? o['AbsenceDeductionValue'];
+  const lateValRaw = o['lateDeductionValue'] ?? o['LateDeductionValue'];
   return {
     graceMinutes: num(o, 'graceMinutes', 'GraceMinutes') || 15,
     workingDays,
     autoCheckoutEnabled: bool(o, 'autoCheckoutEnabled', 'AutoCheckoutEnabled') ?? true,
     autoCheckoutMode: str(o, 'shift_end', 'autoCheckoutMode', 'AutoCheckoutMode') as HrAttendancePoliciesDto['autoCheckoutMode'],
     autoCheckoutNotifyEmployee: bool(o, 'autoCheckoutNotifyEmployee', 'AutoCheckoutNotifyEmployee'),
+    lateDeductionType: normalizeDeductionType(str(o, 'minutes', 'lateDeductionType', 'LateDeductionType')),
+    lateDeductionValue:
+      lateValRaw !== undefined && lateValRaw !== null && lateValRaw !== '' ? Number(lateValRaw) : 0,
+    absenceDeductionType: normalizeAbsenceDeductionType(
+      str(o, 'daymultiplier', 'absenceDeductionType', 'AbsenceDeductionType'),
+    ),
+    absenceDeductionValue:
+      absenceValRaw !== undefined && absenceValRaw !== null && absenceValRaw !== ''
+        ? Number(absenceValRaw)
+        : 2,
   };
+}
+
+function normalizeDeductionType(value: string): HrAttendancePoliciesDto['lateDeductionType'] {
+  const normalized = value.trim().toLowerCase().replace(/[\s_]+/g, '');
+  if (normalized === 'dailypercentage' || normalized === 'percentage') return 'dailypercentage';
+  if (normalized === 'fixedamount' || normalized === 'fixed') return 'fixedamount';
+  if (normalized === 'daymultiplier' || normalized === 'multiplier') return 'daymultiplier';
+  return 'minutes';
+}
+
+function normalizeAbsenceDeductionType(value: string): HrAttendancePoliciesDto['absenceDeductionType'] {
+  const normalized = value.trim().toLowerCase().replace(/[\s_]+/g, '');
+  if (normalized === 'dailypercentage' || normalized === 'percentage') return 'dailypercentage';
+  if (normalized === 'fixedamount' || normalized === 'fixed') return 'fixedamount';
+  return 'daymultiplier';
 }
 
 export function normalizeDeductionRule(raw: unknown): AttendanceDeductionRuleDto {

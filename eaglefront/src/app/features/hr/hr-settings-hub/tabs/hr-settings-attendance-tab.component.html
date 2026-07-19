@@ -30,6 +30,53 @@
 
         <section class="hsh-settings-card">
           <div class="hsh-settings-card__head">
+            <span class="material-symbols-outlined" translate="no">payments</span>
+            <h3>{{ 'hrSettingsAttendance.payrollDeductionTitle' | translate }}</h3>
+          </div>
+          <div class="hsh-settings-card__body hsh-field-stack">
+            <p class="hsh-muted">{{ 'hrSettingsAttendance.payrollDeductionSubtitle' | translate }}</p>
+
+            <strong>{{ 'hrSettingsAttendance.lateDeductionTitle' | translate }}</strong>
+            <div class="hsh-field-stack">
+              <span class="hsh-field-stack__label">{{ 'hrSettingsAttendance.deductionType' | translate }}</span>
+              <select class="hsh-select hsh-input" formControlName="lateDeductionType" [disabled]="!canEdit()">
+                <option value="minutes">{{ 'hrSettingsAttendance.deductionTypeMinutes' | translate }}</option>
+                <option value="dailypercentage">{{ 'hrSettingsAttendance.deductionTypePercent' | translate }}</option>
+                <option value="fixedamount">{{ 'hrSettingsAttendance.deductionTypeFixed' | translate }}</option>
+                <option value="daymultiplier">{{ 'hrSettingsAttendance.deductionTypeMultiplier' | translate }}</option>
+              </select>
+            </div>
+            <div class="hsh-field-stack">
+              <span class="hsh-field-stack__label">{{ 'hrSettingsAttendance.deductionValue' | translate }}</span>
+              <input type="number" class="hsh-input" formControlName="lateDeductionValue" [readonly]="!canEdit()" />
+            </div>
+            <div class="hsh-info-box">
+              <span class="material-symbols-outlined" translate="no">info</span>
+              <span>{{ deductionValueHint('lateDeductionType') }}</span>
+            </div>
+
+            <strong>{{ 'hrSettingsAttendance.absenceDeductionTitle' | translate }}</strong>
+            <div class="hsh-field-stack">
+              <span class="hsh-field-stack__label">{{ 'hrSettingsAttendance.deductionType' | translate }}</span>
+              <select class="hsh-select hsh-input" formControlName="absenceDeductionType" [disabled]="!canEdit()">
+                <option value="daymultiplier">{{ 'hrSettingsAttendance.deductionTypeMultiplier' | translate }}</option>
+                <option value="dailypercentage">{{ 'hrSettingsAttendance.deductionTypePercent' | translate }}</option>
+                <option value="fixedamount">{{ 'hrSettingsAttendance.deductionTypeFixed' | translate }}</option>
+              </select>
+            </div>
+            <div class="hsh-field-stack">
+              <span class="hsh-field-stack__label">{{ 'hrSettingsAttendance.deductionValue' | translate }}</span>
+              <input type="number" class="hsh-input" formControlName="absenceDeductionValue" [readonly]="!canEdit()" />
+            </div>
+            <div class="hsh-info-box">
+              <span class="material-symbols-outlined" translate="no">info</span>
+              <span>{{ deductionValueHint('absenceDeductionType') }}</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="hsh-settings-card">
+          <div class="hsh-settings-card__head">
             <span class="material-symbols-outlined" translate="no">calendar_month</span>
             <h3>{{ 'hrSettingsAttendance.weekendTitle' | translate }}</h3>
           </div>

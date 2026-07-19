@@ -1,0 +1,126 @@
+<div class="mpo-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="mpo-banner mpo-banner--warn" role="status">
+      {{ 'manufacturingMaterialIssueHub.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="mpo-masthead">
+      <div>
+        <p class="mpo-masthead__breadcrumb">{{ 'manufacturingMaterialIssueHub.breadcrumb' | translate }}</p>
+        <h1 class="mpo-masthead__title">{{ 'manufacturingMaterialIssueHub.pageTitle' | translate }}</h1>
+        <p class="mpo-masthead__subtitle">{{ 'manufacturingMaterialIssueHub.subtitle' | translate }}</p>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mpo-banner mpo-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="surface-card mpo-table-card" [class.mpo-table-card--busy]="loading()">
+      <div class="mpo-toolbar">
+        <label class="mpo-search">
+          <span class="material-symbols-outlined" translate="no">search</span>
+          <input
+            type="search"
+            [value]="searchInput()"
+            (input)="onSearchInput($any($event.target).value)"
+            [attr.placeholder]="'manufacturingMaterialIssueHub.searchPlaceholder' | translate"
+          />
+        </label>
+        <div class="mpo-toolbar__actions">
+          <div class="mih-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              class="mih-tab"
+              [class.mih-tab--active]="statusFilter() === ProductionOrderStatus.Released"
+              (click)="setStatusFilter(ProductionOrderStatus.Released)"
+            >
+              {{ 'manufacturingMaterialIssueHub.tabReleased' | translate }}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="mih-tab"
+              [class.mih-tab--active]="statusFilter() === ProductionOrderStatus.InProgress"
+              (click)="setStatusFilter(ProductionOrderStatus.InProgress)"
+            >
+              {{ 'manufacturingMaterialIssueHub.tabInProgress' | translate }}
+            </button>
+          </div>
+          <button type="button" class="mpo-icon-btn" [disabled]="loading()" (click)="refresh()">
+            <span class="material-symbols-outlined" [class.mpo-spin]="loading()" translate="no">refresh</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mpo-table-scroll">
+        <table class="mpo-table">
+          <thead>
+            <tr>
+              <th>{{ 'manufacturingMaterialIssueHub.colDocumentNo' | translate }}</th>
+              <th>{{ 'manufacturingMaterialIssueHub.colProduct' | translate }}</th>
+              <th>{{ 'manufacturingMaterialIssueHub.colPlannedQty' | translate }}</th>
+              <th>{{ 'manufacturingMaterialIssueHub.colStatus' | translate }}</th>
+              <th>{{ 'manufacturingMaterialIssueHub.colPlannedStart' | translate }}</th>
+              <th>{{ 'manufacturingMaterialIssueHub.colAction' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading() && rows().length === 0) {
+              <tr>
+                <td colspan="6" class="mpo-empty">{{ 'manufacturingMaterialIssueHub.loading' | translate }}</td>
+              </tr>
+            } @else if (rows().length === 0) {
+              <tr>
+                <td colspan="6" class="mpo-empty">{{ 'manufacturingMaterialIssueHub.empty' | translate }}</td>
+              </tr>
+            } @else {
+              @for (row of pageSlice().slice; track row.publicId) {
+                <tr>
+                  <td class="mpo-mono">#{{ row.documentNo }}</td>
+                  <td>{{ productName(row) }}</td>
+                  <td>{{ row.plannedQty | number: '1.2-4' }}</td>
+                  <td>
+                    <span class="mpo-pill" [class]="statusBadgeClass(row.status)">
+                      {{ statusLabelKey(row.status) | translate }}
+                    </span>
+                  </td>
+                  <td>{{ formatDate(row.plannedStartDate, i18n.lang()) }}</td>
+                  <td>
+                    @if (canOpenIssue(row)) {
+                      <button type="button" class="mpo-btn mpo-btn--primary mpo-btn--sm" (click)="openIssue(row.publicId)">
+                        <span class="material-symbols-outlined" translate="no">output</span>
+                        {{ 'manufacturingMaterialIssueHub.actionIssue' | translate }}
+                      </button>
+                    } @else {
+                      <span class="mpo-muted">{{ 'manufacturingMaterialIssueHub.noEditPermission' | translate }}</span>
+                    }
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalPages() > 1) {
+        <footer class="mpo-pagination">
+          <span>{{ 'manufacturingMaterialIssueHub.pagination' | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() } }}</span>
+          <div class="mpo-pagination__pages">
+            @for (page of pageNumbers(); track page) {
+              <button
+                type="button"
+                class="mpo-page-btn"
+                [class.mpo-page-btn--active]="pageSlice().idx + 1 === page"
+                (click)="goToPage(page)"
+              >
+                {{ page }}
+              </button>
+            }
+          </div>
+        </footer>
+      }
+    </section>
+  }
+</div>

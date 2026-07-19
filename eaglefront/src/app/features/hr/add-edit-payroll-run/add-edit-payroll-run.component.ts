@@ -26,6 +26,7 @@ import { firstDayOfMonthInput, lastDayOfMonthInput, resolvePayrollError } from '
   imports: [RouterLink, ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent],
   templateUrl: './add-edit-payroll-run.component.html',
   styleUrls: ['../payroll-shared.scss', './add-edit-payroll-run.component.scss'],
+  host: { class: 'hr-theme--payroll' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditPayrollRunComponent {

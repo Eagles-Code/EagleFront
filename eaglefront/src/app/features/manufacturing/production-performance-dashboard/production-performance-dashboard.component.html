@@ -1,0 +1,227 @@
+<div class="mpd-page mpo-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="mpo-banner mpo-banner--warn" role="status">
+      {{ 'manufacturingProductionPerformanceDashboard.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="mpd-masthead mpo-masthead">
+      <div>
+        <p class="mpo-masthead__breadcrumb">{{ 'manufacturingProductionPerformanceDashboard.breadcrumb' | translate }}</p>
+        <h1 class="mpo-masthead__title">{{ 'manufacturingProductionPerformanceDashboard.pageTitle' | translate }}</h1>
+        <p class="mpd-masthead__subtitle">{{ 'manufacturingProductionPerformanceDashboard.subtitle' | translate }}</p>
+      </div>
+      <div class="mpd-masthead__actions mpo-masthead__actions">
+        <div class="mpd-periods" role="tablist">
+          @for (period of periods; track period) {
+            <button
+              type="button"
+              class="mpd-period"
+              [class.mpd-period--active]="activePeriod() === period"
+              (click)="setPeriod(period)"
+            >
+              <span class="material-symbols-outlined" translate="no">calendar_month</span>
+              {{ periodLabel(period) }}
+            </button>
+          }
+        </div>
+        @if (hasExportPermission()) {
+          <button type="button" class="mpd-btn mpd-btn--primary mpo-btn mpo-btn--primary" [disabled]="loading() || !dashboard()" (click)="exportReport()">
+            <span class="material-symbols-outlined" translate="no">download</span>
+            {{ 'manufacturingProductionPerformanceDashboard.exportReport' | translate }}
+          </button>
+        }
+        <button type="button" class="mpd-icon-btn" [disabled]="loading()" (click)="refresh()">
+          <span class="material-symbols-outlined" [class.mpd-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="mpo-banner mpo-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (loading() && !dashboard()) {
+      <p class="mpd-loading">{{ 'manufacturingProductionPerformanceDashboard.loading' | translate }}</p>
+    } @else if (dashboard(); as d) {
+      <section class="mpd-kpis" aria-label="KPIs">
+        <article class="mpd-kpi">
+          <div class="mpd-kpi__icon mpd-kpi__icon--blue">
+            <span class="material-symbols-outlined" translate="no">inventory</span>
+          </div>
+          <div>
+            <p class="mpd-kpi__label">{{ 'manufacturingProductionPerformanceDashboard.kpiTotalProduction' | translate }}</p>
+            <p class="mpd-kpi__value">{{ d.kpis.totalProductionQty | number: '1.0-0' }}</p>
+            <p [class]="trendClass(d.kpis.totalProductionTrendPercent)">
+              {{ formatTrend(i18n, d.kpis.totalProductionTrendPercent, 'manufacturingProductionPerformanceDashboard.trendFromPrevious') }}
+            </p>
+          </div>
+        </article>
+        <article class="mpd-kpi">
+          <div class="mpd-kpi__icon mpd-kpi__icon--purple">
+            <span class="material-symbols-outlined" translate="no">track_changes</span>
+          </div>
+          <div>
+            <p class="mpd-kpi__label">{{ 'manufacturingProductionPerformanceDashboard.kpiGoalAchievement' | translate }}</p>
+            <p class="mpd-kpi__value">{{ d.kpis.goalAchievementPercent | number: '1.0-0' }}%</p>
+            <p [class]="trendClass(d.kpis.goalAchievementTrendPercent)">
+              {{ formatTrend(i18n, d.kpis.goalAchievementTrendPercent, 'manufacturingProductionPerformanceDashboard.trendFromTarget') }}
+            </p>
+          </div>
+        </article>
+        <article class="mpd-kpi">
+          <div class="mpd-kpi__icon mpd-kpi__icon--orange">
+            <span class="material-symbols-outlined" translate="no">delete</span>
+          </div>
+          <div>
+            <p class="mpd-kpi__label">{{ 'manufacturingProductionPerformanceDashboard.kpiScrapRate' | translate }}</p>
+            <p class="mpd-kpi__value">{{ d.kpis.scrapRatePercent | number: '1.1-1' }}%</p>
+            <p [class]="trendClass(d.kpis.scrapRateTrendPercent, true)">
+              {{ formatTrend(i18n, d.kpis.scrapRateTrendPercent, 'manufacturingProductionPerformanceDashboard.trendImprovement') }}
+            </p>
+          </div>
+        </article>
+        <article class="mpd-kpi">
+          <div class="mpd-kpi__icon mpd-kpi__icon--green">
+            <span class="material-symbols-outlined" translate="no">schedule</span>
+          </div>
+          <div>
+            <p class="mpd-kpi__label">{{ 'manufacturingProductionPerformanceDashboard.kpiLeadTime' | translate }}</p>
+            <p class="mpd-kpi__value">{{ d.kpis.leadTimeDays | number: '1.1-1' }}</p>
+            <p [class]="trendClass(d.kpis.leadTimeTrendPercent, true)">
+              {{ formatTrend(i18n, d.kpis.leadTimeTrendPercent, 'manufacturingProductionPerformanceDashboard.trendLeadTime') }}
+            </p>
+          </div>
+        </article>
+      </section>
+
+      <section class="mpd-grid mpd-grid--charts">
+        <article class="surface-card mpd-panel">
+          <div class="mpd-panel__head">
+            <h2>{{ 'manufacturingProductionPerformanceDashboard.actualVsTargetTitle' | translate }}</h2>
+            <div class="mpd-legend">
+              <span><i class="mpd-legend__swatch mpd-legend__swatch--actual"></i>{{ 'manufacturingProductionPerformanceDashboard.legendActual' | translate }}</span>
+              <span><i class="mpd-legend__swatch mpd-legend__swatch--target"></i>{{ 'manufacturingProductionPerformanceDashboard.legendTarget' | translate }}</span>
+            </div>
+          </div>
+          <div class="mpd-chart">
+            @for (point of d.dailyProduction; track point.date) {
+              <div class="mpd-chart__col">
+                <div class="mpd-chart__bars">
+                  <span
+                    class="mpd-chart__target"
+                    [style.height.%]="chartBarHeight(point.targetQty, chartMax())"
+                  ></span>
+                  <span
+                    class="mpd-chart__actual"
+                    [style.height.%]="chartBarHeight(point.actualQty, chartMax())"
+                  ></span>
+                </div>
+                <span class="mpd-chart__label">{{ dayLabel(i18n, point) }}</span>
+              </div>
+            }
+          </div>
+        </article>
+
+        <article class="surface-card mpd-panel">
+          <div class="mpd-panel__head">
+            <h2>{{ 'manufacturingProductionPerformanceDashboard.oeeTitle' | translate }}</h2>
+            <a class="mpd-link" routerLink="/app/manufacturing/oee-report">{{ 'manufacturingProductionPerformanceDashboard.oeeFullDetails' | translate }}</a>
+          </div>
+          @if (d.workCenterOee.length === 0) {
+            <p class="mpd-muted">{{ 'manufacturingProductionPerformanceDashboard.noOee' | translate }}</p>
+          } @else {
+            <ul class="mpd-oee-list">
+              @for (row of d.workCenterOee; track row.workCenterPublicId) {
+                <li>
+                  <div class="mpd-oee-row__head">
+                    <span>{{ localizedName(i18n, row.workCenterNameAr, row.workCenterNameEn) }}</span>
+                    <strong>{{ row.oeePercentage | number: '1.0-0' }}%</strong>
+                  </div>
+                  <div class="mpd-oee-bar">
+                    <span
+                      [class]="oeeBarClass(row.oeePercentage)"
+                      [style.width.%]="row.oeePercentage"
+                    ></span>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </article>
+      </section>
+
+      <section class="mpd-grid mpd-grid--analysis">
+        <article class="surface-card mpd-panel">
+          <h2>{{ 'manufacturingProductionPerformanceDashboard.scrapAnalysisTitle' | translate }}</h2>
+          @if (d.scrapCauses.length === 0) {
+            <p class="mpd-muted">{{ 'manufacturingProductionPerformanceDashboard.noScrap' | translate }}</p>
+          } @else {
+            <div class="mpd-scrap-box">
+              <p class="mpd-scrap-box__title">{{ 'manufacturingProductionPerformanceDashboard.topScrapCauses' | translate }}</p>
+              <ul class="mpd-scrap-list">
+                @for (cause of d.scrapCauses; track cause.reasonCode; let idx = $index) {
+                  <li>
+                    <span [class]="scrapTagClass(idx)">
+                      {{ localizedName(i18n, cause.labelAr, cause.labelEn) }}
+                    </span>
+                    <strong>{{ cause.percentage | number: '1.0-0' }}%</strong>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </article>
+
+        <article class="surface-card mpd-panel">
+          <h2>{{ 'manufacturingProductionPerformanceDashboard.maintenanceTitle' | translate }}</h2>
+          @if (d.maintenanceItems.length === 0) {
+            <p class="mpd-muted">{{ 'manufacturingProductionPerformanceDashboard.noMaintenance' | translate }}</p>
+          } @else {
+            <ul class="mpd-maintenance-list">
+              @for (item of d.maintenanceItems; track $index) {
+                <li [class]="maintenanceKindClass(item.kind)">
+                  <div>
+                    <p class="mpd-maintenance__kind">{{ maintenanceKindKey(item.kind) | translate }}</p>
+                    <p class="mpd-maintenance__title">{{ localizedName(i18n, item.titleAr, item.titleEn) }}</p>
+                    <p class="mpd-maintenance__subtitle">{{ localizedName(i18n, item.subtitleAr, item.subtitleEn) }}</p>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </article>
+      </section>
+
+      <section class="surface-card mpd-operators">
+        <div class="mpd-operators__head">
+          <h2>{{ 'manufacturingProductionPerformanceDashboard.activeOperatorsTitle' | translate }}</h2>
+          <span class="mpd-badge">{{ 'manufacturingProductionPerformanceDashboard.activeOperatorsBadge' | translate: { count: d.activeOperatorCount } }}</span>
+        </div>
+        @if (d.activeOperators.length === 0) {
+          <p class="mpd-muted">{{ 'manufacturingProductionPerformanceDashboard.noOperators' | translate }}</p>
+        } @else {
+          <div class="mpd-operators__grid">
+            @for (operator of d.activeOperators; track operator.userPublicId) {
+              <article class="mpd-operator-card">
+                <div class="mpd-operator-card__avatar" aria-hidden="true">
+                  <span class="material-symbols-outlined" translate="no">person</span>
+                </div>
+                <div>
+                  <p class="mpd-operator-card__name">{{ localizedName(i18n, operator.nameAr, operator.nameEn) }}</p>
+                  <p class="mpd-operator-card__role">
+                    {{ localizedName(i18n, operator.workCenterNameAr, operator.workCenterNameEn) }}
+                    ·
+                    {{ localizedName(i18n, operator.roleAr, operator.roleEn) }}
+                  </p>
+                </div>
+                <div class="mpd-operator-card__preview" aria-hidden="true">
+                  <span class="material-symbols-outlined" translate="no">precision_manufacturing</span>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    }
+  }
+</div>

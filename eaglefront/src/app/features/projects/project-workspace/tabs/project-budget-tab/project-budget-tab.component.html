@@ -1,0 +1,264 @@
+<div class="pws-page">
+  @if (loading()) {
+    <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+  } @else if (error()) {
+    <p class="pws-error">{{ error() }}</p>
+  } @else if (summary(); as s) {
+    <header class="pws-page-header">
+      <div class="pws-page-header__text">
+        <h1 class="pws-page-header__title">{{ 'projectWorkspace.budgetTrackingTitle' | translate }}</h1>
+        <p class="pws-page-header__subtitle">{{ 'projectWorkspace.subtitle' | translate }}</p>
+      </div>
+      <div class="pws-page-header__actions">
+        <app-project-workspace-export-menu
+          [projectPublicId]="projectPublicId()"
+          [projectCode]="s.projectCode"
+          reportType="budget-bva"
+          documentKind="project-budget-bva"
+          menuLabelKey="projectWorkspace.actionExport"
+        />
+        @if (canEdit()) {
+          <button type="button" class="pws-btn pws-btn--primary" (click)="openCreate()">
+            <span class="material-symbols-outlined" translate="no">add</span>
+            {{ 'projectWorkspace.actionAdd' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    <section class="pws-card budget-comparison pws-col-12">
+      <div class="budget-comparison__grid">
+        <article class="budget-comparison__item">
+          <p class="budget-comparison__label">{{ 'projectWorkspace.budgetContractValue' | translate }}</p>
+          <p class="budget-comparison__value">{{ formatMoney(contractValue()) }}</p>
+        </article>
+        <article class="budget-comparison__item">
+          <p class="budget-comparison__label">{{ 'projectWorkspace.budgetLinesTotal' | translate }}</p>
+          <p class="budget-comparison__value">{{ formatMoney(s.budgetAmount) }}</p>
+          <p class="budget-comparison__meta">{{ 'projectWorkspace.budgetPlanned' | translate }}: {{ formatMoney(linesPlannedTotal()) }}</p>
+        </article>
+        <article class="budget-comparison__item">
+          <p class="budget-comparison__label">{{ 'projectWorkspace.budgetCostCenter' | translate }}</p>
+          <p class="budget-comparison__value">{{ formatMoney(s.costCenterBudget) }}</p>
+          @if (costCenterLink(); as link) {
+            <a class="budget-comparison__link" [routerLink]="link">{{ 'projectWorkspace.budgetViewCostCenter' | translate }}</a>
+          }
+        </article>
+      </div>
+      @if (showBudgetVarianceNote()) {
+        <p class="budget-comparison__note">
+          {{ 'projectWorkspace.budgetVarianceNote' | translate }}
+          ({{ formatMoney(budgetVarianceDelta()) }})
+        </p>
+      }
+    </section>
+
+    <div class="pws-bento-grid">
+      <section class="pws-card pws-col-8">
+        <div class="pws-card__head">
+          <h2 class="pws-card__title">{{ 'projectWorkspace.tabBudget' | translate }}</h2>
+        </div>
+        @if (lines().length === 0) {
+          <p class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</p>
+        } @else {
+          <div class="pws-chart-wrap pws-chart-wrap--lg">
+            <canvas #barChartCanvas></canvas>
+          </div>
+        }
+      </section>
+
+      <aside class="pws-sidebar-panel pws-col-4">
+        <h3 class="pws-sidebar-panel__title">{{ 'projectWorkspace.statTotal' | translate }}</h3>
+        <div class="budget-sidebar-stats">
+          <article class="pws-stat-card">
+            <div class="pws-stat-card__row">
+              <p class="pws-stat-card__label">{{ 'projectWorkspace.statBudgetHealth' | translate }}</p>
+              <span class="pws-stat-card__icon">
+                <span class="material-symbols-outlined" translate="no">check_circle</span>
+              </span>
+            </div>
+            <p class="pws-stat-card__value">{{ budgetHealthText() }}</p>
+            <p class="pws-stat-card__meta">{{ budgetUsedPct() | number: '1.0-1' }}%</p>
+          </article>
+
+          <article class="pws-stat-card">
+            <div class="pws-stat-card__row">
+              <p class="pws-stat-card__label">{{ 'projectWorkspace.statPending' | translate }}</p>
+              <span class="pws-stat-card__icon">
+                <span class="material-symbols-outlined" translate="no">description</span>
+              </span>
+            </div>
+            <p class="pws-stat-card__value">{{ s.committedAmount | number }}</p>
+            <p class="pws-stat-card__meta">{{ 'projectWorkspace.budgetPlanned' | translate }}: {{ s.budgetAmount | number }}</p>
+          </article>
+
+          <article class="pws-stat-card">
+            <div class="pws-stat-card__row">
+              <p class="pws-stat-card__label">{{ 'projectWorkspace.budgetActual' | translate }}</p>
+              <span class="pws-stat-card__icon">
+                <span class="material-symbols-outlined" translate="no">account_balance</span>
+              </span>
+            </div>
+            <p class="pws-stat-card__value">{{ s.actualAmount | number }}</p>
+            <p class="pws-stat-card__meta">{{ 'projectWorkspace.budgetPlanned' | translate }}: {{ s.remainingAmount | number }}</p>
+          </article>
+        </div>
+      </aside>
+
+      <section class="pws-card pws-col-6">
+        <div class="pws-card__head">
+          <h2 class="pws-card__title">{{ 'projectWorkspace.budgetDistribution' | translate }}</h2>
+        </div>
+        @if (lines().length === 0) {
+          <p class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</p>
+        } @else {
+          <div class="pws-chart-wrap">
+            <canvas #donutChartCanvas></canvas>
+          </div>
+        }
+      </section>
+
+      <section class="pws-card pws-col-6">
+        <div class="pws-card__head">
+          <h2 class="pws-card__title">{{ 'projectWorkspace.budgetTrend' | translate }}</h2>
+        </div>
+        @if (lines().length === 0) {
+          <p class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</p>
+        } @else {
+          <div class="pws-chart-wrap">
+            <canvas #lineChartCanvas></canvas>
+          </div>
+        }
+      </section>
+
+      <section class="pws-card pws-col-12">
+        <div class="pws-card__head">
+          <h2 class="pws-card__title">{{ 'projectWorkspace.budgetTransactions' | translate }}</h2>
+          <button type="button" class="pws-btn pws-btn--sm pws-btn--secondary" (click)="load()">
+            {{ 'projectWorkspace.actionRefresh' | translate }}
+          </button>
+        </div>
+        <div class="pws-table-wrap">
+          <table class="pws-table">
+            <thead>
+              <tr>
+                <th>{{ 'projectForm.sectionBudget' | translate }}</th>
+                <th>{{ 'projectWorkspace.budgetPlanned' | translate }}</th>
+                <th>{{ 'projectWorkspace.budgetActual' | translate }}</th>
+                <th>{{ 'projectWorkspace.budgetCommitted' | translate }}</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of lines(); track line.publicId) {
+                <tr>
+                  <td>{{ line.costCategoryCode }}</td>
+                  <td>{{ formatMoney(line.plannedAmount) }}</td>
+                  <td>{{ formatMoney(line.actualAmount) }}</td>
+                  <td>{{ formatMoney(line.committedAmount) }}</td>
+                  <td>
+                    @if (canEdit()) {
+                      <div class="pws-table__actions">
+                        <button type="button" class="pws-btn pws-btn--sm pws-btn--secondary" (click)="openEdit(line)">
+                          {{ 'projectWorkspace.actionEdit' | translate }}
+                        </button>
+                        <button type="button" class="pws-btn pws-btn--sm pws-btn--secondary" (click)="remove(line.publicId)">
+                          {{ 'projectWorkspace.actionDelete' | translate }}
+                        </button>
+                      </div>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5" class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</td></tr>
+              }
+              @if (lines().length > 0) {
+                <tr class="pws-table__total-row">
+                  <td><strong>{{ 'projectWorkspace.budgetTotalRow' | translate }}</strong></td>
+                  <td><strong>{{ formatMoney(linesPlannedTotal()) }}</strong></td>
+                  <td><strong>{{ formatMoney(linesActualTotal()) }}</strong></td>
+                  <td><strong>{{ formatMoney(linesCommittedTotal()) }}</strong></td>
+                  <td></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    @if (showSavings()) {
+      <div class="pws-hero-metric">
+        <p class="pws-stat-card__label">{{ 'projectWorkspace.statSavings' | translate }}</p>
+        <p class="pws-stat-card__value">{{ savingsAmount() | number }}</p>
+        <p class="pws-stat-card__meta">
+          {{ 'projectWorkspace.budgetPlanned' | translate }} − {{ 'projectWorkspace.budgetActual' | translate }}
+        </p>
+      </div>
+    }
+  }
+
+  @if (showModal()) {
+    <div class="pws-modal-backdrop" (click)="closeModal()">
+      <div class="pws-modal" (click)="$event.stopPropagation()" [formGroup]="budgetForm">
+        <h3 class="pws-modal__title">{{ 'projectWorkspace.tabBudget' | translate }}</h3>
+        @if (!editId()) {
+          <div class="pws-field">
+            <label>{{ 'projectForm.sectionBudget' | translate }}</label>
+            <select formControlName="costCategoryPublicId">
+              @for (c of categories(); track c.publicId) {
+                <option [value]="c.publicId">{{ categoryLabel(c) }}</option>
+              }
+            </select>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="budgetForm.controls.costCategoryPublicId"
+              [errorKeys]="fieldErrors.guid"
+            />
+          </div>
+        }
+        <div class="pws-field">
+          <label>{{ 'projectForm.description' | translate }}</label>
+          <input formControlName="description" />
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.budgetPlanned' | translate }}</label>
+          <input type="number" formControlName="plannedAmount" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="budgetForm.controls.plannedAmount"
+            [errorKeys]="{ required: fieldErrors.required.required, min: fieldErrors.minZero.min }"
+          />
+        </div>
+        @if (editId()) {
+          <div class="pws-field">
+            <label>{{ 'projectWorkspace.budgetActual' | translate }}</label>
+            <input type="number" formControlName="actualAmount" />
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="budgetForm.controls.actualAmount"
+              [errorKeys]="fieldErrors.minZero"
+            />
+          </div>
+          <div class="pws-field">
+            <label>{{ 'projectWorkspace.budgetCommitted' | translate }}</label>
+            <input type="number" formControlName="committedAmount" />
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="budgetForm.controls.committedAmount"
+              [errorKeys]="fieldErrors.minZero"
+            />
+          </div>
+        }
+        <div class="pws-modal__actions">
+          <button type="button" class="pws-btn pws-btn--secondary" (click)="closeModal()">
+            {{ 'projectWorkspace.actionCancel' | translate }}
+          </button>
+          <button type="button" class="pws-btn pws-btn--primary" [disabled]="saving()" (click)="save()">
+            {{ 'projectWorkspace.actionSave' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

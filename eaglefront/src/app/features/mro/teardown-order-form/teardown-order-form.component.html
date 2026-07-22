@@ -128,10 +128,17 @@
                         <input
                           type="text"
                           class="mro-inline-input"
+                          [class.mro-inline-input--required]="line.requiresSerial"
                           [value]="line.removedSerialNumber"
                           (input)="updateLineSerial(line.id, $any($event.target).value)"
-                          placeholder="SN"
+                          [placeholder]="'teardownOrderForm.partSerialPlaceholder' | translate"
+                          [attr.aria-required]="line.requiresSerial"
                         />
+                        @if (line.requiresSerial) {
+                          <div class="mro-line-sub mro-line-sub--warn">
+                            {{ 'teardownOrderForm.partSerialRequiredHint' | translate }}
+                          </div>
+                        }
                       } @else if (line.removedSerialNumber) {
                         <div class="mro-line-sub">{{ line.removedSerialNumber }}</div>
                       }

@@ -1,0 +1,240 @@
+@import '../../_project-workspace-shared.scss';
+
+.timesheets-project-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 var(--space-xs);
+  font: var(--font-label-md);
+  font-weight: 600;
+  color: $pws-primary;
+
+  .material-symbols-outlined {
+    font-size: 1.1rem;
+  }
+}
+
+.timesheets-staff-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.timesheets-staff-list__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.35rem;
+  background: $pws-surface-container-low;
+  font: var(--font-body-sm);
+}
+
+.timesheets-staff-list__name {
+  font-weight: 600;
+  color: $pws-on-surface;
+}
+
+.timesheets-staff-list__pct {
+  font: var(--font-label-sm);
+  color: $pws-primary;
+  font-weight: 600;
+}
+
+.timesheets-main {
+  min-height: 20rem;
+}
+
+.week-cal {
+  --week-cal-slot: 2.25rem;
+  --week-cal-time-width: 2.75rem;
+
+  border: 1px solid $pws-outline-variant;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: #fff;
+}
+
+.week-cal__header {
+  display: flex;
+  align-items: stretch;
+  border-block-end: 1px solid $pws-outline-variant;
+  background: $pws-surface-container-low;
+}
+
+.week-cal__corner {
+  flex: 0 0 var(--week-cal-time-width);
+  border-inline-end: 1px solid $pws-outline-variant;
+}
+
+.week-cal__day-label {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0.45rem 0.25rem;
+  text-align: center;
+  font: var(--font-label-sm);
+  font-weight: 600;
+  color: $pws-primary;
+  border-inline-end: 1px solid $pws-outline-variant;
+
+  &:last-child {
+    border-inline-end: 0;
+  }
+}
+
+.week-cal__body {
+  display: flex;
+  align-items: stretch;
+}
+
+.week-cal__times {
+  flex: 0 0 var(--week-cal-time-width);
+  border-inline-end: 1px solid $pws-outline-variant;
+  background: $pws-surface-container-low;
+}
+
+.week-cal__time {
+  box-sizing: border-box;
+  height: var(--week-cal-slot);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: var(--font-label-sm);
+  color: $pws-on-surface-variant;
+  border-block-end: 1px solid $pws-outline-variant;
+
+  &:last-child {
+    border-block-end: 0;
+  }
+}
+
+.week-cal__columns {
+  flex: 1 1 0;
+  display: flex;
+  min-width: 0;
+}
+
+.week-cal__column {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  border-inline-end: 1px solid $pws-outline-variant;
+
+  &:last-child {
+    border-inline-end: 0;
+  }
+}
+
+.week-cal__slot {
+  box-sizing: border-box;
+  height: var(--week-cal-slot);
+  border-block-end: 1px solid $pws-outline-variant;
+  background: #fff;
+  pointer-events: none;
+
+  &:last-child {
+    border-block-end: 0;
+  }
+}
+
+.week-cal__entry {
+  position: absolute;
+  inset-inline: 3px;
+  z-index: 1;
+  box-sizing: border-box;
+  border-radius: 0.25rem;
+  padding: 0.2rem 0.25rem;
+  color: $pws-on-primary;
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgb(0 32 69 / 15%);
+  pointer-events: auto;
+}
+
+.week-cal__entry-hours {
+  font-weight: 700;
+  font-size: 0.68rem;
+  line-height: 1;
+}
+
+.week-cal__entry-task,
+.week-cal__entry-staff,
+.week-cal__entry-status {
+  display: block;
+  font-size: 0.6rem;
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.week-cal__entry-task {
+  font-weight: 600;
+}
+
+.week-cal__entry-status {
+  opacity: 0.85;
+}
+
+.week-cal__entry-actions {
+  display: flex;
+  gap: 0.15rem;
+  margin-top: auto;
+}
+
+.week-cal__entry-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.15rem;
+  background: rgb(255 255 255 / 22%);
+  color: inherit;
+  cursor: pointer;
+
+  .material-symbols-outlined {
+    font-size: 0.8rem;
+    line-height: 1;
+  }
+
+  &:hover {
+    background: rgb(255 255 255 / 35%);
+  }
+}
+
+.timesheets-stats {
+  margin-top: var(--space-md);
+}
+
+.pws-week-nav {
+  min-width: 2.25rem;
+  padding-inline: 0.45rem;
+}
+
+.pws-week-nav__icon {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+[data-locale='en'] .pws-week-nav__icon {
+  transform: scaleX(-1);
+}
+
+@media (max-width: 900px) {
+  .week-cal {
+    overflow-x: auto;
+  }
+
+  .week-cal__columns {
+    min-width: 28rem;
+  }
+}

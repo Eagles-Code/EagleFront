@@ -1,0 +1,283 @@
+<div class="pws-page">
+  @if (loading()) {
+    <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+  } @else if (error()) {
+    <p class="pws-error">{{ error() }}</p>
+  } @else if (summary(); as s) {
+    <header class="pws-page-header">
+      <div class="pws-page-header__text">
+        <h1 class="pws-page-header__title">{{ 'projectWorkspace.pageTitle' | translate }}</h1>
+        <p class="pws-page-header__subtitle">{{ 'projectWorkspace.subtitle' | translate }}</p>
+      </div>
+      <div class="pws-page-header__actions">
+        <input
+          type="search"
+          class="pws-input overview-search"
+          [placeholder]="'projectWorkspace.fieldSearch' | translate"
+          [value]="searchQuery()"
+          (input)="searchQuery.set($any($event.target).value)"
+        />
+        @if (canEdit()) {
+          <a class="pws-btn pws-btn--primary" [routerLink]="['/app/projects', projectPublicId(), 'edit']">
+            <span class="material-symbols-outlined" translate="no">edit</span>
+            {{ 'projectWorkspace.editProject' | translate }}
+          </a>
+        }
+        <app-project-workspace-export-menu
+          [projectPublicId]="projectPublicId()"
+          [projectCode]="project()?.code ?? ''"
+          reportType="overview"
+          documentKind="project-overview"
+          buttonClass="pws-btn pws-btn--secondary"
+          menuLabelKey="projectWorkspace.actionShareReport"
+        />
+      </div>
+    </header>
+
+    <div class="pws-stat-grid">
+      <article class="pws-stat-card">
+        <div class="pws-stat-card__row">
+          <p class="pws-stat-card__label">{{ 'projectWorkspace.milestoneTypeCompletion' | translate }}</p>
+          <span class="pws-stat-card__icon">
+            <span class="material-symbols-outlined" translate="no">trending_up</span>
+          </span>
+        </div>
+        <p class="pws-stat-card__value">{{ s.completionPercentage | number: '1.0-1' }}%</p>
+        <div class="pws-progress">
+          <div class="pws-progress__bar" [style.width.%]="s.completionPercentage"></div>
+        </div>
+      </article>
+
+      <article class="pws-stat-card">
+        <div class="pws-stat-card__row">
+          <p class="pws-stat-card__label">{{ 'projectWorkspace.statBudgetHealth' | translate }}</p>
+          <span class="pws-stat-card__icon">
+            <span class="material-symbols-outlined" translate="no">monitoring</span>
+          </span>
+        </div>
+        <p class="pws-stat-card__value">{{ budgetUsedPct() | number: '1.0-1' }}%</p>
+        <p class="pws-stat-card__meta">
+          {{ s.actualAmount | number }} / {{ s.budgetAmount | number }}
+          @if (project()?.contractValue) {
+            · {{ 'projectWorkspace.budgetContractValue' | translate }}: {{ project()!.contractValue | number }}
+          }
+        </p>
+        <div class="pws-progress">
+          <div
+            class="pws-progress__bar"
+            [class.pws-progress__bar--warning]="budgetUsedPct() > s.completionPercentage + 5"
+            [class.pws-progress__bar--danger]="budgetUsedPct() > s.completionPercentage + 15"
+            [style.width.%]="budgetUsedPct()"
+          ></div>
+        </div>
+      </article>
+
+      <article class="pws-stat-card">
+        <div class="pws-stat-card__row">
+          <p class="pws-stat-card__label">{{ 'projectWorkspace.statActiveRisks' | translate }}</p>
+          <span class="pws-stat-card__icon">
+            <span class="material-symbols-outlined" translate="no">warning</span>
+          </span>
+        </div>
+        <p class="pws-stat-card__value">{{ risks().length }}</p>
+        @if (risks().length > 0) {
+          <p class="pws-stat-card__meta">
+            {{ 'projectWorkspace.statRiskHigh' | translate }}: {{ highRiskCount() }}
+            | {{ 'projectWorkspace.statRiskMedium' | translate }}: {{ mediumRiskCount() }}
+          </p>
+        }
+      </article>
+
+      <article class="pws-stat-card">
+        <div class="pws-stat-card__row">
+          <p class="pws-stat-card__label">{{ 'projectWorkspace.statScheduleProgress' | translate }}</p>
+          <span class="pws-stat-card__icon">
+            <span class="material-symbols-outlined" translate="no">calendar_today</span>
+          </span>
+        </div>
+        @if (scheduleInfo(); as schedule) {
+          <p class="pws-stat-card__value">
+            {{ schedule.days }}
+            {{ 'projectWorkspace.statScheduleDays' | translate }}
+          </p>
+          <p class="pws-stat-card__meta">
+            @if (schedule.early) {
+              <span class="pws-badge pws-badge--success">{{ 'projectWorkspace.statScheduleEarly' | translate }}</span>
+            } @else if (schedule.onTime) {
+              <span class="pws-badge pws-badge--info">{{ 'projectWorkspace.statScheduleOnTrack' | translate }}</span>
+            } @else {
+              <span class="pws-badge pws-badge--danger">{{ 'projectWorkspace.statScheduleLate' | translate }}</span>
+            }
+            @if (project()?.plannedEndDate) {
+              — {{ 'projectWorkspace.statScheduleDeadline' | translate }}: {{ formatDate(project()!.plannedEndDate) }}
+            }
+          </p>
+        } @else {
+          <p class="pws-stat-card__value">{{ s.completionPercentage | number: '1.0-1' }}%</p>
+        }
+      </article>
+    </div>
+
+    @if (tree().length > 0) {
+      <section class="pws-card overview-wbs-section">
+        <div class="pws-card__head">
+          <h2 class="pws-card__title">{{ 'projectWorkspace.overviewWbsTree' | translate }}</h2>
+          <a class="pws-btn pws-btn--outline pws-btn--sm" [routerLink]="['/app/projects', projectPublicId(), 'work-items']">
+            {{ 'projectWorkspace.actionViewAll' | translate }}
+          </a>
+        </div>
+        <div class="pws-wbs-chart pws-wbs-chart--compact">
+          <div class="pws-wbs-chart__canvas">
+            @for (root of tree(); track root.publicId; let rootIndex = $index) {
+              <ng-container
+                *ngTemplateOutlet="overviewWbsNodeTpl; context: { $implicit: root, code: '' + (rootIndex + 1), depth: 0 }"
+              ></ng-container>
+            }
+          </div>
+        </div>
+      </section>
+    }
+
+    <div class="pws-bento-grid">
+      <section class="pws-card pws-col-8">
+        <div class="pws-card__head">
+          <h2 class="pws-card__title">{{ 'projectWorkspace.overviewWeeklyTasks' | translate }}</h2>
+        </div>
+        <div class="pws-chart-wrap pws-chart-wrap--lg">
+          <canvas #weeklyChartCanvas></canvas>
+        </div>
+      </section>
+
+      <section class="pws-card pws-col-4">
+        <div class="pws-card__head">
+          <h2 class="pws-card__title">{{ 'projectWorkspace.overviewMilestones' | translate }}</h2>
+          <a class="pws-link-sm" [routerLink]="['/app/projects', projectPublicId(), 'work-items']">
+            {{ 'projectWorkspace.actionViewAll' | translate }}
+          </a>
+        </div>
+        @if (filteredOverviewPhases().length === 0) {
+          <p class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</p>
+        } @else {
+          <ul class="pws-milestone-list">
+            @for (phase of filteredOverviewPhases(); track phase.id) {
+              <li [class]="phaseItemClass(phase)">
+                <span class="material-symbols-outlined" translate="no">{{ phaseIcon(phase) }}</span>
+                <div class="overview-phase-body">
+                  <div class="overview-phase-head">
+                    <span>{{ phaseName(phase) }}</span>
+                    <span class="pws-badge pws-badge--info">{{ phaseStatusKey(phase) | translate }}</span>
+                  </div>
+                  @if (phase.dueDate) {
+                    <span class="pws-milestone-item__meta">{{ formatDate(phase.dueDate) }}</span>
+                  }
+                  @if (phase.status === 'active') {
+                    <div class="pws-milestone-item__progress">
+                      <div class="pws-progress">
+                        <div
+                          class="pws-progress__bar"
+                          [class]="progressBarClass(phase.progress)"
+                          [style.width.%]="phase.progress"
+                        ></div>
+                      </div>
+                      <span>{{ phase.progress | number: '1.0-0' }}%</span>
+                    </div>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="pws-card pws-col-6">
+        <div class="pws-card__head">
+          <h2 class="pws-card__title">{{ 'projectWorkspace.overviewRiskAnalysis' | translate }}</h2>
+        </div>
+        @if (filteredRisks().length === 0) {
+          <p class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</p>
+        } @else {
+          <div class="pws-risk-heatmap">
+            @for (level of heatmapLevels; track level) {
+              @if (heatmapRisks(level).length > 0) {
+                @for (r of heatmapRisks(level); track r.publicId) {
+                  <div [class]="heatmapCellClass(level)" [title]="r.title">
+                    {{ r.title }}
+                  </div>
+                }
+              }
+            }
+          </div>
+          <div class="overview-heatmap-legend">
+            @for (level of heatmapLevels; track level) {
+              <span>{{ heatmapLabel(level) }}: {{ heatmapRisks(level).length }}</span>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="pws-card pws-col-6">
+        <div class="pws-card__head">
+          <h2 class="pws-card__title">{{ 'projectWorkspace.overviewBudgetDistribution' | translate }}</h2>
+        </div>
+        @if (budgetLines().length === 0) {
+          <p class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</p>
+        } @else {
+          <div class="overview-budget-donut">
+            <div class="pws-chart-wrap">
+              <canvas #budgetChartCanvas></canvas>
+            </div>
+            <div class="overview-budget-donut__center">
+              <p class="pws-stat-card__value">{{ budgetUsedPct() | number: '1.0-1' }}%</p>
+              <p class="pws-stat-card__meta">{{ 'projectWorkspace.budgetActual' | translate }}</p>
+            </div>
+          </div>
+        }
+      </section>
+    </div>
+  }
+</div>
+
+<ng-template #overviewWbsNodeTpl let-node let-code="code" let-depth="depth">
+  <div class="pws-wbs-node-wrap" [class.pws-wbs-node-wrap--root]="depth === 0">
+    <article
+      class="pws-wbs-node pws-wbs-node--readonly"
+      [class.pws-wbs-node--active]="isActivePhase(node)"
+      [class.pws-wbs-node--root]="depth === 0"
+    >
+      <div class="pws-wbs-node__head">
+        <span class="pws-wbs-node__code">{{ code }}</span>
+        <span class="pws-badge pws-badge--info">{{ typeLabel(node.workItemType) }}</span>
+      </div>
+      <h4 class="pws-wbs-node__title">{{ nodeName(node) }}</h4>
+      <div class="pws-wbs-node__progress">
+        <span class="pws-wbs-node__pct">{{ nodeProgress(node) | number: '1.0-0' }}%</span>
+        <div class="pws-progress">
+          <div
+            class="pws-progress__bar"
+            [class]="progressBarClass(nodeProgress(node))"
+            [style.width.%]="nodeProgress(node)"
+          ></div>
+        </div>
+      </div>
+    </article>
+
+    @if (node.children?.length) {
+      <div class="pws-wbs-node__branch">
+        <div class="pws-wbs-node__connector-v"></div>
+        <div class="pws-wbs-node__children">
+          @for (child of node.children; track child.publicId; let childIndex = $index) {
+            <div class="pws-wbs-node__child">
+              <div class="pws-wbs-node__connector-h"></div>
+              <ng-container
+                *ngTemplateOutlet="
+                  overviewWbsNodeTpl;
+                  context: { $implicit: child, code: code + '.' + (childIndex + 1), depth: depth + 1 }
+                "
+              ></ng-container>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</ng-template>

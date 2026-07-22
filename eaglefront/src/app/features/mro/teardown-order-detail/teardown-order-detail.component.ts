@@ -49,6 +49,7 @@ interface EnrichedLine extends TeardownOrderLineDto {
   productCode: string;
   productNameAr: string;
   productNameEn: string;
+  requiresSerial: boolean;
 }
 
 @Component({
@@ -133,6 +134,7 @@ export class TeardownOrderDetailComponent {
               productCode: line.componentProductPublicId.slice(0, 8),
               productNameAr: line.componentProductPublicId,
               productNameEn: line.componentProductPublicId,
+              requiresSerial: false,
             })),
           );
           this.enrichLines(detail.lines);
@@ -237,6 +239,13 @@ export class TeardownOrderDetailComponent {
   protected confirmOrder(): void {
     const d = this.detail();
     if (!d || !this.hasApprovePermission()) return;
+    const missingPartSerial = this.lines().some(
+      (line) => line.requiresSerial && !(line.removedSerialNumber ?? '').trim(),
+    );
+    if (missingPartSerial) {
+      this.error.set(this.i18n.translate('teardownOrderDetail.confirmPartSerialMissing'));
+      return;
+    }
     this.runAction(() => this.api.confirm(d.publicId), 'teardownOrderDetail.confirmSuccess');
   }
 
@@ -338,6 +347,7 @@ export class TeardownOrderDetailComponent {
               productCode: line.componentProductPublicId.slice(0, 8),
               productNameAr: line.componentProductPublicId,
               productNameEn: line.componentProductPublicId,
+              requiresSerial: false,
             })),
           );
           this.enrichLines(detail.lines);
@@ -370,6 +380,7 @@ export class TeardownOrderDetailComponent {
               productCode: p.code,
               productNameAr: p.nameAr,
               productNameEn: p.nameEn,
+              requiresSerial: p.hasSerial,
             };
           }),
         );

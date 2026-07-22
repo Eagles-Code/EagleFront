@@ -118,10 +118,14 @@
             </tr>
           } @else {
             @for (n of rows(); track n.publicId) {
-              <tr [class.nc-table__row--unread]="!n.isRead">
+              <tr
+                class="nc-table__row--clickable"
+                [class.nc-table__row--unread]="!n.isRead"
+                (click)="onItemOpen(n, $event)"
+              >
                 <td>
                   @if (linkFor(n); as route) {
-                    <a class="nc-table__link" [routerLink]="route">{{ titleFor(n) }}</a>
+                    <a class="nc-table__link" [routerLink]="route" (click)="$event.preventDefault()">{{ titleFor(n) }}</a>
                   } @else {
                     {{ titleFor(n) }}
                   }
@@ -137,15 +141,15 @@
                 <td>
                   <div class="nc-table__actions">
                     @if (!n.isRead) {
-                      <button type="button" class="nc-action-btn" [disabled]="rowBusy(n)" (click)="markRead(n)">
+                      <button type="button" class="nc-action-btn" [disabled]="rowBusy(n)" (click)="markRead(n); $event.stopPropagation()">
                         {{ 'notifications.markRead' | translate }}
                       </button>
                     } @else {
-                      <button type="button" class="nc-action-btn" [disabled]="rowBusy(n)" (click)="markUnread(n)">
+                      <button type="button" class="nc-action-btn" [disabled]="rowBusy(n)" (click)="markUnread(n); $event.stopPropagation()">
                         {{ 'notifications.markUnread' | translate }}
                       </button>
                     }
-                    <button type="button" class="nc-action-btn nc-action-btn--danger" [disabled]="rowBusy(n)" (click)="confirmDelete(n)">
+                    <button type="button" class="nc-action-btn nc-action-btn--danger" [disabled]="rowBusy(n)" (click)="confirmDelete(n); $event.stopPropagation()">
                       {{ 'notifications.delete' | translate }}
                     </button>
                   </div>

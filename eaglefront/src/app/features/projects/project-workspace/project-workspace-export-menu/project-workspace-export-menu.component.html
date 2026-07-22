@@ -1,0 +1,37 @@
+@if (hasAnyAction()) {
+  <div #menuRoot class="pws-export-menu" [class.pws-export-menu--open]="open()">
+    <button
+      type="button"
+      [class]="buttonClass()"
+      [disabled]="disabled() || exporting()"
+      (click)="toggleMenu()"
+    >
+      <span class="material-symbols-outlined" translate="no">download</span>
+      {{ menuLabelKey() | translate }}
+      <span class="material-symbols-outlined pws-export-menu__chevron" translate="no">expand_more</span>
+    </button>
+
+    @if (open()) {
+      <div class="pws-export-menu__dropdown" role="menu">
+        @if (canPrint()) {
+          <button type="button" class="pws-export-menu__item" role="menuitem" (click)="printReport()">
+            <span class="material-symbols-outlined" translate="no">print</span>
+            {{ 'printExport.print' | translate }}
+          </button>
+        }
+        @if (canExportPdf()) {
+          <button type="button" class="pws-export-menu__item" role="menuitem" (click)="exportPdf()">
+            <span class="material-symbols-outlined" translate="no">picture_as_pdf</span>
+            {{ 'printExport.exportPdf' | translate }}
+          </button>
+        }
+        @if (canExportExcel()) {
+          <button type="button" class="pws-export-menu__item" role="menuitem" (click)="exportExcel()">
+            <span class="material-symbols-outlined" translate="no">table_view</span>
+            {{ 'printExport.exportExcel' | translate }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+}

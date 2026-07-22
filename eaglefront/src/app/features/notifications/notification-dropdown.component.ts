@@ -10,15 +10,16 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { resolveApiError } from '../../core/api/resolve-api-error.util';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { NotificationEventsService } from '../../core/notifications/notification-events.service';
+import { openNotification } from '../../core/notifications/notification-open.util';
 import { formatNotificationRelativeTime } from '../../core/notifications/notification-time.util';
 import { notificationPerformedByLabel } from '../../core/notifications/notification-performed-by.util';
-import { notificationReferenceRoute } from '../../core/notifications/notification-reference.util';
+import { notificationRouteFor } from '../../core/notifications/notification-reference.util';
 import {
   NotificationsService,
   type UserNotificationDto,
@@ -39,6 +40,7 @@ import {
 export class NotificationDropdownComponent {
   private readonly api = inject(NotificationsService);
   private readonly events = inject(NotificationEventsService);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject(ElementRef<HTMLElement>);
   protected readonly i18n = inject(I18nService);
@@ -84,12 +86,6 @@ export class NotificationDropdownComponent {
     }
   }
 
-  protected loadIfOpen(): void {
-    if (this.open()) {
-      this.load();
-    }
-  }
-
   private load(): void {
     this.loading.set(true);
     this.errorMessage.set(null);
@@ -123,7 +119,7 @@ export class NotificationDropdownComponent {
   }
 
   protected linkFor(n: UserNotificationDto): string[] | null {
-    return notificationReferenceRoute(n.referenceEntityType, n.referenceEntityPublicId);
+    return notificationRouteFor(n);
   }
 
   protected markAllRead(): void {
@@ -141,14 +137,16 @@ export class NotificationDropdownComponent {
   }
 
   protected onItemOpen(n: UserNotificationDto): void {
-    if (!n.isRead) {
-      this.api.markRead(n.publicId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: () => {
-          this.items.update((rows) =>
-            rows.map((r) => (r.publicId === n.publicId ? { ...r, isRead: true } : r)),
-          );
-        },
-      });
-    }
+    openNotification(n, {
+      router: this.router,
+      markRead: (publicId) => this.api.markRead(publicId),
+    }, {
+      onMarkedRead: () => {
+        this.items.update((rows) =>
+          rows.map((r) => (r.publicId === n.publicId ? { ...r, isRead: true } : r)),
+        );
+      },
+    });
+    this.closed.emit();
   }
 }

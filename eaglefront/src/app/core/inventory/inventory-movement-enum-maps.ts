@@ -73,4 +73,5 @@ export const INVENTORY_REFERENCE_ENTITY_TYPE_BY_NAME: Record<string, number> = {
   ShiftChangeRequest: 34,
   StockRequest: 35,
   InventoryTransferDiscrepancy: 36,
+  PurchaseRequest: 37,
 };

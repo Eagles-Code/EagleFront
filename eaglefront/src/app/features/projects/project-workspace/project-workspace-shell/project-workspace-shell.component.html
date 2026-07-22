@@ -1,0 +1,60 @@
+<div class="pws-shell" [attr.data-locale]="lang()">
+  @if (loading()) {
+    <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+  } @else if (error()) {
+    <p class="pws-error">{{ error() }}</p>
+  } @else {
+    <header class="pws-shell__header">
+      <div class="pws-shell__breadcrumb">
+        <a routerLink="/app/projects">{{ 'projectManagement.title' | translate }}</a>
+        <span class="material-symbols-outlined pws-breadcrumb-sep" translate="no">chevron_right</span>
+        <span>{{ projectName() }}</span>
+      </div>
+      <div class="pws-shell__headline">
+        <div>
+          <h1 class="pws-shell__title">{{ projectName() }}</h1>
+          <p class="pws-shell__subtitle">{{ 'projectWorkspace.subtitle' | translate }}</p>
+        </div>
+        <div class="pws-shell__actions">
+          <app-project-workspace-export-menu
+            [projectPublicId]="publicId()"
+            [projectCode]="project()?.code ?? ''"
+            reportType="overview"
+            documentKind="project-overview"
+            menuLabelKey="projectWorkspace.actionShareReport"
+          />
+          @if (canEdit()) {
+            <a class="pws-btn pws-btn--primary" [routerLink]="['/app/projects', publicId(), 'edit']">
+              <span class="material-symbols-outlined" translate="no">edit</span>
+              {{ 'projectWorkspace.editProject' | translate }}
+            </a>
+          }
+        </div>
+      </div>
+      @if (project(); as p) {
+        <div class="pws-shell__meta">
+          <span class="pws-badge pws-badge--info">{{ statusLabel(p.status) }}</span>
+          <span>{{ p.code }}</span>
+          <span>{{ p.completionPercentage | number: '1.0-1' }}%</span>
+        </div>
+      }
+    </header>
+
+    <nav class="pws-shell__tabs" [attr.aria-label]="'projectWorkspace.tabsAria' | translate">
+      @for (tab of tabs; track tab.path) {
+        <a
+          class="pws-shell__tab"
+          [routerLink]="['/app/projects', publicId(), tab.path]"
+          routerLinkActive="pws-shell__tab--active"
+        >
+          <span class="material-symbols-outlined" translate="no">{{ tab.icon }}</span>
+          {{ tab.labelKey | translate }}
+        </a>
+      }
+    </nav>
+
+    <main class="pws-shell__content">
+      <router-outlet />
+    </main>
+  }
+</div>

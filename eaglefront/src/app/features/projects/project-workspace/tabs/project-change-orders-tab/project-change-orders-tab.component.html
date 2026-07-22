@@ -1,0 +1,203 @@
+<div class="pws-page" [attr.data-locale]="i18n.lang()">
+  @if (loading()) {
+    <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+  } @else if (error()) {
+    <p class="pws-error">{{ error() }}</p>
+  } @else {
+    @if (actionError()) {
+      <p class="pws-error pws-action-error">{{ actionError() }}</p>
+    }
+    <header class="pws-page-header">
+      <div class="pws-page-header__text">
+        <h1 class="pws-page-header__title">{{ 'projectWorkspace.changeOrdersTitle' | translate }}</h1>
+        <p class="pws-page-header__subtitle">{{ 'projectWorkspace.subtitle' | translate }}</p>
+      </div>
+      @if (canCreate()) {
+        <div class="pws-page-header__actions">
+          <button type="button" class="pws-btn pws-btn--primary" (click)="openCreate()">
+            {{ 'projectWorkspace.actionAdd' | translate }}
+          </button>
+        </div>
+      }
+    </header>
+
+    <div class="pws-stat-grid">
+      <article class="pws-stat-card">
+        <div class="pws-stat-card__row">
+          <div>
+            <p class="pws-stat-card__label">{{ 'projectWorkspace.statTotal' | translate }}</p>
+            <p class="pws-stat-card__value">{{ rows().length }}</p>
+          </div>
+          <div class="pws-stat-card__icon">
+            <span class="material-symbols-outlined">receipt_long</span>
+          </div>
+        </div>
+      </article>
+      <article class="pws-stat-card">
+        <div class="pws-stat-card__row">
+          <div>
+            <p class="pws-stat-card__label">{{ 'projectWorkspace.statImpact' | translate }}</p>
+            <p class="pws-stat-card__value">{{ totalImpact() | number }}</p>
+          </div>
+          <div class="pws-stat-card__icon">
+            <span class="material-symbols-outlined">payments</span>
+          </div>
+        </div>
+      </article>
+      <article class="pws-stat-card">
+        <div class="pws-stat-card__row">
+          <div>
+            <p class="pws-stat-card__label">{{ 'projectWorkspace.statPending' | translate }}</p>
+            <p class="pws-stat-card__value">{{ pendingCount() }}</p>
+          </div>
+          <div class="pws-stat-card__icon">
+            <span class="material-symbols-outlined">hourglass_top</span>
+          </div>
+        </div>
+      </article>
+      <article class="pws-stat-card">
+        <div class="pws-stat-card__row">
+          <div>
+            <p class="pws-stat-card__label">{{ 'projectWorkspace.statApproved' | translate }}</p>
+            <p class="pws-stat-card__value">{{ approvedCount() }}</p>
+          </div>
+          <div class="pws-stat-card__icon">
+            <span class="material-symbols-outlined">check_circle</span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="pws-layout-sidebar pws-layout-sidebar--reverse">
+      <section class="pws-card">
+        <div class="pws-card__head">
+          <h2 class="pws-card__title">{{ 'projectWorkspace.changeOrdersLog' | translate }}</h2>
+        </div>
+        <div class="pws-table-wrap">
+          <table class="pws-table">
+            <thead>
+              <tr>
+                <th>{{ 'projectWorkspace.colTitle' | translate }}</th>
+                <th>{{ 'projectWorkspace.colStatus' | translate }}</th>
+                <th>{{ 'projectWorkspace.colImpact' | translate }}</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.publicId) {
+                <tr>
+                  <td>{{ row.title }}</td>
+                  <td>
+                    <span class="pws-badge" [class]="statusBadgeClass(row.status)">
+                      {{ statusLabel(row.status) }}
+                    </span>
+                  </td>
+                  <td>{{ row.financialImpact | number }}</td>
+                  <td>
+                    <div class="pws-table__actions">
+                      @if (canEdit() && row.status === ChangeStatus.Draft) {
+                        <button type="button" class="pws-btn pws-btn--secondary pws-btn--sm" (click)="submit(row.publicId)">
+                          {{ 'projectWorkspace.actionSubmit' | translate }}
+                        </button>
+                      }
+                      @if (canApprove() && row.status === ChangeStatus.PendingApproval) {
+                        <button type="button" class="pws-btn pws-btn--secondary pws-btn--sm" (click)="approve(row.publicId)">
+                          {{ 'projectWorkspace.actionApprove' | translate }}
+                        </button>
+                        <button type="button" class="pws-btn pws-btn--secondary pws-btn--sm" (click)="reject(row.publicId)">
+                          {{ 'projectWorkspace.actionReject' | translate }}
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="4" class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="change-orders-sidebar">
+        <div class="pws-sidebar-panel">
+          <h2 class="pws-sidebar-panel__title">{{ 'projectWorkspace.sectionWorkflow' | translate }}</h2>
+          <ol class="change-orders-workflow">
+            <li class="change-orders-workflow__step">
+              <span class="pws-badge pws-badge--muted">{{ 'projectWorkspace.changeRequestStatusDraft' | translate }}</span>
+              <span class="change-orders-workflow__arrow material-symbols-outlined" translate="no">chevron_right</span>
+              <span class="pws-badge pws-badge--warning">{{ 'projectWorkspace.changeRequestStatusPendingApproval' | translate }}</span>
+              <span class="change-orders-workflow__arrow material-symbols-outlined" translate="no">chevron_right</span>
+              <span class="pws-badge pws-badge--success">{{ 'projectWorkspace.changeRequestStatusApproved' | translate }}</span>
+            </li>
+          </ol>
+          <p class="change-orders-workflow__hint">{{ 'projectWorkspace.filterUnderReview' | translate }}: {{ pendingCount() }}</p>
+        </div>
+
+        <div class="pws-sidebar-panel">
+          <h2 class="pws-sidebar-panel__title">{{ 'projectWorkspace.sectionRelatedDocs' | translate }}</h2>
+          @if (relatedDocs().length === 0) {
+            <p class="pws-empty change-orders-related">{{ 'projectWorkspace.empty' | translate }}</p>
+          } @else {
+            <ul class="change-orders-related-list">
+              @for (doc of relatedDocs(); track doc.publicId) {
+                <li class="change-orders-related-list__item">
+                  <span class="material-symbols-outlined" translate="no">description</span>
+                  <span>{{ doc.name }}</span>
+                  @if (doc.uploadedAt) {
+                    <span class="change-orders-related-list__meta">{{ doc.uploadedAt }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </aside>
+    </div>
+  }
+
+  @if (showModal()) {
+    <div class="pws-modal-backdrop" (click)="showModal.set(false)">
+      <div class="pws-modal" (click)="$event.stopPropagation()" [formGroup]="createForm">
+        <h3 class="pws-modal__title">{{ 'projectWorkspace.changeOrdersTitle' | translate }}</h3>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.colTitle' | translate }}</label>
+          <input class="pws-input" formControlName="title" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="createForm.controls.title"
+            [errorKeys]="fieldErrors.required"
+          />
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectForm.description' | translate }}</label>
+          <textarea class="pws-input" formControlName="description" rows="3"></textarea>
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.colImpact' | translate }}</label>
+          <input class="pws-input" type="number" step="0.01" formControlName="financialImpact" />
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldScheduleImpactDays' | translate }}</label>
+          <input class="pws-input" type="number" min="0" formControlName="scheduleImpactDays" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="createForm.controls.scheduleImpactDays"
+            [errorKeys]="fieldErrors.minZero"
+          />
+        </div>
+        @if (actionError()) {
+          <p class="pws-error">{{ actionError() }}</p>
+        }
+        <div class="pws-modal__actions">
+          <button type="button" class="pws-btn pws-btn--secondary" (click)="showModal.set(false)">
+            {{ 'projectWorkspace.actionCancel' | translate }}
+          </button>
+          <button type="button" class="pws-btn pws-btn--primary" (click)="save()" [disabled]="saving()">
+            {{ 'projectWorkspace.actionSave' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

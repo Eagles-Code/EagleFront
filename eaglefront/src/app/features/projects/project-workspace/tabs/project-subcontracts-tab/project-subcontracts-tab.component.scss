@@ -1,0 +1,25 @@
+@import '../../_project-workspace-shared.scss';
+
+.subcontracts-table__supplier {
+  font: var(--font-body-sm);
+  color: $pws-on-surface-variant;
+}
+
+.subcontracts-table__compliance {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 8rem;
+}
+
+.subcontracts-table__compliance .pws-progress {
+  flex: 1;
+}
+
+.subcontracts-table__compliance-label {
+  font: var(--font-label-sm);
+  font-weight: 600;
+  color: $pws-primary;
+  min-width: 2.5rem;
+  text-align: end;
+}

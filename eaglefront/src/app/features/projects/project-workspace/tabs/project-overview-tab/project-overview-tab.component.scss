@@ -1,0 +1,76 @@
+@import '../../_project-workspace-shared.scss';
+
+.overview-search {
+  min-width: 12rem;
+  max-width: 16rem;
+}
+
+.overview-heatmap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+  font: var(--font-label-sm);
+  color: $pws-on-surface-variant;
+}
+
+.overview-budget-donut {
+  position: relative;
+}
+
+.overview-budget-donut__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+
+  .pws-stat-card__value {
+    font-size: 1.75rem;
+  }
+}
+
+.overview-wbs-section {
+  margin-bottom: var(--space-sm);
+}
+
+.overview-phase-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.overview-phase-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  font: var(--font-label-md);
+  font-weight: 600;
+}
+
+.pws-link-sm {
+  font: var(--font-label-sm);
+  font-weight: 600;
+  color: $pws-primary;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.pws-milestone-item {
+  align-items: flex-start;
+}
+
+.pws-badge--success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.pws-badge--danger {
+  background: $pws-error-container;
+  color: $pws-error;
+}

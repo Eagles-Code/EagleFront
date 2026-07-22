@@ -1,0 +1,229 @@
+<div class="pws-page" [attr.data-locale]="lang()">
+  @if (loading()) {
+    <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+  } @else if (error()) {
+    <p class="pws-error">{{ error() }}</p>
+  } @else {
+    <header class="pws-page-header">
+      <div class="pws-page-header__text">
+        <h2 class="pws-page-header__title">{{ 'projectWorkspace.tabWbs' | translate }}</h2>
+        @if (lastUpdated()) {
+          <p class="pws-page-header__subtitle">
+            {{ 'projectWorkspace.wbsLastUpdated' | translate }}: {{ formatDate(lastUpdated()) }}
+          </p>
+        }
+      </div>
+      <div class="pws-page-header__actions">
+        <div class="pws-view-toggle" role="group" [attr.aria-label]="'projectWorkspace.tabWbs' | translate">
+          <button
+            type="button"
+            class="pws-view-toggle__btn"
+            [class.pws-view-toggle__btn--active]="viewMode() === 'tree'"
+            (click)="viewMode.set('tree')"
+          >
+            <span class="material-symbols-outlined" translate="no">account_tree</span>
+            {{ 'projectWorkspace.viewTree' | translate }}
+          </button>
+          <button
+            type="button"
+            class="pws-view-toggle__btn"
+            [class.pws-view-toggle__btn--active]="viewMode() === 'gantt'"
+            (click)="viewMode.set('gantt')"
+          >
+            <span class="material-symbols-outlined" translate="no">view_timeline</span>
+            {{ 'projectWorkspace.viewGantt' | translate }}
+          </button>
+          <button
+            type="button"
+            class="pws-view-toggle__btn"
+            [class.pws-view-toggle__btn--active]="viewMode() === 'split'"
+            (click)="viewMode.set('split')"
+          >
+            <span class="material-symbols-outlined" translate="no">vertical_split</span>
+            {{ 'projectWorkspace.viewSplit' | translate }}
+          </button>
+        </div>
+        <app-project-workspace-export-menu
+          [projectPublicId]="projectPublicId()"
+          reportType="wbs"
+          documentKind="project-wbs"
+          menuLabelKey="projectWorkspace.actionExportPdf"
+        />
+        @if (canEdit()) {
+          <button type="button" class="pws-btn pws-btn--primary" (click)="openCreate()">
+            <span class="material-symbols-outlined" translate="no">add</span>
+            {{ 'projectWorkspace.actionAdd' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    <div
+      class="pws-wbs-layout"
+      [class.pws-wbs-layout--split]="viewMode() === 'split'"
+      [class.pws-wbs-layout--gantt-only]="viewMode() === 'gantt'"
+    >
+      @if (showTreePanel()) {
+        <div class="pws-layout-sidebar pws-layout-sidebar--reverse pws-wbs-layout__tree">
+          <section class="pws-wbs-chart pws-card">
+            @if (tree().length === 0) {
+              <p class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</p>
+            } @else {
+              <div class="pws-wbs-chart__canvas">
+                @for (root of tree(); track root.publicId; let rootIndex = $index) {
+                  <ng-container
+                    *ngTemplateOutlet="wbsNodeTpl; context: { $implicit: root, code: '' + (rootIndex + 1), depth: 0 }"
+                  ></ng-container>
+                }
+              </div>
+            }
+          </section>
+
+          @if (activePhase(); as phase) {
+            <aside class="pws-sidebar-panel">
+              <h3 class="pws-sidebar-panel__title">{{ 'projectWorkspace.wbsActivePhaseSummary' | translate }}</h3>
+              <dl class="pws-wbs-summary">
+                <div class="pws-wbs-summary__row">
+                  <dt>{{ 'projectWorkspace.wbsActivePhase' | translate }}</dt>
+                  <dd>{{ nodeName(phase.node) }}</dd>
+                </div>
+                <div class="pws-wbs-summary__row">
+                  <dt>{{ 'projectWorkspace.wbsCompletionLevel' | translate }}</dt>
+                  <dd>{{ phase.progress | number: '1.0-0' }}%</dd>
+                </div>
+                <div class="pws-wbs-summary__row">
+                  <dt>{{ 'projectWorkspace.colRemainingTasks' | translate }}</dt>
+                  <dd>{{ phase.remainingTasks }}</dd>
+                </div>
+              </dl>
+              <div class="pws-progress pws-wbs-summary__progress">
+                <div
+                  class="pws-progress__bar"
+                  [class]="progressBarClass(phase.progress)"
+                  [style.width.%]="phase.progress"
+                ></div>
+              </div>
+            </aside>
+          }
+        </div>
+      }
+
+      @if (showGanttPanel()) {
+        <section class="pws-card pws-wbs-gantt-panel">
+          <h3 class="pws-wbs-gantt-panel__title">{{ 'projectWorkspace.viewGantt' | translate }}</h3>
+          @if (!ganttHasTasks()) {
+            <p class="pws-empty">{{ 'projectWorkspace.wbsNoScheduledTasks' | translate }}</p>
+          } @else {
+            <div #ganttHost class="pws-wbs-gantt-host"></div>
+          }
+        </section>
+      }
+    </div>
+  }
+
+  @if (showModal()) {
+    <div class="pws-modal-backdrop" (click)="showModal.set(false)">
+      <div class="pws-modal" (click)="$event.stopPropagation()">
+        <h3 class="pws-modal__title">{{ modalTitleKey() | translate }}</h3>
+        @if (modalMode() === 'create') {
+          <div class="pws-field">
+            <label>{{ 'projectWorkspace.fieldParentWorkItem' | translate }}</label>
+            <select [(ngModel)]="formParentWorkItemId">
+              <option [ngValue]="null">{{ 'projectWorkspace.folderRoot' | translate }}</option>
+              @for (opt of parentOptions(); track opt.publicId) {
+                <option [ngValue]="opt.publicId">{{ opt.label }}</option>
+              }
+            </select>
+          </div>
+        } @else if (formParentWorkItemId) {
+          <div class="pws-field">
+            <label>{{ 'projectWorkspace.fieldParentWorkItem' | translate }}</label>
+            <input [value]="parentLabel(formParentWorkItemId)" disabled />
+          </div>
+        }
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldNameAr' | translate }}</label>
+          <input [(ngModel)]="formNameAr" dir="rtl" />
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldNameEn' | translate }}</label>
+          <input [(ngModel)]="formNameEn" />
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldType' | translate }}</label>
+          <select [(ngModel)]="formType">
+            @for (t of workItemTypes; track t) {
+              <option [ngValue]="t">{{ typeLabel(t) }}</option>
+            }
+          </select>
+        </div>
+        <div class="pws-modal__actions">
+          <button type="button" class="pws-btn pws-btn--secondary" (click)="showModal.set(false)">
+            {{ 'projectWorkspace.actionCancel' | translate }}
+          </button>
+          <button type="button" class="pws-btn pws-btn--primary" [disabled]="saving()" (click)="save()">
+            {{ 'projectWorkspace.actionSave' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+<ng-template #wbsNodeTpl let-node let-code="code" let-depth="depth">
+  <div class="pws-wbs-node-wrap" [class.pws-wbs-node-wrap--root]="depth === 0">
+    <article
+      class="pws-wbs-node"
+      [class.pws-wbs-node--active]="isActivePhase(node)"
+      [class.pws-wbs-node--root]="depth === 0"
+    >
+      <div class="pws-wbs-node__head">
+        <span class="pws-wbs-node__code">{{ code }}</span>
+        <span class="pws-badge pws-badge--info">{{ typeLabel(node.workItemType) }}</span>
+      </div>
+      <h4 class="pws-wbs-node__title">{{ nodeName(node) }}</h4>
+      <div class="pws-wbs-node__progress">
+        <span class="pws-wbs-node__pct">{{ nodeProgress(node) | number: '1.0-0' }}%</span>
+        <div class="pws-progress">
+          <div
+            class="pws-progress__bar"
+            [class]="progressBarClass(nodeProgress(node))"
+            [style.width.%]="nodeProgress(node)"
+          ></div>
+        </div>
+      </div>
+      @if (canEdit()) {
+        <div class="pws-wbs-node__actions">
+          <button type="button" class="pws-btn pws-btn--sm pws-btn--secondary" (click)="openEdit(node)">
+            {{ 'projectWorkspace.actionEdit' | translate }}
+          </button>
+          <button type="button" class="pws-btn pws-btn--sm pws-btn--secondary" (click)="openCreate(node.publicId)">
+            {{ 'projectWorkspace.wbsAddChild' | translate }}
+          </button>
+          <button type="button" class="pws-btn pws-btn--sm pws-btn--secondary" (click)="remove(node.publicId)">
+            {{ 'projectWorkspace.actionDelete' | translate }}
+          </button>
+        </div>
+      }
+    </article>
+
+    @if (node.children?.length) {
+      <div class="pws-wbs-node__branch">
+        <div class="pws-wbs-node__connector-v"></div>
+        <div class="pws-wbs-node__children">
+          @for (child of node.children; track child.publicId; let childIndex = $index) {
+            <div class="pws-wbs-node__child">
+              <div class="pws-wbs-node__connector-h"></div>
+              <ng-container
+                *ngTemplateOutlet="
+                  wbsNodeTpl;
+                  context: { $implicit: child, code: code + '.' + (childIndex + 1), depth: depth + 1 }
+                "
+              ></ng-container>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</ng-template>

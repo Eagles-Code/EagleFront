@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
 import { finalize, switchMap } from 'rxjs/operators';
 import { resolveApiError } from '../../core/api/resolve-api-error.util';
@@ -17,7 +17,8 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { NotificationEventsService } from '../../core/notifications/notification-events.service';
 import { formatNotificationDateTime } from '../../core/notifications/notification-time.util';
 import { notificationPerformedByLabel } from '../../core/notifications/notification-performed-by.util';
-import { notificationReferenceRoute } from '../../core/notifications/notification-reference.util';
+import { notificationRouteFor } from '../../core/notifications/notification-reference.util';
+import { openNotification } from '../../core/notifications/notification-open.util';
 import {
   NotificationsService,
   type NotificationStatusFilter,
@@ -35,6 +36,7 @@ export class NotificationsCenterComponent {
   protected readonly i18n = inject(I18nService);
   private readonly api = inject(NotificationsService);
   private readonly events = inject(NotificationEventsService);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly listRequest = new Subject<void>();
@@ -149,7 +151,26 @@ export class NotificationsCenterComponent {
   }
 
   protected linkFor(n: UserNotificationDto): string[] | null {
-    return notificationReferenceRoute(n.referenceEntityType, n.referenceEntityPublicId);
+    return notificationRouteFor(n);
+  }
+
+  protected onItemOpen(n: UserNotificationDto, event?: Event): void {
+    if (event) {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('.nc-table__actions')) {
+        return;
+      }
+    }
+    openNotification(n, {
+      router: this.router,
+      markRead: (publicId) => this.api.markRead(publicId),
+    }, {
+      onMarkedRead: () => {
+        this.rows.update((rows) =>
+          rows.map((r) => (r.publicId === n.publicId ? { ...r, isRead: true } : r)),
+        );
+      },
+    });
   }
 
   protected onSearchInput(value: string): void {
@@ -214,14 +235,7 @@ export class NotificationsCenterComponent {
     if (n.isRead || this.rowBusy(n)) {
       return;
     }
-    this.rowBusyPublicId.set(n.publicId);
-    this.api
-      .markRead(n.publicId)
-      .pipe(finalize(() => this.rowBusyPublicId.set(null)), takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => this.refresh(),
-        error: (err) => this.error.set(resolveApiError(err, this.i18n)),
-      });
+    this.onItemOpen(n);
   }
 
   protected markUnread(n: UserNotificationDto): void {

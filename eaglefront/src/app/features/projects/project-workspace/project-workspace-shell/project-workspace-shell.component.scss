@@ -1,0 +1,123 @@
+.pws-shell {
+  max-width: 92rem;
+  margin-inline: auto;
+  padding-block-end: var(--space-xl);
+}
+
+.pws-shell__header {
+  margin-bottom: var(--space-lg);
+}
+
+.pws-shell__breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-md);
+  font: var(--font-body-sm);
+  color: var(--pws-on-surface-variant, #64748b);
+
+  a {
+    color: var(--pws-primary, #002045);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .material-symbols-outlined {
+    font-size: 1.1rem;
+  }
+}
+
+.pws-breadcrumb-sep {
+  display: inline-flex;
+}
+
+[data-locale='ar'] .pws-breadcrumb-sep {
+  transform: scaleX(-1);
+}
+
+.pws-shell__headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.pws-shell__title {
+  margin: 0 0 var(--space-xs);
+  font: var(--font-headline-lg);
+  font-weight: 700;
+  color: var(--pws-primary, #002045);
+}
+
+.pws-shell__subtitle {
+  margin: 0;
+  font: var(--font-body-md);
+  color: var(--pws-on-surface-variant, #64748b);
+}
+
+.pws-shell__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.pws-shell__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+  margin-top: var(--space-md);
+  font: var(--font-body-sm);
+  color: var(--pws-on-surface-variant, #475569);
+}
+
+.pws-shell__tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  margin-bottom: var(--space-lg);
+  border-bottom: 1px solid var(--pws-outline-variant, #c4c6cf);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.pws-shell__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  font: var(--font-label-md);
+  color: var(--pws-on-surface-variant, #64748b);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+
+  .material-symbols-outlined {
+    font-size: 1.1rem;
+  }
+
+  &:hover {
+    color: var(--pws-primary, #002045);
+  }
+
+  &--active {
+    color: var(--pws-primary, #002045);
+    border-bottom-color: var(--pws-primary, #002045);
+    font-weight: 600;
+  }
+}
+
+.pws-shell__content {
+  min-height: 20rem;
+}
+
+@import '../_project-workspace-shared.scss';

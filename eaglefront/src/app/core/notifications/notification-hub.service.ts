@@ -10,6 +10,7 @@ import {
   type NotificationReceivedPayload,
 } from './notification-events.service';
 import { notificationPerformedByLabel } from './notification-performed-by.util';
+import { NotificationSoundService } from './notification-sound.service';
 import { NotificationsService } from './notifications.service';
 
 /**
@@ -24,6 +25,7 @@ export class NotificationHubService {
   private readonly notifications = inject(NotificationsService);
   private readonly events = inject(NotificationEventsService);
   private readonly toast = inject(ToastService);
+  private readonly sound = inject(NotificationSoundService);
   private readonly i18n = inject(I18nService);
   private readonly destroyRef = inject(DestroyRef);
   private connection: signalR.HubConnection | null = null;
@@ -47,6 +49,7 @@ export class NotificationHubService {
       const normalized = this.normalizePayload(payload);
       this.notifications.refreshUnreadCount().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
       this.events.emitReceived(normalized);
+      this.sound.play();
       if (normalized) {
         const title = this.i18n.lang() === 'en' ? normalized.titleEn : normalized.titleAr;
         const performer = notificationPerformedByLabel(

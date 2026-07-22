@@ -1,0 +1,250 @@
+<div class="pws-page">
+  @if (loading()) {
+    <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+  } @else if (error()) {
+    <p class="pws-error">{{ error() }}</p>
+  } @else {
+    <header class="pws-page-header">
+      <div class="pws-page-header__text">
+        <h1 class="pws-page-header__title">{{ 'projectWorkspace.documentsTitle' | translate }}</h1>
+      </div>
+      <div class="pws-page-header__actions docs-search">
+        <input
+          type="search"
+          class="pws-input docs-search__input"
+          [placeholder]="'projectWorkspace.fieldSearch' | translate"
+          [value]="searchQuery()"
+          (input)="searchQuery.set($any($event.target).value)"
+        />
+      </div>
+      @if (canEdit()) {
+        <div class="pws-page-header__actions">
+          <button type="button" class="pws-btn pws-btn--outline" (click)="openFolderModal()">
+            {{ 'projectWorkspace.actionAddFolder' | translate }}
+          </button>
+          <button type="button" class="pws-btn pws-btn--primary" (click)="openUploadModal()">
+            {{ 'projectWorkspace.actionUpload' | translate }}
+          </button>
+        </div>
+      }
+    </header>
+
+    <div class="pws-layout-sidebar">
+      <aside class="pws-sidebar-panel">
+        <h2 class="pws-sidebar-panel__title">{{ 'projectWorkspace.folderStructure' | translate }}</h2>
+        <ul class="pws-folder-tree">
+          <li>
+            <button
+              type="button"
+              class="pws-folder-tree__item"
+              [class.pws-folder-tree__item--active]="selectedFolderId() === null"
+              (click)="selectFolder(null)"
+            >
+              <span class="material-symbols-outlined docs-folder-icon" translate="no">folder</span>
+              {{ 'projectWorkspace.folderRoot' | translate }}
+            </button>
+          </li>
+          @for (folder of folders(); track folder.publicId) {
+            <ng-container *ngTemplateOutlet="folderNode; context: { $implicit: folder }" />
+          }
+        </ul>
+      </aside>
+
+      <div class="docs-content">
+        <div class="pws-layout-sidebar pws-layout-sidebar--reverse">
+          <section class="pws-card docs-main">
+            @if (filteredDocuments().length === 0) {
+              <p class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</p>
+            } @else {
+              <div class="docs-grid-view">
+                <div class="pws-file-grid">
+                  @for (doc of filteredDocuments(); track doc.publicId) {
+                    <button
+                      type="button"
+                      class="pws-file-tile"
+                      [class.pws-file-tile--active]="selectedDocId() === doc.publicId"
+                      (click)="selectDocument(doc.publicId)"
+                    >
+                      <span class="material-symbols-outlined docs-file-icon" translate="no">description</span>
+                      <span class="docs-file-name">{{ doc.name }}</span>
+                      <span class="docs-file-meta">v{{ doc.currentVersionNumber }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+              <div class="docs-list-view">
+                <div class="pws-table-wrap">
+                  <table class="pws-table">
+                    <thead>
+                      <tr>
+                        <th>{{ 'projectWorkspace.colName' | translate }}</th>
+                        <th>{{ 'projectWorkspace.colStatus' | translate }}</th>
+                        <th>{{ 'projectWorkspace.colVersion' | translate }}</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (doc of filteredDocuments(); track doc.publicId) {
+                        <tr [class.docs-row--active]="selectedDocId() === doc.publicId">
+                          <td>{{ doc.name }}</td>
+                          <td>{{ statusLabel(doc.status) }}</td>
+                          <td>{{ doc.currentVersionNumber }}</td>
+                          <td>
+                            <button type="button" class="pws-btn pws-btn--secondary pws-btn--sm" (click)="selectDocument(doc.publicId)">
+                              {{ 'projectWorkspace.versionHistory' | translate }}
+                            </button>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            }
+          </section>
+
+          @if (selectedDocId()) {
+            <aside class="pws-sidebar-panel docs-preview">
+              <h2 class="pws-sidebar-panel__title">{{ 'projectWorkspace.documentsPreview' | translate }}</h2>
+              @if (selectedDocument(); as doc) {
+                <div class="docs-preview__meta">
+                  <p class="docs-preview__name">{{ doc.name }}</p>
+                  <p class="docs-preview__status">{{ statusLabel(doc.status) }}</p>
+                </div>
+                @if (previewUrl(); as url) {
+                  @switch (previewKind(doc.fileName)) {
+                    @case ('pdf') {
+                      <iframe class="docs-preview__frame" [src]="url" [title]="doc.name"></iframe>
+                    }
+                    @case ('image') {
+                      <img class="docs-preview__image" [src]="url" [alt]="doc.name" />
+                    }
+                    @default {
+                      <p class="pws-empty">{{ 'projectWorkspace.previewUnsupported' | translate }}</p>
+                    }
+                  }
+                }
+              }
+              <h3 class="docs-preview__subtitle">{{ 'projectWorkspace.versionHistory' | translate }}</h3>
+              @if (versions().length === 0) {
+                <p class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</p>
+              } @else {
+                <ul class="pws-version-timeline">
+                  @for (v of versions(); track v.publicId) {
+                    <li class="pws-version-timeline__item">
+                      <div class="docs-version-row">
+                        <span>v{{ v.versionNumber }} — {{ v.fileName }}</span>
+                        @if (v.isCurrent) {
+                          <span class="pws-badge pws-badge--success">{{ 'projectWorkspace.currentVersion' | translate }}</span>
+                        }
+                      </div>
+                      <div class="pws-table__actions">
+                        <button type="button" class="pws-btn pws-btn--secondary pws-btn--sm" (click)="downloadVersion(v.publicId)">
+                          {{ 'projectWorkspace.actionDownload' | translate }}
+                        </button>
+                        @if (canEdit() && !v.isCurrent) {
+                          <button type="button" class="pws-btn pws-btn--secondary pws-btn--sm" (click)="restoreVersion(v.publicId)">
+                            {{ 'projectWorkspace.actionRestoreVersion' | translate }}
+                          </button>
+                        }
+                      </div>
+                    </li>
+                  }
+                </ul>
+              }
+            </aside>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <ng-template #folderNode let-folder>
+    <li>
+      <button
+        type="button"
+        class="pws-folder-tree__item"
+        [class.pws-folder-tree__item--active]="selectedFolderId() === folder.publicId"
+        (click)="selectFolder(folder.publicId)"
+      >
+        <span class="material-symbols-outlined docs-folder-icon" translate="no">folder</span>
+        {{ folderName(folder) }}
+      </button>
+      @if (folder.children?.length) {
+        <ul class="pws-folder-tree__children">
+          @for (child of folder.children; track child.publicId) {
+            <ng-container *ngTemplateOutlet="folderNode; context: { $implicit: child }" />
+          }
+        </ul>
+      }
+    </li>
+  </ng-template>
+
+  @if (showFolderModal()) {
+    <div class="pws-modal-backdrop" (click)="showFolderModal.set(false)">
+      <div class="pws-modal" (click)="$event.stopPropagation()" [formGroup]="folderForm">
+        <h3 class="pws-modal__title">{{ 'projectWorkspace.actionAddFolder' | translate }}</h3>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldNameAr' | translate }}</label>
+          <input formControlName="nameAr" dir="rtl" />
+          <app-form-field-footer
+            [forceShow]="showFolderFieldErrors()"
+            [control]="folderForm.controls.nameAr"
+            [errorKeys]="fieldErrors.nameAr"
+          />
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldNameEn' | translate }}</label>
+          <input formControlName="nameEn" />
+          <app-form-field-footer
+            [forceShow]="showFolderFieldErrors()"
+            [control]="folderForm.controls.nameEn"
+            [errorKeys]="fieldErrors.nameEn"
+          />
+        </div>
+        <div class="pws-modal__actions">
+          <button type="button" class="pws-btn pws-btn--secondary" (click)="showFolderModal.set(false)">
+            {{ 'projectWorkspace.actionCancel' | translate }}
+          </button>
+          <button type="button" class="pws-btn pws-btn--primary" (click)="saveFolder()">
+            {{ 'projectWorkspace.actionSave' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (showUploadModal()) {
+    <div class="pws-modal-backdrop" (click)="showUploadModal.set(false)">
+      <div class="pws-modal" (click)="$event.stopPropagation()" [formGroup]="uploadForm">
+        <h3 class="pws-modal__title">{{ 'projectWorkspace.actionUpload' | translate }}</h3>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.colName' | translate }}</label>
+          <input formControlName="name" />
+          <app-form-field-footer
+            [forceShow]="showUploadFieldErrors()"
+            [control]="uploadForm.controls.name"
+            [errorKeys]="fieldErrors.required"
+          />
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldFile' | translate }}</label>
+          <input type="file" (change)="onFileSelected($event)" />
+          <app-form-field-footer
+            [forceShow]="showUploadFieldErrors()"
+            [control]="uploadForm.controls.file"
+            [errorKeys]="fieldErrors.file"
+          />
+        </div>
+        <div class="pws-modal__actions">
+          <button type="button" class="pws-btn pws-btn--secondary" (click)="showUploadModal.set(false)">
+            {{ 'projectWorkspace.actionCancel' | translate }}
+          </button>
+          <button type="button" class="pws-btn pws-btn--primary" (click)="uploadDocument()">
+            {{ 'projectWorkspace.actionUpload' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

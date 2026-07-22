@@ -31,6 +31,20 @@ function bool(o: Record<string, unknown>, camel: string, pascal: string): boolea
   return v === true || v === 'true';
 }
 
+function guidNull(o: Record<string, unknown>, camel: string, pascal: string): string | null {
+  const v = o[camel] ?? o[pascal];
+  if (v === null || v === undefined || v === '') {
+    return null;
+  }
+  if (typeof v === 'object') {
+    const inner = (v as Record<string, unknown>)['value'] ?? (v as Record<string, unknown>)['Value'];
+    if (inner != null && inner !== '') {
+      return String(inner).trim() || null;
+    }
+  }
+  return String(v).trim() || null;
+}
+
 export function normalizeUserNotification(raw: unknown): UserNotificationDto {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   return {
@@ -43,7 +57,10 @@ export function normalizeUserNotification(raw: unknown): UserNotificationDto {
     messageEn: strNull(o, 'messageEn', 'MessageEn'),
     referenceEntityType: num(o, 'referenceEntityType', 'ReferenceEntityType'),
     referenceEntityId: num(o, 'referenceEntityId', 'ReferenceEntityId'),
-    referenceEntityPublicId: strNull(o, 'referenceEntityPublicId', 'ReferenceEntityPublicId'),
+    referenceEntityPublicId:
+      guidNull(o, 'referenceEntityPublicId', 'ReferenceEntityPublicId') ??
+      guidNull(o, 'entityPublicId', 'EntityPublicId') ??
+      guidNull(o, 'referencePublicId', 'ReferencePublicId'),
     performedByUserId: num(o, 'performedByUserId', 'PerformedByUserId'),
     performedByUserName: strNull(o, 'performedByUserName', 'PerformedByUserName'),
     performedByUserNameAr: strNull(o, 'performedByUserNameAr', 'PerformedByUserNameAr'),

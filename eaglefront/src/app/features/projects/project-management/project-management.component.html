@@ -1,0 +1,292 @@
+<div class="pm-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="pm-banner pm-banner--warn" role="status">
+      {{ 'projectManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="pm-masthead">
+      <div class="pm-masthead__intro">
+        <h1 class="pm-masthead__title">{{ 'projectManagement.pageTitle' | translate }}</h1>
+        <p class="pm-masthead__subtitle">{{ 'projectManagement.pageSubtitle' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="pm-btn pm-btn--primary"
+        [disabled]="!hasCreatePermission()"
+        (click)="openCreate()"
+        [attr.aria-label]="'projectManagement.addProjectAria' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'projectManagement.addProject' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="pm-banner pm-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="pm-stats" role="group" [attr.aria-label]="'projectManagement.statsAria' | translate">
+      <section class="pm-stat">
+        <div class="pm-stat__icon-wrap pm-stat__icon-wrap--total">
+          <span class="material-symbols-outlined" translate="no">inventory_2</span>
+        </div>
+        <div class="pm-stat__text">
+          <span class="pm-stat__label">{{ 'projectManagement.statTotal' | translate }}</span>
+          <strong class="pm-stat__value">{{ statDisplay(statTotal()) }}</strong>
+        </div>
+      </section>
+      <section class="pm-stat">
+        <div class="pm-stat__icon-wrap pm-stat__icon-wrap--progress">
+          <span class="material-symbols-outlined" translate="no">event_note</span>
+        </div>
+        <div class="pm-stat__text">
+          <span class="pm-stat__label">{{ 'projectManagement.statInProgress' | translate }}</span>
+          <strong class="pm-stat__value">{{ statDisplay(statInProgress()) }}</strong>
+        </div>
+      </section>
+      <section class="pm-stat">
+        <div class="pm-stat__icon-wrap pm-stat__icon-wrap--risk">
+          <span class="material-symbols-outlined" translate="no">warning</span>
+        </div>
+        <div class="pm-stat__text">
+          <span class="pm-stat__label">{{ 'projectManagement.statAtRisk' | translate }}</span>
+          <strong class="pm-stat__value">{{ statDisplay(statAtRisk()) }}</strong>
+        </div>
+      </section>
+      <section class="pm-stat">
+        <div class="pm-stat__icon-wrap pm-stat__icon-wrap--done">
+          <span class="material-symbols-outlined" translate="no">check_circle</span>
+        </div>
+        <div class="pm-stat__text">
+          <span class="pm-stat__label">{{ 'projectManagement.statRecentlyCompleted' | translate }}</span>
+          <strong class="pm-stat__value">{{ statDisplay(statRecentlyCompleted()) }}</strong>
+        </div>
+      </section>
+    </div>
+
+    <div class="pm-filters">
+      <label class="pm-search">
+        <span class="material-symbols-outlined" translate="no">search</span>
+        <input
+          type="search"
+          [value]="searchInput()"
+          (input)="onSearchInput($any($event.target).value)"
+          [attr.placeholder]="'projectManagement.searchPlaceholder' | translate"
+          [attr.aria-label]="'projectManagement.searchPlaceholder' | translate"
+        />
+      </label>
+      <label class="pm-filter">
+        <select [value]="branchFilter()" (change)="onBranchChange($any($event.target).value)">
+          <option value="">{{ 'projectManagement.filterBranchAll' | translate }}</option>
+          @for (b of branches(); track b.publicId) {
+            <option [value]="b.publicId">{{ branchOptionLabel(b) }}</option>
+          }
+        </select>
+      </label>
+      <label class="pm-filter">
+        <select [value]="statusFilter()" (change)="onStatusChange($any($event.target).value)">
+          @for (opt of statusOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.labelKey | translate }}</option>
+          }
+        </select>
+      </label>
+      <button
+        type="button"
+        class="pm-icon-btn"
+        [disabled]="loading()"
+        (click)="refresh()"
+        [attr.aria-label]="'projectManagement.refreshAria' | translate"
+      >
+        <span class="material-symbols-outlined" [class.pm-spin]="loading()" translate="no">refresh</span>
+      </button>
+    </div>
+
+    <section class="pm-grid-section" [class.pm-grid-section--busy]="loading()">
+      <div class="pm-grid">
+        @for (row of pageSlice().slice; track row.publicId) {
+          <article class="pm-card" [class]="'pm-card--' + cardHealth(row)">
+            <div class="pm-card__stripe" [class]="'pm-card__stripe--' + cardHealth(row)"></div>
+            <div class="pm-card__head">
+              <span class="pm-card__badge" [class]="'pm-card__badge--' + cardHealth(row)">
+                {{ healthLabel(row) }}
+              </span>
+            </div>
+            <h2 class="pm-card__title">{{ displayName(row) }}</h2>
+            <p class="pm-card__date">
+              <span class="material-symbols-outlined" translate="no">calendar_today</span>
+              {{ 'projectManagement.startLabel' | translate }}: {{ startDateLabel(row) }}
+            </p>
+            <div class="pm-card__manager">
+              <span class="pm-card__manager-label">{{ 'projectManagement.projectManager' | translate }}</span>
+              <div class="pm-card__manager-row">
+                <span class="pm-card__avatar" aria-hidden="true">{{ managerInitial(row) }}</span>
+                <span class="pm-card__manager-name">{{ managerDisplay(row) }}</span>
+              </div>
+            </div>
+            <div class="pm-card__progress">
+              <div class="pm-card__progress-row">
+                <span>{{ 'projectManagement.budgetConsumed' | translate }}</span>
+                <span>{{ budgetPercent(row) | number: '1.0-0' }}%</span>
+              </div>
+              <div class="pm-card__bar">
+                <span
+                  class="pm-card__bar-fill"
+                  [class]="'pm-card__bar-fill--' + cardHealth(row)"
+                  [style.width.%]="budgetPercent(row)"
+                ></span>
+              </div>
+            </div>
+            <div class="pm-card__progress">
+              <div class="pm-card__progress-row">
+                <span>{{ 'projectManagement.timelineElapsed' | translate }}</span>
+                <span>{{ timelinePercent(row) | number: '1.0-0' }}%</span>
+              </div>
+              <div class="pm-card__bar">
+                <span
+                  class="pm-card__bar-fill pm-card__bar-fill--timeline"
+                  [style.width.%]="timelinePercent(row)"
+                ></span>
+              </div>
+            </div>
+            <a
+              class="pm-card__link pm-card__link--primary"
+              [routerLink]="['/app/projects', row.publicId, 'overview']"
+              [attr.aria-label]="'projectManagement.openWorkspaceAria' | translate"
+            >
+              <span class="material-symbols-outlined" translate="no">dashboard</span>
+              {{ 'projectManagement.openWorkspace' | translate }}
+              <span class="material-symbols-outlined pm-card__link-arrow" translate="no">chevron_right</span>
+            </a>
+          </article>
+        }
+
+        <button
+          type="button"
+          class="pm-card pm-card--add"
+          [disabled]="!hasCreatePermission()"
+          (click)="openCreate()"
+          [attr.aria-label]="'projectManagement.addProjectAria' | translate"
+        >
+          <span class="pm-card__add-circle">
+            <span class="material-symbols-outlined" translate="no">add</span>
+          </span>
+          <strong>{{ 'projectManagement.addProjectCardTitle' | translate }}</strong>
+          <span class="pm-card__add-hint">{{ 'projectManagement.addProjectCardHint' | translate }}</span>
+        </button>
+      </div>
+
+      @if (!loading() && pageSlice().slice.length === 0) {
+        <p class="pm-empty">{{ 'projectManagement.empty' | translate }}</p>
+      }
+    </section>
+
+    @if (totalPages() > 1) {
+      <nav class="pm-pagination" [attr.aria-label]="'projectManagement.paginationNav' | translate">
+        <button type="button" class="pm-page-btn" [disabled]="pageIndex() <= 0" (click)="goPage(pageIndex() - 1)">
+          {{ 'projectManagement.paginationPrev' | translate }}
+        </button>
+        @for (p of pageNumbers(); track p) {
+          <button
+            type="button"
+            class="pm-page-btn"
+            [class.pm-page-btn--active]="p - 1 === pageIndex()"
+            (click)="goPage(p - 1)"
+          >
+            {{ p }}
+          </button>
+        }
+        <button
+          type="button"
+          class="pm-page-btn"
+          [disabled]="pageIndex() >= totalPages() - 1"
+          (click)="goPage(pageIndex() + 1)"
+        >
+          {{ 'projectManagement.paginationNext' | translate }}
+        </button>
+      </nav>
+    }
+
+    <button
+      type="button"
+      class="pm-fab"
+      [disabled]="!hasCreatePermission()"
+      (click)="openCreate()"
+      [attr.aria-label]="'projectManagement.addProjectAria' | translate"
+    >
+      <span class="material-symbols-outlined" translate="no">add</span>
+    </button>
+
+    <section class="pm-updates">
+      <header class="pm-updates__head">
+        <h2>{{ 'projectManagement.latestUpdates' | translate }}</h2>
+        <button type="button" class="pm-updates__view-all" (click)="refresh()">
+          {{ 'projectManagement.viewAll' | translate }}
+        </button>
+      </header>
+      <div class="pm-table-scroll">
+        <table class="pm-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'projectManagement.colProject' | translate }}</th>
+              <th scope="col">{{ 'projectManagement.colStatus' | translate }}</th>
+              <th scope="col">{{ 'projectManagement.colExpectedEnd' | translate }}</th>
+              <th scope="col">{{ 'projectManagement.colProgress' | translate }}</th>
+              <th scope="col">{{ 'projectManagement.colRemainingTasks' | translate }}</th>
+              <th scope="col" class="pm-table__th-actions">{{ 'projectManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pageSlice().slice.length === 0) {
+              <tr>
+                <td colspan="6" class="pm-table__empty">{{ 'projectManagement.empty' | translate }}</td>
+              </tr>
+            }
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr>
+                <td>
+                  <a
+                    class="pm-table__name pm-table__name-link"
+                    [routerLink]="['/app/projects', row.publicId, 'overview']"
+                  >
+                    {{ displayName(row) }}
+                  </a>
+                  <span class="pm-table__sub">{{ projectSubtitle(row) }}</span>
+                </td>
+                <td>
+                  <span
+                    class="pm-table__dot"
+                    [class]="'pm-table__dot--' + cardHealth(row)"
+                    [attr.aria-label]="healthLabel(row)"
+                  ></span>
+                </td>
+                <td>{{ endDateLabel(row) }}</td>
+                <td>{{ completionLabel(row) }}</td>
+                <td>{{ remainingTasksLabel(row) }}</td>
+                <td class="pm-table__actions">
+                  <button
+                    type="button"
+                    class="pm-btn pm-btn--sm pm-btn--workspace"
+                    (click)="openWorkspace(row)"
+                    [attr.aria-label]="'projectManagement.openWorkspaceAria' | translate"
+                  >
+                    <span class="material-symbols-outlined" translate="no">dashboard</span>
+                    {{ 'projectManagement.openWorkspace' | translate }}
+                  </button>
+                  <button
+                    type="button"
+                    class="pm-icon-btn pm-icon-btn--ghost"
+                    [disabled]="!hasEditPermission()"
+                    (click)="openEdit(row)"
+                    [attr.aria-label]="'projectManagement.actionEditAria' | translate"
+                  >
+                    <span class="material-symbols-outlined" translate="no">edit</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

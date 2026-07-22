@@ -19,6 +19,7 @@ import { userDisplayName, userInitials } from '../../core/identity/user-display'
 import type { CurrentUser } from '../../core/models/identity.model';
 import type { ThemeId } from '../../core/theme/theme.constants';
 import { NotificationHubService } from '../../core/notifications/notification-hub.service';
+import { NotificationSoundService } from '../../core/notifications/notification-sound.service';
 import { NotificationsService } from '../../core/notifications/notifications.service';
 import { ToastService } from '../../core/ui/toast.service';
 import { NotificationDropdownComponent } from '../notifications/notification-dropdown.component';
@@ -53,6 +54,7 @@ export class ShellComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly notificationHub = inject(NotificationHubService);
+  private readonly notificationSound = inject(NotificationSoundService);
   private readonly notifications = inject(NotificationsService);
   protected readonly toast = inject(ToastService);
 
@@ -73,6 +75,7 @@ export class ShellComponent {
     }
 
     afterNextRender(() => {
+      this.notificationSound.warmUp();
       this.notificationHub.connect();
       const id = findSectionIdForUrl(this.router.url);
       if (id) {

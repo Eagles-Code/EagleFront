@@ -1,0 +1,380 @@
+<div class="pws-page">
+  @if (loading()) {
+    <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+  } @else if (error()) {
+    <p class="pws-error">{{ error() }}</p>
+  } @else {
+    <header class="pws-page-header">
+      <div class="pws-page-header__text">
+        <h2 class="pws-page-header__title">{{ 'projectWorkspace.tabTasks' | translate }}</h2>
+        @if (projectLabel()) {
+          <p class="tasks-project-link">
+            <span class="material-symbols-outlined" translate="no">folder_special</span>
+            <span>{{ 'projectWorkspace.fieldProject' | translate }}: {{ projectLabel() }}</span>
+          </p>
+        }
+        <p class="pws-page-header__subtitle">{{ 'projectWorkspace.subtitle' | translate }}</p>
+      </div>
+      <div class="pws-page-header__actions">
+        <div class="pws-view-toggle" role="group" [attr.aria-label]="'projectWorkspace.tabTasks' | translate">
+          <button
+            type="button"
+            class="pws-view-toggle__btn"
+            [class.pws-view-toggle__btn--active]="viewMode() === 'kanban'"
+            (click)="viewMode.set('kanban')"
+          >
+            <span class="material-symbols-outlined" translate="no">view_kanban</span>
+            {{ 'projectWorkspace.viewKanban' | translate }}
+          </button>
+          <button
+            type="button"
+            class="pws-view-toggle__btn"
+            [class.pws-view-toggle__btn--active]="viewMode() === 'list'"
+            (click)="viewMode.set('list')"
+          >
+            <span class="material-symbols-outlined" translate="no">list</span>
+            {{ 'projectWorkspace.viewList' | translate }}
+          </button>
+          <button
+            type="button"
+            class="pws-view-toggle__btn"
+            [class.pws-view-toggle__btn--active]="viewMode() === 'calendar'"
+            (click)="viewMode.set('calendar')"
+          >
+            <span class="material-symbols-outlined" translate="no">calendar_month</span>
+            {{ 'projectWorkspace.viewCalendar' | translate }}
+          </button>
+        </div>
+        @if (canEdit()) {
+          <button type="button" class="pws-btn pws-btn--primary" (click)="openCreate()">
+            <span class="material-symbols-outlined" translate="no">add</span>
+            {{ 'projectWorkspace.actionNewTask' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    <div class="pws-filter-bar tasks-filter-bar">
+      <input
+        type="search"
+        class="pws-input tasks-filter-bar__search"
+        [placeholder]="'projectWorkspace.fieldSearch' | translate"
+        [value]="searchQuery()"
+        (input)="onSearchChange($any($event.target).value)"
+      />
+      <select class="pws-input" [value]="filterStatus()" (change)="onFilterStatusChange($any($event.target).value)">
+        <option value="all">{{ 'projectWorkspace.filterAll' | translate }}</option>
+        @for (s of taskStatuses; track s) {
+          <option [value]="s">{{ statusLabel(s) }}</option>
+        }
+      </select>
+      <select class="pws-input" [value]="filterPriority()" (change)="onFilterPriorityChange($any($event.target).value)">
+        <option value="all">{{ 'projectWorkspace.filterAll' | translate }}</option>
+        @for (p of taskPriorities; track p) {
+          <option [value]="p">{{ priorityLabel(p) }}</option>
+        }
+      </select>
+    </div>
+
+    @if (viewMode() === 'kanban') {
+      <div class="pws-kanban pws-kanban--scroll" cdkDropListGroup>
+        @for (col of displayColumns(); track col.status) {
+          <section class="pws-kanban__col">
+            <div class="pws-kanban__col-head">
+              <span class="pws-kanban__dot" [class]="statusDotClass(col.status)"></span>
+              <span>{{ statusLabel(col.status) }}</span>
+              <span class="pws-kanban__count">{{ col.tasks.length }}</span>
+            </div>
+            <div
+              class="pws-kanban__list"
+              cdkDropList
+              [id]="columnId(col.status)"
+              [cdkDropListData]="col.tasks"
+              [cdkDropListConnectedTo]="col.connectedTo"
+              (cdkDropListDropped)="drop($event, col.status)"
+            >
+              @for (task of col.tasks; track task.publicId) {
+                <article
+                  class="pws-kanban__card tasks-kanban-card"
+                  cdkDrag
+                  [cdkDragDisabled]="!canEdit() || saving()"
+                  [class.tasks-kanban-card--done]="task.status === TaskStatus.Completed"
+                >
+                  <div class="tasks-kanban-card__head">
+                    <span class="pws-badge" [class]="priorityBadgeClass(task.priority)">
+                      {{ priorityLabel(task.priority) }}
+                    </span>
+                    <span class="tasks-kanban-card__pct">{{ task.completionPercentage | number: '1.0-0' }}%</span>
+                  </div>
+                  <button type="button" class="tasks-kanban-card__title-btn" (click)="openEdit(task)">
+                    <h4 class="tasks-kanban-card__title">{{ taskName(task) }}</h4>
+                  </button>
+                  <p class="tasks-kanban-card__work-item">
+                    <span class="material-symbols-outlined" translate="no">account_tree</span>
+                    {{ workItemName(task) }}
+                  </p>
+                  <div class="tasks-kanban-card__progress">
+                    <div class="pws-progress">
+                      <div
+                        class="pws-progress__bar"
+                        [class]="progressBarClass(task.completionPercentage)"
+                        [style.width.%]="task.completionPercentage"
+                      ></div>
+                    </div>
+                  </div>
+                  <div class="tasks-kanban-card__footer">
+                    <div class="tasks-kanban-card__assignee" [title]="assigneeName(task)">
+                      <span class="tasks-kanban-card__avatar">{{ assigneeInitials(task) }}</span>
+                      <span class="tasks-kanban-card__assignee-name">{{ assigneeName(task) }}</span>
+                    </div>
+                    @if (task.startDate || task.finishDate) {
+                      <div class="tasks-kanban-card__date">
+                        <span class="material-symbols-outlined" translate="no">schedule</span>
+                        <span>{{ formatDate(task.startDate) }}@if (task.finishDate) { → {{ formatDate(task.finishDate) }} }</span>
+                      </div>
+                    }
+                  </div>
+                  @if (canEdit()) {
+                    <div class="tasks-kanban-card__actions">
+                      @if (canStart(task)) {
+                        <button type="button" class="pws-btn pws-btn--sm pws-btn--primary" (click)="startTask(task, $event)">
+                          {{ 'projectWorkspace.actionStartTask' | translate }}
+                        </button>
+                      }
+                      <button type="button" class="pws-btn pws-btn--sm pws-btn--secondary" (click)="openEdit(task); $event.stopPropagation()">
+                        {{ 'projectWorkspace.actionFollowTask' | translate }}
+                      </button>
+                    </div>
+                  }
+                </article>
+              }
+            </div>
+          </section>
+        }
+      </div>
+    } @else if (viewMode() === 'list') {
+      <section class="pws-card">
+        <div class="pws-table-wrap">
+          <table class="pws-table">
+            <thead>
+              <tr>
+                <th>{{ 'projectWorkspace.colName' | translate }}</th>
+                <th>{{ 'projectWorkspace.colWorkItem' | translate }}</th>
+                <th>{{ 'projectWorkspace.colAssignee' | translate }}</th>
+                <th>{{ 'projectWorkspace.colStatus' | translate }}</th>
+                <th>{{ 'projectWorkspace.colPriority' | translate }}</th>
+                <th>{{ 'projectWorkspace.colPercent' | translate }}</th>
+                <th>{{ 'projectWorkspace.fieldStartDate' | translate }}</th>
+                <th>{{ 'projectWorkspace.fieldFinishDate' | translate }}</th>
+                @if (canEdit()) {
+                  <th>{{ 'projectWorkspace.colActions' | translate }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (task of filteredTasks(); track task.publicId) {
+                <tr>
+                  <td>{{ taskName(task) }}</td>
+                  <td>{{ workItemName(task) }}</td>
+                  <td>{{ assigneeName(task) }}</td>
+                  <td>{{ statusLabel(task.status) }}</td>
+                  <td>
+                    <span class="pws-badge" [class]="priorityBadgeClass(task.priority)">
+                      {{ priorityLabel(task.priority) }}
+                    </span>
+                  </td>
+                  <td>{{ task.completionPercentage | number: '1.0-0' }}%</td>
+                  <td>{{ formatDate(task.startDate) }}</td>
+                  <td>{{ formatDate(task.finishDate) }}</td>
+                  @if (canEdit()) {
+                    <td>
+                      <div class="pws-table__actions">
+                        @if (canStart(task)) {
+                          <button type="button" class="pws-btn pws-btn--sm pws-btn--primary" (click)="startTask(task)">
+                            {{ 'projectWorkspace.actionStartTask' | translate }}
+                          </button>
+                        }
+                        <button type="button" class="pws-btn pws-btn--sm pws-btn--secondary" (click)="openEdit(task)">
+                          {{ 'projectWorkspace.actionFollowTask' | translate }}
+                        </button>
+                      </div>
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr>
+                  <td [attr.colspan]="canEdit() ? 9 : 8" class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    } @else {
+      <div class="tasks-calendar">
+        @for (section of calendarSections(); track section.key) {
+          <section class="pws-card tasks-calendar__section">
+            <h3 class="pws-card__title">{{ section.label }}</h3>
+            <ul class="tasks-calendar__list">
+              @for (task of section.tasks; track task.publicId) {
+                <li class="tasks-calendar__item">
+                  <div class="tasks-calendar__item-main">
+                    <strong>{{ taskName(task) }}</strong>
+                    <span class="pws-badge" [class]="priorityBadgeClass(task.priority)">
+                      {{ priorityLabel(task.priority) }}
+                    </span>
+                  </div>
+                  <div class="tasks-calendar__item-meta">
+                    <span>{{ assigneeName(task) }}</span>
+                    <span>{{ statusLabel(task.status) }}</span>
+                    <span>{{ task.completionPercentage | number: '1.0-0' }}%</span>
+                  </div>
+                  <div class="pws-progress tasks-calendar__progress">
+                    <div
+                      class="pws-progress__bar"
+                      [class]="progressBarClass(task.completionPercentage)"
+                      [style.width.%]="task.completionPercentage"
+                    ></div>
+                  </div>
+                  @if (canEdit()) {
+                    <div class="tasks-calendar__actions">
+                      @if (canStart(task)) {
+                        <button type="button" class="pws-btn pws-btn--sm pws-btn--primary" (click)="startTask(task)">
+                          {{ 'projectWorkspace.actionStartTask' | translate }}
+                        </button>
+                      }
+                      <button type="button" class="pws-btn pws-btn--sm pws-btn--secondary" (click)="openEdit(task)">
+                        {{ 'projectWorkspace.actionFollowTask' | translate }}
+                      </button>
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        } @empty {
+          <p class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</p>
+        }
+      </div>
+    }
+  }
+
+  @if (showModal()) {
+    <div class="pws-modal-backdrop" (click)="showModal.set(false)">
+      <div class="pws-modal pws-modal--wide" (click)="$event.stopPropagation()" [formGroup]="taskForm">
+        <h3 class="pws-modal__title">
+          @if (modalMode() === 'create') {
+            {{ 'projectWorkspace.actionNewTask' | translate }}
+          } @else {
+            {{ 'projectWorkspace.actionFollowTask' | translate }}
+          }
+        </h3>
+        @if (modalMode() === 'create') {
+          <div class="pws-field">
+            <label>{{ 'projectWorkspace.fieldWorkItem' | translate }}</label>
+            <select class="pws-input" formControlName="workItemPublicId">
+              @for (wi of workItemOptions(); track wi.publicId) {
+                <option [value]="wi.publicId">{{ wi.label }}</option>
+              }
+            </select>
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="taskForm.controls.workItemPublicId"
+              [errorKeys]="fieldErrors.guid"
+            />
+          </div>
+        }
+        @if (modalMode() === 'edit') {
+          <div class="pws-field">
+            <label>{{ 'projectWorkspace.colWorkItem' | translate }}</label>
+            <input class="pws-input" [value]="formWorkItemLabel" disabled />
+          </div>
+        }
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldNameAr' | translate }}</label>
+          <input class="pws-input" formControlName="nameAr" dir="rtl" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="taskForm.controls.nameAr"
+            [errorKeys]="fieldErrors.nameAr"
+          />
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldNameEn' | translate }}</label>
+          <input class="pws-input" formControlName="nameEn" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="taskForm.controls.nameEn"
+            [errorKeys]="fieldErrors.nameEn"
+          />
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldAssignee' | translate }}</label>
+          <select class="pws-input" formControlName="assignedEmployeePublicId">
+            <option value="">{{ 'projectWorkspace.taskUnassigned' | translate }}</option>
+            @for (emp of employees(); track emp.publicId) {
+              <option [value]="emp.publicId">{{ employeeLabel(emp) }}</option>
+            }
+          </select>
+        </div>
+        <div class="pws-field-row">
+          <div class="pws-field">
+            <label>{{ 'projectWorkspace.fieldStartDate' | translate }}</label>
+            <input class="pws-input" type="date" formControlName="startDate" />
+          </div>
+          <div class="pws-field">
+            <label>{{ 'projectWorkspace.fieldFinishDate' | translate }}</label>
+            <input class="pws-input" type="date" formControlName="finishDate" />
+            <app-form-field-footer
+              [forceShow]="showFieldErrors()"
+              [control]="taskForm"
+              [errorKeys]="fieldErrors.dateRange"
+            />
+          </div>
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldPriority' | translate }}</label>
+          <select class="pws-input" formControlName="priority">
+            @for (p of taskPriorities; track p) {
+              <option [ngValue]="p">{{ priorityLabel(p) }}</option>
+            }
+          </select>
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="taskForm.controls.priority"
+            [errorKeys]="fieldErrors.required"
+          />
+        </div>
+        @if (modalMode() === 'edit') {
+          <div class="pws-field-row">
+            <div class="pws-field">
+              <label>{{ 'projectWorkspace.colStatus' | translate }}</label>
+              <select class="pws-input" formControlName="status">
+                @for (s of taskStatuses; track s) {
+                  <option [ngValue]="s">{{ statusLabel(s) }}</option>
+                }
+              </select>
+            </div>
+            <div class="pws-field">
+              <label>{{ 'projectWorkspace.fieldCompletion' | translate }}</label>
+              <input class="pws-input" type="number" min="0" max="100" formControlName="completionPercentage" />
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="taskForm.controls.completionPercentage"
+                [errorKeys]="fieldErrors.completionPercentage"
+              />
+            </div>
+          </div>
+        }
+        <div class="pws-modal__actions">
+          <button type="button" class="pws-btn pws-btn--secondary" (click)="showModal.set(false)">
+            {{ 'projectWorkspace.actionCancel' | translate }}
+          </button>
+          <button type="button" class="pws-btn pws-btn--primary" (click)="save()" [disabled]="saving()">
+            {{ 'projectWorkspace.actionSave' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

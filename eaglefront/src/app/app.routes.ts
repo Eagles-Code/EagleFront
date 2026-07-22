@@ -1442,6 +1442,25 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'projects/new',
+        loadComponent: () =>
+          import('./features/projects/add-edit-project/add-edit-project.component').then(
+            (m) => m.AddEditProjectComponent,
+          ),
+      },
+      {
+        path: 'projects/:publicId/edit',
+        loadComponent: () =>
+          import('./features/projects/add-edit-project/add-edit-project.component').then(
+            (m) => m.AddEditProjectComponent,
+          ),
+      },
+      {
+        path: 'projects',
+        loadChildren: () =>
+          import('./features/projects/project-workspace.routes').then((m) => m.PROJECT_WORKSPACE_ROUTES),
+      },
+      {
         path: 'hr/departments/new',
         loadComponent: () =>
           import('./features/hr/add-edit-department/add-edit-department.component').then(

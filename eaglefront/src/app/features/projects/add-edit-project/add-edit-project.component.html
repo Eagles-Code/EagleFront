@@ -1,0 +1,283 @@
+<div class="ape-page" [attr.data-locale]="lang()">
+  @if (!canAccessPage()) {
+    <div class="ape-banner ape-banner--warn" role="status">
+      {{ 'projectForm.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="ape-masthead">
+      <p class="ape-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
+      <h1 class="ape-masthead__title">{{ pageTitleKey() | translate }}</h1>
+      <p class="ape-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
+    </header>
+
+    @if (error()) {
+      <div class="ape-banner ape-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="ape-banner ape-banner--ok" role="status">{{ success() }}</div>
+    }
+
+    @if (catalogLoading()) {
+      <p class="ape-loading">{{ 'projectForm.loadingCatalogs' | translate }}</p>
+    } @else {
+      <div class="ape-layout" [formGroup]="form">
+        <div class="ape-main">
+          @if (detailLoading()) {
+            <p class="ape-loading">{{ 'projectForm.loadingDetail' | translate }}</p>
+          }
+
+          <section class="ape-card">
+            <div class="ape-card__head">
+              <h2 class="ape-card__title">{{ 'projectForm.sectionBasic' | translate }}</h2>
+              <span class="ape-card__icon" aria-hidden="true">
+                <span class="material-symbols-outlined" translate="no">description</span>
+              </span>
+            </div>
+            <div class="ape-grid">
+              @if (!isCreate()) {
+                <label class="ape-field ape-field--full">
+                  <span class="ape-field__label">{{ 'projectForm.projectCode' | translate }}</span>
+                  <input type="text" class="ape-input ape-input--readonly" formControlName="code" readonly />
+                </label>
+              }
+              <label class="ape-field ape-field--full">
+                <span class="ape-field__label">{{ 'projectForm.projectName' | translate }} *</span>
+                <input
+                  type="text"
+                  class="ape-input"
+                  formControlName="nameAr"
+                  [attr.placeholder]="'projectForm.nameArPlaceholder' | translate"
+                />
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.nameAr"
+                  [errorKeys]="{ required: 'projectForm.validation.nameArRequired' }"
+                />
+              </label>
+              <label class="ape-field ape-field--full ape-field--secondary">
+                <span class="ape-field__label">{{ 'projectForm.nameEn' | translate }} *</span>
+                <input
+                  type="text"
+                  class="ape-input"
+                  formControlName="nameEn"
+                  [attr.placeholder]="'projectForm.nameEnPlaceholder' | translate"
+                />
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.nameEn"
+                  [errorKeys]="{ required: 'projectForm.validation.nameEnRequired' }"
+                />
+              </label>
+              <label class="ape-field ape-field--full">
+                <span class="ape-field__label">{{ 'projectForm.description' | translate }}</span>
+                <textarea
+                  class="ape-input ape-textarea"
+                  rows="4"
+                  formControlName="description"
+                  [attr.placeholder]="'projectForm.descriptionPlaceholder' | translate"
+                ></textarea>
+              </label>
+            </div>
+          </section>
+
+          <section class="ape-card">
+            <div class="ape-card__head">
+              <h2 class="ape-card__title">{{ 'projectForm.sectionTimeline' | translate }}</h2>
+              <span class="ape-card__icon" aria-hidden="true">
+                <span class="material-symbols-outlined" translate="no">calendar_month</span>
+              </span>
+            </div>
+            <div class="ape-grid ape-grid--2">
+              <label class="ape-field">
+                <span class="ape-field__label">{{ 'projectForm.plannedStartDate' | translate }}</span>
+                <input type="date" class="ape-input" formControlName="plannedStartDate" />
+              </label>
+              <label class="ape-field">
+                <span class="ape-field__label">{{ 'projectForm.plannedEndDate' | translate }}</span>
+                <input type="date" class="ape-input" formControlName="plannedEndDate" />
+              </label>
+            </div>
+          </section>
+
+          <section class="ape-card ape-card--required">
+            <div class="ape-card__head">
+              <h2 class="ape-card__title">{{ 'projectForm.sectionRequired' | translate }}</h2>
+              <span class="ape-card__icon" aria-hidden="true">
+                <span class="material-symbols-outlined" translate="no">tune</span>
+              </span>
+            </div>
+            <p class="ape-card__subtitle">{{ 'projectForm.sectionRequiredSubtitle' | translate }}</p>
+            <div class="ape-grid">
+              <label class="ape-field">
+                <span class="ape-field__label">{{ 'projectForm.branch' | translate }} *</span>
+                <select class="ape-input" formControlName="branchPublicId">
+                  <option value="">{{ 'projectForm.branchPlaceholder' | translate }}</option>
+                  @for (b of branches(); track b.publicId) {
+                    <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+                  }
+                </select>
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.branchPublicId"
+                  [errorKeys]="{ required: 'projectForm.validation.branchRequired' }"
+                />
+              </label>
+              <label class="ape-field">
+                <span class="ape-field__label">{{ 'projectForm.client' | translate }} *</span>
+                <select class="ape-input" formControlName="clientPartnerPublicId">
+                  <option value="">{{ 'projectForm.clientPlaceholder' | translate }}</option>
+                  @for (c of clients(); track c.publicId) {
+                    <option [value]="c.publicId">{{ clientLabel(c) }}</option>
+                  }
+                </select>
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.clientPartnerPublicId"
+                  [errorKeys]="{ required: 'projectForm.validation.clientRequired' }"
+                />
+              </label>
+              <label class="ape-field">
+                <span class="ape-field__label">{{ 'projectForm.projectManager' | translate }} *</span>
+                <select class="ape-input" formControlName="projectManagerEmployeePublicId">
+                  <option value="">{{ 'projectForm.projectManagerPlaceholder' | translate }}</option>
+                  @for (e of employees(); track e.publicId) {
+                    <option [value]="e.publicId">{{ employeeLabel(e) }}</option>
+                  }
+                </select>
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.projectManagerEmployeePublicId"
+                  [errorKeys]="{ required: 'projectForm.validation.projectManagerRequired' }"
+                />
+              </label>
+              <label class="ape-field">
+                <span class="ape-field__label">{{ 'projectForm.currency' | translate }}</span>
+                <div class="ape-input ape-input--readonly">{{ defaultCurrencyDisplay() }}</div>
+                <span class="ape-field__hint">{{ 'projectForm.currencyDefaultHint' | translate }}</span>
+              </label>
+              <label class="ape-field">
+                <span class="ape-field__label">{{ 'projectForm.billingMethod' | translate }} *</span>
+                <select class="ape-input" formControlName="billingMethod">
+                  @for (m of billingMethods; track m.value) {
+                    <option [value]="m.value">{{ m.labelKey | translate }}</option>
+                  }
+                </select>
+              </label>
+              <label class="ape-field">
+                <span class="ape-field__label">{{ 'projectForm.parentCostCenter' | translate }}</span>
+                <select class="ape-input" formControlName="parentCostCenterPublicId">
+                  <option value="">{{ 'projectForm.parentCostCenterPlaceholder' | translate }}</option>
+                  @for (cc of costCenters(); track cc.publicId) {
+                    <option [value]="cc.publicId">{{ costCenterLabel(cc) }}</option>
+                  }
+                </select>
+              </label>
+              <label class="ape-field ape-field--full">
+                <span class="ape-field__label">{{ 'projectForm.contractValue' | translate }} *</span>
+                <div class="ape-money-input">
+                  <span class="ape-money-input__prefix">{{ currencyPrefix() }}</span>
+                  <input type="number" class="ape-input" formControlName="contractValue" min="0" step="0.01" />
+                </div>
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.contractValue"
+                  [errorKeys]="{
+                    required: 'projectForm.validation.contractValueRequired',
+                    min: 'projectForm.validation.contractValueMin'
+                  }"
+                />
+              </label>
+            </div>
+          </section>
+
+          @if (!isCreate()) {
+            <section class="ape-card">
+              <div class="ape-card__head">
+                <h2 class="ape-card__title">{{ 'projectForm.sectionEditOnly' | translate }}</h2>
+                <span class="ape-card__icon" aria-hidden="true">
+                  <span class="material-symbols-outlined" translate="no">trending_up</span>
+                </span>
+              </div>
+              <div class="ape-grid ape-grid--2">
+                <label class="ape-field">
+                  <span class="ape-field__label">{{ 'projectForm.actualStartDate' | translate }}</span>
+                  <input type="date" class="ape-input" formControlName="actualStartDate" />
+                </label>
+                <label class="ape-field">
+                  <span class="ape-field__label">{{ 'projectForm.actualEndDate' | translate }}</span>
+                  <input type="date" class="ape-input" formControlName="actualEndDate" />
+                </label>
+                <label class="ape-field">
+                  <span class="ape-field__label">{{ 'projectForm.completionPercentage' | translate }} *</span>
+                  <input type="number" class="ape-input" formControlName="completionPercentage" min="0" max="100" step="0.1" />
+                  <app-form-field-footer
+                    [forceShow]="showFieldErrors()"
+                    [control]="form.controls.completionPercentage"
+                    [errorKeys]="{
+                      required: 'projectForm.validation.completionRequired',
+                      min: 'projectForm.validation.completionMin',
+                      max: 'projectForm.validation.completionMax'
+                    }"
+                  />
+                </label>
+              </div>
+            </section>
+          }
+        </div>
+
+        <aside class="ape-aside">
+          <section class="ape-card ape-budget">
+            <div class="ape-card__head">
+              <h2 class="ape-card__title">{{ 'projectForm.sectionBudget' | translate }}</h2>
+              <span class="ape-card__icon" aria-hidden="true">
+                <span class="material-symbols-outlined" translate="no">payments</span>
+              </span>
+            </div>
+            <label class="ape-field">
+              <span class="ape-field__label">{{ 'projectForm.totalBudget' | translate }}</span>
+              <div class="ape-money-input">
+                <span class="ape-money-input__prefix">{{ currencyPrefix() }}</span>
+                <input type="number" class="ape-input" formControlName="costCenterAnnualBudget" min="0" step="0.01" />
+              </div>
+            </label>
+            <div class="ape-info-box">
+              <span class="material-symbols-outlined" translate="no">info</span>
+              <p>{{ 'projectForm.costCenterInfo' | translate }}</p>
+            </div>
+          </section>
+
+          <section class="ape-promo">
+            <div class="ape-promo__visual" aria-hidden="true"></div>
+            <div class="ape-promo__caption">
+              <h2 class="ape-promo__title">{{ 'projectForm.promoTitle' | translate }}</h2>
+            </div>
+          </section>
+
+          <div class="ape-actions">
+            <button
+              type="button"
+              class="ape-btn ape-btn--primary"
+              [disabled]="!hasSavePermission() || saving() || catalogLoading() || detailLoading()"
+              (click)="save()"
+            >
+              <span class="material-symbols-outlined" translate="no">check</span>
+              {{ 'projectForm.save' | translate }}
+            </button>
+            @if (!isCreate() && publicId()) {
+              <a
+                class="ape-btn ape-btn--outline"
+                [routerLink]="['/app/projects', publicId(), 'overview']"
+              >
+                <span class="material-symbols-outlined" translate="no">dashboard</span>
+                {{ 'projectForm.openWorkspace' | translate }}
+              </a>
+            }
+            <button type="button" class="ape-btn ape-btn--outline" [disabled]="saving()" (click)="cancel()">
+              {{ 'projectForm.cancel' | translate }}
+            </button>
+          </div>
+        </aside>
+      </div>
+    }
+  }
+</div>

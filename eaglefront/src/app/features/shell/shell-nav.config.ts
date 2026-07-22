@@ -55,6 +55,7 @@ import {
   CRM_OPPORTUNITY_PERMISSIONS,
   CRM_REPORT_PERMISSIONS,
 } from '../../core/crm/crm-lead-permissions';
+import { PROJECT_PERMISSIONS } from '../../core/projects/project-permissions';
 
 export interface ShellNavItem {
   path: string;
@@ -257,6 +258,18 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
           'Core.DeviceSettings.View',
           'core.device-settings.view',
         ],
+      },
+    ],
+  },
+  {
+    id: 'projects',
+    labelKey: 'shell.nav.sections.projects',
+    items: [
+      {
+        path: '/app/projects',
+        labelKey: 'shell.nav.items.projects',
+        icon: 'folder_special',
+        viewPermission: PROJECT_PERMISSIONS.view,
       },
     ],
   },
@@ -751,6 +764,9 @@ export function urlMatchesNavItem(url: string, item: ShellNavItem): boolean {
 
 export function findSectionIdForUrl(url: string): string | null {
   const normalized = normalizeUrlPath(url);
+  if (normalized === '/app/projects' || normalized.startsWith('/app/projects/')) {
+    return 'projects';
+  }
   if (normalized === '/app/crm' || normalized.startsWith('/app/crm/')) {
     return 'crm';
   }

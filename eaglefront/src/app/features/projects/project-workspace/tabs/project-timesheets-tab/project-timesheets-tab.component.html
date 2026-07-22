@@ -1,0 +1,302 @@
+<div class="pws-page" [attr.data-locale]="i18n.lang()">
+  @if (loading()) {
+    <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+  } @else if (error()) {
+    <p class="pws-error">{{ error() }}</p>
+  } @else {
+    <header class="pws-page-header">
+      <div class="pws-page-header__text">
+        <h1 class="pws-page-header__title">{{ 'projectWorkspace.timesheetsTitle' | translate }}</h1>
+        @if (projectLabel()) {
+          <p class="timesheets-project-link">
+            <span class="material-symbols-outlined" translate="no">folder_special</span>
+            {{ 'projectWorkspace.fieldProject' | translate }}: {{ projectLabel() }}
+          </p>
+        }
+        <p class="pws-page-header__subtitle">{{ 'projectWorkspace.subtitle' | translate }}</p>
+      </div>
+      <div class="pws-page-header__actions">
+        <button
+          type="button"
+          class="pws-filter-pill"
+          [class.pws-filter-pill--active]="viewMode() === 'week'"
+          (click)="viewMode.set('week')"
+        >
+          {{ 'projectWorkspace.viewWeek' | translate }}
+        </button>
+        <button
+          type="button"
+          class="pws-filter-pill"
+          [class.pws-filter-pill--active]="viewMode() === 'month'"
+          (click)="viewMode.set('month')"
+        >
+          {{ 'projectWorkspace.viewMonth' | translate }}
+        </button>
+        @if (viewMode() === 'week') {
+          <button type="button" class="pws-btn pws-btn--outline pws-btn--sm pws-week-nav" (click)="prevWeek()" [attr.aria-label]="'projectWorkspace.navPrevWeek' | translate">
+            <span class="material-symbols-outlined pws-week-nav__icon" translate="no">chevron_right</span>
+          </button>
+          <button type="button" class="pws-btn pws-btn--outline pws-btn--sm pws-week-nav" (click)="nextWeek()" [attr.aria-label]="'projectWorkspace.navNextWeek' | translate">
+            <span class="material-symbols-outlined pws-week-nav__icon" translate="no">chevron_left</span>
+          </button>
+        }
+        @if (canEdit()) {
+          <button type="button" class="pws-btn pws-btn--secondary" (click)="openCreate()">
+            {{ 'projectWorkspace.actionAdd' | translate }}
+          </button>
+          <button type="button" class="pws-btn pws-btn--primary" (click)="submitAllDrafts()" [disabled]="draftCount() === 0">
+            {{ 'projectWorkspace.actionSubmitTimesheet' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    <div class="pws-layout-sidebar">
+      <aside class="pws-sidebar-panel">
+        <h2 class="pws-sidebar-panel__title">{{ 'projectWorkspace.timesheetsStaffList' | translate }}</h2>
+        <ul class="timesheets-staff-list">
+          @for (s of staff(); track s.publicId) {
+            <li class="timesheets-staff-list__item">
+              <span class="timesheets-staff-list__name">{{ allocationStaffLabel(s) }}</span>
+              <span class="timesheets-staff-list__pct">{{ s.allocationPercentage | number: '1.0-0' }}%</span>
+            </li>
+          } @empty {
+            <li class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</li>
+          }
+        </ul>
+      </aside>
+
+      <section class="pws-card timesheets-main">
+        @if (viewMode() === 'week') {
+          <div class="week-cal">
+            <div class="week-cal__header">
+              <div class="week-cal__corner"></div>
+              @for (day of weekDays(); track day) {
+                <div class="week-cal__day-label">{{ dayLabel(day) }}</div>
+              }
+            </div>
+            <div class="week-cal__body">
+              <div class="week-cal__times">
+                @for (hour of gridHours; track hour) {
+                  <div class="week-cal__time">{{ hour }}</div>
+                }
+              </div>
+              <div class="week-cal__columns">
+                @for (day of weekDays(); track day) {
+                  <div class="week-cal__column">
+                    @for (hour of gridHours; track hour) {
+                      <div class="week-cal__slot"></div>
+                    }
+                    @for (entry of entriesForDay(day); track entry.publicId; let entryIndex = $index) {
+                      @let dayEntries = entriesForDay(day);
+                      @let blockStyle = entryBlockStyle(entry, dayEntries, entryIndex);
+                      <div
+                        class="week-cal__entry"
+                        [style.top]="blockStyle.top"
+                        [style.height]="blockStyle.height"
+                        [style.background-color]="blockStyle.backgroundColor"
+                      >
+                        <span class="week-cal__entry-hours">{{ entry.hours | number: '1.0-1' }}h</span>
+                        <span class="week-cal__entry-task" [title]="entryTaskLabel(entry)">{{ entryTaskLabel(entry) }}</span>
+                        @if (entry.hours >= 3) {
+                          <span class="week-cal__entry-staff">{{ entryStaffLabel(entry) }}</span>
+                        }
+                        <span class="week-cal__entry-status">{{ statusLabel(entry.approvalStatus) }}</span>
+                        <div class="week-cal__entry-actions">
+                          @if (canEdit() && entry.approvalStatus === TimesheetStatus.Draft) {
+                            <button
+                              type="button"
+                              class="week-cal__entry-btn"
+                              [title]="'projectWorkspace.actionSubmit' | translate"
+                              (click)="submit(entry.publicId)"
+                            >
+                              <span class="material-symbols-outlined" translate="no">send</span>
+                            </button>
+                          }
+                          @if (canApprove() && entry.approvalStatus === TimesheetStatus.PendingApproval) {
+                            <button
+                              type="button"
+                              class="week-cal__entry-btn"
+                              [title]="'projectWorkspace.actionApprove' | translate"
+                              (click)="approve(entry.publicId)"
+                            >
+                              <span class="material-symbols-outlined" translate="no">check</span>
+                            </button>
+                            <button
+                              type="button"
+                              class="week-cal__entry-btn"
+                              [title]="'projectWorkspace.actionReject' | translate"
+                              (click)="reject(entry.publicId)"
+                            >
+                              <span class="material-symbols-outlined" translate="no">close</span>
+                            </button>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        } @else {
+          <div class="pws-table-wrap">
+            <table class="pws-table">
+              <thead>
+                <tr>
+                  <th>{{ 'projectWorkspace.colDate' | translate }}</th>
+                  <th>{{ 'projectWorkspace.fieldTask' | translate }}</th>
+                  <th>{{ 'projectWorkspace.fieldStaff' | translate }}</th>
+                  <th>{{ 'projectWorkspace.colStatus' | translate }}</th>
+                  <th>{{ 'projectWorkspace.colHours' | translate }}</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rowsForView(); track row.publicId) {
+                  <tr>
+                    <td>{{ row.workDate }}</td>
+                    <td>{{ entryTaskLabel(row) }}</td>
+                    <td>{{ entryStaffLabel(row) }}</td>
+                    <td>
+                      <span class="pws-badge" [class]="statusBadgeClass(row.approvalStatus)">
+                        {{ statusLabel(row.approvalStatus) }}
+                      </span>
+                    </td>
+                    <td>{{ row.hours | number: '1.0-1' }}</td>
+                    <td>
+                      <div class="pws-table__actions">
+                        @if (canEdit() && row.approvalStatus === TimesheetStatus.Draft) {
+                          <button type="button" class="pws-btn pws-btn--secondary pws-btn--sm" (click)="submit(row.publicId)">
+                            {{ 'projectWorkspace.actionSubmit' | translate }}
+                          </button>
+                        }
+                        @if (canApprove() && row.approvalStatus === TimesheetStatus.PendingApproval) {
+                          <button type="button" class="pws-btn pws-btn--secondary pws-btn--sm" (click)="approve(row.publicId)">
+                            {{ 'projectWorkspace.actionApprove' | translate }}
+                          </button>
+                          <button type="button" class="pws-btn pws-btn--secondary pws-btn--sm" (click)="reject(row.publicId)">
+                            {{ 'projectWorkspace.actionReject' | translate }}
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="6" class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    </div>
+
+    <footer class="pws-stat-grid timesheets-stats">
+      <article class="pws-stat-card">
+        <div class="pws-stat-card__row">
+          <div>
+            <p class="pws-stat-card__label">{{ 'projectWorkspace.statWeeklyHours' | translate }}</p>
+            <p class="pws-stat-card__value">{{ weekTotalHours() | number: '1.0-1' }}</p>
+          </div>
+          <div class="pws-stat-card__icon">
+            <span class="material-symbols-outlined">schedule</span>
+          </div>
+        </div>
+      </article>
+      <article class="pws-stat-card">
+        <div class="pws-stat-card__row">
+          <div>
+            <p class="pws-stat-card__label">{{ 'projectWorkspace.statCompletedTasks' | translate }}</p>
+            <p class="pws-stat-card__value">{{ completedTasksCount() }}</p>
+          </div>
+          <div class="pws-stat-card__icon">
+            <span class="material-symbols-outlined">task_alt</span>
+          </div>
+        </div>
+      </article>
+      <article class="pws-stat-card">
+        <div class="pws-stat-card__row">
+          <div>
+            <p class="pws-stat-card__label">{{ 'projectWorkspace.statAvgHours' | translate }}</p>
+            <p class="pws-stat-card__value">{{ avgHours() | number: '1.0-1' }}</p>
+          </div>
+          <div class="pws-stat-card__icon">
+            <span class="material-symbols-outlined">avg_time</span>
+          </div>
+        </div>
+      </article>
+      <article class="pws-stat-card">
+        <div class="pws-stat-card__row">
+          <div>
+            <p class="pws-stat-card__label">{{ 'projectWorkspace.statPendingApprovals' | translate }}</p>
+            <p class="pws-stat-card__value">{{ pendingApprovalsCount() }}</p>
+          </div>
+          <div class="pws-stat-card__icon">
+            <span class="material-symbols-outlined">pending_actions</span>
+          </div>
+        </div>
+      </article>
+    </footer>
+  }
+
+  @if (showModal()) {
+    <div class="pws-modal-backdrop" (click)="showModal.set(false)">
+      <div class="pws-modal" (click)="$event.stopPropagation()" [formGroup]="createForm">
+        <h3 class="pws-modal__title">{{ 'projectWorkspace.tabTimesheets' | translate }}</h3>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldTask' | translate }}</label>
+          <select class="pws-input" formControlName="taskPublicId">
+            @for (task of tasks(); track task.publicId) {
+              <option [value]="task.publicId">{{ taskLabel(task) }}</option>
+            }
+          </select>
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="createForm.controls.taskPublicId"
+            [errorKeys]="fieldErrors.guid"
+          />
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldStaff' | translate }}</label>
+          <select class="pws-input" formControlName="employeePublicId">
+            @for (option of staffOptions(); track option.employeePublicId) {
+              <option [value]="option.employeePublicId">{{ staffOptionLabel(option) }}</option>
+            }
+          </select>
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="createForm.controls.employeePublicId"
+            [errorKeys]="fieldErrors.guid"
+          />
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldDate' | translate }}</label>
+          <input class="pws-input" type="date" formControlName="workDate" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="createForm.controls.workDate"
+            [errorKeys]="fieldErrors.required"
+          />
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldHours' | translate }}</label>
+          <input class="pws-input" type="number" formControlName="hours" min="0.5" max="24" step="0.5" />
+          <app-form-field-footer
+            [forceShow]="showFieldErrors()"
+            [control]="createForm.controls.hours"
+            [errorKeys]="fieldErrors.hours"
+          />
+        </div>
+        <div class="pws-modal__actions">
+          <button type="button" class="pws-btn pws-btn--secondary" (click)="showModal.set(false)">
+            {{ 'projectWorkspace.actionCancel' | translate }}
+          </button>
+          <button type="button" class="pws-btn pws-btn--primary" (click)="save()">
+            {{ 'projectWorkspace.actionSave' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

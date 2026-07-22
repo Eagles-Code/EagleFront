@@ -13,6 +13,14 @@ import {
   shouldShowFieldError,
 } from './field-error.util';
 import { TranslatePipe } from '../i18n/translate.pipe';
+import { FORM_VALIDATION } from './form-validation.keys';
+
+const DEFAULT_FIELD_ERROR_KEYS: Record<string, string> = {
+  required: FORM_VALIDATION.requiredOnly.required,
+  min: FORM_VALIDATION.minZero.min,
+  max: FORM_VALIDATION.maxValue.max,
+  maxlength: FORM_VALIDATION.maxLength.maxlength,
+};
 
 @Component({
   selector: 'app-form-field-footer',
@@ -113,18 +121,24 @@ export class FormFieldFooterComponent {
   });
 
   protected errorMessageKey(key: string): string | null {
-    return this.errorKeys()[key] ?? null;
+    return this.errorKeys()[key] ?? DEFAULT_FIELD_ERROR_KEYS[key] ?? null;
   }
 
   protected errorParams(key: string): Record<string, string | number> | undefined {
-    if (key !== 'maxlength') {
-      return undefined;
+    const err = this.control()?.errors?.[key];
+    if (key === 'maxlength') {
+      const max =
+        err && typeof err === 'object' && 'requiredLength' in err
+          ? Number((err as { requiredLength: number }).requiredLength)
+          : this.maxLength();
+      return max != null ? { max } : undefined;
     }
-    const err = this.control()?.errors?.['maxlength'];
-    const max =
-      err && typeof err === 'object' && 'requiredLength' in err
-        ? Number((err as { requiredLength: number }).requiredLength)
-        : this.maxLength();
-    return max != null ? { max } : undefined;
+    if (key === 'max' && err && typeof err === 'object' && 'max' in err) {
+      return { max: Number((err as { max: number }).max) };
+    }
+    if (key === 'min' && err && typeof err === 'object' && 'min' in err) {
+      return { min: Number((err as { min: number }).min) };
+    }
+    return undefined;
   }
 }

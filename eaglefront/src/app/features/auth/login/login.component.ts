@@ -12,6 +12,7 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import type { LocaleId } from '../../../core/i18n/locale.util';
+import { NotificationSoundService } from '../../../core/notifications/notification-sound.service';
 import { ThemeService } from '../../../core/theme/theme.service';
 import type { ThemeId } from '../../../core/theme/theme.constants';
 
@@ -29,6 +30,7 @@ export class LoginComponent {
   private readonly branchLookup = inject(BranchLookupService);
   private readonly i18n = inject(I18nService);
   private readonly themeSvc = inject(ThemeService);
+  private readonly notificationSound = inject(NotificationSoundService);
 
   protected readonly appVersion = '0.0.0';
   protected readonly currentYear = new Date().getFullYear();
@@ -88,6 +90,7 @@ export class LoginComponent {
     }
     const raw = this.form.getRawValue();
     const branch = raw.branchPublicId.trim();
+    this.notificationSound.warmUp();
     this.pending.set(true);
     this.auth
       .login({

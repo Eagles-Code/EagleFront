@@ -22,6 +22,9 @@ export const FORM_VALIDATION = {
   minZero: {
     min: 'forms.validation.minZero',
   },
+  maxValue: {
+    max: 'forms.validation.max',
+  },
   email: {
     email: 'userForm.validation.emailInvalid',
   },

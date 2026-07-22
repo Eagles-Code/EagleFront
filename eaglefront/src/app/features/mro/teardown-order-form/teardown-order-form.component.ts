@@ -69,6 +69,7 @@ interface DraftPartLine {
   variantPublicId: string | null;
   qty: number;
   removedSerialNumber: string;
+  requiresSerial: boolean;
   persisted: boolean;
   linePublicId?: string;
 }
@@ -221,22 +222,28 @@ export class TeardownOrderFormComponent {
   }
 
   protected addProductLine(option: OpeningBalanceProductOption): void {
-    this.draftLines.update((lines) => [
-      ...lines,
-      {
-        id: `draft-${++draftLineSeq}`,
-        productPublicId: option.publicId,
-        productCode: option.code,
-        productNameAr: option.nameAr,
-        productNameEn: option.nameEn,
-        variantPublicId: null,
-        qty: 1,
-        removedSerialNumber: '',
-        persisted: false,
-      },
-    ]);
-    this.productSearch.set('');
-    this.productPickerOpen.set(false);
+    this.productsApi
+      .getByPublicId(option.publicId)
+      .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
+      .subscribe((product) => {
+        this.draftLines.update((lines) => [
+          ...lines,
+          {
+            id: `draft-${++draftLineSeq}`,
+            productPublicId: option.publicId,
+            productCode: option.code,
+            productNameAr: option.nameAr,
+            productNameEn: option.nameEn,
+            variantPublicId: null,
+            qty: 1,
+            removedSerialNumber: '',
+            requiresSerial: product?.hasSerial ?? false,
+            persisted: false,
+          },
+        ]);
+        this.productSearch.set('');
+        this.productPickerOpen.set(false);
+      });
   }
 
   protected addEmptyLine(): void {
@@ -281,9 +288,11 @@ export class TeardownOrderFormComponent {
               variantPublicId: x.componentVariantPublicId,
               qty: Math.max(1, Math.round(x.qty)),
               removedSerialNumber: '',
+              requiresSerial: false,
               persisted: false,
             }));
           this.draftLines.update((lines) => [...lines.filter((l) => l.persisted), ...newLines]);
+          this.markSerialRequirements(newLines.map((l) => l.productPublicId));
           this.info.set(this.i18n.translate('teardownOrderForm.bomLoaded'));
         },
         error: (err) => this.error.set(resolveTeardownOrderError(err, this.i18n)),
@@ -315,31 +324,40 @@ export class TeardownOrderFormComponent {
     const v = this.form.getRawValue();
     const existingId = this.editPublicId();
 
-    const createOrUse$ = existingId
-      ? of(existingId)
-      : this.api.createDraft({
-          branchPublicId: v.branchPublicId,
-          warehousePublicId: v.warehousePublicId,
-          parentAssetSerialPublicId: v.parentAssetSerialPublicId,
-          reason: Number(v.reason) as TeardownOrderReasonValue,
-          sourceBomPublicId: v.sourceBomPublicId || null,
-        });
-
-    createOrUse$
+    this.validatePendingLineSerials(pendingLines)
       .pipe(
-        switchMap((orderId) => {
-          if (pendingLines.length === 0) return of(orderId);
-          const payloads = pendingLines.flatMap((line) =>
-            Array.from({ length: line.qty }, () => ({
-              componentProductPublicId: line.productPublicId,
-              componentVariantPublicId: line.variantPublicId,
-              removedSerialNumber: line.removedSerialNumber.trim() || null,
-            })),
-          );
-          return from(payloads).pipe(
-            concatMap((payload) => this.api.addLine(orderId, payload)),
-            toArray(),
-            map(() => orderId),
+        switchMap((validationError) => {
+          if (validationError) {
+            this.error.set(validationError);
+            return EMPTY;
+          }
+
+          const createOrUse$ = existingId
+            ? of(existingId)
+            : this.api.createDraft({
+                branchPublicId: v.branchPublicId,
+                warehousePublicId: v.warehousePublicId,
+                parentAssetSerialPublicId: v.parentAssetSerialPublicId,
+                reason: Number(v.reason) as TeardownOrderReasonValue,
+                sourceBomPublicId: v.sourceBomPublicId || null,
+              });
+
+          return createOrUse$.pipe(
+            switchMap((orderId) => {
+              if (pendingLines.length === 0) return of(orderId);
+              const payloads = pendingLines.flatMap((line) =>
+                Array.from({ length: line.qty }, () => ({
+                  componentProductPublicId: line.productPublicId,
+                  componentVariantPublicId: line.variantPublicId,
+                  removedSerialNumber: line.removedSerialNumber.trim() || null,
+                })),
+              );
+              return from(payloads).pipe(
+                concatMap((payload) => this.api.addLine(orderId, payload)),
+                toArray(),
+                map(() => orderId),
+              );
+            }),
           );
         }),
         finalize(() => this.saving.set(false)),
@@ -347,9 +365,62 @@ export class TeardownOrderFormComponent {
       )
       .subscribe({
         next: (orderId) => {
+          if (!orderId) return;
           void this.router.navigate(['/app/mro/teardown-orders', orderId]);
         },
         error: (err) => this.error.set(resolveTeardownOrderError(err, this.i18n)),
+      });
+  }
+
+  private validatePendingLineSerials(lines: DraftPartLine[]) {
+    if (lines.length === 0) {
+      return of(null as string | null);
+    }
+    const missingTracked = lines.some((l) => l.requiresSerial && !l.removedSerialNumber.trim());
+    if (missingTracked) {
+      return of(this.i18n.translate('teardownOrderForm.validationPartSerialRequired'));
+    }
+
+    const unchecked = lines.filter((l) => !l.requiresSerial);
+    if (unchecked.length === 0) {
+      return of(null as string | null);
+    }
+
+    const unique = [...new Set(unchecked.map((l) => l.productPublicId))];
+    return forkJoin(
+      unique.map((id) =>
+        this.productsApi.getByPublicId(id).pipe(catchError(() => of(null))),
+      ),
+    ).pipe(
+      map((products) => {
+        const byId = new Map(products.filter(Boolean).map((p) => [p!.publicId, p!]));
+        const needsSerial = unchecked.some((line) => {
+          const product = byId.get(line.productPublicId);
+          return product?.hasSerial && !line.removedSerialNumber.trim();
+        });
+        return needsSerial
+          ? this.i18n.translate('teardownOrderForm.validationPartSerialRequired')
+          : null;
+      }),
+    );
+  }
+
+  private markSerialRequirements(productPublicIds: string[]): void {
+    const unique = [...new Set(productPublicIds.filter(Boolean))];
+    if (unique.length === 0) return;
+    forkJoin(unique.map((id) => this.productsApi.getByPublicId(id).pipe(catchError(() => of(null)))))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((products) => {
+        const serialById = new Map(
+          products.filter(Boolean).map((p) => [p!.publicId, p!.hasSerial] as const),
+        );
+        this.draftLines.update((lines) =>
+          lines.map((line) => {
+            const requiresSerial = serialById.get(line.productPublicId);
+            if (requiresSerial === undefined) return line;
+            return { ...line, requiresSerial };
+          }),
+        );
       });
   }
 
@@ -382,13 +453,16 @@ export class TeardownOrderFormComponent {
           if (!editable) {
             this.error.set(this.i18n.translate('teardownOrderForm.notEditable'));
           }
-          this.form.patchValue({
-            branchPublicId: detail.branchPublicId,
-            warehousePublicId: detail.warehousePublicId,
-            parentAssetSerialPublicId: detail.parentAssetSerialPublicId,
-            reason: detail.reason,
-            sourceBomPublicId: detail.sourceBomPublicId ?? '',
-          });
+          this.form.patchValue(
+            {
+              branchPublicId: detail.branchPublicId,
+              warehousePublicId: detail.warehousePublicId,
+              parentAssetSerialPublicId: detail.parentAssetSerialPublicId,
+              reason: detail.reason,
+              sourceBomPublicId: detail.sourceBomPublicId ?? '',
+            },
+            { emitEvent: false },
+          );
           if (!editable) this.form.disable();
           this.loadWarehouses(detail.branchPublicId);
           this.loadParentSerials(detail.warehousePublicId);
@@ -403,6 +477,7 @@ export class TeardownOrderFormComponent {
               variantPublicId: line.componentVariantPublicId ?? null,
               qty: 1,
               removedSerialNumber: line.removedSerialNumber ?? '',
+              requiresSerial: false,
               persisted: true,
             })),
           );
@@ -444,6 +519,7 @@ export class TeardownOrderFormComponent {
               productCode: p.code,
               productNameAr: p.nameAr,
               productNameEn: p.nameEn,
+              requiresSerial: p.hasSerial,
             };
           }),
         );

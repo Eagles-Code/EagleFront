@@ -1,0 +1,48 @@
+.pws-export-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.pws-export-menu__chevron {
+  font-size: 1.1rem;
+  transition: transform 0.15s ease;
+}
+
+.pws-export-menu--open .pws-export-menu__chevron {
+  transform: rotate(180deg);
+}
+
+.pws-export-menu__dropdown {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  inset-inline-end: 0;
+  z-index: 20;
+  min-width: 11rem;
+  padding: 0.35rem;
+  border-radius: 0.75rem;
+  background: var(--md-sys-color-surface-container, #fff);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline, #79747e) 24%, transparent);
+}
+
+.pws-export-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: start;
+}
+
+.pws-export-menu__item:hover {
+  background: color-mix(in srgb, var(--md-sys-color-primary, #1a365d) 8%, transparent);
+}
+
+.pws-export-menu__item .material-symbols-outlined {
+  font-size: 1.1rem;
+}

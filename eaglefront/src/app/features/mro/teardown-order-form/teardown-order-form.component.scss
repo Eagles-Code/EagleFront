@@ -170,6 +170,14 @@
 .mro-line-sub {
   font-size: 0.75rem;
   color: tr.$tr-muted;
+
+  &--warn {
+    color: #b45309;
+  }
+}
+
+.mro-inline-input--required {
+  border-color: color-mix(in srgb, #b45309 45%, var(--color-outline-variant));
 }
 
 .mro-inline-input,

@@ -195,6 +195,14 @@
   border-inline-start: 3px solid var(--color-primary);
 }
 
+.nc-table__row--clickable {
+  cursor: pointer;
+}
+
+.nc-table__row--clickable:hover td {
+  background: color-mix(in srgb, var(--color-on-surface) 4%, transparent);
+}
+
 .nc-table__empty {
   text-align: center;
   color: var(--color-on-surface-variant);

@@ -13,7 +13,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiBusinessError } from '../../core/errors/api-business.error';
-import { catchError, finalize, forkJoin, of, switchMap, tap, throwError, type Observable } from 'rxjs';
+import { catchError, finalize, forkJoin, merge, of, switchMap, tap, throwError, type Observable } from 'rxjs';
 import { AccountsService } from '../../core/accounting/accounts.service';
 import { ACCOUNTING_SETTING_PERMISSIONS } from '../../core/accounting/report-permissions';
 import { AccountingSettingsService } from '../../core/accounting/accounting-settings.service';
@@ -110,6 +110,32 @@ export class AccountingSettingsComponent {
   protected readonly fiscalYear = signal<FiscalYearDetailDto | null>(null);
   protected readonly defaultWarehouse = signal<WarehouseDetailDto | null>(null);
   protected readonly lastSavedAt = signal<Date | null>(null);
+  protected readonly integrationFormTick = signal(0);
+
+  protected readonly integrationItems = computed(() => {
+    this.integrationFormTick();
+    const values = this.form.getRawValue();
+    return [
+      {
+        key: 'sales',
+        icon: 'receipt_long',
+        labelKey: 'accountingSettings.autoPostSales',
+        autoPostEnabled: values.autoPostSalesInvoices,
+      },
+      {
+        key: 'purchases',
+        icon: 'shopping_cart',
+        labelKey: 'accountingSettings.autoPostPurchase',
+        autoPostEnabled: values.autoPostPurchaseInvoices,
+      },
+      {
+        key: 'payroll',
+        icon: 'groups',
+        labelKey: 'accountingSettings.autoPostPayroll',
+        autoPostEnabled: values.autoPostPayroll,
+      },
+    ] as const;
+  });
 
   protected readonly decimalPlaceOptions = DECIMAL_PLACE_OPTIONS;
   protected readonly WarehouseCostingMethod = WarehouseCostingMethod;
@@ -144,6 +170,9 @@ export class AccountingSettingsComponent {
     defaultSalesReturnAccountPublicId: [''],
     defaultPurchaseAccountPublicId: [''],
     defaultPurchaseReturnAccountPublicId: [''],
+    defaultGrniAccountPublicId: [''],
+    defaultCommissionExpenseAccountPublicId: [''],
+    defaultCommissionPayableAccountPublicId: [''],
     maintenanceRevenueAccountPublicId: [''],
     maintenanceCogsAccountPublicId: [''],
     maintenanceInventoryAccountPublicId: [''],
@@ -182,6 +211,14 @@ export class AccountingSettingsComponent {
       this.form.controls.defaultCurrencyPublicId.valueChanges
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe((id) => this.loadCurrencyDetail(id));
+
+      merge(
+        this.form.controls.autoPostSalesInvoices.valueChanges,
+        this.form.controls.autoPostPurchaseInvoices.valueChanges,
+        this.form.controls.autoPostPayroll.valueChanges,
+      )
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.integrationFormTick.update((n) => n + 1));
     });
   }
 
@@ -215,6 +252,10 @@ export class AccountingSettingsComponent {
 
   protected autoPostTogglesDisabled(): boolean {
     return !this.hasEditPermission() || !this.canEditCoreSettings();
+  }
+
+  protected autoPostSystemSettingsHintVisible(): boolean {
+    return this.hasEditPermission() && !this.canEditCoreSettings();
   }
 
   protected fiscalYearLocked(): boolean {
@@ -358,6 +399,9 @@ export class AccountingSettingsComponent {
       defaultSalesReturnAccountPublicId: raw.defaultSalesReturnAccountPublicId || null,
       defaultPurchaseAccountPublicId: raw.defaultPurchaseAccountPublicId || null,
       defaultPurchaseReturnAccountPublicId: raw.defaultPurchaseReturnAccountPublicId || null,
+      defaultGrniAccountPublicId: raw.defaultGrniAccountPublicId || null,
+      defaultCommissionExpenseAccountPublicId: raw.defaultCommissionExpenseAccountPublicId || null,
+      defaultCommissionPayableAccountPublicId: raw.defaultCommissionPayableAccountPublicId || null,
       maintenanceRevenueAccountPublicId: raw.maintenanceRevenueAccountPublicId || null,
       maintenanceCogsAccountPublicId: raw.maintenanceCogsAccountPublicId || null,
       maintenanceInventoryAccountPublicId: raw.maintenanceInventoryAccountPublicId || null,
@@ -804,6 +848,7 @@ export class AccountingSettingsComponent {
       },
       { emitEvent: false },
     );
+    this.integrationFormTick.update((n) => n + 1);
   }
 
   private patchLedgerParentSystemSettings(items: { key: string; value: string | null }[]): void {
@@ -844,6 +889,9 @@ export class AccountingSettingsComponent {
       defaultSalesReturnAccountPublicId: dto.defaultSalesReturnAccountPublicId ?? '',
       defaultPurchaseAccountPublicId: dto.defaultPurchaseAccountPublicId ?? '',
       defaultPurchaseReturnAccountPublicId: dto.defaultPurchaseReturnAccountPublicId ?? '',
+      defaultGrniAccountPublicId: dto.defaultGrniAccountPublicId ?? '',
+      defaultCommissionExpenseAccountPublicId: dto.defaultCommissionExpenseAccountPublicId ?? '',
+      defaultCommissionPayableAccountPublicId: dto.defaultCommissionPayableAccountPublicId ?? '',
       maintenanceRevenueAccountPublicId: dto.maintenanceRevenueAccountPublicId ?? '',
       maintenanceCogsAccountPublicId: dto.maintenanceCogsAccountPublicId ?? '',
       maintenanceInventoryAccountPublicId: dto.maintenanceInventoryAccountPublicId ?? '',

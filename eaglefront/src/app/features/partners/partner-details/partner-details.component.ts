@@ -32,6 +32,7 @@ import type {
 import { PartnerAddressesService } from '../../../core/partners/partner-addresses.service';
 import { PartnerContactsService } from '../../../core/partners/partner-contacts.service';
 import { PartnerPriceListsService } from '../../../core/partners/partner-price-lists.service';
+import { PARTNER_LEDGER_PERMISSIONS, authHasPartnerLedgerPermission } from '../../../core/accounting/partner-ledger-permissions';
 import { PARTNERS_PARTNER_PERMISSIONS } from '../../../core/partners/partners-permissions';
 import { PartnersService } from '../../../core/partners/partners.service';
 import { PriceListsService } from '../../../core/price-lists/price-lists.service';
@@ -220,6 +221,10 @@ export class PartnerDetailsComponent extends BaseReportComponent {
     return Boolean(this.detail()?.ledgerAccountPublicId?.trim());
   }
 
+  protected canViewPartnerLedger(): boolean {
+    return authHasPartnerLedgerPermission(this.auth, PARTNER_LEDGER_PERMISSIONS.view);
+  }
+
   protected viewStatement(): void {
     const ledgerId = this.detail()?.ledgerAccountPublicId?.trim();
     const branchId = this.tokenStore.getBranchPublicId() ?? '';
@@ -228,6 +233,17 @@ export class PartnerDetailsComponent extends BaseReportComponent {
     }
     void this.router.navigate(['/app/accounting-reports/account-statements', ledgerId], {
       queryParams: { branch: branchId },
+    });
+  }
+
+  protected viewPartnerLedger(): void {
+    const partnerId = this.detail()?.publicId?.trim();
+    const branchId = this.tokenStore.getBranchPublicId() ?? '';
+    if (!partnerId) {
+      return;
+    }
+    void this.router.navigate(['/app/accounting-reports/partner-ledger'], {
+      queryParams: { partnerPublicId: partnerId, branch: branchId || null },
     });
   }
 

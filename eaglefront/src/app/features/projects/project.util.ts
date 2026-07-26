@@ -183,6 +183,33 @@ export function resolveProjectWorkspaceError(err: unknown, i18n: I18nService): s
   });
 }
 
+export function resolveMyTasksError(err: unknown, i18n: I18nService): string {
+  if (err instanceof HttpErrorResponse) {
+    if (err.status === 404) {
+      return i18n.translate('myTasks.errorNotFound');
+    }
+    if (err.status === 0) {
+      return i18n.translate('myTasks.errorNetwork');
+    }
+  }
+  return resolveApiError(err, i18n, {
+    forbiddenKey: 'myTasks.errorForbidden',
+    fallbackKey: 'myTasks.errorGeneric',
+  });
+}
+
+export function resolveMyTimesheetError(err: unknown, i18n: I18nService): string {
+  if (err instanceof HttpErrorResponse) {
+    if (err.status === 0) {
+      return i18n.translate('myTimesheet.errorNetwork');
+    }
+  }
+  return resolveApiError(err, i18n, {
+    forbiddenKey: 'myTimesheet.errorForbidden',
+    fallbackKey: 'myTimesheet.errorGeneric',
+  });
+}
+
 export function projectWorkItemTypeLabel(type: ProjectWorkItemTypeValue, i18n: I18nService): string {
   switch (type) {
     case ProjectWorkItemType.Phase:

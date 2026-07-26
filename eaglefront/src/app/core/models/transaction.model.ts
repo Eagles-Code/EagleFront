@@ -99,11 +99,39 @@ export interface TransactionAttachmentDto {
   uploadedAt: string;
 }
 
+export const FinancialCashInstrumentKind = {
+  Safe: 1,
+  Bank: 2,
+  Wallet: 3,
+} as const;
+
+export type FinancialCashInstrumentKindValue =
+  (typeof FinancialCashInstrumentKind)[keyof typeof FinancialCashInstrumentKind];
+
+export type CashInstrumentTypeFilter = 'safe' | 'bank' | 'wallet';
+
 export interface TreasuryCashReconciliationItemDto {
-  instrument: number;
+  instrument: FinancialCashInstrumentKindValue;
   publicId: string;
   code: string;
   name: string;
-  currentBalance: number;
+  branchPublicId: string | null;
   currencyId: number;
+  isActive: boolean;
+  openingBalance: number;
+  currentBalance: number;
+  sumOfAuditDeltas: number;
+  expectedCurrentBalance: number;
+  discrepancy: number;
+}
+
+export interface TreasuryCashInstrumentMovementItemDto {
+  publicId: string;
+  balanceBefore: number;
+  balanceAfter: number;
+  signedDelta: number;
+  operationKind: string;
+  createdAtUtc: string;
+  correlationId: string | null;
+  treasuryTransactionPublicId: string | null;
 }

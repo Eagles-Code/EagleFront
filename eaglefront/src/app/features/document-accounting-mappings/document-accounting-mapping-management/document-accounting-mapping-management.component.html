@@ -1,0 +1,112 @@
+<div class="dam-page">
+  @if (!hasViewPermission()) {
+    <div class="dam-banner dam-banner--warn" role="status">
+      {{ 'documentAccountingMappingManagement.noPermission' | translate }}
+    </div>
+  } @else {
+    <header class="dam-masthead">
+      <div class="dam-masthead__intro">
+        <h1 class="dam-masthead__title">{{ 'documentAccountingMappingManagement.pageTitle' | translate }}</h1>
+        <p class="dam-masthead__description">{{ 'documentAccountingMappingManagement.pageDescription' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="dam-btn dam-btn--primary"
+        [disabled]="!hasCreatePermission()"
+        (click)="openCreate()"
+      >
+        <span class="material-symbols-outlined" translate="no">add</span>
+        {{ 'documentAccountingMappingManagement.addMapping' | translate }}
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="dam-banner dam-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <div class="dam-toolbar surface-card">
+      <label class="dam-field">
+        <span class="dam-field__label">{{ 'documentAccountingMappingManagement.filterDocumentType' | translate }}</span>
+        <select class="dam-field__control" [value]="documentTypeFilter()" (change)="onDocumentTypeChange($any($event.target).value)">
+          <option value="">{{ 'documentAccountingMappingManagement.filterAllTypes' | translate }}</option>
+          @for (dt of documentTypes(); track dt.code) {
+            <option [value]="dt.code">{{ documentTypeLabel(dt.code) }}</option>
+          }
+        </select>
+      </label>
+      <label class="dam-field">
+        <span class="dam-field__label">{{ 'documentAccountingMappingManagement.filterBranch' | translate }}</span>
+        <select class="dam-field__control" [value]="branchFilter()" (change)="onBranchChange($any($event.target).value)">
+          <option value="">{{ 'documentAccountingMappingManagement.filterAllBranches' | translate }}</option>
+          @for (b of branches(); track b.publicId) {
+            <option [value]="b.publicId">{{ branchLabel(b.publicId) }}</option>
+          }
+        </select>
+      </label>
+      <label class="dam-field">
+        <span class="dam-field__label">{{ 'documentAccountingMappingManagement.filterStatus' | translate }}</span>
+        <select class="dam-field__control" [value]="statusFilter()" (change)="onStatusChange($any($event.target).value)">
+          <option value="all">{{ 'documentAccountingMappingManagement.statusAll' | translate }}</option>
+          <option value="active">{{ 'documentAccountingMappingManagement.statusActive' | translate }}</option>
+          <option value="inactive">{{ 'documentAccountingMappingManagement.statusInactive' | translate }}</option>
+        </select>
+      </label>
+      <button type="button" class="dam-btn dam-btn--outline" (click)="refresh()">
+        {{ 'documentAccountingMappingManagement.refresh' | translate }}
+      </button>
+    </div>
+
+    <div class="surface-card dam-table-wrap">
+      @if (loading()) {
+        <p class="dam-loading">{{ 'documentAccountingMappingManagement.loading' | translate }}</p>
+      } @else if (!rows().length) {
+        <p class="dam-empty">{{ 'documentAccountingMappingManagement.noData' | translate }}</p>
+      } @else {
+        <table class="dam-table">
+          <thead>
+            <tr>
+              <th>{{ 'documentAccountingMappingManagement.colDocumentType' | translate }}</th>
+              <th>{{ 'documentAccountingMappingManagement.colBranch' | translate }}</th>
+              <th>{{ 'documentAccountingMappingManagement.colPriority' | translate }}</th>
+              <th>{{ 'documentAccountingMappingManagement.colStatus' | translate }}</th>
+              <th>{{ 'documentAccountingMappingManagement.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of pageSlice().slice; track row.publicId) {
+              <tr>
+                <td>{{ documentTypeLabel(row.documentType) }}</td>
+                <td>{{ branchLabel(row.branchPublicId) }}</td>
+                <td>{{ row.priority }}</td>
+                <td>
+                  @if (row.isActive) {
+                    <span class="dam-badge dam-badge--active">{{ 'documentAccountingMappingManagement.statusActive' | translate }}</span>
+                  } @else {
+                    <span class="dam-badge dam-badge--inactive">{{ 'documentAccountingMappingManagement.statusInactive' | translate }}</span>
+                  }
+                </td>
+                <td class="dam-table__actions">
+                  <button type="button" class="dam-btn dam-btn--ghost" [disabled]="!hasEditPermission()" (click)="openEdit(row)">
+                    {{ 'documentAccountingMappingManagement.edit' | translate }}
+                  </button>
+                  <button type="button" class="dam-btn dam-btn--ghost dam-btn--danger" [disabled]="!hasDeletePermission()" (click)="confirmDelete(row)">
+                    {{ 'documentAccountingMappingManagement.delete' | translate }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (totalPages() > 1) {
+          <nav class="dam-pagination" aria-label="pagination">
+            @for (p of pageNumbers(); track p) {
+              <button type="button" class="dam-btn dam-btn--ghost" [class.dam-btn--active]="pageSlice().idx === p - 1" (click)="goPage(p - 1)">
+                {{ p }}
+              </button>
+            }
+          </nav>
+        }
+      }
+    </div>
+  }
+</div>

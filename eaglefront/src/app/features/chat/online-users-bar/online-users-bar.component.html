@@ -1,0 +1,4 @@
+<button type="button" class="chat-bar surface-card" (click)="barClick.emit()">
+  <span class="chat-bar__dot" aria-hidden="true"></span>
+  <span>{{ 'chat.onlineBar' | translate: { count: onlineCount() } }}</span>
+</button>

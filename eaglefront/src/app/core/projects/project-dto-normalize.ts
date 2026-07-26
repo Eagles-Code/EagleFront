@@ -38,6 +38,9 @@ import type {
   ProjectTaskDependencyListItemDto,
   ProjectTaskDetailDto,
   ProjectTaskListItemDto,
+  MyProjectTaskListItemDto,
+  MyProjectTimesheetEntryDto,
+  MyProjectTimesheetWeekDto,
   ProjectTimesheetDetailDto,
   ProjectTimesheetListItemDto,
   ProjectWorkItemDetailDto,
@@ -538,6 +541,22 @@ export function normalizeProjectTaskList(raw: unknown): ProjectTaskListItemDto[]
   return normalizeList(raw, normalizeProjectTaskListItem);
 }
 
+export function normalizeMyProjectTaskListItem(raw: unknown): MyProjectTaskListItemDto {
+  const base = normalizeProjectTaskListItem(raw);
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    ...base,
+    projectPublicId: guidField(o, 'projectPublicId', 'ProjectPublicId'),
+    projectCode: str(o, 'projectCode', 'ProjectCode'),
+    projectNameAr: str(o, 'projectNameAr', 'ProjectNameAr'),
+    projectNameEn: str(o, 'projectNameEn', 'ProjectNameEn'),
+  };
+}
+
+export function normalizeMyProjectTaskList(raw: unknown): MyProjectTaskListItemDto[] {
+  return normalizeList(raw, normalizeMyProjectTaskListItem);
+}
+
 export function normalizeProjectTaskDependencyListItem(raw: unknown): ProjectTaskDependencyListItemDto {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   return {
@@ -686,6 +705,38 @@ export function normalizeProjectTimesheetDetail(raw: unknown): ProjectTimesheetD
 
 export function normalizeProjectTimesheetList(raw: unknown): ProjectTimesheetListItemDto[] {
   return normalizeList(raw, normalizeProjectTimesheetListItem);
+}
+
+export function normalizeMyProjectTimesheetEntry(raw: unknown): MyProjectTimesheetEntryDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    publicId: guidField(o, 'publicId', 'PublicId'),
+    projectPublicId: guidField(o, 'projectPublicId', 'ProjectPublicId'),
+    projectCode: str(o, 'projectCode', 'ProjectCode'),
+    projectNameAr: str(o, 'projectNameAr', 'ProjectNameAr'),
+    projectNameEn: str(o, 'projectNameEn', 'ProjectNameEn'),
+    taskPublicId: guidField(o, 'taskPublicId', 'TaskPublicId'),
+    taskNameAr: str(o, 'taskNameAr', 'TaskNameAr'),
+    taskNameEn: str(o, 'taskNameEn', 'TaskNameEn'),
+    workDate: str(o, 'workDate', 'WorkDate'),
+    hours: num(o, 'hours', 'Hours', 0),
+    approvalStatus: parseApiEnum(
+      pickField(o, 'approvalStatus', 'ApprovalStatus'),
+      PROJECT_TIMESHEET_APPROVAL_STATUS_BY_NAME,
+      ProjectTimesheetApprovalStatus.Draft,
+    ),
+  };
+}
+
+export function normalizeMyProjectTimesheetWeek(raw: unknown): MyProjectTimesheetWeekDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const employeeRaw = pickField(o, 'employeePublicId', 'EmployeePublicId');
+  return {
+    employeePublicId: employeeRaw ? normalizeGuidString(String(employeeRaw)) : null,
+    weekStart: str(o, 'weekStart', 'WeekStart'),
+    weekEnd: str(o, 'weekEnd', 'WeekEnd'),
+    entries: normalizeList(pickField(o, 'entries', 'Entries'), normalizeMyProjectTimesheetEntry),
+  };
 }
 
 export function normalizeProjectSubcontractListItem(raw: unknown): ProjectSubcontractListItemDto {

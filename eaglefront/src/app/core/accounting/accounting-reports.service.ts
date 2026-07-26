@@ -13,6 +13,9 @@ import type {
   BalanceSheetDto,
   IncomeStatementDto,
   SimpleCashFlowDto,
+  BudgetSummaryReportDto,
+  PartnerLedgerReportDto,
+  QuarterlyFinancialSummaryReportDto,
 } from '../models/accounting-report.model';
 import type { CostCenterActivityReportDto } from '../models/cost-center.model';
 import {
@@ -25,6 +28,9 @@ import {
   normalizeBalanceSheet,
   normalizeIncomeStatement,
   normalizeSimpleCashFlow,
+  normalizeBudgetSummaryReport,
+  normalizePartnerLedgerReport,
+  normalizeQuarterlyFinancialSummaryReport,
 } from './accounting-report-dto-normalize';
 import { normalizeCostCenterActivityReport } from './cost-center-dto-normalize';
 
@@ -174,6 +180,62 @@ export class AccountingReportsService {
     return this.http.get<ApiResponse<unknown>>(`${this.base}/simple-cash-flow`, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizeSimpleCashFlow(raw)),
+    );
+  }
+
+  getBudgetSummary(
+    branchPublicId: string,
+    asOfDate?: string | null,
+    costCenterPublicId?: string | null,
+  ): Observable<BudgetSummaryReportDto> {
+    let params = new HttpParams().set('branchPublicId', branchPublicId);
+    const asOf = asOfDate?.trim();
+    if (asOf) {
+      params = params.set('asOfDate', asOf);
+    }
+    const ccId = costCenterPublicId?.trim();
+    if (ccId) {
+      params = params.set('costCenterPublicId', ccId);
+    }
+    return this.http.get<ApiResponse<unknown>>(`${this.base}/budget-summary`, { params }).pipe(
+      map(unwrapApiResponse),
+      map((raw) => normalizeBudgetSummaryReport(raw)),
+    );
+  }
+
+  getPartnerLedger(
+    partnerPublicId: string,
+    from: string,
+    to: string,
+    branchPublicId?: string | null,
+  ): Observable<PartnerLedgerReportDto> {
+    let params = new HttpParams()
+      .set('partnerPublicId', partnerPublicId.trim())
+      .set('from', from)
+      .set('to', to);
+    const branchId = branchPublicId?.trim();
+    if (branchId) {
+      params = params.set('branchPublicId', branchId);
+    }
+    return this.http.get<ApiResponse<unknown>>(`${this.base}/partner-ledger`, { params }).pipe(
+      map(unwrapApiResponse),
+      map((raw) => normalizePartnerLedgerReport(raw)),
+    );
+  }
+
+  getQuarterlyFinancialSummary(
+    branchPublicId: string,
+    year: number,
+    costCenterPublicId?: string | null,
+  ): Observable<QuarterlyFinancialSummaryReportDto> {
+    let params = new HttpParams().set('branchPublicId', branchPublicId).set('year', String(year));
+    const ccId = costCenterPublicId?.trim();
+    if (ccId) {
+      params = params.set('costCenterPublicId', ccId);
+    }
+    return this.http.get<ApiResponse<unknown>>(`${this.base}/quarterly-financial-summary`, { params }).pipe(
+      map(unwrapApiResponse),
+      map((raw) => normalizeQuarterlyFinancialSummaryReport(raw)),
     );
   }
 }

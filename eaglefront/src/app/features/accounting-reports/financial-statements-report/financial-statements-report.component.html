@@ -161,16 +161,34 @@
 
       <section class="surface-card" style="margin-top: var(--space-lg)">
         <h3>{{ 'financialStatements.chartTitle' | translate }}</h3>
-        <div class="rep-chart-placeholder">{{ 'financialStatements.chartPlaceholder' | translate }}</div>
-        <div class="rep-bar-chart">
-          @for (q of ['Q1', 'Q2', 'Q3', 'Q4']; track q) {
-            <div class="rep-bar-chart__col">
-              <div class="rep-bar-chart__bar" style="height: 40%"></div>
-              <div class="rep-bar-chart__bar rep-bar-chart__bar--muted" style="height: 25%"></div>
-              <span>{{ q }}</span>
+        @if (quarterly(); as qReport) {
+          @if (qReport.quarters.length) {
+            <div class="rep-bar-chart">
+              @for (q of qReport.quarters; track q.label) {
+                <div class="rep-bar-chart__col">
+                  <div
+                    class="rep-bar-chart__bar"
+                    [class.rep-bar-chart__bar--negative]="q.netIncome < 0"
+                    [style.height.%]="quarterlyBarHeight(q.netIncome, qReport.quarters)"
+                    [attr.title]="formatMoney(q.netIncome)"
+                  ></div>
+                  <div
+                    class="rep-bar-chart__bar rep-bar-chart__bar--muted"
+                    [style.height.%]="quarterlyBarHeight(q.totalRevenue, qReport.quarters)"
+                    [attr.title]="formatMoney(q.totalRevenue)"
+                  ></div>
+                  <span>{{ q.label }}</span>
+                  <span class="rep-bar-chart__value">{{ formatMoney(q.netIncome) }}</span>
+                </div>
+              }
             </div>
+            <p class="rep-masthead__subtitle">{{ 'financialStatements.chartLegend' | translate }}</p>
+          } @else {
+            <p>{{ 'financialStatements.noQuarterlyData' | translate }}</p>
           }
-        </div>
+        } @else {
+          <div class="rep-chart-placeholder">{{ 'financialStatements.loading' | translate }}</div>
+        }
       </section>
     }
   }

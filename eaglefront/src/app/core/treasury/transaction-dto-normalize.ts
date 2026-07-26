@@ -3,6 +3,7 @@ import type {
   TransactionAttachmentDto,
   TransactionDetailDto,
   TransactionListItemDto,
+  TreasuryCashInstrumentMovementItemDto,
   TreasuryCashReconciliationItemDto,
   TreasuryTransactionTypeValue,
 } from '../models/transaction.model';
@@ -73,6 +74,20 @@ function num(o: Record<string, unknown>, camel: string, pascal: string, fallback
   }
   const n = typeof v === 'number' ? v : Number(v);
   return Number.isFinite(n) ? n : fallback;
+}
+
+function bool(o: Record<string, unknown>, camel: string, pascal: string, defaultValue = false): boolean {
+  const v = o[camel] ?? o[pascal];
+  if (v === null || v === undefined) {
+    return defaultValue;
+  }
+  if (typeof v === 'boolean') {
+    return v;
+  }
+  if (typeof v === 'string') {
+    return v.toLowerCase() === 'true';
+  }
+  return Boolean(v);
 }
 
 function guidNull(o: Record<string, unknown>, camel: string, pascal: string): string | null {
@@ -173,14 +188,44 @@ export function normalizeCashReconciliationList(raw: unknown): TreasuryCashRecon
   return raw.map((row) => {
     const o = (row ?? {}) as Record<string, unknown>;
     return {
-      instrument: num(o, 'instrument', 'Instrument'),
+      instrument: num(o, 'instrument', 'Instrument') as TreasuryCashReconciliationItemDto['instrument'],
       publicId: normalizeGuidString(str(o, 'publicId', 'PublicId')) || '',
       code: str(o, 'code', 'Code'),
       name: str(o, 'name', 'Name'),
-      currentBalance: num(o, 'currentBalance', 'CurrentBalance'),
+      branchPublicId: guidNull(o, 'branchPublicId', 'BranchPublicId'),
       currencyId: num(o, 'currencyId', 'CurrencyId'),
+      isActive: bool(o, 'isActive', 'IsActive', true),
+      openingBalance: num(o, 'openingBalance', 'OpeningBalance'),
+      currentBalance: num(o, 'currentBalance', 'CurrentBalance'),
+      sumOfAuditDeltas: num(o, 'sumOfAuditDeltas', 'SumOfAuditDeltas'),
+      expectedCurrentBalance: num(o, 'expectedCurrentBalance', 'ExpectedCurrentBalance'),
+      discrepancy: num(o, 'discrepancy', 'Discrepancy'),
     };
   });
+}
+
+export function normalizeCashInstrumentMovementItem(raw: unknown): TreasuryCashInstrumentMovementItemDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    publicId: normalizeGuidString(str(o, 'publicId', 'PublicId')) || '',
+    balanceBefore: num(o, 'balanceBefore', 'BalanceBefore'),
+    balanceAfter: num(o, 'balanceAfter', 'BalanceAfter'),
+    signedDelta: num(o, 'signedDelta', 'SignedDelta'),
+    operationKind: str(o, 'operationKind', 'OperationKind'),
+    createdAtUtc: str(o, 'createdAtUtc', 'CreatedAtUtc'),
+    correlationId: (() => {
+      const v = strNull(o, 'correlationId', 'CorrelationId');
+      return v;
+    })(),
+    treasuryTransactionPublicId: guidNull(o, 'treasuryTransactionPublicId', 'TreasuryTransactionPublicId'),
+  };
+}
+
+export function normalizeCashInstrumentMovementList(raw: unknown): TreasuryCashInstrumentMovementItemDto[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return raw.map((row) => normalizeCashInstrumentMovementItem(row));
 }
 
 export function extractCreatedTransactionPublicId(raw: unknown): string | null {

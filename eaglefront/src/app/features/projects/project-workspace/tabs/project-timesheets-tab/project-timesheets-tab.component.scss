@@ -56,7 +56,7 @@
   border: 1px solid $pws-outline-variant;
   border-radius: 0.5rem;
   overflow: hidden;
-  background: #fff;
+  background: var(--color-surface-lowest);
 }
 
 .week-cal__header {
@@ -133,7 +133,7 @@
   box-sizing: border-box;
   height: var(--week-cal-slot);
   border-block-end: 1px solid $pws-outline-variant;
-  background: #fff;
+  background: var(--color-surface-lowest);
   pointer-events: none;
 
   &:last-child {

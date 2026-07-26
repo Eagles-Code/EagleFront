@@ -79,6 +79,20 @@
   background: var(--color-primary);
   color: var(--color-on-primary);
   border-color: transparent;
+  box-shadow: var(--shadow-elev-1);
+  font: var(--font-label-bold);
+}
+
+.rep-btn--outline {
+  background: transparent;
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  box-shadow: none;
+}
+
+.rep-btn--sm {
+  padding: 0.35rem 0.75rem;
+  font: var(--font-label-sm);
 }
 
 .rep-btn--ghost {

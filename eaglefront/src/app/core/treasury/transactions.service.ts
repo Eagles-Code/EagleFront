@@ -13,10 +13,13 @@ import type {
   TransactionUpdatePayload,
   TransactionsListQuery,
   TreasuryCashReconciliationItemDto,
+  TreasuryCashInstrumentMovementItemDto,
+  CashInstrumentTypeFilter,
 } from '../models/transaction.model';
 import {
   extractCreatedTransactionPublicId,
   normalizeCashReconciliationList,
+  normalizeCashInstrumentMovementList,
   normalizePagedTransactionResult,
   normalizeTransactionAttachment,
   normalizeTransactionDetail,
@@ -162,14 +165,45 @@ export class TransactionsService {
     return `${this.base}/${encodeURIComponent(publicId)}/attachments/${encodeURIComponent(attachmentPublicId)}`;
   }
 
-  getCashInstruments(branchPublicId?: string | null): Observable<TreasuryCashReconciliationItemDto[]> {
-    let params = new HttpParams();
+  getCashInstruments(
+    branchPublicId?: string | null,
+    asOfDate?: string | null,
+    includeInactive = false,
+  ): Observable<TreasuryCashReconciliationItemDto[]> {
+    let params = new HttpParams().set('IncludeInactive', String(includeInactive));
     const branch = branchPublicId?.trim();
     if (branch) {
-      params = params.set('branchPublicId', branch);
+      params = params.set('BranchPublicId', branch);
+    }
+    const asOf = asOfDate?.trim();
+    if (asOf) {
+      params = params.set('AsOfDate', asOf);
     }
     return this.http
       .get<ApiResponse<unknown>>('treasury/reconciliation/cash-instruments', { params })
       .pipe(map(unwrapApiResponse), map((raw) => normalizeCashReconciliationList(raw)));
+  }
+
+  getCashInstrumentMovements(
+    instrumentPublicId: string,
+    type: CashInstrumentTypeFilter,
+    from?: string | null,
+    to?: string | null,
+  ): Observable<TreasuryCashInstrumentMovementItemDto[]> {
+    let params = new HttpParams().set('type', type);
+    const fromVal = from?.trim();
+    if (fromVal) {
+      params = params.set('from', fromVal);
+    }
+    const toVal = to?.trim();
+    if (toVal) {
+      params = params.set('to', toVal);
+    }
+    return this.http
+      .get<ApiResponse<unknown>>(
+        `treasury/reconciliation/cash-instruments/${encodeURIComponent(instrumentPublicId)}/movements`,
+        { params },
+      )
+      .pipe(map(unwrapApiResponse), map((raw) => normalizeCashInstrumentMovementList(raw)));
   }
 }

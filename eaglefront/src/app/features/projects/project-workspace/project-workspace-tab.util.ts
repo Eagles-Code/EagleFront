@@ -1,7 +1,15 @@
 import { ActivatedRoute } from '@angular/router';
 
 export function workspaceProjectPublicId(route: ActivatedRoute): string {
-  return route.parent?.snapshot.paramMap.get('publicId') ?? route.snapshot.paramMap.get('publicId') ?? '';
+  let current: ActivatedRoute | null = route;
+  while (current) {
+    const id = current.snapshot.paramMap.get('publicId');
+    if (id) {
+      return id;
+    }
+    current = current.parent;
+  }
+  return '';
 }
 
 export function bilingualName(

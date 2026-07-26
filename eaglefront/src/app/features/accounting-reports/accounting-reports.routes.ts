@@ -57,4 +57,18 @@ export const ACCOUNTING_REPORTS_ROUTES: Routes = [
         (m) => m.AccountStatementDetailComponent,
       ),
   },
+  {
+    path: 'budget-summary',
+    loadComponent: () =>
+      import('./budget-summary-report/budget-summary-report.component').then(
+        (m) => m.BudgetSummaryReportComponent,
+      ),
+  },
+  {
+    path: 'partner-ledger',
+    loadComponent: () =>
+      import('./partner-ledger-report/partner-ledger-report.component').then(
+        (m) => m.PartnerLedgerReportComponent,
+      ),
+  },
 ];

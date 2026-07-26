@@ -20,9 +20,9 @@
   min-width: 11rem;
   padding: 0.35rem;
   border-radius: 0.75rem;
-  background: var(--md-sys-color-surface-container, #fff);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline, #79747e) 24%, transparent);
+  background: var(--color-surface-container);
+  border: 1px solid var(--color-outline-variant);
+  box-shadow: var(--shadow-elev-2);
 }
 
 .pws-export-menu__item {
@@ -40,7 +40,7 @@
 }
 
 .pws-export-menu__item:hover {
-  background: color-mix(in srgb, var(--md-sys-color-primary, #1a365d) 8%, transparent);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
 }
 
 .pws-export-menu__item .material-symbols-outlined {

@@ -84,6 +84,11 @@
                   </label>
                 </div>
               </div>
+              @if (autoPostSystemSettingsHintVisible()) {
+                <p class="acs-card__desc acs-card__desc--warn">{{
+                  'accountingSettings.systemSettingsPermissionRequired' | translate
+                }}</p>
+              }
               <p class="acs-card__desc">{{ 'accountingSettings.purchasePostHint' | translate }}</p>
               <p class="acs-card__desc">{{ 'accountingSettings.payrollPostHint' | translate }}</p>
               <label class="acs-editable-field">
@@ -705,6 +710,81 @@
                     >
                   </div>
                 </label>
+                <label class="acs-account-field">
+                  <span class="acs-account-field__label">{{ 'accountingSettings.grniAccount' | translate }}</span>
+                  <div class="acs-account-field__box">
+                    <select class="acs-account-field__select" formControlName="defaultGrniAccountPublicId">
+                      <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                      @for (a of accounts(); track a.publicId) {
+                        <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+                      }
+                    </select>
+                    @if (selectedAccountLabel('defaultGrniAccountPublicId'); as lbl) {
+                      <span class="acs-account-field__display">{{ lbl }}</span>
+                    } @else {
+                      <span class="acs-account-field__placeholder">{{
+                        'accountingSettings.accountNone' | translate
+                      }}</span>
+                    }
+                    <span class="material-symbols-outlined acs-account-field__chevron" translate="no"
+                      >expand_more</span
+                    >
+                  </div>
+                </label>
+                <p class="acs-column__hint">{{ 'accountingSettings.grniAccountDesc' | translate }}</p>
+                <label class="acs-account-field">
+                  <span class="acs-account-field__label">{{
+                    'accountingSettings.commissionExpenseAccount' | translate
+                  }}</span>
+                  <div class="acs-account-field__box">
+                    <select
+                      class="acs-account-field__select"
+                      formControlName="defaultCommissionExpenseAccountPublicId"
+                    >
+                      <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                      @for (a of accounts(); track a.publicId) {
+                        <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+                      }
+                    </select>
+                    @if (selectedAccountLabel('defaultCommissionExpenseAccountPublicId'); as lbl) {
+                      <span class="acs-account-field__display">{{ lbl }}</span>
+                    } @else {
+                      <span class="acs-account-field__placeholder">{{
+                        'accountingSettings.accountNone' | translate
+                      }}</span>
+                    }
+                    <span class="material-symbols-outlined acs-account-field__chevron" translate="no"
+                      >expand_more</span
+                    >
+                  </div>
+                </label>
+                <label class="acs-account-field">
+                  <span class="acs-account-field__label">{{
+                    'accountingSettings.commissionPayableAccount' | translate
+                  }}</span>
+                  <div class="acs-account-field__box">
+                    <select
+                      class="acs-account-field__select"
+                      formControlName="defaultCommissionPayableAccountPublicId"
+                    >
+                      <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                      @for (a of accounts(); track a.publicId) {
+                        <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+                      }
+                    </select>
+                    @if (selectedAccountLabel('defaultCommissionPayableAccountPublicId'); as lbl) {
+                      <span class="acs-account-field__display">{{ lbl }}</span>
+                    } @else {
+                      <span class="acs-account-field__placeholder">{{
+                        'accountingSettings.accountNone' | translate
+                      }}</span>
+                    }
+                    <span class="material-symbols-outlined acs-account-field__chevron" translate="no"
+                      >expand_more</span
+                    >
+                  </div>
+                </label>
+                <p class="acs-column__hint">{{ 'accountingSettings.commissionAccountsDesc' | translate }}</p>
               </div>
 
               <div class="acs-column">
@@ -765,49 +845,37 @@
                 <h2 class="acs-card__title">{{ 'accountingSettings.integrationsTitle' | translate }}</h2>
               </header>
               <ul class="acs-integration-list">
-                <li class="acs-integration-item">
-                  <span class="acs-integration-item__icon-wrap">
-                    <span class="material-symbols-outlined" translate="no">inventory_2</span>
-                  </span>
-                  <div class="acs-integration-item__body">
-                    <div class="acs-integration-item__row">
-                      <span class="acs-integration-item__name">{{
-                        'accountingSettings.integrationWarehouse' | translate
-                      }}</span>
-                      <span class="acs-status acs-status--ok">{{
-                        'accountingSettings.statusConnected' | translate
-                      }}</span>
+                @for (item of integrationItems(); track item.key) {
+                  <li class="acs-integration-item">
+                    <span class="acs-integration-item__icon-wrap">
+                      <span class="material-symbols-outlined" translate="no">{{ item.icon }}</span>
+                    </span>
+                    <div class="acs-integration-item__body">
+                      <div class="acs-integration-item__row">
+                        <span class="acs-integration-item__name">{{ item.labelKey | translate }}</span>
+                        <span
+                          class="acs-status"
+                          [class.acs-status--ok]="item.autoPostEnabled"
+                          [class.acs-status--warn]="!item.autoPostEnabled"
+                        >
+                          {{
+                            (item.autoPostEnabled
+                              ? 'accountingSettings.statusAutoPostOn'
+                              : 'accountingSettings.statusAutoPostOff') | translate
+                          }}
+                        </span>
+                      </div>
+                      <div class="acs-integration-progress" aria-hidden="true">
+                        <span
+                          class="acs-integration-progress__bar"
+                          [class.acs-integration-progress__bar--full]="item.autoPostEnabled"
+                          [class.acs-integration-progress__bar--partial]="!item.autoPostEnabled"
+                        ></span>
+                      </div>
                     </div>
-                    <div class="acs-integration-progress" aria-hidden="true">
-                      <span class="acs-integration-progress__bar acs-integration-progress__bar--full"></span>
-                    </div>
-                  </div>
-                </li>
-                <li class="acs-integration-item">
-                  <span class="acs-integration-item__icon-wrap">
-                    <span class="material-symbols-outlined" translate="no">groups</span>
-                  </span>
-                  <div class="acs-integration-item__body">
-                    <div class="acs-integration-item__row">
-                      <span class="acs-integration-item__name">{{
-                        'accountingSettings.integrationHr' | translate
-                      }}</span>
-                      <span class="acs-status acs-status--warn">{{
-                        'accountingSettings.statusSyncing' | translate
-                      }}</span>
-                    </div>
-                    <div class="acs-integration-progress" aria-hidden="true">
-                      <span class="acs-integration-progress__bar acs-integration-progress__bar--partial"></span>
-                    </div>
-                  </div>
-                </li>
+                  </li>
+                }
               </ul>
-              <p class="acs-integrations-link">
-                <a class="rep-link" href="#">
-                  {{ 'accountingSettings.integrationsSoon' | translate }}
-                  <span class="material-symbols-outlined" translate="no">arrow_back</span>
-                </a>
-              </p>
             </section>
 
             <section class="surface-card acs-card acs-card--closing">

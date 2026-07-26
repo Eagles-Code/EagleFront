@@ -184,7 +184,7 @@
 
 .mwotl-pagination__active {
   background: tr.$tr-navy !important;
-  color: #fff !important;
+  color: var(--color-on-primary) !important;
   border-color: tr.$tr-navy !important;
 }
 
@@ -255,7 +255,7 @@
 .mwotl-btn--primary {
   background: tr.$tr-navy;
   border-color: tr.$tr-navy;
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 .mwotl-btn--secondary {
@@ -280,7 +280,7 @@
 }
 
 .mwotl-banner--warn {
-  background: #fff3cd;
+  background: var(--color-warning-container);
   color: #664d03;
 }
 
@@ -362,7 +362,7 @@
 }
 
 .mwotl-badge--warn {
-  background: #fff3cd;
+  background: var(--color-warning-container);
   color: #664d03;
 }
 

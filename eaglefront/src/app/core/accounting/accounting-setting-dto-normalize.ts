@@ -103,5 +103,16 @@ export function normalizeAccountingSettingDetail(raw: unknown): AccountingSettin
       'inventoryExpiryLossAccountPublicId',
       'InventoryExpiryLossAccountPublicId',
     ),
+    defaultGrniAccountPublicId: strNull(o, 'defaultGrniAccountPublicId', 'DefaultGrniAccountPublicId'),
+    defaultCommissionExpenseAccountPublicId: strNull(
+      o,
+      'defaultCommissionExpenseAccountPublicId',
+      'DefaultCommissionExpenseAccountPublicId',
+    ),
+    defaultCommissionPayableAccountPublicId: strNull(
+      o,
+      'defaultCommissionPayableAccountPublicId',
+      'DefaultCommissionPayableAccountPublicId',
+    ),
   };
 }

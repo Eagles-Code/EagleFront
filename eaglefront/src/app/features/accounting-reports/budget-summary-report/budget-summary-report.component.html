@@ -1,0 +1,88 @@
+<div class="rep-page" [attr.data-locale]="lang()">
+  @if (!hasViewPermission()) {
+    <div class="rep-banner rep-banner--warn">{{ 'budgetSummaryReport.noPermission' | translate }}</div>
+  } @else {
+    <header class="rep-masthead">
+      <div>
+        <p><a class="rep-link" [routerLink]="hubPath">{{ 'reportsCommon.backToHub' | translate }}</a></p>
+        <h1 class="rep-masthead__title">{{ 'budgetSummaryReport.pageTitle' | translate }}</h1>
+        <p class="rep-masthead__subtitle">{{ 'budgetSummaryReport.pageSubtitle' | translate }}</p>
+      </div>
+      <app-print-export-toolbar resourceCode="accounting.cost-center" [disabled]="!data()" (printClick)="printReport()" />
+    </header>
+
+    @if (error()) {
+      <div class="rep-banner rep-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="surface-card rep-filters">
+      <div class="rep-filters__grid">
+        <label class="rep-field">
+          <span class="rep-field__label">{{ 'budgetSummaryReport.asOf' | translate }}</span>
+          <input type="date" class="rep-field__control" [ngModel]="filterAsOf()" (ngModelChange)="filterAsOf.set($event)" />
+        </label>
+        <label class="rep-field">
+          <span class="rep-field__label">{{ 'reportsHub.costCenter' | translate }}</span>
+          <select class="rep-field__control" [ngModel]="filterCostCenterId()" (ngModelChange)="filterCostCenterId.set($event)">
+            <option value="">{{ 'reportsHub.costCenterAll' | translate }}</option>
+            @for (cc of costCenters(); track cc.publicId) {
+              <option [value]="cc.publicId">{{ cc.code }} — {{ lang() === 'ar' ? cc.nameAr : cc.nameEn }}</option>
+            }
+          </select>
+        </label>
+        <div class="rep-field" style="align-self: end">
+          <button type="button" class="rep-btn rep-btn--primary" (click)="load()" [disabled]="loading()">
+            {{ 'trialBalanceReport.update' | translate }}
+          </button>
+        </div>
+      </div>
+    </section>
+
+    @if (data(); as report) {
+      <div class="rep-stat-card" style="margin-bottom: var(--space-md); max-width: 16rem">
+        <h3 class="rep-stat-card__label">{{ 'budgetSummaryReport.overBudgetCount' | translate }}</h3>
+        <p class="rep-stat-card__value">{{ overBudgetCount() }}</p>
+      </div>
+    }
+
+    @if (loading()) {
+      <p>{{ 'budgetSummaryReport.loading' | translate }}</p>
+    } @else if (data(); as report) {
+      <section class="surface-card rep-table-wrap">
+        <table class="rep-table">
+          <thead>
+            <tr>
+              <th>{{ 'budgetSummaryReport.colCostCenter' | translate }}</th>
+              <th class="rep-table__num">{{ 'budgetSummaryReport.colBudget' | translate }}</th>
+              <th class="rep-table__num">{{ 'budgetSummaryReport.colCommitted' | translate }}</th>
+              <th class="rep-table__num">{{ 'budgetSummaryReport.colActual' | translate }}</th>
+              <th class="rep-table__num">{{ 'budgetSummaryReport.colAvailable' | translate }}</th>
+              <th class="rep-table__num">{{ 'budgetSummaryReport.colUtilization' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of report.items; track row.costCenterPublicId ?? row.costCenterCode) {
+              <tr [class.rep-table__warn]="row.isOverBudget">
+                <td>{{ costCenterName(row.costCenterNameAr, row.costCenterNameEn) }}</td>
+                <td class="rep-table__num">{{ formatMoney(row.budget) }}</td>
+                <td class="rep-table__num">{{ formatMoney(row.committed) }}</td>
+                <td class="rep-table__num">{{ formatMoney(row.actual) }}</td>
+                <td class="rep-table__num">{{ formatMoney(row.available) }}</td>
+                <td class="rep-table__num">
+                  @if (row.utilizationPercent !== null) {
+                    {{ row.utilizationPercent | number: '1.1-1' }}%
+                  } @else {
+                    —
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (!report.items.length) {
+          <p>{{ 'budgetSummaryReport.noData' | translate }}</p>
+        }
+      </section>
+    }
+  }
+</div>

@@ -1,0 +1,41 @@
+@if (timer.active(); as active) {
+  <div class="timesheet-timer-toolbar">
+    <button
+      type="button"
+      class="timesheet-timer-toolbar__trigger"
+      (click)="togglePanel()"
+      [attr.aria-expanded]="panelOpen()"
+      [attr.aria-label]="'myTimesheet.timerTitle' | translate"
+    >
+      <span class="material-symbols-outlined timesheet-timer-toolbar__icon" translate="no">timer</span>
+      <span class="timesheet-timer-toolbar__elapsed">{{ timer.formatElapsed(timer.elapsedSeconds()) }}</span>
+      <span class="timesheet-timer-toolbar__pulse" aria-hidden="true"></span>
+    </button>
+
+    <button
+      type="button"
+      class="timesheet-timer-toolbar__stop"
+      (click)="stopAndSave()"
+      [disabled]="saving()"
+      [attr.title]="'myTimesheet.timerStop' | translate"
+      [attr.aria-label]="'myTimesheet.timerStop' | translate"
+    >
+      <span class="material-symbols-outlined" translate="no">stop_circle</span>
+      <span class="timesheet-timer-toolbar__stop-label">{{ 'myTimesheet.timerStop' | translate }}</span>
+    </button>
+
+    @if (panelOpen()) {
+      <div class="timesheet-timer-toolbar__panel surface-card" role="dialog" [attr.aria-label]="'myTimesheet.timerTitle' | translate">
+        <p class="timesheet-timer-toolbar__task">{{ active.taskLabel }}</p>
+        <div class="timesheet-timer-toolbar__panel-actions">
+          <button type="button" class="btn btn-secondary btn--sm" (click)="cancelTimer()" [disabled]="saving()">
+            {{ 'myTimesheet.timerCancel' | translate }}
+          </button>
+          <a class="timesheet-timer-toolbar__link" routerLink="/app/projects/my-timesheet" (click)="panelOpen.set(false)">
+            {{ 'myTimesheet.openTimesheet' | translate }}
+          </a>
+        </div>
+      </div>
+    }
+  </div>
+}

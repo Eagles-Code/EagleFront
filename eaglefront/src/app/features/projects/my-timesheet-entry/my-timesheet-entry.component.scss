@@ -1,0 +1,215 @@
+@import '../project-workspace/_project-workspace-shared.scss';
+
+.my-timesheet__approval-hint {
+  margin: var(--space-xs) 0 0;
+  font: var(--font-body-sm);
+  color: $pws-on-surface-variant;
+}
+
+.my-timesheet__week-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 0.35rem 0.75rem;
+  border: 1px solid $pws-outline-variant;
+  border-radius: 0.5rem;
+  background: $pws-surface-container-low;
+  font: var(--font-label-md);
+  font-weight: 600;
+  color: $pws-primary;
+
+  .material-symbols-outlined {
+    font-size: 1.1rem;
+  }
+}
+
+.my-timesheet__success {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.35rem;
+  background: var(--color-success-container);
+  color: var(--color-on-success-container);
+  font: var(--font-body-sm);
+  font-weight: 600;
+}
+
+.my-timesheet__status {
+  margin: 0;
+  font: var(--font-label-md);
+  font-weight: 700;
+  color: $pws-primary;
+}
+
+.my-timesheet__timer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.my-timesheet__timer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.my-timesheet__timer-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font: var(--font-title-sm);
+  color: $pws-primary;
+}
+
+.my-timesheet__timer-elapsed {
+  font: var(--font-headline-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: $pws-primary-container;
+}
+
+.my-timesheet__timer-active {
+  margin: 0;
+  font: var(--font-body-md);
+  color: $pws-on-surface-variant;
+}
+
+.my-timesheet__timer-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-md);
+}
+
+.my-timesheet__timer-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: min(100%, 22rem);
+  flex: 1;
+  font: var(--font-label-sm);
+  font-weight: 600;
+  color: $pws-on-surface;
+}
+
+.my-timesheet__timer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.my-timesheet__hint {
+  margin: 0;
+  font: var(--font-body-sm);
+  color: $pws-on-surface-variant;
+}
+
+.my-timesheet__grid-wrap {
+  overflow: hidden;
+}
+
+.my-timesheet__grid {
+  th,
+  td {
+    text-align: center;
+    vertical-align: middle;
+  }
+
+  th:first-child,
+  td:first-child {
+    text-align: start;
+  }
+}
+
+.my-timesheet__day-col {
+  min-width: 5.5rem;
+
+  &--today {
+    background: color-mix(in srgb, var(--pws-secondary-container) 45%, transparent);
+  }
+}
+
+.my-timesheet__day-sub {
+  display: block;
+  margin-top: 0.15rem;
+  font: var(--font-body-sm);
+  font-weight: 400;
+  color: $pws-on-surface-variant;
+}
+
+.my-timesheet__row-label {
+  min-width: 14rem;
+}
+
+.my-timesheet__project {
+  display: block;
+  font: var(--font-label-md);
+  font-weight: 700;
+  color: $pws-primary;
+}
+
+.my-timesheet__task {
+  display: block;
+  margin-top: 0.15rem;
+  font: var(--font-body-sm);
+  font-weight: 600;
+  color: $pws-on-surface;
+}
+
+.my-timesheet__subtitle {
+  display: block;
+  margin-top: 0.1rem;
+  font: var(--font-body-sm);
+  color: $pws-on-surface-variant;
+}
+
+.my-timesheet__cell {
+  &--today {
+    background: color-mix(in srgb, var(--pws-secondary-container) 25%, transparent);
+  }
+}
+
+.my-timesheet__input {
+  width: 4.5rem;
+  padding: 0.35rem 0.25rem;
+  border: 1px solid $pws-outline-variant;
+  border-radius: 0.25rem;
+  text-align: center;
+  font: var(--font-body-sm);
+  font-variant-numeric: tabular-nums;
+  color: $pws-primary;
+
+  &:focus {
+    outline: none;
+    border-color: $pws-primary-container;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--pws-primary-container) 15%, transparent);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.my-timesheet__readonly {
+  font: var(--font-body-sm);
+  font-variant-numeric: tabular-nums;
+  color: $pws-on-surface-variant;
+}
+
+.my-timesheet__total {
+  font: var(--font-label-md);
+  font-weight: 700;
+  background: $pws-surface-container-low;
+}
+
+.my-timesheet__footer {
+  background: $pws-primary;
+  color: $pws-on-primary;
+  font-weight: 700;
+
+  td {
+    color: inherit;
+  }
+}

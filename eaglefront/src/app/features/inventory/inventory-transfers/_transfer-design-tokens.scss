@@ -1,12 +1,12 @@
 @use '../../../core/forms/form-controls' as form;
 
-// Shared visual tokens — mapped to global enterprise design system
-$tr-navy: #002045;
-$tr-navy-mid: #1a365d;
-$tr-navy-soft: #1a365d;
-$tr-border: #edf2f7;
-$tr-muted: #43474e;
-$tr-surface: #f7fafc;
+// Theme-aware tokens — mapped to global enterprise design system
+$tr-navy: var(--color-primary);
+$tr-navy-mid: var(--color-primary-container);
+$tr-navy-soft: var(--color-primary-container);
+$tr-border: var(--color-outline-variant);
+$tr-muted: var(--color-on-surface-variant);
+$tr-surface: var(--color-surface-lowest);
 
 @mixin tr-card {
   background: var(--color-surface-lowest);

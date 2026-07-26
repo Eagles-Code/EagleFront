@@ -362,6 +362,20 @@ export interface ProjectTasksListQuery {
   workItemPublicId?: string | null;
 }
 
+/** `GET /api/projects/projects/my-tasks` row */
+export interface MyProjectTaskListItemDto extends ProjectTaskListItemDto {
+  projectPublicId: string;
+  projectCode: string;
+  projectNameAr: string;
+  projectNameEn: string;
+}
+
+export interface MyProjectTasksListQuery {
+  search?: string | null;
+  status?: ProjectTaskStatusValue | null;
+  priority?: ProjectTaskPriorityValue | null;
+}
+
 export interface ProjectTaskCreatePayload {
   workItemPublicId: string;
   nameAr: string;
@@ -541,6 +555,33 @@ export interface ProjectTimesheetDetailDto {
 
 export interface ProjectTimesheetsListQuery {
   approvalStatus?: ProjectTimesheetApprovalStatusValue | null;
+}
+
+/** `GET /api/projects/projects/my-timesheets` entry row */
+export interface MyProjectTimesheetEntryDto {
+  publicId: string;
+  projectPublicId: string;
+  projectCode: string;
+  projectNameAr: string;
+  projectNameEn: string;
+  taskPublicId: string;
+  taskNameAr: string;
+  taskNameEn: string;
+  workDate: string;
+  hours: number;
+  approvalStatus: ProjectTimesheetApprovalStatusValue;
+}
+
+/** `GET /api/projects/projects/my-timesheets` week payload */
+export interface MyProjectTimesheetWeekDto {
+  employeePublicId: string | null;
+  weekStart: string;
+  weekEnd: string;
+  entries: MyProjectTimesheetEntryDto[];
+}
+
+export interface MyProjectTimesheetsListQuery {
+  weekStart?: string | null;
 }
 
 export interface ProjectTimesheetCreatePayload {

@@ -1,0 +1,41 @@
+<div class="fih-page">
+  <header class="fih-masthead">
+    <h1>{{ 'financeInvoicesHub.pageTitle' | translate }}</h1>
+    <p>{{ 'financeInvoicesHub.pageSubtitle' | translate }}</p>
+  </header>
+
+  @if (!hasAnySection()) {
+    <div class="fih-banner fih-banner--warn">{{ 'financeInvoicesHub.noPermission' | translate }}</div>
+  } @else {
+    <section class="fih-cards">
+      @if (canViewSalesSummary()) {
+        <a class="fih-card surface-card" [routerLink]="salesSummaryPath">
+          <span class="material-symbols-outlined" translate="no">point_of_sale</span>
+          <h2>{{ 'financeInvoicesHub.cardSalesSummary' | translate }}</h2>
+          <p>{{ 'financeInvoicesHub.cardSalesSummaryDesc' | translate }}</p>
+        </a>
+      }
+      @if (canViewPurchaseSummary()) {
+        <a class="fih-card surface-card" [routerLink]="purchaseSummaryPath">
+          <span class="material-symbols-outlined" translate="no">shopping_cart</span>
+          <h2>{{ 'financeInvoicesHub.cardPurchaseSummary' | translate }}</h2>
+          <p>{{ 'financeInvoicesHub.cardPurchaseSummaryDesc' | translate }}</p>
+        </a>
+      }
+      @if (canViewInvoicePayments()) {
+        <a class="fih-card surface-card" [routerLink]="invoicePaymentsPath">
+          <span class="material-symbols-outlined" translate="no">payments</span>
+          <h2>{{ 'financeInvoicesHub.cardInvoicePayments' | translate }}</h2>
+          <p>{{ 'financeInvoicesHub.cardInvoicePaymentsDesc' | translate }}</p>
+        </a>
+      }
+      @if (canViewDueInvoices()) {
+        <a class="fih-card surface-card" [routerLink]="dueInvoicesPath">
+          <span class="material-symbols-outlined" translate="no">event_busy</span>
+          <h2>{{ 'financeInvoicesHub.cardDueInvoices' | translate }}</h2>
+          <p>{{ 'financeInvoicesHub.cardDueInvoicesDesc' | translate }}</p>
+        </a>
+      }
+    </section>
+  }
+</div>

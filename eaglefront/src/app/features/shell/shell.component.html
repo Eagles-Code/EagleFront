@@ -95,6 +95,25 @@
               >{{ initials(u) }}</a
             >
           }
+          <div class="shell-toolbar__timer-wrap">
+            <app-timesheet-timer-float />
+          </div>
+          @if (canShowChat()) {
+            <div class="shell-toolbar__msg-wrap">
+              <button
+                type="button"
+                class="shell-toolbar__icon-btn shell-toolbar__icon-btn--msg"
+                data-chat-toolbar-trigger
+                (click)="toggleMessages($event)"
+                [attr.aria-label]="'chat.toolbar.aria' | translate"
+              >
+                <span class="material-symbols-outlined" translate="no">chat</span>
+                @if (unreadMessages() > 0) {
+                  <span class="shell-toolbar__badge shell-toolbar__badge--chat">{{ unreadMessages() }}</span>
+                }
+              </button>
+            </div>
+          }
           <div class="shell-toolbar__notif-wrap">
             <button
               type="button"
@@ -171,6 +190,7 @@
   </div>
 
   <app-print-preview-dialog />
+  <app-chat-dock />
 
   @if (toast.active(); as t) {
     <div class="shell-toast surface-card" role="status" aria-live="polite">

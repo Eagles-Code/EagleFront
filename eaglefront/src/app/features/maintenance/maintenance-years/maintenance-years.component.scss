@@ -27,7 +27,7 @@
   &--active {
     border-color: tr.$tr-navy;
     background: tr.$tr-navy;
-    color: #fff;
+    color: var(--color-on-primary);
   }
 }
 
@@ -84,7 +84,7 @@
     cursor: pointer;
 
     &:hover {
-      background: #fafbfc;
+      background: var(--color-surface-container-low);
     }
   }
 }

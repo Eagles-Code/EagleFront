@@ -20,6 +20,30 @@ export const PROJECT_WORKSPACE_ROUTES: Routes = [
       ),
   },
   {
+    path: 'wbs-gantt',
+    loadComponent: () =>
+      import('./project-workspace/tabs/project-wbs-tab/project-wbs-tab.component').then(
+        (m) => m.ProjectWbsTabComponent,
+      ),
+  },
+  {
+    path: 'wbs-gantt/:publicId',
+    loadComponent: () =>
+      import('./project-workspace/tabs/project-wbs-tab/project-wbs-tab.component').then(
+        (m) => m.ProjectWbsTabComponent,
+      ),
+  },
+  {
+    path: 'my-tasks',
+    loadComponent: () =>
+      import('./my-tasks-kanban/my-tasks-kanban.component').then((m) => m.MyTasksKanbanComponent),
+  },
+  {
+    path: 'my-timesheet',
+    loadComponent: () =>
+      import('./my-timesheet-entry/my-timesheet-entry.component').then((m) => m.MyTimesheetEntryComponent),
+  },
+  {
     path: ':publicId',
     loadComponent: () =>
       import('./project-workspace/project-workspace-shell/project-workspace-shell.component').then(

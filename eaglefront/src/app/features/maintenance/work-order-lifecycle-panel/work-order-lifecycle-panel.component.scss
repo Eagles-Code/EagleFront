@@ -14,7 +14,7 @@
   gap: var(--space-md);
   padding: var(--space-md) var(--space-lg);
   border-bottom: 1px solid #f1f5f9;
-  background: #fafbfc;
+  background: var(--color-surface-container-low);
 
   h2 {
     margin: 0;
@@ -54,7 +54,7 @@
 .mwo-lifecycle__tab--active {
   border-color: tr.$tr-navy !important;
   background: tr.$tr-navy !important;
-  color: #fff !important;
+  color: var(--color-on-primary) !important;
 }
 
 .mwo-lifecycle__panel {

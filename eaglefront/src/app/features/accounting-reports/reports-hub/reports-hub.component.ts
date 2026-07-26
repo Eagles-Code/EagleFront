@@ -64,6 +64,8 @@ export class ReportsHubComponent extends BaseReportComponent {
   protected readonly statementsPath = accountingReportsAppPath('financial-statements');
   protected readonly cashFlowPath = accountingReportsAppPath('cash-flow');
   protected readonly accountStatementsPath = accountingReportsAppPath('account-statements');
+  protected readonly budgetSummaryPath = accountingReportsAppPath('budget-summary');
+  protected readonly partnerLedgerPath = accountingReportsAppPath('partner-ledger');
 
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);

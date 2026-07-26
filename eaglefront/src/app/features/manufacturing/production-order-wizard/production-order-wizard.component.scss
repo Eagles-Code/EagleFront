@@ -409,8 +409,8 @@
 }
 
 .mpow-btn--success {
-  background: #15803d;
-  color: #fff;
+  background: var(--color-success);
+  color: var(--color-on-success);
 }
 
 .mpow-btn--icon {

@@ -1,0 +1,69 @@
+<div class="chat-panel surface-card">
+  <div class="chat-panel__header">
+    <div class="chat-panel__tabs" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        class="chat-panel__tab"
+        [class.chat-panel__tab--active]="filter() === 'online'"
+        (click)="filterChange.emit('online')"
+      >
+        {{ 'chat.filterOnline' | translate }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="chat-panel__tab"
+        [class.chat-panel__tab--active]="filter() === 'all'"
+        (click)="filterChange.emit('all')"
+      >
+        {{ 'chat.filterAll' | translate }}
+      </button>
+    </div>
+    <button
+      type="button"
+      class="chat-panel__close"
+      (click)="closed.emit()"
+      [attr.aria-label]="'chat.closePanel' | translate"
+    >
+      <span class="material-symbols-outlined" translate="no">close</span>
+    </button>
+  </div>
+
+  <label class="chat-panel__search">
+    <span class="material-symbols-outlined" translate="no">search</span>
+    <input
+      type="search"
+      [value]="search()"
+      (input)="onSearchInput($any($event.target).value)"
+      [attr.placeholder]="'chat.searchPlaceholder' | translate"
+    />
+  </label>
+
+  <div #listEl class="chat-panel__list" (scroll)="onListScroll($event)">
+    @if (loading() && contacts().length === 0) {
+      <p class="chat-panel__empty">{{ 'chat.loading' | translate }}</p>
+    } @else if (contacts().length === 0) {
+      <p class="chat-panel__empty">
+        {{ (filter() === 'online' ? 'chat.emptyOnline' : 'chat.emptyAll') | translate }}
+      </p>
+    } @else {
+      @for (contact of contacts(); track contact.publicId) {
+        <button type="button" class="chat-panel__row" (click)="contactSelected.emit(contact)">
+          <span
+            class="chat-panel__avatar"
+            [class.chat-panel__avatar--online]="isOnline(contact)"
+            aria-hidden="true"
+            >{{ initials(contact) }}</span
+          >
+          <span class="chat-panel__text">
+            <span class="chat-panel__name">{{ displayName(contact) }}</span>
+            @if (filter() === 'all' && !isOnline(contact)) {
+              <span class="chat-panel__meta">{{ lastSeenLabel(contact) }}</span>
+            }
+          </span>
+        </button>
+      }
+    }
+  </div>
+</div>

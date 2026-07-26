@@ -1,0 +1,86 @@
+<div class="dam-form-page">
+  @if (!canAccessPage()) {
+    <div class="dam-banner dam-banner--warn">{{ 'documentAccountingMappingManagement.noPermission' | translate }}</div>
+  } @else {
+    <header class="dam-form-masthead">
+      <p><a routerLink="/app/document-accounting-mappings">{{ 'documentAccountingMappingForm.backToList' | translate }}</a></p>
+      <h1>{{ 'documentAccountingMappingForm.pageTitle' | translate }}</h1>
+      <p>{{ pageSubtitleKey() | translate }}</p>
+    </header>
+
+    @if (error()) {
+      <div class="dam-banner dam-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="dam-banner dam-banner--success" role="status">{{ success() }}</div>
+    }
+
+    @if (catalogLoading() || detailLoading()) {
+      <p>{{ 'documentAccountingMappingForm.loading' | translate }}</p>
+    } @else {
+      <form class="surface-card dam-form" [formGroup]="form" (ngSubmit)="save()">
+        <div class="dam-form__grid">
+          <label class="dam-field">
+            <span class="dam-field__label">{{ 'documentAccountingMappingForm.documentType' | translate }}</span>
+            <select class="dam-field__control" formControlName="documentType">
+              <option value="">{{ 'documentAccountingMappingForm.selectDocumentType' | translate }}</option>
+              @for (dt of documentTypes(); track dt.code) {
+                <option [value]="dt.code">{{ documentTypeLabel(dt.code) }}</option>
+              }
+            </select>
+            <app-form-field-footer
+              [control]="form.controls.documentType"
+              [forceShow]="showFieldErrors()"
+            />
+          </label>
+
+          <label class="dam-field">
+            <span class="dam-field__label">{{ 'documentAccountingMappingForm.branch' | translate }}</span>
+            <select class="dam-field__control" formControlName="branchPublicId">
+              <option value="">{{ 'documentAccountingMappingForm.branchGlobal' | translate }}</option>
+              @for (b of branches(); track b.publicId) {
+                <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="dam-field">
+            <span class="dam-field__label">{{ 'documentAccountingMappingForm.priority' | translate }}</span>
+            <input type="number" class="dam-field__control" formControlName="priority" min="1" />
+          </label>
+
+          @if (!isCreate()) {
+            <label class="dam-field dam-field--checkbox">
+              <input type="checkbox" formControlName="isActive" />
+              <span>{{ 'documentAccountingMappingForm.isActive' | translate }}</span>
+            </label>
+          }
+        </div>
+
+        <h2 class="dam-form__section">{{ 'documentAccountingMappingForm.accountsSection' | translate }}</h2>
+        <div class="dam-form__grid dam-form__grid--accounts">
+          @for (field of accountFields; track field) {
+            <label class="dam-field">
+              <span class="dam-field__label">{{ fieldLabelKey(field) | translate }}</span>
+              <select class="dam-field__control" [formControlName]="field">
+                <option value="">{{ 'documentAccountingMappingForm.accountNone' | translate }}</option>
+                @for (a of accounts(); track a.publicId) {
+                  <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+                }
+              </select>
+            </label>
+          }
+        </div>
+
+        <div class="dam-form__actions">
+          <button type="button" class="dam-btn dam-btn--outline" (click)="cancel()">
+            {{ 'documentAccountingMappingForm.cancel' | translate }}
+          </button>
+          <button type="submit" class="dam-btn dam-btn--primary" [disabled]="saving() || !hasSavePermission()">
+            {{ 'documentAccountingMappingForm.save' | translate }}
+          </button>
+        </div>
+      </form>
+    }
+  }
+</div>

@@ -227,7 +227,7 @@
   }
 
   th {
-    background: #f8fafc;
+    background: var(--color-surface-container-low);
     color: tr.$tr-muted;
     font: var(--font-label-bold);
   }
@@ -323,7 +323,7 @@
     display: flex;
     align-items: flex-start;
     gap: var(--space-sm);
-    background: #f8fafc;
+    background: var(--color-surface-container-low);
     border: 1px solid tr.$tr-border;
     color: tr.$tr-navy;
     font: var(--font-body-sm);
@@ -444,7 +444,7 @@
   padding: var(--space-md);
   border: 1px solid tr.$tr-border;
   border-radius: var(--radius-md);
-  background: #f8fafc;
+  background: var(--color-surface-container-low);
 
   h3 {
     margin: 0 0 var(--space-sm);

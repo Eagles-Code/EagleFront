@@ -7,51 +7,51 @@
 }
 
 .mwo-badge--open {
-  background: #e0f2fe;
-  color: #0369a1;
+  background: var(--color-info-container);
+  color: var(--color-on-info-container);
 }
 
 .mwo-badge--in-progress {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--color-warning-container);
+  color: var(--color-on-warning-container);
 }
 
 .mwo-badge--ready {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--color-success-container);
+  color: var(--color-on-success-container);
 }
 
 .mwo-badge--closed {
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--color-surface-container-high);
+  color: var(--color-on-surface-variant);
 }
 
 .mwo-badge--waiting {
-  background: #fce7f3;
-  color: #be185d;
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
 }
 
 .mwo-badge--parts {
-  background: #ffedd5;
-  color: #c2410c;
+  background: var(--color-warning-container);
+  color: var(--color-on-warning-container);
 }
 
 .mwo-badge--paused {
-  background: #e2e8f0;
-  color: #64748b;
+  background: var(--color-surface-container);
+  color: var(--color-on-surface-variant);
 }
 
 .mwo-badge--testing {
-  background: #ede9fe;
-  color: #6d28d9;
+  background: var(--color-tertiary-container);
+  color: var(--color-on-tertiary-container);
 }
 
 .mwo-badge--cancelled {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
 }
 
 .mwo-badge--draft {
-  background: #f8fafc;
-  color: #94a3b8;
+  background: var(--color-surface-container-low);
+  color: var(--color-on-surface-variant);
 }

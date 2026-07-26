@@ -58,7 +58,7 @@
           </label>
           <label class="jef-field">
             <span class="jef-field__label">{{ 'journalEntryForm.fieldEntryDate' | translate }}</span>
-            <input class="jef-field__control" type="date" formControlName="entryDate" />
+            <input class="jef-field__control" type="date" formControlName="entryDate" (change)="onEntryDateChange()" />
             <app-form-field-footer
               [forceShow]="showFieldErrors()"
               [control]="headerForm.controls.entryDate"
@@ -192,6 +192,7 @@
                           class="jef-field__control"
                           formControlName="currencyPublicId"
                           [disabled]="dims.lineCurrencyLocked"
+                          (change)="onLineCurrencyChange($index)"
                         >
                           @for (opt of currencyOptions(); track opt.value) {
                             <option [value]="opt.value">{{ opt.label }}</option>
@@ -270,17 +271,39 @@
                 <td [attr.colspan]="lineTableLabelColspan()">{{ totalsLabel() }}</td>
                 <td class="jef-num">{{ totalDebit() | number: '1.2-2' }}</td>
                 <td class="jef-num">{{ totalCredit() | number: '1.2-2' }}</td>
-                <td class="jef-col-action">
-                  @if (isBalanced()) {
-                    <span class="jef-balanced">
-                      <span class="material-symbols-outlined" translate="no">check_circle</span>
-                      {{ 'journalEntryForm.balanced' | translate }}
-                    </span>
-                  } @else {
-                    <span class="jef-unbalanced">{{ 'journalEntryForm.unbalanced' | translate }}</span>
-                  }
-                </td>
+                <td class="jef-col-action"></td>
               </tr>
+              @if (showBaseCurrencyTotals()) {
+                <tr class="jef-totals-row jef-totals-row--base">
+                  <td [attr.colspan]="lineTableLabelColspan()">{{ baseCurrencyTotalsLabel() }}</td>
+                  <td class="jef-num">{{ totalFunctionalDebit() | number: '1.2-2' }}</td>
+                  <td class="jef-num">{{ totalFunctionalCredit() | number: '1.2-2' }}</td>
+                  <td class="jef-col-action">
+                    @if (isBalanced()) {
+                      <span class="jef-balanced">
+                        <span class="material-symbols-outlined" translate="no">check_circle</span>
+                        {{ 'journalEntryForm.balanced' | translate }}
+                      </span>
+                    } @else {
+                      <span class="jef-unbalanced">{{ 'journalEntryForm.unbalanced' | translate }}</span>
+                    }
+                  </td>
+                </tr>
+              } @else {
+                <tr class="jef-totals-row jef-totals-row--status">
+                  <td [attr.colspan]="lineTableLabelColspan() + 2"></td>
+                  <td class="jef-col-action">
+                    @if (isBalanced()) {
+                      <span class="jef-balanced">
+                        <span class="material-symbols-outlined" translate="no">check_circle</span>
+                        {{ 'journalEntryForm.balanced' | translate }}
+                      </span>
+                    } @else {
+                      <span class="jef-unbalanced">{{ 'journalEntryForm.unbalanced' | translate }}</span>
+                    }
+                  </td>
+                </tr>
+              }
             </tfoot>
           </table>
         </div>

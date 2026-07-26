@@ -1,0 +1,30 @@
+@mixin chat-contact-name {
+  unicode-bidi: plaintext;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@mixin chat-contact-name-locale {
+  @include chat-contact-name;
+
+  [data-locale='ar'] & {
+    direction: rtl;
+    text-align: right;
+  }
+
+  [data-locale='en'] & {
+    direction: ltr;
+    text-align: left;
+  }
+}
+
+@mixin chat-contact-row-locale {
+  [data-locale='ar'] & {
+    direction: rtl;
+  }
+
+  [data-locale='en'] & {
+    direction: ltr;
+  }
+}

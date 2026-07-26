@@ -23,7 +23,7 @@ import { BaseReportComponent } from '../../../core/reporting/base-report.compone
 import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
-import type { BalanceSheetDto, IncomeStatementDto } from '../../../core/models/accounting-report.model';
+import type { BalanceSheetDto, IncomeStatementDto, QuarterlyFinancialSummaryReportDto } from '../../../core/models/accounting-report.model';
 import type { CostCenterLookupDto } from '../../../core/models/cost-center.model';
 import { accountingReportsAppPath } from '../accounting-reports.routes';
 import {
@@ -65,6 +65,7 @@ export class FinancialStatementsReportComponent extends BaseReportComponent {
   protected readonly prevIncome = signal<IncomeStatementDto | null>(null);
   protected readonly prevBalance = signal<BalanceSheetDto | null>(null);
   protected readonly costCenters = signal<CostCenterLookupDto[]>([]);
+  protected readonly quarterly = signal<QuarterlyFinancialSummaryReportDto | null>(null);
 
   protected readonly filterFrom = signal(currentYearDateRange().from);
   protected readonly filterTo = signal(currentYearDateRange().to);
@@ -146,6 +147,16 @@ export class FinancialStatementsReportComponent extends BaseReportComponent {
     return line?.balance ?? null;
   }
 
+  protected quarterlyBarHeight(value: number, quarters: QuarterlyFinancialSummaryReportDto['quarters']): number {
+    const max = Math.max(...quarters.map((q) => Math.abs(q.netIncome)), 1);
+    return Math.max(8, (Math.abs(value) / max) * 100);
+  }
+
+  protected reportYear(): number {
+    const to = this.filterTo();
+    return to ? new Date(to).getFullYear() : new Date().getFullYear();
+  }
+
   protected load(): void {
     const branchId = this.effectiveBranchId();
     if (!branchId || !this.hasViewPermission()) {
@@ -168,6 +179,7 @@ export class FinancialStatementsReportComponent extends BaseReportComponent {
     this.loading.set(true);
     this.error.set(null);
     const prev = this.compareMode() === 'prevYear' ? previousYearDateRange(from, to) : null;
+    const year = this.reportYear();
     forkJoin({
       income: this.reportsApi.getIncomeStatement(branchId, from, to, costCenterPublicId).pipe(catchError(() => of(null))),
       balance: this.reportsApi.getBalanceSheet(branchId, to, costCenterPublicId).pipe(catchError(() => of(null))),
@@ -179,17 +191,21 @@ export class FinancialStatementsReportComponent extends BaseReportComponent {
       prevBalance: prev
         ? this.reportsApi.getBalanceSheet(branchId, prev.to, costCenterPublicId).pipe(catchError(() => of(null)))
         : of(null),
+      quarterly: this.reportsApi
+        .getQuarterlyFinancialSummary(branchId, year, costCenterPublicId)
+        .pipe(catchError(() => of(null))),
     })
       .pipe(
         finalize(() => this.loading.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: ({ income, balance, prevIncome, prevBalance }) => {
+        next: ({ income, balance, prevIncome, prevBalance, quarterly }) => {
           this.income.set(income);
           this.balance.set(balance);
           this.prevIncome.set(prevIncome);
           this.prevBalance.set(prevBalance);
+          this.quarterly.set(quarterly);
         },
         error: (err) => this.error.set(formatReportError(this.i18n, err)),
       });

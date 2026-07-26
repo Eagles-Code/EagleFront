@@ -296,7 +296,21 @@
   position: relative;
 }
 
+.shell-toolbar__msg-wrap {
+  position: relative;
+}
+
+.shell-toolbar__timer-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
 .shell-toolbar__icon-btn--notif {
+  position: relative;
+}
+
+.shell-toolbar__icon-btn--msg {
   position: relative;
 }
 
@@ -316,6 +330,11 @@
   line-height: 1.125rem;
   text-align: center;
   pointer-events: none;
+}
+
+.shell-toolbar__badge--chat {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .shell-toast {

@@ -148,6 +148,32 @@
               <p class="rh-report-card__desc">{{ 'reportsHub.cardCashFlowDesc' | translate }}</p>
             </div>
           </a>
+
+          <a class="rh-report-card rh-report-card--sm" [routerLink]="budgetSummaryPath">
+            <div class="rh-report-card__top">
+              <span class="rh-report-card__icon" aria-hidden="true">
+                <span class="material-symbols-outlined" translate="no">account_balance_wallet</span>
+              </span>
+              <span class="rh-report-card__arrow material-symbols-outlined" translate="no">north_west</span>
+            </div>
+            <div class="rh-report-card__body">
+              <h3 class="rh-report-card__title">{{ 'reportsHub.cardBudgetSummary' | translate }}</h3>
+              <p class="rh-report-card__desc">{{ 'reportsHub.cardBudgetSummaryDesc' | translate }}</p>
+            </div>
+          </a>
+
+          <a class="rh-report-card rh-report-card--sm" [routerLink]="partnerLedgerPath">
+            <div class="rh-report-card__top">
+              <span class="rh-report-card__icon" aria-hidden="true">
+                <span class="material-symbols-outlined" translate="no">groups</span>
+              </span>
+              <span class="rh-report-card__arrow material-symbols-outlined" translate="no">north_west</span>
+            </div>
+            <div class="rh-report-card__body">
+              <h3 class="rh-report-card__title">{{ 'reportsHub.cardPartnerLedger' | translate }}</h3>
+              <p class="rh-report-card__desc">{{ 'reportsHub.cardPartnerLedgerDesc' | translate }}</p>
+            </div>
+          </a>
         </section>
 
         <section class="rh-insights">

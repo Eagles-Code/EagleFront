@@ -1,0 +1,99 @@
+<div class="rep-page" [attr.data-locale]="lang()">
+  @if (!hasViewPermission()) {
+    <div class="rep-banner rep-banner--warn">{{ 'partnerLedgerReport.noPermission' | translate }}</div>
+  } @else {
+    <header class="rep-masthead">
+      <div>
+        <p><a class="rep-link" [routerLink]="hubPath">{{ 'reportsCommon.backToHub' | translate }}</a></p>
+        <h1 class="rep-masthead__title">{{ 'partnerLedgerReport.pageTitle' | translate }}</h1>
+        <p class="rep-masthead__subtitle">{{ 'partnerLedgerReport.pageSubtitle' | translate }}</p>
+      </div>
+      <app-print-export-toolbar resourceCode="accounting.partner-ledger" [disabled]="!data()" (printClick)="printReport()" />
+    </header>
+
+    @if (error()) {
+      <div class="rep-banner rep-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="surface-card rep-filters">
+      <div class="rep-filters__grid">
+        <label class="rep-field">
+          <span class="rep-field__label">{{ 'partnerLedgerReport.partner' | translate }}</span>
+          <select class="rep-field__control" [ngModel]="filterPartnerId()" (ngModelChange)="filterPartnerId.set($event)">
+            <option value="">{{ 'partnerLedgerReport.partnerPlaceholder' | translate }}</option>
+            @for (p of partners(); track p.publicId) {
+              <option [value]="p.publicId">{{ partnerLabel(p) }}</option>
+            }
+          </select>
+        </label>
+        <label class="rep-field">
+          <span class="rep-field__label">{{ 'reportsHub.branch' | translate }}</span>
+          <select class="rep-field__control" [ngModel]="filterBranchId()" (ngModelChange)="filterBranchId.set($event)">
+            <option value="">{{ 'reportsHub.branchAll' | translate }}</option>
+            @for (b of branches(); track b.publicId) {
+              <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+            }
+          </select>
+        </label>
+        <label class="rep-field">
+          <span class="rep-field__label">{{ 'reportsHub.from' | translate }}</span>
+          <input type="date" class="rep-field__control" [ngModel]="filterFrom()" (ngModelChange)="filterFrom.set($event)" />
+        </label>
+        <label class="rep-field">
+          <span class="rep-field__label">{{ 'reportsHub.to' | translate }}</span>
+          <input type="date" class="rep-field__control" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
+        </label>
+        <div class="rep-field" style="align-self: end">
+          <button type="button" class="rep-btn rep-btn--primary" (click)="load()" [disabled]="loading() || !filterPartnerId()">
+            {{ 'trialBalanceReport.update' | translate }}
+          </button>
+        </div>
+      </div>
+    </section>
+
+    @if (data(); as report) {
+      <div class="rep-stat-card rep-stat-card--primary" style="margin-bottom: var(--space-md); max-width: 20rem">
+        <h3 class="rep-stat-card__label">{{ 'partnerLedgerReport.closingBalance' | translate }}</h3>
+        <p class="rep-stat-card__value">{{ formatMoney(report.closingBalance) }}</p>
+      </div>
+    }
+
+    @if (loading()) {
+      <p>{{ 'partnerLedgerReport.loading' | translate }}</p>
+    } @else if (data(); as report) {
+      <section class="surface-card rep-table-wrap">
+        <table class="rep-table">
+          <thead>
+            <tr>
+              <th>{{ 'partnerLedgerReport.colDate' | translate }}</th>
+              <th>{{ 'partnerLedgerReport.colDocument' | translate }}</th>
+              <th class="rep-table__num">{{ 'partnerLedgerReport.colDebit' | translate }}</th>
+              <th class="rep-table__num">{{ 'partnerLedgerReport.colCredit' | translate }}</th>
+              <th class="rep-table__num">{{ 'partnerLedgerReport.colBalance' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of report.lines; track line.publicId) {
+              <tr>
+                <td>{{ line.transactionDate | date: 'yyyy-MM-dd' }}</td>
+                <td>{{ line.documentNo }}</td>
+                <td class="rep-table__num">{{ formatMoney(line.debit) }}</td>
+                <td class="rep-table__num">{{ formatMoney(line.credit) }}</td>
+                <td class="rep-table__num">{{ formatMoney(line.balance) }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr class="rep-table__foot">
+              <td colspan="2">{{ 'partnerLedgerReport.openingBalance' | translate }}</td>
+              <td class="rep-table__num" colspan="3">{{ formatMoney(report.openingBalance) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+        @if (!report.lines.length) {
+          <p>{{ 'partnerLedgerReport.noData' | translate }}</p>
+        }
+      </section>
+    }
+  }
+</div>

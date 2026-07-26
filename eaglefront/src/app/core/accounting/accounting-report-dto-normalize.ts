@@ -6,6 +6,12 @@ import type {
   IncomeStatementLineDto,
   SimpleCashFlowDto,
   SimpleCashFlowLineDto,
+  BudgetSummaryReportDto,
+  BudgetSummaryItemDto,
+  PartnerLedgerReportDto,
+  PartnerLedgerReportLineDto,
+  QuarterlyFinancialSummaryReportDto,
+  QuarterlyFinancialSummaryQuarterDto,
 } from '../models/accounting-report.model';
 import { normalizeGuidString } from '../organizations/organization-dto-normalize';
 
@@ -131,5 +137,131 @@ export function normalizeSimpleCashFlow(raw: unknown): SimpleCashFlowDto {
       const v = o['closingCash'] ?? o['ClosingCash'];
       return v === null || v === undefined ? null : num(o, 'closingCash', 'ClosingCash');
     })(),
+  };
+}
+
+function numNull(o: Record<string, unknown>, camel: string, pascal: string): number | null {
+  const v = o[camel] ?? o[pascal];
+  if (v === null || v === undefined || v === '') {
+    return null;
+  }
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function dateStr(o: Record<string, unknown>, camel: string, pascal: string): string | null {
+  const v = o[camel] ?? o[pascal];
+  if (v === null || v === undefined || v === '') {
+    return null;
+  }
+  return String(v).slice(0, 10);
+}
+
+function normalizeBudgetSummaryItem(raw: unknown): BudgetSummaryItemDto {
+  const o = asRecord(raw);
+  return {
+    costCenterPublicId: strNull(o, 'costCenterPublicId', 'CostCenterPublicId'),
+    costCenterCode: strNull(o, 'costCenterCode', 'CostCenterCode'),
+    costCenterNameAr: strNull(o, 'costCenterNameAr', 'CostCenterNameAr'),
+    costCenterNameEn: strNull(o, 'costCenterNameEn', 'CostCenterNameEn'),
+    budget: numNull(o, 'budget', 'Budget'),
+    committed: num(o, 'committed', 'Committed'),
+    actual: num(o, 'actual', 'Actual'),
+    available: numNull(o, 'available', 'Available'),
+    utilizationPercent: numNull(o, 'utilizationPercent', 'UtilizationPercent'),
+    isOverBudget: Boolean(o['isOverBudget'] ?? o['IsOverBudget']),
+    fiscalYearPublicId: strNull(o, 'fiscalYearPublicId', 'FiscalYearPublicId'),
+    periodStart: dateStr(o, 'periodStart', 'PeriodStart'),
+    periodEnd: dateStr(o, 'periodEnd', 'PeriodEnd'),
+  };
+}
+
+export function normalizeBudgetSummaryReport(raw: unknown): BudgetSummaryReportDto {
+  const o = asRecord(raw);
+  const itemsRaw = o['items'] ?? o['Items'];
+  const items = Array.isArray(itemsRaw) ? itemsRaw.map(normalizeBudgetSummaryItem) : [];
+  const asOfRaw = o['asOfDate'] ?? o['AsOfDate'];
+  return {
+    branchPublicId:
+      normalizeGuidString(str(o, 'branchPublicId', 'BranchPublicId')) ||
+      str(o, 'branchPublicId', 'BranchPublicId'),
+    asOfDate: asOfRaw ? String(asOfRaw).slice(0, 10) : '',
+    items,
+  };
+}
+
+function normalizePartnerLedgerLine(raw: unknown): PartnerLedgerReportLineDto {
+  const o = asRecord(raw);
+  const txRaw = o['transactionDate'] ?? o['TransactionDate'];
+  return {
+    publicId: normalizeGuidString(str(o, 'publicId', 'PublicId')) || str(o, 'publicId', 'PublicId'),
+    transactionDate: txRaw ? String(txRaw) : '',
+    branchPublicId:
+      normalizeGuidString(str(o, 'branchPublicId', 'BranchPublicId')) ||
+      str(o, 'branchPublicId', 'BranchPublicId'),
+    branchCode: str(o, 'branchCode', 'BranchCode'),
+    documentNo: str(o, 'documentNo', 'DocumentNo'),
+    referenceEntityType: Math.trunc(num(o, 'referenceEntityType', 'ReferenceEntityType')),
+    journalEntryPublicId: strNull(o, 'journalEntryPublicId', 'JournalEntryPublicId'),
+    debit: num(o, 'debit', 'Debit'),
+    credit: num(o, 'credit', 'Credit'),
+    balance: num(o, 'balance', 'Balance'),
+  };
+}
+
+export function normalizePartnerLedgerReport(raw: unknown): PartnerLedgerReportDto {
+  const o = asRecord(raw);
+  const linesRaw = o['lines'] ?? o['Lines'];
+  const lines = Array.isArray(linesRaw) ? linesRaw.map(normalizePartnerLedgerLine) : [];
+  const fromRaw = o['fromDate'] ?? o['FromDate'];
+  const toRaw = o['toDate'] ?? o['ToDate'];
+  return {
+    partnerPublicId:
+      normalizeGuidString(str(o, 'partnerPublicId', 'PartnerPublicId')) ||
+      str(o, 'partnerPublicId', 'PartnerPublicId'),
+    partnerCode: str(o, 'partnerCode', 'PartnerCode'),
+    partnerNameAr: str(o, 'partnerNameAr', 'PartnerNameAr'),
+    partnerNameEn: str(o, 'partnerNameEn', 'PartnerNameEn'),
+    branchPublicId: strNull(o, 'branchPublicId', 'BranchPublicId'),
+    fromDate: fromRaw ? String(fromRaw).slice(0, 10) : '',
+    toDate: toRaw ? String(toRaw).slice(0, 10) : '',
+    openingBalance: num(o, 'openingBalance', 'OpeningBalance'),
+    closingBalance: num(o, 'closingBalance', 'ClosingBalance'),
+    totalDebit: num(o, 'totalDebit', 'TotalDebit'),
+    totalCredit: num(o, 'totalCredit', 'TotalCredit'),
+    lines,
+  };
+}
+
+function normalizeQuarterlyFinancialQuarter(raw: unknown): QuarterlyFinancialSummaryQuarterDto {
+  const o = asRecord(raw);
+  const fromRaw = o['fromDate'] ?? o['FromDate'];
+  const toRaw = o['toDate'] ?? o['ToDate'];
+  return {
+    label: str(o, 'label', 'Label'),
+    fromDate: fromRaw ? String(fromRaw).slice(0, 10) : '',
+    toDate: toRaw ? String(toRaw).slice(0, 10) : '',
+    totalRevenue: num(o, 'totalRevenue', 'TotalRevenue'),
+    totalExpense: num(o, 'totalExpense', 'TotalExpense'),
+    totalCogs: num(o, 'totalCogs', 'TotalCogs'),
+    netIncome: num(o, 'netIncome', 'NetIncome'),
+    operatingInflows: num(o, 'operatingInflows', 'OperatingInflows'),
+    operatingOutflows: num(o, 'operatingOutflows', 'OperatingOutflows'),
+    operatingNet: num(o, 'operatingNet', 'OperatingNet'),
+  };
+}
+
+export function normalizeQuarterlyFinancialSummaryReport(
+  raw: unknown,
+): QuarterlyFinancialSummaryReportDto {
+  const o = asRecord(raw);
+  const quartersRaw = o['quarters'] ?? o['Quarters'];
+  const quarters = Array.isArray(quartersRaw) ? quartersRaw.map(normalizeQuarterlyFinancialQuarter) : [];
+  return {
+    year: Math.trunc(num(o, 'year', 'Year', new Date().getFullYear())),
+    branchPublicId:
+      normalizeGuidString(str(o, 'branchPublicId', 'BranchPublicId')) ||
+      str(o, 'branchPublicId', 'BranchPublicId'),
+    quarters,
   };
 }

@@ -4,7 +4,12 @@ import type {
   ProjectTaskListItemDto,
   ProjectWorkItemTreeNodeDto,
 } from '../../../core/models/project.model';
-import { ProjectTaskDependencyType, ProjectTaskStatus, ProjectWorkItemType } from '../../../core/models/project.model';
+import {
+  ProjectTaskDependencyType,
+  ProjectTaskPriority,
+  ProjectTaskStatus,
+  ProjectWorkItemType,
+} from '../../../core/models/project.model';
 
 export interface WbsActivePhaseSummary {
   node: ProjectWorkItemTreeNodeDto;
@@ -321,6 +326,319 @@ export function flattenWorkItemPickerOptions(
     }
   }
   return out;
+}
+
+export type WbsDisplayRowKind = 'phase' | 'task';
+
+export type WbsDisplayStatus = 'completed' | 'inProgress' | 'scheduled' | 'delayed' | 'phase';
+
+export interface WbsDisplayRow {
+  id: string;
+  code: string;
+  name: string;
+  kind: WbsDisplayRowKind;
+  status: WbsDisplayStatus;
+  progress: number;
+  start: string | null;
+  end: string | null;
+  depth: number;
+  workItemPublicId: string | null;
+  taskPublicId: string | null;
+  expandable: boolean;
+  expanded: boolean;
+  isCritical: boolean;
+}
+
+export interface WbsTimelineWeek {
+  label: string;
+  startMs: number;
+  endMs: number;
+}
+
+export interface WbsTimelineRange {
+  startMs: number;
+  endMs: number;
+  weeks: WbsTimelineWeek[];
+  todayLeftPct: number | null;
+}
+
+export interface BuildWbsDisplayRowsOptions {
+  collapsedPhaseIds?: Set<string>;
+  criticalTaskIds?: Set<string>;
+  nameForWorkItem: (node: ProjectWorkItemTreeNodeDto) => string;
+  nameForTask: (task: ProjectTaskListItemDto) => string;
+}
+
+export function isTaskDelayed(task: ProjectTaskListItemDto): boolean {
+  if (task.status === ProjectTaskStatus.Completed || task.status === ProjectTaskStatus.Cancelled) {
+    return false;
+  }
+  if (!task.finishDate) {
+    return false;
+  }
+  const finish = Date.parse(task.finishDate.slice(0, 10));
+  if (!Number.isFinite(finish)) {
+    return false;
+  }
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return finish < today.getTime();
+}
+
+export function taskDisplayStatus(task: ProjectTaskListItemDto): WbsDisplayStatus {
+  if (isTaskDelayed(task)) {
+    return 'delayed';
+  }
+  switch (task.status) {
+    case ProjectTaskStatus.Completed:
+      return 'completed';
+    case ProjectTaskStatus.InProgress:
+      return 'inProgress';
+    default:
+      return 'scheduled';
+  }
+}
+
+export function computeCriticalTaskIds(
+  tasks: ProjectTaskListItemDto[],
+  dependencies: ProjectTaskDependencyListItemDto[],
+): Set<string> {
+  const critical = new Set<string>();
+  for (const task of tasks) {
+    if (task.priority === ProjectTaskPriority.Critical || isTaskDelayed(task)) {
+      critical.add(task.publicId);
+    }
+  }
+
+  const edges = new Map<string, string[]>();
+  for (const dep of dependencies) {
+    const list = edges.get(dep.predecessorTaskPublicId) ?? [];
+    list.push(dep.successorTaskPublicId);
+    edges.set(dep.predecessorTaskPublicId, list);
+    const reverse = edges.get(dep.successorTaskPublicId) ?? [];
+    reverse.push(dep.predecessorTaskPublicId);
+    edges.set(dep.successorTaskPublicId, reverse);
+  }
+
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const id of [...critical]) {
+      for (const neighbor of edges.get(id) ?? []) {
+        if (!critical.has(neighbor)) {
+          critical.add(neighbor);
+          changed = true;
+        }
+      }
+    }
+  }
+
+  return critical;
+}
+
+function collectSubtreeTasks(
+  node: ProjectWorkItemTreeNodeDto,
+  tasks: ProjectTaskListItemDto[],
+): ProjectTaskListItemDto[] {
+  const ids = collectSubtreeIds(node);
+  return tasks.filter((t) => ids.has(t.workItemPublicId));
+}
+
+function phaseDateRange(
+  node: ProjectWorkItemTreeNodeDto,
+  tasks: ProjectTaskListItemDto[],
+): { start: string | null; end: string | null } {
+  const related = collectSubtreeTasks(node, tasks).filter((t) => t.startDate && t.finishDate);
+  if (related.length === 0) {
+    return { start: null, end: null };
+  }
+  const starts = related.map((t) => t.startDate!.slice(0, 10)).sort();
+  const ends = related.map((t) => t.finishDate!.slice(0, 10)).sort();
+  return { start: starts[0] ?? null, end: ends.at(-1) ?? null };
+}
+
+export function buildWbsDisplayRows(
+  tree: ProjectWorkItemTreeNodeDto[],
+  tasks: ProjectTaskListItemDto[],
+  options: BuildWbsDisplayRowsOptions,
+): WbsDisplayRow[] {
+  const collapsed = options.collapsedPhaseIds ?? new Set<string>();
+  const critical = options.criticalTaskIds ?? new Set<string>();
+  const rows: WbsDisplayRow[] = [];
+
+  tree.forEach((root, rootIndex) => {
+    const phaseCode = `${rootIndex + 1}.0`;
+    const expanded = !collapsed.has(root.publicId);
+    const subtreeTasks = collectSubtreeTasks(root, tasks);
+    const range = phaseDateRange(root, tasks);
+
+    rows.push({
+      id: root.publicId,
+      code: phaseCode,
+      name: options.nameForWorkItem(root),
+      kind: 'phase',
+      status: 'phase',
+      progress: computeNodeProgress(root, tasks),
+      start: range.start,
+      end: range.end,
+      depth: 0,
+      workItemPublicId: root.publicId,
+      taskPublicId: null,
+      expandable: subtreeTasks.length > 0 || (root.children?.length ?? 0) > 0,
+      expanded,
+      isCritical: false,
+    });
+
+    if (!expanded) {
+      return;
+    }
+
+    subtreeTasks.forEach((task, taskIndex) => {
+      rows.push({
+        id: task.publicId,
+        code: `${rootIndex + 1}.${taskIndex + 1}`,
+        name: options.nameForTask(task),
+        kind: 'task',
+        status: taskDisplayStatus(task),
+        progress: task.completionPercentage,
+        start: task.startDate?.slice(0, 10) ?? null,
+        end: task.finishDate?.slice(0, 10) ?? null,
+        depth: 1,
+        workItemPublicId: task.workItemPublicId,
+        taskPublicId: task.publicId,
+        expandable: false,
+        expanded: true,
+        isCritical: critical.has(task.publicId),
+      });
+    });
+  });
+
+  return rows;
+}
+
+export function filterWbsDisplayRows(rows: WbsDisplayRow[], query: string): WbsDisplayRow[] {
+  const q = query.trim().toLowerCase();
+  if (!q) {
+    return rows;
+  }
+
+  const visiblePhaseCodes = new Set<string>();
+  for (const row of rows) {
+    const matches = row.code.includes(q) || row.name.toLowerCase().includes(q);
+    if (!matches) {
+      continue;
+    }
+    if (row.kind === 'phase') {
+      visiblePhaseCodes.add(row.code);
+    } else {
+      visiblePhaseCodes.add(`${row.code.split('.')[0]}.0`);
+    }
+  }
+
+  if (visiblePhaseCodes.size === 0) {
+    return [];
+  }
+
+  const out: WbsDisplayRow[] = [];
+  for (const row of rows) {
+    if (row.kind === 'phase') {
+      if (visiblePhaseCodes.has(row.code)) {
+        out.push({ ...row, expanded: true });
+      }
+      continue;
+    }
+    const phaseCode = `${row.code.split('.')[0]}.0`;
+    if (!visiblePhaseCodes.has(phaseCode)) {
+      continue;
+    }
+    const phaseMatches = rows.some(
+      (r) => r.kind === 'phase' && r.code === phaseCode && (r.code.includes(q) || r.name.toLowerCase().includes(q)),
+    );
+    if (phaseMatches || row.code.includes(q) || row.name.toLowerCase().includes(q)) {
+      out.push(row);
+    }
+  }
+
+  return out;
+}
+
+function startOfWeek(date: Date): Date {
+  const d = new Date(date);
+  const day = d.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  d.setDate(d.getDate() + diff);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+export function computeTimelineRange(
+  rows: WbsDisplayRow[],
+  locale: string,
+  zoomPct = 100,
+): WbsTimelineRange {
+  const dated = rows.filter((r) => r.start && r.end);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  let startMs = today.getTime() - 7 * 24 * 60 * 60 * 1000;
+  let endMs = today.getTime() + 28 * 24 * 60 * 60 * 1000;
+
+  if (dated.length > 0) {
+    const starts = dated.map((r) => Date.parse(r.start!)).filter(Number.isFinite);
+    const ends = dated.map((r) => Date.parse(r.end!)).filter(Number.isFinite);
+    startMs = Math.min(...starts, startMs);
+    endMs = Math.max(...ends, endMs);
+  }
+
+  const pad = 3 * 24 * 60 * 60 * 1000;
+  startMs = startOfWeek(new Date(startMs - pad)).getTime();
+  endMs = startOfWeek(new Date(endMs + pad)).getTime() + 6 * 24 * 60 * 60 * 1000;
+
+  const scale = zoomPct / 100;
+  const totalMs = (endMs - startMs) / scale;
+  endMs = startMs + totalMs;
+
+  const weeks: WbsTimelineWeek[] = [];
+  let cursor = startMs;
+  while (cursor <= endMs) {
+    const weekStart = new Date(cursor);
+    const weekEnd = new Date(cursor + 6 * 24 * 60 * 60 * 1000);
+    weekEnd.setHours(23, 59, 59, 999);
+    weeks.push({
+      label: weekStart.toLocaleDateString(locale, { day: 'numeric', month: 'short' }),
+      startMs: cursor,
+      endMs: weekEnd.getTime(),
+    });
+    cursor += 7 * 24 * 60 * 60 * 1000;
+  }
+
+  const todayLeftPct =
+    today.getTime() >= startMs && today.getTime() <= endMs
+      ? ((today.getTime() - startMs) / (endMs - startMs)) * 100
+      : null;
+
+  return { startMs, endMs, weeks, todayLeftPct };
+}
+
+export function ganttBarMetrics(
+  row: WbsDisplayRow,
+  range: WbsTimelineRange,
+): { leftPct: number; widthPct: number } | null {
+  if (!row.start || !row.end) {
+    return null;
+  }
+  const start = Date.parse(row.start);
+  const end = Date.parse(row.end);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+    return null;
+  }
+  const total = range.endMs - range.startMs;
+  if (total <= 0) {
+    return null;
+  }
+  const leftPct = ((Math.max(start, range.startMs) - range.startMs) / total) * 100;
+  const widthPct = ((Math.min(end, range.endMs) - Math.max(start, range.startMs)) / total) * 100;
+  return { leftPct: Math.max(0, leftPct), widthPct: Math.max(0.5, widthPct) };
 }
 
 export function computeScheduleDays(

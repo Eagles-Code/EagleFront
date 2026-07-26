@@ -4,13 +4,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  effect,
   inject,
   PLATFORM_ID,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter } from 'rxjs/operators';
+import { filter, finalize } from 'rxjs/operators';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -21,9 +22,16 @@ import type { ThemeId } from '../../core/theme/theme.constants';
 import { NotificationHubService } from '../../core/notifications/notification-hub.service';
 import { NotificationSoundService } from '../../core/notifications/notification-sound.service';
 import { NotificationsService } from '../../core/notifications/notifications.service';
+import { ChatHubService } from '../../core/chat/chat-hub.service';
+import { ChatSoundService } from '../../core/chat/chat-sound.service';
+import { ChatService } from '../../core/chat/chat.service';
+import { CHAT_PERMISSIONS } from '../../core/chat/chat-permissions';
+import { ChatStateService } from '../../core/chat/chat-state.service';
 import { ToastService } from '../../core/ui/toast.service';
 import { NotificationDropdownComponent } from '../notifications/notification-dropdown.component';
+import { ChatDockComponent } from '../chat/chat-dock/chat-dock.component';
 import { PrintPreviewDialogComponent } from '../../core/print-export/components/print-preview-dialog/print-preview-dialog.component';
+import { TimesheetTimerFloatComponent } from '../projects/timesheet-timer-float/timesheet-timer-float.component';
 import {
   SHELL_NAV_SECTIONS,
   findSectionIdForUrl,
@@ -41,6 +49,8 @@ import {
     TranslatePipe,
     NotificationDropdownComponent,
     PrintPreviewDialogComponent,
+    ChatDockComponent,
+    TimesheetTimerFloatComponent,
   ],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
@@ -56,9 +66,14 @@ export class ShellComponent {
   private readonly notificationHub = inject(NotificationHubService);
   private readonly notificationSound = inject(NotificationSoundService);
   private readonly notifications = inject(NotificationsService);
+  private readonly chatHub = inject(ChatHubService);
+  private readonly chatSound = inject(ChatSoundService);
+  private readonly chat = inject(ChatService);
+  private readonly chatState = inject(ChatStateService);
   protected readonly toast = inject(ToastService);
 
   protected readonly unreadNotifications = this.notifications.unreadCount;
+  protected readonly unreadMessages = this.chat.unreadCount;
   protected readonly showNotifications = signal(false);
 
   protected readonly sections = SHELL_NAV_SECTIONS;
@@ -76,10 +91,21 @@ export class ShellComponent {
 
     afterNextRender(() => {
       this.notificationSound.warmUp();
+      this.chatSound.warmUp();
       this.notificationHub.connect();
       const id = findSectionIdForUrl(this.router.url);
       if (id) {
         this.expandSection(id);
+      }
+    });
+
+    effect(() => {
+      if (!isPlatformBrowser(this.platformId)) {
+        return;
+      }
+      void this.auth.user();
+      if (this.canShowChat()) {
+        this.chatHub.connect();
       }
     });
 
@@ -137,8 +163,44 @@ export class ShellComponent {
     }
   }
 
+  protected toggleMessages(event: MouseEvent): void {
+    event.stopPropagation();
+    if (this.chatState.showPanel()) {
+      this.chatState.closePanel();
+      return;
+    }
+    this.chatState.openPanel('all');
+    this.loadChatContacts();
+    this.chat.refreshUnreadCount().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+  }
+
+  private loadChatContacts(): void {
+    this.chatState.contactsLoading.set(true);
+    this.chat
+      .listContacts({
+        pageNumber: 1,
+        pageSize: 20,
+        search: this.chatState.search(),
+      })
+      .pipe(
+        finalize(() => this.chatState.contactsLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (result) => {
+          this.chatState.mergeContacts(result.items ?? [], 1, result.totalCount ?? 0, false);
+        },
+      });
+  }
+
+  protected canShowChat(): boolean {
+    void this.auth.user();
+    return this.auth.hasPermission(CHAT_PERMISSIONS.view) || this.auth.tokenHasPermission(CHAT_PERMISSIONS.view);
+  }
+
   protected logout(): void {
     this.notificationHub.disconnect();
+    this.chatHub.disconnect();
     this.auth.clearSession();
     void this.router.navigateByUrl('/login');
   }

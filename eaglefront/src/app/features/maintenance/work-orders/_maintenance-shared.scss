@@ -77,7 +77,7 @@
   &--active {
     border-color: tr.$tr-navy;
     background: tr.$tr-navy;
-    color: #fff;
+    color: var(--color-on-primary);
   }
 }
 
@@ -118,8 +118,8 @@
   width: 2rem;
   height: 2rem;
   border-radius: 999px;
-  background: #e0f2fe;
-  color: #0369a1;
+  background: var(--color-info-container);
+  color: var(--color-on-info-container);
   display: grid;
   place-items: center;
   font: var(--font-label-bold);
@@ -145,7 +145,7 @@
   align-items: flex-start;
 
   .material-symbols-outlined {
-    color: #2563eb;
+    color: var(--color-info);
     font-size: 1.35rem;
     flex-shrink: 0;
   }
@@ -166,9 +166,9 @@
 }
 
 @mixin mtx-cost-card {
-  background: tr.$tr-navy;
-  border-color: tr.$tr-navy;
-  color: #fff;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
   border-radius: var(--radius-lg);
   padding: var(--space-lg);
   display: grid;
@@ -183,5 +183,5 @@
   place-items: center;
   color: tr.$tr-muted;
   font: var(--font-body-sm);
-  background: linear-gradient(180deg, #fafbfc 0%, #fff 100%);
+  background: linear-gradient(180deg, var(--color-surface-container-low) 0%, var(--color-surface-lowest) 100%);
 }

@@ -24,6 +24,7 @@ import { JournalEntriesService } from '../../../core/accounting/journal-entries.
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
+import { CurrencyExchangeRatesService } from '../../../core/currencies/currency-exchange-rates.service';
 import { CurrencyLookupService } from '../../../core/currencies/currency-lookup.service';
 import { ReportCurrencyService } from '../../accounting-reports/report-currency.service';
 import { PartnersForJournalService } from '../../../core/partners/partners-for-journal.service';
@@ -99,6 +100,7 @@ export class AddEditJournalEntryComponent {
   private readonly accountsApi = inject(AccountsService);
   private readonly costCentersApi = inject(CostCentersService);
   private readonly currencyApi = inject(CurrencyLookupService);
+  private readonly exchangeRatesApi = inject(CurrencyExchangeRatesService);
   private readonly reportCurrency = inject(ReportCurrencyService);
   private readonly branchLookupApi = inject(BranchLookupService);
   private readonly partnersApi = inject(PartnersForJournalService);
@@ -202,13 +204,50 @@ export class AddEditJournalEntryComponent {
     return roundMoney(sum);
   });
 
-  protected readonly difference = computed(() =>
-    roundMoney(Math.abs(this.totalDebit() - this.totalCredit())),
+  protected readonly totalFunctionalDebit = computed(() => {
+    this.formTick();
+    let sum = 0;
+    for (const line of this.linesForm.controls) {
+      const debit = Number(line.get('debit')?.value) || 0;
+      const rate = Number(line.get('exchangeRate')?.value) || 1;
+      sum += debit * rate;
+    }
+    return roundMoney(sum);
+  });
+
+  protected readonly totalFunctionalCredit = computed(() => {
+    this.formTick();
+    let sum = 0;
+    for (const line of this.linesForm.controls) {
+      const credit = Number(line.get('credit')?.value) || 0;
+      const rate = Number(line.get('exchangeRate')?.value) || 1;
+      sum += credit * rate;
+    }
+    return roundMoney(sum);
+  });
+
+  protected readonly functionalDifference = computed(() =>
+    roundMoney(Math.abs(this.totalFunctionalDebit() - this.totalFunctionalCredit())),
   );
 
+  protected readonly difference = computed(() => this.functionalDifference());
+
   protected readonly isBalanced = computed(
-    () => this.totalDebit() === this.totalCredit() && this.totalDebit() > 0,
+    () =>
+      this.totalFunctionalDebit() === this.totalFunctionalCredit() &&
+      this.totalFunctionalDebit() > 0,
   );
+
+  protected readonly showBaseCurrencyTotals = computed(
+    () => this.showCurrencyColumn() || this.totalDebit() !== this.totalFunctionalDebit(),
+  );
+
+  protected readonly baseCurrencyTotalsLabel = computed(() => {
+    this.lang();
+    return this.i18n.translate('journalEntryForm.baseCurrencyTotalsLabel', {
+      currency: this.baseCurrencyCode(),
+    });
+  });
 
   protected readonly hasTreasuryInstrumentLines = computed(() => {
     this.formTick();
@@ -539,8 +578,21 @@ export class AddEditJournalEntryComponent {
     if (currencyId) {
       for (let i = 0; i < this.linesForm.length; i++) {
         this.applyAccountToLine(i);
+        this.fetchExchangeRateForLine(i);
       }
     }
+    this.formTick.update((n) => n + 1);
+  }
+
+  protected onEntryDateChange(): void {
+    for (let i = 0; i < this.linesForm.length; i++) {
+      this.fetchExchangeRateForLine(i);
+    }
+    this.formTick.update((n) => n + 1);
+  }
+
+  protected onLineCurrencyChange(index: number): void {
+    this.fetchExchangeRateForLine(index);
     this.formTick.update((n) => n + 1);
   }
 
@@ -671,6 +723,35 @@ export class AddEditJournalEntryComponent {
       },
       { emitEvent: false },
     );
+
+    if (resolved.showLineCurrency) {
+      this.fetchExchangeRateForLine(index);
+    }
+  }
+
+  private fetchExchangeRateForLine(index: number): void {
+    const group = this.linesForm.at(index);
+    const currencyId = String(group.get('currencyPublicId')?.value ?? '').trim();
+    const base = this.headerForm.controls.baseCurrencyPublicId.value?.trim() ?? '';
+    const entryDate = this.headerForm.controls.entryDate.value ?? '';
+
+    if (!currencyId || currencyId === base) {
+      group.patchValue({ exchangeRate: 1 }, { emitEvent: false });
+      this.formTick.update((n) => n + 1);
+      return;
+    }
+
+    this.exchangeRatesApi
+      .lookup(currencyId)
+      .pipe(
+        catchError(() => of([])),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((rates) => {
+        const resolved = this.exchangeRatesApi.resolveRateForDate(rates, entryDate) ?? 1;
+        group.patchValue({ exchangeRate: resolved }, { emitEvent: false });
+        this.formTick.update((n) => n + 1);
+      });
   }
 
   private buildPayload(): JournalEntryUpsertPayload {

@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { unwrapApiResponse, unwrapVoidApiResponse } from '../api/unwrap-api-response';
+import { unwrapApiResponse, unwrapVoidApiResponse, extractApiList } from '../api/unwrap-api-response';
 import { ApiBusinessError } from '../errors/api-business.error';
 import type { ApiResponse } from '../models/api-response.model';
 import type {
@@ -10,11 +10,14 @@ import type {
   ProjectTaskListItemDto,
   ProjectTaskUpdatePayload,
   ProjectTasksListQuery,
+  MyProjectTaskListItemDto,
+  MyProjectTasksListQuery,
 } from '../models/project.model';
 import {
   extractCreatedProjectPublicId,
   normalizeProjectTaskDetail,
   normalizeProjectTaskList,
+  normalizeMyProjectTaskList,
 } from './project-dto-normalize';
 
 function projectBase(projectPublicId: string): string {
@@ -104,5 +107,22 @@ export class ProjectTasksService {
     return this.http
       .delete<ApiResponse<unknown>>(`${projectBase(projectPublicId)}/tasks/${encodeURIComponent(publicId)}`)
       .pipe(map((res) => unwrapVoidApiResponse(res)));
+  }
+
+  listMyTasks(query: MyProjectTasksListQuery = {}): Observable<MyProjectTaskListItemDto[]> {
+    let params = new HttpParams();
+    const search = query.search?.trim();
+    if (search) {
+      params = params.set('search', search);
+    }
+    if (query.status !== undefined && query.status !== null) {
+      params = params.set('status', String(query.status));
+    }
+    if (query.priority !== undefined && query.priority !== null) {
+      params = params.set('priority', String(query.priority));
+    }
+    return this.http
+      .get<ApiResponse<unknown>>('projects/projects/my-tasks', { params })
+      .pipe(map((res) => normalizeMyProjectTaskList(extractApiList(res))));
   }
 }

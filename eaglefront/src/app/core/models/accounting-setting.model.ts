@@ -19,6 +19,9 @@ export interface AccountingSettingDetailDto {
   inventoryAdjustmentLossAccountPublicId: string | null;
   inventoryDamageExpenseAccountPublicId: string | null;
   inventoryExpiryLossAccountPublicId: string | null;
+  defaultGrniAccountPublicId: string | null;
+  defaultCommissionExpenseAccountPublicId: string | null;
+  defaultCommissionPayableAccountPublicId: string | null;
 }
 
 export interface AccountingSettingUpsertPayload {
@@ -40,4 +43,7 @@ export interface AccountingSettingUpsertPayload {
   inventoryAdjustmentLossAccountPublicId: string | null;
   inventoryDamageExpenseAccountPublicId: string | null;
   inventoryExpiryLossAccountPublicId: string | null;
+  defaultGrniAccountPublicId: string | null;
+  defaultCommissionExpenseAccountPublicId: string | null;
+  defaultCommissionPayableAccountPublicId: string | null;
 }

@@ -1,0 +1,134 @@
+:host {
+  display: contents;
+}
+
+.timesheet-timer-toolbar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.timesheet-timer-toolbar__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.25rem;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 30%, var(--color-outline-variant));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface-lowest));
+  color: var(--color-on-surface);
+  cursor: pointer;
+  font: var(--font-label-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+
+  &:hover {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--color-surface-lowest));
+  }
+}
+
+.timesheet-timer-toolbar__icon {
+  font-size: 1.15rem !important;
+  color: var(--color-primary);
+}
+
+.timesheet-timer-toolbar__elapsed {
+  letter-spacing: 0.02em;
+  color: var(--color-on-surface);
+}
+
+.timesheet-timer-toolbar__pulse {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #22c55e;
+  animation: timesheet-timer-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes timesheet-timer-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+.timesheet-timer-toolbar__stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.25rem;
+  padding: 0.2rem 0.55rem;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  cursor: pointer;
+  font: var(--font-label-sm);
+  font-weight: 600;
+
+  .material-symbols-outlined {
+    font-size: 1.1rem !important;
+  }
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-primary) 85%, var(--color-on-primary));
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}
+
+.timesheet-timer-toolbar__stop-label {
+  @media (max-width: 720px) {
+    display: none;
+  }
+}
+
+.timesheet-timer-toolbar__panel {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + var(--space-xs));
+  z-index: 50;
+  width: min(18rem, calc(100vw - 2rem));
+  padding: var(--space-md);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-lowest);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-on-surface) 18%, transparent);
+}
+
+.timesheet-timer-toolbar__task {
+  margin: 0 0 var(--space-sm);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+  line-height: 1.4;
+}
+
+.timesheet-timer-toolbar__panel-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.timesheet-timer-toolbar__link {
+  font: var(--font-label-sm);
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

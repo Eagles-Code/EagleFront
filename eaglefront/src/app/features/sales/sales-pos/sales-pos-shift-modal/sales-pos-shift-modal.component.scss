@@ -1,3 +1,5 @@
+@use '../../../inventory/inventory-transfers/transfer-design-tokens' as tr;
+
 .sps-modal {
   position: fixed;
   inset: 0;
@@ -24,11 +26,12 @@
 .sps-modal__header h2 {
   margin: 0;
   font: var(--font-headline-sm);
+  color: tr.$tr-navy;
 }
 
 .sps-modal__subtitle {
   margin: var(--space-xs) 0 0;
-  color: var(--color-on-surface-variant);
+  color: tr.$tr-muted;
   font: var(--font-body-sm);
 }
 
@@ -38,27 +41,23 @@
 }
 
 .sps-field {
-  display: grid;
-  gap: var(--space-xs);
-  font: var(--font-body-sm);
-}
-
-.sps-field select,
-.sps-field input {
-  width: 100%;
-  padding: var(--space-sm) var(--space-md);
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: inherit;
-  font: inherit;
+  @include tr.tr-field;
 }
 
 .sps-muted {
-  color: var(--color-on-surface-variant);
+  color: tr.$tr-muted;
 }
 
 .sps-modal__footer {
   display: flex;
   justify-content: flex-end;
+  gap: var(--space-sm);
+}
+
+.sps-btn {
+  @include tr.tr-btn-outline;
+
+  &--primary {
+    @include tr.tr-btn-primary;
+  }
 }

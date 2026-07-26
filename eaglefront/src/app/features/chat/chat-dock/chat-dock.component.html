@@ -1,0 +1,75 @@
+@if (visible()) {
+  <div class="chat-dock" [attr.data-locale]="i18n.lang()">
+    @if (state.showPanel()) {
+      <app-online-users-panel
+        [filter]="state.filter()"
+        [search]="state.search()"
+        [contacts]="state.filteredContacts()"
+        [loading]="state.contactsLoading()"
+        (filterChange)="onFilterChange($event)"
+        (searchChange)="onSearchChange($event)"
+        (contactSelected)="onSelectContact($event)"
+        (closed)="onClosePanel()"
+        (scrolledNearEnd)="onPanelScroll()"
+      />
+    }
+
+    @if (state.visibleExpandedPopups().length > 0) {
+      <div
+        class="chat-dock__windows"
+        [class.chat-dock__windows--panel-open]="state.showPanel()"
+      >
+        @if (state.canScrollWindowsPrev()) {
+          <button
+            type="button"
+            class="chat-dock__arrow chat-dock__arrow--prev"
+            (click)="state.scrollWindowsPrev()"
+            [attr.aria-label]="'chat.scrollPrev' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          </button>
+        }
+
+        <div class="chat-dock__windows-row">
+          @for (popup of state.visibleExpandedPopups(); track popup.contact.publicId) {
+            <app-chat-popup
+              [locale]="i18n.lang()"
+              [popup]="popup"
+              (closed)="onClosePopup(popup.contact.publicId)"
+              (minimized)="onMinimizePopup(popup.contact.publicId)"
+            />
+          }
+        </div>
+
+        @if (state.canScrollWindowsNext()) {
+          <button
+            type="button"
+            class="chat-dock__arrow chat-dock__arrow--next"
+            (click)="state.scrollWindowsNext()"
+            [attr.aria-label]="'chat.scrollNext' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">chevron_right</span>
+          </button>
+        }
+      </div>
+    }
+
+    <div class="chat-dock__footer">
+      <app-online-users-bar [onlineCount]="state.onlineCount()" (barClick)="onBarClick()" />
+
+      @if (state.openPopups().length > 0) {
+        <div class="chat-dock__tabs">
+          @for (popup of state.openPopups(); track popup.contact.publicId) {
+            <app-chat-tab
+              [locale]="i18n.lang()"
+              [popup]="popup"
+              [active]="state.isPopupActive(popup.contact.publicId)"
+              (selected)="onTabSelect(popup.contact.publicId)"
+              (closed)="onClosePopup(popup.contact.publicId)"
+            />
+          }
+        </div>
+      }
+    </div>
+  </div>
+}

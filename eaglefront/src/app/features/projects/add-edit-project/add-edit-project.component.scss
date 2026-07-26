@@ -38,21 +38,21 @@
 .ape-masthead__breadcrumb {
   margin: 0 0 var(--space-sm);
   font: var(--font-body-sm);
-  color: #64748b;
+  color: var(--color-on-surface-variant);
 }
 
 .ape-masthead__title {
   margin: 0 0 var(--space-xs);
   font: var(--font-headline-lg);
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-on-surface);
 }
 
 .ape-masthead__subtitle {
   margin: 0;
   max-width: 42rem;
   font: var(--font-body-md);
-  color: #64748b;
+  color: var(--color-on-surface-variant);
 }
 
 .ape-loading {
@@ -79,14 +79,14 @@
 
 .ape-card {
   padding: 1.15rem 1.25rem;
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--color-surface-lowest);
+  border: 1px solid var(--color-outline-variant);
   border-radius: 0.85rem;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+  box-shadow: var(--shadow-elev-1);
 }
 
 .ape-card--required {
-  background: #fafbfc;
+  background: var(--color-surface-container-low);
 }
 
 .ape-card__head {
@@ -101,7 +101,7 @@
   margin: 0;
   font: var(--font-title-md);
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-on-surface);
 }
 
 .ape-card__icon {
@@ -110,15 +110,15 @@
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 0.55rem;
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--color-surface-container-high);
+  color: var(--color-on-surface-variant);
   flex-shrink: 0;
 }
 
 .ape-card__subtitle {
   margin: -0.35rem 0 var(--space-md);
   font: var(--font-body-sm);
-  color: #64748b;
+  color: var(--color-on-surface-variant);
 }
 
 .ape-grid {
@@ -141,23 +141,23 @@
 }
 
 .ape-field--secondary .ape-field__label {
-  color: #64748b;
+  color: var(--color-on-surface-variant);
   font: var(--font-body-sm);
 }
 
 .ape-field__label {
   font: var(--font-label-md);
-  color: #334155;
+  color: var(--color-on-surface);
 }
 
 .ape-input {
   @include form.eagle-form-control-base;
-  border-color: #e2e8f0;
+  border-color: var(--color-outline-variant);
   border-radius: 0.55rem;
 }
 
 .ape-input--readonly {
-  background: #f8fafc;
+  background: var(--color-surface-container-low);
 }
 
 .ape-textarea {
@@ -167,25 +167,25 @@
 
 .ape-field__hint {
   font: var(--font-body-sm);
-  color: #64748b;
+  color: var(--color-on-surface-variant);
 }
 
 .ape-money-input {
   display: flex;
   align-items: stretch;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-outline-variant);
   border-radius: 0.55rem;
   overflow: hidden;
-  background: #fff;
+  background: var(--color-surface-lowest);
 }
 
 .ape-money-input__prefix {
   display: inline-flex;
   align-items: center;
   padding-inline: 0.85rem;
-  background: #f8fafc;
-  border-inline-end: 1px solid #e2e8f0;
-  color: #64748b;
+  background: var(--color-surface-container-low);
+  border-inline-end: 1px solid var(--color-outline-variant);
+  color: var(--color-on-surface-variant);
   font: var(--font-label-md);
   white-space: nowrap;
 }
@@ -201,13 +201,13 @@
   margin-top: var(--space-md);
   padding: 0.85rem;
   border-radius: 0.65rem;
-  background: #eff6ff;
-  border: 1px solid #dbeafe;
+  background: var(--color-info-container);
+  border: 1px solid color-mix(in srgb, var(--color-info) 20%, var(--color-info-container));
   font: var(--font-body-sm);
-  color: #475569;
+  color: var(--color-on-info-container);
 
   .material-symbols-outlined {
-    color: #2563eb;
+    color: var(--color-info);
     font-size: 1.15rem;
   }
 }
@@ -221,14 +221,14 @@
   overflow: hidden;
   min-height: 11rem;
   border-radius: 0.85rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-outline-variant);
 }
 
 .ape-promo__visual {
   min-height: 11rem;
   background:
-    linear-gradient(180deg, transparent 35%, rgb(15 23 42 / 72%) 100%),
-    linear-gradient(135deg, #64748b 0%, #334155 45%, #475569 100%);
+    linear-gradient(180deg, transparent 35%, color-mix(in srgb, var(--color-inverse-surface) 72%, transparent) 100%),
+    linear-gradient(135deg, var(--color-on-surface-variant) 0%, var(--color-inverse-surface) 45%, var(--color-outline) 100%);
 }
 
 .ape-promo__caption {
@@ -242,7 +242,7 @@
   margin: 0;
   font: var(--font-title-sm);
   font-weight: 600;
-  color: #fff;
+  color: var(--color-inverse-on-surface);
 }
 
 .ape-actions {
@@ -264,14 +264,14 @@
 
 .ape-btn--primary {
   border: 0;
-  background: #0f172a;
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .ape-btn--outline {
-  border: 1px solid #cbd5e1;
-  background: #fff;
-  color: #334155;
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-surface-lowest);
+  color: var(--color-on-surface);
 }
 
 .ape-btn:disabled {

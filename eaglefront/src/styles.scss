@@ -74,6 +74,7 @@
   --color-disabled-fg: #74777f;
 
   @include hr-enterprise-vars;
+  @include pws-enterprise-vars;
 }
 
 @mixin hr-enterprise-vars {
@@ -109,6 +110,24 @@
   --hr-font-body: var(--font-body-md);
   --hr-font-label: var(--font-label-md);
   --hr-shadow-card: var(--shadow-elev-1);
+}
+
+@mixin pws-enterprise-vars {
+  --pws-primary: var(--color-primary);
+  --pws-primary-container: var(--color-primary-container);
+  --pws-on-primary: var(--color-on-primary);
+  --pws-on-primary-container: var(--color-on-primary-container);
+  --pws-secondary-container: var(--color-secondary-container);
+  --pws-surface: var(--color-surface);
+  --pws-surface-lowest: var(--color-surface-lowest);
+  --pws-surface-container: var(--color-surface-container);
+  --pws-surface-container-low: var(--color-surface-container-low);
+  --pws-surface-container-high: var(--color-surface-container-high);
+  --pws-on-surface: var(--color-on-surface);
+  --pws-on-surface-variant: var(--color-on-surface-variant);
+  --pws-outline-variant: var(--color-outline-variant);
+  --pws-error: var(--color-error);
+  --pws-error-container: var(--color-error-container);
 }
 
 @mixin eagle-theme-dark {
@@ -179,6 +198,7 @@
   --color-disabled-fg: #8e9199;
 
   @include hr-enterprise-vars;
+  @include pws-enterprise-vars;
 }
 
 /* Explicit user theme only (no prefers-color-scheme). */

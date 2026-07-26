@@ -55,12 +55,12 @@
   }
 
   &--accent {
-    background: tr.$tr-navy;
-    color: #fff;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
 
     h2,
     p {
-      color: #fff;
+      color: var(--color-on-primary);
     }
 
     p {
@@ -147,7 +147,7 @@
   }
 
   &--light {
-    background: #fff;
+    background: var(--color-surface-lowest);
     color: tr.$tr-navy;
     border: none;
   }
@@ -155,11 +155,11 @@
 
 .mro-banner {
   &--warn {
-    @include mro.mro-banner(#fef3c7, #b45309);
+    @include mro.mro-banner(var(--color-warning-container), var(--color-on-warning-container));
   }
 
   &--error {
-    @include mro.mro-banner(#fee2e2, #b91c1c);
+    @include mro.mro-banner(var(--color-error-container), var(--color-on-error-container));
   }
 }
 

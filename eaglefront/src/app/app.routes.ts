@@ -888,6 +888,27 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'document-accounting-mappings/new',
+        loadComponent: () =>
+          import(
+            './features/document-accounting-mappings/add-edit-document-accounting-mapping/add-edit-document-accounting-mapping.component'
+          ).then((m) => m.AddEditDocumentAccountingMappingComponent),
+      },
+      {
+        path: 'document-accounting-mappings/:publicId/edit',
+        loadComponent: () =>
+          import(
+            './features/document-accounting-mappings/add-edit-document-accounting-mapping/add-edit-document-accounting-mapping.component'
+          ).then((m) => m.AddEditDocumentAccountingMappingComponent),
+      },
+      {
+        path: 'document-accounting-mappings',
+        loadComponent: () =>
+          import(
+            './features/document-accounting-mappings/document-accounting-mapping-management/document-accounting-mapping-management.component'
+          ).then((m) => m.DocumentAccountingMappingManagementComponent),
+      },
+      {
         path: 'chart-of-accounts',
         loadChildren: () =>
           import('./features/accounts/accounts.routes').then((m) => m.ACCOUNTS_ROUTES),
@@ -1421,6 +1442,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'treasury/reconciliation',
+        loadComponent: () =>
+          import('./features/treasury/treasury-reconciliation/treasury-reconciliation.component').then(
+            (m) => m.TreasuryReconciliationComponent,
+          ),
+      },
+      {
         path: 'hr/job-titles/new',
         loadComponent: () =>
           import('./features/hr/add-edit-job-title/add-edit-job-title.component').then(
@@ -1861,8 +1889,9 @@ export const routes: Routes = [
       {
         path: 'finance-invoices',
         loadComponent: () =>
-          import('./features/shell/shell-page-placeholder.component').then((m) => m.ShellPagePlaceholderComponent),
-        data: { titleKey: 'shell.nav.items.financeInvoices' },
+          import('./features/finance-invoices/finance-invoices-hub/finance-invoices-hub.component').then(
+            (m) => m.FinanceInvoicesHubComponent,
+          ),
       },
       {
         path: 'finance-reports',

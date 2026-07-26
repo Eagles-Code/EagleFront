@@ -32,6 +32,12 @@
             {{ 'accountStatements.viewDetail' | translate }}
           </button>
         }
+        @if (canViewPartnerLedger()) {
+          <button type="button" class="pd-btn pd-btn--outline" (click)="viewPartnerLedger()">
+            <span class="material-symbols-outlined" translate="no">menu_book</span>
+            {{ 'partnerLedgerReport.viewFromPartner' | translate }}
+          </button>
+        }
         <button type="button" class="pd-btn pd-btn--primary" [disabled]="!hasEditPermission()" (click)="edit()">
           <span class="material-symbols-outlined" translate="no">edit</span>
           {{ 'partnerDetails.editData' | translate }}

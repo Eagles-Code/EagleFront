@@ -23,6 +23,7 @@ import { buildAccountingReportDocument } from '../../../core/print-export/mapper
 import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
 import { BaseReportComponent } from '../../../core/reporting/base-report.component';
+import { ReportHeaderComponent } from '../../../core/reporting/report-header.component';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import { branchLookupLabel } from '../../journal-entries/journal-entry.utils';
@@ -47,6 +48,7 @@ import type { SafeLedgerLookupDto } from '../../../core/models/ledger-dimension.
 import type { BankAccountLedgerLookupDto } from '../../../core/models/ledger-dimension.model';
 import {
   findReportDefinition,
+  reportDescKey,
   reportsAppPath,
   type ReportDefinition,
   type ReportFilterId,
@@ -62,7 +64,7 @@ import {
 
 @Component({
   selector: 'app-report-page',
-  imports: [FormsModule, RouterLink, TranslatePipe, PrintExportToolbarComponent],
+  imports: [FormsModule, RouterLink, TranslatePipe, PrintExportToolbarComponent, ReportHeaderComponent],
   templateUrl: './report-page.component.html',
   styleUrls: ['../../accounting-reports/rep-shared.scss', '../reports-shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -126,7 +128,7 @@ export class ReportPageComponent extends BaseReportComponent {
   );
 
   protected readonly reportSections = computed((): ReportTableSection[] =>
-    extractReportSections(this.rawReport(), this.lang()),
+    extractReportSections(this.rawReport(), this.lang(), this.i18n.translate.bind(this.i18n)),
   );
 
   protected readonly hasReportRows = computed(() =>
@@ -163,6 +165,16 @@ export class ReportPageComponent extends BaseReportComponent {
         void this.router.navigateByUrl(this.hubPath);
       }
     });
+  }
+
+  protected reportSubtitle(): string {
+    const def = this.definition();
+    return def ? this.i18n.translate(reportDescKey(def)) : '';
+  }
+
+  protected effectiveBranchLabel(): string | null {
+    const id = this.filterBranchId().trim() || this.tokenStore.getBranchPublicId() || '';
+    return id ? this.branchLabel(id) : null;
   }
 
   protected hasViewPermission(): boolean {
@@ -259,7 +271,8 @@ export class ReportPageComponent extends BaseReportComponent {
   }
 
   protected sectionColumns(section: ReportTableSection): ReportColumn[] {
-    return getReportColumns(section.rows, this.lang(), this.definition()?.columnOrder);
+    const translate = this.i18n.translate.bind(this.i18n);
+    return getReportColumns(section.rows, this.lang(), this.definition()?.columnOrder, translate);
   }
 
   protected sectionTitle(section: ReportTableSection): string {
@@ -299,9 +312,10 @@ export class ReportPageComponent extends BaseReportComponent {
     const sections = this.reportSections();
     const lang = this.lang();
     const order = def?.columnOrder;
+    const translate = this.i18n.translate.bind(this.i18n);
     const labelToKey = new Map<string, string>();
     for (const section of sections) {
-      for (const col of getReportColumns(section.rows, lang, order)) {
+      for (const col of getReportColumns(section.rows, lang, order, translate)) {
         labelToKey.set(col.label, col.sourceKey);
       }
     }
@@ -316,7 +330,13 @@ export class ReportPageComponent extends BaseReportComponent {
         rows.push(
           columnLabels.map((label) => {
             const key = labelToKey.get(label);
-            return key ? formatReportCell(row[key], lang) : '';
+            if (!key) {
+              return '';
+            }
+            const col = sections
+              .flatMap((section) => getReportColumns(section.rows, lang, order, translate))
+              .find((c) => c.label === label);
+            return formatReportCell(row[key], lang, translate, col?.id);
           }),
         );
       }
@@ -331,7 +351,7 @@ export class ReportPageComponent extends BaseReportComponent {
   }
 
   protected cellValue(row: Record<string, unknown>, col: ReportColumn): string {
-    return formatReportCell(row[col.sourceKey], this.lang());
+    return formatReportCell(row[col.sourceKey], this.lang(), this.i18n.translate.bind(this.i18n), col.id);
   }
 
   private loadLookups(): void {

@@ -48,8 +48,8 @@
 
 .mpd-btn--primary {
   border: none;
-  background: #0f172a;
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .mpd-icon-btn {
@@ -103,23 +103,23 @@
   flex-shrink: 0;
 
   &--blue {
-    background: #dbeafe;
-    color: #1d4ed8;
+    background: var(--color-info-container);
+    color: var(--color-on-info-container);
   }
 
   &--purple {
-    background: #ede9fe;
-    color: #6d28d9;
+    background: var(--color-tertiary-container);
+    color: var(--color-on-tertiary-container);
   }
 
   &--orange {
-    background: #ffedd5;
-    color: #c2410c;
+    background: var(--color-warning-container);
+    color: var(--color-on-warning-container);
   }
 
   &--green {
-    background: #dcfce7;
-    color: #15803d;
+    background: var(--color-success-container);
+    color: var(--color-on-success-container);
   }
 }
 
@@ -140,11 +140,11 @@
   font: var(--font-body-sm);
 
   &--up {
-    color: #15803d;
+    color: var(--color-on-success-container);
   }
 
   &--down {
-    color: #b91c1c;
+    color: var(--color-on-error-container);
   }
 
   &--flat {
@@ -207,11 +207,11 @@
   margin-inline-end: var(--space-xs);
 
   &--actual {
-    background: #0f172a;
+    background: var(--color-primary);
   }
 
   &--target {
-    background: #cbd5e1;
+    background: var(--color-outline-variant);
   }
 }
 
@@ -248,11 +248,11 @@
 }
 
 .mpd-chart__actual {
-  background: #0f172a;
+  background: var(--color-primary);
 }
 
 .mpd-chart__target {
-  background: #cbd5e1;
+  background: var(--color-outline-variant);
 }
 
 .mpd-chart__label {

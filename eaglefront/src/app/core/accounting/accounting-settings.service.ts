@@ -29,6 +29,9 @@ function toUpsertBody(p: AccountingSettingUpsertPayload): Record<string, unknown
     InventoryAdjustmentLossAccountPublicId: p.inventoryAdjustmentLossAccountPublicId,
     InventoryDamageExpenseAccountPublicId: p.inventoryDamageExpenseAccountPublicId,
     InventoryExpiryLossAccountPublicId: p.inventoryExpiryLossAccountPublicId,
+    DefaultGrniAccountPublicId: p.defaultGrniAccountPublicId,
+    DefaultCommissionExpenseAccountPublicId: p.defaultCommissionExpenseAccountPublicId,
+    DefaultCommissionPayableAccountPublicId: p.defaultCommissionPayableAccountPublicId,
   };
 }
 

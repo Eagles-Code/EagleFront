@@ -1,0 +1,113 @@
+<div class="pws-page my-tasks-kanban" [attr.data-locale]="lang()">
+  @if (loading()) {
+    <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+  } @else if (error()) {
+    <p class="pws-error">{{ error() }}</p>
+  } @else {
+    <header class="pws-page-header my-tasks-kanban__header">
+      <div class="pws-page-header__text">
+        <h2 class="pws-page-header__title">{{ 'myTasks.pageTitle' | translate }}</h2>
+        <p class="pws-page-header__subtitle">{{ 'myTasks.pageSubtitle' | translate }}</p>
+      </div>
+      <div class="my-tasks-kanban__toolbar">
+        <label class="my-tasks-kanban__search">
+          <span class="material-symbols-outlined" translate="no">search</span>
+          <input
+            type="search"
+            [value]="searchQuery()"
+            (input)="onSearchChange($any($event.target).value)"
+            [attr.placeholder]="'myTasks.searchPlaceholder' | translate"
+          />
+        </label>
+        <button type="button" class="pws-btn pws-btn--secondary my-tasks-kanban__filter-btn" (click)="toggleFilters()">
+          <span class="material-symbols-outlined" translate="no">filter_list</span>
+          {{ 'myTasks.filter' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (showFilters()) {
+      <div class="pws-filter-bar my-tasks-kanban__filters">
+        <select class="pws-input" [value]="filterStatus()" (change)="onFilterStatusChange($any($event.target).value)">
+          <option value="all">{{ 'projectWorkspace.filterAll' | translate }}</option>
+          @for (s of taskStatuses; track s) {
+            <option [value]="s">{{ statusLabel(s) }}</option>
+          }
+        </select>
+        <select class="pws-input" [value]="filterPriority()" (change)="onFilterPriorityChange($any($event.target).value)">
+          <option value="all">{{ 'projectWorkspace.filterAll' | translate }}</option>
+          @for (p of taskPriorities; track p) {
+            <option [value]="p">{{ priorityLabel(p) }}</option>
+          }
+        </select>
+      </div>
+    }
+
+    @if (!hasTasks()) {
+      <p class="my-tasks-kanban__empty">{{ 'myTasks.empty' | translate }}</p>
+    }
+
+    <div class="pws-kanban pws-kanban--scroll my-tasks-kanban__board" cdkDropListGroup>
+      @for (col of columns(); track col.status) {
+        <section class="pws-kanban__col my-tasks-kanban__col" [class]="columnMutedClass(col.status)">
+          <div class="pws-kanban__col-head">
+            <span class="pws-kanban__dot" [class]="statusDotClass(col.status)"></span>
+            <span>{{ columnLabel(col.status) }}</span>
+            <span class="pws-kanban__count">{{ col.tasks.length }}</span>
+          </div>
+          <div
+            class="pws-kanban__list"
+            cdkDropList
+            [id]="columnId(col.status)"
+            [cdkDropListData]="col.tasks"
+            [cdkDropListConnectedTo]="col.connectedTo"
+            (cdkDropListDropped)="drop($event, col.status)"
+          >
+            @for (task of col.tasks; track task.publicId) {
+              <article
+                class="pws-kanban__card tasks-kanban-card my-tasks-kanban__card"
+                cdkDrag
+                [cdkDragDisabled]="!canEdit() || saving()"
+                [class.tasks-kanban-card--done]="task.status === TaskStatus.Completed"
+                [class.my-tasks-kanban__card--active]="task.status === TaskStatus.InProgress"
+              >
+                <div class="tasks-kanban-card__head">
+                  <span class="pws-badge" [class]="priorityBadgeClass(task.priority)">
+                    {{ priorityLabel(task.priority) }}
+                  </span>
+                  <span class="my-tasks-kanban__project">{{ projectName(task) }}</span>
+                </div>
+                <h4 class="tasks-kanban-card__title">{{ taskName(task) }}</h4>
+                <div class="my-tasks-kanban__due">
+                  <span class="material-symbols-outlined" translate="no">
+                    @if (task.status === TaskStatus.Completed) {
+                      check_circle
+                    } @else {
+                      calendar_today
+                    }
+                  </span>
+                  <span>{{ dueDateLabel(task) }}</span>
+                </div>
+                <div class="tasks-kanban-card__progress">
+                  <div class="pws-progress">
+                    <div
+                      class="pws-progress__bar"
+                      [class]="progressBarClass(task)"
+                      [style.width.%]="task.completionPercentage"
+                    ></div>
+                  </div>
+                </div>
+                <div class="tasks-kanban-card__footer my-tasks-kanban__footer">
+                  <div class="tasks-kanban-card__assignee" [title]="assigneeName(task)">
+                    <span class="tasks-kanban-card__avatar">{{ assigneeInitials(task) }}</span>
+                  </div>
+                  <span class="tasks-kanban-card__pct">{{ task.completionPercentage | number: '1.0-0' }}%</span>
+                </div>
+              </article>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  }
+</div>

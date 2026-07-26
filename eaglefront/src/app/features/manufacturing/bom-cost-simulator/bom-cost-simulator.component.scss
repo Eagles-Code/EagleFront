@@ -63,9 +63,9 @@
 }
 
 .mbcs-btn--primary {
-  border-color: #0f172a;
-  background: #0f172a;
-  color: #fff;
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .mbcs-btn--ghost {
@@ -74,8 +74,8 @@
 
 .mbcs-btn--inverse {
   border: none;
-  background: #fff;
-  color: #0f172a;
+  background: var(--color-surface-lowest);
+  color: var(--color-on-surface);
   width: 100%;
   justify-content: center;
 }
@@ -91,8 +91,8 @@
 }
 
 .mbcs-kpi--total {
-  background: linear-gradient(135deg, #002045, #0f172a);
-  color: #fff;
+  background: linear-gradient(135deg, var(--color-primary-container), var(--color-primary));
+  color: var(--color-on-primary);
 
   .mpd-kpi__label,
   .mpd-kpi__value,
@@ -261,11 +261,11 @@
 }
 
 .mbcs-chart__bar--materials {
-  background: #0f172a;
+  background: var(--color-primary);
 }
 
 .mbcs-chart__bar--operations {
-  background: #465f87;
+  background: var(--color-primary-container);
 }
 
 .mbcs-chart__bar--waste {
@@ -283,8 +283,8 @@
 
 .mbcs-final {
   padding: var(--space-lg);
-  background: linear-gradient(135deg, #002045, #0f172a);
-  color: #fff;
+  background: linear-gradient(135deg, var(--color-primary-container), var(--color-primary));
+  color: var(--color-on-primary);
 }
 
 .mbcs-final__eyebrow {

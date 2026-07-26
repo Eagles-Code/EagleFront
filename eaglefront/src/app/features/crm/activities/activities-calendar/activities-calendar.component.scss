@@ -34,14 +34,14 @@
 
 .crm-calendar-day {
   min-height: 6.5rem;
-  background: #fff;
+  background: var(--color-surface-lowest);
   padding: 0.35rem;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
 
   &--muted {
-    background: #f8f9fa;
+    background: var(--color-surface-container-low);
     color: var(--color-on-surface-variant);
   }
 

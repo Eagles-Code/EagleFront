@@ -1,0 +1,185 @@
+<div class="pws-page my-timesheet" [attr.data-locale]="lang()">
+  @if (loading()) {
+    <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+  } @else {
+    <header class="pws-page-header">
+      <div class="pws-page-header__text">
+        <h1 class="pws-page-header__title">{{ 'myTimesheet.pageTitle' | translate }}</h1>
+        <p class="pws-page-header__subtitle">{{ 'myTimesheet.pageSubtitle' | translate }}</p>
+        <p class="my-timesheet__approval-hint">{{ 'myTimesheet.approvalHint' | translate }}</p>
+      </div>
+      <div class="pws-page-header__actions">
+        <div class="my-timesheet__week-picker">
+          <span class="material-symbols-outlined" translate="no">calendar_month</span>
+          <span>{{ weekRangeLabel() }}</span>
+          <button type="button" class="pws-btn pws-btn--outline pws-btn--sm" (click)="prevWeek()" [attr.aria-label]="'myTimesheet.prevWeek' | translate">
+            <span class="material-symbols-outlined" translate="no">chevron_right</span>
+          </button>
+          <button type="button" class="pws-btn pws-btn--outline pws-btn--sm" (click)="nextWeek()" [attr.aria-label]="'myTimesheet.nextWeek' | translate">
+            <span class="material-symbols-outlined" translate="no">chevron_left</span>
+          </button>
+        </div>
+        @if (canEdit()) {
+          <button type="button" class="pws-btn pws-btn--primary" (click)="submitWeek()" [disabled]="saving()">
+            {{ 'myTimesheet.submitWeek' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <p class="pws-error">{{ error() }}</p>
+    }
+    @if (success()) {
+      <p class="my-timesheet__success">{{ success() }}</p>
+    }
+
+    <div class="pws-bento-grid my-timesheet__stats">
+      <article class="pws-stat-card pws-col-3">
+        <div class="pws-stat-card__row">
+          <div>
+            <p class="pws-stat-card__label">{{ 'myTimesheet.totalHours' | translate }}</p>
+            <p class="pws-stat-card__value">{{ weekTotalHours() | number: '1.0-1' }}</p>
+          </div>
+          <div class="pws-stat-card__icon">
+            <span class="material-symbols-outlined">schedule</span>
+          </div>
+        </div>
+      </article>
+      <article class="pws-stat-card pws-col-3">
+        <div class="pws-stat-card__row">
+          <div>
+            <p class="pws-stat-card__label">{{ 'myTimesheet.currentStatus' | translate }}</p>
+            <p class="my-timesheet__status">{{ weekStatusLabel() }}</p>
+          </div>
+          <div class="pws-stat-card__icon">
+            <span class="material-symbols-outlined">edit_note</span>
+          </div>
+        </div>
+      </article>
+      <article class="pws-stat-card pws-col-6">
+        <div class="pws-stat-card__row">
+          <div>
+            <p class="pws-stat-card__label">{{ 'myTimesheet.activeProjects' | translate }}</p>
+            <p class="pws-stat-card__value">{{ activeProjectsCount() }}</p>
+          </div>
+          <div class="pws-stat-card__icon">
+            <span class="material-symbols-outlined">task_alt</span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <section class="my-timesheet__timer pws-card">
+      <div class="my-timesheet__timer-head">
+        <h2 class="my-timesheet__timer-title">
+          <span class="material-symbols-outlined" translate="no">timer</span>
+          {{ 'myTimesheet.timerTitle' | translate }}
+        </h2>
+        @if (timer.isRunning()) {
+          <span class="my-timesheet__timer-elapsed">{{ timer.formatElapsed(timer.elapsedSeconds()) }}</span>
+        }
+      </div>
+
+      @if (timer.isRunning()) {
+        <p class="my-timesheet__timer-active">{{ timer.active()?.taskLabel }}</p>
+        <div class="my-timesheet__timer-actions">
+          <button type="button" class="pws-btn pws-btn--primary" (click)="stopTimer()" [disabled]="saving()">
+            <span class="material-symbols-outlined" translate="no">stop_circle</span>
+            {{ 'myTimesheet.timerStop' | translate }}
+          </button>
+          <button type="button" class="pws-btn pws-btn--secondary" (click)="cancelTimer()" [disabled]="saving()">
+            {{ 'myTimesheet.timerCancel' | translate }}
+          </button>
+        </div>
+      } @else {
+        <div class="my-timesheet__timer-form">
+          <label class="my-timesheet__timer-field">
+            <span>{{ 'myTimesheet.timerSelectTask' | translate }}</span>
+            <select class="pws-input" [ngModel]="timerTaskPublicId()" (ngModelChange)="timerTaskPublicId.set($event)">
+              @for (option of timerTaskOptions(); track option.taskPublicId) {
+                <option [value]="option.taskPublicId">{{ option.label }}</option>
+              }
+            </select>
+          </label>
+          <button
+            type="button"
+            class="pws-btn pws-btn--primary"
+            (click)="startTimer()"
+            [disabled]="!employeePublicId() || timerTaskOptions().length === 0 || saving()"
+          >
+            <span class="material-symbols-outlined" translate="no">play_circle</span>
+            {{ 'myTimesheet.timerStart' | translate }}
+          </button>
+        </div>
+        @if (!employeePublicId()) {
+          <p class="my-timesheet__hint">{{ 'myTimesheet.noLinkedEmployee' | translate }}</p>
+        }
+      }
+    </section>
+
+    <section class="pws-card my-timesheet__grid-wrap">
+      @if (gridRows().length === 0) {
+        <p class="pws-empty">{{ 'myTimesheet.empty' | translate }}</p>
+      } @else {
+        <div class="pws-table-wrap">
+          <table class="pws-table my-timesheet__grid">
+            <thead>
+              <tr>
+                <th>{{ 'myTimesheet.colProjectTask' | translate }}</th>
+                @for (day of workDays(); track day) {
+                  <th class="my-timesheet__day-col" [class.my-timesheet__day-col--today]="isToday(day)">
+                    {{ dayLabel(day) }}
+                    <span class="my-timesheet__day-sub">{{ daySubLabel(day) }}</span>
+                  </th>
+                }
+                <th>{{ 'myTimesheet.colTotal' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of gridRows(); track row.taskPublicId) {
+                <tr>
+                  <td class="my-timesheet__row-label">
+                    <span class="my-timesheet__project">{{ projectName(row) }}</span>
+                    <span class="my-timesheet__task">{{ taskName(row) }}</span>
+                    @if (rowSubtitle(row)) {
+                      <span class="my-timesheet__subtitle">{{ rowSubtitle(row) }}</span>
+                    }
+                  </td>
+                  @for (day of workDays(); track day) {
+                    <td class="my-timesheet__cell" [class.my-timesheet__cell--today]="isToday(day)">
+                      @if (cellEditable(row.taskPublicId, day)) {
+                        <input
+                          class="my-timesheet__input"
+                          type="number"
+                          min="0"
+                          max="24"
+                          step="0.01"
+                          [value]="cellHours(row.taskPublicId, day) || ''"
+                          (change)="onCellChange(row.taskPublicId, day, $any($event.target).value)"
+                          [disabled]="saving()"
+                        />
+                      } @else {
+                        <span class="my-timesheet__readonly">{{ cellHours(row.taskPublicId, day) | number: '1.0-1' }}</span>
+                      }
+                    </td>
+                  }
+                  <td class="my-timesheet__total">{{ rowTotal(row.taskPublicId) | number: '1.0-1' }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr class="my-timesheet__footer">
+                <td>{{ 'myTimesheet.dailyTotal' | translate }}</td>
+                @for (day of workDays(); track day) {
+                  <td>{{ dayTotal(day) | number: '1.0-1' }}</td>
+                }
+                <td>{{ weekTotalHours() | number: '1.0-1' }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

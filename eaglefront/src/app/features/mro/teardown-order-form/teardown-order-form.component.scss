@@ -265,7 +265,7 @@
     place-items: center;
     margin: calc(var(--space-lg) * -1);
     margin-bottom: var(--space-md);
-    background: linear-gradient(160deg, #002045, #465f87);
+    background: linear-gradient(160deg, var(--color-primary-container), var(--color-primary));
     color: #d2e4ff;
 
     .material-symbols-outlined {

@@ -1,0 +1,53 @@
+<div class="chat-popup" [attr.data-locale]="locale()">
+  <header class="chat-popup__header" (dblclick)="onHeaderDblClick()">
+    <span class="chat-popup__avatar" aria-hidden="true">{{ initials() }}</span>
+    <span class="chat-popup__title">{{ displayName() }}</span>
+    <button
+      type="button"
+      class="chat-popup__close"
+      (click)="closed.emit(); $event.stopPropagation()"
+      [attr.aria-label]="'chat.close' | translate"
+    >
+      <span class="material-symbols-outlined" translate="no">close</span>
+    </button>
+  </header>
+
+  <div #messagesEl class="chat-popup__messages">
+    @if (popup().loading) {
+      <p class="chat-popup__status">{{ 'chat.loading' | translate }}</p>
+    } @else if (popup().messages.length === 0) {
+      <p class="chat-popup__status">&nbsp;</p>
+    } @else {
+      @for (msg of popup().messages; track msg.publicId) {
+        <div
+          class="chat-popup__msg"
+          [class.chat-popup__msg--sent]="isOwnMessage(msg)"
+          [class.chat-popup__msg--received]="!isOwnMessage(msg)"
+        >
+          <span class="chat-popup__msg-body">{{ msg.body }}</span>
+        </div>
+      }
+    }
+  </div>
+
+  <footer class="chat-popup__composer">
+    <textarea
+      class="chat-popup__input"
+      rows="2"
+      [value]="popup().composerText"
+      (input)="onComposerInput($any($event.target).value)"
+      (keydown)="onComposerKeydown($event)"
+    ></textarea>
+    <div class="chat-popup__composer-actions">
+      <span class="chat-popup__hint">{{ 'chat.composerHint' | translate }}</span>
+      <button
+        type="button"
+        class="chat-popup__send btn btn-primary"
+        [disabled]="popup().sending || !popup().composerText.trim()"
+        (click)="send()"
+      >
+        {{ 'chat.send' | translate }}
+      </button>
+    </div>
+  </footer>
+</div>

@@ -319,6 +319,12 @@ export const PERMISSION_RESOURCE_CATALOG: readonly ResourcePermissionDefinition[
     nameAr: 'الإشعارات',
     nameEn: 'Notifications',
   },
+  {
+    resourceCode: 'platform.chat',
+    moduleKey: 'Platform',
+    nameAr: 'الدردشة',
+    nameEn: 'Chat',
+  },
   { resourceCode: 'platform.approval', moduleKey: 'Platform', nameAr: 'سجل الموافقات', nameEn: 'Approval log' },
   { resourceCode: 'pos.shift', moduleKey: 'POS', nameAr: 'ورديات نقطة البيع', nameEn: 'POS shifts' },
   {

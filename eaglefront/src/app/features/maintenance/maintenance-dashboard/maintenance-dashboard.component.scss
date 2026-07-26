@@ -50,17 +50,17 @@
   @include mtx.mtx-stat-card;
 
   &--total {
-    background: tr.$tr-navy;
-    border-color: tr.$tr-navy;
-    color: #fff;
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-on-primary);
 
     .mtd-stat-card__label,
     .mtd-stat-card__hint {
-      color: rgb(255 255 255 / 0.88);
+      color: color-mix(in srgb, var(--color-on-primary) 88%, transparent);
     }
 
     .mtd-stat-card__value {
-      color: #fff;
+      color: var(--color-on-primary);
     }
   }
 
@@ -68,35 +68,35 @@
     width: 2.75rem;
     height: 2.75rem;
     border-radius: var(--radius-md);
-    background: #e0f2fe;
-    color: #0369a1;
+    background: var(--color-info-container);
+    color: var(--color-on-info-container);
     display: grid;
     place-items: center;
     flex-shrink: 0;
 
     &--progress {
-      background: #fef3c7;
-      color: #b45309;
+      background: var(--color-warning-container);
+      color: var(--color-on-warning-container);
     }
 
     &--ready {
-      background: #dcfce7;
-      color: #15803d;
+      background: var(--color-success-container);
+      color: var(--color-on-success-container);
     }
 
     &--light {
-      background: rgb(255 255 255 / 0.15);
-      color: #fff;
+      background: color-mix(in srgb, var(--color-on-primary) 15%, transparent);
+      color: var(--color-on-primary);
     }
 
     &--waiting {
-      background: #fce7f3;
-      color: #be185d;
+      background: var(--color-error-container);
+      color: var(--color-on-error-container);
     }
 
     &--parts {
-      background: #ffedd5;
-      color: #c2410c;
+      background: var(--color-warning-container);
+      color: var(--color-on-warning-container);
     }
 
     &--delayed {
@@ -233,7 +233,7 @@
     cursor: pointer;
 
     &:hover {
-      background: #fafbfc;
+      background: var(--color-surface-container-low);
     }
   }
 }

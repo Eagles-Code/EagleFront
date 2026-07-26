@@ -1,0 +1,20 @@
+<div
+  class="chat-tab surface-card"
+  [attr.data-locale]="locale()"
+  [class.chat-tab--active]="active()"
+  [class.chat-tab--minimized]="popup().minimized"
+  role="button"
+  tabindex="0"
+  (click)="onTabClick()"
+  (keydown.enter)="onTabClick()"
+>
+  <span class="chat-tab__name">{{ displayName() }}</span>
+  <button
+    type="button"
+    class="chat-tab__close"
+    (click)="onCloseClick($event)"
+    [attr.aria-label]="'chat.close' | translate"
+  >
+    <span class="material-symbols-outlined" translate="no">close</span>
+  </button>
+</div>

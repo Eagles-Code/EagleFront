@@ -1,0 +1,112 @@
+<div class="tr-page">
+  @if (!hasViewPermission()) {
+    <div class="tr-banner tr-banner--warn">{{ 'treasuryReconciliation.noPermission' | translate }}</div>
+  } @else {
+    <header class="tr-masthead">
+      <h1>{{ 'treasuryReconciliation.pageTitle' | translate }}</h1>
+      <p>{{ 'treasuryReconciliation.pageSubtitle' | translate }}</p>
+    </header>
+
+    @if (error()) {
+      <div class="tr-banner tr-banner--error" role="alert">{{ error() }}</div>
+    }
+
+    <section class="surface-card tr-filters">
+      <label class="tr-field">
+        <span>{{ 'treasuryReconciliation.asOf' | translate }}</span>
+        <input type="date" [ngModel]="filterAsOf()" (ngModelChange)="filterAsOf.set($event)" />
+      </label>
+      <button type="button" class="tr-btn tr-btn--primary" (click)="loadInstruments()" [disabled]="loading()">
+        {{ 'treasuryReconciliation.refresh' | translate }}
+      </button>
+      <span class="tr-stat">{{ 'treasuryReconciliation.discrepancyCount' | translate: { count: discrepancyCount() } }}</span>
+    </section>
+
+    <div class="tr-layout">
+      <section class="surface-card tr-instruments">
+        <h2>{{ 'treasuryReconciliation.instrumentsTitle' | translate }}</h2>
+        @if (loading()) {
+          <p>{{ 'treasuryReconciliation.loading' | translate }}</p>
+        } @else if (!instruments().length) {
+          <p>{{ 'treasuryReconciliation.noInstruments' | translate }}</p>
+        } @else {
+          <table class="tr-table">
+            <thead>
+              <tr>
+                <th>{{ 'treasuryReconciliation.colKind' | translate }}</th>
+                <th>{{ 'treasuryReconciliation.colName' | translate }}</th>
+                <th class="tr-table__num">{{ 'treasuryReconciliation.colCurrent' | translate }}</th>
+                <th class="tr-table__num">{{ 'treasuryReconciliation.colExpected' | translate }}</th>
+                <th class="tr-table__num">{{ 'treasuryReconciliation.colDiscrepancy' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of instruments(); track item.publicId) {
+                <tr
+                  [class.tr-table__selected]="selectedInstrument()?.publicId === item.publicId"
+                  [class.tr-table__warn]="hasDiscrepancy(item)"
+                  (click)="selectInstrument(item)"
+                  tabindex="0"
+                  (keyup.enter)="selectInstrument(item)"
+                >
+                  <td>{{ instrumentKindLabel(item) }}</td>
+                  <td>{{ item.code }} — {{ item.name }}</td>
+                  <td class="tr-table__num">{{ formatAmount(item.currentBalance) }}</td>
+                  <td class="tr-table__num">{{ formatAmount(item.expectedCurrentBalance) }}</td>
+                  <td class="tr-table__num">{{ formatAmount(item.discrepancy) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </section>
+
+      <section class="surface-card tr-movements">
+        <h2>{{ 'treasuryReconciliation.movementsTitle' | translate }}</h2>
+        @if (!selectedInstrument()) {
+          <p>{{ 'treasuryReconciliation.selectInstrument' | translate }}</p>
+        } @else {
+          <div class="tr-movements__filters">
+            <label class="tr-field">
+              <span>{{ 'treasuryReconciliation.from' | translate }}</span>
+              <input type="date" [ngModel]="filterFrom()" (ngModelChange)="filterFrom.set($event)" />
+            </label>
+            <label class="tr-field">
+              <span>{{ 'treasuryReconciliation.to' | translate }}</span>
+              <input type="date" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
+            </label>
+            <button type="button" class="tr-btn tr-btn--outline" (click)="loadMovements(selectedInstrument()!)">
+              {{ 'treasuryReconciliation.loadMovements' | translate }}
+            </button>
+          </div>
+          @if (movementsLoading()) {
+            <p>{{ 'treasuryReconciliation.loading' | translate }}</p>
+          } @else if (!movements().length) {
+            <p>{{ 'treasuryReconciliation.noMovements' | translate }}</p>
+          } @else {
+            <table class="tr-table">
+              <thead>
+                <tr>
+                  <th>{{ 'treasuryReconciliation.colDate' | translate }}</th>
+                  <th>{{ 'treasuryReconciliation.colOperation' | translate }}</th>
+                  <th class="tr-table__num">{{ 'treasuryReconciliation.colDelta' | translate }}</th>
+                  <th class="tr-table__num">{{ 'treasuryReconciliation.colBalanceAfter' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (m of movements(); track m.publicId) {
+                  <tr>
+                    <td>{{ m.createdAtUtc | date: 'yyyy-MM-dd HH:mm' }}</td>
+                    <td>{{ m.operationKind }}</td>
+                    <td class="tr-table__num">{{ formatAmount(m.signedDelta) }}</td>
+                    <td class="tr-table__num">{{ formatAmount(m.balanceAfter) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        }
+      </section>
+    </div>
+  }
+</div>

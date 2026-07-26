@@ -31,6 +31,7 @@ import { LEGAL_RECORDS_NAV_PERMISSION_ALIASES } from '../../core/hr/legal-record
 import { HR_REPORT_NAV_PERMISSION_ALIASES } from '../../core/reports/hr-report-permissions';
 import { REPORTS_NAV_PERMISSION_ALIASES } from '../../core/reports/reports-permissions';
 import { EXPENSE_CATEGORY_PERMISSIONS } from '../../core/treasury/expense-categories-permissions';
+import { DOCUMENT_ACCOUNTING_MAPPING_PERMISSIONS } from '../../core/accounting/document-accounting-mappings-permissions';
 import { EXPENSE_PERMISSIONS } from '../../core/treasury/expenses-permissions';
 import { TRANSACTION_PERMISSIONS } from '../../core/treasury/transactions-permissions';
 import { INVOICE_PAYMENT_PERMISSIONS } from '../../core/treasury/invoice-payments-permissions';
@@ -55,7 +56,7 @@ import {
   CRM_OPPORTUNITY_PERMISSIONS,
   CRM_REPORT_PERMISSIONS,
 } from '../../core/crm/crm-lead-permissions';
-import { PROJECT_PERMISSIONS } from '../../core/projects/project-permissions';
+import { PROJECT_PERMISSIONS, PROJECT_TASK_PERMISSIONS, PROJECT_TIMESHEET_PERMISSIONS, PROJECT_WORK_ITEM_PERMISSIONS } from '../../core/projects/project-permissions';
 
 export interface ShellNavItem {
   path: string;
@@ -270,6 +271,28 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         labelKey: 'shell.nav.items.projects',
         icon: 'folder_special',
         viewPermission: PROJECT_PERMISSIONS.view,
+        excludeActiveUrlPatterns: [/^\/app\/projects\/wbs-gantt(\/|$)/, /^\/app\/projects\/my-tasks(\/|$)/, /^\/app\/projects\/my-timesheet(\/|$)/],
+      },
+      {
+        path: '/app/projects/my-tasks',
+        labelKey: 'shell.nav.items.projectsMyTasks',
+        icon: 'view_kanban',
+        viewPermission: PROJECT_TASK_PERMISSIONS.view,
+        activeUrlPatterns: [/^\/app\/projects\/my-tasks(\/|$)/],
+      },
+      {
+        path: '/app/projects/my-timesheet',
+        labelKey: 'shell.nav.items.projectsMyTimesheet',
+        icon: 'schedule',
+        viewPermission: PROJECT_TIMESHEET_PERMISSIONS.view,
+        activeUrlPatterns: [/^\/app\/projects\/my-timesheet(\/|$)/],
+      },
+      {
+        path: '/app/projects/wbs-gantt',
+        labelKey: 'shell.nav.items.projectsWbsGantt',
+        icon: 'view_timeline',
+        viewPermission: PROJECT_WORK_ITEM_PERMISSIONS.view,
+        activeUrlPatterns: [/^\/app\/projects\/wbs-gantt(\/|$)/],
       },
     ],
   },
@@ -559,6 +582,11 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         labelKey: 'shell.nav.items.accountingSettings',
         viewPermission: 'accounting.setting.view',
       },
+      {
+        path: '/app/document-accounting-mappings',
+        labelKey: 'shell.nav.items.documentAccountingMappings',
+        viewPermission: DOCUMENT_ACCOUNTING_MAPPING_PERMISSIONS.view,
+      },
     ],
   },
   {
@@ -609,6 +637,11 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         path: '/app/treasury/electronic-wallets',
         labelKey: 'shell.nav.items.electronicWallets',
         viewPermission: ELECTRONIC_WALLET_PERMISSIONS.view,
+      },
+      {
+        path: '/app/treasury/reconciliation',
+        labelKey: 'shell.nav.items.treasuryReconciliation',
+        viewPermission: TRANSACTION_PERMISSIONS.view,
       },
     ],
   },

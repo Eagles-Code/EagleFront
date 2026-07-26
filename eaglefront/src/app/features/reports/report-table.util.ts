@@ -1,4 +1,4 @@
-/** One tabular block inside a report page. */
+export type ReportTranslateFn = (key: string) => string;
 export interface ReportTableSection {
   /** Localized title (already resolved) or empty for a single unnamed section. */
   title: string;
@@ -17,9 +17,53 @@ export interface ReportColumn {
   numeric: boolean;
 }
 
+const NESTED_ROW_LIST_KEYS = [
+  'items',
+  'Items',
+  'lines',
+  'Lines',
+  'details',
+  'Details',
+  'entries',
+  'Entries',
+] as const;
+
+const NESTED_COLUMN_KEY_SET = new Set(NESTED_ROW_LIST_KEYS.map((k) => k.toLowerCase()));
+
 const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2})?/;
+const DATETIME_COLUMN_IDS = new Set(['openedat', 'closedat', 'transactiondate', 'postedat', 'createdat', 'updatedat']);
+const OBJECT_STRING_RE = /^\[object Object\]/i;
 const SAMPLE = 50;
+
+function isKnownNestedColumnKey(key: string): boolean {
+  return NESTED_COLUMN_KEY_SET.has(key.toLowerCase());
+}
+
+function readNestedArray(value: unknown): unknown[] | null {
+  if (Array.isArray(value)) {
+    return value;
+  }
+  if (value && typeof value === 'object') {
+    const o = value as Record<string, unknown>;
+    const values = o['$values'] ?? o['Values'];
+    if (Array.isArray(values)) {
+      return values;
+    }
+  }
+  return null;
+}
+
+function nestedArraysFromRow(row: Record<string, unknown>): { key: string; items: unknown[] }[] {
+  const found: { key: string; items: unknown[] }[] = [];
+  for (const [key, value] of Object.entries(row)) {
+    const arr = readNestedArray(value);
+    if (arr && arr.length > 0) {
+      found.push({ key, items: arr });
+    }
+  }
+  return found;
+}
 
 /** Section (array property) labels by language. */
 const SECTION_LABELS: Record<string, { ar: string; en: string }> = {
@@ -142,6 +186,7 @@ const COLUMN_LABELS: Record<string, { ar: string; en: string }> = {
   inventoryValue: { ar: 'قيمة المخزون', en: 'Inventory value' },
   differenceValue: { ar: 'قيمة الفرق', en: 'Variance value' },
   totalDifferenceQty: { ar: 'إجمالي فرق الكمية', en: 'Total qty variance' },
+  totalDifferenceBaseQty: { ar: 'إجمالي فرق الكمية (أساس)', en: 'Total base qty variance' },
   totalDifferenceValue: { ar: 'إجمالي قيمة الفرق', en: 'Total variance value' },
   stockValueAtAverageCost: { ar: 'القيمة بمتوسط التكلفة', en: 'Value at avg cost' },
   // Balances / aging
@@ -204,6 +249,28 @@ const COLUMN_LABELS: Record<string, { ar: string; en: string }> = {
   lastMovementAt: { ar: 'آخر حركة', en: 'Last movement' },
   startDate: { ar: 'تاريخ البداية', en: 'Start date' },
   endDate: { ar: 'تاريخ النهاية', en: 'End date' },
+  // Inventory turnover / insights
+  trackInventory: { ar: 'تتبع المخزون', en: 'Track inventory' },
+  qtySoldInPeriod: { ar: 'الكمية المباعة في الفترة', en: 'Qty sold in period' },
+  salesRevenueInPeriod: { ar: 'إيراد المبيعات في الفترة', en: 'Sales revenue in period' },
+  costOfGoodsSoldInPeriod: { ar: 'تكلفة المبيعات في الفترة', en: 'COGS in period' },
+  avgDailySalesQty: { ar: 'متوسط المبيعات اليومي', en: 'Avg daily sales qty' },
+  daysOfCover: { ar: 'أيام التغطية', en: 'Days of cover' },
+  qtyTurnoverRatioPeriod: { ar: 'نسبة دوران الكمية', en: 'Qty turnover ratio' },
+  annualizedValueTurnover: { ar: 'دوران القيمة السنوي', en: 'Annualized value turnover' },
+  insight: { ar: 'مؤشر', en: 'Insight' },
+};
+
+/** Inventory / catalog report insight enum labels (API sends PascalCase values). */
+const INSIGHT_VALUE_LABELS: Record<string, { ar: string; en: string }> = {
+  deadOrSlowStock: { ar: 'مخزون راكد / بطيء', en: 'Dead or slow stock' },
+  overstocked: { ar: 'فائض مخزون', en: 'Overstocked' },
+  lowStock: { ar: 'مخزون منخفض', en: 'Low stock' },
+  healthy: { ar: 'متوازن', en: 'Healthy' },
+  fastMoving: { ar: 'حركة سريعة', en: 'Fast moving' },
+  normal: { ar: 'طبيعي', en: 'Normal' },
+  reorderSuggested: { ar: 'يُقترح إعادة الطلب', en: 'Reorder suggested' },
+  noMovement: { ar: 'بدون حركة', en: 'No movement' },
 };
 
 function sampleRows(rows: Record<string, unknown>[]): Record<string, unknown>[] {
@@ -265,7 +332,26 @@ function isNumericColumn(key: string, rows: Record<string, unknown>[]): boolean 
   return sawNumber;
 }
 
+function isNestedValueColumn(key: string, rows: Record<string, unknown>[]): boolean {
+  for (const row of sampleRows(rows)) {
+    const v = row[key];
+    if (v === null || v === undefined || v === '') {
+      continue;
+    }
+    if (readNestedArray(v)) {
+      return true;
+    }
+    if (typeof v === 'object') {
+      return true;
+    }
+  }
+  return false;
+}
+
 function isHiddenKey(key: string, rows: Record<string, unknown>[]): boolean {
+  if (isKnownNestedColumnKey(key)) {
+    return true;
+  }
   const l = key.toLowerCase();
   if (l === 'id' || l.endsWith('publicid') || l.endsWith('entityid') || l === 'referenceentityid') {
     return true;
@@ -276,11 +362,38 @@ function isHiddenKey(key: string, rows: Record<string, unknown>[]): boolean {
   if (isGuidColumn(key, rows)) {
     return true;
   }
+  if (isNestedValueColumn(key, rows)) {
+    return true;
+  }
   return false;
 }
 
 function lowerFirst(s: string): string {
   return s.length > 0 ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+}
+
+/** API columns may be PascalCase; label maps use camelCase ids. */
+function normalizeColumnId(key: string): string {
+  if (!key) {
+    return key;
+  }
+  return key.charAt(0) === key.charAt(0).toLowerCase() ? key : lowerFirst(key);
+}
+
+function insightValueLabel(value: string, lang: string, translate?: ReportTranslateFn): string | null {
+  const id = normalizeColumnId(value);
+  if (translate) {
+    const key = `reports.insightValues.${id}`;
+    const translated = translate(key);
+    if (translated !== key) {
+      return translated;
+    }
+  }
+  const entry = INSIGHT_VALUE_LABELS[id];
+  if (entry) {
+    return lang === 'ar' ? entry.ar : entry.en;
+  }
+  return null;
 }
 
 function localeBase(key: string): string | null {
@@ -301,20 +414,36 @@ function humanize(id: string): string {
   return spaced.length > 0 ? spaced.charAt(0).toUpperCase() + spaced.slice(1) : id;
 }
 
-function columnLabel(id: string, lang: string): string {
-  const entry = COLUMN_LABELS[id];
+function columnLabel(id: string, lang: string, translate?: ReportTranslateFn): string {
+  const normalizedId = normalizeColumnId(id);
+  if (translate) {
+    const key = `reports.columns.${normalizedId}`;
+    const translated = translate(key);
+    if (translated !== key) {
+      return translated;
+    }
+  }
+  const entry = COLUMN_LABELS[normalizedId];
   if (entry) {
     return lang === 'ar' ? entry.ar : entry.en;
   }
-  return humanize(id);
+  return humanize(normalizedId);
 }
 
-function sectionLabel(key: string, lang: string): string {
-  const entry = SECTION_LABELS[key];
+function sectionLabel(key: string, lang: string, translate?: ReportTranslateFn): string {
+  const normalizedKey = normalizeColumnId(key);
+  if (translate) {
+    const i18nKey = `reports.sections.${normalizedKey}`;
+    const translated = translate(i18nKey);
+    if (translated !== i18nKey) {
+      return translated;
+    }
+  }
+  const entry = SECTION_LABELS[normalizedKey];
   if (entry) {
     return lang === 'ar' ? entry.ar : entry.en;
   }
-  return humanize(key);
+  return humanize(normalizedKey);
 }
 
 /**
@@ -337,6 +466,7 @@ export function getReportColumns(
   rows: Record<string, unknown>[],
   lang: string,
   order?: readonly string[],
+  translate?: ReportTranslateFn,
 ): ReportColumn[] {
   if (rows.length === 0) {
     return [];
@@ -364,17 +494,19 @@ export function getReportColumns(
       const sourceKey =
         lang === 'ar' ? (arUsable ? arKey : enKey) : enUsable ? enKey : arKey;
       const id = lowerFirst(base);
-      columns.push({ id, label: columnLabel(id, lang), sourceKey, numeric: false });
+      columns.push({ id, label: columnLabel(id, lang, translate), sourceKey, numeric: false });
       continue;
     }
     columns.push({
-      id: key,
-      label: columnLabel(key, lang),
+      id: normalizeColumnId(key),
+      label: columnLabel(key, lang, translate),
       sourceKey: key,
       numeric: isNumericColumn(key, rows),
     });
   }
-  return order && order.length > 0 ? applyColumnOrder(columns, [...order]) : columns;
+  return order && order.length > 0
+    ? applyColumnOrder(columns, [...order]).filter((c) => !isKnownNestedColumnKey(c.sourceKey))
+    : columns.filter((c) => !isKnownNestedColumnKey(c.sourceKey));
 }
 
 function rowsFromArray(v: unknown): Record<string, unknown>[] {
@@ -404,10 +536,57 @@ function extractScalarSummary(raw: Record<string, unknown>): Record<string, unkn
   return Object.keys(summary).length > 0 ? [summary] : [];
 }
 
-export function extractReportSections(raw: unknown, lang: string): ReportTableSection[] {
+function extractNestedDetailSections(
+  rows: Record<string, unknown>[],
+  lang: string,
+  translate?: ReportTranslateFn,
+): ReportTableSection[] {
+  const nestedRows: Record<string, unknown>[] = [];
+  let titleKey = 'items';
+
+  for (const row of rows) {
+    for (const nested of nestedArraysFromRow(row)) {
+      titleKey = nested.key;
+      for (const item of nested.items) {
+        if (item && typeof item === 'object' && !Array.isArray(item)) {
+          nestedRows.push(item as Record<string, unknown>);
+        }
+      }
+    }
+  }
+
+  if (nestedRows.length > 0) {
+    return [
+      {
+        title: sectionLabel(normalizeColumnId(titleKey), lang, translate),
+        rows: nestedRows,
+      },
+    ];
+  }
+  return [];
+}
+
+function appendNestedDetailSections(
+  sections: ReportTableSection[],
+  lang: string,
+  translate?: ReportTranslateFn,
+): ReportTableSection[] {
+  const allRows = sections.flatMap((s) => s.rows);
+  const nested = extractNestedDetailSections(allRows, lang, translate);
+  return nested.length > 0 ? [...sections, ...nested] : sections;
+}
+
+export function extractReportSections(
+  raw: unknown,
+  lang: string,
+  translate?: ReportTranslateFn,
+): ReportTableSection[] {
   if (Array.isArray(raw)) {
     const rows = rowsFromArray(raw);
-    return rows.length > 0 ? [{ title: '', rows }] : [];
+    if (rows.length === 0) {
+      return [];
+    }
+    return appendNestedDetailSections([{ title: '', rows }], lang, translate);
   }
   if (!raw || typeof raw !== 'object') {
     return [];
@@ -418,22 +597,29 @@ export function extractReportSections(raw: unknown, lang: string): ReportTableSe
   for (const [key, value] of Object.entries(obj)) {
     const rows = rowsFromArray(value);
     if (rows.length > 0) {
-      sections.push({ title: sectionLabel(key, lang), rows });
+      sections.push({ title: sectionLabel(key, lang, translate), rows });
     }
   }
 
   if (sections.length === 1) {
-    return [{ title: '', rows: sections[0].rows }];
+    return appendNestedDetailSections([{ title: '', rows: sections[0].rows }], lang, translate);
   }
   if (sections.length > 1) {
-    return sections;
+    return appendNestedDetailSections(sections, lang, translate);
   }
 
   const summary = extractScalarSummary(obj);
-  return summary.length > 0 ? [{ title: '', rows: summary }] : [];
+  return summary.length > 0
+    ? appendNestedDetailSections([{ title: '', rows: summary }], lang, translate)
+    : [];
 }
 
-export function formatReportCell(value: unknown, lang: string): string {
+export function formatReportCell(
+  value: unknown,
+  lang: string,
+  translate?: ReportTranslateFn,
+  columnId?: string,
+): string {
   if (value === null || value === undefined || value === '') {
     return '—';
   }
@@ -447,11 +633,36 @@ export function formatReportCell(value: unknown, lang: string): string {
   if (typeof value === 'boolean') {
     return value ? '✓' : '—';
   }
-  if (typeof value === 'string' && ISO_DATE_RE.test(value)) {
-    const d = new Date(value);
-    if (!Number.isNaN(d.getTime())) {
-      return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ar-EG').format(d);
+  if (Array.isArray(value)) {
+    return '—';
+  }
+  if (typeof value === 'string') {
+    if (OBJECT_STRING_RE.test(value)) {
+      return '—';
     }
+    if (columnId && normalizeColumnId(columnId) === 'insight') {
+      const insightLabel = insightValueLabel(value, lang, translate);
+      if (insightLabel) {
+        return insightLabel;
+      }
+    }
+    if (ISO_DATE_RE.test(value)) {
+      const d = new Date(value);
+      if (!Number.isNaN(d.getTime())) {
+        const showTime =
+          columnId !== undefined && DATETIME_COLUMN_IDS.has(normalizeColumnId(columnId));
+        return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ar-EG', {
+          dateStyle: 'short',
+          ...(showTime ? { timeStyle: 'short' as const } : {}),
+        }).format(d);
+      }
+    }
+  }
+  if (typeof value === 'object') {
+    if (readNestedArray(value)) {
+      return '—';
+    }
+    return '—';
   }
   return String(value);
 }

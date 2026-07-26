@@ -1,16 +1,13 @@
-<div class="rep-page rh-op-page" [attr.data-locale]="lang()">
+<div class="rep-page rh-page" [attr.data-locale]="lang()">
   @if (!hasViewPermission()) {
-    <div class="rep-banner rep-banner--warn">{{ 'reports.noPermission' | translate }}</div>
+    <div class="rep-banner rep-banner--warn" role="status">{{ 'reports.noPermission' | translate }}</div>
   } @else {
-    <header class="rh-op-masthead">
-      <span class="rh-op-masthead__icon" aria-hidden="true">
-        <span class="material-symbols-outlined" translate="no">analytics</span>
-      </span>
-      <div class="rh-op-masthead__text">
-        <h1 class="rh-op-masthead__title">{{ 'reports.hubTitle' | translate }}</h1>
-        <p class="rh-op-masthead__subtitle">{{ 'reports.hubIntro' | translate }}</p>
+    <header class="rep-masthead rh-masthead">
+      <div>
+        <h1 class="rep-masthead__title">{{ 'reports.hubTitle' | translate }}</h1>
+        <p class="rep-masthead__subtitle">{{ 'reports.hubIntro' | translate }}</p>
       </div>
-      <span class="rh-op-masthead__badge">
+      <span class="rh-op-badge">
         {{ totalReports() }} {{ 'reports.reportsCount' | translate }}
       </span>
     </header>
@@ -29,15 +26,15 @@
 
             <div class="rh-op-grid">
               @for (r of items; track r.key) {
-                <a class="rh-op-card" [routerLink]="reportLink(r)">
-                  <span class="rh-op-card__icon" aria-hidden="true">
+                <a class="rh-report-card rh-report-card--lg" [routerLink]="reportLink(r)">
+                  <span class="rh-report-card__icon" aria-hidden="true">
                     <span class="material-symbols-outlined" translate="no">{{ r.icon ?? 'description' }}</span>
                   </span>
-                  <div class="rh-op-card__body">
-                    <h3 class="rh-op-card__title">{{ r.titleKey | translate }}</h3>
-                    <p class="rh-op-card__desc">{{ descKey(r) | translate }}</p>
+                  <div class="rh-report-card__body">
+                    <h3 class="rh-report-card__title">{{ r.titleKey | translate }}</h3>
+                    <p class="rh-report-card__desc">{{ descKey(r) | translate }}</p>
                   </div>
-                  <span class="material-symbols-outlined rh-op-card__arrow" translate="no">chevron_left</span>
+                  <span class="rh-report-card__arrow material-symbols-outlined" translate="no">chevron_left</span>
                 </a>
               }
             </div>

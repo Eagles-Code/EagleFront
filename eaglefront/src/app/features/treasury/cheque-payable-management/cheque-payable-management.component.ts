@@ -1,12 +1,13 @@
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { EMPTY, Subject } from 'rxjs';
@@ -39,6 +40,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChequePayableManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly chequeStatusLabelKey = chequeStatusLabelKey;
   protected readonly chequeStatusPillClass = chequeStatusPillClass;
   protected readonly formatChequeDate = formatChequeDate;
@@ -54,9 +57,7 @@ export class ChequePayableManagementComponent {
 
   protected readonly pageSize = 10;
   protected readonly pageIndex = signal(0);
-  protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<ChequeListItemDto[]>([]);
+  protected readonly loading = signal(false);  protected readonly rows = signal<ChequeListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly banks = signal<BankAccountLedgerLookupDto[]>([]);
@@ -89,6 +90,12 @@ export class ChequePayableManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('chequeManagement.payableNoPermission'), 'cheque-payable-management-perm-0');
+      }
+    });
+
     this.listRequest
       .pipe(
         switchMap(() => {
@@ -157,9 +164,7 @@ export class ChequePayableManagementComponent {
   }
 
   protected refresh(): void {
-    this.pageIndex.set(0);
-    this.error.set(null);
-    this.listRequest.next();
+    this.pageIndex.set(0);    this.listRequest.next();
   }
 
   protected goPage(p: number): void {

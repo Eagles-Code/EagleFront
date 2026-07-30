@@ -1,5 +1,8 @@
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { catchError, finalize, of } from 'rxjs';
@@ -20,15 +23,15 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SalesRepresentativeManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly api = inject(SalesRepresentativesService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly i18n = inject(I18nService);
 
   protected readonly loading = signal(false);
-  protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly message = signal<string | null>(null);
+  protected readonly saving = signal(false);  protected readonly message = signal<string | null>(null);
   protected readonly rows = signal<SalesRepresentativeListItemDto[]>([]);
   protected readonly showForm = signal(false);
   protected readonly code = signal('');
@@ -37,6 +40,12 @@ export class SalesRepresentativeManagementComponent {
   protected readonly commissionPercent = signal(0);
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('salesRepManagement.noPermission'), 'sales-representative-management-perm-0');
+      }
+    });
+
     this.reload();
   }
 
@@ -57,9 +66,7 @@ export class SalesRepresentativeManagementComponent {
       this.error.set(this.i18n.translate('salesRepManagement.validationRequired'));
       return;
     }
-    this.saving.set(true);
-    this.error.set(null);
-    this.api
+    this.saving.set(true);    this.api
       .create({
         code: this.code().trim(),
         nameAr: this.nameAr().trim(),

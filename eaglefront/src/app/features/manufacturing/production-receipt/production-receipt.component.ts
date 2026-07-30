@@ -1,13 +1,14 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import {createToastErrorSignal, createTransientMessageSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -31,7 +32,6 @@ import {
 } from '../../../core/manufacturing/production-order.model';
 import { ProductionOrdersService } from '../../../core/manufacturing/production-orders.service';
 import { ProductsService } from '../../../core/products/products.service';
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 import {
   canReceiveProduction,
@@ -63,6 +63,8 @@ interface ByProductRowView {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductionReceiptComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -77,7 +79,6 @@ export class ProductionReceiptComponent {
 
   protected readonly loading = signal(true);
   protected readonly submitting = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly message = createTransientMessageSignal();
   protected readonly detail = signal<ProductionOrderDetailDto | null>(null);
   protected readonly product = signal<ProductDetailDto | null>(null);
@@ -162,6 +163,12 @@ export class ProductionReceiptComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('manufacturingProductionReceipt.noPermission'), 'production-receipt-perm-0');
+      }
+    });
+
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
   }
 
@@ -280,8 +287,6 @@ export class ProductionReceiptComponent {
     const isAr = this.i18n.lang() === 'ar';
 
     this.submitting.set(true);
-    this.error.set(null);
-
     this.api
       .receiveProduction(id, {
         receivedQty: this.producedQty(),
@@ -313,8 +318,6 @@ export class ProductionReceiptComponent {
     }
 
     this.loading.set(true);
-    this.error.set(null);
-
     this.api
       .getByPublicId(id)
       .pipe(takeUntilDestroyed(this.destroyRef))

@@ -1,5 +1,7 @@
-import {
-  ChangeDetectionStrategy,
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
@@ -7,8 +9,7 @@ import {
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -47,6 +48,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkEntriesComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly api = inject(PayrollDomainService);
   private readonly auth = inject(AuthService);
   private readonly branchLookup = inject(BranchLookupService);
@@ -62,7 +65,6 @@ export class WorkEntriesComponent {
 
   protected readonly hrPayrollAppPath = hrPayrollAppPath;
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<WorkEntryDto[]>([]);
   protected readonly workEntryTypes = signal<PayrollCrudRow[]>([]);
   protected readonly employees = signal<EmployeeLookupItemDto[]>([]);
@@ -151,6 +153,12 @@ export class WorkEntriesComponent {
   }
 
   constructor() {
+    effect(() => {
+      if (this.needsBranchSelection()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('payrollSetup.workEntries.emptyNoBranch'), 'work-entries-perm-0');
+      }
+    });
+
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const run = params.get('run')?.trim() ?? '';
       const from = params.get('from')?.trim() ?? '';
@@ -182,7 +190,6 @@ export class WorkEntriesComponent {
           }
           this.needsBranchSelection.set(false);
           this.loading.set(true);
-          this.error.set(null);
           const raw = this.filters.getRawValue();
           const runId = this.payrollRunFilter().trim() || null;
           return forkJoin({

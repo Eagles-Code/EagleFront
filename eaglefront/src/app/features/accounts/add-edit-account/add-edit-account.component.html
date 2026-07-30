@@ -1,9 +1,5 @@
 <div class="caf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="caf-banner caf-banner--warn" role="status">
-      {{ 'accountForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="caf-masthead">
       <div class="caf-masthead__intro">
         <p class="caf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
@@ -25,11 +21,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="caf-banner caf-banner--error" role="alert">{{ error() }}</div>
-    }
-
     @if (detailLoading() || catalogLoading()) {
       <p class="caf-loading">{{ 'accountForm.loading' | translate }}</p>
     } @else {

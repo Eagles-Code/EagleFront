@@ -1,4 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
@@ -23,6 +26,8 @@ import { calculateInclusiveDays, resolveLeaveRequestError } from '../leave-reque
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditLeaveRequestComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly employeesApi = inject(EmployeesService);
@@ -41,13 +46,17 @@ export class AddEditLeaveRequestComponent {
   protected readonly leaveTypes = signal<LeaveTypeLookupItemDto[]>([]);
   protected readonly balance = signal<LeaveRequestBalanceSummaryDto | null>(null);
   protected readonly loading = signal(true);
-  protected readonly submitting = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly branchPublicId = signal<string | null>(null);
+  protected readonly submitting = signal(false);  protected readonly branchPublicId = signal<string | null>(null);
 
   protected readonly requestedDays = computed(() => calculateInclusiveDays(this.fromDate(), this.toDate()));
 
   constructor() {
+    effect(() => {
+      if (!this.hasCreatePermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('leaveRequests.noCreatePermission'), 'add-edit-leave-request-perm-0');
+      }
+    });
+
     afterNextRender(() => this.ensureUserThenLoad());
   }
 
@@ -94,9 +103,7 @@ export class AddEditLeaveRequestComponent {
     if (!this.canSubmit()) {
       return;
     }
-    this.submitting.set(true);
-    this.error.set(null);
-    this.api
+    this.submitting.set(true);    this.api
       .create({
         employeePublicId: this.employeePublicId(),
         leaveTypePublicId: this.leaveTypePublicId(),

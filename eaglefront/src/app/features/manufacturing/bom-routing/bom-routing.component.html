@@ -1,9 +1,4 @@
-<div class="mbr-page">
-  @if (!hasViewPermission()) {
-    <div class="mbr-banner mbr-banner--warn" role="status">
-      {{ 'manufacturingRouting.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="mbr-page">    @if (hasViewPermission()) {
     <header class="mbr-masthead">
       <div>
         <p class="mbr-masthead__breadcrumb">{{ 'manufacturingRouting.breadcrumb' | translate }}</p>
@@ -29,14 +24,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mbr-banner mbr-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="mbr-banner mbr-banner--success" role="status">{{ success() }}</div>
-    }
-
     @if (loading()) {
       <div class="mbr-loading">{{ 'manufacturingRouting.loading' | translate }}</div>
     } @else if (summary(); as s) {

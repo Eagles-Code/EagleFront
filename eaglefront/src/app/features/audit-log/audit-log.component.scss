@@ -151,8 +151,26 @@
   pointer-events: none;
 }
 
+.al-masthead__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.al-masthead__actions .al-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
 .al-table-scroll {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.al-table--wide {
+  min-width: 72rem;
 }
 
 .al-table {
@@ -199,6 +217,108 @@
 .al-table__overlay-text {
   font: var(--font-label-bold);
   color: var(--color-primary);
+}
+
+.al-table__message {
+  font: var(--font-body);
+  line-height: 1.5;
+  min-width: 18rem;
+  max-width: 36rem;
+}
+
+.al-table__module {
+  white-space: nowrap;
+  min-width: 7rem;
+}
+
+.al-table__branch {
+  white-space: nowrap;
+  min-width: 8rem;
+}
+
+.al-table__date,
+.al-table__time {
+  white-space: nowrap;
+}
+
+.al-table__event {
+  white-space: nowrap;
+}
+
+.al-event {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-full);
+  font: var(--font-label-bold);
+  font-size: 0.75rem;
+  border: 1px solid transparent;
+}
+
+.al-event--submit {
+  background: var(--color-info-container);
+  color: var(--color-on-info-container);
+  border-color: color-mix(in srgb, var(--color-info) 22%, transparent);
+}
+
+.al-event--approve {
+  background: var(--color-success-container);
+  color: var(--color-on-success-container);
+  border-color: color-mix(in srgb, var(--color-success) 22%, transparent);
+}
+
+.al-event--reject {
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+  border-color: color-mix(in srgb, var(--color-error) 22%, transparent);
+}
+
+.al-event--post {
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+  border-color: color-mix(in srgb, var(--color-primary) 35%, transparent);
+}
+
+.al-event--cancel {
+  background: var(--color-warning-container);
+  color: var(--color-on-warning-container);
+  border-color: color-mix(in srgb, var(--color-warning) 22%, transparent);
+}
+
+.al-event--receive {
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+  border-color: color-mix(in srgb, var(--color-secondary) 22%, transparent);
+}
+
+.al-event--resolve {
+  background: var(--color-tertiary-container);
+  color: var(--color-on-tertiary-container);
+  border-color: color-mix(in srgb, var(--color-tertiary) 35%, transparent);
+}
+
+.al-event--create {
+  background: color-mix(in srgb, var(--color-success-container) 72%, var(--color-surface-lowest));
+  color: var(--color-on-success-container);
+  border-color: color-mix(in srgb, var(--color-success) 18%, transparent);
+}
+
+.al-event--delete {
+  background: var(--color-danger-container);
+  color: var(--color-on-danger-container);
+  border-color: color-mix(in srgb, var(--color-danger) 22%, transparent);
+}
+
+.al-event--update {
+  background: var(--color-surface-container-high);
+  color: var(--color-on-surface-variant);
+  border-color: var(--color-outline-variant);
+}
+
+.al-event--auth {
+  background: var(--color-surface-container);
+  color: var(--color-on-surface-variant);
+  border-color: var(--color-outline-variant);
 }
 
 .al-entity {

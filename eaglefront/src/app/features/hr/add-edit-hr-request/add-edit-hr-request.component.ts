@@ -1,4 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
@@ -23,6 +26,8 @@ import { hrRequestTypeLabel, resolveHrRequestError } from '../hr-request.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditHrRequestComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly employeesApi = inject(EmployeesService);
@@ -45,9 +50,7 @@ export class AddEditHrRequestComponent {
   protected readonly employees = signal<EmployeeLookupItemDto[]>([]);
   protected readonly loading = signal(true);
   protected readonly submitting = signal(false);
-  protected readonly savingDraft = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly validationHint = signal<string | null>(null);
+  protected readonly savingDraft = signal(false);  protected readonly validationHint = signal<string | null>(null);
   protected readonly touched = signal(false);
   protected readonly editPublicId = signal<string | null>(null);
 
@@ -102,6 +105,12 @@ export class AddEditHrRequestComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasCreatePermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('hrRequestForm.noPermission'), 'add-edit-hr-request-perm-0');
+      }
+    });
+
     afterNextRender(() => this.ensureUserThenLoad());
   }
 
@@ -218,9 +227,7 @@ export class AddEditHrRequestComponent {
       this.savingDraft.set(true);
     } else {
       this.submitting.set(true);
-    }
-    this.error.set(null);
-    this.api
+    }    this.api
       .create({
         requestType: this.requestType(),
         employeePublicId: this.employeePublicId(),

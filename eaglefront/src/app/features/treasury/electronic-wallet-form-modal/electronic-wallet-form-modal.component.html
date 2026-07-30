@@ -1,10 +1,6 @@
 <div class="bafm-overlay" role="dialog" aria-modal="true" (click)="dismiss()">
   <div class="bafm-dialog surface-card" (click)="$event.stopPropagation()">
-    @if (!canAccessForm()) {
-      <div class="bafm-banner bafm-banner--warn" role="status">
-        {{ 'electronicWalletForm.noPermission' | translate }}
-      </div>
-      <footer class="bafm-footer">
+    @if (!canAccessForm()) {      <footer class="bafm-footer">
         <button type="button" class="bafm-btn bafm-btn--ghost" (click)="dismiss()">
           {{ 'electronicWalletForm.cancel' | translate }}
         </button>
@@ -30,14 +26,6 @@
           <span class="material-symbols-outlined" translate="no">close</span>
         </button>
       </header>
-
-      @if (error()) {
-        <div class="bafm-banner bafm-banner--error" role="alert">{{ error() }}</div>
-      }
-      @if (success()) {
-        <div class="bafm-banner bafm-banner--ok" role="status">{{ success() }}</div>
-      }
-
       @if (catalogLoading()) {
         <p class="bafm-loading">{{ 'electronicWalletForm.loadingCatalogs' | translate }}</p>
       } @else {

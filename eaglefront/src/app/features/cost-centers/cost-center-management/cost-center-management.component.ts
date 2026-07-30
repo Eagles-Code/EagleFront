@@ -1,15 +1,16 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { NgTemplateOutlet } from '@angular/common';
 import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -69,6 +70,8 @@ export interface CostDistributionRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CostCenterManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly currencyFormat = inject(CurrencyFormatService);
   private readonly auth = inject(AuthService);
@@ -88,7 +91,6 @@ export class CostCenterManagementComponent {
   protected readonly showFieldErrors = signal(false);
   protected readonly activityLoading = signal(false);
   protected readonly quickSaving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly items = signal<CostCenterListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly parentLookup = signal<CostCenterLookupDto[]>([]);
@@ -169,6 +171,12 @@ export class CostCenterManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('costCenterManagement.noPermission'), 'cost-center-management-perm-0');
+      }
+    });
+
     this.loadRequest
       .pipe(
         switchMap(() => {
@@ -176,7 +184,6 @@ export class CostCenterManagementComponent {
             return EMPTY;
           }
           this.loading.set(true);
-          this.error.set(null);
           return forkJoin({
             list: this.costApi.listPaged({
               pageNumber: 1,
@@ -327,7 +334,6 @@ export class CostCenterManagementComponent {
       annualBudget: raw.annualBudget ?? null,
     };
     this.quickSaving.set(true);
-    this.error.set(null);
     const onDone = {
       next: () => {
         this.resetQuickForm();

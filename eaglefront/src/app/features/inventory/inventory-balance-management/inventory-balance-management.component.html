@@ -1,9 +1,5 @@
 <div class="ibm-page">
-  @if (!hasViewPermission()) {
-    <div class="ibm-banner ibm-banner--warn" role="status">
-      {{ 'inventoryBalanceManagement.noPermission' | translate }}
-    </div>
-  } @else {
+    @if (hasViewPermission()) {
     <header class="ibm-masthead">
       <div class="ibm-masthead__intro">
         <h1 class="ibm-masthead__title">{{ 'inventoryBalanceManagement.pageTitle' | translate }}</h1>
@@ -11,11 +7,6 @@
         <p class="ibm-masthead__description">{{ 'inventoryBalanceManagement.pageDescription' | translate }}</p>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="ibm-banner ibm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="surface-card ibm-filters">
       <div class="ibm-filters__grid">
         <label class="ibm-field ibm-field--search">

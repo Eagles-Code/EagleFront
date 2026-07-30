@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { forkJoin, EMPTY, Subject } from 'rxjs';
@@ -29,6 +30,8 @@ import { OrganizationService } from '../../../core/organizations/organization.se
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BranchManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly branchesApi = inject(BranchesService);
@@ -48,9 +51,7 @@ export class BranchManagementComponent {
   protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
-  protected readonly statsLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<BranchListItemDto[]>([]);
+  protected readonly statsLoading = signal(false);  protected readonly rows = signal<BranchListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
@@ -62,15 +63,19 @@ export class BranchManagementComponent {
   protected readonly organizations = signal<CodeLookupItem[]>([]);
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('branchManagement.noPermission'), 'branch-management-perm-0');
+      }
+    });
+
     this.listRequest
       .pipe(
         switchMap(() => {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);
-          this.error.set(null);
-          const org = this.organizationFilter().trim();
+          this.loading.set(true);          const org = this.organizationFilter().trim();
           return this.branchesApi
             .listPaged({
               pageNumber: this.pageIndex() + 1,

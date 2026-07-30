@@ -58,11 +58,18 @@ export function normalizeAuditLogRow(raw: unknown): AuditLogRowDto {
     occurredAt: str(o, 'occurredAt', 'OccurredAt'),
     branchPublicId: branchPublicId ? normalizeGuidString(branchPublicId) || branchPublicId : null,
     branchNameEn: strNull(o, 'branchNameEn', 'BranchNameEn'),
+    branchNameAr: strNull(o, 'branchNameAr', 'BranchNameAr'),
     userPublicId: userPublicId ? normalizeGuidString(userPublicId) || userPublicId : null,
     userDisplayName: strNull(o, 'userDisplayName', 'UserDisplayName'),
+    userDisplayNameAr: strNull(o, 'userDisplayNameAr', 'UserDisplayNameAr'),
     actionType: normalizeActionType(o['actionType'] ?? o['ActionType']),
     entityName: str(o, 'entityName', 'EntityName'),
+    entityNameAr: str(o, 'entityNameAr', 'EntityNameAr'),
+    entityNameEn: str(o, 'entityNameEn', 'EntityNameEn'),
     entityId: numNull(o, 'entityId', 'EntityId'),
+    moduleKey: str(o, 'moduleKey', 'ModuleKey') || 'core',
+    messageAr: str(o, 'messageAr', 'MessageAr'),
+    messageEn: str(o, 'messageEn', 'MessageEn'),
   };
 }
 

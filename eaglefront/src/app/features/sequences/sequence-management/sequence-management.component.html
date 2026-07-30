@@ -1,9 +1,4 @@
-<div class="sqm-page">
-  @if (!hasViewPermission()) {
-    <div class="sqm-banner sqm-banner--warn" role="status">
-      {{ 'sequenceManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="sqm-page">    @if (hasViewPermission()) {
     <header class="sqm-masthead">
       <div class="sqm-masthead__intro">
         <h1 class="sqm-masthead__title">{{ 'sequenceManagement.pageTitle' | translate }}</h1>
@@ -21,11 +16,6 @@
         {{ 'sequenceManagement.addSequence' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="sqm-banner sqm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="sqm-stats" role="group" [attr.aria-label]="'sequenceManagement.statsAria' | translate">
       <div class="surface-card sqm-stat">
         <div class="sqm-stat__icon-wrap">

@@ -1,7 +1,7 @@
 @import '../chat-contact-name';
 
 .chat-popup {
-  width: min(18rem, calc(100vw - 2rem));
+  width: var(--chat-panel-width, min(20rem, calc(100vw - 2rem)));
   height: 22rem;
   display: flex;
   flex-direction: column;

@@ -1,12 +1,14 @@
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
@@ -51,6 +53,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PurchaseInvoiceManagementComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   protected readonly statusFilters = PURCHASE_INVOICE_STATUS_FILTERS;
 
   private readonly auth = inject(AuthService);
@@ -69,9 +73,7 @@ export class PurchaseInvoiceManagementComponent extends BaseReportComponent {
   protected readonly pageSize = 10;
   protected readonly pageIndex = signal(0);
   protected readonly loading = signal(false);
-  protected readonly actionBusyId = signal<string | null>(null);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<PurchaseInvoiceListItemDto[]>([]);
+  protected readonly actionBusyId = signal<string | null>(null);  protected readonly rows = signal<PurchaseInvoiceListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly summary = signal<PurchaseInvoicesSummaryDto | null>(null);
   protected readonly branches = signal<BranchListItemDto[]>([]);
@@ -109,14 +111,18 @@ export class PurchaseInvoiceManagementComponent extends BaseReportComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('purchaseInvoiceManagement.noPermission'), 'purchase-invoice-management-perm-0');
+      }
+    });
+
     super();
     this.listRequest
       .pipe(
         switchMap(() => {
           if (!this.hasViewPermission()) return EMPTY;
-          this.loading.set(true);
-          this.error.set(null);
-          const filterQuery = listQueryFromStatusFilter(this.appliedStatusFilter());
+          this.loading.set(true);          const filterQuery = listQueryFromStatusFilter(this.appliedStatusFilter());
           return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,

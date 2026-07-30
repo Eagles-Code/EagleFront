@@ -1,15 +1,7 @@
 <div class="pf-page" [attr.data-locale]="lang()">
   @if (!canAccessPage()) {
-    <div class="pf-banner pf-banner--warn" role="status">{{ 'productForm.noPermission' | translate }}</div>
   } @else {
-    @if (error()) {
-      <div class="pf-banner pf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="pf-banner pf-banner--ok" role="status">{{ success() }}</div>
-    }
     @if (!tabsEnabled()) {
-      <div class="pf-banner pf-banner--warn">{{ 'productForm.tabsDisabledHint' | translate }}</div>
     }
 
     <header class="pf-page__head">

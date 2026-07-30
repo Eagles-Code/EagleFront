@@ -13,27 +13,10 @@
     </span>
   </nav>
 
-  @if (!hasSavePermission()) {
-    <div class="identity-banner identity-banner--warn" role="status">
-      @if (isCreate()) {
-        {{ 'userForm.noCreatePermission' | translate }}
-      } @else {
-        {{ 'userForm.noEditPermission' | translate }}
-      }
-    </div>
-  }
+  @if (!hasSavePermission()) {  }
+  @if (rolesLoadFailed()) {  }
 
-  @if (error()) {
-    <div class="identity-banner identity-banner--error" role="alert">{{ error() }}</div>
-  }
-
-  @if (rolesLoadFailed()) {
-    <div class="identity-banner identity-banner--warn" role="status">{{ 'userForm.rolesLoadHint' | translate }}</div>
-  }
-
-  @if (branchesLoadFailed()) {
-    <div class="identity-banner identity-banner--warn" role="status">{{ 'userForm.branchesLoadHint' | translate }}</div>
-  }
+  @if (branchesLoadFailed()) {  }
 
   @if (catalogLoading()) {
     <p class="identity-page__loading">{{ 'userForm.loading' | translate }}</p>

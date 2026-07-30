@@ -1,12 +1,13 @@
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject } from 'rxjs';
@@ -37,6 +38,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PublicHolidayManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(PublicHolidaysService);
@@ -58,9 +61,7 @@ export class PublicHolidayManagementComponent {
   protected readonly includeInactive = signal(false);
   protected readonly pageIndex = signal(0);
 
-  protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<PublicHolidayListItemDto[]>([]);
+  protected readonly loading = signal(false);  protected readonly rows = signal<PublicHolidayListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
@@ -98,6 +99,12 @@ export class PublicHolidayManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('publicHolidayManagement.noPermission'), 'public-holiday-management-perm-0');
+      }
+    });
+
     this.branchLookup
       .getLookup()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -112,9 +119,7 @@ export class PublicHolidayManagementComponent {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);
-          this.error.set(null);
-          return this.api
+          this.loading.set(true);          return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,

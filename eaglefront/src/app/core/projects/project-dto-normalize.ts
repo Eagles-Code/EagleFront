@@ -8,8 +8,14 @@ import type {
 } from '../models/project-report.model';
 import type {
   ProjectBillingMethodValue,
+  ProjectBudgetEquipmentLineDto,
+  ProjectBudgetLaborLineDto,
   ProjectBudgetLineDetailDto,
   ProjectBudgetLineListItemDto,
+  ProjectBudgetMaterialLineDto,
+  ProjectBudgetSubcontractLineDto,
+  ProjectDetailedBudgetDto,
+  ProjectDetailedBudgetStatusValue,
   ProjectChangeRequestDetailDto,
   ProjectChangeRequestListItemDto,
   ProjectCostCategoryDetailDto,
@@ -26,6 +32,10 @@ import type {
   ProjectProgressClaimListItemDto,
   ProjectResourceAllocationDetailDto,
   ProjectResourceAllocationListItemDto,
+  ProjectResourceCapacityPlanningCellDto,
+  ProjectResourceCapacityPlanningDto,
+  ProjectResourceCapacityPlanningEmployeeDto,
+  ProjectResourceCapacityPlanningProjectDto,
   ProjectRiskDetailDto,
   ProjectRiskListItemDto,
   ProjectStatusValue,
@@ -41,6 +51,8 @@ import type {
   MyProjectTaskListItemDto,
   MyProjectTimesheetEntryDto,
   MyProjectTimesheetWeekDto,
+  ProjectTimesheetApprovalQueueItemDto,
+  ProjectTimesheetApprovalSummaryDto,
   ProjectTimesheetDetailDto,
   ProjectTimesheetListItemDto,
   ProjectWorkItemDetailDto,
@@ -664,6 +676,89 @@ export function normalizeProjectBudgetLineList(raw: unknown): ProjectBudgetLineL
   return normalizeList(raw, normalizeProjectBudgetLineListItem);
 }
 
+function normalizeProjectBudgetLaborLine(raw: unknown): ProjectBudgetLaborLineDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const publicId = guidField(o, 'publicId', 'PublicId');
+  return {
+    publicId: publicId || null,
+    description: str(o, 'description', 'Description'),
+    headCount: num(o, 'headCount', 'HeadCount', 0),
+    durationDays: num(o, 'durationDays', 'DurationDays', 0),
+    dailyCost: num(o, 'dailyCost', 'DailyCost', 0),
+    totalAmount: num(o, 'totalAmount', 'TotalAmount', 0),
+    sortOrder: num(o, 'sortOrder', 'SortOrder', 0),
+  };
+}
+
+function normalizeProjectBudgetMaterialLine(raw: unknown): ProjectBudgetMaterialLineDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const publicId = guidField(o, 'publicId', 'PublicId');
+  return {
+    publicId: publicId || null,
+    description: str(o, 'description', 'Description'),
+    unit: str(o, 'unit', 'Unit'),
+    quantity: num(o, 'quantity', 'Quantity', 0),
+    unitPrice: num(o, 'unitPrice', 'UnitPrice', 0),
+    totalAmount: num(o, 'totalAmount', 'TotalAmount', 0),
+    sortOrder: num(o, 'sortOrder', 'SortOrder', 0),
+  };
+}
+
+function normalizeProjectBudgetSubcontractLine(raw: unknown): ProjectBudgetSubcontractLineDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const publicId = guidField(o, 'publicId', 'PublicId');
+  return {
+    publicId: publicId || null,
+    serviceType: str(o, 'serviceType', 'ServiceType'),
+    supplierPartnerPublicId: guidField(o, 'supplierPartnerPublicId', 'SupplierPartnerPublicId'),
+    supplierPartnerNameAr: strNull(o, 'supplierPartnerNameAr', 'SupplierPartnerNameAr'),
+    supplierPartnerNameEn: strNull(o, 'supplierPartnerNameEn', 'SupplierPartnerNameEn'),
+    contractValue: num(o, 'contractValue', 'ContractValue', 0),
+    sortOrder: num(o, 'sortOrder', 'SortOrder', 0),
+  };
+}
+
+function normalizeProjectBudgetEquipmentLine(raw: unknown): ProjectBudgetEquipmentLineDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const publicId = guidField(o, 'publicId', 'PublicId');
+  return {
+    publicId: publicId || null,
+    description: str(o, 'description', 'Description'),
+    rentalDays: num(o, 'rentalDays', 'RentalDays', 0),
+    dailyRate: num(o, 'dailyRate', 'DailyRate', 0),
+    totalAmount: num(o, 'totalAmount', 'TotalAmount', 0),
+    sortOrder: num(o, 'sortOrder', 'SortOrder', 0),
+  };
+}
+
+export function normalizeProjectDetailedBudget(raw: unknown): ProjectDetailedBudgetDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const publicId = guidField(o, 'publicId', 'PublicId');
+  const expectedStartDate = strNull(o, 'expectedStartDate', 'ExpectedStartDate');
+  return {
+    publicId: publicId || null,
+    projectPublicId: guidField(o, 'projectPublicId', 'ProjectPublicId'),
+    status: num(o, 'status', 'Status', 1) as ProjectDetailedBudgetStatusValue,
+    targetProfitPercent: num(o, 'targetProfitPercent', 'TargetProfitPercent', 0),
+    contingencyPercent: num(o, 'contingencyPercent', 'ContingencyPercent', 5),
+    recommendedContingencyPercent: num(o, 'recommendedContingencyPercent', 'RecommendedContingencyPercent', 5),
+    expectedStartDate,
+    totalEstimatedAmount: num(o, 'totalEstimatedAmount', 'TotalEstimatedAmount', 0),
+    finalAmount: num(o, 'finalAmount', 'FinalAmount', 0),
+    laborTotal: num(o, 'laborTotal', 'LaborTotal', 0),
+    materialsTotal: num(o, 'materialsTotal', 'MaterialsTotal', 0),
+    subcontractTotal: num(o, 'subcontractTotal', 'SubcontractTotal', 0),
+    equipmentTotal: num(o, 'equipmentTotal', 'EquipmentTotal', 0),
+    laborLines: normalizeList(o['laborLines'] ?? o['LaborLines'], normalizeProjectBudgetLaborLine),
+    materialLines: normalizeList(o['materialLines'] ?? o['MaterialLines'], normalizeProjectBudgetMaterialLine),
+    subcontractLines: normalizeList(
+      o['subcontractLines'] ?? o['SubcontractLines'],
+      normalizeProjectBudgetSubcontractLine,
+    ),
+    equipmentLines: normalizeList(o['equipmentLines'] ?? o['EquipmentLines'], normalizeProjectBudgetEquipmentLine),
+  };
+}
+
 export function normalizeProjectTimesheetListItem(raw: unknown): ProjectTimesheetListItemDto {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   return {
@@ -705,6 +800,48 @@ export function normalizeProjectTimesheetDetail(raw: unknown): ProjectTimesheetD
 
 export function normalizeProjectTimesheetList(raw: unknown): ProjectTimesheetListItemDto[] {
   return normalizeList(raw, normalizeProjectTimesheetListItem);
+}
+
+export function normalizeProjectTimesheetApprovalQueueItem(raw: unknown): ProjectTimesheetApprovalQueueItemDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    publicId: guidField(o, 'publicId', 'PublicId'),
+    projectPublicId: guidField(o, 'projectPublicId', 'ProjectPublicId'),
+    projectCode: str(o, 'projectCode', 'ProjectCode'),
+    projectNameAr: str(o, 'projectNameAr', 'ProjectNameAr'),
+    projectNameEn: str(o, 'projectNameEn', 'ProjectNameEn'),
+    taskPublicId: guidField(o, 'taskPublicId', 'TaskPublicId'),
+    taskNameAr: str(o, 'taskNameAr', 'TaskNameAr'),
+    taskNameEn: str(o, 'taskNameEn', 'TaskNameEn'),
+    employeePublicId: guidField(o, 'employeePublicId', 'EmployeePublicId'),
+    employeeNameAr: str(o, 'employeeNameAr', 'EmployeeNameAr'),
+    employeeNameEn: str(o, 'employeeNameEn', 'EmployeeNameEn'),
+    jobTitleAr: strNull(o, 'jobTitleAr', 'JobTitleAr'),
+    jobTitleEn: strNull(o, 'jobTitleEn', 'JobTitleEn'),
+    workDate: str(o, 'workDate', 'WorkDate'),
+    hours: num(o, 'hours', 'Hours', 0),
+    overtimeHours: num(o, 'overtimeHours', 'OvertimeHours', 0),
+    activity: strNull(o, 'activity', 'Activity'),
+    comments: strNull(o, 'comments', 'Comments'),
+    approvalStatus: parseApiEnum(
+      pickField(o, 'approvalStatus', 'ApprovalStatus'),
+      PROJECT_TIMESHEET_APPROVAL_STATUS_BY_NAME,
+      ProjectTimesheetApprovalStatus.Draft,
+    ),
+  };
+}
+
+export function normalizeProjectTimesheetApprovalQueue(raw: unknown): ProjectTimesheetApprovalQueueItemDto[] {
+  return normalizeList(raw, normalizeProjectTimesheetApprovalQueueItem);
+}
+
+export function normalizeProjectTimesheetApprovalSummary(raw: unknown): ProjectTimesheetApprovalSummaryDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    pendingHours: num(o, 'pendingHours', 'PendingHours', 0),
+    pendingEmployees: int(o, 'pendingEmployees', 'PendingEmployees', 0),
+    averageHoursPerRecord: num(o, 'averageHoursPerRecord', 'AverageHoursPerRecord', 0),
+  };
 }
 
 export function normalizeMyProjectTimesheetEntry(raw: unknown): MyProjectTimesheetEntryDto {
@@ -1152,6 +1289,74 @@ export function normalizeProjectResourceAllocationDetail(raw: unknown): ProjectR
 
 export function normalizeProjectResourceAllocationList(raw: unknown): ProjectResourceAllocationListItemDto[] {
   return normalizeList(raw, normalizeProjectResourceAllocationListItem);
+}
+
+export function normalizeProjectResourceCapacityPlanningEmployee(
+  raw: unknown,
+): ProjectResourceCapacityPlanningEmployeeDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    publicId: guidField(o, 'publicId', 'PublicId'),
+    nameAr: str(o, 'nameAr', 'NameAr'),
+    nameEn: str(o, 'nameEn', 'NameEn'),
+    departmentNameAr: strNull(o, 'departmentNameAr', 'DepartmentNameAr'),
+    departmentNameEn: strNull(o, 'departmentNameEn', 'DepartmentNameEn'),
+    jobTitleNameAr: strNull(o, 'jobTitleNameAr', 'JobTitleNameAr'),
+    jobTitleNameEn: strNull(o, 'jobTitleNameEn', 'JobTitleNameEn'),
+    totalAllocationPercentage: num(o, 'totalAllocationPercentage', 'TotalAllocationPercentage', 0),
+    isOverAllocated: bool(o, 'isOverAllocated', 'IsOverAllocated', false),
+  };
+}
+
+export function normalizeProjectResourceCapacityPlanningProject(
+  raw: unknown,
+): ProjectResourceCapacityPlanningProjectDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    publicId: guidField(o, 'publicId', 'PublicId'),
+    code: str(o, 'code', 'Code'),
+    nameAr: str(o, 'nameAr', 'NameAr'),
+    nameEn: str(o, 'nameEn', 'NameEn'),
+    billingMethod: parseApiEnum(
+      pickField(o, 'billingMethod', 'BillingMethod'),
+      PROJECT_BILLING_METHOD_BY_NAME,
+      ProjectBillingMethod.FixedPrice,
+    ),
+  };
+}
+
+export function normalizeProjectResourceCapacityPlanningCell(
+  raw: unknown,
+): ProjectResourceCapacityPlanningCellDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    employeePublicId: guidField(o, 'employeePublicId', 'EmployeePublicId'),
+    projectPublicId: guidField(o, 'projectPublicId', 'ProjectPublicId'),
+    allocationPercentage: num(o, 'allocationPercentage', 'AllocationPercentage', 0),
+    allocationPublicId: strNull(o, 'allocationPublicId', 'AllocationPublicId'),
+    startDate: strNull(o, 'startDate', 'StartDate'),
+    endDate: strNull(o, 'endDate', 'EndDate'),
+  };
+}
+
+export function normalizeProjectResourceCapacityPlanning(raw: unknown): ProjectResourceCapacityPlanningDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const employeesRaw = o['employees'] ?? o['Employees'];
+  const projectsRaw = o['projects'] ?? o['Projects'];
+  const cellsRaw = o['cells'] ?? o['Cells'];
+  return {
+    employees: Array.isArray(employeesRaw)
+      ? employeesRaw.map((row) => normalizeProjectResourceCapacityPlanningEmployee(row))
+      : [],
+    projects: Array.isArray(projectsRaw)
+      ? projectsRaw.map((row) => normalizeProjectResourceCapacityPlanningProject(row))
+      : [],
+    cells: Array.isArray(cellsRaw)
+      ? cellsRaw.map((row) => normalizeProjectResourceCapacityPlanningCell(row))
+      : [],
+    overAllocatedEmployeeCount: int(o, 'overAllocatedEmployeeCount', 'OverAllocatedEmployeeCount', 0),
+    averageAllocationPercentage: num(o, 'averageAllocationPercentage', 'AverageAllocationPercentage', 0),
+  };
 }
 
 function normalizeProjectReportColumn(raw: unknown): ProjectReportColumnDto {

@@ -1,4 +1,6 @@
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -41,6 +43,8 @@ import { formatMoney } from '../../partners/partner.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExpensePostComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -53,7 +57,6 @@ export class ExpensePostComponent {
 
   protected readonly loading = signal(true);
   protected readonly posting = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly detail = signal<ExpenseDetailDto | null>(null);
   protected readonly accountingSettings = signal<AccountingSettingDetailDto | null>(null);
   protected readonly showFieldErrors = signal(false);
@@ -127,7 +130,6 @@ export class ExpensePostComponent {
     }
 
     this.posting.set(true);
-    this.error.set(null);
     this.api
       .post(pid, {
         paymentDate: raw.paymentDate,

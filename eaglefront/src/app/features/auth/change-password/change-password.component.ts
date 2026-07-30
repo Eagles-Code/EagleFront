@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ToastService } from '../../../core/ui/toast.service';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -47,6 +48,7 @@ function strengthTierFromPassword(pw: string): number {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChangePasswordComponent {
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -56,8 +58,6 @@ export class ChangePasswordComponent {
   protected readonly currentYear = new Date().getFullYear();
   protected readonly lang = this.i18n.lang;
   protected readonly theme = this.themeSvc.theme;
-
-  protected readonly errorMessage = signal<string | null>(null);
   protected readonly pending = signal(false);
   protected readonly showFieldErrors = signal(false);
   protected readonly currentPasswordVisible = signal(false);
@@ -96,10 +96,8 @@ export class ChangePasswordComponent {
 
   constructor() {
     this.form.controls.currentPassword.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
-      this.errorMessage.set(null);
     });
     this.form.controls.newPassword.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
-      this.errorMessage.set(null);
     });
   }
 
@@ -120,7 +118,6 @@ export class ChangePasswordComponent {
   }
 
   protected submit(): void {
-    this.errorMessage.set(null);
     if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
@@ -136,14 +133,14 @@ export class ChangePasswordComponent {
         },
         error: (err: unknown) => {
           if (err instanceof ApiBusinessError) {
-            this.errorMessage.set(err.message);
+            this.toast.error(err.message);
             return;
           }
           if (err instanceof HttpErrorResponse) {
-            this.errorMessage.set(this.i18n.translate('changePassword.errors.network'));
+            this.toast.error(this.i18n.translate('changePassword.errors.network'));
             return;
           }
-          this.errorMessage.set(this.i18n.translate('changePassword.errors.generic'));
+          this.toast.error(this.i18n.translate('changePassword.errors.generic'));
         },
       });
   }

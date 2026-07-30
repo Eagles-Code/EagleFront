@@ -79,9 +79,7 @@
         }
       </div>
 
-      @if (actionError()) {
-        <div class="pp-banner pp-banner--error" role="alert">{{ actionError() }}</div>
-      }
+      @if (actionError()) {      }
 
       <div class="pp-body">
         @if (state().loading) {

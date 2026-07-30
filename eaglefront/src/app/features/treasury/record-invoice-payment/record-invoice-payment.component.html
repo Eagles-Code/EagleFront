@@ -21,11 +21,6 @@
           </button>
         </div>
       </header>
-
-      @if (error()) {
-        <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
-      }
-
       <div class="rip-layout">
         <aside class="rip-side">
           <section class="surface-card rip-card">
@@ -195,9 +190,7 @@
           </section>
         </div>
       </div>
-    } @else if (error()) {
-      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
-      <button type="button" class="bm-btn bm-btn--outline" (click)="cancel()">
+    } @else if (error()) {      <button type="button" class="bm-btn bm-btn--outline" (click)="cancel()">
         {{ 'recordInvoicePayment.cancel' | translate }}
       </button>
     }

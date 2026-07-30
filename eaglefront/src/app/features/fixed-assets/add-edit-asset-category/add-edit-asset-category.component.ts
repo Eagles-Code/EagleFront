@@ -1,12 +1,13 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { revealFormValidationErrors } from '../../../core/forms/reveal-form-validation.util';
-import {
-  Component,
+import { Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -46,6 +47,8 @@ interface AccountFieldConfig {
   styleUrl: './add-edit-asset-category.component.scss',
 })
 export class AddEditAssetCategoryComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
@@ -58,9 +61,7 @@ export class AddEditAssetCategoryComponent {
   protected readonly DepreciationMethod = DepreciationMethod;
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly showFieldErrors = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly accounts = signal<AccountLookupDto[]>([]);
+  protected readonly showFieldErrors = signal(false);  protected readonly accounts = signal<AccountLookupDto[]>([]);
   protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
   protected readonly activeAccountPicker = signal<AccountFieldKey | null>(null);
@@ -106,6 +107,12 @@ export class AddEditAssetCategoryComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessPage()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('fixedAssets.common.noPermission'), 'add-edit-asset-category-perm-0');
+      }
+    });
+
     const pid = this.route.snapshot.paramMap.get('publicId');
     const isNew = this.route.snapshot.url.some((s) => s.path === 'new');
     this.isCreate.set(isNew || !pid);
@@ -194,9 +201,7 @@ export class AddEditAssetCategoryComponent {
       accumulatedDepreciationAccountPublicId: raw.accumulatedDepreciationAccountPublicId,
       depreciationExpenseAccountPublicId: raw.depreciationExpenseAccountPublicId,
     };
-    this.saving.set(true);
-    this.error.set(null);
-    const done = finalize(() => this.saving.set(false));
+    this.saving.set(true);    const done = finalize(() => this.saving.set(false));
     const onDone = {
       next: () => void this.router.navigateByUrl('/app/fixed-assets/categories'),
       error: (err: unknown) => this.error.set(this.resolveError(err)),

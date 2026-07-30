@@ -1,7 +1,5 @@
 <div class="sip-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="sip-banner sip-banner--warn">{{ 'salesInvoiceManagement.noPermission' | translate }}</div>
-  } @else if (loading()) {
+  @if (!hasViewPermission()) {  } @else if (loading()) {
     <p class="sip-loading">{{ 'salesInvoicePost.loading' | translate }}</p>
   } @else if (detail(); as d) {
     <header class="surface-card sip-topbar">
@@ -18,11 +16,6 @@
         <strong>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</strong>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="sip-banner sip-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="sip-layout">
       <section class="surface-card sip-summary">
         <h2>{{ 'salesInvoicePost.sectionSummary' | translate }}</h2>

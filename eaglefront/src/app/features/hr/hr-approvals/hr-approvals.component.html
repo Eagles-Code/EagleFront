@@ -1,19 +1,8 @@
-<div class="ha-page hr-enterprise-page">
-  @if (!hasViewPermission()) {
-    <div class="ha-banner ha-banner--warn">{{ 'hrApprovals.noPermission' | translate }}</div>
-  } @else {
+<div class="ha-page hr-enterprise-page">    @if (hasViewPermission()) {
     <app-hr-page-header
       [title]="'hrApprovals.pageTitle' | translate"
       [description]="'hrApprovals.pageSubtitle' | translate"
     />
-
-    @if (error()) {
-      <div class="ha-banner ha-banner--error">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="ha-banner ha-banner--success">{{ success() }}</div>
-    }
-
     <div class="hr-bento hr-bento--3">
       <app-hr-bento-card
         [label]="'hrApprovals.kpiTotalPending' | translate"
@@ -174,9 +163,7 @@
     <div class="ha-modal surface-card" (click)="$event.stopPropagation()">
       <h2 class="ha-modal__title">{{ 'hrApprovals.rejectModalTitle' | translate }}</h2>
       <p class="ha-modal__subtitle">{{ row.employeeLabel }} — {{ row.typeLabel }}</p>
-      @if (rejectError()) {
-        <div class="ha-banner ha-banner--error">{{ rejectError() }}</div>
-      }
+      @if (rejectError()) {      }
       @if (row.source === 'hr-request') {
         <label class="ha-modal__field">
           <span>{{ 'hrApprovals.rejectReasonLabel' | translate }} *</span>

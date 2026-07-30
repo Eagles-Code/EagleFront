@@ -1,9 +1,4 @@
-<div class="imm-page">
-  @if (!hasViewPermission()) {
-    <div class="imm-banner imm-banner--warn" role="status">
-      {{ 'inventoryMovementManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="imm-page">    @if (hasViewPermission()) {
     <header class="imm-masthead">
       <div class="imm-masthead__intro">
         <h1 class="imm-masthead__title">{{ 'inventoryMovementManagement.pageTitle' | translate }}</h1>
@@ -11,19 +6,7 @@
         <p class="imm-masthead__description">{{ 'inventoryMovementManagement.pageDescription' | translate }}</p>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="imm-banner imm-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    @if (warnManyProducts()) {
-      <div class="imm-banner imm-banner--warn" role="status">
-        {{
-          'inventoryMovementManagement.warnManyProducts'
-            | translate: { count: productCountLoaded(), max: maxProductsWarn }
-        }}
-      </div>
-    }
+    @if (warnManyProducts()) {    }
 
     <div class="surface-card imm-filters">
       <div class="imm-filters__grid">

@@ -1,16 +1,16 @@
-import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
+import {createToastErrorSignal, createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
   ViewChild,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
@@ -51,6 +51,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PurchaseOrderDetailComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   @ViewChild('fileInput') private fileInput?: ElementRef<HTMLInputElement>;
 
   protected readonly i18n = inject(I18nService);
@@ -65,9 +67,7 @@ export class PurchaseOrderDetailComponent {
   protected readonly loading = signal(true);
   protected readonly actionBusy = signal(false);
   protected readonly uploadBusy = signal(false);
-  protected readonly downloadBusyId = signal<string | null>(null);
-  protected readonly error = signal<string | null>(null);
-  protected readonly message = createTransientMessageSignal();
+  protected readonly downloadBusyId = signal<string | null>(null);  protected readonly message = createTransientMessageSignal();
   protected readonly detail = signal<PurchaseOrderDetailDto | null>(null);
 
   private pendingPrint = false;
@@ -80,6 +80,12 @@ export class PurchaseOrderDetailComponent {
   protected readonly statusBadgeClass = purchaseOrderStatusBadgeClass;
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('purchaseOrderManagement.noPermission'), 'purchase-order-detail-perm-0');
+      }
+    });
+
     const nav = this.router.getCurrentNavigation();
     this.pendingPrint = nav?.extras?.state?.['print'] === true;
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
@@ -203,9 +209,7 @@ export class PurchaseOrderDetailComponent {
     input.value = '';
     if (!d || !file || !this.canUploadAttachment()) return;
 
-    this.uploadBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.uploadBusy.set(true);    this.api
       .uploadAttachment(d.publicId, file, file.name)
       .pipe(finalize(() => this.uploadBusy.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -255,9 +259,7 @@ export class PurchaseOrderDetailComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-    this.api
+    this.loading.set(true);    this.api
       .getByPublicId(publicId)
       .pipe(
         catchError((err) => {
@@ -282,9 +284,7 @@ export class PurchaseOrderDetailComponent {
     successKey: string,
     printAfter = false,
   ): void {
-    this.actionBusy.set(true);
-    this.error.set(null);
-    action()
+    this.actionBusy.set(true);    action()
       .pipe(finalize(() => this.actionBusy.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {

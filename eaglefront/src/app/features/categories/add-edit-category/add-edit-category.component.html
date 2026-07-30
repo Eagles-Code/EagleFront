@@ -1,9 +1,5 @@
 <div class="acf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="acf-banner acf-banner--warn" role="status">
-      {{ 'categoryForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="acf-masthead">
       <div>
         <p class="acf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
@@ -25,14 +21,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="acf-banner acf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="acf-banner acf-banner--ok" role="status">{{ success() }}</div>
-    }
-
     <div class="acf-layout" [formGroup]="form">
       <aside class="acf-aside">
         <section class="surface-card acf-upload-card">

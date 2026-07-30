@@ -1,7 +1,4 @@
-<div class="mi-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="mi-banner mi-banner--warn">{{ 'manufacturingMaterialIssue.noPermission' | translate }}</div>
-  } @else {
+<div class="mi-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="mi-header">
       <div class="mi-header__main">
         <nav class="mi-breadcrumb" aria-label="Breadcrumb">
@@ -36,14 +33,6 @@
         </div>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mi-banner mi-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (message()) {
-      <div class="mi-banner mi-banner--ok" role="status">{{ message() }}</div>
-    }
-
     @if (loading()) {
       <p class="mi-loading">{{ 'manufacturingMaterialIssue.loading' | translate }}</p>
     } @else if (detail(); as d) {

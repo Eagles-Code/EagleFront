@@ -1,0 +1,92 @@
+<section class="pws-page timesheet-approval" [attr.data-locale]="lang()">
+  <header class="pws-page-header">
+    <div class="pws-page-header__text">
+      <h1 class="pws-page-header__title">{{ 'timesheetApproval.title' | translate }}</h1>
+      <p class="pws-page-header__subtitle">{{ 'timesheetApproval.subtitle' | translate:{ count: groups().length } }}</p>
+    </div>
+    <div class="pws-page-header__actions" *ngIf="canApprove()">
+      <button class="pws-btn pws-btn--primary" type="button" [disabled]="!selectedEntryIds().length || processing()" (click)="processSelected(true)">
+        <span class="material-symbols-outlined">done_all</span>
+        {{ 'timesheetApproval.approveSelected' | translate }}
+      </button>
+      <button class="pws-btn pws-btn--danger-outline" type="button" [disabled]="!selectedEntryIds().length || processing()" (click)="processSelected(false)">
+        <span class="material-symbols-outlined">close</span>
+        {{ 'timesheetApproval.rejectSelected' | translate }}
+      </button>
+    </div>
+  </header>
+
+  <p class="pws-alert pws-alert--danger" *ngIf="error()">{{ error() }}</p>
+  <p class="pws-alert pws-alert--warning" *ngIf="!canApprove()">{{ 'timesheetApproval.noPermission' | translate }}</p>
+
+  <div class="pws-stat-grid" *ngIf="canApprove()">
+    <article class="pws-stat-card">
+      <p class="pws-stat-card__label">{{ 'timesheetApproval.pendingHours' | translate }}</p>
+      <p class="pws-stat-card__value">{{ summary().pendingHours | number:'1.0-2' }} {{ 'timesheetApproval.hours' | translate }}</p>
+    </article>
+    <article class="pws-stat-card">
+      <p class="pws-stat-card__label">{{ 'timesheetApproval.pendingEmployees' | translate }}</p>
+      <p class="pws-stat-card__value">{{ summary().pendingEmployees }}</p>
+    </article>
+    <article class="pws-stat-card">
+      <p class="pws-stat-card__label">{{ 'timesheetApproval.averageHours' | translate }}</p>
+      <p class="pws-stat-card__value">{{ summary().averageHoursPerRecord | number:'1.0-2' }} {{ 'timesheetApproval.hours' | translate }}</p>
+    </article>
+    <article class="pws-stat-card">
+      <p class="pws-stat-card__label">{{ 'timesheetApproval.nextClosing' | translate }}</p>
+      <p class="pws-stat-card__value">—</p>
+      <p class="pws-stat-card__meta">{{ 'timesheetApproval.notAvailable' | translate }}</p>
+    </article>
+  </div>
+
+  <div class="pws-card" *ngIf="canApprove()">
+    <div class="pws-table-wrap">
+      <table class="pws-table">
+        <thead>
+          <tr>
+            <th><input type="checkbox" [checked]="allSelected()" (change)="toggleAll()" [attr.aria-label]="'timesheetApproval.selectAll' | translate" /></th>
+            <th>{{ 'timesheetApproval.employee' | translate }}</th>
+            <th>{{ 'timesheetApproval.period' | translate }}</th>
+            <th>{{ 'timesheetApproval.totalHours' | translate }}</th>
+            <th>{{ 'timesheetApproval.status' | translate }}</th>
+            <th>{{ 'timesheetApproval.details' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let group of groups()" [class.timesheet-approval__row--selected]="detailGroup()?.key === group.key">
+            <td><input type="checkbox" [checked]="isSelected(group.key)" (change)="toggleGroup(group.key)" [attr.aria-label]="'timesheetApproval.selectRecord' | translate" /></td>
+            <td>
+              <button class="timesheet-approval__employee" type="button" (click)="openDetails(group)">
+                <span class="timesheet-approval__avatar">{{ employeeInitials(group) }}</span>
+                <span><strong>{{ group.employeeName }}</strong><small *ngIf="group.jobTitle">{{ group.jobTitle }}</small></span>
+              </button>
+            </td>
+            <td>{{ group.weekStart }} {{ 'timesheetApproval.to' | translate }} {{ group.weekEnd }}</td>
+            <td><strong>{{ group.totalHours | number:'1.0-2' }} {{ 'timesheetApproval.hours' | translate }}</strong></td>
+            <td><span class="pws-badge pws-badge--warning">{{ 'projectWorkspace.timesheetStatusPendingApproval' | translate }}</span></td>
+            <td><button class="pws-icon-btn" type="button" (click)="openDetails(group)" [attr.aria-label]="'timesheetApproval.details' | translate"><span class="material-symbols-outlined">chevron_left</span></button></td>
+          </tr>
+          <tr *ngIf="!loading() && !groups().length"><td colspan="6" class="pws-table__empty">{{ 'timesheetApproval.empty' | translate }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <aside class="timesheet-approval__drawer" *ngIf="detailGroup() as group">
+    <div class="timesheet-approval__drawer-head">
+      <div><h2>{{ group.employeeName }}</h2><p>{{ 'timesheetApproval.breakdown' | translate }}</p></div>
+      <button class="pws-icon-btn" type="button" (click)="closeDetails()"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <div class="timesheet-approval__entries">
+      <article *ngFor="let entry of group.entries" class="timesheet-approval__entry">
+        <div><strong>{{ entryTaskLabel(entry) }}</strong><span>{{ entryProjectLabel(entry) }}</span></div>
+        <strong>{{ entry.hours + entry.overtimeHours | number:'1.0-2' }} {{ 'timesheetApproval.hours' | translate }}</strong>
+        <p *ngIf="entry.comments">{{ entry.comments }}</p>
+      </article>
+    </div>
+    <div class="timesheet-approval__drawer-actions">
+      <button class="pws-btn pws-btn--primary" type="button" [disabled]="processing()" (click)="processGroup(group, true)">{{ 'projectWorkspace.actionApprove' | translate }}</button>
+      <button class="pws-btn pws-btn--danger-outline" type="button" [disabled]="processing()" (click)="processGroup(group, false)">{{ 'projectWorkspace.actionReject' | translate }}</button>
+    </div>
+  </aside>
+</section>

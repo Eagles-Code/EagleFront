@@ -1,12 +1,14 @@
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  Component,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { CostCentersService } from '../../../core/accounting/cost-centers.service';
@@ -68,6 +70,8 @@ const REPORT_STATUS_OPTIONS: readonly FixedAssetStatusFilter[] = FIXED_ASSET_STA
   styleUrl: './asset-register-report.component.scss',
 })
 export class AssetRegisterReportComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly reportsApi = inject(FixedAssetReportsService);
@@ -83,7 +87,6 @@ export class AssetRegisterReportComponent extends BaseReportComponent {
   }
 
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<AssetRegisterReportRowDto[]>([]);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly categories = signal<AssetCategoryLookupDto[]>([]);
@@ -168,6 +171,12 @@ export class AssetRegisterReportComponent extends BaseReportComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('fixedAssets.common.noPermission'), 'asset-register-report-perm-0');
+      }
+    });
+
     super();
     afterNextRender(() => {
       this.ensureDefaultTemplate();
@@ -237,14 +246,12 @@ export class AssetRegisterReportComponent extends BaseReportComponent {
     this.appliedFilters.set(null);
     this.reportGeneratedAt.set(null);
     this.collapsedGroups.set(new Set());
-    this.error.set(null);
   }
 
   protected runReport(): void {
     const branchId = this.draftBranchId().trim();
     if (!branchId || !this.hasViewPermission()) return;
     this.loading.set(true);
-    this.error.set(null);
     this.reportsApi
       .getAssetRegister(
         branchId,

@@ -69,7 +69,7 @@ function toProductCreateFormData(p: ProductCreatePayload): FormData {
   if (p.sku?.trim()) {
     appendIfPresent(fd, 'SKU', p.sku.trim());
   }
-  if (p.barcode?.trim()) {
+  if (p.barcode !== undefined && p.barcode !== null) {
     appendIfPresent(fd, 'Barcode', p.barcode.trim());
   }
   appendIfPresent(fd, 'NameAr', p.nameAr);

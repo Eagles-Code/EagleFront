@@ -1,9 +1,4 @@
-<div class="am-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="am-banner am-banner--warn" role="status">
-      {{ 'attendanceImport.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="am-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="am-masthead">
       <div class="am-masthead__intro">
         <h1 class="am-masthead__title">{{ 'attendanceImport.listTitle' | translate }}</h1>
@@ -27,11 +22,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="am-banner am-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="surface-card am-filters">
       <div class="am-filters__row">
         <label class="am-field">

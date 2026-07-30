@@ -1,14 +1,15 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject, catchError, finalize, forkJoin, of, switchMap } from 'rxjs';
@@ -47,6 +48,8 @@ function todayDateOnly(): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
@@ -62,7 +65,6 @@ export class AccountManagementComponent {
   protected readonly loading = signal(false);
   protected readonly balancesLoading = signal(false);
   protected readonly nextCodeLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly items = signal<AccountChartRowDto[]>([]);
   protected readonly currencies = signal<CodeLookupItem[]>([]);
   protected readonly currencyLookupMap = computed(() => buildCurrencyLookupMap(this.currencies()));
@@ -102,6 +104,12 @@ export class AccountManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('accountTree.noPermission'), 'account-management-perm-0');
+      }
+    });
+
     this.loadRequest
       .pipe(
         switchMap(() => {
@@ -109,7 +117,6 @@ export class AccountManagementComponent {
             return EMPTY;
           }
           this.loading.set(true);
-          this.error.set(null);
           return forkJoin({
             chart: this.accountsApi.getChart(true),
             currencies: this.currencyLookup.getLookup().pipe(catchError(() => of([] as CodeLookupItem[]))),

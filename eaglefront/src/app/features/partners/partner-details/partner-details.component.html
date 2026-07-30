@@ -1,11 +1,4 @@
-<div class="pd-page" [attr.data-locale]="lang()">
-  @if (!hasViewPermission()) {
-    <div class="pd-banner pd-banner--warn" role="status">{{ 'partnerDetails.noPermission' | translate }}</div>
-  } @else {
-    @if (error()) {
-      <div class="pd-banner pd-banner--error" role="alert">{{ error() }}</div>
-    }
-
+<div class="pd-page" [attr.data-locale]="lang()">    @if (hasViewPermission()) {
     <header class="pd-masthead">
       <div>
         <p class="pd-masthead__breadcrumb">{{ 'partnerDetails.breadcrumb' | translate }}</p>

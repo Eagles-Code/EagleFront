@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -49,6 +50,8 @@ type UserFormValue = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditUserComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -62,9 +65,7 @@ export class AddEditUserComponent {
   protected readonly catalogLoading = signal(true);
   protected readonly userDetailLoading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly showFieldErrors = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rolesLoadFailed = signal(false);
+  protected readonly showFieldErrors = signal(false);  protected readonly rolesLoadFailed = signal(false);
   protected readonly branchesLoadFailed = signal(false);
   protected readonly branches = signal<BranchLookupItem[]>([]);
 
@@ -152,6 +153,18 @@ export class AddEditUserComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasSavePermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('userForm.noCreatePermission'), 'add-edit-user-perm-0');
+      }
+      if (this.rolesLoadFailed()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('userForm.rolesLoadHint'), 'add-edit-user-perm-1');
+      }
+      if (this.branchesLoadFailed()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('userForm.branchesLoadHint'), 'add-edit-user-perm-2');
+      }
+    });
+
     const pid = this.route.snapshot.paramMap.get('publicId');
     this.publicId.set(pid);
     this.isCreate.set(!pid);
@@ -284,9 +297,7 @@ export class AddEditUserComponent {
   protected submit(): void {
     if (!this.hasSavePermission()) {
       return;
-    }
-    this.error.set(null);
-    if (this.form.invalid) {
+    }    if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }

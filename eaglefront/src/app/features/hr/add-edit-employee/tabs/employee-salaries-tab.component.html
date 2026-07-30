@@ -1,10 +1,4 @@
 <div class="est-tab" [attr.data-locale]="lang()">
-  @if (error()) {
-    <p class="est-error" role="alert">{{ error() }}</p>
-  }
-  @if (packageSuccess()) {
-    <p class="est-success" role="status">{{ packageSuccess() }}</p>
-  }
 
   @if (loading()) {
     <p>{{ 'employeeDetails.loading' | translate }}</p>

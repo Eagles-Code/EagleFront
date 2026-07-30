@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject } from 'rxjs';
@@ -44,6 +45,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LeadManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly leadsApi = inject(CrmLeadsService);
@@ -62,9 +65,7 @@ export class LeadManagementComponent {
   protected readonly ownerFilter = signal<string>('all');
   protected readonly pageIndex = signal(0);
 
-  protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<LeadListItemDto[]>([]);
+  protected readonly loading = signal(false);  protected readonly rows = signal<LeadListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly reps = signal<SalesRepresentativeListItemDto[]>([]);
@@ -93,6 +94,12 @@ export class LeadManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('crm.leads.noPermission'), 'lead-management-perm-0');
+      }
+    });
+
     this.repsApi
       .list(true)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -104,9 +111,7 @@ export class LeadManagementComponent {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);
-          this.error.set(null);
-          const statusVal = this.statusFilter();
+          this.loading.set(true);          const statusVal = this.statusFilter();
           const sourceVal = this.sourceFilter();
           const ownerVal = this.ownerFilter();
           return this.leadsApi

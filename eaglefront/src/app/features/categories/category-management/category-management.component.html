@@ -1,9 +1,4 @@
-<div class="cm-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="cm-banner cm-banner--warn" role="status">
-      {{ 'categoryManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="cm-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="cm-masthead">
       <button
         type="button"
@@ -21,11 +16,6 @@
         <p class="cm-masthead__subtitle">{{ 'categoryManagement.pageSubtitle' | translate }}</p>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="cm-banner cm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="surface-card cm-table-card" [class.cm-table-card--busy]="loading()">
       <div class="cm-toolbar">
         <button

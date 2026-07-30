@@ -1,9 +1,4 @@
-<div class="plm-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="plm-banner plm-banner--warn" role="status">
-      {{ 'priceListManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="plm-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="plm-masthead">
       <div>
         <p class="plm-masthead__breadcrumb">{{ 'priceListManagement.breadcrumb' | translate }}</p>
@@ -21,11 +16,6 @@
         {{ 'priceListManagement.addPriceList' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="plm-banner plm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="surface-card plm-table-card" [class.plm-table-card--busy]="loading()">
       <div class="plm-toolbar">
         <button type="button" class="plm-btn plm-btn--outline plm-btn--filter" disabled>

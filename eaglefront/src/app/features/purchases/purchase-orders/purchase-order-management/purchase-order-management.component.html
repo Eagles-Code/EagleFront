@@ -1,9 +1,4 @@
-<div class="pom-page">
-  @if (!hasViewPermission()) {
-    <div class="pom-banner pom-banner--warn" role="status">
-      {{ 'purchaseOrderManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="pom-page">    @if (hasViewPermission()) {
     <header class="pom-masthead">
       <div class="pom-masthead__intro">
         <h1 class="pom-title">{{ 'purchaseOrderManagement.pageTitle' | translate }}</h1>
@@ -26,11 +21,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="pom-banner pom-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="pom-stats" aria-label="ملخص أوامر الشراء">
       <article class="pom-stat-card pom-stat-card--total">
         <div class="pom-stat-card__icon-badge pom-stat-card__icon-badge--light" aria-hidden="true">

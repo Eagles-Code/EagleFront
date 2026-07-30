@@ -1,7 +1,4 @@
-<div class="prd-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="prd-banner prd-banner--warn">{{ 'purchaseReturnManagement.noPermission' | translate }}</div>
-  } @else {
+<div class="prd-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="surface-card prd-topbar">
       <div>
         <button type="button" class="prd-back" (click)="back()">
@@ -36,11 +33,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="prd-banner prd-banner--error" role="alert">{{ error() }}</div>
-    }
-
     @if (loading()) {
       <p class="prd-loading">{{ 'purchaseReturnDetail.loading' | translate }}</p>
     } @else if (detail(); as d) {

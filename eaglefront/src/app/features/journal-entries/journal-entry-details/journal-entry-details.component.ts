@@ -1,14 +1,16 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, distinctUntilChanged, finalize, forkJoin, map, of } from 'rxjs';
@@ -61,6 +63,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JournalEntryDetailsComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly journalApi = inject(JournalEntriesService);
   private readonly branchLookupApi = inject(BranchLookupService);
@@ -84,9 +88,7 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
   protected readonly JournalEntryPurpose = JournalEntryPurpose;
   protected readonly canReverseJournalEntry = canReverseJournalEntry;
   protected readonly loading = signal(true);
-  protected readonly busy = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly entry = signal<JournalEntryDetailDto | null>(null);
+  protected readonly busy = signal(false);  protected readonly entry = signal<JournalEntryDetailDto | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly costCenters = signal<CostCenterLookupDto[]>([]);
   protected readonly currencies = signal<CodeLookupItem[]>([]);
@@ -134,6 +136,12 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('journalEntryDetails.noPermission'), 'journal-entry-details-perm-0');
+      }
+    });
+
     super();
     this.branchLookupApi
       .getLookup()
@@ -447,9 +455,7 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
     if (!confirm(this.i18n.translate('journalEntryDetails.confirmReverse'))) {
       return;
     }
-    this.busy.set(true);
-    this.error.set(null);
-    this.journalApi
+    this.busy.set(true);    this.journalApi
       .reverse(detail.publicId, toApiDateTime(todayInputDateValue()))
       .pipe(
         catchError((err) => {
@@ -500,9 +506,7 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-    this.journalApi
+    this.loading.set(true);    this.journalApi
       .getByPublicId(publicId)
       .pipe(
         catchError((err) => {
@@ -522,9 +526,7 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
   }
 
   private runAction(action: () => ReturnType<JournalEntriesService['post']>, onSuccess: () => void): void {
-    this.busy.set(true);
-    this.error.set(null);
-    action()
+    this.busy.set(true);    action()
       .pipe(
         map(() => true),
         catchError((err) => {

@@ -1,9 +1,4 @@
-<div class="bm-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn" role="status">
-      {{ 'chequeManagement.receivableNoPermission' | translate }}
-    </div>
-  } @else {
+<div class="bm-page">    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div class="bm-masthead__intro">
         <h1 class="bm-masthead__title">{{ 'chequeManagement.receivableTitle' | translate }}</h1>
@@ -11,11 +6,6 @@
         <p class="bm-masthead__description">{{ 'chequeManagement.receivableDescription' | translate }}</p>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="bm-stats" role="group" [attr.aria-label]="'chequeManagement.statsAria' | translate">
       <div class="surface-card bm-stat">
         <div class="bm-stat__icon-wrap">

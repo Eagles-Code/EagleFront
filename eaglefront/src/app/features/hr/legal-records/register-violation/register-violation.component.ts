@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -8,6 +9,7 @@ import { EmployeesService } from '../../../../core/hr/employees.service';
 import { HrLegalRecordsService } from '../../../../core/hr/hr-legal-records.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import {
   LegalRecordCategory,
   LegalRecordStatus,
@@ -26,6 +28,8 @@ import { resolveLegalRecordError, violationTypeLabelKey } from '../legal-record.
   host: { class: 'hr-theme--enterprise' },
 })
 export class RegisterViolationComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(HrLegalRecordsService);
   private readonly employeesApi = inject(EmployeesService);
@@ -36,7 +40,6 @@ export class RegisterViolationComponent {
 
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly showFieldErrors = signal(false);
   protected readonly recordNo = signal('');
   protected readonly employees = signal<EmployeeLookupItemDto[]>([]);
@@ -137,7 +140,6 @@ export class RegisterViolationComponent {
       return;
     }
     this.saving.set(true);
-    this.error.set(null);
     const v = this.form.getRawValue();
     const payload = {
       category: LegalRecordCategory.Violation,

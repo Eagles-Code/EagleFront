@@ -1,14 +1,15 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import {createToastErrorSignal, createTransientMessageSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, finalize, of } from 'rxjs';
@@ -27,7 +28,6 @@ import type {
 } from '../../../core/manufacturing/bom.model';
 import { BomsService } from '../../../core/manufacturing/boms.service';
 import { authHasManufacturingReportViewPermission } from '../../../core/manufacturing/manufacturing-report-permissions';
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
 import {
   bomCostSimulatorBomLabel,
   bomCostSimulatorChartBarHeight,
@@ -61,6 +61,8 @@ interface PriceDraftRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BomCostSimulatorComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
@@ -69,7 +71,6 @@ export class BomCostSimulatorComponent {
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly bomOptions = signal<BomListItemDto[]>([]);
   protected readonly selectedBomPublicId = signal<string>('');
   protected readonly quantity = signal(1);
@@ -116,6 +117,12 @@ export class BomCostSimulatorComponent {
   protected readonly bomLabel = bomCostSimulatorBomLabel;
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('manufacturingBomCostSimulator.noPermission'), 'bom-cost-simulator-perm-0');
+      }
+    });
+
     afterNextRender(() => this.bootstrap());
   }
 
@@ -303,7 +310,6 @@ export class BomCostSimulatorComponent {
     }
 
     this.loading.set(true);
-    this.error.set(null);
     const qty = this.quantity();
     const overrides = this.activeOverrides();
 

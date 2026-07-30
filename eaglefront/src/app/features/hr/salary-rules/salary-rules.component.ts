@@ -1,4 +1,6 @@
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
+import { ToastService } from '../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { EMPTY, Subject, forkJoin } from 'rxjs';
@@ -28,6 +30,9 @@ type RuleTab = 'general' | 'condition' | 'amount' | 'accounting' | 'payslip';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SalaryRulesComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly api = inject(PayrollDomainService);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
@@ -36,8 +41,6 @@ export class SalaryRulesComponent {
 
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
   protected readonly rows = signal<SalaryRuleDto[]>([]);
   protected readonly categories = signal<PayrollCrudRow[]>([]);
   protected readonly structures = signal<SalaryStructureListItemDto[]>([]);
@@ -92,7 +95,6 @@ export class SalaryRulesComponent {
       .pipe(
         switchMap(() => {
           this.loading.set(true);
-          this.error.set(null);
           return forkJoin({
             rules: this.api.listSalaryRules({ pageNumber: this.pageIndex() + 1, pageSize: this.pageSize }),
             categories: this.api.listCrud('hr/salary-rule-categories', { pageNumber: 1, pageSize: 200 }),

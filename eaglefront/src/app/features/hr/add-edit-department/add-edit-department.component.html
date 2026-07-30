@@ -1,9 +1,5 @@
 <div class="ade-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="ade-banner ade-banner--warn" role="status">
-      {{ 'departmentForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="ade-masthead">
       <div class="ade-masthead__intro">
         <a
@@ -32,14 +28,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="ade-banner ade-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="ade-banner ade-banner--ok" role="status">{{ success() }}</div>
-    }
-
     @if (catalogLoading()) {
       <p class="ade-loading">{{ 'departmentForm.loadingCatalogs' | translate }}</p>
     } @else {

@@ -1,12 +1,14 @@
-import {
-  ChangeDetectionStrategy,
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -66,6 +68,8 @@ const REPORT_META: Record<string, ReportMeta> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrReportPageComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly api = inject(HrReportsService);
@@ -81,7 +85,6 @@ export class HrReportPageComponent extends BaseReportComponent {
 
   protected readonly hubPath = hrReportsAppPath();
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly rawReport = signal<unknown>(null);
 
@@ -106,6 +109,15 @@ export class HrReportPageComponent extends BaseReportComponent {
   );
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('hrReports.noPermission'), 'hr-report-page-perm-0');
+      }
+      if (this.needsBranchSelection()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('hrReports.branchRequired'), 'hr-report-page-perm-1');
+      }
+    });
+
     super();
     afterNextRender(() => {
       this.ensureDefaultTemplate();
@@ -165,7 +177,6 @@ export class HrReportPageComponent extends BaseReportComponent {
     }
     this.needsBranchSelection.set(false);
     this.loading.set(true);
-    this.error.set(null);
     const req = this.buildRequest(branchId);
     req.pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (raw) => this.rawReport.set(raw),

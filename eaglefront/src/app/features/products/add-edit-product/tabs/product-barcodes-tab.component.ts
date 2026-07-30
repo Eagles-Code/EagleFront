@@ -1,6 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { revealFormValidationErrors, clearFormValidationReveal } from '../../../../core/forms/reveal-form-validation.util';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -11,8 +20,11 @@ import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import {
   BarcodeType,
   BarcodeValueSource,
+  ProductBarcodeKind,
+  type BarcodeTypeValue,
   type BarcodeValueSourceValue,
   type ProductBarcodeDetailDto,
+  type ProductBarcodeKindValue,
 } from '../../../../core/models/product.model';
 import type { UnitLookupItem } from '../../../../core/models/unit.model';
 import { ProductsService } from '../../../../core/products/products.service';
@@ -35,6 +47,7 @@ export class ProductBarcodesTabComponent {
   protected readonly i18n = inject(I18nService);
 
   readonly productPublicId = input.required<string>();
+  readonly barcodeBehaviorType = input<ProductBarcodeKindValue>(ProductBarcodeKind.NormalScan);
   readonly canSave = input(true);
 
   readonly saved = output<void>();
@@ -53,10 +66,12 @@ export class ProductBarcodesTabComponent {
   protected readonly addForm = this.fb.nonNullable.group({
     unitPublicId: [''],
     barcode: ['', Validators.required],
-    barcodeType: [BarcodeType.Local],
-    valueSource: [BarcodeValueSource.ProductOnly],
+    barcodeType: [BarcodeType.Local as BarcodeTypeValue],
+    valueSource: [BarcodeValueSource.ProductOnly as BarcodeValueSourceValue],
     isPrimary: [false],
   });
+
+  protected readonly valueSourceOptions = computed(() => ALL_BARCODE_VALUE_SOURCES);
 
   constructor() {
     bindProductTabLoad(() => this.productPublicId(), () => this.load());
@@ -66,6 +81,7 @@ export class ProductBarcodesTabComponent {
   }
 
   load(): void {
+    this.applyDefaultValueSource();
     this.loading.set(true);
     this.productsApi
       .listBarcodes(this.productPublicId())
@@ -80,7 +96,8 @@ export class ProductBarcodesTabComponent {
   }
 
   valueSourceLabel(source: BarcodeValueSourceValue | null): string {
-    switch (source) {
+    const normalized = normalizeBarcodeValueSource(source);
+    switch (normalized) {
       case BarcodeValueSource.ProductAndWeight:
         return this.i18n.translate('productForm.barcodeSourceWeight');
       case BarcodeValueSource.ProductAndPrice:
@@ -110,13 +127,32 @@ export class ProductBarcodesTabComponent {
 
   trySave(): void {
     if (!this.canSave()) {
+      this.saveFailed.emit(this.i18n.translate('productForm.errorForbidden'));
       return;
     }
     if (this.addForm.invalid) {
       revealFormValidationErrors(this.addForm, this.showFieldErrors);
+      this.saveFailed.emit(this.i18n.translate('productForm.validation.barcodeRequired'));
       return;
     }
     this.addBarcode();
+  }
+
+  hasPendingBarcode(): boolean {
+    return this.addForm.controls.barcode.value.trim().length > 0;
+  }
+
+  trySavePendingIfAny(): boolean {
+    if (!this.canSave() || !this.hasPendingBarcode()) {
+      return false;
+    }
+    if (this.addForm.invalid) {
+      revealFormValidationErrors(this.addForm, this.showFieldErrors);
+      this.saveFailed.emit(this.i18n.translate('productForm.validation.barcodeRequired'));
+      return false;
+    }
+    this.addBarcode();
+    return true;
   }
 
   addBarcode(): void {
@@ -124,6 +160,9 @@ export class ProductBarcodesTabComponent {
       revealFormValidationErrors(this.addForm, this.showFieldErrors);
       if (this.addForm.invalid) {
         this.showFieldErrors.set(true);
+      }
+      if (!this.addForm.controls.barcode.value.trim()) {
+        this.saveFailed.emit(this.i18n.translate('productForm.validation.barcodeRequired'));
       }
       return;
     }
@@ -134,7 +173,7 @@ export class ProductBarcodesTabComponent {
         unitPublicId: v.unitPublicId || null,
         barcode: v.barcode.trim(),
         barcodeType: v.barcodeType,
-        valueSource: v.valueSource,
+        valueSource: normalizeBarcodeValueSource(v.valueSource) ?? BarcodeValueSource.ProductOnly,
         isPrimary: v.isPrimary,
       })
       .pipe(finalize(() => this.adding.set(false)), takeUntilDestroyed(this.destroyRef))
@@ -145,7 +184,7 @@ export class ProductBarcodesTabComponent {
             unitPublicId: '',
             barcode: '',
             barcodeType: BarcodeType.Local,
-            valueSource: BarcodeValueSource.ProductOnly,
+            valueSource: defaultValueSourceForBarcodeBehavior(this.barcodeBehaviorType()),
             isPrimary: false,
           });
           this.load();
@@ -168,6 +207,18 @@ export class ProductBarcodesTabComponent {
       });
   }
 
+  private applyDefaultValueSource(): void {
+    const defaultSource = defaultValueSourceForBarcodeBehavior(this.barcodeBehaviorType());
+    const current = normalizeBarcodeValueSource(this.addForm.controls.valueSource.value);
+    if (
+      current === BarcodeValueSource.ProductOnly
+      && defaultSource !== BarcodeValueSource.ProductOnly
+      && !this.addForm.controls.barcode.value.trim()
+    ) {
+      this.addForm.controls.valueSource.setValue(defaultSource, { emitEvent: false });
+    }
+  }
+
   private resolveError(err: unknown): string {
     if (err instanceof ApiBusinessError) {
       return err.message;
@@ -176,5 +227,39 @@ export class ProductBarcodesTabComponent {
       return this.i18n.translate('productForm.errorForbidden');
     }
     return this.i18n.translate('login.errors.generic');
+  }
+}
+
+const ALL_BARCODE_VALUE_SOURCES: BarcodeValueSourceValue[] = [
+  BarcodeValueSource.ProductOnly,
+  BarcodeValueSource.ProductAndWeight,
+  BarcodeValueSource.ProductAndPrice,
+  BarcodeValueSource.ProductAndQuantity,
+  BarcodeValueSource.ProductAndBatch,
+];
+
+function normalizeBarcodeValueSource(value: unknown): BarcodeValueSourceValue | null {
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(n)) {
+    return null;
+  }
+  return ALL_BARCODE_VALUE_SOURCES.includes(n as BarcodeValueSourceValue)
+    ? (n as BarcodeValueSourceValue)
+    : null;
+}
+
+function defaultValueSourceForBarcodeBehavior(behavior: ProductBarcodeKindValue): BarcodeValueSourceValue {
+  switch (behavior) {
+    case ProductBarcodeKind.ScaleWeighted:
+      return BarcodeValueSource.ProductAndWeight;
+    case ProductBarcodeKind.PriceEmbedded:
+      return BarcodeValueSource.ProductAndPrice;
+    case ProductBarcodeKind.BatchEmbedded:
+      return BarcodeValueSource.ProductAndBatch;
+    default:
+      return BarcodeValueSource.ProductOnly;
   }
 }

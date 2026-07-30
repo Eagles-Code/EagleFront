@@ -56,7 +56,25 @@ import {
   CRM_OPPORTUNITY_PERMISSIONS,
   CRM_REPORT_PERMISSIONS,
 } from '../../core/crm/crm-lead-permissions';
-import { PROJECT_PERMISSIONS, PROJECT_TASK_PERMISSIONS, PROJECT_TIMESHEET_PERMISSIONS, PROJECT_WORK_ITEM_PERMISSIONS } from '../../core/projects/project-permissions';
+import {
+  PROJECT_BUDGET_LINE_PERMISSIONS,
+  PROJECT_PERMISSIONS,
+  PROJECT_RESOURCE_ALLOCATION_PERMISSIONS,
+  PROJECT_TASK_PERMISSIONS,
+  PROJECT_TIMESHEET_PERMISSIONS,
+  PROJECT_WORK_ITEM_PERMISSIONS,
+} from '../../core/projects/project-permissions';
+
+import { DATA_IMPORT_ENTITIES } from '../../core/master-data-imports/data-import-entity.config';
+
+const CORE_DASHBOARD_VIEW = 'Core.Dashboard.View';
+
+const moduleDashboardNav = (path: string, labelKey = 'shell.nav.items.dashboard'): ShellNavItem => ({
+  path,
+  labelKey,
+  icon: 'dashboard',
+  viewPermission: CORE_DASHBOARD_VIEW,
+});
 
 export interface ShellNavItem {
   path: string;
@@ -97,9 +115,19 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     ],
   },
   {
+    id: 'data-import',
+    labelKey: 'shell.nav.sections.dataImport',
+    items: DATA_IMPORT_ENTITIES.map((entity) => ({
+      path: `/app/data-import/${entity.route}`,
+      labelKey: entity.titleKey,
+      icon: 'upload_file' as const,
+      viewPermission: entity.createPermission,
+    })),
+  },
+  {
     id: 'partners',
     labelKey: 'shell.nav.sections.partners',
-    items: [{ path: '/app/partners', labelKey: 'shell.nav.items.partners' }],
+    items: [{ path: '/app/partners', labelKey: 'shell.nav.items.partners' }, moduleDashboardNav('/app/partners/dashboard')],
   },
   {
     id: 'settings',
@@ -116,12 +144,14 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         labelKey: 'shell.nav.items.auditLog',
         viewPermission: 'reports.view.view',
       },
+      moduleDashboardNav('/app/audit-log/dashboard'),
     ],
   },
   {
     id: 'inventory',
     labelKey: 'shell.nav.sections.inventory',
     items: [
+      moduleDashboardNav('/app/inventory/dashboard'),
       { path: '/app/inventory/balances', labelKey: 'shell.nav.items.inventoryBalances' },
       {
         path: '/app/inventory/mrp-shortages',
@@ -185,6 +215,7 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     id: 'purchases',
     labelKey: 'shell.nav.sections.purchases',
     items: [
+      moduleDashboardNav('/app/purchases/dashboard'),
       {
         path: '/app/purchases/requests',
         labelKey: 'shell.nav.items.purchaseRequests',
@@ -221,6 +252,7 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     id: 'sales',
     labelKey: 'shell.nav.sections.sales',
     items: [
+      moduleDashboardNav('/app/sales/dashboard'),
       {
         path: '/app/sales/invoices',
         labelKey: 'shell.nav.items.salesInvoices',
@@ -266,12 +298,20 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     id: 'projects',
     labelKey: 'shell.nav.sections.projects',
     items: [
+      moduleDashboardNav('/app/projects/dashboard'),
       {
         path: '/app/projects',
         labelKey: 'shell.nav.items.projects',
         icon: 'folder_special',
         viewPermission: PROJECT_PERMISSIONS.view,
-        excludeActiveUrlPatterns: [/^\/app\/projects\/wbs-gantt(\/|$)/, /^\/app\/projects\/my-tasks(\/|$)/, /^\/app\/projects\/my-timesheet(\/|$)/],
+        excludeActiveUrlPatterns: [/^\/app\/projects\/wbs-gantt(\/|$)/, /^\/app\/projects\/my-tasks(\/|$)/, /^\/app\/projects\/my-timesheet(\/|$)/, /^\/app\/projects\/timesheet-approval(\/|$)/, /^\/app\/projects\/resource-capacity-planning(\/|$)/, /^\/app\/projects\/budget-setup(\/|$)/],
+      },
+      {
+        path: '/app/projects/budget-setup',
+        labelKey: 'shell.nav.items.projectsBudgetSetup',
+        icon: 'account_balance_wallet',
+        viewPermission: PROJECT_BUDGET_LINE_PERMISSIONS.view,
+        activeUrlPatterns: [/^\/app\/projects\/budget-setup(\/|$)/],
       },
       {
         path: '/app/projects/my-tasks',
@@ -288,11 +328,25 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         activeUrlPatterns: [/^\/app\/projects\/my-timesheet(\/|$)/],
       },
       {
+        path: '/app/projects/timesheet-approval',
+        labelKey: 'shell.nav.items.projectsTimesheetApproval',
+        icon: 'fact_check',
+        viewPermission: PROJECT_TIMESHEET_PERMISSIONS.approve,
+        activeUrlPatterns: [/^\/app\/projects\/timesheet-approval(\/|$)/],
+      },
+      {
         path: '/app/projects/wbs-gantt',
         labelKey: 'shell.nav.items.projectsWbsGantt',
         icon: 'view_timeline',
         viewPermission: PROJECT_WORK_ITEM_PERMISSIONS.view,
         activeUrlPatterns: [/^\/app\/projects\/wbs-gantt(\/|$)/],
+      },
+      {
+        path: '/app/projects/resource-capacity-planning',
+        labelKey: 'shell.nav.items.projectsResourceCapacityPlanning',
+        icon: 'groups',
+        viewPermission: PROJECT_RESOURCE_ALLOCATION_PERMISSIONS.view,
+        activeUrlPatterns: [/^\/app\/projects\/resource-capacity-planning(\/|$)/],
       },
     ],
   },
@@ -500,6 +554,7 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     id: 'products',
     labelKey: 'shell.nav.sections.products',
     items: [
+      moduleDashboardNav('/app/products/dashboard'),
       { path: '/app/products/products', labelKey: 'shell.nav.items.productCatalog' },
       {
         path: '/app/products/units',
@@ -527,6 +582,7 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     id: 'accounting',
     labelKey: 'shell.nav.sections.accounting',
     items: [
+      moduleDashboardNav('/app/chart-of-accounts/dashboard'),
       {
         path: '/app/fiscal-years',
         labelKey: 'shell.nav.items.fiscalYears',
@@ -593,6 +649,7 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     id: 'treasury',
     labelKey: 'shell.nav.sections.treasury',
     items: [
+      moduleDashboardNav('/app/treasury/dashboard'),
       {
         path: '/app/treasury/safes',
         labelKey: 'shell.nav.items.safes',
@@ -650,6 +707,7 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     labelKey: 'shell.nav.sections.hr',
     items: [
       { path: '/app/hr/dashboard', labelKey: 'shell.nav.items.hrDashboard' },
+      moduleDashboardNav('/app/hr/management-dashboard', 'shell.nav.items.hrManagementDashboard'),
       {
         path: '/app/hr/departments',
         labelKey: 'shell.nav.items.departments',
@@ -752,6 +810,7 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     labelKey: 'shell.nav.sections.finance',
     items: [
       { path: '/app/finance-invoices', labelKey: 'shell.nav.items.financeInvoices' },
+      moduleDashboardNav('/app/reports/dashboard'),
       {
         path: '/app/reports',
         labelKey: 'shell.nav.items.reports',

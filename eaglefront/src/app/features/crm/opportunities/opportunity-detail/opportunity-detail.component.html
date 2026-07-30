@@ -1,11 +1,7 @@
 <div class="bm-page crm-opportunity-detail-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn">{{ 'crm.opportunity.noPermission' | translate }}</div>
-  } @else if (loading()) {
+  @if (!hasViewPermission()) {  } @else if (loading()) {
     <p class="crm-loading">{{ 'crm.common.loading' | translate }}</p>
-  } @else if (error()) {
-    <div class="bm-banner bm-banner--error">{{ error() }}</div>
-  } @else if (detail(); as d) {
+  } @else if (error()) {  } @else if (detail(); as d) {
     <header class="crm-hero surface-card">
       <div class="crm-hero__main">
         <p class="bm-masthead__breadcrumb">

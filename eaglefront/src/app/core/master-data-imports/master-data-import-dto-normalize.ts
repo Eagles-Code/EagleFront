@@ -1,0 +1,106 @@
+import type {
+  MasterDataImportBatchDetailDto,
+  MasterDataImportDocumentStatus,
+  MasterDataImportLineDto,
+  MasterDataImportLineStatus,
+  MasterDataImportSummary,
+  MasterDataImportUploadResultDto,
+} from '../models/master-data-import.model';
+import { normalizeGuidString } from '../organizations/organization-dto-normalize';
+
+function str(o: Record<string, unknown>, camel: string, pascal: string): string {
+  const v = o[camel] ?? o[pascal];
+  return v === null || v === undefined ? '' : String(v);
+}
+
+function strNull(o: Record<string, unknown>, camel: string, pascal: string): string | null {
+  const v = o[camel] ?? o[pascal];
+  if (v === null || v === undefined || v === '') {
+    return null;
+  }
+  const s = String(v).trim();
+  return s || null;
+}
+
+function num(o: Record<string, unknown>, camel: string, pascal: string, fallback: number): number {
+  const v = o[camel] ?? o[pascal];
+  if (v === null || v === undefined) {
+    return fallback;
+  }
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function bool(o: Record<string, unknown>, camel: string, pascal: string, fallback = false): boolean {
+  const v = o[camel] ?? o[pascal];
+  if (v === true || v === false) {
+    return v;
+  }
+  return fallback;
+}
+
+function normalizeDisplayFields(raw: unknown): Record<string, string | null> {
+  if (!raw || typeof raw !== 'object') {
+    return {};
+  }
+  const out: Record<string, string | null> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    out[k] = v === null || v === undefined ? null : String(v);
+  }
+  return out;
+}
+
+function normalizeLine(raw: unknown): MasterDataImportLineDto {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  return {
+    publicId: normalizeGuidString(str(o, 'publicId', 'PublicId')),
+    rowNumber: num(o, 'rowNumber', 'RowNumber', 0),
+    lineStatus: num(o, 'lineStatus', 'LineStatus', 1) as MasterDataImportLineStatus,
+    displayFields: normalizeDisplayFields(o['displayFields'] ?? o['DisplayFields']),
+    errorMessage: strNull(o, 'errorMessage', 'ErrorMessage'),
+    errorCode: strNull(o, 'errorCode', 'ErrorCode'),
+  };
+}
+
+export function normalizeMasterDataImportBatchDetail(raw: unknown): MasterDataImportBatchDetailDto {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  const linesRaw = (o['lines'] ?? o['Lines'] ?? []) as unknown[];
+  const errorRowsRaw = (o['errorRowNumbers'] ?? o['ErrorRowNumbers'] ?? []) as unknown[];
+  const branchPid = strNull(o, 'branchPublicId', 'BranchPublicId');
+
+  return {
+    publicId: normalizeGuidString(str(o, 'publicId', 'PublicId')),
+    entityType: num(o, 'entityType', 'EntityType', 0),
+    status: num(o, 'status', 'Status', 1) as MasterDataImportDocumentStatus,
+    sourceFileName: strNull(o, 'sourceFileName', 'SourceFileName'),
+    summaryJson: strNull(o, 'summaryJson', 'SummaryJson'),
+    branchPublicId: branchPid ? normalizeGuidString(branchPid) : null,
+    importedAt: str(o, 'importedAt', 'ImportedAt'),
+    hasErrors: bool(o, 'hasErrors', 'HasErrors'),
+    errorRowNumbers: errorRowsRaw.map((n) => Number(n)).filter((n) => Number.isFinite(n)),
+    lines: linesRaw.map(normalizeLine),
+  };
+}
+
+export function normalizeMasterDataImportUploadResult(raw: unknown): MasterDataImportUploadResultDto {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  return {
+    batchPublicId: normalizeGuidString(str(o, 'batchPublicId', 'BatchPublicId')),
+  };
+}
+
+export function parseMasterDataImportSummary(json: string | null): MasterDataImportSummary | null {
+  if (!json?.trim()) {
+    return null;
+  }
+  try {
+    const o = JSON.parse(json) as Record<string, unknown>;
+    return {
+      totalRows: num(o, 'totalRows', 'TotalRows', 0),
+      validCount: num(o, 'validCount', 'ValidCount', 0),
+      errorCount: num(o, 'errorCount', 'ErrorCount', 0),
+    };
+  } catch {
+    return null;
+  }
+}

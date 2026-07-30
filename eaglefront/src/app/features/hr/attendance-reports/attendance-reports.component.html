@@ -1,9 +1,4 @@
-<div class="ar-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="ar-banner ar-banner--warn" role="status">
-      {{ 'attendanceReports.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="ar-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="ar-masthead">
       <div class="ar-masthead__intro">
         <h1 class="ar-masthead__title">{{ 'attendanceReports.pageTitle' | translate }}</h1>
@@ -30,15 +25,7 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="ar-banner ar-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (report()?.truncated) {
-      <div class="ar-banner ar-banner--warn" role="status">
-        {{ 'attendanceReports.warnManyRecords' | translate: { count: 5000 } }}
-      </div>
-    }
+    @if (report()?.truncated) {    }
 
     <div class="surface-card ar-filters">
       <div class="ar-filters__row">

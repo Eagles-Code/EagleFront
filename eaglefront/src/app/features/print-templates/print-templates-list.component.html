@@ -1,9 +1,5 @@
 <div class="ptpl-page" [attr.data-locale]="i18n.lang()">
-  @if (!canView()) {
-    <div class="ptpl-banner ptpl-banner--warn" role="status">
-      {{ 'printTemplates.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canView()) {  } @else {
     <header class="ptpl-masthead">
       <div class="ptpl-masthead__crumbs" aria-label="Breadcrumb">
         <span class="ptpl-masthead__crumb">{{ 'printTemplates.crumbParent' | translate }}</span>
@@ -25,11 +21,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="ptpl-banner ptpl-banner--error" role="alert">{{ error() }}</div>
-    }
-
     @if (loading()) {
       <p class="ptpl-loading">{{ 'printExport.loading' | translate }}</p>
     } @else {

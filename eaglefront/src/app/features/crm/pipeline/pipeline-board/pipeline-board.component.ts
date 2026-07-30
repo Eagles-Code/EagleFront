@@ -1,14 +1,15 @@
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { CdkDragDrop, DragDropModule, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
@@ -38,6 +39,8 @@ interface BoardColumn extends PipelineBoardStageDto {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PipelineBoardComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly opportunitiesApi = inject(CrmOpportunitiesService);
@@ -50,13 +53,18 @@ export class PipelineBoardComponent {
 
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly columns = signal<BoardColumn[]>([]);
   private boardSnapshot: BoardColumn[] = [];
 
   protected readonly lang = computed(() => this.i18n.lang());
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('crm.pipeline.noPermission'), 'pipeline-board-perm-0');
+      }
+    });
+
     afterNextRender(() => this.loadBoard());
     this.repsApi
       .list(true)
@@ -172,7 +180,6 @@ export class PipelineBoardComponent {
       return;
     }
     this.loading.set(true);
-    this.error.set(null);
     this.opportunitiesApi
       .getBoard({
         status: OpportunityStatus.Open,

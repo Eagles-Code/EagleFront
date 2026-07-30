@@ -1,9 +1,5 @@
 <div class="asq-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="asq-banner asq-banner--warn" role="status">
-      {{ 'sequenceForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="asq-masthead">
       <div class="asq-masthead__intro">
         <p class="asq-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
@@ -25,14 +21,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="asq-banner asq-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="asq-banner asq-banner--ok" role="status">{{ success() }}</div>
-    }
-
     @if (catalogLoading()) {
       <p class="asq-loading">{{ 'sequenceForm.loadingCatalogs' | translate }}</p>
     } @else {

@@ -1,7 +1,5 @@
 <div class="fa-page fa-page--form-footer" [attr.data-locale]="i18n.lang()">
-  @if (!canAccessPage()) {
-    <div class="fa-banner fa-banner--warn">{{ 'fixedAssets.common.noPermission' | translate }}</div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="fa-form-header">
       <div class="fa-masthead__intro">
         <h1 class="fa-title">{{ pageTitleKey() | translate }}</h1>
@@ -28,11 +26,6 @@
         </div>
       }
     </header>
-
-    @if (error()) {
-      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
-    }
-
     @if (entryMode() === 'invoice' && isCreate()) {
       <section class="fa-invoice-banner">
         <p class="fa-invoice-banner__hint">{{ 'fixedAssets.assetForm.invoiceHint' | translate }}</p>

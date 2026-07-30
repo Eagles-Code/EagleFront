@@ -2,9 +2,7 @@
   <h2 class="pf-card__title">{{ 'productForm.accountingTitle' | translate }}</h2>
   <p class="pf-card__subtitle">{{ 'productForm.accountingSubtitle' | translate }}</p>
 
-  @if (loadError()) {
-    <div class="pf-banner pf-banner--error" role="alert">{{ loadError() }}</div>
-  }
+  @if (loadError()) {  }
 
   <div class="pf-grid">
     <div class="pf-field">

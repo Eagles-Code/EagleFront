@@ -1,7 +1,5 @@
 <div class="mpow-page">
-  @if (!hasCreatePermission()) {
-    <div class="mpow-banner mpow-banner--warn">{{ 'manufacturingProductionOrderWizard.noPermission' | translate }}</div>
-  } @else if (loading()) {
+  @if (!hasCreatePermission()) {  } @else if (loading()) {
     <p class="mpow-loading">{{ 'manufacturingProductionOrderWizard.loading' | translate }}</p>
   } @else {
     <header class="mpow-header surface-card">
@@ -18,11 +16,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mpow-banner mpow-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <nav class="mpow-stepper" aria-label="wizard steps">
       <button
         type="button"
@@ -87,9 +80,7 @@
               <span class="mpow-badge mpow-badge--active">{{ 'manufacturingProductionOrderWizard.bomActive' | translate }}</span>
             }
           </label>
-          @if (bomWarning()) {
-            <div class="mpow-banner mpow-banner--warn mpow-bom-warning" role="status">{{ bomWarning() }}</div>
-          }
+          @if (bomWarning()) {          }
         </form>
 
         <div class="mpow-bom-table-wrap">

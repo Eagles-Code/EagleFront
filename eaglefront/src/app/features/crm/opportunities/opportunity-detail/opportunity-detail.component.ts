@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, of, switchMap } from 'rxjs';
@@ -49,6 +50,8 @@ interface PipelineStepView {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OpportunityDetailComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly opportunitiesApi = inject(CrmOpportunitiesService);
@@ -60,9 +63,7 @@ export class OpportunityDetailComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(true);
-  protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly detail = signal<OpportunityDetailDto | null>(null);
+  protected readonly saving = signal(false);  protected readonly detail = signal<OpportunityDetailDto | null>(null);
   protected readonly timeline = signal<OpportunityTimelineDto | null>(null);
   protected readonly stages = signal<PipelineStageListItemDto[]>([]);
   protected readonly stageCatalog = signal<PipelineStageListItemDto[]>([]);
@@ -99,6 +100,12 @@ export class OpportunityDetailComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('crm.opportunity.noPermission'), 'opportunity-detail-perm-0');
+      }
+    });
+
     afterNextRender(() => this.load());
   }
 

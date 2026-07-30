@@ -1,9 +1,4 @@
-<div class="mpd-page mpo-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="mpo-banner mpo-banner--warn" role="status">
-      {{ 'manufacturingProductionPerformanceDashboard.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="mpd-page mpo-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="mpd-masthead mpo-masthead">
       <div>
         <p class="mpo-masthead__breadcrumb">{{ 'manufacturingProductionPerformanceDashboard.breadcrumb' | translate }}</p>
@@ -35,11 +30,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mpo-banner mpo-banner--error" role="alert">{{ error() }}</div>
-    }
-
     @if (loading() && !dashboard()) {
       <p class="mpd-loading">{{ 'manufacturingProductionPerformanceDashboard.loading' | translate }}</p>
     } @else if (dashboard(); as d) {

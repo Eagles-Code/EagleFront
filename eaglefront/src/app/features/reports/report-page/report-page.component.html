@@ -1,7 +1,5 @@
 <div class="rep-page" [attr.data-locale]="lang()">
-  @if (!hasViewPermission()) {
-    <div class="rep-banner rep-banner--warn">{{ 'reports.noPermission' | translate }}</div>
-  } @else if (definition(); as def) {
+  @if (!hasViewPermission()) {  } @else if (definition(); as def) {
     <div class="rep-masthead rep-masthead--split">
       <p><a class="rep-link" [routerLink]="hubPath">{{ 'reports.backToHub' | translate }}</a></p>
       <div class="rep-masthead__row">
@@ -224,14 +222,7 @@
       </div>
     </section>
 
-    @if (needsBranchSelection()) {
-      <div class="rep-banner rep-banner--warn" role="status">{{ 'reports.branchRequired' | translate }}</div>
-    }
-
-    @if (error()) {
-      <div class="rep-banner rep-banner--error">{{ error() }}</div>
-    }
-
+    @if (needsBranchSelection()) {    }
     @if (hasReportRows()) {
       @for (section of reportSections(); track $index) {
         @if (section.rows.length > 0) {

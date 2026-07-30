@@ -1,12 +1,14 @@
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
@@ -40,6 +42,8 @@ import { resolveStockRequestError } from '../stock-request-error.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StockRequestManagementComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   protected readonly StockRequestStatus = StockRequestStatus;
   private readonly auth = inject(AuthService);
   private readonly api = inject(StockRequestsService);
@@ -58,7 +62,6 @@ export class StockRequestManagementComponent extends BaseReportComponent {
   protected readonly pageSize = 10;
   protected readonly pageIndex = signal(0);
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<StockRequestListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
@@ -99,6 +102,12 @@ export class StockRequestManagementComponent extends BaseReportComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('stockRequestManagement.noPermission'), 'stock-request-management-perm-0');
+      }
+    });
+
     super();
     this.listRequest
       .pipe(
@@ -107,7 +116,6 @@ export class StockRequestManagementComponent extends BaseReportComponent {
             return EMPTY;
           }
           this.loading.set(true);
-          this.error.set(null);
           return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,

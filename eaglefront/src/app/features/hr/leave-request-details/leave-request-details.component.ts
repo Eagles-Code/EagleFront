@@ -1,4 +1,8 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { of } from 'rxjs';
@@ -39,6 +43,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LeaveRequestDetailsComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(LeaveRequestsService);
   private readonly employeesApi = inject(EmployeesService);
@@ -56,9 +62,7 @@ export class LeaveRequestDetailsComponent extends BaseReportComponent {
 
   protected readonly loading = signal(true);
   protected readonly actionBusy = signal(false);
-  protected readonly downloadBusyId = signal<string | null>(null);
-  protected readonly error = signal<string | null>(null);
-  protected readonly detail = signal<LeaveRequestDetailDto | null>(null);
+  protected readonly downloadBusyId = signal<string | null>(null);  protected readonly detail = signal<LeaveRequestDetailDto | null>(null);
   protected readonly employeeDetail = signal<EmployeeDetailDto | null>(null);
   protected readonly leaveTypes = signal<LeaveTypeLookupItemDto[]>([]);
   protected readonly attachments = signal<LeaveRequestAttachmentDto[]>([]);
@@ -89,6 +93,12 @@ export class LeaveRequestDetailsComponent extends BaseReportComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('leaveRequests.noPermission'), 'leave-request-details-perm-0');
+      }
+    });
+
     super();
     afterNextRender(() => {
       this.ensureDefaultTemplate();
@@ -205,9 +215,7 @@ export class LeaveRequestDetailsComponent extends BaseReportComponent {
     if (!d || !this.canSyncAttendance()) {
       return;
     }
-    this.actionBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.actionBusy.set(true);    this.api
       .syncAttendance(d.publicId)
       .pipe(finalize(() => this.actionBusy.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -278,9 +286,7 @@ export class LeaveRequestDetailsComponent extends BaseReportComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-    this.api
+    this.loading.set(true);    this.api
       .getByPublicId(publicId)
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({

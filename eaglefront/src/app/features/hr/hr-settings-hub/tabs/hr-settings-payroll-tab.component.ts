@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -9,6 +10,7 @@ import { authHasHrSettingsEdit, authHasHrSettingsView } from '../../../../core/h
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { HrPayrollPoliciesDto } from '../../../../core/models/hr-settings.model';
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 
 @Component({
   selector: 'app-hr-settings-payroll-tab',
@@ -18,6 +20,8 @@ import type { HrPayrollPoliciesDto } from '../../../../core/models/hr-settings.m
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrSettingsPayrollTabComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly policies = inject(HrPayrollPoliciesService);
   private readonly auth = inject(AuthService);
@@ -26,7 +30,6 @@ export class HrSettingsPayrollTabComponent {
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly saved = signal(false);
 
   protected readonly form = this.fb.group({
@@ -90,13 +93,15 @@ export class HrSettingsPayrollTabComponent {
     };
 
     this.saving.set(true);
-    this.error.set(null);
     this.saved.set(false);
     this.policies
       .save(body)
       .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.saved.set(true),
+        next: () => {
+          this.toast.success(this.i18n.translate('hrSettingsHub.policySaved'));
+          this.saved.set(true);
+        },
         error: () => this.error.set(this.i18n.translate('hrSettingsHub.policySaveError')),
       });
   }

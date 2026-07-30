@@ -1,9 +1,6 @@
 <div class="prm-modal-backdrop" role="dialog" aria-modal="true" (click)="close()" (keydown.escape)="close()">
   <div class="prm-modal surface-card" (click)="$event.stopPropagation()">
     <h2 class="prm-modal__title">{{ 'payrollDetails.payTitle' | translate }}</h2>
-    @if (error()) {
-      <div class="prm-banner prm-banner--error">{{ error() }}</div>
-    }
     <form [formGroup]="form" (ngSubmit)="submit()">
       <label class="prm-field">
         <span class="prm-field__label">{{ 'payrollDetails.payDate' | translate }} *</span>

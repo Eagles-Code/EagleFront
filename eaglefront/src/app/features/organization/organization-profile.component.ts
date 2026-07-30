@@ -1,4 +1,6 @@
-import { createTransientMessageSignal } from '../../core/ui/transient-message.util';
+import { createToastSuccessSignal, createToastErrorSignal } from '../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../core/ui/toast-feedback.util';
+import { ToastService } from '../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { revealFormValidationErrors, clearFormValidationReveal } from '../../core/forms/reveal-form-validation.util';
 import {
@@ -73,6 +75,9 @@ function optionalUrlValidator(): ValidatorFn {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrganizationProfileComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   readonly i18n = inject(I18nService);
   protected readonly lang = this.i18n.lang;
@@ -88,8 +93,6 @@ export class OrganizationProfileComponent {
   protected readonly loading = signal(true);
   protected readonly showFieldErrors = signal(false);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
   protected readonly publicId = signal<string | null>(null);
   protected readonly currencies = signal<CodeLookupItem[]>([]);
 
@@ -136,6 +139,15 @@ export class OrganizationProfileComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('organizationProfile.noPermission'), 'organization-profile-perm-0');
+      }
+      if (!this.hasEditPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('organizationProfile.noEditPermission'), 'organization-profile-perm-1');
+      }
+    });
+
     effect(() => {
       const user = this.auth.user();
       if (user === null) {
@@ -189,8 +201,6 @@ export class OrganizationProfileComponent {
 
   protected reloadFromApi(): void {
     this.loading.set(true);
-    this.error.set(null);
-    this.success.set(null);
     this.orgApi
       .getLookup()
       .pipe(
@@ -297,8 +307,6 @@ export class OrganizationProfileComponent {
     if (!pid || !this.hasEditPermission() || this.saving()) {
       return;
     }
-    this.error.set(null);
-    this.success.set(null);
     if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -13,6 +14,7 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { LeaveTypeListItemDto } from '../../../../core/models/leave-type.model';
 import type { HrLeavePoliciesDto } from '../../../../core/models/hr-settings.model';
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 
 @Component({
   selector: 'app-hr-settings-leave-tab',
@@ -22,6 +24,8 @@ import type { HrLeavePoliciesDto } from '../../../../core/models/hr-settings.mod
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrSettingsLeaveTabComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly policies = inject(HrLeavePoliciesService);
   private readonly leaveTypes = inject(LeaveTypesService);
@@ -31,7 +35,6 @@ export class HrSettingsLeaveTabComponent {
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly saved = signal(false);
   protected readonly leaveTypeChips = signal<LeaveTypeListItemDto[]>([]);
   protected readonly snapshot = signal<HrLeavePoliciesDto | null>(null);
@@ -127,8 +130,8 @@ export class HrSettingsLeaveTabComponent {
       .subscribe({
         next: () => {
           this.snapshot.set(body);
+          this.toast.success(this.i18n.translate('hrSettingsHub.policySaved'));
           this.saved.set(true);
-          this.error.set(null);
           this.saving.set(false);
         },
         error: () => {
@@ -142,7 +145,6 @@ export class HrSettingsLeaveTabComponent {
     const snap = this.snapshot();
     if (snap) this.patchPolicy(snap);
     this.saved.set(false);
-    this.error.set(null);
   }
 
   private patchPolicy(p: HrLeavePoliciesDto): void {

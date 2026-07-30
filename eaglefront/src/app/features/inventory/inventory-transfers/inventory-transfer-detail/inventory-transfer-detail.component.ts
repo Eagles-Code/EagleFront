@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { NgClass } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
@@ -43,6 +44,8 @@ import { BaseReportComponent } from '../../../../core/reporting/base-report.comp
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventoryTransferDetailComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   protected readonly FulfillmentStatus = InventoryTransferFulfillmentStatus;
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(InventoryTransfersService);
@@ -57,15 +60,19 @@ export class InventoryTransferDetailComponent extends BaseReportComponent {
     return code ? `inventory-transfer-${code}` : 'inventory-transfer';
   }
 
-  protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
-  protected readonly row = signal<InventoryTransferDetailDto | null>(null);
+  protected readonly loading = signal(true);  protected readonly row = signal<InventoryTransferDetailDto | null>(null);
 
   protected readonly publicId = computed(
     () => this.route.snapshot.paramMap.get('publicId') ?? '',
   );
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('inventoryTransferDetail.noPermission'), 'inventory-transfer-detail-perm-0');
+      }
+    });
+
     super();
     afterNextRender(() => this.ensureDefaultTemplate());
     this.loadDetail();
@@ -182,9 +189,7 @@ export class InventoryTransferDetailComponent extends BaseReportComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-    this.api
+    this.loading.set(true);    this.api
       .getByPublicId(pid)
       .pipe(
         catchError((err) => {

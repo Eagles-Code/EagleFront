@@ -1,13 +1,6 @@
 @if (loading()) {
   <p class="hsh-muted">{{ 'hrSettingsHub.loading' | translate }}</p>
 } @else {
-  @if (error()) {
-    <div class="prm-banner prm-banner--error">{{ error() }}</div>
-  }
-  @if (saved()) {
-    <div class="prm-banner prm-banner--ok">{{ 'hrSettingsHub.policySaved' | translate }}</div>
-  }
-
   <div class="hsh-tab-head">
     <div>
       <h2>{{ 'hrSettingsPayroll.title' | translate }}</h2>

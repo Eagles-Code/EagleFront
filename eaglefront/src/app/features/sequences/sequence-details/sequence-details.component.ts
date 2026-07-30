@@ -1,12 +1,13 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
@@ -33,6 +34,8 @@ import { SequencesService } from '../../../core/sequences/sequences.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SequenceDetailsComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly sequencesApi = inject(SequencesService);
@@ -45,9 +48,7 @@ export class SequenceDetailsComponent {
   protected readonly lang = this.i18n.lang;
 
   protected readonly loading = signal(true);
-  protected readonly deactivating = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly row = signal<SequenceDetailDto | null>(null);
+  protected readonly deactivating = signal(false);  protected readonly row = signal<SequenceDetailDto | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly entities = signal<SequenceEntityLookupItem[]>([]);
 
@@ -80,6 +81,12 @@ export class SequenceDetailsComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('sequenceDetails.noPermission'), 'sequence-details-perm-0');
+      }
+    });
+
     this.branchLookup
       .getLookup()
       .pipe(catchError(() => of([] as BranchLookupItem[])), takeUntilDestroyed(this.destroyRef))
@@ -172,9 +179,7 @@ export class SequenceDetailsComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-    this.sequencesApi
+    this.loading.set(true);    this.sequencesApi
       .getByPublicId(pid)
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({

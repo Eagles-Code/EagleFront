@@ -2,10 +2,21 @@ import { Injectable, inject } from '@angular/core';
 import { forkJoin, map, type Observable, of } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 import { AccountingSettingsService } from '../accounting/accounting-settings.service';
+import type { ProductAccountsDto } from '../models/product.model';
 import { OrganizationService } from '../organizations/organization.service';
+import { mergeProductAccountFormValues } from '../products/product-account-defaults.util';
 import { ProductsService } from '../products/products.service';
 import { InventoryBalancesService } from './inventory-balances.service';
 import type { InventoryOpeningBalanceDraftLine } from './inventory-opening-balance.model';
+
+const emptyProductAccounts = (): ProductAccountsDto => ({
+  inventoryAccountPublicId: null,
+  revenueAccountPublicId: null,
+  cogsAccountPublicId: null,
+  purchaseAccountPublicId: null,
+  returnRevenueAccountPublicId: null,
+  returnPurchaseAccountPublicId: null,
+});
 
 export type OpeningBalancePreflightIssueCode =
   | 'noInventoryAccount'
@@ -87,7 +98,8 @@ export class InventoryOpeningBalancePreflightService {
     }).pipe(
       map(({ accounts, warehouses, balances, settings }) => {
         const out = [...issues];
-        if (!accounts?.inventoryAccountPublicId?.trim()) {
+        const mergedAccounts = mergeProductAccountFormValues(accounts ?? emptyProductAccounts(), settings);
+        if (!mergedAccounts.inventoryAccountPublicId.trim()) {
           out.push({ code: 'noInventoryAccount', blocking: true });
         }
         if (!settings?.openingBalancesCounterpartAccountPublicId?.trim()) {

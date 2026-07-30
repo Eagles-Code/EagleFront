@@ -1,7 +1,5 @@
 <div class="itf-page">
-  @if (!canAccessPage()) {
-    <div class="itf-banner itf-banner--warn">{{ 'purchaseInvoiceForm.noPermission' | translate }}</div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <div class="itf-top-bar">
       <nav class="itf-breadcrumb" aria-label="مسار التنقل">
         <a routerLink="/app/purchases/invoices">{{ 'purchaseInvoiceForm.breadcrumbList' | translate }}</a>
@@ -26,16 +24,7 @@
         <p class="pif-doc-no">#{{ documentNo() }}</p>
       }
     </header>
-
-    @if (error()) {
-      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="itf-banner itf-banner--ok" role="status">{{ success() }}</div>
-    }
-    @if (hasUnsavedChanges() && !loading()) {
-      <div class="itf-banner itf-banner--info" role="status">{{ 'purchaseInvoiceForm.pendingSaveHint' | translate }}</div>
-    }
+    @if (hasUnsavedChanges() && !loading()) {    }
 
     @if (loading()) {
       <p class="itf-loading">{{ 'purchaseInvoiceForm.loading' | translate }}</p>
@@ -575,12 +564,7 @@
             }
           </section>
 
-          @if (hasBatchLines()) {
-            <div class="pif-batch-banner" role="status">
-              <span class="material-symbols-outlined" translate="no">info</span>
-              <p>{{ 'purchaseInvoiceForm.batchTrackingHint' | translate }}</p>
-            </div>
-          }
+          @if (hasBatchLines()) {          }
         </div>
 
         <aside class="pif-sidebar">
@@ -708,9 +692,7 @@
                       }
                     </div>
                   }
-                  @if (!allocationIsValid()) {
-                    <div class="itf-banner itf-banner--warn">{{ 'purchaseInvoiceForm.allocationMismatch' | translate }}</div>
-                  }
+                  @if (!allocationIsValid()) {                  }
                 </div>
               }
             </div>

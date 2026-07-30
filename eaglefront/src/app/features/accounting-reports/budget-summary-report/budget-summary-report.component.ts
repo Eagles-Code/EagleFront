@@ -1,13 +1,15 @@
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -36,6 +38,8 @@ import { ReportCurrencyService } from '../report-currency.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BudgetSummaryReportComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly reportsApi = inject(AccountingReportsService);
@@ -51,7 +55,6 @@ export class BudgetSummaryReportComponent extends BaseReportComponent {
 
   protected readonly hubPath = accountingReportsAppPath();
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly data = signal<BudgetSummaryReportDto | null>(null);
   protected readonly costCenters = signal<CostCenterLookupDto[]>([]);
   protected readonly filterAsOf = signal(new Date().toISOString().slice(0, 10));
@@ -62,6 +65,12 @@ export class BudgetSummaryReportComponent extends BaseReportComponent {
   );
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('budgetSummaryReport.noPermission'), 'budget-summary-report-perm-0');
+      }
+    });
+
     super();
     afterNextRender(() => {
       this.ensureDefaultTemplate();
@@ -109,7 +118,6 @@ export class BudgetSummaryReportComponent extends BaseReportComponent {
       return;
     }
     this.loading.set(true);
-    this.error.set(null);
     this.reportsApi
       .getBudgetSummary(branchId, this.filterAsOf(), this.filterCostCenterId().trim() || null)
       .pipe(

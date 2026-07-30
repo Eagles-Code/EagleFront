@@ -1,13 +1,15 @@
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
@@ -43,6 +45,8 @@ type StatusTab = 'all' | 'open' | 'posted';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventoryCountSessionManagementComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   protected readonly DocumentStatus = InventoryCountDocumentStatus;
   private readonly auth = inject(AuthService);
   private readonly sessionsApi = inject(InventoryCountSessionsService);
@@ -60,7 +64,6 @@ export class InventoryCountSessionManagementComponent extends BaseReportComponen
   protected readonly pageSize = 10;
   protected readonly pageIndex = signal(0);
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<InventoryCountSessionListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
@@ -95,6 +98,12 @@ export class InventoryCountSessionManagementComponent extends BaseReportComponen
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('inventoryCountSessionManagement.noPermission'), 'inventory-count-session-management-perm-0');
+      }
+    });
+
     super();
     this.listRequest
       .pipe(
@@ -103,7 +112,6 @@ export class InventoryCountSessionManagementComponent extends BaseReportComponen
             return EMPTY;
           }
           this.loading.set(true);
-          this.error.set(null);
           const tab = this.statusTab();
           let status: InventoryCountDocumentStatusValue | null = null;
           if (tab === 'open') {

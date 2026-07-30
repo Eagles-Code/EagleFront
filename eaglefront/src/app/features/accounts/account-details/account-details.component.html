@@ -5,13 +5,7 @@
     <a routerLink="/app/chart-of-accounts" class="cad-crumb">{{ 'accountDetails.backToList' | translate }}</a>
     <span class="cad-crumb-sep" aria-hidden="true">/</span>
     <span class="cad-crumb cad-crumb--current">{{ accountTitle() }}</span>
-  </nav>
-
-  @if (!hasViewPermission()) {
-    <div class="cad-banner cad-banner--warn" role="status">
-      {{ 'accountDetails.noPermission' | translate }}
-    </div>
-  } @else {
+  </nav>    @if (hasViewPermission()) {
     <header class="cad-masthead">
       <div class="cad-masthead__intro">
         <p class="cad-masthead__breadcrumb">{{ 'accountDetails.breadcrumb' | translate }}</p>
@@ -34,14 +28,7 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="cad-banner cad-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    @if (canLoadReports() && !hasBranch()) {
-      <div class="cad-banner cad-banner--warn" role="status">{{ 'accountDetails.noBranch' | translate }}</div>
-    }
+    @if (canLoadReports() && !hasBranch()) {    }
 
     @if (loading()) {
       <p class="cad-loading">{{ 'accountDetails.loading' | translate }}</p>

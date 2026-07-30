@@ -5,13 +5,7 @@
     <a routerLink="/app/fiscal-years" class="fyd-crumb">{{ 'fiscalYearDetails.backToList' | translate }}</a>
     <span class="fyd-crumb-sep" aria-hidden="true">/</span>
     <span class="fyd-crumb fyd-crumb--current">{{ yearTitle() }}</span>
-  </nav>
-
-  @if (!hasViewPermission()) {
-    <div class="fyd-banner fyd-banner--warn" role="status">
-      {{ 'fiscalYearDetails.noPermission' | translate }}
-    </div>
-  } @else {
+  </nav>    @if (hasViewPermission()) {
     <header class="fyd-masthead">
       <div class="fyd-masthead__intro">
         <p class="fyd-masthead__breadcrumb">
@@ -47,11 +41,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="fyd-banner fyd-banner--error" role="alert">{{ error() }}</div>
-    }
-
     @if (loading()) {
       <p class="fyd-loading">{{ 'fiscalYearDetails.loading' | translate }}</p>
     } @else if (detail(); as d) {

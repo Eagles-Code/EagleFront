@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, concatMap, from, map, of, toArray } from 'rxjs';
-import { unwrapApiResponse } from '../api/unwrap-api-response';
+import { unwrapApiResponse, unwrapVoidApiResponse } from '../api/unwrap-api-response';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
 import {
   normalizePagedSalesInvoiceResult,
@@ -198,7 +198,7 @@ export class SalesInvoicesService {
       .post<ApiResponse<unknown>>(`${this.base}/${encodeURIComponent(publicId)}/post`, body)
       .pipe(
         map((res) => {
-          unwrapApiResponse(res);
+          unwrapVoidApiResponse(res);
           return undefined;
         }),
       );

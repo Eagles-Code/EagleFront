@@ -1,13 +1,15 @@
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -42,6 +44,8 @@ import { ReportFilterStateService } from '../report-filter-state.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReportsHubComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly reportsApi = inject(AccountingReportsService);
@@ -68,7 +72,6 @@ export class ReportsHubComponent extends BaseReportComponent {
   protected readonly partnerLedgerPath = accountingReportsAppPath('partner-ledger');
 
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly costCenters = signal<CostCenterLookupDto[]>([]);
   protected readonly pendingCount = signal<number | null>(null);
@@ -112,6 +115,15 @@ export class ReportsHubComponent extends BaseReportComponent {
   protected readonly hasBranchContext = computed(() => !!this.effectiveBranchId());
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('reportsHub.noPermission'), 'reports-hub-perm-0');
+      }
+      if (!this.hasBranchContext()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('reportsHub.noBranch'), 'reports-hub-perm-1');
+      }
+    });
+
     super();
     afterNextRender(() => {
       this.ensureDefaultTemplate();
@@ -248,7 +260,6 @@ export class ReportsHubComponent extends BaseReportComponent {
       return;
     }
     this.loading.set(true);
-    this.error.set(null);
     const to = this.filterTo() || currentYearDateRange().to;
     const from = this.filterFrom() || currentYearDateRange().from;
     const costCenterPublicId = this.filterCostCenterId().trim() || null;

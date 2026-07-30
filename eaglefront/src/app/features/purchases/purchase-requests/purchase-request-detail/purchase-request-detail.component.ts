@@ -1,16 +1,16 @@
-import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
+import {createToastErrorSignal, createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
   ViewChild,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -55,6 +55,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PurchaseRequestDetailComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   @ViewChild('fileInput') private fileInput?: ElementRef<HTMLInputElement>;
 
   protected readonly DocumentStatus = DocumentStatus;
@@ -71,9 +73,7 @@ export class PurchaseRequestDetailComponent {
   protected readonly loading = signal(true);
   protected readonly actionBusy = signal(false);
   protected readonly uploadBusy = signal(false);
-  protected readonly downloadBusyId = signal<string | null>(null);
-  protected readonly error = signal<string | null>(null);
-  protected readonly message = createTransientMessageSignal();
+  protected readonly downloadBusyId = signal<string | null>(null);  protected readonly message = createTransientMessageSignal();
   protected readonly detail = signal<PurchaseRequestDetailDto | null>(null);
 
   protected readonly reviewForm = this.fb.nonNullable.group({
@@ -92,6 +92,12 @@ export class PurchaseRequestDetailComponent {
   protected readonly approvalActionIcon = purchaseRequestApprovalActionIcon;
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('purchaseRequestManagement.noPermission'), 'purchase-request-detail-perm-0');
+      }
+    });
+
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
   }
 
@@ -212,9 +218,7 @@ export class PurchaseRequestDetailComponent {
   protected convertToOrder(): void {
     const d = this.detail();
     if (!d || !this.canConvert()) return;
-    this.actionBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.actionBusy.set(true);    this.api
       .convertToOrder(d.publicId, d.supplierPartnerPublicId ?? null)
       .pipe(finalize(() => this.actionBusy.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -241,9 +245,7 @@ export class PurchaseRequestDetailComponent {
     input.value = '';
     if (!d || !file || !this.canUploadAttachment()) return;
 
-    this.uploadBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.uploadBusy.set(true);    this.api
       .uploadAttachment(d.publicId, file, file.name)
       .pipe(finalize(() => this.uploadBusy.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -303,9 +305,7 @@ export class PurchaseRequestDetailComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-    this.api
+    this.loading.set(true);    this.api
       .getByPublicId(publicId)
       .pipe(
         catchError((err) => {
@@ -322,9 +322,7 @@ export class PurchaseRequestDetailComponent {
   }
 
   private runAction(action: () => ReturnType<PurchaseRequestsService['submit']>, successKey: string): void {
-    this.actionBusy.set(true);
-    this.error.set(null);
-    action()
+    this.actionBusy.set(true);    action()
       .pipe(finalize(() => this.actionBusy.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {

@@ -1,16 +1,8 @@
-<div class="tr-page">
-  @if (!hasViewPermission()) {
-    <div class="tr-banner tr-banner--warn">{{ 'treasuryReconciliation.noPermission' | translate }}</div>
-  } @else {
+<div class="tr-page">    @if (hasViewPermission()) {
     <header class="tr-masthead">
       <h1>{{ 'treasuryReconciliation.pageTitle' | translate }}</h1>
       <p>{{ 'treasuryReconciliation.pageSubtitle' | translate }}</p>
     </header>
-
-    @if (error()) {
-      <div class="tr-banner tr-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="surface-card tr-filters">
       <label class="tr-field">
         <span>{{ 'treasuryReconciliation.asOf' | translate }}</span>

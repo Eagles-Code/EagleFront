@@ -1,3 +1,5 @@
+import { createToastErrorSignal } from '../../core/ui/transient-message.util';
+import { ToastService } from '../../core/ui/toast.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -33,6 +35,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotificationsCenterComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly api = inject(NotificationsService);
   private readonly events = inject(NotificationEventsService);
@@ -53,9 +57,7 @@ export class NotificationsCenterComponent {
   protected readonly descending = signal(true);
   protected readonly pageIndex = signal(0);
 
-  protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<UserNotificationDto[]>([]);
+  protected readonly loading = signal(false);  protected readonly rows = signal<UserNotificationDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
@@ -86,9 +88,7 @@ export class NotificationsCenterComponent {
     this.listRequest
       .pipe(
         switchMap(() => {
-          this.loading.set(true);
-          this.error.set(null);
-          return this.api
+          this.loading.set(true);          return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,

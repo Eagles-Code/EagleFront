@@ -1,38 +1,134 @@
-import { Injectable, inject, NgZone, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { HotToastService, type ToastOptions } from '@ngxpert/hot-toast';
 import { DEFAULT_TRANSIENT_MESSAGE_MS } from './transient-message.util';
 
-export interface ToastMessage {
-  id: number;
-  title: string;
+export type ToastShowOptions = ToastOptions<unknown> & {
   body?: string;
-}
+};
 
 @Injectable({ providedIn: 'root' })
 export class ToastService {
-  private readonly zone = inject(NgZone);
-  private seq = 0;
-  readonly active = signal<ToastMessage | null>(null);
-  private dismissTimer?: ReturnType<typeof setTimeout>;
+  private readonly hotToast = inject(HotToastService);
+  private readonly platformId = inject(PLATFORM_ID);
+  /** Prevents duplicate persistent permission toasts across effect re-runs. */
+  private readonly shownPermissionIds = new Set<string>();
 
-  show(title: string, body?: string, durationMs = DEFAULT_TRANSIENT_MESSAGE_MS): void {
-    if (this.dismissTimer) {
-      clearTimeout(this.dismissTimer);
-    }
-    const id = ++this.seq;
-    this.active.set({ id, title, body });
-    this.dismissTimer = setTimeout(() => {
-      this.zone.run(() => this.dismiss(id));
-    }, durationMs);
+  private canShow(): boolean {
+    return isPlatformBrowser(this.platformId);
   }
 
-  dismiss(id?: number): void {
-    const cur = this.active();
-    if (cur && (id === undefined || cur.id === id)) {
-      this.active.set(null);
+  /** Persistent permission / hint toast — deduped by id, skipped during SSR. */
+  showPermissionWarning(message: string, toastId: string, persistent = true): void {
+    if (!this.canShow() || this.shownPermissionIds.has(toastId)) {
+      return;
     }
-    if (this.dismissTimer) {
-      clearTimeout(this.dismissTimer);
-      this.dismissTimer = undefined;
+    this.shownPermissionIds.add(toastId);
+    this.warning(message, {
+      id: toastId,
+      autoClose: !persistent,
+      dismissible: true,
+    });
+  }
+
+  /** Chat / realtime notifications — title with optional body. */
+  show(title: string, body?: string, durationMs = DEFAULT_TRANSIENT_MESSAGE_MS): void {
+    if (!this.canShow()) {
+      return;
     }
+    if (body) {
+      this.hotToast.show(title, {
+        duration: durationMs,
+        dismissible: true,
+        group: {
+          children: [{ options: { message: body, type: 'blank' } }],
+        },
+      });
+      return;
+    }
+    this.hotToast.show(title, { duration: durationMs, dismissible: true });
+  }
+
+  success(message: string, options?: ToastShowOptions): void {
+    if (!this.canShow()) {
+      return;
+    }
+    const { body, ...rest } = options ?? {};
+    if (body) {
+      this.show(message, body, rest.duration ?? DEFAULT_TRANSIENT_MESSAGE_MS);
+      return;
+    }
+    this.hotToast.success(message, {
+      duration: DEFAULT_TRANSIENT_MESSAGE_MS,
+      dismissible: true,
+      ...rest,
+    });
+  }
+
+  error(message: string, options?: ToastShowOptions): void {
+    if (!this.canShow()) {
+      return;
+    }
+    const { body, ...rest } = options ?? {};
+    if (body) {
+      this.hotToast.error(message, {
+        duration: rest.duration ?? DEFAULT_TRANSIENT_MESSAGE_MS,
+        dismissible: true,
+        group: {
+          children: [{ options: { message: body, type: 'blank' } }],
+        },
+        ...rest,
+      });
+      return;
+    }
+    this.hotToast.error(message, {
+      duration: DEFAULT_TRANSIENT_MESSAGE_MS,
+      dismissible: true,
+      ...rest,
+    });
+  }
+
+  warning(message: string, options?: ToastShowOptions): void {
+    if (!this.canShow()) {
+      return;
+    }
+    const { body, ...rest } = options ?? {};
+    if (body) {
+      this.hotToast.warning(message, {
+        dismissible: true,
+        group: {
+          children: [{ options: { message: body, type: 'blank' } }],
+        },
+        ...rest,
+      });
+      return;
+    }
+    this.hotToast.warning(message, {
+      dismissible: true,
+      ...rest,
+    });
+  }
+
+  info(message: string, options?: ToastShowOptions): void {
+    if (!this.canShow()) {
+      return;
+    }
+    const { body, ...rest } = options ?? {};
+    if (body) {
+      this.show(message, body, rest.duration ?? DEFAULT_TRANSIENT_MESSAGE_MS);
+      return;
+    }
+    this.hotToast.show(message, {
+      duration: DEFAULT_TRANSIENT_MESSAGE_MS,
+      dismissible: true,
+      ...rest,
+    });
+  }
+
+  dismiss(id?: string): void {
+    if (!this.canShow()) {
+      return;
+    }
+    this.hotToast.close(id);
   }
 }

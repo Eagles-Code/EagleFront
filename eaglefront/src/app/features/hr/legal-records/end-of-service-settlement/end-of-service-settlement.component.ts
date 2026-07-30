@@ -1,5 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -13,6 +14,7 @@ import { PrintExportToolbarComponent } from '../../../../core/print-export/compo
 import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
 import { BaseReportComponent } from '../../../../core/reporting/base-report.component';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import {
   EndOfServiceLineItemDto,
   EndOfServicePreviewDto,
@@ -33,6 +35,8 @@ import { leavingReasonLabelKey, resolveLegalRecordError } from '../legal-record.
   host: { class: 'hr-theme--enterprise' },
 })
 export class EndOfServiceSettlementComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(HrLegalRecordsService);
   private readonly employeesApi = inject(EmployeesService);
@@ -48,7 +52,6 @@ export class EndOfServiceSettlementComponent extends BaseReportComponent {
   }
 
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly showFieldErrors = signal(false);
   protected readonly recordNo = signal('');
   protected readonly employees = signal<EmployeeLookupItemDto[]>([]);

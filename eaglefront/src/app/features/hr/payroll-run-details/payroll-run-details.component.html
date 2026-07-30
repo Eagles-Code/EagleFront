@@ -1,7 +1,5 @@
 <div class="prm-page">
-  @if (!hasViewPermission()) {
-    <div class="prm-banner prm-banner--warn">{{ 'payrollDetails.noPermission' | translate }}</div>
-  } @else {
+  @if (hasViewPermission()) {
     <nav class="prm-breadcrumb">
       <a routerLink="/app">{{ 'payrollForm.breadcrumbHome' | translate }}</a>
       <span>/</span>
@@ -9,13 +7,6 @@
       <span>/</span>
       <strong>{{ detail()?.runCode ?? '…' }}</strong>
     </nav>
-
-    @if (error()) {
-      <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="prm-banner prm-banner--ok" role="status">{{ success() }}</div>
-    }
 
     @if (loading()) {
       <p>{{ 'payrollDetails.loading' | translate }}</p>

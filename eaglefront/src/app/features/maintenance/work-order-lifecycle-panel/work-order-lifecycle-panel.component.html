@@ -22,10 +22,6 @@
         }
       </nav>
 
-      @if (message()) {
-        <p class="mwo-lifecycle__msg" role="status">{{ message() }}</p>
-      }
-
       @switch (activeTab()) {
         @case ('inspection') {
           <div class="mwo-lifecycle__panel">

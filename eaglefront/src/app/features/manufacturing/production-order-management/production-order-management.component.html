@@ -1,9 +1,4 @@
-<div class="mpo-page">
-  @if (!hasViewPermission()) {
-    <div class="mpo-banner mpo-banner--warn" role="status">
-      {{ 'manufacturingProductionOrderManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="mpo-page">    @if (hasViewPermission()) {
     <header class="mpo-masthead">
       <div>
         <p class="mpo-masthead__breadcrumb">{{ 'manufacturingProductionOrderManagement.breadcrumb' | translate }}</p>
@@ -21,11 +16,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mpo-banner mpo-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="mpo-summary">
       <section class="surface-card mpo-process-card">
         <div class="mpo-process-card__icon">

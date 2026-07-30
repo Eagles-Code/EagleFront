@@ -1,9 +1,5 @@
 <div class="abf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="abf-banner abf-banner--warn" role="status">
-      {{ 'branchForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="abf-masthead">
       <div class="abf-masthead__intro">
         <h1 class="abf-masthead__title">{{ 'branchForm.pageTitle' | translate }}</h1>
@@ -29,14 +25,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="abf-banner abf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="abf-banner abf-banner--ok" role="status">{{ success() }}</div>
-    }
-
     @if (catalogLoading()) {
       <p class="abf-loading">{{ 'branchForm.loadingCatalogs' | translate }}</p>
     } @else {

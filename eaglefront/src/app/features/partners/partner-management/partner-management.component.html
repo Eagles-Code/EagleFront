@@ -1,9 +1,4 @@
-<div class="bm-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn" role="status">
-      {{ 'partnerManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="bm-page">    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div>
         <p class="bm-masthead__breadcrumb">{{ 'partnerManagement.breadcrumb' | translate }}</p>
@@ -21,11 +16,6 @@
         {{ 'partnerManagement.addPartner' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="bm-summary bm-summary--partners">
       <section class="surface-card bm-stat-card bm-stat-card--accent">
         <span class="material-symbols-outlined bm-stat-card__icon" translate="no">groups</span>

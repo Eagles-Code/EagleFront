@@ -1,7 +1,4 @@
-<div class="fa-page">
-  @if (!hasViewPermission()) {
-    <div class="fa-banner fa-banner--warn">{{ 'fixedAssets.common.noPermission' | translate }}</div>
-  } @else {
+<div class="fa-page">    @if (hasViewPermission()) {
     <header class="fa-masthead">
       <div class="fa-masthead__intro">
         <h1 class="fa-title">{{ 'fixedAssets.dashboard.pageTitle' | translate }}</h1>
@@ -13,11 +10,6 @@
         <a class="fa-btn fa-btn--primary" routerLink="/app/fixed-assets/depreciation">{{ 'fixedAssets.nav.depreciationRun' | translate }}</a>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
-    }
-
     @if (loading()) {
       <p class="fa-loading">{{ 'fixedAssets.common.loading' | translate }}</p>
     } @else if (dashboard(); as d) {

@@ -1,9 +1,4 @@
-<div class="bm-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn" role="status">
-      {{ 'branchManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="bm-page">    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div class="bm-masthead__intro">
         <h1 class="bm-masthead__title">{{ 'branchManagement.pageTitle' | translate }}</h1>
@@ -20,11 +15,6 @@
         {{ 'branchManagement.addBranch' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="bm-stats" role="group" [attr.aria-label]="'branchManagement.statsAria' | translate">
       <div class="surface-card bm-stat">
         <div class="bm-stat__icon-wrap bm-stat__icon-wrap--building">

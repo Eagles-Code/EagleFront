@@ -191,23 +191,4 @@
 
   <app-print-preview-dialog />
   <app-chat-dock />
-
-  @if (toast.active(); as t) {
-    <div class="shell-toast surface-card" role="status" aria-live="polite">
-      <div class="shell-toast__content">
-        <strong class="shell-toast__title">{{ t.title }}</strong>
-        @if (t.body) {
-          <p class="shell-toast__body">{{ t.body }}</p>
-        }
-      </div>
-      <button
-        type="button"
-        class="shell-toast__close"
-        (click)="toast.dismiss(t.id)"
-        [attr.aria-label]="'notifications.toastDismiss' | translate"
-      >
-        <span class="material-symbols-outlined" translate="no">close</span>
-      </button>
-    </div>
-  }
 </div>

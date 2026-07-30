@@ -12,14 +12,6 @@
       </button>
     </div>
   </div>
-
-  @if (error()) {
-    <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
-  }
-  @if (success()) {
-    <div class="prm-banner prm-banner--ok" role="status">{{ success() }}</div>
-  }
-
   @if (showForm()) {
     <form class="surface-card prm-form salary-structures-page__form" [formGroup]="form" (ngSubmit)="save()">
       <h2>{{ (editingId() ? 'payrollSetup.structures.editForm' : 'payrollSetup.structures.addForm') | translate }}</h2>

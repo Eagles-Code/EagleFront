@@ -1,13 +1,14 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, of, switchMap } from 'rxjs';
@@ -58,6 +59,16 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TraceabilityReportComponent {
+  protected readonly error = createToastErrorSignal();
+  constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('manufacturingTraceabilityReport.noPermission'), 'traceability-report-perm-0');
+      }
+    });
+  }
+
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
@@ -72,7 +83,6 @@ export class TraceabilityReportComponent {
   protected readonly traceFlowZoom = signal(1);
 
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly searched = signal(false);
 
   protected readonly batch = signal<InventoryBatchListItemDto | null>(null);
@@ -186,7 +196,6 @@ export class TraceabilityReportComponent {
     }
 
     this.loading.set(true);
-    this.error.set(null);
     this.searched.set(true);
     this.resetResults();
 

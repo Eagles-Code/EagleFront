@@ -1,0 +1,40 @@
+@if (open()) {
+  <div class="message-dropdown surface-card" role="dialog" [attr.aria-label]="'chat.dropdownTitle' | translate">
+    <header class="message-dropdown__header">
+      <h2>{{ 'chat.dropdownTitle' | translate }}</h2>
+    </header>
+    <div class="message-dropdown__body">
+      @if (loading()) {
+        <p class="message-dropdown__muted">{{ 'chat.loading' | translate }}</p>
+      } @else if (rows().length === 0) {
+        <p class="message-dropdown__muted">{{ 'chat.emptyConversations' | translate }}</p>
+      } @else {
+        @for (row of rows(); track row.publicId) {
+          <button
+            type="button"
+            class="message-dropdown__row"
+            [class.message-dropdown__row--unread]="row.hasUnread"
+            (click)="openConversation(row)"
+          >
+            <span class="message-dropdown__avatar">{{ nameFor(row).slice(0, 2) }}</span>
+            <span class="message-dropdown__copy">
+              <strong>{{ nameFor(row) }}</strong>
+              <span>{{ row.lastMessageBody || ('chat.newMessage' | translate) }}</span>
+            </span>
+            @if (row.unreadCount > 0) {
+              <span class="message-dropdown__count">{{ row.unreadCount }}</span>
+            }
+          </button>
+        }
+      }
+    </div>
+    <footer class="message-dropdown__footer">
+      <button type="button" class="app-btn app-btn--outline" [disabled]="busy() || rows().length === 0" (click)="markAllRead()">
+        {{ 'chat.markAllRead' | translate }}
+      </button>
+      <a class="app-btn app-btn--primary" routerLink="/app/messages" (click)="closed.emit()">
+        {{ 'chat.viewAll' | translate }}
+      </a>
+    </footer>
+  </div>
+}

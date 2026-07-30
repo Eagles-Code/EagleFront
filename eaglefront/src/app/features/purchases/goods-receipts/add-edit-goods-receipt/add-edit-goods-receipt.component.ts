@@ -1,5 +1,8 @@
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -52,6 +55,8 @@ interface ReceiveLineDraft {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditGoodsReceiptComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly api = inject(GoodsReceiptsService);
   private readonly ordersApi = inject(PurchaseOrdersService);
   private readonly auth = inject(AuthService);
@@ -62,9 +67,7 @@ export class AddEditGoodsReceiptComponent {
   protected readonly i18n = inject(I18nService);
 
   protected readonly loading = signal(false);
-  protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly purchaseOrderPublicId = signal('');
+  protected readonly saving = signal(false);  protected readonly purchaseOrderPublicId = signal('');
   protected readonly poSearch = signal('');
   protected readonly poPickerOpen = signal(false);
   protected readonly poSearchLoading = signal(false);
@@ -77,6 +80,12 @@ export class AddEditGoodsReceiptComponent {
   protected readonly lines = signal<ReceiveLineDraft[]>([]);
 
   constructor() {
+    effect(() => {
+      if (!this.hasCreatePermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('goodsReceiptForm.noPermission'), 'add-edit-goods-receipt-perm-0');
+      }
+    });
+
     this.poSearchRequest
       .pipe(
         debounceTime(PO_SEARCH_DEBOUNCE_MS),
@@ -162,9 +171,7 @@ export class AddEditGoodsReceiptComponent {
   protected loadOrder(publicId?: string): void {
     const id = (publicId ?? this.purchaseOrderPublicId()).trim();
     if (!id) return;
-    this.loading.set(true);
-    this.error.set(null);
-    this.ordersApi
+    this.loading.set(true);    this.ordersApi
       .getByPublicId(id)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
@@ -224,9 +231,7 @@ export class AddEditGoodsReceiptComponent {
       this.error.set(this.i18n.translate('goodsReceiptForm.needsLines'));
       return;
     }
-    this.saving.set(true);
-    this.error.set(null);
-    this.api
+    this.saving.set(true);    this.api
       .createDraft({
         purchaseOrderPublicId: order.publicId,
         warehousePublicId: order.warehousePublicId,

@@ -1,7 +1,4 @@
-<div class="rep-page" [attr.data-locale]="lang()">
-  @if (!hasViewPermission()) {
-    <div class="rep-banner rep-banner--warn">{{ 'reportsHub.noPermission' | translate }}</div>
-  } @else {
+<div class="rep-page" [attr.data-locale]="lang()">    @if (hasViewPermission()) {
     <div class="rep-masthead rep-masthead--split">
       <p><a class="rep-link" [routerLink]="hubPath">{{ 'reportsCommon.backToHub' | translate }}</a></p>
       <div class="rep-masthead__row">
@@ -27,11 +24,6 @@
       <app-report-filter-section [filters]="printFilters()" />
       <app-report-summary [cards]="summaryCards()" />
     }
-
-    @if (error()) {
-      <div class="rep-banner rep-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="surface-card rep-filters">
       <div class="rep-filters__grid" style="grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr))">
         <label class="rep-field">

@@ -1,12 +1,13 @@
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject } from 'rxjs';
@@ -50,6 +51,8 @@ export type PayrollStatusFilter = 'all' | '1' | '2' | '3' | '4';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PayrollRunManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
@@ -65,9 +68,7 @@ export class PayrollRunManagementComponent {
   protected readonly statusFilter = signal<PayrollStatusFilter>('all');
   protected readonly pageIndex = signal(0);
 
-  protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<PayrollRunListItemDto[]>([]);
+  protected readonly loading = signal(false);  protected readonly rows = signal<PayrollRunListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly branches = signal<BranchLookupItem[]>([]);
@@ -103,6 +104,15 @@ export class PayrollRunManagementComponent {
   protected readonly kpiCompleted = computed(() => this.rows().filter((r) => r.status === PAYROLL_RUN_COMPLETED).length);
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('payrollManagement.noPermission'), 'payroll-run-management-perm-0');
+      }
+      if (this.needsBranchSelection()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('payrollManagement.branchRequired'), 'payroll-run-management-perm-1');
+      }
+    });
+
     this.listRequest
       .pipe(
         switchMap(() => {
@@ -119,9 +129,7 @@ export class PayrollRunManagementComponent {
             return EMPTY;
           }
           this.needsBranchSelection.set(false);
-          this.loading.set(true);
-          this.error.set(null);
-          const sf = this.statusFilter();
+          this.loading.set(true);          const sf = this.statusFilter();
           const status = sf === 'all' ? null : (Number(sf) as PayrollRunStatus);
           return this.api
             .listPaged({

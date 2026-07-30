@@ -1,14 +1,14 @@
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -36,6 +36,9 @@ import { normalizeGuidString } from '../../../core/organizations/organization-dt
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditBranchComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -52,11 +55,7 @@ export class AddEditBranchComponent {
   protected readonly catalogLoading = signal(true);
   protected readonly detailLoading = signal(false);
   protected readonly showFieldErrors = signal(false);
-  protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
-
-  protected readonly isCreate = signal(true);
+  protected readonly saving = signal(false);  protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
 
   protected readonly organizations = signal<CodeLookupItem[]>([]);
@@ -75,6 +74,12 @@ export class AddEditBranchComponent {
   protected readonly canEditIsActive = computed(() => !this.isCreate());
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessPage()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('branchForm.noPermission'), 'add-edit-branch-perm-0');
+      }
+    });
+
     const pid = this.route.snapshot.paramMap.get('publicId');
     const isNew = this.route.snapshot.url.some((s) => s.path === 'new');
     this.isCreate.set(isNew || !pid);
@@ -97,9 +102,7 @@ export class AddEditBranchComponent {
   }
 
   private loadCatalogsAndMaybeDetail(): void {
-    this.catalogLoading.set(true);
-    this.error.set(null);
-    forkJoin({
+    this.catalogLoading.set(true);    forkJoin({
       orgs: this.orgApi.getLookup().pipe(catchError(() => of([] as CodeLookupItem[]))),
       countries: this.countriesApi.getLookup().pipe(catchError(() => of([] as CodeLookupItem[]))),
     })
@@ -163,10 +166,7 @@ export class AddEditBranchComponent {
   protected save(): void {
     if (!this.hasSavePermission()) {
       return;
-    }
-    this.success.set(null);
-    this.error.set(null);
-    if (this.form.invalid) {
+    }    if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }

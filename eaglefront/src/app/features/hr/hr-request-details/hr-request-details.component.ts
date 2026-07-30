@@ -1,3 +1,5 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -17,6 +19,8 @@ import { formatHrRequestDate, hrRequestStatusBadgeClass, hrRequestStatusLabel, h
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrRequestDetailsComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(HrRequestsService);
@@ -25,9 +29,7 @@ export class HrRequestDetailsComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(true);
-  protected readonly actionBusy = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly detail = signal<HrRequestDetailDto | null>(null);
+  protected readonly actionBusy = signal(false);  protected readonly detail = signal<HrRequestDetailDto | null>(null);
 
   protected readonly displayName = computed(() => {
     const d = this.detail();
@@ -122,9 +124,7 @@ export class HrRequestDetailsComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-    this.api
+    this.loading.set(true);    this.api
       .getByPublicId(publicId)
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({

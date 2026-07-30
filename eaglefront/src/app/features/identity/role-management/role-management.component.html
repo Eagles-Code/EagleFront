@@ -1,9 +1,4 @@
-<div class="um-page">
-  @if (!hasViewPermission()) {
-    <div class="um-banner um-banner--warn" role="status">
-      {{ 'roleManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="um-page">    @if (hasViewPermission()) {
     <header class="um-masthead">
       <div class="um-masthead__intro">
         <h1 class="um-masthead__title">{{ 'roleManagement.pageTitle' | translate }}</h1>
@@ -20,11 +15,6 @@
         {{ 'roleManagement.addRole' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="um-banner um-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="um-stats" aria-labelledby="rm-stats-title">
       <h2 id="rm-stats-title" class="um-stats__sr">{{ 'roleManagement.pageTitle' | translate }}</h2>
       <div class="um-stats__grid um-stats__grid--3">

@@ -1,11 +1,12 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
@@ -24,6 +25,8 @@ import { RolesService } from '../../../core/roles/roles.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RoleDetailsComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -31,11 +34,15 @@ export class RoleDetailsComponent {
   private readonly auth = inject(AuthService);
   private readonly rolesApi = inject(RolesService);
 
-  protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly role = signal<RoleDetailDto | null>(null);
+  protected readonly loading = signal(false);  protected readonly role = signal<RoleDetailDto | null>(null);
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('roleManagement.noPermission'), 'role-details-perm-0');
+      }
+    });
+
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((pm) => {
       const id = pm.get('publicId');
       if (!id) {
@@ -78,9 +85,7 @@ export class RoleDetailsComponent {
     if (!this.hasViewPermission()) {
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-    this.rolesApi
+    this.loading.set(true);    this.rolesApi
       .getByPublicId(id)
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({

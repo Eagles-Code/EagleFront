@@ -1,9 +1,5 @@
 <div class="grn-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasCreatePermission()) {
-    <div class="grn-banner grn-banner--warn" role="status">
-      {{ 'rfqForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!hasCreatePermission()) {  } @else {
     <header class="surface-card grn-topbar">
       <div>
         <a routerLink="/app/purchases/rfqs" class="grn-back">
@@ -17,11 +13,6 @@
         {{ 'rfqForm.save' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="grn-banner grn-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="surface-card grn-card">
       <h2>{{ 'rfqForm.sectionHeader' | translate }}</h2>
       <div class="grn-form-grid">

@@ -1,12 +1,13 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -47,6 +48,8 @@ interface CellModel {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RolePermissionsComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -56,7 +59,6 @@ export class RolePermissionsComponent {
 
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly rolePublicId = signal<string | null>(null);
   protected readonly role = signal<RoleDetailDto | null>(null);
   protected readonly lookup = signal<PermissionLookupItemDto[]>([]);
@@ -68,6 +70,15 @@ export class RolePermissionsComponent {
   protected readonly rowsByModule = signal<Map<string, ResourcePermissionDefinition[]>>(new Map());
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('rolePermissions.noViewPermission'), 'role-permissions-perm-0');
+      }
+      if (!this.hasEditPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('rolePermissions.noEditPermission'), 'role-permissions-perm-1');
+      }
+    });
+
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((pm) => {
       const id = pm.get('publicId');
       this.rolePublicId.set(id);
@@ -241,7 +252,6 @@ export class RolePermissionsComponent {
       return;
     }
     this.saving.set(true);
-    this.error.set(null);
     this.rolesApi
       .replaceRolePermissions(id, { rolePublicId: id, permissionPublicIds: [...this.selectedIds()] })
       .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))
@@ -332,7 +342,6 @@ export class RolePermissionsComponent {
       return;
     }
     this.loading.set(true);
-    this.error.set(null);
     forkJoin({
       lookup: this.rolesApi.getPermissionsLookup(),
       role: this.rolesApi.getByPublicId(id),

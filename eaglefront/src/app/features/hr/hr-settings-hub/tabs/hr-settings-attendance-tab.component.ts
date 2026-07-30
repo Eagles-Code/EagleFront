@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs/operators';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { HrAttendanceDeductionRulesService } from '../../../../core/hr/hr-attendance-deduction-rules.service';
 import { HrAttendancePoliciesService } from '../../../../core/hr/hr-attendance-policies.service';
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import {
   authHasDeductionRulePermission,
   authHasHrSettingsEdit,
@@ -41,6 +43,8 @@ const WEEK_DAYS: readonly { day: number; key: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrSettingsAttendanceTabComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly policies = inject(HrAttendancePoliciesService);
   private readonly rules = inject(HrAttendanceDeductionRulesService);
@@ -51,7 +55,6 @@ export class HrSettingsAttendanceTabComponent {
   protected readonly weekDays = WEEK_DAYS;
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly saved = signal(false);
   protected readonly ruleRows = signal<AttendanceDeductionRuleDto[]>([]);
   protected readonly weekendDays = signal<Set<number>>(new Set([5, 6]));
@@ -272,8 +275,8 @@ export class HrSettingsAttendanceTabComponent {
       .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
+          this.toast.success(this.i18n.translate('hrSettingsHub.policySaved'));
           this.saved.set(true);
-          this.error.set(null);
           this.reloadPolicies();
         },
         error: () => {
@@ -327,7 +330,6 @@ export class HrSettingsAttendanceTabComponent {
     }
     this.weekendDays.set(weekends);
     this.saved.set(false);
-    this.error.set(null);
   }
 
   private reloadRules(): void {

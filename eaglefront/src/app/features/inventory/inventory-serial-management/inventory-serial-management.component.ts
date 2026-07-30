@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
@@ -57,6 +58,8 @@ interface StatusDistributionRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventorySerialManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly serialsApi = inject(InventorySerialsService);
@@ -84,7 +87,6 @@ export class InventorySerialManagementComponent {
 
   protected readonly loading = signal(false);
   protected readonly statsLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly exportNotice = signal<string | null>(null);
   protected readonly rows = signal<InventorySerialListItemDto[]>([]);
   protected readonly totalCount = signal(0);
@@ -211,6 +213,12 @@ export class InventorySerialManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('inventorySerialManagement.noPermission'), 'inventory-serial-management-perm-0');
+      }
+    });
+
     this.listRequest
       .pipe(
         switchMap(() => {
@@ -218,7 +226,6 @@ export class InventorySerialManagementComponent {
             return EMPTY;
           }
           this.loading.set(true);
-          this.error.set(null);
           return this.serialsApi
             .listPaged({
               pageNumber: this.pageIndex() + 1,

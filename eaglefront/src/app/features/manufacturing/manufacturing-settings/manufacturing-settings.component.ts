@@ -1,12 +1,12 @@
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
-import {
-  ChangeDetectionStrategy,
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
@@ -40,6 +40,9 @@ import { accountDisplayName } from '../../accounts/account-tree.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ManufacturingSettingsComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly settingsApi = inject(ManufacturingSettingsService);
@@ -53,8 +56,6 @@ export class ManufacturingSettingsComponent {
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
   protected readonly accounts = signal<AccountLookupDto[]>([]);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly branchPublicId = signal('');
@@ -72,6 +73,15 @@ export class ManufacturingSettingsComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('manufacturingSettings.noPermission'), 'manufacturing-settings-perm-0');
+      }
+      if (!this.hasEditPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('manufacturingSettings.noEditPermission'), 'manufacturing-settings-perm-1');
+      }
+    });
+
     afterNextRender(() => {
       this.auth
         .loadCurrentUser()
@@ -124,7 +134,6 @@ export class ManufacturingSettingsComponent {
     if (snap) {
       this.patchForm(snap);
     }
-    this.error.set(null);
   }
 
   protected save(): void {
@@ -139,9 +148,6 @@ export class ManufacturingSettingsComponent {
 
     const raw = this.form.getRawValue();
     this.saving.set(true);
-    this.error.set(null);
-    this.success.set(null);
-
     this.settingsApi
       .upsert({
         branchPublicId: branchId,
@@ -208,7 +214,6 @@ export class ManufacturingSettingsComponent {
     }
 
     this.loading.set(true);
-    this.error.set(null);
     this.settingsApi
       .getByBranch(branchId)
       .pipe(

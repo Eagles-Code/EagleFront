@@ -1,9 +1,5 @@
 <div class="jem-page" [attr.data-locale]="lang()">
-  @if (!hasViewPermission()) {
-    <div class="jem-banner jem-banner--warn" role="status">
-      {{ 'journalEntryManagement.noPermission' | translate }}
-    </div>
-  } @else {
+    @if (hasViewPermission()) {
     <header class="jem-masthead">
       <div class="jem-masthead__intro">
         <h1 class="jem-masthead__title">{{ 'journalEntryManagement.pageTitle' | translate }}</h1>
@@ -23,21 +19,10 @@
     </header>
 
     @if (needsRelogin()) {
-      <div class="jem-banner jem-banner--warn" role="status">
-        {{ 'journalEntryManagement.staleSessionRelogin' | translate }}
-      </div>
     }
 
     @if (!hasBranchContext()) {
-      <div class="jem-banner jem-banner--warn" role="status">
-        {{ 'journalEntryManagement.noBranch' | translate }}
-      </div>
     }
-
-    @if (error()) {
-      <div class="jem-banner jem-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="jem-layout">
       <aside class="jem-aside">
         <section class="jem-stat-card">

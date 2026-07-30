@@ -1,13 +1,14 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
@@ -48,6 +49,8 @@ export type ProjectStatusFilter = '' | `${ProjectStatusValue}`;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(ProjectsService);
@@ -68,7 +71,6 @@ export class ProjectManagementComponent {
 
   protected readonly loading = signal(false);
   protected readonly statsLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<ProjectListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
@@ -112,6 +114,12 @@ export class ProjectManagementComponent {
   ] as const;
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('projectManagement.noPermission'), 'project-management-perm-0');
+      }
+    });
+
     this.listRequest
       .pipe(
         switchMap(() => {
@@ -119,7 +127,6 @@ export class ProjectManagementComponent {
             return EMPTY;
           }
           this.loading.set(true);
-          this.error.set(null);
           const statusRaw = this.statusFilter();
           const status = statusRaw ? (Number(statusRaw) as ProjectStatusValue) : null;
           const branchId = this.branchFilter().trim() || null;

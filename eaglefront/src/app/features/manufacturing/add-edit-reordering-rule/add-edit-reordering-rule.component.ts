@@ -1,12 +1,13 @@
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -43,7 +44,6 @@ import type { ProductLookupItem } from '../../../core/models/product.model';
 import type { WarehouseLookupItem } from '../../../core/models/warehouse.model';
 import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
 import { ProductsService } from '../../../core/products/products.service';
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 
 function qtyRangeValidator(control: AbstractControl): ValidationErrors | null {
@@ -66,6 +66,9 @@ function qtyRangeValidator(control: AbstractControl): ValidationErrors | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditReorderingRuleComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -85,9 +88,6 @@ export class AddEditReorderingRuleComponent {
   protected readonly detailLoading = signal(false);
   protected readonly showFieldErrors = signal(false);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
-
   protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
   protected readonly products = signal<ProductLookupItem[]>([]);
@@ -125,6 +125,12 @@ export class AddEditReorderingRuleComponent {
   );
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessPage()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('manufacturingReorderingRuleForm.noPermission'), 'add-edit-reordering-rule-perm-0');
+      }
+    });
+
     const pid = this.route.snapshot.paramMap.get('publicId');
     const isNew = this.route.snapshot.url.some((s) => s.path === 'new');
     this.isCreate.set(isNew || !pid);
@@ -183,8 +189,6 @@ export class AddEditReorderingRuleComponent {
     if (!this.hasSavePermission()) {
       return;
     }
-    this.success.set(null);
-    this.error.set(null);
     if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;

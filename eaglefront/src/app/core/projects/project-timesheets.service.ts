@@ -6,6 +6,8 @@ import { ApiBusinessError } from '../errors/api-business.error';
 import type { ApiResponse } from '../models/api-response.model';
 import type {
   ProjectTimesheetCreatePayload,
+  ProjectTimesheetApprovalQueueItemDto,
+  ProjectTimesheetApprovalSummaryDto,
   ProjectTimesheetDetailDto,
   ProjectTimesheetListItemDto,
   ProjectTimesheetUpdatePayload,
@@ -14,6 +16,8 @@ import type {
 import {
   extractCreatedProjectPublicId,
   normalizeProjectTimesheetDetail,
+  normalizeProjectTimesheetApprovalQueue,
+  normalizeProjectTimesheetApprovalSummary,
   normalizeProjectTimesheetList,
 } from './project-dto-normalize';
 
@@ -116,6 +120,27 @@ export class ProjectTimesheetsService {
   reject(projectPublicId: string, publicId: string): Observable<void> {
     return this.http
       .post<ApiResponse<unknown>>(`${projectBase(projectPublicId)}/timesheets/${encodeURIComponent(publicId)}/reject`, {})
+      .pipe(map((res) => unwrapVoidApiResponse(res)));
+  }
+
+  approvalQueue(): Observable<ProjectTimesheetApprovalQueueItemDto[]> {
+    return this.http
+      .get<ApiResponse<unknown>>('projects/timesheet-approvals')
+      .pipe(map(unwrapApiResponse), map((raw) => normalizeProjectTimesheetApprovalQueue(raw)));
+  }
+
+  approvalSummary(): Observable<ProjectTimesheetApprovalSummaryDto> {
+    return this.http
+      .get<ApiResponse<unknown>>('projects/timesheet-approvals/summary')
+      .pipe(map(unwrapApiResponse), map((raw) => normalizeProjectTimesheetApprovalSummary(raw)));
+  }
+
+  bulkProcess(timesheetPublicIds: string[], approve: boolean): Observable<void> {
+    return this.http
+      .post<ApiResponse<unknown>>('projects/timesheet-approvals/bulk', {
+        TimesheetPublicIds: timesheetPublicIds,
+        Approve: approve,
+      })
       .pipe(map((res) => unwrapVoidApiResponse(res)));
   }
 }

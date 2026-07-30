@@ -1,9 +1,4 @@
-<div class="bm-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn" role="status">
-      {{ 'bankManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="bm-page">    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div class="bm-masthead__intro">
         <h1 class="bm-masthead__title">{{ 'bankManagement.pageTitle' | translate }}</h1>
@@ -21,11 +16,6 @@
         {{ 'bankManagement.addBankAccount' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="bm-stats" role="group" [attr.aria-label]="'bankManagement.statsAria' | translate">
       <div class="surface-card bm-stat">
         <div class="bm-stat__icon-wrap">

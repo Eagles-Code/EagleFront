@@ -1,3 +1,5 @@
+import { ToastService } from '../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -30,6 +32,8 @@ import { resolvePayrollError, todayInputDateValue } from '../payroll.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PayrollPayModalComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   readonly runPublicId = input.required<string>();
   readonly branchPublicId = input.required<string>();
   readonly closed = output<void>();
@@ -43,7 +47,6 @@ export class PayrollPayModalComponent {
   protected readonly i18n = inject(I18nService);
 
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly showFieldErrors = signal(false);
   protected readonly safes = signal<SafeLedgerLookupDto[]>([]);
   protected readonly banks = signal<BankAccountLedgerLookupDto[]>([]);
@@ -117,7 +120,6 @@ export class PayrollPayModalComponent {
       return;
     }
     this.saving.set(true);
-    this.error.set(null);
     this.payrollApi
       .pay(this.runPublicId(), {
         paymentDate: `${raw.paymentDate}T12:00:00`,

@@ -1,12 +1,13 @@
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY, Subject } from 'rxjs';
@@ -50,6 +51,8 @@ type StatusTab = 'all' | 'draft' | 'posted' | 'cancelled';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AttendanceImportManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(AttendanceImportsService);
@@ -66,9 +69,7 @@ export class AttendanceImportManagementComponent {
   protected readonly appliedBranch = signal('');
   protected readonly statusTab = signal<StatusTab>('draft');
   protected readonly pageIndex = signal(0);
-  protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<AttendanceImportBatchListItemDto[]>([]);
+  protected readonly loading = signal(false);  protected readonly rows = signal<AttendanceImportBatchListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly branches = signal<BranchLookupItem[]>([]);
@@ -103,6 +104,12 @@ export class AttendanceImportManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('attendanceImport.noPermission'), 'attendance-import-management-perm-0');
+      }
+    });
+
     this.listRequest
       .pipe(
         switchMap(() => {
@@ -116,9 +123,7 @@ export class AttendanceImportManagementComponent {
             this.totalPages.set(0);
             return EMPTY;
           }
-          this.loading.set(true);
-          this.error.set(null);
-          const status = this.statusFilter();
+          this.loading.set(true);          const status = this.statusFilter();
           return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,

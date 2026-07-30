@@ -1,5 +1,7 @@
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, effect } from '@angular/core';
+import { toastPermissionWarning } from '../../core/ui/toast-feedback.util';
+import { ToastService } from '../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -8,6 +10,7 @@ import { catchError, finalize, of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { createToastErrorSignal } from '../../core/ui/transient-message.util';
 import {
   authCanCreatePrintTemplates,
   authCanEditPrintTemplates,
@@ -70,6 +73,8 @@ const DEFAULT_DEFINITION: PrintTemplateDefinition = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PrintTemplateDesignerComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly templateApi = inject(TemplateService);
@@ -81,7 +86,6 @@ export class PrintTemplateDesignerComponent {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly isNew = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly definition = signal<PrintTemplateDefinition>(DEFAULT_DEFINITION);
   protected readonly documentKind = signal<PrintDocumentKind>('tabular');
   protected readonly documentKindOptions = PRINT_DOCUMENT_KINDS;
@@ -92,6 +96,12 @@ export class PrintTemplateDesignerComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (this.needsReloginToSave()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('printTemplates.staleSessionRelogin'), 'print-template-designer-perm-0');
+      }
+    });
+
     const publicId = this.route.snapshot.paramMap.get('publicId');
     if (!publicId || publicId === 'new') {
       this.isNew.set(true);
@@ -236,8 +246,6 @@ export class PrintTemplateDesignerComponent {
     const { name, code } = this.metaForm.getRawValue();
     const definition = this.definition();
     this.saving.set(true);
-    this.error.set(null);
-
     const publicId = this.route.snapshot.paramMap.get('publicId');
     const kind = this.documentKind();
     const req$ =

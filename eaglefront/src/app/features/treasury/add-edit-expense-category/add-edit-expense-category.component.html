@@ -1,9 +1,5 @@
 <div class="aec-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="aec-banner aec-banner--warn" role="status">
-      {{ 'expenseCategoryForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="aec-masthead">
       <div class="aec-masthead__intro">
         <p class="aec-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
@@ -25,14 +21,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="aec-banner aec-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="aec-banner aec-banner--ok" role="status">{{ success() }}</div>
-    }
-
     @if (catalogLoading()) {
       <p class="aec-loading">{{ 'expenseCategoryForm.loadingCatalogs' | translate }}</p>
     } @else {

@@ -1,9 +1,4 @@
-<div class="myr-page">
-  @if (!hasViewPermission()) {
-    <div class="myr-banner myr-banner--warn" role="status">
-      {{ 'maintenanceYears.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="myr-page">    @if (hasViewPermission()) {
     <header class="myr-masthead">
       <div>
         <h1 class="myr-title">{{ 'maintenanceYears.pageTitle' | translate }}</h1>
@@ -23,11 +18,6 @@
         </button>
       }
     </div>
-
-    @if (error()) {
-      <div class="myr-banner myr-banner--error" role="alert">{{ error() }}</div>
-    }
-
     @if (loading()) {
       <p class="myr-loading">{{ 'maintenanceYears.loading' | translate }}</p>
     } @else {

@@ -1,3 +1,5 @@
+import { ToastService } from '../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -36,6 +38,8 @@ import type { PaymentMethodValue } from '../../../core/treasury/payment-method.u
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExpenseDetailsModalComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   readonly publicId = input.required<string>();
   readonly closed = output<void>();
 
@@ -50,7 +54,6 @@ export class ExpenseDetailsModalComponent {
 
   protected readonly lang = this.i18n.lang;
   protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
   protected readonly detail = signal<ExpenseDetailDto | null>(null);
 
   protected readonly canViewJournal = computed(() =>
@@ -67,7 +70,6 @@ export class ExpenseDetailsModalComponent {
       }
       this.loadedPublicId = pid;
       this.loading.set(true);
-      this.error.set(null);
       this.api
         .getByPublicId(pid)
         .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))

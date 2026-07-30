@@ -1,4 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Subject, catchError, finalize, of, switchMap } from 'rxjs';
@@ -18,15 +21,15 @@ import { RfqsService } from '../../../../core/purchases/rfqs.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RfqManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly api = inject(RfqsService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly i18n = inject(I18nService);
 
-  protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<RfqListItemDto[]>([]);
+  protected readonly loading = signal(false);  protected readonly rows = signal<RfqListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = 10;
@@ -52,6 +55,12 @@ export class RfqManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('rfqManagement.noPermission'), 'rfq-management-perm-0');
+      }
+    });
+
     this.reload$
       .pipe(
         switchMap(() => {

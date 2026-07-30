@@ -1,10 +1,6 @@
 <div class="aet-canvas" [attr.data-locale]="i18n.lang()">
   <div class="aet-page">
-    @if (!hasSavePermission()) {
-      <div class="aet-banner aet-banner--warn" role="status">
-        {{ 'addEditTransaction.noPermission' | translate }}
-      </div>
-    } @else {
+    @if (!hasSavePermission()) {    } @else {
       <header class="aet-masthead">
         <div class="aet-masthead__intro">
           <h1 class="aet-masthead__title">
@@ -39,16 +35,7 @@
           </button>
         </div>
       </header>
-
-      @if (error()) {
-        <div class="aet-banner aet-banner--error" role="alert">{{ error() }}</div>
-      }
-      @if (success()) {
-        <div class="aet-banner aet-banner--ok" role="status">{{ success() }}</div>
-      }
-      @if (isReadOnly()) {
-        <div class="aet-banner aet-banner--warn" role="status">{{ 'addEditTransaction.readOnlyPosted' | translate }}</div>
-      }
+      @if (isReadOnly()) {      }
 
       @if (loading()) {
         <p class="aet-loading">{{ 'addEditTransaction.loading' | translate }}</p>

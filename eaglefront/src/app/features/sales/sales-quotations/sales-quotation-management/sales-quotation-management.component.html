@@ -1,9 +1,4 @@
-<div class="sqm-page">
-  @if (!hasViewPermission()) {
-    <div class="sqm-banner sqm-banner--warn" role="status">
-      {{ 'salesQuotationManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="sqm-page">    @if (hasViewPermission()) {
     <header class="sqm-masthead">
       <div class="sqm-masthead__intro">
         <h1 class="sqm-title">{{ 'salesQuotationManagement.pageTitle' | translate }}</h1>
@@ -26,11 +21,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="sqm-banner sqm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="sqm-stats" aria-label="ملخص عروض الأسعار">
       <article class="sqm-stat-card sqm-stat-card--total">
         <div class="sqm-stat-card__icon-badge sqm-stat-card__icon-badge--light" aria-hidden="true">

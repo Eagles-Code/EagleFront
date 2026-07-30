@@ -1,14 +1,14 @@
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../core/ui/toast-feedback.util';
+import { ToastService } from '../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
 import { EMPTY, Subject } from 'rxjs';
 import { finalize, switchMap } from 'rxjs/operators';
 import { resolveApiError } from '../../core/api/resolve-api-error.util';
@@ -19,6 +19,14 @@ import {
   type AuditLogRowDto,
 } from '../../core/audit-log/audit-log.model';
 import { AuditLogService } from '../../core/audit-log/audit-log.service';
+import { buildAuditLogFallbackMessage } from '../../core/audit-log/audit-log-message.util';
+import {
+  auditLogModuleLabelKey,
+  buildAuditLogExportFileName,
+  downloadAuditLogBlob,
+  formatAuditLogDate,
+  formatAuditLogTime,
+} from '../../core/audit-log/audit-log-display.util';
 import { BranchLookupService } from '../../core/branches/branch-lookup.service';
 import type { BranchLookupItem } from '../../core/models/branch-lookup.model';
 import type { UserListItemDto } from '../../core/models/users.model';
@@ -28,12 +36,14 @@ import { UsersService } from '../../core/users/users.service';
 
 @Component({
   selector: 'app-audit-log',
-  imports: [TranslatePipe, DatePipe],
+  imports: [TranslatePipe],
   templateUrl: './audit-log.component.html',
   styleUrl: './audit-log.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuditLogComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly actionTypes = AUDIT_ACTION_TYPES;
 
   private readonly auth = inject(AuthService);
@@ -48,7 +58,7 @@ export class AuditLogComponent {
   protected readonly pageSize = 20;
   protected readonly pageIndex = signal(0);
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly exporting = signal(false);
   protected readonly rows = signal<AuditLogRowDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
@@ -94,6 +104,12 @@ export class AuditLogComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('auditLog.noPermission'), 'audit-log-perm-0');
+      }
+    });
+
     this.listRequest
       .pipe(
         switchMap(() => {
@@ -101,7 +117,6 @@ export class AuditLogComponent {
             return EMPTY;
           }
           this.loading.set(true);
-          this.error.set(null);
           const actionType = this.appliedActionType();
           return this.api
             .listPaged({
@@ -157,25 +172,57 @@ export class AuditLogComponent {
 
   protected actionChipClass(actionType: AuditActionType): string {
     switch (actionType) {
-      case 'Create':
-      case 'Approve':
-      case 'Receive':
-      case 'Resolve':
-        return 'app-chip app-chip--success';
-      case 'Delete':
-      case 'Reject':
-      case 'Cancel':
-        return 'app-chip app-chip--error';
-      case 'Update':
       case 'Submit':
+        return 'al-event al-event--submit';
+      case 'Approve':
+        return 'al-event al-event--approve';
+      case 'Reject':
+        return 'al-event al-event--reject';
       case 'Post':
-        return 'app-chip app-chip--pending';
+        return 'al-event al-event--post';
+      case 'Cancel':
+        return 'al-event al-event--cancel';
+      case 'Receive':
+        return 'al-event al-event--receive';
+      case 'Resolve':
+        return 'al-event al-event--resolve';
+      case 'Create':
+        return 'al-event al-event--create';
+      case 'Delete':
+        return 'al-event al-event--delete';
+      case 'Update':
+        return 'al-event al-event--update';
       case 'Login':
       case 'Logout':
-        return 'app-chip app-chip--draft';
+        return 'al-event al-event--auth';
       default:
-        return 'app-chip';
+        return 'al-event';
     }
+  }
+
+  protected formatDate(value: string): string {
+    return formatAuditLogDate(value, this.lang());
+  }
+
+  protected formatTime(value: string): string {
+    return formatAuditLogTime(value, this.lang());
+  }
+
+  protected moduleLabel(row: AuditLogRowDto): string {
+    return this.i18n.translate(auditLogModuleLabelKey(row.moduleKey));
+  }
+
+  protected rowMessage(row: AuditLogRowDto): string {
+    const lang = this.lang();
+    const primary = lang === 'ar' ? row.messageAr : row.messageEn;
+    if (primary?.trim()) {
+      return primary.trim();
+    }
+    const secondary = lang === 'ar' ? row.messageEn : row.messageAr;
+    if (secondary?.trim()) {
+      return secondary.trim();
+    }
+    return buildAuditLogFallbackMessage(row, lang);
   }
 
   protected userDisplay(row: AuditLogRowDto): string {
@@ -183,7 +230,36 @@ export class AuditLogComponent {
   }
 
   protected branchDisplay(row: AuditLogRowDto): string {
-    return row.branchNameEn?.trim() || this.i18n.translate('auditLog.unknownBranch');
+    const name = this.lang() === 'ar' ? row.branchNameAr : row.branchNameEn;
+    const fallback = this.lang() === 'ar' ? row.branchNameEn : row.branchNameAr;
+    return name?.trim() || fallback?.trim() || this.i18n.translate('auditLog.unknownBranch');
+  }
+
+  protected exportExcel(): void {
+    if (!this.hasViewPermission() || this.exporting()) {
+      return;
+    }
+
+    this.exporting.set(true);
+    const actionType = this.appliedActionType();
+    this.api
+      .exportExcel({
+        locale: this.lang(),
+        fromDate: this.appliedFromDate() || null,
+        toDate: this.appliedToDate() || null,
+        branchPublicId: this.appliedBranchPublicId() || null,
+        userPublicId: this.appliedUserPublicId() || null,
+        entityName: this.appliedEntityName() || null,
+        actionType: actionType || null,
+      })
+      .pipe(
+        finalize(() => this.exporting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (blob) => downloadAuditLogBlob(blob, buildAuditLogExportFileName()),
+        error: (err) => this.error.set(resolveApiError(err, this.i18n)),
+      });
   }
 
   protected applyFilters(): void {

@@ -1,7 +1,4 @@
-<div class="pid-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="pid-banner pid-banner--warn">{{ 'purchaseInvoiceManagement.noPermission' | translate }}</div>
-  } @else {
+<div class="pid-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="surface-card pid-topbar">
       <div>
         <button type="button" class="pid-back" (click)="back()">
@@ -36,14 +33,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="pid-banner pid-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (message()) {
-      <div class="pid-banner pid-banner--ok" role="status">{{ message() }}</div>
-    }
-
     @if (loading()) {
       <p class="pid-loading">{{ 'purchaseInvoiceDetail.loading' | translate }}</p>
     } @else if (detail(); as d) {

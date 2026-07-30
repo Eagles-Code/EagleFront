@@ -1,13 +1,14 @@
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { HttpClient } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, of, switchMap, EMPTY } from 'rxjs';
@@ -59,6 +60,9 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SalesInvoiceDetailComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -69,10 +73,7 @@ export class SalesInvoiceDetailComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(true);
-  protected readonly posting = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
-  protected readonly detail = signal<SalesInvoiceDetailDto | null>(null);
+  protected readonly posting = signal(false);  protected readonly detail = signal<SalesInvoiceDetailDto | null>(null);
   protected readonly previousPublicId = signal<string | null>(null);
   protected readonly nextPublicId = signal<string | null>(null);
   protected readonly attachmentUploadBusy = signal(false);
@@ -90,6 +91,12 @@ export class SalesInvoiceDetailComponent {
   private listContext: SalesInvoiceNavigationQuery = {};
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('salesInvoiceManagement.noPermission'), 'sales-invoice-detail-perm-0');
+      }
+    });
+
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       this.listContext = salesInvoiceNavigationQueryFromParamMap(params);
@@ -206,9 +213,7 @@ export class SalesInvoiceDetailComponent {
   protected onAttachmentUpload(file: File): void {
     const d = this.detail();
     if (!d || !this.canEditAttachments() || !this.hasEditPermission()) return;
-    this.attachmentUploadBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.attachmentUploadBusy.set(true);    this.api
       .uploadAttachment(d.publicId, file, file.name)
       .pipe(
         finalize(() => this.attachmentUploadBusy.set(false)),
@@ -223,9 +228,7 @@ export class SalesInvoiceDetailComponent {
   protected onAttachmentDelete(attachmentPublicId: string): void {
     const d = this.detail();
     if (!d || !this.canEditAttachments() || !this.hasEditPermission()) return;
-    this.attachmentUploadBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.attachmentUploadBusy.set(true);    this.api
       .deleteAttachment(d.publicId, attachmentPublicId)
       .pipe(
         finalize(() => this.attachmentUploadBusy.set(false)),
@@ -269,10 +272,7 @@ export class SalesInvoiceDetailComponent {
       return;
     }
 
-    this.posting.set(true);
-    this.error.set(null);
-    this.success.set(null);
-    this.api
+    this.posting.set(true);    this.api
       .post(d.publicId, { idempotencyKey: crypto.randomUUID() })
       .pipe(
         switchMap(() =>
@@ -307,9 +307,7 @@ export class SalesInvoiceDetailComponent {
   }
 
   private reloadDetail(publicId: string): void {
-    this.loading.set(true);
-    this.error.set(null);
-    forkJoin({
+    this.loading.set(true);    forkJoin({
       detail: this.api.getByPublicId(publicId).pipe(
         catchError((err) => {
           this.error.set(this.resolveError(err));

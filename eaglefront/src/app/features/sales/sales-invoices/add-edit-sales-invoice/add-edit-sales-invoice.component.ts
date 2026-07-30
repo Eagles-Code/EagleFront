@@ -1,15 +1,14 @@
-import { HttpClient } from '@angular/common/http';
-import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
-import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
+import { HttpClient } from '@angular/common/http';import { DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ViewEncapsulation,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -176,6 +175,9 @@ function newLocalLineId(): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditSalesInvoiceComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly SalesSettlementTerms = SalesSettlementTerms;
   protected readonly SalesInvoicePaymentMethod = SalesInvoicePaymentMethod;
 
@@ -211,10 +213,7 @@ export class AddEditSalesInvoiceComponent {
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly addingLine = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
-  protected readonly isCreate = signal(true);
+  protected readonly addingLine = signal(false);  protected readonly isCreate = signal(true);
   protected readonly invoicePublicId = signal<string | null>(null);
   protected readonly documentNo = signal('');
   protected readonly rowVersion = signal<string | null>(null);
@@ -399,6 +398,12 @@ export class AddEditSalesInvoiceComponent {
   );
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessPage()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('salesInvoiceForm.noPermission'), 'add-edit-sales-invoice-perm-0');
+      }
+    });
+
     const pid = this.route.snapshot.paramMap.get('publicId');
     const isNew = this.route.snapshot.url.some((s) => s.path === 'new');
     this.isCreate.set(isNew || !pid);
@@ -530,9 +535,7 @@ export class AddEditSalesInvoiceComponent {
   protected onAttachmentUpload(file: File): void {
     const pid = this.invoicePublicId();
     if (!pid || !this.canUploadAttachments()) return;
-    this.attachmentUploadBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.attachmentUploadBusy.set(true);    this.api
       .uploadAttachment(pid, file, file.name)
       .pipe(
         finalize(() => this.attachmentUploadBusy.set(false)),
@@ -547,9 +550,7 @@ export class AddEditSalesInvoiceComponent {
   protected onAttachmentDelete(attachmentPublicId: string): void {
     const pid = this.invoicePublicId();
     if (!pid || !this.canUploadAttachments()) return;
-    this.attachmentUploadBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.attachmentUploadBusy.set(true);    this.api
       .deleteAttachment(pid, attachmentPublicId)
       .pipe(
         finalize(() => this.attachmentUploadBusy.set(false)),
@@ -725,9 +726,7 @@ export class AddEditSalesInvoiceComponent {
         batchPublicId: result.batchPublicId,
         batchNo: result.batchNo,
         serialNumbers: result.serialNumbers,
-      });
-      this.error.set(null);
-      return;
+      });      return;
     }
 
     if (!detail) return;
@@ -790,15 +789,11 @@ export class AddEditSalesInvoiceComponent {
     if (!line.hasSerial) return;
     const serial = raw.trim();
     const current = line.serialNumbers[0]?.trim() ?? '';
-    if (serial === current) {
-      this.error.set(null);
-      return;
+    if (serial === current) {      return;
     }
 
     if (!serial) {
-      this.updateLineTracking(line.id, { serialNumbers: [] });
-      this.error.set(null);
-      return;
+      this.updateLineTracking(line.id, { serialNumbers: [] });      return;
     }
 
     const duplicate = isSerialUsedInLines(serial, this.lines(), line.id);
@@ -817,9 +812,7 @@ export class AddEditSalesInvoiceComponent {
       return;
     }
 
-    this.updateLineTracking(line.id, { serialNumbers: [serial] });
-    this.error.set(null);
-  }
+    this.updateLineTracking(line.id, { serialNumbers: [serial] });  }
 
   protected onLineQtyBlur(line: DraftLine, raw: string): void {
     if (line.hasSerial) return;
@@ -886,9 +879,7 @@ export class AddEditSalesInvoiceComponent {
       [line.id]: !line.hasSerial || line.serialNumbers.filter(Boolean).length > 0,
     }));
     this.syncPaidAmount();
-    this.markDirty();
-    this.error.set(null);
-  }
+    this.markDirty();  }
 
   private clearTrackingEditState(): void {
     this.editingLineId.set(null);
@@ -1019,10 +1010,7 @@ export class AddEditSalesInvoiceComponent {
       return;
     }
 
-    this.saving.set(true);
-    this.error.set(null);
-    this.success.set(null);
-    const payload = this.buildPayload();
+    this.saving.set(true);    const payload = this.buildPayload();
     const wasCreate = this.isCreate();
 
     const afterSave = (publicId: string) => {
@@ -1378,15 +1366,11 @@ export class AddEditSalesInvoiceComponent {
     }
 
     this.pushLineFromProduct(detail, qty, unitPrice, null, null, []);
-    this.resetLineDraft();
-    this.error.set(null);
-  }
+    this.resetLineDraft();  }
 
   private async applyLineQty(line: DraftLine, requestedQty: number): Promise<void> {
     if (!line.trackInventory) {
-      this.updateLine(line.id, { qty: requestedQty });
-      this.error.set(null);
-      return;
+      this.updateLine(line.id, { qty: requestedQty });      return;
     }
     const capped = await this.applyStockCap(
       requestedQty,
@@ -1422,9 +1406,7 @@ export class AddEditSalesInvoiceComponent {
     if (requestedQty > max) {
       this.error.set(this.i18n.translate('salesPos.errors.qtyCappedToAvailable', { available: max }));
       return max;
-    }
-    this.error.set(null);
-    return requestedQty;
+    }    return requestedQty;
   }
 
   private async resolveMaxQtyForLine(

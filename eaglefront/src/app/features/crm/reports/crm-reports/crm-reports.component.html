@@ -1,7 +1,4 @@
-<div class="bm-page crm-reports-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn">{{ 'crm.reports.noPermission' | translate }}</div>
-  } @else {
+<div class="bm-page crm-reports-page">    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div>
         <p class="bm-masthead__breadcrumb">{{ 'crm.reports.breadcrumb' | translate }}</p>
@@ -18,11 +15,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="bm-banner bm-banner--error">{{ error() }}</div>
-    }
-
     @if (loading()) {
       <p>{{ 'crm.common.loading' | translate }}</p>
     } @else {

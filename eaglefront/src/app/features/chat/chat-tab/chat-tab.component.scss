@@ -4,7 +4,9 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
-  max-width: 10rem;
+  width: var(--chat-panel-width, min(20rem, calc(100vw - 2rem)));
+  max-width: 100%;
+  box-sizing: border-box;
   padding: var(--space-xs) var(--space-sm);
   border: 1px solid var(--color-outline-variant);
   border-radius: var(--radius-md) var(--radius-md) 0 0;

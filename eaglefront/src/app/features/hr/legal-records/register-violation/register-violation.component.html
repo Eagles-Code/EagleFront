@@ -8,11 +8,6 @@
   @if (recordNo()) {
     <span class="legal-record-no">{{ 'legal.recordNo' | translate }}: {{ recordNo() }}</span>
   }
-
-  @if (error()) {
-    <div class="hr-banner hr-banner--error">{{ error() }}</div>
-  }
-
   <form class="legal-form-card" [formGroup]="form" (ngSubmit)="submit()">
     <div class="legal-form-grid">
       <div class="legal-field legal-form-grid__full">

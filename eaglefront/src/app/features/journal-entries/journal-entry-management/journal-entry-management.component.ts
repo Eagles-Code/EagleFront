@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -45,6 +46,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JournalEntryManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
@@ -64,7 +67,6 @@ export class JournalEntryManagementComponent {
 
   protected readonly loading = signal(false);
   protected readonly statsLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly tableRows = signal<JournalEntryListItemDto[]>([]);
   protected readonly listTotalCount = signal(0);
   protected readonly listTotalPages = signal(0);
@@ -115,6 +117,18 @@ export class JournalEntryManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('journalEntryManagement.noPermission'), 'journal-entry-management-perm-0');
+      }
+      if (!this.hasBranchContext()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('journalEntryManagement.noBranch'), 'journal-entry-management-perm-1');
+      }
+      if (this.needsRelogin()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('journalEntryManagement.staleSessionRelogin'), 'journal-entry-management-perm-2');
+      }
+    });
+
     this.branchLookupApi
       .getLookup()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -189,7 +203,6 @@ export class JournalEntryManagementComponent {
             return EMPTY;
           }
           this.loading.set(true);
-          this.error.set(null);
           const status = this.appliedStatus();
           return this.journalApi
             .listPaged({
@@ -349,7 +362,6 @@ export class JournalEntryManagementComponent {
     if (!confirm(this.i18n.translate('journalEntryManagement.confirmReverse'))) {
       return;
     }
-    this.error.set(null);
     this.rowBusyPublicId.set(row.publicId);
     this.journalApi
       .reverse(row.publicId, toApiDateTime(todayInputDateValue()))

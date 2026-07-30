@@ -1,7 +1,5 @@
 <div class="itf-page">
-  @if (!canAccessPage()) {
-    <div class="itf-banner itf-banner--warn">{{ 'purchaseOrderForm.noPermission' | translate }}</div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <div class="itf-top-bar">
       <nav class="itf-breadcrumb" aria-label="مسار التنقل">
         <a routerLink="/app/purchases/orders">{{ 'purchaseOrderForm.breadcrumbList' | translate }}</a>
@@ -32,24 +30,9 @@
         <p class="pof-doc-no">#{{ documentNo() }}</p>
       }
     </header>
-
-    @if (error()) {
-      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="itf-banner itf-banner--ok" role="status">{{ success() }}</div>
-    }
-    @if (hasUnsavedChanges() && !loading()) {
-      <div class="itf-banner itf-banner--info" role="status">{{ 'purchaseOrderForm.pendingSaveHint' | translate }}</div>
-    }
-    @if (isLinkedToPurchaseRequest()) {
-      <div class="itf-banner itf-banner--info" role="status">
-        {{ 'purchaseOrderForm.linkedToRequestHint' | translate: { documentNo: linkedPurchaseRequestDocumentNo() } }}
-      </div>
-    }
-    @if (loadingPurchaseRequest()) {
-      <div class="itf-banner itf-banner--info" role="status">{{ 'purchaseOrderForm.loadingPurchaseRequest' | translate }}</div>
-    }
+    @if (hasUnsavedChanges() && !loading()) {    }
+    @if (isLinkedToPurchaseRequest()) {    }
+    @if (loadingPurchaseRequest()) {    }
 
     @if (loading()) {
       <p class="itf-loading">{{ 'purchaseOrderForm.loading' | translate }}</p>

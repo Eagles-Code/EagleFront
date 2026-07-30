@@ -1,7 +1,4 @@
 <div class="prm-page hr-payroll-payslip">
-  @if (error()) {
-    <div class="prm-banner prm-banner--error">{{ error() }}</div>
-  }
   @if (loading()) {
     <p>{{ 'payslip.loading' | translate }}</p>
   } @else if (slip(); as s) {

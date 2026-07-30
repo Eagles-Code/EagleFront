@@ -1,4 +1,71 @@
-@if (timer.active(); as active) {
+@if (timer.pendingReview(); as review) {
+  <div class="timesheet-timer-toolbar">
+    <button
+      type="button"
+      class="timesheet-timer-toolbar__trigger timesheet-timer-toolbar__trigger--review"
+      (click)="togglePanel()"
+      [attr.aria-expanded]="panelOpen()"
+      [attr.aria-label]="'myTimesheet.timerTitle' | translate"
+    >
+      <span class="material-symbols-outlined timesheet-timer-toolbar__icon" translate="no">schedule</span>
+      <span class="timesheet-timer-toolbar__elapsed">{{ reviewHoursLabel() }}</span>
+    </button>
+
+    <button
+      type="button"
+      class="timesheet-timer-toolbar__stop"
+      (click)="confirmReview()"
+      [disabled]="saving() || timer.reviewHours() <= 0"
+      [attr.title]="reviewSaveLabel()"
+      [attr.aria-label]="reviewSaveLabel()"
+    >
+      <span class="material-symbols-outlined" translate="no">save</span>
+      <span class="timesheet-timer-toolbar__stop-label">{{ reviewSaveLabel() }}</span>
+    </button>
+
+    @if (panelOpen()) {
+      <div class="timesheet-timer-toolbar__panel surface-card" role="dialog" [attr.aria-label]="'myTimesheet.timerTitle' | translate">
+        <p class="timesheet-timer-toolbar__task">{{ review.taskLabel }}</p>
+        <div class="timesheet-timer-toolbar__times">
+          <label class="timesheet-timer-toolbar__time-field">
+            <span>{{ 'myTimesheet.timerStartTime' | translate }}</span>
+            <input
+              class="timesheet-timer-toolbar__time-input"
+              type="time"
+              [ngModel]="review.startTime"
+              (ngModelChange)="timer.updateReviewStart($event)"
+              [disabled]="saving()"
+            />
+          </label>
+          <label class="timesheet-timer-toolbar__time-field">
+            <span>{{ 'myTimesheet.timerEndTime' | translate }}</span>
+            <input
+              class="timesheet-timer-toolbar__time-input"
+              type="time"
+              [ngModel]="review.endTime"
+              (ngModelChange)="timer.updateReviewEnd($event)"
+              [disabled]="saving()"
+            />
+          </label>
+        </div>
+        <p class="timesheet-timer-toolbar__duration">
+          {{ 'myTimesheet.timerDuration' | translate }}: <strong>{{ reviewHoursLabel() }}</strong>
+        </p>
+        @if (timer.isReviewSaved()) {
+          <p class="timesheet-timer-toolbar__hint">{{ 'myTimesheet.timerSavedCanEdit' | translate }}</p>
+        }
+        <div class="timesheet-timer-toolbar__panel-actions">
+          <button type="button" class="btn btn-secondary btn--sm" (click)="discardReview()" [disabled]="saving()">
+            {{ reviewDiscardLabel() }}
+          </button>
+          <a class="timesheet-timer-toolbar__link" routerLink="/app/projects/my-timesheet" (click)="panelOpen.set(false)">
+            {{ 'myTimesheet.openTimesheet' | translate }}
+          </a>
+        </div>
+      </div>
+    }
+  </div>
+} @else if (timer.active(); as active) {
   <div class="timesheet-timer-toolbar">
     <button
       type="button"
@@ -15,7 +82,7 @@
     <button
       type="button"
       class="timesheet-timer-toolbar__stop"
-      (click)="stopAndSave()"
+      (click)="stopAndReview()"
       [disabled]="saving()"
       [attr.title]="'myTimesheet.timerStop' | translate"
       [attr.aria-label]="'myTimesheet.timerStop' | translate"
@@ -27,6 +94,16 @@
     @if (panelOpen()) {
       <div class="timesheet-timer-toolbar__panel surface-card" role="dialog" [attr.aria-label]="'myTimesheet.timerTitle' | translate">
         <p class="timesheet-timer-toolbar__task">{{ active.taskLabel }}</p>
+        <label class="timesheet-timer-toolbar__time-field">
+          <span>{{ 'myTimesheet.timerStartTime' | translate }}</span>
+          <input
+            class="timesheet-timer-toolbar__time-input"
+            type="time"
+            [ngModel]="timer.activeStartTime()"
+            (ngModelChange)="timer.updateActiveStartTime($event)"
+            [disabled]="saving()"
+          />
+        </label>
         <div class="timesheet-timer-toolbar__panel-actions">
           <button type="button" class="btn btn-secondary btn--sm" (click)="cancelTimer()" [disabled]="saving()">
             {{ 'myTimesheet.timerCancel' | translate }}

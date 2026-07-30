@@ -1,3 +1,5 @@
+import { ToastService } from '../../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -33,6 +35,8 @@ import { resolveInventoryCountSessionError } from '../inventory-count-session-er
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CreateInventoryCountSessionComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -43,7 +47,6 @@ export class CreateInventoryCountSessionComponent {
   protected readonly i18n = inject(I18nService);
 
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly branches = signal<BranchListItemDto[]>([]);
   protected readonly warehousesForBranch = signal<WarehouseLookupItem[]>([]);
   protected readonly warehousesLoading = signal(false);
@@ -134,7 +137,6 @@ export class CreateInventoryCountSessionComponent {
     this.showFieldErrors.set(false);
     const v = this.form.getRawValue();
     this.saving.set(true);
-    this.error.set(null);
     this.sessionsApi
       .create({
         branchPublicId: v.branchPublicId,

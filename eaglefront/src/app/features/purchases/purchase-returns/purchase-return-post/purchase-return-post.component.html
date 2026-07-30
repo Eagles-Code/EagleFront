@@ -1,7 +1,5 @@
 <div class="prp-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="prp-banner prp-banner--warn">{{ 'purchaseReturnManagement.noPermission' | translate }}</div>
-  } @else if (loading()) {
+  @if (!hasViewPermission()) {  } @else if (loading()) {
     <p class="prp-loading">{{ 'purchaseReturnPost.loading' | translate }}</p>
   } @else if (detail(); as d) {
     <header class="surface-card prp-topbar">
@@ -18,11 +16,6 @@
         <strong>{{ d.refundAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="prp-banner prp-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="prp-layout">
       <section class="surface-card prp-journal">
         <div class="prp-journal__head">

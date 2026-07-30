@@ -22,6 +22,17 @@ export interface ChatMessage {
   readAt: string | null;
 }
 
+export type ChatConversationStatus = 'All' | 'Read' | 'Unread';
+
+export interface ChatConversation {
+  publicId: string;
+  otherParticipant: ChatContact;
+  lastMessageBody: string | null;
+  lastMessageAt: string | null;
+  unreadCount: number;
+  hasUnread: boolean;
+}
+
 export interface ChatPopupState {
   contact: ChatContact;
   conversationPublicId: string | null;

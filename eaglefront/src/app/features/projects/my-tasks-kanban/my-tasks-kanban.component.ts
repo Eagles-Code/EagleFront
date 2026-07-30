@@ -1,5 +1,7 @@
+import { ToastService } from '../../../core/ui/toast.service';
 import { CdkDragDrop, DragDropModule, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
 import { DecimalPipe } from '@angular/common';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -50,6 +52,8 @@ interface TaskPatch {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MyTasksKanbanComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
@@ -59,7 +63,6 @@ export class MyTasksKanbanComponent {
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly tasks = signal<MyProjectTaskListItemDto[]>([]);
   protected readonly columns = signal<KanbanColumn[]>([]);
   protected readonly searchQuery = signal('');
@@ -290,7 +293,6 @@ export class MyTasksKanbanComponent {
 
   protected load(): void {
     this.loading.set(true);
-    this.error.set(null);
     const status = this.filterStatus();
     const priority = this.filterPriority();
     const query = {

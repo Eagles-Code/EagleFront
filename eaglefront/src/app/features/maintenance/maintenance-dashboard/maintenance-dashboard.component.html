@@ -1,9 +1,4 @@
-<div class="mtd-page">
-  @if (!hasViewPermission()) {
-    <div class="mtd-banner mtd-banner--warn" role="status">
-      {{ 'maintenanceDashboard.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="mtd-page">    @if (hasViewPermission()) {
     <header class="mtd-masthead">
       <div>
         <h1 class="mtd-title">{{ 'maintenanceDashboard.analyticsTitle' | translate }}</h1>
@@ -30,11 +25,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mtd-banner mtd-banner--error" role="alert">{{ error() }}</div>
-    }
-
     @if (loading()) {
       <p class="mtd-loading">{{ 'maintenanceDashboard.loading' | translate }}</p>
     } @else {

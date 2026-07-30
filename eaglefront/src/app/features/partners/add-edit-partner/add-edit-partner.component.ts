@@ -1,14 +1,14 @@
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
-import {
-  ChangeDetectionStrategy,
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ViewChild,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { combineLatest } from 'rxjs';
@@ -56,6 +56,9 @@ const PARTNER_FORM_TABS: ReadonlyArray<{
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditPartnerComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   @ViewChild(PartnerBasicTabComponent) private basicTab?: PartnerBasicTabComponent;
   @ViewChild(PartnerAddressesTabComponent) private addressesTab?: PartnerAddressesTabComponent;
   @ViewChild(PartnerPriceListsTabComponent) private priceListsTab?: PartnerPriceListsTabComponent;
@@ -73,8 +76,6 @@ export class AddEditPartnerComponent {
   protected readonly detail = signal<PartnerDetailDto | null>(null);
   protected readonly detailLoading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
   protected readonly activeTab = signal<PartnerFormTabId>('basic');
 
   protected readonly tabs = PARTNER_FORM_TABS;
@@ -94,6 +95,15 @@ export class AddEditPartnerComponent {
   );
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessPage()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('partnerForm.noPermission'), 'add-edit-partner-perm-0');
+      }
+      if (!this.tabsEnabled()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('partnerForm.tabsDisabledHint'), 'add-edit-partner-perm-1');
+      }
+    });
+
     const tab = this.route.snapshot.queryParamMap.get('tab') as PartnerFormTabId | null;
     if (tab && TAB_IDS.includes(tab)) {
       this.activeTab.set(tab);
@@ -174,9 +184,6 @@ export class AddEditPartnerComponent {
     if (!this.hasSavePermission()) {
       return;
     }
-    this.error.set(null);
-    this.success.set(null);
-
     const tab = this.activeTab();
     const done = () => this.saving.set(false);
 

@@ -1,12 +1,12 @@
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
-import {
-  ChangeDetectionStrategy,
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -49,6 +49,9 @@ import { resolveProjectFormError } from '../project.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditProjectComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -79,9 +82,6 @@ export class AddEditProjectComponent {
   protected readonly detailLoading = signal(false);
   protected readonly showFieldErrors = signal(false);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
-
   protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
@@ -142,6 +142,12 @@ export class AddEditProjectComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessPage()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('projectForm.noPermission'), 'add-edit-project-perm-0');
+      }
+    });
+
     const pid = this.route.snapshot.paramMap.get('publicId');
     const isNew = this.route.snapshot.url.some((s) => s.path === 'new');
     this.isCreate.set(isNew || !pid);
@@ -218,8 +224,6 @@ export class AddEditProjectComponent {
     if (!this.hasSavePermission()) {
       return;
     }
-    this.success.set(null);
-    this.error.set(null);
     if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
@@ -325,7 +329,6 @@ export class AddEditProjectComponent {
 
   private loadCatalogsAndMaybeDetail(): void {
     this.catalogLoading.set(true);
-    this.error.set(null);
     this.branchLookup
       .getLookup()
       .pipe(

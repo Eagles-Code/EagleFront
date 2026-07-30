@@ -1,13 +1,15 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -56,6 +58,8 @@ type DetailsTabId = 'overview' | 'contacts' | 'addresses' | 'price-lists';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PartnerDetailsComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly partnersApi = inject(PartnersService);
   private readonly contactsApi = inject(PartnerContactsService);
@@ -76,9 +80,7 @@ export class PartnerDetailsComponent extends BaseReportComponent {
     return d ? `partner-${d.code}` : 'partner';
   }
 
-  protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
-  protected readonly detail = signal<PartnerDetailDto | null>(null);
+  protected readonly loading = signal(true);  protected readonly detail = signal<PartnerDetailDto | null>(null);
   protected readonly contacts = signal<PartnerContactDetailDto[]>([]);
   protected readonly addresses = signal<PartnerAddressDetailDto[]>([]);
   protected readonly priceLists = signal<PartnerPriceListDetailDto[]>([]);
@@ -88,6 +90,12 @@ export class PartnerDetailsComponent extends BaseReportComponent {
   protected readonly activeTab = signal<DetailsTabId>('overview');
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('partnerDetails.noPermission'), 'partner-details-perm-0');
+      }
+    });
+
     super();
     afterNextRender(() => {
       this.ensureDefaultTemplate();
@@ -259,10 +267,7 @@ export class PartnerDetailsComponent extends BaseReportComponent {
       return;
     }
 
-    this.loading.set(true);
-    this.error.set(null);
-
-    forkJoin({
+    this.loading.set(true);    forkJoin({
       detail: this.partnersApi.getByPublicId(pid),
       contacts: this.contactsApi.list(pid),
       addresses: this.addressesApi.list(pid),

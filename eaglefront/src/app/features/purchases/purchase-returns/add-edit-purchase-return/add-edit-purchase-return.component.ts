@@ -1,14 +1,15 @@
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ViewEncapsulation,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -111,6 +112,8 @@ function todayDateInput(): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditPurchaseReturnComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly reasonKeys = PURCHASE_RETURN_REASON_KEYS;
   protected readonly PurchaseSettlementTerms = PurchaseSettlementTerms;
 
@@ -128,9 +131,7 @@ export class AddEditPurchaseReturnComponent {
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly invoiceSearchLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly isCreate = signal(true);
+  protected readonly invoiceSearchLoading = signal(false);  protected readonly isCreate = signal(true);
   protected readonly returnPublicId = signal<string | null>(null);
   protected readonly documentNo = signal('');
   protected readonly rowVersion = signal<string | null>(null);
@@ -178,6 +179,12 @@ export class AddEditPurchaseReturnComponent {
   protected readonly canUploadAttachments = computed(() => Boolean(this.returnPublicId() && !this.isCreate()));
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessPage()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('purchaseReturnForm.noPermission'), 'add-edit-purchase-return-perm-0');
+      }
+    });
+
     this.invoiceSearchRequest
       .pipe(
         debounceTime(INVOICE_SEARCH_DEBOUNCE_MS),
@@ -354,9 +361,7 @@ export class AddEditPurchaseReturnComponent {
   protected onAttachmentUpload(file: File): void {
     const pid = this.returnPublicId();
     if (!pid || !this.canUploadAttachments()) return;
-    this.attachmentUploadBusy.set(true);
-    this.error.set(null);
-    this.returnsApi
+    this.attachmentUploadBusy.set(true);    this.returnsApi
       .uploadAttachment(pid, file, file.name)
       .pipe(
         finalize(() => this.attachmentUploadBusy.set(false)),
@@ -371,9 +376,7 @@ export class AddEditPurchaseReturnComponent {
   protected onAttachmentDelete(attachmentPublicId: string): void {
     const pid = this.returnPublicId();
     if (!pid || !this.canUploadAttachments()) return;
-    this.attachmentUploadBusy.set(true);
-    this.error.set(null);
-    this.returnsApi
+    this.attachmentUploadBusy.set(true);    this.returnsApi
       .deleteAttachment(pid, attachmentPublicId)
       .pipe(
         finalize(() => this.attachmentUploadBusy.set(false)),
@@ -418,9 +421,7 @@ export class AddEditPurchaseReturnComponent {
   }
 
   private loadReturn(publicId: string): void {
-    this.loading.set(true);
-    this.error.set(null);
-    this.returnsApi
+    this.loading.set(true);    this.returnsApi
       .getByPublicId(publicId)
       .pipe(
         catchError((err) => {
@@ -532,9 +533,7 @@ export class AddEditPurchaseReturnComponent {
   }
 
   private loadInvoiceDetail(publicId: string): void {
-    this.loading.set(true);
-    this.error.set(null);
-    this.invoicesApi
+    this.loading.set(true);    this.invoicesApi
       .getByPublicId(publicId)
       .pipe(
         catchError((err) => {
@@ -650,10 +649,7 @@ export class AddEditPurchaseReturnComponent {
       })),
     };
 
-    this.saving.set(true);
-    this.error.set(null);
-
-    const afterSave = (publicId: string) => {
+    this.saving.set(true);    const afterSave = (publicId: string) => {
       this.returnPublicId.set(publicId);
       this.isCreate.set(false);
       void this.router.navigate(['/app/purchases/returns', publicId, 'post']);

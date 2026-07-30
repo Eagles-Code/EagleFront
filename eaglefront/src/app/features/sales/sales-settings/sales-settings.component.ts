@@ -1,12 +1,12 @@
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
-import {
-  ChangeDetectionStrategy,
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -34,6 +34,9 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SalesSettingsComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly settingsApi = inject(SalesSettingsService);
@@ -46,8 +49,6 @@ export class SalesSettingsComponent {
   protected readonly loading = signal(true);
   protected readonly savingOrg = signal(false);
   protected readonly savingDevice = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
   protected readonly branchPublicId = signal('');
 
   protected readonly orgForm = this.fb.nonNullable.group({
@@ -70,6 +71,12 @@ export class SalesSettingsComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('salesSettings.noPermission'), 'sales-settings-perm-0');
+      }
+    });
+
     afterNextRender(() => {
       this.auth
         .loadCurrentUser()
@@ -89,8 +96,6 @@ export class SalesSettingsComponent {
   protected saveOrganization(): void {
     if (!this.hasEditPermission()) return;
     this.savingOrg.set(true);
-    this.error.set(null);
-    this.success.set(null);
     this.settingsApi
       .saveOrganizationSettings(this.orgForm.getRawValue() as SalesPrintSettingsForm)
       .pipe(
@@ -115,8 +120,6 @@ export class SalesSettingsComponent {
       return;
     }
     this.savingDevice.set(true);
-    this.error.set(null);
-    this.success.set(null);
     const { useDeviceOverrides: _skip, ...form } = raw;
     this.settingsApi
       .saveDeviceSettings(form as SalesPrintSettingsForm, this.branchPublicId())

@@ -1,9 +1,4 @@
-<div class="pm-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="pm-banner pm-banner--warn" role="status">
-      {{ 'projectManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="pm-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="pm-masthead">
       <div class="pm-masthead__intro">
         <h1 class="pm-masthead__title">{{ 'projectManagement.pageTitle' | translate }}</h1>
@@ -20,11 +15,6 @@
         {{ 'projectManagement.addProject' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="pm-banner pm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="pm-stats" role="group" [attr.aria-label]="'projectManagement.statsAria' | translate">
       <section class="pm-stat">
         <div class="pm-stat__icon-wrap pm-stat__icon-wrap--total">

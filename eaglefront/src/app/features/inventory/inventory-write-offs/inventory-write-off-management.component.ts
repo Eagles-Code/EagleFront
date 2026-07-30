@@ -1,4 +1,6 @@
+import { ToastService } from '../../../core/ui/toast.service';
 import { DatePipe } from '@angular/common';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -28,6 +30,8 @@ import { WarehousesService } from '../../../core/warehouses/warehouses.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventoryWriteOffManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(InventoryWriteOffsService);
@@ -38,7 +42,6 @@ export class InventoryWriteOffManagementComponent {
   protected readonly rows = signal<InventoryWriteOffListItemDto[]>([]);
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly WriteOffType = InventoryWriteOffType;
 
   protected readonly form = this.fb.nonNullable.group({
@@ -152,7 +155,6 @@ export class InventoryWriteOffManagementComponent {
       return;
     }
     this.saving.set(true);
-    this.error.set(null);
     this.api
       .create({
         warehousePublicId: raw.warehousePublicId,

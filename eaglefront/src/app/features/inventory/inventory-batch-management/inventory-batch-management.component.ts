@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
@@ -36,6 +37,8 @@ import { WarehousesService } from '../../../core/warehouses/warehouses.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventoryBatchManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly batchesApi = inject(InventoryBatchesService);
@@ -48,7 +51,6 @@ export class InventoryBatchManagementComponent {
   protected readonly pageSize = 10;
   protected readonly pageIndex = signal(0);
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<InventoryBatchListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
@@ -134,6 +136,12 @@ export class InventoryBatchManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('inventoryBatchManagement.noPermission'), 'inventory-batch-management-perm-0');
+      }
+    });
+
     this.listRequest
       .pipe(
         switchMap(() => {
@@ -141,7 +149,6 @@ export class InventoryBatchManagementComponent {
             return EMPTY;
           }
           this.loading.set(true);
-          this.error.set(null);
           return this.batchesApi
             .listPaged({
               pageNumber: this.pageIndex() + 1,

@@ -1,7 +1,4 @@
-<div class="pod-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="pod-banner pod-banner--warn">{{ 'purchaseOrderManagement.noPermission' | translate }}</div>
-  } @else {
+<div class="pod-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="surface-card pod-topbar">
       <div>
         <button type="button" class="pod-back" (click)="back()">
@@ -54,14 +51,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="pod-banner pod-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (message()) {
-      <div class="pod-banner pod-banner--ok" role="status">{{ message() }}</div>
-    }
-
     @if (loading()) {
       <p class="pod-loading">{{ 'purchaseOrderDetail.loading' | translate }}</p>
     } @else if (detail(); as d) {

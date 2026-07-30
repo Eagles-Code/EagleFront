@@ -1,7 +1,4 @@
-<div class="bm-page crm-calendar-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn">{{ 'crm.activities.noPermission' | translate }}</div>
-  } @else {
+<div class="bm-page crm-calendar-page">    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div>
         <p class="bm-masthead__breadcrumb">{{ 'crm.activities.breadcrumb' | translate }}</p>
@@ -15,11 +12,6 @@
         <button type="button" class="bm-icon-btn" (click)="nextMonth()"><span class="material-symbols-outlined" translate="no">chevron_left</span></button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="bm-banner bm-banner--error">{{ error() }}</div>
-    }
-
     <div class="crm-calendar-layout">
       <aside class="crm-calendar-aside">
         <section class="surface-card crm-aside-card">

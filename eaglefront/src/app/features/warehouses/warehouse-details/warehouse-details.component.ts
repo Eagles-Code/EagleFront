@@ -1,12 +1,13 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
@@ -42,6 +43,8 @@ import { userListItemDisplayName, localizedPersonName } from '../../../core/iden
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WarehouseDetailsComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly warehousesApi = inject(WarehousesService);
@@ -55,9 +58,7 @@ export class WarehouseDetailsComponent {
   protected readonly WarehouseCostingMethod = WarehouseCostingMethod;
   protected readonly lang = this.i18n.lang;
 
-  protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
-  protected readonly responsibilityMessage = signal<string | null>(null);
+  protected readonly loading = signal(true);  protected readonly responsibilityMessage = signal<string | null>(null);
   protected readonly assigning = signal(false);
   protected readonly row = signal<WarehouseDetailDto | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
@@ -68,6 +69,15 @@ export class WarehouseDetailsComponent {
   protected readonly publicId = computed(() => this.route.snapshot.paramMap.get('publicId') ?? '');
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('warehouseDetails.noPermission'), 'warehouse-details-perm-0');
+      }
+      if (!this.canViewResponsibilities()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('warehouseDetails.noResponsibilityPermission'), 'warehouse-details-perm-1');
+      }
+    });
+
     this.branchLookup
       .getLookup()
       .pipe(catchError(() => of([] as BranchLookupItem[])), takeUntilDestroyed(this.destroyRef))
@@ -233,9 +243,7 @@ export class WarehouseDetailsComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-    this.warehousesApi
+    this.loading.set(true);    this.warehousesApi
       .getByPublicId(pid)
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({

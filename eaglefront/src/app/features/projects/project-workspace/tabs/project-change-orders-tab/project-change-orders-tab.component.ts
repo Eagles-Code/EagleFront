@@ -1,11 +1,13 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ToastService } from '../../../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { FormFieldFooterComponent } from '../../../../../core/forms/form-field-footer.component';
+import { createToastErrorSignal } from '../../../../../core/ui/transient-message.util';
 import {
   clearFormValidationReveal,
   revealFormValidationErrors,
@@ -32,6 +34,8 @@ import { PROJECT_WORKSPACE_FIELD_ERRORS, requiredTrimmedTextValidator } from '..
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectChangeOrdersTabComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -42,7 +46,6 @@ export class ProjectChangeOrdersTabComponent {
 
   protected readonly fieldErrors = PROJECT_WORKSPACE_FIELD_ERRORS;
   protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
   protected readonly actionError = signal<string | null>(null);
   protected readonly rows = signal<ProjectChangeRequestListItemDto[]>([]);
   protected readonly relatedDocs = signal<ProjectDocumentListItemDto[]>([]);
@@ -194,7 +197,6 @@ export class ProjectChangeOrdersTabComponent {
       return;
     }
     this.loading.set(true);
-    this.error.set(null);
     this.api
       .list(projectPublicId)
       .pipe(

@@ -1,7 +1,4 @@
-<div class="rep-page">
-  @if (!hasViewPermission()) {
-    <div class="rep-banner rep-banner--warn">{{ 'hrReports.noPermission' | translate }}</div>
-  } @else {
+<div class="rep-page">    @if (hasViewPermission()) {
     <header class="rep-header">
       <h1>{{ 'hrReports.hubTitle' | translate }}</h1>
       <p>{{ 'hrReports.hubIntro' | translate }}</p>

@@ -1,9 +1,4 @@
-<div class="ccm-page" [attr.data-locale]="lang()">
-  @if (!hasViewPermission()) {
-    <div class="ccm-banner ccm-banner--warn" role="status">
-      {{ 'costCenterManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="ccm-page" [attr.data-locale]="lang()">    @if (hasViewPermission()) {
     <header class="ccm-masthead">
       <div class="ccm-masthead__intro">
         <h1 class="ccm-masthead__title">{{ 'costCenterManagement.pageTitle' | translate }}</h1>
@@ -21,11 +16,6 @@
         {{ 'costCenterManagement.addCostCenter' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="ccm-banner ccm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="ccm-stats" role="group" [attr.aria-label]="'costCenterManagement.statsAria' | translate">
       <div class="surface-card ccm-stat">
         <div class="ccm-stat__icon-wrap">

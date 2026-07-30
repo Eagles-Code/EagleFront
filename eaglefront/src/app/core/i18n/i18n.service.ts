@@ -1,5 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { HotToastService } from '@ngxpert/hot-toast';
 import { I18N_STORAGE_KEY } from './i18n.constants';
 import { AR_MESSAGES, EN_MESSAGES } from './messages/ui.messages';
 import { normalizeLocale, type LocaleId } from './locale.util';
@@ -13,6 +14,7 @@ const TREES: Record<LocaleId, unknown> = {
 @Injectable({ providedIn: 'root' })
 export class I18nService {
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly hotToast = inject(HotToastService, { optional: true });
   private readonly langSignal = signal<LocaleId>('ar');
   readonly lang = this.langSignal.asReadonly();
 
@@ -50,5 +52,16 @@ export class I18nService {
     }
     document.documentElement.lang = id === 'en' ? 'en' : 'ar';
     document.documentElement.dir = id === 'en' ? 'ltr' : 'rtl';
+    this.applyToastPosition(id);
+  }
+
+  private applyToastPosition(_id: LocaleId): void {
+    if (!this.hotToast) {
+      return;
+    }
+    this.hotToast.defaultConfig = {
+      ...this.hotToast.defaultConfig,
+      position: 'top-center',
+    };
   }
 }

@@ -1,13 +1,15 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
@@ -56,6 +58,8 @@ interface ChartDayBucket {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventoryMovementManagementComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly aggregator = inject(InventoryMovementsAggregator);
   private readonly warehousesApi = inject(WarehousesService);
@@ -88,9 +92,7 @@ export class InventoryMovementManagementComponent extends BaseReportComponent {
   protected readonly appliedFromDate = signal('');
   protected readonly appliedToDate = signal('');
 
-  protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly warnManyProducts = signal(false);
+  protected readonly loading = signal(false);  protected readonly warnManyProducts = signal(false);
   protected readonly productCountLoaded = signal(0);
   protected readonly mergedRows = signal<InventoryMovementListItemDto[]>([]);
 
@@ -244,6 +246,12 @@ export class InventoryMovementManagementComponent extends BaseReportComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('inventoryMovementManagement.noPermission'), 'inventory-movement-management-perm-0');
+      }
+    });
+
     super();
     this.loadRequest
       .pipe(
@@ -258,9 +266,7 @@ export class InventoryMovementManagementComponent extends BaseReportComponent {
             this.productCountLoaded.set(0);
             return EMPTY;
           }
-          this.loading.set(true);
-          this.error.set(null);
-          return this.aggregator
+          this.loading.set(true);          return this.aggregator
             .loadMovements({
               warehousePublicId: wh,
               productPublicId: this.appliedProductId() || null,

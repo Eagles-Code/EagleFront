@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -33,6 +34,8 @@ import { RolesService } from '../../../core/roles/roles.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditRoleComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -44,10 +47,7 @@ export class AddEditRoleComponent {
   protected readonly publicId = signal<string | null>(null);
   protected readonly loading = signal(false);
   protected readonly showFieldErrors = signal(false);
-  protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-
-  protected readonly isActive = signal(true);
+  protected readonly saving = signal(false);  protected readonly isActive = signal(true);
   protected readonly isSystemRole = signal(false);
 
   protected readonly isCreate = computed(() => !this.publicId());
@@ -61,6 +61,12 @@ export class AddEditRoleComponent {
   protected readonly shouldShowFieldError = shouldShowFieldError;
 
   constructor() {
+    effect(() => {
+      if (!this.canViewForm()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('roleForm.noEditPermission'), 'add-edit-role-perm-0');
+      }
+    });
+
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((pm) => {
       const id = pm.get('publicId');
       this.publicId.set(id && id !== 'new' ? id : null);
@@ -91,9 +97,7 @@ export class AddEditRoleComponent {
   protected submit(): void {
     if (!this.canSave()) {
       return;
-    }
-    this.error.set(null);
-    if (this.form.invalid) {
+    }    if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }
@@ -163,9 +167,7 @@ export class AddEditRoleComponent {
   }
 
   private loadRole(id: string): void {
-    this.loading.set(true);
-    this.error.set(null);
-    this.rolesApi
+    this.loading.set(true);    this.rolesApi
       .getByPublicId(id)
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({

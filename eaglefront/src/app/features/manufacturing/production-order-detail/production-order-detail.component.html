@@ -1,7 +1,4 @@
-<div class="mpod-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="mpod-banner mpod-banner--warn">{{ 'manufacturingProductionOrderDetail.noPermission' | translate }}</div>
-  } @else {
+<div class="mpod-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     @if (loading()) {
       <p class="mpod-loading">{{ 'manufacturingProductionOrderDetail.loading' | translate }}</p>
     } @else if (detail(); as d) {
@@ -76,14 +73,6 @@
           }
         </div>
       </header>
-
-      @if (error()) {
-        <div class="mpod-banner mpod-banner--error" role="alert">{{ error() }}</div>
-      }
-      @if (message()) {
-        <div class="mpod-banner mpod-banner--ok" role="status">{{ message() }}</div>
-      }
-
       <section class="mpod-bento">
         <article class="surface-card mpod-kpi">
           <div class="mpod-kpi__head">

@@ -76,6 +76,68 @@
   color: $pws-on-surface-variant;
 }
 
+.my-timesheet__timer-hint {
+  margin: 0;
+  font: var(--font-body-sm);
+  color: $pws-on-surface-variant;
+}
+
+.my-timesheet__timer-start {
+  margin: 0;
+  font: var(--font-body-sm);
+  color: $pws-on-surface-variant;
+
+  strong {
+    font-variant-numeric: tabular-nums;
+    color: $pws-primary;
+  }
+}
+
+.my-timesheet__timer-review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-md);
+}
+
+.my-timesheet__timer-field--time {
+  min-width: 8rem;
+  flex: 0 1 auto;
+}
+
+.my-timesheet__time-input {
+  font-variant-numeric: tabular-nums;
+}
+
+.my-timesheet__timer-duration {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.35rem;
+  background: $pws-surface-container-low;
+  min-width: min(100%, 14rem);
+}
+
+.my-timesheet__timer-duration-label {
+  font: var(--font-label-sm);
+  font-weight: 600;
+  color: $pws-on-surface-variant;
+}
+
+.my-timesheet__timer-duration-value {
+  font: var(--font-headline-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: $pws-primary-container;
+}
+
+.my-timesheet__timer-duration-hours {
+  font: var(--font-body-sm);
+  color: $pws-on-surface-variant;
+}
+
 .my-timesheet__timer-form {
   display: flex;
   flex-wrap: wrap;

@@ -1,7 +1,5 @@
 <div class="itr-page">
-  @if (!hasPermission()) {
-    <div class="itr-banner itr-banner--warn">{{ 'inventoryTransferReceive.noPermission' | translate }}</div>
-  } @else if (loading()) {
+  @if (!hasPermission()) {  } @else if (loading()) {
     <p class="itr-loading">{{ 'inventoryTransferReceive.loading' | translate }}</p>
   } @else if (detail(); as d) {
     <nav class="itr-breadcrumb" aria-label="مسار التنقل">
@@ -44,11 +42,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="itr-banner itr-banner--error">{{ error() }}</div>
-    }
-
     <section class="itr-summary-card" aria-label="ملخص التحويل">
       <div class="itr-summary-col">
         <span class="itr-summary-icon" aria-hidden="true">

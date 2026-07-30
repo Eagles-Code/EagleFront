@@ -1,7 +1,5 @@
 <div class="itf-page sqf-page">
-  @if (!canAccessPage()) {
-    <div class="itf-banner itf-banner--warn">{{ 'salesQuotationForm.noPermission' | translate }}</div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <div class="itf-top-bar">
       <nav class="itf-breadcrumb" aria-label="مسار التنقل">
         <a routerLink="/app/sales/quotations">{{ 'salesQuotationForm.breadcrumbList' | translate }}</a>
@@ -32,16 +30,7 @@
         <p class="sqf-doc-no">#{{ documentNo() }}</p>
       }
     </header>
-
-    @if (error()) {
-      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="itf-banner itf-banner--ok" role="status">{{ success() }}</div>
-    }
-    @if (hasUnsavedChanges() && !loading()) {
-      <div class="itf-banner itf-banner--info" role="status">{{ 'salesQuotationForm.pendingSaveHint' | translate }}</div>
-    }
+    @if (hasUnsavedChanges() && !loading()) {    }
 
     @if (loading()) {
       <p class="itf-loading">{{ 'salesQuotationForm.loading' | translate }}</p>
@@ -315,12 +304,7 @@
           <div class="sqf-footer-main">
             @if (canUploadAttachments()) {
               <section class="sqf-attachments-banner">
-                <span class="material-symbols-outlined" translate="no">attach_file</span>
-                <div class="sqf-attachments-banner__text">
-                  <strong>{{ 'salesQuotationForm.attachments' | translate: { count: attachments().length } }}</strong>
-                  <p>{{ 'salesQuotationForm.attachmentsHint' | translate }}</p>
-                </div>
-                <button type="button" class="itf-btn itf-btn--outline" [disabled]="uploadBusy()" (click)="triggerAttachmentUpload()">
+                <span class="material-symbols-outlined" translate="no">attach_file</span>                <button type="button" class="itf-btn itf-btn--outline" [disabled]="uploadBusy()" (click)="triggerAttachmentUpload()">
                   {{ 'salesQuotationForm.upload' | translate }}
                 </button>
                 <input #attachmentInput type="file" hidden (change)="onAttachmentSelected($event)" />

@@ -1,9 +1,4 @@
-<div class="wm-page">
-  @if (!hasViewPermission()) {
-    <div class="wm-banner wm-banner--warn" role="status">
-      {{ 'warehouseManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="wm-page">    @if (hasViewPermission()) {
     <header class="wm-masthead">
       <div class="wm-masthead__intro">
         <h1 class="wm-masthead__title">{{ 'warehouseManagement.pageTitle' | translate }}</h1>
@@ -21,11 +16,6 @@
         {{ 'warehouseManagement.addWarehouse' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="wm-banner wm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="wm-stats" role="group" [attr.aria-label]="'warehouseManagement.statsAria' | translate">
       <div class="surface-card wm-stat">
         <div class="wm-stat__icon-wrap">

@@ -1,7 +1,4 @@
-<div class="spsm-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasPermission()) {
-    <div class="rep-banner rep-banner--warn">{{ 'salesPosShifts.noPermission' | translate }}</div>
-  } @else {
+<div class="spsm-page" [attr.data-locale]="i18n.lang()">    @if (hasPermission()) {
     <header class="spsm-header">
       <div>
         <h1>{{ 'salesPosShifts.pageTitle' | translate }}</h1>
@@ -11,14 +8,6 @@
         <a class="spsm-btn spsm-btn--primary" routerLink="/app/sales/pos">{{ 'salesPosShifts.openPos' | translate }}</a>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="rep-banner rep-banner--error">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="pos-banner--success">{{ success() }}</div>
-    }
-
     <section class="spsm-panel">
       <div class="spsm-toolbar">
         <div class="spsm-status-filters" role="tablist">

@@ -1,4 +1,6 @@
+import { ToastService } from '../../../../../core/ui/toast.service';
 import { DecimalPipe, isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
+import { createToastErrorSignal } from '../../../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -71,6 +73,8 @@ type RiskHeatLevel = 'critical' | 'high' | 'medium' | 'low';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectOverviewTabComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -91,7 +95,6 @@ export class ProjectOverviewTabComponent {
   private chartJs: ChartJsModule | null = null;
 
   protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
   protected readonly summary = signal<ProjectSummaryDto | null>(null);
   protected readonly project = signal<ProjectDetailDto | null>(null);
   protected readonly milestones = signal<ProjectMilestoneListItemDto[]>([]);
@@ -255,7 +258,6 @@ export class ProjectOverviewTabComponent {
       return;
     }
     this.loading.set(true);
-    this.error.set(null);
     forkJoin({
       summary: this.projectsApi.getSummary(projectPublicId),
       project: this.projectsApi.getByPublicId(projectPublicId),

@@ -1,9 +1,5 @@
 <div class="srm-page">
-  @if (!hasViewPermission()) {
-    <div class="srm-banner srm-banner--warn" role="status">
-      {{ 'salesReturnManagement.noPermission' | translate }}
-    </div>
-  } @else {
+    @if (hasViewPermission()) {
     <header class="srm-masthead">
       <div class="srm-masthead__intro">
         <h1 class="srm-title">{{ 'salesReturnManagement.pageTitle' | translate }}</h1>
@@ -26,11 +22,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="srm-banner srm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="srm-stats" aria-label="ملخص مرتجعات المبيعات">
       <article class="srm-stat-card srm-stat-card--primary">
         <div class="srm-stat-card__icon srm-stat-card__icon--light" aria-hidden="true">

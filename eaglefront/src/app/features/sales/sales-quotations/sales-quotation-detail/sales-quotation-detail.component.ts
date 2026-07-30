@@ -1,8 +1,10 @@
-import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
+import {createToastErrorSignal, createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
@@ -10,8 +12,7 @@ import {
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
@@ -53,6 +54,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SalesQuotationDetailComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   @ViewChild('fileInput') private fileInput?: ElementRef<HTMLInputElement>;
 
   private readonly route = inject(ActivatedRoute);
@@ -74,9 +77,7 @@ export class SalesQuotationDetailComponent extends BaseReportComponent {
   protected readonly loading = signal(true);
   protected readonly actionBusy = signal(false);
   protected readonly uploadBusy = signal(false);
-  protected readonly downloadBusyId = signal<string | null>(null);
-  protected readonly error = signal<string | null>(null);
-  protected readonly message = createTransientMessageSignal();
+  protected readonly downloadBusyId = signal<string | null>(null);  protected readonly message = createTransientMessageSignal();
   protected readonly detail = signal<SalesQuotationDetailDto | null>(null);
   protected readonly productLogos = signal<Record<string, string | null>>({});
 
@@ -85,6 +86,12 @@ export class SalesQuotationDetailComponent extends BaseReportComponent {
   protected readonly publicId = computed(() => this.route.snapshot.paramMap.get('publicId') ?? '');
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('salesQuotationManagement.noPermission'), 'sales-quotation-detail-perm-0');
+      }
+    });
+
     super();
     const nav = this.router.getCurrentNavigation();
     this.pendingPrint = nav?.extras?.state?.['print'] === true;
@@ -235,9 +242,7 @@ export class SalesQuotationDetailComponent extends BaseReportComponent {
     input.value = '';
     if (!d || !file || !this.canUploadAttachment()) return;
 
-    this.uploadBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.uploadBusy.set(true);    this.api
       .uploadAttachment(d.publicId, file, file.name)
       .pipe(finalize(() => this.uploadBusy.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -287,9 +292,7 @@ export class SalesQuotationDetailComponent extends BaseReportComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-    this.api
+    this.loading.set(true);    this.api
       .getByPublicId(publicId)
       .pipe(
         catchError((err) => {
@@ -328,9 +331,7 @@ export class SalesQuotationDetailComponent extends BaseReportComponent {
     successKey: string,
     printAfter = false,
   ): void {
-    this.actionBusy.set(true);
-    this.error.set(null);
-    action()
+    this.actionBusy.set(true);    action()
       .pipe(finalize(() => this.actionBusy.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {

@@ -1,7 +1,4 @@
-<div class="bm-page">
-  @if (!hasPermission()) {
-    <div class="bm-banner bm-banner--warn">{{ 'crm.leads.noPermission' | translate }}</div>
-  } @else {
+<div class="bm-page">    @if (hasPermission()) {
     <header class="bm-masthead">
       <div>
         <p class="bm-masthead__breadcrumb">
@@ -11,11 +8,6 @@
         <h1 class="bm-masthead__title">{{ (isEdit() ? 'crm.leadForm.editTitle' : 'crm.leadForm.createTitle') | translate }}</h1>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="bm-banner bm-banner--error">{{ error() }}</div>
-    }
-
     @if (loading()) {
       <p>{{ 'crm.common.loading' | translate }}</p>
     } @else {

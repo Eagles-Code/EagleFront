@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EMPTY, Subject } from 'rxjs';
@@ -30,6 +31,8 @@ import { activityTypeBadgeClass, activityTypeLabel, formatCrmDate } from '../../
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ActivitiesListComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly activitiesApi = inject(CrmActivitiesService);
@@ -43,9 +46,7 @@ export class ActivitiesListComponent {
   protected readonly typeFilter = signal<string>('all');
   protected readonly showScheduleModal = signal(false);
 
-  protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<CrmActivityListItemDto[]>([]);
+  protected readonly loading = signal(false);  protected readonly rows = signal<CrmActivityListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
 
@@ -53,6 +54,12 @@ export class ActivitiesListComponent {
   protected readonly CrmActivityType = CrmActivityType;
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('crm.activities.noPermission'), 'activities-list-perm-0');
+      }
+    });
+
     this.listRequest
       .pipe(
         switchMap(() => {

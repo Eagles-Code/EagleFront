@@ -1,12 +1,13 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   FormArray,
@@ -89,6 +90,8 @@ function emptyLineGroup(fb: FormBuilder, currencyPublicId: string): FormGroup {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditJournalEntryComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -129,9 +132,7 @@ export class AddEditJournalEntryComponent {
   };
   protected readonly journalAmountErrors = {
     min: 'journalEntryForm.validation.amountMin',
-  };
-  protected readonly error = signal<string | null>(null);
-  protected readonly isCreate = signal(true);
+  };  protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
   protected readonly postingAccounts = signal<AccountChartRowDto[]>([]);
   protected readonly costCenters = signal<CostCenterLookupDto[]>([]);
@@ -372,6 +373,18 @@ export class AddEditJournalEntryComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('journalEntryForm.noPermission'), 'add-edit-journal-entry-perm-0');
+      }
+      if (!this.hasBranchContext()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('journalEntryForm.noBranch'), 'add-edit-journal-entry-perm-1');
+      }
+      if (this.needsRelogin()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('journalEntryForm.staleSessionRelogin'), 'add-edit-journal-entry-perm-2');
+      }
+    });
+
     const pid = this.route.snapshot.paramMap.get('publicId');
     const isNew = this.route.snapshot.url.some((s) => s.path === 'new');
     this.isCreate.set(isNew || !pid);
@@ -658,10 +671,7 @@ export class AddEditJournalEntryComponent {
     }
     this.showFieldErrors.set(false);
     const payload = this.buildPayload();
-    this.saving.set(true);
-    this.error.set(null);
-
-    if (this.isCreate()) {
+    this.saving.set(true);    if (this.isCreate()) {
       this.journalApi
         .create(payload)
         .pipe(

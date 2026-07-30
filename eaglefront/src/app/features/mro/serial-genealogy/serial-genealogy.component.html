@@ -1,7 +1,4 @@
-<div class="mro-genealogy-page">
-  @if (!hasViewPermission()) {
-    <div class="mro-banner mro-banner--warn">{{ 'serialGenealogy.noPermission' | translate }}</div>
-  } @else {
+<div class="mro-genealogy-page">    @if (hasViewPermission()) {
     <header>
       <h1>{{ 'serialGenealogy.pageTitle' | translate }}</h1>
       <p>{{ 'serialGenealogy.pageDescription' | translate }}</p>
@@ -37,11 +34,6 @@
         </button>
       </form>
     </section>
-
-    @if (error()) {
-      <div class="mro-banner mro-banner--error" role="alert">{{ error() }}</div>
-    }
-
     @if (loading()) {
       <p class="mro-loading">{{ 'serialGenealogy.loading' | translate }}</p>
     } @else if (events().length === 0 && selectedProduct() && form.controls.serialNo.value) {

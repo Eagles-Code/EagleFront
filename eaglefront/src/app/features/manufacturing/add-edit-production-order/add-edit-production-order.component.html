@@ -1,7 +1,5 @@
 <div class="mpof-page">
-  @if (!hasViewPermission()) {
-    <div class="mpof-banner mpof-banner--warn">{{ 'manufacturingProductionOrderForm.noPermission' | translate }}</div>
-  } @else if (loading()) {
+  @if (!hasViewPermission()) {  } @else if (loading()) {
     <p class="mpof-loading">{{ 'manufacturingProductionOrderForm.loading' | translate }}</p>
   } @else {
     @if (detail(); as d) {
@@ -22,17 +20,7 @@
           </div>
         </div>
       </header>
-
-      @if (error()) {
-        <div class="mpof-banner mpof-banner--error" role="alert">{{ error() }}</div>
-      }
-      @if (message()) {
-        <div class="mpof-banner mpof-banner--success" role="status">{{ message() }}</div>
-      }
-
-      @if (!canEdit()) {
-        <div class="mpof-banner mpof-banner--warn">{{ 'manufacturingProductionOrderForm.notEditable' | translate }}</div>
-      }
+      @if (!canEdit()) {      }
 
       <section class="surface-card mpof-readonly">
         <h2>{{ 'manufacturingProductionOrderForm.readOnlyHeader' | translate }}</h2>

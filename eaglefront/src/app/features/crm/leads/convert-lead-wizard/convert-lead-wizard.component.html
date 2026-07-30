@@ -1,7 +1,5 @@
 <div class="bm-page crm-convert-page">
-  @if (!hasPermission()) {
-    <div class="bm-banner bm-banner--warn">{{ 'crm.leads.noPermission' | translate }}</div>
-  } @else if (loading()) {
+  @if (!hasPermission()) {  } @else if (loading()) {
     <p class="crm-loading">{{ 'crm.common.loading' | translate }}</p>
   } @else {
     <header class="bm-masthead">
@@ -14,11 +12,6 @@
         <p class="bm-masthead__subtitle">{{ 'crm.convertWizard.subtitle' | translate }}</p>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="bm-banner bm-banner--error">{{ error() }}</div>
-    }
-
     <ol class="crm-wizard-stepper">
       <li class="crm-wizard-stepper__step" [class.crm-wizard-stepper__step--active]="step() === 1" [class.crm-wizard-stepper__step--done]="step() > 1">
         <span class="crm-wizard-stepper__num">1</span>

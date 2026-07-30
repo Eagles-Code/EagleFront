@@ -1,0 +1,70 @@
+@import '../../hr/attendance-import-wizard/attendance-import-wizard.component.scss';
+@import '../../hr/attendance-import-review/attendance-import-review.component.scss';
+
+.di-error-banner {
+  margin-top: var(--space-md);
+}
+
+.di-error-rows {
+  margin: 0 0 var(--space-md);
+  font: var(--font-body-md);
+  font-weight: 600;
+}
+
+.di-row--error {
+  background: color-mix(in srgb, var(--color-error, #b3261e) 8%, white);
+}
+
+.di-error-cell {
+  color: var(--color-error, #b3261e);
+  font: var(--font-body-sm);
+  max-width: 18rem;
+}
+
+.am-btn--outline {
+  background: transparent;
+  color: var(--color-primary);
+  border: 1px solid var(--color-outline-variant);
+}
+
+.am-masthead__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.am-table-scroll {
+  overflow-x: auto;
+}
+
+.am-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--font-body-sm);
+}
+
+.am-table th,
+.am-table td {
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: 1px solid var(--color-outline-variant);
+  text-align: start;
+  vertical-align: top;
+}
+
+.am-table th {
+  font: var(--font-label-sm);
+  color: var(--color-on-surface-variant);
+  background: var(--color-surface-container-low, #f5f7fa);
+}
+
+.am-table-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.am-table__empty {
+  padding: var(--space-xl);
+  text-align: center;
+  color: var(--color-on-surface-variant);
+}

@@ -1,7 +1,4 @@
-<div class="bm-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn">{{ 'crm.activities.noPermission' | translate }}</div>
-  } @else {
+<div class="bm-page">    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div>
         <p class="bm-masthead__breadcrumb">{{ 'crm.activities.breadcrumb' | translate }}</p>
@@ -17,11 +14,6 @@
         <a routerLink="../calendar" class="bm-btn bm-btn--secondary">{{ 'crm.activities.calendarView' | translate }}</a>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="bm-banner bm-banner--error">{{ error() }}</div>
-    }
-
     <section class="surface-card bm-table-card" [class.bm-table-card--busy]="loading()">
       <div class="bm-toolbar">
         <label class="bm-filter">

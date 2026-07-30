@@ -1,12 +1,13 @@
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
@@ -60,6 +61,8 @@ type DetailsTabId = 'overview' | 'contacts' | 'salaries' | 'documents';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmployeeDetailsComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly employeesApi = inject(EmployeesService);
@@ -75,9 +78,7 @@ export class EmployeeDetailsComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
-  protected readonly detail = signal<EmployeeDetailDto | null>(null);
+  protected readonly loading = signal(true);  protected readonly detail = signal<EmployeeDetailDto | null>(null);
   protected readonly contact = signal<EmployeeContactInfoDto | null>(null);
   protected readonly contracts = signal<EmployeeContractListItemDto[]>([]);
   protected readonly payrollItems = signal<EmployeePayrollItemDto[]>([]);
@@ -107,6 +108,12 @@ export class EmployeeDetailsComponent {
   protected readonly initials = computed(() => employeeInitials(this.displayName()));
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('employeeDetails.noPermission'), 'employee-details-perm-0');
+      }
+    });
+
     afterNextRender(() => {
       this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: () => this.bootstrap(),
@@ -255,9 +262,7 @@ export class EmployeeDetailsComponent {
       this.error.set(this.i18n.translate('employeeForm.errorGeneric'));
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-    forkJoin({
+    this.loading.set(true);    forkJoin({
       detail: this.employeesApi.getByPublicId(pid),
       contact: this.contactApi.get(pid).pipe(catchError(() => of(null))),
       contracts: this.contractsApi

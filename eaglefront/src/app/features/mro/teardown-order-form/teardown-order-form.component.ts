@@ -1,3 +1,5 @@
+import { ToastService } from '../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -82,6 +84,8 @@ interface DraftPartLine {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeardownOrderFormComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -100,7 +104,6 @@ export class TeardownOrderFormComponent {
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly info = signal<string | null>(null);
   protected readonly showFieldErrors = signal(false);
   protected readonly branches = signal<BranchLookupItem[]>([]);
@@ -320,7 +323,6 @@ export class TeardownOrderFormComponent {
     }
 
     this.saving.set(true);
-    this.error.set(null);
     const v = this.form.getRawValue();
     const existingId = this.editPublicId();
 

@@ -1,3 +1,5 @@
+import { ToastService } from '../../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -42,6 +44,8 @@ type LegalTab = 'all' | 'violations' | 'warnings' | 'penalties' | 'eos';
   host: { class: 'hr-theme--enterprise' },
 })
 export class LegalRecordsHubComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly api = inject(HrLegalRecordsService);
   private readonly auth = inject(AuthService);
@@ -49,7 +53,6 @@ export class LegalRecordsHubComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly activeTab = signal<LegalTab>('all');
   protected readonly search = signal('');
   protected readonly pageIndex = signal(0);
@@ -175,7 +178,6 @@ export class LegalRecordsHubComponent {
 
   private loadList(): void {
     this.loading.set(true);
-    this.error.set(null);
     this.api
       .list(this.pageIndex() + 1, this.pageSize, this.categoryFilter(), undefined, this.search())
       .pipe(

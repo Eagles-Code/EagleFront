@@ -1,12 +1,14 @@
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
@@ -55,6 +57,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PurchaseOrderManagementComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   protected readonly DocumentStatus = DocumentStatus;
   protected readonly statusFilters = PURCHASE_ORDER_STATUS_FILTERS;
 
@@ -76,7 +80,6 @@ export class PurchaseOrderManagementComponent extends BaseReportComponent {
   protected readonly pageIndex = signal(0);
   protected readonly loading = signal(false);
   protected readonly actionBusyId = signal<string | null>(null);
-  protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<PurchaseOrderListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly summary = signal<PurchaseOrdersSummaryDto | null>(null);
@@ -115,13 +118,18 @@ export class PurchaseOrderManagementComponent extends BaseReportComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('purchaseOrderManagement.noPermission'), 'purchase-order-management-perm-0');
+      }
+    });
+
     super();
     this.listRequest
       .pipe(
         switchMap(() => {
           if (!this.hasViewPermission()) return EMPTY;
           this.loading.set(true);
-          this.error.set(null);
           const statusFilter = this.appliedStatusFilter();
           return this.api
             .listPaged({
@@ -300,7 +308,6 @@ export class PurchaseOrderManagementComponent extends BaseReportComponent {
 
   private runRowAction(publicId: string, action: () => ReturnType<PurchaseOrdersService['post']>): void {
     this.actionBusyId.set(publicId);
-    this.error.set(null);
     action()
       .pipe(
         finalize(() => this.actionBusyId.set(null)),

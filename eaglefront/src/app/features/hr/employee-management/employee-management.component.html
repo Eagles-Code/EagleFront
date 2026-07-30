@@ -1,13 +1,5 @@
 <div class="em-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="em-banner em-banner--warn" role="status">
-      {{ 'employeeManagement.noPermission' | translate }}
-    </div>
-  } @else if (needsReloginForView()) {
-    <div class="em-banner em-banner--warn" role="status">
-      {{ 'employeeManagement.needsRelogin' | translate }}
-    </div>
-  } @else {
+  @if (!hasViewPermission()) {  } @else if (needsReloginForView()) {  } @else {
     <header class="em-masthead">
       <div class="em-masthead__intro">
         <h1 class="em-masthead__title">{{ 'employeeManagement.pageTitle' | translate }}</h1>
@@ -35,11 +27,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="em-banner em-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="surface-card em-filters">
       <label class="em-filters__search">
         <span class="material-symbols-outlined em-filters__search-icon" translate="no">search</span>

@@ -1,7 +1,5 @@
 <div class="fa-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasPermission()) {
-    <div class="fa-banner fa-banner--warn">{{ 'fixedAssets.common.noPermission' | translate }}</div>
-  } @else if (loading()) {
+  @if (!hasPermission()) {  } @else if (loading()) {
     <p class="fa-loading">{{ 'fixedAssets.common.loading' | translate }}</p>
   } @else if (detail(); as d) {
     <header class="fa-masthead">
@@ -26,14 +24,7 @@
       </div>
     </header>
 
-    @if (draftSaved()) {
-      <div class="fa-banner" role="status">{{ 'fixedAssets.transferAsset.draftSaved' | translate }}</div>
-    }
-
-    @if (error()) {
-      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
-    }
-
+    @if (draftSaved()) {    }
     <ol class="fa-transfer-stepper" aria-label="Transfer progress">
       <li class="fa-transfer-stepper__step fa-transfer-stepper__step--active">
         <span class="fa-transfer-stepper__marker">1</span>

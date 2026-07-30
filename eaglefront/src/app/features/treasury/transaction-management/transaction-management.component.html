@@ -1,9 +1,4 @@
-<div class="bm-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn" role="status">
-      {{ 'transactionManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="bm-page">    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div class="bm-masthead__intro">
         <h1 class="bm-masthead__title">{{ 'transactionManagement.pageTitle' | translate }}</h1>
@@ -19,11 +14,6 @@
         {{ 'transactionManagement.addTransaction' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="tx-filter-grid">
       <div class="surface-card tx-filters">
         <div class="tx-filters__row">

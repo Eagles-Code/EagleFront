@@ -1,7 +1,5 @@
 <div class="ehr-page hr-enterprise-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasCreatePermission()) {
-    <div class="ehr-banner ehr-banner--warn">{{ 'hrRequestForm.noPermission' | translate }}</div>
-  } @else {
+  @if (!hasCreatePermission()) {  } @else {
     <div class="hr-page-head">
       <div>
         <nav class="hr-page-head__crumb">
@@ -25,13 +23,7 @@
         </div>
       }
     </div>
-
-    @if (error()) {
-      <div class="ehr-banner ehr-banner--error">{{ error() }}</div>
-    }
-    @if (validationHint()) {
-      <div class="ehr-banner ehr-banner--warn" role="alert">{{ validationHint() }}</div>
-    }
+    @if (validationHint()) {    }
 
     <main class="ehr-layout" [class.ehr-layout--request]="!isLoan()">
       <section class="hr-table-card ehr-form">

@@ -1,7 +1,4 @@
-<div class="rep-page" [attr.data-locale]="lang()">
-  @if (!hasViewPermission()) {
-    <div class="rep-banner rep-banner--warn">{{ 'partnerLedgerReport.noPermission' | translate }}</div>
-  } @else {
+<div class="rep-page" [attr.data-locale]="lang()">    @if (hasViewPermission()) {
     <header class="rep-masthead">
       <div>
         <p><a class="rep-link" [routerLink]="hubPath">{{ 'reportsCommon.backToHub' | translate }}</a></p>
@@ -10,11 +7,6 @@
       </div>
       <app-print-export-toolbar resourceCode="accounting.partner-ledger" [disabled]="!data()" (printClick)="printReport()" />
     </header>
-
-    @if (error()) {
-      <div class="rep-banner rep-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="surface-card rep-filters">
       <div class="rep-filters__grid">
         <label class="rep-field">

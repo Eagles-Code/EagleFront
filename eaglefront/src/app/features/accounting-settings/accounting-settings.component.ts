@@ -1,13 +1,13 @@
-import { createTransientMessageSignal } from '../../core/ui/transient-message.util';
-import {
-  ChangeDetectionStrategy,
+import { toastPermissionWarning } from '../../core/ui/toast-feedback.util';
+import { ToastService } from '../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -79,6 +79,8 @@ function parseSystemSettingBool(value: string | null | undefined, fallback = tru
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountingSettingsComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly settingsApi = inject(AccountingSettingsService);
@@ -97,8 +99,6 @@ export class AccountingSettingsComponent {
   protected readonly lang = this.i18n.lang;
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
   protected readonly organizationPublicId = signal<string | null>(null);
   protected readonly orgDetail = signal<OrganizationDetailDto | null>(null);
   protected readonly accounts = signal<AccountLookupDto[]>([]);
@@ -202,6 +202,15 @@ export class AccountingSettingsComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('accountingSettings.noPermission'), 'accounting-settings-perm-0');
+      }
+      if (!this.hasEditPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('accountingSettings.noEditPermission'), 'accounting-settings-perm-1');
+      }
+    });
+
     afterNextRender(() => {
       this.auth
         .loadCurrentUser()
@@ -391,9 +400,6 @@ export class AccountingSettingsComponent {
     const cur = this.currencyDetail();
 
     this.saving.set(true);
-    this.error.set(null);
-    this.success.set(null);
-
     const settings$ = this.settingsApi.upsert(orgId, {
       defaultSalesRevenueAccountPublicId: raw.defaultSalesRevenueAccountPublicId || null,
       defaultSalesReturnAccountPublicId: raw.defaultSalesReturnAccountPublicId || null,
@@ -599,7 +605,7 @@ export class AccountingSettingsComponent {
       .subscribe({
         next: () => {
           this.lastSavedAt.set(new Date());
-          this.success.set(this.i18n.translate('accountingSettings.saved'));
+          this.toast.success(this.i18n.translate('accountingSettings.saved'));
         },
         error: (err) => this.error.set(formatReportError(this.i18n, err)),
       });

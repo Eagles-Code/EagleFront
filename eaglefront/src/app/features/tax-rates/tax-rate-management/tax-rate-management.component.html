@@ -1,9 +1,4 @@
-<div class="trm-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="trm-banner trm-banner--warn" role="status">
-      {{ 'taxRateManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="trm-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="trm-masthead">
       <div class="trm-masthead__intro">
         <h1 class="trm-masthead__title">{{ 'taxRateManagement.pageTitle' | translate }}</h1>
@@ -21,11 +16,6 @@
         {{ 'taxRateManagement.addTaxRate' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="trm-banner trm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="trm-stats" role="group" [attr.aria-label]="'taxRateManagement.statsAria' | translate">
       <div class="surface-card trm-stat">
         <div class="trm-stat__icon-wrap">

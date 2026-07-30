@@ -1,11 +1,4 @@
-<div class="ed-page" [attr.data-locale]="lang()">
-  @if (!hasViewPermission()) {
-    <div class="ed-banner ed-banner--warn" role="status">{{ 'employeeDetails.noPermission' | translate }}</div>
-  } @else {
-    @if (error()) {
-      <div class="ed-banner ed-banner--error" role="alert">{{ error() }}</div>
-    }
-
+<div class="ed-page" [attr.data-locale]="lang()">    @if (hasViewPermission()) {
     <header class="ed-masthead">
       <div class="ed-masthead__identity">
         @if (detail(); as d) {

@@ -1,12 +1,13 @@
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -53,6 +54,8 @@ type RefundChannel = 'safe' | 'bank';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SalesReturnPostComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly SalesReturnRefundMethod = SalesReturnRefundMethod;
 
   private readonly route = inject(ActivatedRoute);
@@ -69,7 +72,6 @@ export class SalesReturnPostComponent {
   protected readonly loading = signal(true);
   protected readonly posting = signal(false);
   protected readonly previewLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly detail = signal<SalesReturnDetailDto | null>(null);
   protected readonly preview = signal<SalesReturnPostPreviewDto | null>(null);
   protected readonly safes = signal<SafeLedgerLookupDto[]>([]);
@@ -104,6 +106,12 @@ export class SalesReturnPostComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('salesReturnManagement.noPermission'), 'sales-return-post-perm-0');
+      }
+    });
+
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
   }
 
@@ -272,7 +280,6 @@ export class SalesReturnPostComponent {
     const primarySafe = refundSplits.find((s) => s.safePublicId)?.safePublicId ?? null;
 
     this.posting.set(true);
-    this.error.set(null);
     this.api
       .post(d.publicId, {
         refundSplits,
@@ -305,7 +312,6 @@ export class SalesReturnPostComponent {
     }
 
     this.loading.set(true);
-    this.error.set(null);
     this.api
       .getByPublicId(publicId)
       .pipe(

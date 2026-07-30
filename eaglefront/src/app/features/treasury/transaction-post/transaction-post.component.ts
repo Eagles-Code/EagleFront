@@ -1,3 +1,5 @@
+import { ToastService } from '../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -48,6 +50,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TransactionPostComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -60,7 +64,6 @@ export class TransactionPostComponent {
 
   protected readonly loading = signal(true);
   protected readonly posting = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly detail = signal<TransactionDetailDto | null>(null);
   protected readonly attachments = signal<TransactionAttachmentDto[]>([]);
   protected readonly attachmentDownloadBusyId = signal<string | null>(null);
@@ -153,7 +156,6 @@ export class TransactionPostComponent {
 
     const raw = this.postForm.getRawValue();
     this.posting.set(true);
-    this.error.set(null);
     this.api
       .post(d.publicId, {
         counterpartAccountPublicId: null,

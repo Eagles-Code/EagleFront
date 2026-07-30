@@ -19,11 +19,6 @@
         <span class="material-symbols-outlined" translate="no">close</span>
       </button>
     </header>
-
-    @if (error()) {
-      <div class="edm-banner edm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     @if (loading()) {
       <p class="edm-loading">{{ 'expenseDetails.loading' | translate }}</p>
     } @else if (detail(); as d) {

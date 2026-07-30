@@ -1,7 +1,5 @@
 <div class="fa-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasPermission()) {
-    <div class="fa-banner fa-banner--warn">{{ 'fixedAssets.common.noPermission' | translate }}</div>
-  } @else if (loading()) {
+  @if (!hasPermission()) {  } @else if (loading()) {
     <p class="fa-loading">{{ 'fixedAssets.common.loading' | translate }}</p>
   } @else if (detail(); as d) {
     <header class="fa-masthead">
@@ -22,11 +20,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="fa-dispose-layout">
       <div class="fa-dispose-main">
         <section class="fa-form-card" [formGroup]="form">

@@ -1,5 +1,8 @@
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, finalize, of } from 'rxjs';
@@ -22,6 +25,8 @@ import { DocumentStatus } from '../../../../core/purchases/purchase-order.model'
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GoodsReceiptDetailComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly api = inject(GoodsReceiptsService);
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
@@ -31,12 +36,16 @@ export class GoodsReceiptDetailComponent {
   protected readonly DocumentStatus = DocumentStatus;
 
   protected readonly loading = signal(true);
-  protected readonly actionBusy = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly message = signal<string | null>(null);
+  protected readonly actionBusy = signal(false);  protected readonly message = signal<string | null>(null);
   protected readonly detail = signal<GoodsReceiptDetailDto | null>(null);
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('goodsReceiptDetail.noPermission'), 'goods-receipt-detail-perm-0');
+      }
+    });
+
     const id = this.route.snapshot.paramMap.get('publicId');
     if (id) this.load(id);
   }
@@ -73,9 +82,7 @@ export class GoodsReceiptDetailComponent {
   protected post(): void {
     const d = this.detail();
     if (!d || !this.canPost()) return;
-    this.actionBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.actionBusy.set(true);    this.api
       .post(d.publicId)
       .pipe(
         takeUntilDestroyed(this.destroyRef),

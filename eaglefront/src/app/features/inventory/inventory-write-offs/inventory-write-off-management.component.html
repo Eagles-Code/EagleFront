@@ -4,9 +4,7 @@
     <p class="iwo-masthead__description">{{ 'inventoryWriteOffs.subtitle' | translate }}</p>
   </header>
 
-  @if (error(); as err) {
-    <div class="iwo-banner iwo-banner--error" role="alert">{{ err }}</div>
-  }
+  @if (error(); as err) {  }
 
   <form class="surface-card iwo-form" [formGroup]="form" (ngSubmit)="create()">
     <app-form-field label="inventoryWriteOffs.warehouse" [control]="form.controls.warehousePublicId">

@@ -1,4 +1,6 @@
-import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { HttpClient } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
 import {
@@ -181,6 +183,9 @@ function newLocalLineId(): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditPurchaseInvoiceComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   @ViewChild('productSearchInput') private productSearchInput?: ElementRef<HTMLInputElement>;
 
   protected readonly PurchaseSettlementTerms = PurchaseSettlementTerms;
@@ -219,10 +224,7 @@ export class AddEditPurchaseInvoiceComponent {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly posting = signal(false);
-  protected readonly addingLine = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
-  protected readonly isCreate = signal(true);
+  protected readonly addingLine = signal(false);  protected readonly isCreate = signal(true);
   protected readonly invoicePublicId = signal<string | null>(null);
   protected readonly documentNo = signal('');
   protected readonly rowVersion = signal<string | null>(null);
@@ -438,6 +440,15 @@ export class AddEditPurchaseInvoiceComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessPage()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('purchaseInvoiceForm.noPermission'), 'add-edit-purchase-invoice-perm-0');
+      }
+      if (!this.allocationIsValid()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('purchaseInvoiceForm.allocationMismatch'), 'add-edit-purchase-invoice-perm-1');
+      }
+    });
+
     const pid = this.route.snapshot.paramMap.get('publicId');
     const isNew = this.route.snapshot.url.some((s) => s.path === 'new');
     this.isCreate.set(isNew || !pid);
@@ -605,9 +616,7 @@ export class AddEditPurchaseInvoiceComponent {
   protected onAttachmentUpload(file: File): void {
     const pid = this.invoicePublicId();
     if (!pid || !this.canUploadAttachments()) return;
-    this.attachmentUploadBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.attachmentUploadBusy.set(true);    this.api
       .uploadAttachment(pid, file, file.name)
       .pipe(
         finalize(() => this.attachmentUploadBusy.set(false)),
@@ -622,9 +631,7 @@ export class AddEditPurchaseInvoiceComponent {
   protected onAttachmentDelete(attachmentPublicId: string): void {
     const pid = this.invoicePublicId();
     if (!pid || !this.canUploadAttachments()) return;
-    this.attachmentUploadBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.attachmentUploadBusy.set(true);    this.api
       .deleteAttachment(pid, attachmentPublicId)
       .pipe(
         finalize(() => this.attachmentUploadBusy.set(false)),
@@ -1220,11 +1227,7 @@ export class AddEditPurchaseInvoiceComponent {
 
     const wasCreate = this.isCreate();
     this.saving.set(true);
-    if (thenPost) this.posting.set(true);
-    this.error.set(null);
-    this.success.set(null);
-
-    this.validateSerialsNotRegistered()
+    if (thenPost) this.posting.set(true);    this.validateSerialsNotRegistered()
       .pipe(
         switchMap((ok) => {
           if (!ok) {
@@ -1292,9 +1295,7 @@ export class AddEditPurchaseInvoiceComponent {
 
   private executePost(publicId: string): void {
     this.saving.set(false);
-    this.posting.set(true);
-    this.error.set(null);
-    this.api
+    this.posting.set(true);    this.api
       .post(publicId, this.buildPostPayload())
       .pipe(
         finalize(() => {
@@ -2050,9 +2051,7 @@ export class AddEditPurchaseInvoiceComponent {
 
   private loadAndApplyPurchaseOrder(publicId: string): void {
     this.loadingPurchaseOrder.set(true);
-    this.syncPurchaseOrderDisabledState();
-    this.error.set(null);
-    this.purchaseOrdersApi
+    this.syncPurchaseOrderDisabledState();    this.purchaseOrdersApi
       .getByPublicId(publicId)
       .pipe(finalize(() => {
         this.loadingPurchaseOrder.set(false);

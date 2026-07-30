@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, effect } from '@angular/core';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { authHasHrReportPermission } from '../../../core/reports/hr-report-permissions';
@@ -14,6 +16,15 @@ import { hrReportsAppPath } from '../hr-reports.routes';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrReportsHubComponent {
+  constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('hrReports.noPermission'), 'hr-reports-hub-perm-0');
+      }
+    });
+  }
+
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
 

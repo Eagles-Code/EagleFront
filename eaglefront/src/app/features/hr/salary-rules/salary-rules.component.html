@@ -13,13 +13,6 @@
     </div>
   </div>
 
-  @if (error()) {
-    <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
-  }
-  @if (success()) {
-    <div class="prm-banner prm-banner--ok" role="status">{{ success() }}</div>
-  }
-
   @if (showForm()) {
     <form class="surface-card salary-rules-page__form" [formGroup]="form" (ngSubmit)="save()">
       <div class="salary-rules-page__form-head">

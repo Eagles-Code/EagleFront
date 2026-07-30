@@ -1,4 +1,6 @@
+import { ToastService } from '../../../../../core/ui/toast.service';
 import { DecimalPipe, isPlatformBrowser } from '@angular/common';
+import { createToastErrorSignal } from '../../../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -58,6 +60,8 @@ type ChartInstance = InstanceType<ChartJsModule['Chart']>;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectBillingTabComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -77,7 +81,6 @@ export class ProjectBillingTabComponent {
 
   protected readonly fieldErrors = PROJECT_WORKSPACE_FIELD_ERRORS;
   protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<ProjectProgressClaimListItemDto[]>([]);
   protected readonly products = signal<ProductLookupItem[]>([]);
   protected readonly units = signal<UnitLookupItem[]>([]);

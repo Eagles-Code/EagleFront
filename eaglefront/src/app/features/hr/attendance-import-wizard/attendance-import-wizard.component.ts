@@ -1,11 +1,12 @@
-import {
-  ChangeDetectionStrategy,
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -37,6 +38,8 @@ type ImportTab = 'excel' | 'zkt';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AttendanceImportWizardComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly importsApi = inject(AttendanceImportsService);
@@ -56,13 +59,18 @@ export class AttendanceImportWizardComponent {
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly loading = signal(false);
   protected readonly probing = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly pullMethods = signal<ZktAttendanceReadMethodDto[]>([]);
   protected readonly selectedReadMode = signal<ZktAttendanceReadMode>('auto');
 
   protected readonly lang = computed(() => this.i18n.lang());
 
   constructor() {
+    effect(() => {
+      if (!this.hasImportPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('attendanceImport.noImportPermission'), 'attendance-import-wizard-perm-0');
+      }
+    });
+
     afterNextRender(() => {
       this.branchLookup.getLookup().subscribe({
         next: (list) => {
@@ -83,7 +91,6 @@ export class AttendanceImportWizardComponent {
 
   protected setTab(t: ImportTab): void {
     this.tab.set(t);
-    this.error.set(null);
     this.pullMethods.set([]);
   }
 
@@ -135,7 +142,6 @@ export class AttendanceImportWizardComponent {
     }
 
     this.probing.set(true);
-    this.error.set(null);
     this.pullMethods.set([]);
 
     this.importsApi
@@ -170,8 +176,6 @@ export class AttendanceImportWizardComponent {
     }
 
     this.loading.set(true);
-    this.error.set(null);
-
     const done = (id: string) => {
       void this.router.navigate(['/app/hr/attendance-imports', id]);
     };

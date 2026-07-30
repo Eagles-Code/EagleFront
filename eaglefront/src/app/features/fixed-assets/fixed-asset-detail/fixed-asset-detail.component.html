@@ -1,7 +1,5 @@
 <div class="fa-page fa-page--detail-footer" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="fa-banner fa-banner--warn">{{ 'fixedAssets.common.noPermission' | translate }}</div>
-  } @else if (loading()) {
+  @if (!hasViewPermission()) {  } @else if (loading()) {
     <p class="fa-loading">{{ 'fixedAssets.common.loading' | translate }}</p>
   } @else if (detail(); as d) {
     <header class="fa-detail-header">
@@ -60,19 +58,7 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    @if (canPostAcquisitionJournal(d)) {
-      <div class="fa-banner fa-banner--warn">
-        <p>{{ 'fixedAssets.assetDetail.missingAcquisitionJournalHint' | translate }}</p>
-        <button type="button" class="fa-btn fa-btn--primary" [disabled]="actionBusy()" (click)="postAcquisitionJournal()">
-          {{ 'fixedAssets.assetDetail.postAcquisitionJournal' | translate }}
-        </button>
-      </div>
-    }
+    @if (canPostAcquisitionJournal(d)) {    }
 
     <section class="fa-asset-profile">
       <div class="fa-asset-profile__media" aria-hidden="true">

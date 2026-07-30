@@ -1,13 +1,14 @@
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
@@ -37,6 +38,8 @@ import { formatCrmMoney, crmDisplayName } from '../../crm.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CrmReportsComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly reportsApi = inject(CrmReportsService);
@@ -45,7 +48,6 @@ export class CrmReportsComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly funnel = signal<SalesFunnelReportDto | null>(null);
   protected readonly forecastTotal = signal<number | null>(null);
   protected readonly repPerformance = signal<SalesRepPerformanceReportDto | null>(null);
@@ -58,6 +60,12 @@ export class CrmReportsComponent {
   protected readonly lang = computed(() => this.i18n.lang());
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('crm.reports.noPermission'), 'crm-reports-perm-0');
+      }
+    });
+
     afterNextRender(() => this.load());
   }
 
@@ -162,7 +170,6 @@ export class CrmReportsComponent {
       return;
     }
     this.loading.set(true);
-    this.error.set(null);
     forkJoin({
       funnel: this.reportsApi.getFunnel(),
       forecast: this.reportsApi.getForecast(),

@@ -1,4 +1,11 @@
 import type { PagedResult } from '../models/api-response.model';
+import {
+  BarcodeType,
+  BarcodeValueSource,
+  ProductBarcodeKind,
+  ProductType,
+  ProductUnitRelationType,
+} from '../models/product.model';
 import type {
   ProductAccountsDto,
   ProductBarcodeDetailDto,
@@ -68,8 +75,37 @@ function num(o: Record<string, unknown>, camel: string, pascal: string, fallback
   return Number.isFinite(n) ? n : fallback;
 }
 
-function intEnum<T extends number>(o: Record<string, unknown>, camel: string, pascal: string, fallback: T): T {
-  return num(o, camel, pascal, fallback) as T;
+function intEnum<T extends number>(
+  o: Record<string, unknown>,
+  camel: string,
+  pascal: string,
+  fallback: T,
+  nameLookup?: Record<string, T>,
+): T {
+  const v = o[camel] ?? o[pascal];
+  if (v === null || v === undefined) {
+    return fallback;
+  }
+  if (typeof v === 'number' && Number.isFinite(v)) {
+    return v as T;
+  }
+  if (typeof v === 'string') {
+    const s = v.trim();
+    const n = Number(s);
+    if (Number.isFinite(n)) {
+      return n as T;
+    }
+    if (nameLookup) {
+      if (s in nameLookup) {
+        return nameLookup[s]!;
+      }
+      const key = Object.keys(nameLookup).find((k) => k.toLowerCase() === s.toLowerCase());
+      if (key) {
+        return nameLookup[key]!;
+      }
+    }
+  }
+  return fallback;
 }
 
 export function normalizeProductListItem(raw: unknown): ProductListItemDto {
@@ -95,7 +131,7 @@ export function normalizeProductListItem(raw: unknown): ProductListItemDto {
     baseUnitCode: strNull(o, 'baseUnitCode', 'BaseUnitCode'),
     baseUnitNameAr: strNull(o, 'baseUnitNameAr', 'BaseUnitNameAr'),
     baseUnitNameEn: strNull(o, 'baseUnitNameEn', 'BaseUnitNameEn'),
-    productType: intEnum<ProductTypeValue>(o, 'productType', 'ProductType', 1),
+    productType: intEnum<ProductTypeValue>(o, 'productType', 'ProductType', ProductType.StockItem, ProductType),
     variantCount: num(o, 'variantCount', 'VariantCount', 0),
     isActive: bool(o, 'isActive', 'IsActive', true),
     purchasePrice: num(o, 'purchasePrice', 'PurchasePrice', 0),
@@ -122,15 +158,27 @@ export function normalizeProductDetail(raw: unknown): ProductDetailDto {
     purchaseUnitPublicId: guid(o, 'purchaseUnitPublicId', 'PurchaseUnitPublicId'),
     salesUnitPublicId: guid(o, 'salesUnitPublicId', 'SalesUnitPublicId'),
     taxRatePublicId: guid(o, 'taxRatePublicId', 'TaxRatePublicId'),
-    productType: intEnum<ProductTypeValue>(o, 'productType', 'ProductType', 1),
+    productType: intEnum<ProductTypeValue>(o, 'productType', 'ProductType', ProductType.StockItem, ProductType),
     trackInventory: bool(o, 'trackInventory', 'TrackInventory', true),
     allowNegativeStock: bool(o, 'allowNegativeStock', 'AllowNegativeStock', false),
     hasExpiry: bool(o, 'hasExpiry', 'HasExpiry', false),
     hasBatch: bool(o, 'hasBatch', 'HasBatch', false),
     hasSerial: bool(o, 'hasSerial', 'HasSerial', false),
     isVariantProduct: bool(o, 'isVariantProduct', 'IsVariantProduct', false),
-    barcodeBehaviorType: intEnum<ProductBarcodeKindValue>(o, 'barcodeBehaviorType', 'BarcodeBehaviorType', 1),
-    defaultBarcodeType: intEnum<BarcodeTypeValue>(o, 'defaultBarcodeType', 'DefaultBarcodeType', 2),
+    barcodeBehaviorType: intEnum<ProductBarcodeKindValue>(
+      o,
+      'barcodeBehaviorType',
+      'BarcodeBehaviorType',
+      ProductBarcodeKind.NormalScan,
+      ProductBarcodeKind,
+    ),
+    defaultBarcodeType: intEnum<BarcodeTypeValue>(
+      o,
+      'defaultBarcodeType',
+      'DefaultBarcodeType',
+      BarcodeType.Local,
+      BarcodeType,
+    ),
     minStockQty: num(o, 'minStockQty', 'MinStockQty', 0),
     reorderQty: num(o, 'reorderQty', 'ReorderQty', 0),
     variantCount: num(o, 'variantCount', 'VariantCount', 0),
@@ -309,8 +357,17 @@ export function normalizeProductBarcode(raw: unknown): ProductBarcodeDetailDto {
     publicId: normalizeGuidString(publicId) || publicId,
     unitPublicId: guid(o, 'unitPublicId', 'UnitPublicId'),
     barcode: str(o, 'barcode', 'Barcode'),
-    barcodeType: intEnum<BarcodeTypeValue>(o, 'barcodeType', 'BarcodeType', 2),
-    valueSource: vs === null || vs === undefined ? null : intEnum<BarcodeValueSourceValue>(o, 'valueSource', 'ValueSource', 1),
+    barcodeType: intEnum<BarcodeTypeValue>(o, 'barcodeType', 'BarcodeType', BarcodeType.Local, BarcodeType),
+    valueSource:
+      vs === null || vs === undefined
+        ? null
+        : intEnum<BarcodeValueSourceValue>(
+            o,
+            'valueSource',
+            'ValueSource',
+            BarcodeValueSource.ProductOnly,
+            BarcodeValueSource,
+          ),
     isPrimary: bool(o, 'isPrimary', 'IsPrimary', false),
     isActive: bool(o, 'isActive', 'IsActive', true),
   };
@@ -424,7 +481,13 @@ export function normalizeProductUnitConversion(raw: unknown): ProductUnitConvers
     toUnitNameAr: strNull(o, 'toUnitNameAr', 'ToUnitNameAr'),
     toUnitNameEn: strNull(o, 'toUnitNameEn', 'ToUnitNameEn'),
     factor: num(o, 'factor', 'Factor', 1),
-    relationType: intEnum<ProductUnitRelationTypeValue>(o, 'relationType', 'RelationType', 1),
+    relationType: intEnum<ProductUnitRelationTypeValue>(
+      o,
+      'relationType',
+      'RelationType',
+      ProductUnitRelationType.Base,
+      ProductUnitRelationType,
+    ),
   };
 }
 

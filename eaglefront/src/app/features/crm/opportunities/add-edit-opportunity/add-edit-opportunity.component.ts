@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -34,6 +35,8 @@ import { CrmPartnerComboboxComponent } from '../../shared/partner-combobox/partn
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditOpportunityComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
@@ -45,9 +48,7 @@ export class AddEditOpportunityComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(false);
-  protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly stages = signal<PipelineStageListItemDto[]>([]);
+  protected readonly saving = signal(false);  protected readonly stages = signal<PipelineStageListItemDto[]>([]);
   protected readonly reps = signal<SalesRepresentativeListItemDto[]>([]);
   protected readonly rowVersion = signal<string | null>(null);
 
@@ -67,6 +68,12 @@ export class AddEditOpportunityComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('crm.opportunity.noPermission'), 'add-edit-opportunity-perm-0');
+      }
+    });
+
     this.repsApi
       .list(true)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -129,10 +136,7 @@ export class AddEditOpportunityComponent {
       probability: v.probability,
       notes: v.notes?.trim() || null,
     };
-    this.saving.set(true);
-    this.error.set(null);
-
-    if (this.isEdit()) {
+    this.saving.set(true);    if (this.isEdit()) {
       this.opportunitiesApi
         .update(this.publicId()!, { ...payload, rowVersion: this.rowVersion() })
         .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))

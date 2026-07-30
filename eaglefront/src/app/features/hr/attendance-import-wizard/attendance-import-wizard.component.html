@@ -1,9 +1,5 @@
 <div class="am-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasImportPermission()) {
-    <div class="am-banner am-banner--warn" role="status">
-      {{ 'attendanceImport.noImportPermission' | translate }}
-    </div>
-  } @else {
+  @if (!hasImportPermission()) {  } @else {
     <header class="am-masthead">
       <div class="am-masthead__intro am-masthead__intro--with-back">
         <a
@@ -19,22 +15,7 @@
           <p class="am-masthead__description">{{ 'attendanceImport.wizardDescription' | translate }}</p>
         </div>
       </div>
-    </header>
-
-    @if (error()) {
-      <div class="am-banner am-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    <div class="am-banner am-banner--warn" role="note">
-      <p class="am-banner__note">{{ 'attendanceImport.reviewNote' | translate }}</p>
-      <ul class="am-banner__steps">
-        <li>{{ 'attendanceImport.asideStep1' | translate }}</li>
-        <li>{{ 'attendanceImport.asideStep2' | translate }}</li>
-        <li>{{ 'attendanceImport.asideStep3' | translate }}</li>
-      </ul>
-    </div>
-
-    <div class="surface-card am-filters">
+    </header>    <div class="surface-card am-filters">
       <div class="am-filters__row">
         <label class="am-field">
           <span class="am-field__label">{{ 'attendanceImport.importSource' | translate }}</span>

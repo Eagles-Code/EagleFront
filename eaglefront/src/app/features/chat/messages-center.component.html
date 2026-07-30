@@ -1,0 +1,53 @@
+<section class="messages-page">
+  <header class="messages-page__header">
+    <div>
+      <h1>{{ 'chat.allMessagesTitle' | translate }}</h1>
+      <p>{{ 'chat.allMessagesSubtitle' | translate }}</p>
+    </div>
+    <div class="messages-page__actions">
+      <button type="button" class="app-btn app-btn--outline" [disabled]="bulkBusy() || rows().length === 0" (click)="markAllRead()">
+        <span class="material-symbols-outlined" translate="no">done_all</span>
+        {{ 'chat.markAllRead' | translate }}
+      </button>
+      <button type="button" class="app-btn app-btn--danger" [disabled]="bulkBusy() || rows().length === 0" (click)="deleteAll()">
+        <span class="material-symbols-outlined" translate="no">delete_sweep</span>
+        {{ 'chat.deleteAll' | translate }}
+      </button>
+    </div>
+  </header>
+
+  <div class="messages-page__filters surface-card">
+    <label class="app-field">
+      <span class="app-field__label">{{ 'chat.dropdownTitle' | translate }}</span>
+      <select class="app-select" [value]="status()" (change)="changeStatus($any($event.target).value)">
+        <option value="All">{{ 'chat.statusAll' | translate }}</option>
+        <option value="Unread">{{ 'chat.statusUnread' | translate }}</option>
+        <option value="Read">{{ 'chat.statusRead' | translate }}</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="messages-page__list surface-card">
+    @if (loading()) {
+      <p>{{ 'chat.loading' | translate }}</p>
+    } @else if (rows().length === 0) {
+      <p>{{ 'chat.emptyConversations' | translate }}</p>
+    } @else {
+      @for (row of rows(); track row.publicId) {
+        <article class="messages-page__row" [class.messages-page__row--unread]="row.hasUnread" (click)="open(row)">
+          <span class="messages-page__avatar">{{ nameFor(row).slice(0, 2) }}</span>
+          <div class="messages-page__copy">
+            <strong>{{ nameFor(row) }}</strong>
+            <span>{{ row.lastMessageBody || ('chat.newMessage' | translate) }}</span>
+          </div>
+          @if (row.unreadCount > 0) {
+            <span class="messages-page__unread">{{ row.unreadCount }}</span>
+          }
+          <button type="button" class="messages-page__delete" [disabled]="busyId() === row.publicId" (click)="delete(row, $event)" [attr.aria-label]="'chat.deleteConversation' | translate">
+            <span class="material-symbols-outlined" translate="no">delete</span>
+          </button>
+        </article>
+      }
+    }
+  </div>
+</section>

@@ -1,9 +1,4 @@
-<div class="mis-page">
-  @if (!hasViewPermission()) {
-    <div class="mis-banner mis-banner--warn" role="status">
-      {{ 'maintenanceIntegrationSales.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="mis-page">    @if (hasViewPermission()) {
     <header class="mis-masthead">
       <div>
         <h1 class="mis-title">{{ 'maintenanceIntegrationSales.pageTitle' | translate }}</h1>
@@ -13,11 +8,6 @@
         {{ 'maintenanceIntegrationSales.viewWorkOrders' | translate }}
       </a>
     </header>
-
-    @if (error()) {
-      <div class="mis-banner mis-banner--error" role="alert">{{ error() }}</div>
-    }
-
     @if (loading()) {
       <p class="mis-loading">{{ 'maintenanceIntegrationSales.loading' | translate }}</p>
     } @else if (linkedRows().length === 0) {

@@ -1,7 +1,4 @@
-<div class="mro-rc-page">
-  @if (!hasViewPermission()) {
-    <div class="mro-banner mro-banner--warn">{{ 'teardownReasonCodeManagement.noPermission' | translate }}</div>
-  } @else {
+<div class="mro-rc-page">    @if (hasViewPermission()) {
     <header class="mro-rc-header">
       <div>
         <h1 class="mro-rc-title">{{ 'teardownReasonCodeManagement.pageTitle' | translate }}</h1>
@@ -14,11 +11,6 @@
         </button>
       }
     </header>
-
-    @if (error()) {
-      <div class="mro-banner mro-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="mro-rc-stats">
       <article class="mro-rc-stat">
         <span>{{ 'teardownReasonCodeManagement.statTotal' | translate }}</span>

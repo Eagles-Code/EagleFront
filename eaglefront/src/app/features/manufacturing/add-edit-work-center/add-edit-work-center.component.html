@@ -1,9 +1,5 @@
 <div class="mwcf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="mwcf-banner mwcf-banner--warn" role="status">
-      {{ 'manufacturingWorkCenterForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="mwcf-masthead">
       <div>
         <p class="mwcf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
@@ -25,14 +21,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mwcf-banner mwcf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="mwcf-banner mwcf-banner--ok" role="status">{{ success() }}</div>
-    }
-
     <div class="mwcf-layout" [formGroup]="form">
       <aside class="mwcf-aside">
         <section class="surface-card mwcf-system">

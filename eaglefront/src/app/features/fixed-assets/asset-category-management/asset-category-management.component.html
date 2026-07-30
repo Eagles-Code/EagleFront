@@ -1,7 +1,5 @@
 <div class="fa-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="fa-banner fa-banner--warn" role="status">{{ 'fixedAssets.common.noPermission' | translate }}</div>
-  } @else {
+    @if (hasViewPermission()) {
     <header class="fa-masthead">
       <div class="fa-masthead__intro">
         <h1 class="fa-title">{{ 'fixedAssets.categoryManagement.pageTitle' | translate }}</h1>
@@ -14,11 +12,6 @@
         </button>
       }
     </header>
-
-    @if (error()) {
-      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="fa-stats" role="group">
       <article class="fa-stat">
         <p class="fa-stat__label">{{ 'fixedAssets.categoryManagement.statTotal' | translate }}</p>

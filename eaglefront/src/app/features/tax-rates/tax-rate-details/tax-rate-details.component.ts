@@ -1,14 +1,14 @@
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -35,6 +35,9 @@ const PREVIEW_BASE_PRICE = 100;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TaxRateDetailsComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -50,10 +53,7 @@ export class TaxRateDetailsComponent {
 
   protected readonly loading = signal(true);
   protected readonly showFieldErrors = signal(false);
-  protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
-  protected readonly publicId = signal<string | null>(null);
+  protected readonly saving = signal(false);  protected readonly publicId = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
     code: ['', [Validators.required]],
@@ -88,6 +88,15 @@ export class TaxRateDetailsComponent {
   );
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('taxRateDetails.noPermission'), 'tax-rate-details-perm-0');
+      }
+      if (!this.hasEditPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('taxRateDetails.readOnlyHint'), 'tax-rate-details-perm-1');
+      }
+    });
+
     const pid = this.route.snapshot.paramMap.get('publicId');
     this.publicId.set(pid);
     this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
@@ -127,9 +136,7 @@ export class TaxRateDetailsComponent {
   }
 
   private loadDetail(publicId: string): void {
-    this.loading.set(true);
-    this.error.set(null);
-    this.taxApi
+    this.loading.set(true);    this.taxApi
       .getByPublicId(publicId)
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -166,10 +173,7 @@ export class TaxRateDetailsComponent {
   protected save(): void {
     if (!this.hasEditPermission()) {
       return;
-    }
-    this.success.set(null);
-    this.error.set(null);
-    if (this.form.invalid) {
+    }    if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }

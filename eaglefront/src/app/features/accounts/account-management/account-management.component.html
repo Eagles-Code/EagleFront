@@ -1,9 +1,4 @@
-<div class="coa-page" [attr.data-locale]="lang()">
-  @if (!hasViewPermission()) {
-    <div class="coa-banner coa-banner--warn" role="status">
-      {{ 'accountTree.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="coa-page" [attr.data-locale]="lang()">    @if (hasViewPermission()) {
     <header class="coa-masthead">
       <div class="coa-masthead__intro">
         <p class="coa-masthead__breadcrumb">{{ 'accountTree.breadcrumb' | translate }}</p>
@@ -20,14 +15,7 @@
         {{ 'accountTree.addAccount' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="coa-banner coa-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    @if (canLoadBalances() && !hasBranch()) {
-      <div class="coa-banner coa-banner--warn" role="status">{{ 'accountTree.noBranch' | translate }}</div>
-    }
+    @if (canLoadBalances() && !hasBranch()) {    }
 
     <div class="coa-layout">
       <aside class="coa-aside">

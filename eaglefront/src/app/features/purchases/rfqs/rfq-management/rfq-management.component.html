@@ -1,9 +1,4 @@
-<div class="grn-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="grn-banner grn-banner--warn" role="status">
-      {{ 'rfqManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="grn-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="grn-masthead">
       <div class="grn-masthead__intro">
         <h1 class="grn-title">{{ 'rfqManagement.pageTitle' | translate }}</h1>
@@ -16,11 +11,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="grn-banner grn-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="grn-table-panel">
       @if (loading()) {
         <p class="grn-loading">{{ 'rfqManagement.loading' | translate }}</p>

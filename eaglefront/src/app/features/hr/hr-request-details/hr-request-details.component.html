@@ -1,7 +1,4 @@
-<div class="hrd-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="hrd-banner hrd-banner--warn">{{ i18n.lang() === 'en' ? 'You do not have permission to view HR requests.' : 'ليس لديك صلاحية عرض طلبات الموارد البشرية.' }}</div>
-  } @else {
+<div class="hrd-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="surface-card hrd-topbar">
       <div>
         <button type="button" class="hrd-back" (click)="back()">
@@ -15,11 +12,6 @@
         {{ i18n.lang() === 'en' ? 'Edit' : 'تعديل' }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="hrd-banner hrd-banner--error">{{ error() }}</div>
-    }
-
     @if (loading()) {
       <p class="hrd-loading">{{ i18n.lang() === 'en' ? 'Loading...' : 'جاري التحميل...' }}</p>
     } @else if (detail(); as d) {

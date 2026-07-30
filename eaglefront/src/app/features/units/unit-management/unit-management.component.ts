@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject, forkJoin } from 'rxjs';
@@ -27,6 +28,8 @@ import { UnitsService } from '../../../core/units/units.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UnitManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly unitsApi = inject(UnitsService);
@@ -44,9 +47,7 @@ export class UnitManagementComponent {
   protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
-  protected readonly statsLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<UnitListItemDto[]>([]);
+  protected readonly statsLoading = signal(false);  protected readonly rows = signal<UnitListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
@@ -78,15 +79,19 @@ export class UnitManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('unitManagement.noPermission'), 'unit-management-perm-0');
+      }
+    });
+
     this.listRequest
       .pipe(
         switchMap(() => {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);
-          this.error.set(null);
-          return this.unitsApi
+          this.loading.set(true);          return this.unitsApi
             .listPaged({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,

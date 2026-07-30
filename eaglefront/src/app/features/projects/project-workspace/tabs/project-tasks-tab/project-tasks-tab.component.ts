@@ -1,5 +1,7 @@
+import { ToastService } from '../../../../../core/ui/toast.service';
 import { CdkDragDrop, DragDropModule, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
 import { DecimalPipe } from '@angular/common';
+import { createToastErrorSignal } from '../../../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -77,6 +79,8 @@ type TaskModalMode = 'create' | 'edit';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectTasksTabComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -90,7 +94,6 @@ export class ProjectTasksTabComponent {
   protected readonly fieldErrors = PROJECT_WORKSPACE_FIELD_ERRORS;
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly tasks = signal<ProjectTaskListItemDto[]>([]);
   protected readonly project = signal<ProjectDetailDto | null>(null);
   protected readonly columns = signal<KanbanColumn[]>([]);

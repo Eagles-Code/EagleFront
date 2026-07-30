@@ -1,9 +1,5 @@
 <div class="ism-page">
-  @if (!hasViewPermission()) {
-    <div class="ism-banner ism-banner--warn" role="status">
-      {{ 'inventorySerialManagement.noPermission' | translate }}
-    </div>
-  } @else {
+    @if (hasViewPermission()) {
     <header class="ism-masthead">
       <div class="ism-masthead__intro">
         <h1 class="ism-masthead__title">{{ 'inventorySerialManagement.pageTitle' | translate }}</h1>
@@ -34,18 +30,7 @@
     </header>
 
     @if (exportNotice()) {
-      <div class="ism-banner ism-banner--info" role="status">
-        {{ exportNotice() }}
-        <button type="button" class="ism-banner__dismiss" (click)="dismissExportNotice()">
-          <span class="material-symbols-outlined" translate="no">close</span>
-        </button>
-      </div>
     }
-
-    @if (error()) {
-      <div class="ism-banner ism-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="ism-kpi" role="group" [attr.aria-label]="'inventorySerialManagement.statsAria' | translate">
       <div class="surface-card ism-kpi-card">
         <div class="ism-kpi-card__icon ism-kpi-card__icon--primary">

@@ -1,13 +1,5 @@
 <div class="jtm-page">
-  @if (!hasViewPermission()) {
-    <div class="jtm-banner jtm-banner--warn" role="status">
-      {{ 'jobTitleManagement.noPermission' | translate }}
-    </div>
-  } @else if (needsReloginForView()) {
-    <div class="jtm-banner jtm-banner--warn" role="status">
-      {{ 'jobTitleManagement.needsRelogin' | translate }}
-    </div>
-  } @else {
+  @if (!hasViewPermission()) {  } @else if (needsReloginForView()) {  } @else {
     <header class="jtm-masthead">
       <div class="jtm-masthead__intro">
         <h1 class="jtm-masthead__title">{{ 'jobTitleManagement.pageTitle' | translate }}</h1>
@@ -25,11 +17,6 @@
         {{ 'jobTitleManagement.addJobTitle' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="jtm-banner jtm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="surface-card jtm-toolbar">
       <label class="jtm-toolbar__search">
         <span class="material-symbols-outlined jtm-toolbar__search-icon" translate="no">search</span>

@@ -29,13 +29,6 @@
     }
   </header>
 
-  @if (error()) {
-    <div class="am-banner am-banner--error" role="alert">{{ error() }}</div>
-  }
-  @if (success()) {
-    <div class="am-banner am-banner--ok" role="status">{{ success() }}</div>
-  }
-
   @if (confirmPost()) {
     <div class="am-banner am-banner--warn" role="alertdialog">
       <p class="am-banner__note">{{ 'attendanceImport.confirmPostBody' | translate }}</p>

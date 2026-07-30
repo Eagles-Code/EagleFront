@@ -1,0 +1,109 @@
+@import '../project-workspace/_project-workspace-shared.scss';
+
+.timesheet-approval {
+  position: relative;
+}
+
+.timesheet-approval__row--selected {
+  background: var(--pws-surface-container-low);
+}
+
+.timesheet-approval__employee {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+
+  span:last-child {
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  small,
+  .timesheet-approval__entry span {
+    color: var(--pws-on-surface-variant);
+  }
+}
+
+.timesheet-approval__avatar {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--pws-secondary-container);
+  color: var(--pws-primary);
+  font-weight: 700;
+}
+
+.timesheet-approval__drawer {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 30;
+  display: flex;
+  width: min(25rem, 100vw);
+  flex-direction: column;
+  background: var(--color-surface-lowest);
+  border-inline-start: 1px solid var(--pws-outline-variant);
+  box-shadow: var(--shadow-elev-3);
+}
+
+.timesheet-approval__drawer-head,
+.timesheet-approval__drawer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+}
+
+.timesheet-approval__drawer-head {
+  border-bottom: 1px solid var(--pws-outline-variant);
+
+  h2,
+  p {
+    margin: 0;
+  }
+
+  p {
+    color: var(--pws-on-surface-variant);
+  }
+}
+
+.timesheet-approval__entries {
+  display: grid;
+  flex: 1;
+  gap: var(--space-sm);
+  overflow: auto;
+  padding: var(--space-lg);
+}
+
+.timesheet-approval__entry {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  border: 1px solid var(--pws-outline-variant);
+  border-radius: 0.5rem;
+
+  > div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-sm);
+  }
+
+  p {
+    margin: 0;
+    color: var(--pws-on-surface-variant);
+    font: var(--font-body-sm);
+  }
+}
+
+.timesheet-approval__drawer-actions {
+  border-top: 1px solid var(--pws-outline-variant);
+}

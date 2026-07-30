@@ -1,13 +1,14 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -42,6 +43,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditAccountComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -60,8 +63,6 @@ export class AddEditAccountComponent {
   protected readonly catalogLoading = signal(true);
   protected readonly saving = signal(false);
   protected readonly nextCodeLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
-
   protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
   protected readonly parentLookup = signal<AccountLookupDto[]>([]);
@@ -146,6 +147,12 @@ export class AddEditAccountComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessPage()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('accountForm.noPermission'), 'add-edit-account-perm-0');
+      }
+    });
+
     const pid = this.route.snapshot.paramMap.get('publicId');
     const isNew = this.route.snapshot.url.some((s) => s.path === 'new');
     this.isCreate.set(isNew || !pid);
@@ -350,7 +357,6 @@ export class AddEditAccountComponent {
     if (!this.hasSavePermission()) {
       return;
     }
-    this.error.set(null);
     if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;

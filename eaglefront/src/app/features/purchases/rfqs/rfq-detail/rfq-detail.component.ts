@@ -1,5 +1,8 @@
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -25,6 +28,8 @@ import { RfqsService } from '../../../../core/purchases/rfqs.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RfqDetailComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly api = inject(RfqsService);
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
@@ -34,15 +39,19 @@ export class RfqDetailComponent {
   protected readonly RfqStatus = RfqStatus;
 
   protected readonly loading = signal(true);
-  protected readonly actionBusy = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly message = signal<string | null>(null);
+  protected readonly actionBusy = signal(false);  protected readonly message = signal<string | null>(null);
   protected readonly detail = signal<RfqDetailDto | null>(null);
 
   protected readonly responseSupplierId = signal('');
   protected readonly linePrices = signal<Record<string, number>>({});
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('rfqDetail.noPermission'), 'rfq-detail-perm-0');
+      }
+    });
+
     const id = this.route.snapshot.paramMap.get('publicId');
     if (id) this.load(id);
   }
@@ -140,9 +149,7 @@ export class RfqDetailComponent {
       this.error.set(this.i18n.translate('rfqDetail.pricesRequired'));
       return;
     }
-    this.actionBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.actionBusy.set(true);    this.api
       .submitSupplierQuotation({
         rfqPublicId: d.publicId,
         supplierPartnerPublicId: supplierId,
@@ -166,9 +173,7 @@ export class RfqDetailComponent {
   protected selectWinner(quotePublicId: string): void {
     const d = this.detail();
     if (!d) return;
-    this.actionBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.actionBusy.set(true);    this.api
       .selectWinner(d.publicId, quotePublicId)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
@@ -187,9 +192,7 @@ export class RfqDetailComponent {
   protected convertToPo(): void {
     const d = this.detail();
     if (!d) return;
-    this.actionBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.actionBusy.set(true);    this.api
       .convertToPurchaseOrder(d.publicId)
       .pipe(
         takeUntilDestroyed(this.destroyRef),

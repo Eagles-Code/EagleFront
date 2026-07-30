@@ -1,13 +1,15 @@
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
@@ -54,6 +56,8 @@ const PRODUCT_SEARCH_DEBOUNCE_MS = 300;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventoryItemLedgerComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly ledgerApi = inject(InventoryItemLedgerService);
   private readonly productsApi = inject(ProductsService);
@@ -87,7 +91,6 @@ export class InventoryItemLedgerComponent extends BaseReportComponent {
   protected readonly appliedToDate = signal('');
 
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly hasLoaded = signal(false);
 
   protected readonly balance = signal<InventoryBalanceListItemDto | null>(null);
@@ -234,6 +237,12 @@ export class InventoryItemLedgerComponent extends BaseReportComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('inventoryItemLedger.noPermission'), 'inventory-item-ledger-perm-0');
+      }
+    });
+
     super();
     this.loadRequest
       .pipe(
@@ -249,7 +258,6 @@ export class InventoryItemLedgerComponent extends BaseReportComponent {
             return EMPTY;
           }
           this.loading.set(true);
-          this.error.set(null);
           return this.ledgerApi
             .load({
               warehousePublicId: wh,

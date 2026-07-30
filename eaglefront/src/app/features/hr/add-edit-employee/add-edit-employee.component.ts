@@ -1,14 +1,14 @@
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
-import {
-  ChangeDetectionStrategy,
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ViewChild,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -72,6 +72,9 @@ const EMPLOYEE_FORM_TABS: ReadonlyArray<{ id: EmployeeFormTabId; labelKey: strin
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditEmployeeComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   @ViewChild(EmployeeContactsTabComponent) private contactsTab?: EmployeeContactsTabComponent;
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -92,10 +95,7 @@ export class AddEditEmployeeComponent {
   protected readonly catalogLoading = signal(true);
   protected readonly detailLoading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly showFieldErrors = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
-  protected readonly isCreate = signal(true);
+  protected readonly showFieldErrors = signal(false);  protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
   protected readonly activeTab = signal<EmployeeFormTabId>('general');
 
@@ -140,6 +140,15 @@ export class AddEditEmployeeComponent {
   );
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessPage()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('employeeForm.noPermission'), 'add-edit-employee-perm-0');
+      }
+      if (!this.tabsEnabled()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('employeeForm.tabsDisabledHint'), 'add-edit-employee-perm-1');
+      }
+    });
+
     const tab = this.route.snapshot.queryParamMap.get('tab') as EmployeeFormTabId | null;
     if (tab && TAB_IDS.includes(tab)) {
       this.activeTab.set(tab);
@@ -229,19 +238,13 @@ export class AddEditEmployeeComponent {
   }
 
   protected onDocumentsUploaded(): void {
-    this.success.set(this.i18n.translate('employeeDocuments.uploadSuccess'));
-    this.error.set(null);
-  }
+    this.success.set(this.i18n.translate('employeeDocuments.uploadSuccess'));  }
 
   protected onDocumentsUploadFailed(message: string): void {
-    this.error.set(message);
-    this.success.set(null);
-  }
+    this.error.set(message);  }
 
   protected onContactsSaved(): void {
-    this.success.set(this.i18n.translate('employeeContacts.saveSuccess'));
-    this.error.set(null);
-  }
+    this.success.set(this.i18n.translate('employeeContacts.saveSuccess'));  }
 
   protected onSalaryDataChanged(): void {
     const pid = this.publicId();
@@ -251,17 +254,12 @@ export class AddEditEmployeeComponent {
   }
 
   protected onContactsSaveFailed(message: string): void {
-    this.error.set(message);
-    this.success.set(null);
-  }
+    this.error.set(message);  }
 
   private saveGeneral(): void {
     if (!this.hasSavePermission()) {
       return;
-    }
-    this.success.set(null);
-    this.error.set(null);
-    if (this.form.invalid) {
+    }    if (this.form.invalid) {
       this.showFieldErrors.set(true);
       this.form.markAllAsTouched();
       return;

@@ -1,14 +1,14 @@
-import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
+import {createToastErrorSignal, createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { HttpClient } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
@@ -59,6 +59,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PurchaseInvoiceDetailComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -69,9 +71,7 @@ export class PurchaseInvoiceDetailComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(true);
-  protected readonly actionBusy = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly message = createTransientMessageSignal();
+  protected readonly actionBusy = signal(false);  protected readonly message = createTransientMessageSignal();
   protected readonly detail = signal<PurchaseInvoiceDetailDto | null>(null);
   protected readonly postModalOpen = signal(false);
   protected readonly attachmentUploadBusy = signal(false);
@@ -92,6 +92,12 @@ export class PurchaseInvoiceDetailComponent {
   protected readonly settlementTermsLabelKey = settlementTermsLabelKey;
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('purchaseInvoiceManagement.noPermission'), 'purchase-invoice-detail-perm-0');
+      }
+    });
+
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
   }
 
@@ -235,9 +241,7 @@ export class PurchaseInvoiceDetailComponent {
   protected onAttachmentUpload(file: File): void {
     const d = this.detail();
     if (!d || !this.canEditAttachments() || !this.hasEditPermission()) return;
-    this.attachmentUploadBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.attachmentUploadBusy.set(true);    this.api
       .uploadAttachment(d.publicId, file, file.name)
       .pipe(finalize(() => this.attachmentUploadBusy.set(false)))
       .subscribe({
@@ -249,9 +253,7 @@ export class PurchaseInvoiceDetailComponent {
   protected onAttachmentDelete(attachmentPublicId: string): void {
     const d = this.detail();
     if (!d || !this.canEditAttachments() || !this.hasEditPermission()) return;
-    this.attachmentUploadBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.attachmentUploadBusy.set(true);    this.api
       .deleteAttachment(d.publicId, attachmentPublicId)
       .pipe(finalize(() => this.attachmentUploadBusy.set(false)))
       .subscribe({
@@ -279,9 +281,7 @@ export class PurchaseInvoiceDetailComponent {
     action: () => ReturnType<PurchaseInvoicesService['post']>,
     successKey: string,
   ): void {
-    this.actionBusy.set(true);
-    this.error.set(null);
-    action()
+    this.actionBusy.set(true);    action()
       .pipe(finalize(() => this.actionBusy.set(false)))
       .subscribe({
         next: () => {
@@ -298,9 +298,7 @@ export class PurchaseInvoiceDetailComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-    this.api
+    this.loading.set(true);    this.api
       .getByPublicId(publicId)
       .pipe(
         catchError((err) => {

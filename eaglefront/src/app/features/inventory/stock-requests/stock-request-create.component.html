@@ -1,9 +1,5 @@
 <div class="itf-page">
-  @if (!canCreate()) {
-    <div class="itf-banner itf-banner--warn" role="status">
-      {{ 'stockRequestForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canCreate()) {  } @else {
     <div class="itf-top-bar">
       <nav class="itf-breadcrumb" aria-label="Breadcrumb">
         <a routerLink="/app/inventory-warehouses">{{ 'stockRequestForm.breadcrumbWarehouses' | translate }}</a>
@@ -28,13 +24,7 @@
       <h1 class="itf-page-title">{{ 'stockRequestForm.pageTitle' | translate }}</h1>
       <p class="itf-page-subtitle">{{ 'stockRequestForm.pageSubtitle' | translate }}</p>
     </header>
-
-    @if (error()) {
-      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (hasUnsavedChanges() && !loading()) {
-      <div class="itf-banner itf-banner--info" role="status">{{ 'stockRequestForm.pendingSaveHint' | translate }}</div>
-    }
+    @if (hasUnsavedChanges() && !loading()) {    }
 
     @if (loading()) {
       <p class="itf-loading">{{ 'stockRequestForm.loading' | translate }}</p>

@@ -1,3 +1,5 @@
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -9,7 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { forkJoin } from 'rxjs';
+import { forkJoin, switchMap } from 'rxjs';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type {
@@ -20,7 +22,10 @@ import { ProjectTimesheetApprovalStatus } from '../../../core/models/project.mod
 import { MyTimesheetsService } from '../../../core/projects/my-timesheets.service';
 import { ProjectTasksService } from '../../../core/projects/project-tasks.service';
 import { TimesheetEntrySaveService } from '../../../core/projects/timesheet-entry-save.service';
-import { roundHoursToNearestMinute } from '../../../core/projects/timesheet-hours.util';
+import {
+  formatHoursAsHhMm,
+  roundHoursToNearestMinute,
+} from '../../../core/projects/timesheet-hours.util';
 import { TimesheetTimerService } from '../../../core/projects/timesheet-timer.service';
 import { ProjectTimesheetsService } from '../../../core/projects/project-timesheets.service';
 import {
@@ -54,6 +59,9 @@ interface TimesheetGridRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MyTimesheetEntryComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
@@ -65,8 +73,6 @@ export class MyTimesheetEntryComponent {
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
   protected readonly tasks = signal<MyProjectTaskListItemDto[]>([]);
   protected readonly entries = signal<MyProjectTimesheetEntryDto[]>([]);
   protected readonly employeePublicId = signal<string | null>(null);
@@ -213,8 +219,6 @@ export class MyTimesheetEntryComponent {
   }
 
   protected startTimer(): void {
-    this.error.set(null);
-    this.success.set(null);
     const taskPublicId = this.timerTaskPublicId().trim();
     const row = this.gridRows().find((r) => r.taskPublicId === taskPublicId);
     const employeePublicId = this.employeePublicId();
@@ -234,30 +238,117 @@ export class MyTimesheetEntryComponent {
   }
 
   protected stopTimer(): void {
-    this.error.set(null);
-    this.success.set(null);
-    const active = this.timer.active();
-    if (!active) {
-      return;
-    }
-    const hours = this.timer.stop();
-    const employeePublicId = this.employeePublicId() ?? active.employeePublicId;
-    if (hours <= 0 || !employeePublicId) {
-      return;
-    }
-    this.persistHours(
-      active.projectPublicId,
-      active.taskPublicId,
-      this.today,
-      hours,
-      employeePublicId,
-      true,
-      'myTimesheet.timerSubmitted',
-    );
+    this.timer.stop();
   }
 
   protected cancelTimer(): void {
     this.timer.cancel();
+  }
+
+  protected discardTimerReview(): void {
+    this.timer.clearReview();
+  }
+
+  protected confirmTimerReview(): void {
+    const review = this.timer.pendingReview();
+    if (!review) {
+      return;
+    }
+    const hours = this.timer.reviewHours();
+    if (hours <= 0) {
+      this.error.set(this.i18n.translate('myTimesheet.errorInvalidTimeRange'));
+      return;
+    }
+    const employeePublicId = this.employeePublicId() ?? review.employeePublicId;
+    if (!employeePublicId) {
+      return;
+    }
+
+    this.saving.set(true);
+    this.error.set(null);
+
+    if (review.savedEntryPublicId && review.lastSavedHours != null) {
+      const entry = this.entries().find((e) => e.publicId === review.savedEntryPublicId);
+      const currentHours = entry?.hours ?? review.lastSavedHours;
+      const nextHours = roundHoursToNearestMinute(
+        Math.min(24, currentHours - review.lastSavedHours + hours),
+      );
+      if (nextHours <= 0) {
+        this.saving.set(false);
+        this.error.set(this.i18n.translate('myTimesheet.errorInvalidTimeRange'));
+        return;
+      }
+
+      this.timesheetsApi
+        .update(review.projectPublicId, review.savedEntryPublicId, {
+          taskPublicId: review.taskPublicId,
+          workDate: review.workDate,
+          hours: nextHours,
+          overtimeHours: 0,
+          costRate: 0,
+          billingRate: 0,
+          isBillable: true,
+        })
+        .pipe(
+          switchMap(() =>
+            this.timesheetsApi.submit(review.projectPublicId, review.savedEntryPublicId!),
+          ),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe({
+          next: () => {
+            this.saving.set(false);
+            this.timer.markReviewSaved(review.savedEntryPublicId!, hours);
+            this.success.set(this.i18n.translate('myTimesheet.timerSavedCanEdit'));
+            this.load();
+          },
+          error: (err) => {
+            this.saving.set(false);
+            this.error.set(resolveMyTimesheetError(err, this.i18n));
+          },
+        });
+      return;
+    }
+
+    this.saveApi
+      .saveHours({
+        projectPublicId: review.projectPublicId,
+        taskPublicId: review.taskPublicId,
+        employeePublicId,
+        workDate: review.workDate,
+        hours,
+        additive: true,
+        autoSubmit: true,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (publicId) => {
+          this.saving.set(false);
+          this.timer.markReviewSaved(publicId, hours);
+          this.success.set(this.i18n.translate('myTimesheet.timerSavedCanEdit'));
+          this.load();
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.error.set(resolveMyTimesheetError(err, this.i18n));
+        },
+      });
+  }
+
+  protected timerReviewSaveLabel(): string {
+    return this.i18n.translate(
+      this.timer.isReviewSaved() ? 'myTimesheet.timerUpdate' : 'myTimesheet.timerConfirmSave',
+    );
+  }
+
+  protected timerReviewDiscardLabel(): string {
+    return this.i18n.translate(
+      this.timer.isReviewSaved() ? 'myTimesheet.timerDone' : 'myTimesheet.timerDiscard',
+    );
+  }
+
+  protected timerReviewHoursLabel(): string {
+    return formatHoursAsHhMm(this.timer.reviewHours(), this.lang());
   }
 
   protected onCellChange(taskPublicId: string, date: string, rawValue: string): void {
@@ -293,7 +384,6 @@ export class MyTimesheetEntryComponent {
       return;
     }
     this.saving.set(true);
-    this.error.set(null);
     let pending = drafts.length;
     for (const entry of drafts) {
       this.timesheetsApi
@@ -317,7 +407,6 @@ export class MyTimesheetEntryComponent {
 
   protected load(): void {
     this.loading.set(true);
-    this.error.set(null);
     const weekStart = this.formatLocalDate(this.weekStart());
     forkJoin({
       tasks: this.tasksApi.listMyTasks(),
@@ -366,9 +455,6 @@ export class MyTimesheetEntryComponent {
     }
 
     this.saving.set(true);
-    this.error.set(null);
-    this.success.set(null);
-
     this.saveApi
       .saveHours({
         projectPublicId,

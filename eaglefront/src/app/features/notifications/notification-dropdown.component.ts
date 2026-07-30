@@ -1,3 +1,4 @@
+import { ToastService } from '../../core/ui/toast.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -38,6 +39,7 @@ import {
   },
 })
 export class NotificationDropdownComponent {
+  private readonly toast = inject(ToastService);
   private readonly api = inject(NotificationsService);
   private readonly events = inject(NotificationEventsService);
   private readonly router = inject(Router);
@@ -50,7 +52,6 @@ export class NotificationDropdownComponent {
 
   protected readonly lang = this.i18n.lang;
   protected readonly loading = signal(false);
-  protected readonly errorMessage = signal<string | null>(null);
   protected readonly items = signal<UserNotificationDto[]>([]);
   protected readonly actionBusy = signal(false);
 
@@ -88,13 +89,12 @@ export class NotificationDropdownComponent {
 
   private load(): void {
     this.loading.set(true);
-    this.errorMessage.set(null);
     this.api
       .getTop()
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (rows) => this.items.set(rows),
-        error: (err) => this.errorMessage.set(resolveApiError(err, this.i18n)),
+        error: (err) => this.toast.error(resolveApiError(err, this.i18n)),
       });
   }
 
@@ -132,7 +132,7 @@ export class NotificationDropdownComponent {
       .pipe(finalize(() => this.actionBusy.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => this.load(),
-        error: (err) => this.errorMessage.set(resolveApiError(err, this.i18n)),
+        error: (err) => this.toast.error(resolveApiError(err, this.i18n)),
       });
   }
 

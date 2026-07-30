@@ -1,9 +1,4 @@
-<div class="mwc-page">
-  @if (!hasViewPermission()) {
-    <div class="mwc-banner mwc-banner--warn" role="status">
-      {{ 'manufacturingWorkCenterManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="mwc-page">    @if (hasViewPermission()) {
     <header class="mwc-masthead">
       <div>
         <p class="mwc-masthead__breadcrumb">{{ 'manufacturingWorkCenterManagement.breadcrumb' | translate }}</p>
@@ -30,11 +25,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mwc-banner mwc-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="mwc-summary">
       <section class="surface-card mwc-process-card">
         <div class="mwc-process-card__icon">
@@ -217,9 +207,7 @@
         </button>
       </header>
 
-      @if (importError()) {
-        <div class="mwc-banner mwc-banner--error" role="alert">{{ importError() }}</div>
-      }
+      @if (importError()) {      }
 
       @if (importResult(); as result) {
         <div class="mwc-import-result">

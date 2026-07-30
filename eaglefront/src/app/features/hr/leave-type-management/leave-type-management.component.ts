@@ -1,12 +1,13 @@
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject } from 'rxjs';
@@ -32,6 +33,8 @@ export type LeaveTypePaidFilter = 'all' | 'paid' | 'unpaid';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LeaveTypeManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(LeaveTypesService);
@@ -47,9 +50,7 @@ export class LeaveTypeManagementComponent {
   protected readonly paidFilter = signal<LeaveTypePaidFilter>('all');
   protected readonly pageIndex = signal(0);
 
-  protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<LeaveTypeListItemDto[]>([]);
+  protected readonly loading = signal(false);  protected readonly rows = signal<LeaveTypeListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
@@ -81,15 +82,19 @@ export class LeaveTypeManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('leaveTypeManagement.noPermission'), 'leave-type-management-perm-0');
+      }
+    });
+
     this.listRequest
       .pipe(
         switchMap(() => {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);
-          this.error.set(null);
-          return this.api
+          this.loading.set(true);          return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,

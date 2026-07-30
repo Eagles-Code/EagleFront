@@ -1,15 +1,15 @@
-import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
   ViewChild,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators, type AbstractControl } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -118,6 +118,9 @@ function newLocalLineId(): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditPurchaseRequestComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   @ViewChild('productSearchInput') private productSearchInput?: ElementRef<HTMLInputElement>;
 
   private readonly router = inject(Router);
@@ -143,10 +146,7 @@ export class AddEditPurchaseRequestComponent {
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly addingLine = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
-  protected readonly isCreate = signal(true);
+  protected readonly addingLine = signal(false);  protected readonly isCreate = signal(true);
   protected readonly requestPublicId = signal<string | null>(null);
   protected readonly documentNo = signal('');
   protected readonly rowVersion = signal<string | null>(null);
@@ -262,6 +262,12 @@ export class AddEditPurchaseRequestComponent {
   protected readonly totalItems = computed(() => this.lines().length);
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessPage()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('purchaseRequestForm.noPermission'), 'add-edit-purchase-request-perm-0');
+      }
+    });
+
     const pid = this.route.snapshot.paramMap.get('publicId');
     const isNew = this.route.snapshot.url.some((s) => s.path === 'new');
     this.isCreate.set(isNew || !pid);
@@ -384,10 +390,7 @@ export class AddEditPurchaseRequestComponent {
       return;
     }
 
-    this.saving.set(true);
-    this.error.set(null);
-    this.success.set(null);
-    const payload = this.buildPayload();
+    this.saving.set(true);    const payload = this.buildPayload();
 
     if (this.isCreate()) {
       this.api

@@ -1,9 +1,4 @@
-<div class="am-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="am-banner am-banner--warn" role="status">
-      {{ 'attendanceManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="am-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="am-masthead">
       <div class="am-masthead__intro">
         <h1 class="am-masthead__title">{{ 'attendanceManagement.pageTitle' | translate }}</h1>
@@ -41,20 +36,8 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="am-banner am-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (warnTruncated()) {
-      <div class="am-banner am-banner--warn" role="status">
-        {{ 'attendanceManagement.warnManyRecords' | translate: { count: maxClientRecords } }}
-      </div>
-    }
-    @if (leaveMergeCount() > 0) {
-      <div class="am-banner am-banner--info" role="status">
-        {{ 'attendanceManagement.leaveMergeHint' | translate: { count: leaveMergeCount() } }}
-      </div>
-    }
+    @if (warnTruncated()) {    }
+    @if (leaveMergeCount() > 0) {    }
 
     <div class="surface-card am-filters">
       <div class="am-filters__row">

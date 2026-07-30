@@ -1,9 +1,4 @@
-<div class="dm-page">
-  @if (!hasViewPermission()) {
-    <div class="dm-banner dm-banner--warn" role="status">
-      {{ 'departmentManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="dm-page">    @if (hasViewPermission()) {
     <header class="dm-masthead">
       <div class="dm-masthead__intro">
         <h1 class="dm-masthead__title">{{ 'departmentManagement.pageTitle' | translate }}</h1>
@@ -21,11 +16,6 @@
         {{ 'departmentManagement.addDepartment' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="dm-banner dm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="dm-stats" role="group" [attr.aria-label]="'departmentManagement.statsAria' | translate">
       <div class="surface-card dm-stat">
         <div class="dm-stat__icon-wrap">

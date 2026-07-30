@@ -1,14 +1,15 @@
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -45,7 +46,6 @@ import type { UnitLookupItem } from '../../../core/models/unit.model';
 import type { WorkCenterListItemDto } from '../../../core/manufacturing/work-center.model';
 import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
 import { ProductsService } from '../../../core/products/products.service';
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
 import { UnitsService } from '../../../core/units/units.service';
 import {
   createDraftRoutingOperation,
@@ -95,6 +95,9 @@ function newLocalId(): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditBomComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -117,9 +120,6 @@ export class AddEditBomComponent {
   protected readonly showFieldErrors = signal(false);
   protected readonly saving = signal(false);
   protected readonly actionBusy = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
-
   protected readonly isCreate = signal(true);
   protected readonly isEditMode = signal(false);
   protected readonly publicId = signal<string | null>(null);
@@ -258,6 +258,12 @@ export class AddEditBomComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessPage()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('manufacturingBomForm.noPermission'), 'add-edit-bom-perm-0');
+      }
+    });
+
     afterNextRender(() => this.bootstrap());
 
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -528,7 +534,6 @@ export class AddEditBomComponent {
     }
 
     this.saving.set(true);
-    this.error.set(null);
     const payload = this.buildPayload();
 
     const req$ = this.isCreate()
@@ -714,7 +719,6 @@ export class AddEditBomComponent {
 
   private loadDetail(id: string): void {
     this.detailLoading.set(true);
-    this.error.set(null);
     this.bomsApi
       .getByPublicId(id)
       .pipe(finalize(() => this.detailLoading.set(false)), takeUntilDestroyed(this.destroyRef))

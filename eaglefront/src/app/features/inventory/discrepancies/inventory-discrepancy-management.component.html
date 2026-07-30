@@ -1,20 +1,10 @@
-<div class="itm-page">
-  @if (!hasViewPermission()) {
-    <div class="itm-banner itm-banner--warn" role="status">
-      {{ 'inventoryDiscrepancyManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="itm-page">    @if (hasViewPermission()) {
     <header class="itm-masthead">
       <div class="itm-masthead__intro">
         <h1 class="itm-title">{{ 'inventoryDiscrepancyManagement.pageTitle' | translate }}</h1>
         <p class="itm-subtitle">{{ 'inventoryDiscrepancyManagement.pageDescription' | translate }}</p>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="itm-banner itm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="itm-stats" aria-label="ملخص الفروقات">
       <article class="itm-stat-card itm-stat-card--drafts">
         <div class="itm-stat-card__icon-badge" aria-hidden="true">

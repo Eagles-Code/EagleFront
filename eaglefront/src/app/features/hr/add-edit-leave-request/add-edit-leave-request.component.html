@@ -1,17 +1,10 @@
 <div class="alr-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasCreatePermission()) {
-    <div class="alr-banner alr-banner--warn">{{ 'leaveRequests.noCreatePermission' | translate }}</div>
-  } @else {
+  @if (!hasCreatePermission()) {  } @else {
     <header class="alr-header">
       <p>{{ 'leaveRequests.moduleTitle' | translate }}</p>
       <h1>{{ 'leaveRequestForm.pageTitle' | translate }}</h1>
       <span>{{ 'leaveRequestForm.pageDescription' | translate }}</span>
     </header>
-
-    @if (error()) {
-      <div class="alr-banner alr-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <main class="alr-layout">
       <section class="surface-card alr-form">
         @if (loading()) {

@@ -1,13 +1,13 @@
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
-import {
-  ChangeDetectionStrategy,
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
@@ -42,6 +42,9 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrApprovalsComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly HR_REQUEST_TYPE = HR_REQUEST_TYPE;
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
@@ -53,8 +56,6 @@ export class HrApprovalsComponent {
 
   protected readonly pageSize = 10;
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
   protected readonly allRows = signal<HrApprovalRow[]>([]);
   protected readonly pageIndex = signal(0);
   protected readonly search = signal('');
@@ -129,6 +130,12 @@ export class HrApprovalsComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('hrApprovals.noPermission'), 'hr-approvals-perm-0');
+      }
+    });
+
     this.refresh$
       .pipe(
         switchMap(() => {
@@ -145,7 +152,6 @@ export class HrApprovalsComponent {
             return EMPTY;
           }
           this.loading.set(true);
-          this.error.set(null);
           const hr$ =
             source === 'leave-request'
               ? of({ items: [], totalCount: 0 })
@@ -271,7 +277,6 @@ export class HrApprovalsComponent {
       return;
     }
     this.busyId.set(row.publicId);
-    this.success.set(null);
     const req =
       row.source === 'leave-request'
         ? this.leaveApi.approve(row.publicId)
@@ -311,7 +316,6 @@ export class HrApprovalsComponent {
       return;
     }
     this.busyId.set(row.publicId);
-    this.success.set(null);
     const req =
       row.source === 'leave-request'
         ? this.leaveApi.reject(row.publicId)

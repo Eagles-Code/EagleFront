@@ -1,4 +1,6 @@
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -143,6 +145,7 @@ interface PendingAddContext {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SalesPosComponent {
+  private readonly toast = inject(ToastService);
   protected readonly SalesSettlementTerms = SalesSettlementTerms;
   protected readonly SalesInvoicePaymentMethod = SalesInvoicePaymentMethod;
   protected readonly i18n = inject(I18nService);
@@ -168,8 +171,7 @@ export class SalesPosComponent {
 
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
-  protected readonly error = createTransientMessageSignal();
-  protected readonly success = createTransientMessageSignal();
+  protected readonly error = createToastErrorSignal();
   protected readonly sequenceSetupRequired = signal(false);
 
   protected readonly branchPublicId = signal('');
@@ -243,6 +245,12 @@ export class SalesPosComponent {
 
   constructor() {
     effect(() => {
+      if (!this.hasPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('salesPos.noPermission'), 'sales-pos-perm-0');
+      }
+    });
+
+    effect(() => {
       if (this.settlementTerms() === SalesSettlementTerms.Cash) {
         this.paidAmount.set(this.totals().netTotal);
       }
@@ -295,12 +303,11 @@ export class SalesPosComponent {
 
   private setError(err: unknown, fallbackKey: string): void {
     this.sequenceSetupRequired.set(isSalesSequenceConfigurationError(err));
-    this.error.set(resolveSalesInvoiceError(err, this.i18n, fallbackKey));
+    this.toast.error(resolveSalesInvoiceError(err, this.i18n, fallbackKey));
   }
 
   private clearError(): void {
     this.sequenceSetupRequired.set(false);
-    this.error.set(null);
   }
 
   protected hasPermission(): boolean {
@@ -343,12 +350,12 @@ export class SalesPosComponent {
     const shift = this.shift();
     if (!shift || this.cartLines().length) {
       if (this.cartLines().length) {
-        this.error.set(this.i18n.translate('salesPos.errors.clearCartBeforeCloseShift'));
+        this.toast.error(this.i18n.translate('salesPos.errors.clearCartBeforeCloseShift'));
       }
       return;
     }
     if (this.draft()) {
-      this.error.set(this.i18n.translate('salesPos.errors.saveOrSuspendBeforeCloseShift'));
+      this.toast.error(this.i18n.translate('salesPos.errors.saveOrSuspendBeforeCloseShift'));
       return;
     }
     this.busy.set(true);
@@ -364,7 +371,7 @@ export class SalesPosComponent {
       .subscribe(() => {
         this.shift.set(null);
         this.warehousePublicId.set('');
-        this.success.set(this.i18n.translate('salesPos.closeShiftSuccess'));
+        this.toast.success(this.i18n.translate('salesPos.closeShiftSuccess'));
         this.showShiftModal.set(true);
       });
   }
@@ -505,7 +512,7 @@ export class SalesPosComponent {
 
   protected addProductFromGrid(p: ProductListItemDto): void {
     if (!this.shift()) {
-      this.error.set(this.i18n.translate('salesPos.errors.shiftRequired'));
+      this.toast.error(this.i18n.translate('salesPos.errors.shiftRequired'));
       return;
     }
     void this.addProduct(p.publicId, null, p.baseUnitPublicId ?? '', p.salePrice, 1);
@@ -514,7 +521,6 @@ export class SalesPosComponent {
   protected saveDraft(): void {
     if (!this.validateForSave()) return;
     this.busy.set(true);
-    this.success.set(null);
     this.clearError();
     this.persistCart()
       .pipe(
@@ -531,19 +537,19 @@ export class SalesPosComponent {
 
   protected openPayment(): void {
     if (!this.hasApprovePermission()) {
-      this.error.set(this.i18n.translate('salesPos.errors.approveRequired'));
+      this.toast.error(this.i18n.translate('salesPos.errors.approveRequired'));
       return;
     }
     if (!this.cartLines().length) {
-      this.error.set(this.i18n.translate('salesPos.errors.emptyCart'));
+      this.toast.error(this.i18n.translate('salesPos.errors.emptyCart'));
       return;
     }
     if (this.isDirty() || !this.draft()) {
-      this.error.set(this.i18n.translate('salesPos.errors.saveRequiredForPay'));
+      this.toast.error(this.i18n.translate('salesPos.errors.saveRequiredForPay'));
       return;
     }
     if (this.showWalletPicker() && !this.paymentElectronicWalletPublicId().trim()) {
-      this.error.set(this.i18n.translate('paymentMethod.validationWalletRequired'));
+      this.toast.error(this.i18n.translate('paymentMethod.validationWalletRequired'));
       return;
     }
     this.showPaymentModal.set(true);
@@ -563,7 +569,7 @@ export class SalesPosComponent {
       )
       .subscribe(() => {
         this.resetSession();
-        this.success.set(this.i18n.translate('salesPos.suspended'));
+        this.toast.success(this.i18n.translate('salesPos.suspended'));
       });
   }
 
@@ -572,7 +578,7 @@ export class SalesPosComponent {
     this.shiftsApi.open(payload).pipe(
       finalize(() => this.busy.set(false)),
       catchError((err) => {
-        this.error.set(resolveSalesInvoiceError(err, this.i18n, 'salesPos.errors.shiftOpenFailed'));
+        this.toast.error(resolveSalesInvoiceError(err, this.i18n, 'salesPos.errors.shiftOpenFailed'));
         return EMPTY;
       }),
     ).subscribe((shift) => {
@@ -599,13 +605,13 @@ export class SalesPosComponent {
         ),
         finalize(() => this.busy.set(false)),
         catchError((err) => {
-          this.error.set(resolveSalesInvoiceError(err, this.i18n, 'salesPos.errors.postFailed'));
+          this.toast.error(resolveSalesInvoiceError(err, this.i18n, 'salesPos.errors.postFailed'));
           return EMPTY;
         }),
       )
       .subscribe(() => {
         this.showPaymentModal.set(false);
-        this.success.set(this.i18n.translate('salesPos.paymentSuccess'));
+        this.toast.success(this.i18n.translate('salesPos.paymentSuccess'));
         this.resetSession();
         this.barcodeInput()?.nativeElement.focus();
       });
@@ -633,7 +639,7 @@ export class SalesPosComponent {
     const branchId = this.auth.getSessionBranchPublicId()?.trim() ?? '';
     this.branchPublicId.set(branchId);
     if (!branchId) {
-      this.error.set(this.i18n.translate('salesPos.errors.branchRequired'));
+      this.toast.error(this.i18n.translate('salesPos.errors.branchRequired'));
       this.loading.set(false);
       return;
     }
@@ -643,7 +649,7 @@ export class SalesPosComponent {
       shift: this.shiftsApi.getCurrent(branchId).pipe(
         catchError((err: unknown) => {
           if (err instanceof HttpErrorResponse && err.status === 404) {
-            this.error.set(
+            this.toast.error(
               resolveSalesInvoiceError(err, this.i18n, 'salesPos.errors.shiftApiUnavailable'),
             );
           }
@@ -720,7 +726,7 @@ export class SalesPosComponent {
   private scanBarcode(code: string): void {
     const warehouseId = this.warehousePublicId();
     if (!warehouseId) {
-      this.error.set(this.i18n.translate('salesPos.errors.warehouseRequired'));
+      this.toast.error(this.i18n.translate('salesPos.errors.warehouseRequired'));
       return;
     }
     this.busy.set(true);
@@ -729,7 +735,7 @@ export class SalesPosComponent {
       .pipe(
         finalize(() => this.busy.set(false)),
         catchError((err) => {
-          this.error.set(resolveSalesInvoiceError(err, this.i18n, 'salesPos.errors.scanFailed'));
+          this.toast.error(resolveSalesInvoiceError(err, this.i18n, 'salesPos.errors.scanFailed'));
           return EMPTY;
         }),
       )
@@ -737,7 +743,7 @@ export class SalesPosComponent {
         this.barcode.set('');
         this.barcodeInput()?.nativeElement.focus();
         if (scan.requiresVariantSelection) {
-          this.error.set(this.i18n.translate('salesPos.errors.variantRequired'));
+          this.toast.error(this.i18n.translate('salesPos.errors.variantRequired'));
           return;
         }
         const qty = scanDefaultQty(scan);
@@ -763,20 +769,20 @@ export class SalesPosComponent {
     scan?: ProductSaleScanResultDto,
   ): Promise<void> {
     if (!this.shift()) {
-      this.error.set(this.i18n.translate('salesPos.errors.shiftRequired'));
+      this.toast.error(this.i18n.translate('salesPos.errors.shiftRequired'));
       return;
     }
     if (!this.warehousePublicId()) {
-      this.error.set(this.i18n.translate('salesPos.errors.warehouseRequired'));
+      this.toast.error(this.i18n.translate('salesPos.errors.warehouseRequired'));
       return;
     }
     if (scan?.trackInventory && !scan.isLinkedToWarehouse) {
-      this.error.set(this.i18n.translate('salesPos.errors.productNotInWarehouse'));
+      this.toast.error(this.i18n.translate('salesPos.errors.productNotInWarehouse'));
       return;
     }
     const detail = await this.fetchProductDetail(productPublicId);
     if (!detail) {
-      this.error.set(this.i18n.translate('salesPos.errors.productNotFound'));
+      this.toast.error(this.i18n.translate('salesPos.errors.productNotFound'));
       return;
     }
     const resolvedUnitId =
@@ -785,7 +791,7 @@ export class SalesPosComponent {
       detail.baseUnitPublicId?.trim() ||
       '';
     if (!resolvedUnitId) {
-      this.error.set(this.i18n.translate('salesPos.errors.productNotFound'));
+      this.toast.error(this.i18n.translate('salesPos.errors.productNotFound'));
       return;
     }
     const unitPrice = fallbackPrice > 0 ? fallbackPrice : detail.salePrice;
@@ -866,11 +872,11 @@ export class SalesPosComponent {
       return requestedQty;
     }
     if (max <= 0) {
-      this.error.set(this.i18n.translate('salesPos.errors.noStockAvailable'));
+      this.toast.error(this.i18n.translate('salesPos.errors.noStockAvailable'));
       return null;
     }
     if (requestedQty > max) {
-      this.error.set(this.i18n.translate('salesPos.errors.qtyCappedToAvailable', { available: max }));
+      this.toast.error(this.i18n.translate('salesPos.errors.qtyCappedToAvailable', { available: max }));
       return max;
     }
     this.clearError();
@@ -885,7 +891,7 @@ export class SalesPosComponent {
   ): Promise<number | null> {
     const warehouseId = this.warehousePublicId();
     if (!warehouseId) {
-      this.error.set(this.i18n.translate('salesPos.errors.warehouseRequired'));
+      this.toast.error(this.i18n.translate('salesPos.errors.warehouseRequired'));
       return 0;
     }
     try {
@@ -929,7 +935,7 @@ export class SalesPosComponent {
       tracking.serialNumbers.length > 0 &&
       !assertSerialsNotUsed(tracking.serialNumbers, this.cartLines())
     ) {
-      this.error.set(this.i18n.translate('salesPos.trackingModal.serialDuplicate'));
+      this.toast.error(this.i18n.translate('salesPos.trackingModal.serialDuplicate'));
       return;
     }
     const qty = pending.tracking.hasSerial ? 1 : pending.qty;
@@ -972,7 +978,6 @@ export class SalesPosComponent {
 
   private markDirty(): void {
     this.isDirty.set(true);
-    this.success.set(null);
   }
 
   private resetSession(): void {
@@ -995,7 +1000,7 @@ export class SalesPosComponent {
   private completeSaveAndStartNew(invoicePublicId: string): void {
     const isDelivery = this.isDelivery();
     this.resetSession();
-    this.success.set(this.i18n.translate('salesPos.saveSuccess'));
+    this.toast.success(this.i18n.translate('salesPos.saveSuccess'));
     this.barcodeInput()?.nativeElement.focus();
 
     this.salesSettings
@@ -1014,31 +1019,31 @@ export class SalesPosComponent {
 
   private validateForSave(): boolean {
     if (!this.selectedCustomer()) {
-      this.error.set(this.i18n.translate('salesPos.errors.customerRequired'));
+      this.toast.error(this.i18n.translate('salesPos.errors.customerRequired'));
       return false;
     }
     if (!this.cartLines().length) {
-      this.error.set(this.i18n.translate('salesPos.errors.emptyCart'));
+      this.toast.error(this.i18n.translate('salesPos.errors.emptyCart'));
       return false;
     }
     if (!this.warehousePublicId()) {
-      this.error.set(this.i18n.translate('salesPos.errors.warehouseRequired'));
+      this.toast.error(this.i18n.translate('salesPos.errors.warehouseRequired'));
       return false;
     }
     if (!this.currencyPublicId()) {
-      this.error.set(this.i18n.translate('salesPos.errors.currencyRequired'));
+      this.toast.error(this.i18n.translate('salesPos.errors.currencyRequired'));
       return false;
     }
     if (this.includeTax() && !this.defaultTaxRate()) {
-      this.error.set(this.i18n.translate('salesInvoiceForm.validationTaxRequired'));
+      this.toast.error(this.i18n.translate('salesInvoiceForm.validationTaxRequired'));
       return false;
     }
     if (this.isDelivery() && !this.deliveryDriverId().trim()) {
-      this.error.set(this.i18n.translate('salesPos.errors.driverRequired'));
+      this.toast.error(this.i18n.translate('salesPos.errors.driverRequired'));
       return false;
     }
     if (hasDuplicateSerialsInLines(this.cartLines())) {
-      this.error.set(this.i18n.translate('salesPos.trackingModal.serialDuplicate'));
+      this.toast.error(this.i18n.translate('salesPos.trackingModal.serialDuplicate'));
       return false;
     }
     return true;
@@ -1050,7 +1055,7 @@ export class SalesPosComponent {
       tracking.serialNumbers.length > 0 &&
       !assertSerialsNotUsed(tracking.serialNumbers, this.cartLines())
     ) {
-      this.error.set(this.i18n.translate('salesPos.trackingModal.serialDuplicate'));
+      this.toast.error(this.i18n.translate('salesPos.trackingModal.serialDuplicate'));
       return false;
     }
     return true;

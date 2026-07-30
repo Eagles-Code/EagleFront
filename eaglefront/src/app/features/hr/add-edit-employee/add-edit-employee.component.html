@@ -1,7 +1,5 @@
 <div class="aee-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="aee-banner aee-banner--warn" role="status">{{ 'employeeForm.noPermission' | translate }}</div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="aee-masthead">
       <div class="aee-masthead__intro">
         <a
@@ -32,16 +30,7 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="aee-banner aee-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="aee-banner aee-banner--ok" role="status">{{ success() }}</div>
-    }
-    @if (!tabsEnabled()) {
-      <div class="aee-banner aee-banner--warn">{{ 'employeeForm.tabsDisabledHint' | translate }}</div>
-    }
+    @if (!tabsEnabled()) {    }
 
     <div class="surface-card aee-workspace">
       <nav class="aee-tabs" role="tablist">

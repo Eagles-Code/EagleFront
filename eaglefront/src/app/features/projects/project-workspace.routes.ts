@@ -44,6 +44,32 @@ export const PROJECT_WORKSPACE_ROUTES: Routes = [
       import('./my-timesheet-entry/my-timesheet-entry.component').then((m) => m.MyTimesheetEntryComponent),
   },
   {
+    path: 'timesheet-approval',
+    loadComponent: () =>
+      import('./timesheet-approval/timesheet-approval.component').then((m) => m.TimesheetApprovalComponent),
+  },
+  {
+    path: 'resource-capacity-planning',
+    loadComponent: () =>
+      import('./resource-capacity-planning/resource-capacity-planning.component').then(
+        (m) => m.ResourceCapacityPlanningComponent,
+      ),
+  },
+  {
+    path: 'budget-setup',
+    loadComponent: () =>
+      import('./project-budget-setup/project-budget-setup.component').then(
+        (m) => m.ProjectBudgetSetupComponent,
+      ),
+  },
+  {
+    path: 'budget-setup/:publicId',
+    loadComponent: () =>
+      import('./project-budget-setup/project-budget-setup.component').then(
+        (m) => m.ProjectBudgetSetupComponent,
+      ),
+  },
+  {
     path: ':publicId',
     loadComponent: () =>
       import('./project-workspace/project-workspace-shell/project-workspace-shell.component').then(

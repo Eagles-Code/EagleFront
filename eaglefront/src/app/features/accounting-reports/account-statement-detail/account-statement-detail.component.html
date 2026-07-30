@@ -1,7 +1,4 @@
-<div class="rep-page" [attr.data-locale]="lang()">
-  @if (!hasViewPermission()) {
-    <div class="rep-banner rep-banner--warn">{{ 'reportsHub.noPermission' | translate }}</div>
-  } @else {
+<div class="rep-page" [attr.data-locale]="lang()">    @if (hasViewPermission()) {
     <header class="rep-masthead">
       <div>
         <p><a class="rep-link" [routerLink]="summaryPath">{{ 'accountStatements.backToSummary' | translate }}</a></p>
@@ -25,11 +22,6 @@
         />
       </div>
     </header>
-
-    @if (error()) {
-      <div class="rep-banner rep-banner--error" role="alert">{{ error() }}</div>
-    }
-
     @if (loading()) {
       <p class="rep-muted">{{ 'accountStatements.loading' | translate }}</p>
     } @else if (report(); as r) {

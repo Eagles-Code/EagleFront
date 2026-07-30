@@ -1,9 +1,4 @@
-<div class="msd-page mpo-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="mpo-banner mpo-banner--warn" role="status">
-      {{ 'inventoryMrpShortageDashboard.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="msd-page mpo-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="msd-masthead mpo-masthead">
       <div>
         <p class="mpo-masthead__breadcrumb">{{ 'inventoryMrpShortageDashboard.breadcrumb' | translate }}</p>
@@ -27,11 +22,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mpo-banner mpo-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="msd-top-grid">
       <div class="surface-card msd-filters">
         <div class="msd-filters__grid">

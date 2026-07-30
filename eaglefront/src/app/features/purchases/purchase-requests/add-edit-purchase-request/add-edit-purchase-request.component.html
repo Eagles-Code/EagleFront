@@ -1,7 +1,5 @@
 <div class="itf-page">
-  @if (!canAccessPage()) {
-    <div class="itf-banner itf-banner--warn">{{ 'purchaseRequestForm.noPermission' | translate }}</div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <div class="itf-top-bar">
       <nav class="itf-breadcrumb" aria-label="مسار التنقل">
         <a routerLink="/app/purchases/requests">{{ 'purchaseRequestForm.breadcrumbList' | translate }}</a>
@@ -30,16 +28,7 @@
         <p class="prf-doc-no">#{{ documentNo() }}</p>
       }
     </header>
-
-    @if (error()) {
-      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="itf-banner itf-banner--ok" role="status">{{ success() }}</div>
-    }
-    @if (hasUnsavedChanges() && !loading()) {
-      <div class="itf-banner itf-banner--info" role="status">{{ 'purchaseRequestForm.pendingSaveHint' | translate }}</div>
-    }
+    @if (hasUnsavedChanges() && !loading()) {    }
 
     @if (loading()) {
       <p class="itf-loading">{{ 'purchaseRequestForm.loading' | translate }}</p>

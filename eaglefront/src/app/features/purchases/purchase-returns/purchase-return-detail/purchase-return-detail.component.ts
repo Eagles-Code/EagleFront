@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { HttpClient } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
@@ -51,6 +52,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PurchaseReturnDetailComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly PurchaseSettlementTerms = PurchaseSettlementTerms;
 
   protected readonly i18n = inject(I18nService);
@@ -62,9 +65,7 @@ export class PurchaseReturnDetailComponent {
   private readonly printExport = inject(PrintExportFacade);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
-  protected readonly detail = signal<PurchaseReturnDetailDto | null>(null);
+  protected readonly loading = signal(true);  protected readonly detail = signal<PurchaseReturnDetailDto | null>(null);
   protected readonly attachmentUploadBusy = signal(false);
   protected readonly attachmentDownloadBusyId = signal<string | null>(null);
 
@@ -78,6 +79,12 @@ export class PurchaseReturnDetailComponent {
   );
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('purchaseReturnManagement.noPermission'), 'purchase-return-detail-perm-0');
+      }
+    });
+
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
   }
 
@@ -183,9 +190,7 @@ export class PurchaseReturnDetailComponent {
   protected onAttachmentUpload(file: File): void {
     const d = this.detail();
     if (!d || !this.canEditAttachments() || !this.hasEditPermission()) return;
-    this.attachmentUploadBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.attachmentUploadBusy.set(true);    this.api
       .uploadAttachment(d.publicId, file, file.name)
       .pipe(
         finalize(() => this.attachmentUploadBusy.set(false)),
@@ -200,9 +205,7 @@ export class PurchaseReturnDetailComponent {
   protected onAttachmentDelete(attachmentPublicId: string): void {
     const d = this.detail();
     if (!d || !this.canEditAttachments() || !this.hasEditPermission()) return;
-    this.attachmentUploadBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.attachmentUploadBusy.set(true);    this.api
       .deleteAttachment(d.publicId, attachmentPublicId)
       .pipe(
         finalize(() => this.attachmentUploadBusy.set(false)),
@@ -238,9 +241,7 @@ export class PurchaseReturnDetailComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-    this.api
+    this.loading.set(true);    this.api
       .getByPublicId(publicId)
       .pipe(
         catchError((err) => {

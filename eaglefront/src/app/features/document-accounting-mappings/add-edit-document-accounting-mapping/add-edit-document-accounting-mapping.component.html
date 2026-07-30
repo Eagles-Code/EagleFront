@@ -1,20 +1,10 @@
 <div class="dam-form-page">
-  @if (!canAccessPage()) {
-    <div class="dam-banner dam-banner--warn">{{ 'documentAccountingMappingManagement.noPermission' | translate }}</div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="dam-form-masthead">
       <p><a routerLink="/app/document-accounting-mappings">{{ 'documentAccountingMappingForm.backToList' | translate }}</a></p>
       <h1>{{ 'documentAccountingMappingForm.pageTitle' | translate }}</h1>
       <p>{{ pageSubtitleKey() | translate }}</p>
     </header>
-
-    @if (error()) {
-      <div class="dam-banner dam-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="dam-banner dam-banner--success" role="status">{{ success() }}</div>
-    }
-
     @if (catalogLoading() || detailLoading()) {
       <p>{{ 'documentAccountingMappingForm.loading' | translate }}</p>
     } @else {

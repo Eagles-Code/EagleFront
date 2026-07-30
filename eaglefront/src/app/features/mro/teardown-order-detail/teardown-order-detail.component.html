@@ -1,11 +1,7 @@
 <div class="mro-detail-page">
-  @if (!hasViewPermission()) {
-    <div class="mro-banner mro-banner--warn">{{ 'teardownOrderDetail.noPermission' | translate }}</div>
-  } @else if (loading()) {
+  @if (!hasViewPermission()) {  } @else if (loading()) {
     <p class="mro-loading">{{ 'teardownOrderDetail.loading' | translate }}</p>
-  } @else if (!detail()) {
-    <div class="mro-banner mro-banner--error">{{ 'teardownOrderDetail.notFound' | translate }}</div>
-  } @else {
+  } @else if (!detail()) {  } @else {
     <nav class="mro-breadcrumb">
       <a routerLink="/app/mro/teardown-orders">{{ 'teardownOrderDetail.breadcrumbList' | translate }}</a>
       <span class="material-symbols-outlined" translate="no">chevron_left</span>
@@ -35,14 +31,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mro-banner mro-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="mro-banner mro-banner--info" role="status">{{ success() }}</div>
-    }
-
     <section class="mro-card">
       <h2>{{ 'teardownOrderDetail.sectionHeader' | translate }}</h2>
       <dl class="mro-meta-grid">

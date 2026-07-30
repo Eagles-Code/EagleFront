@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ToastService } from '../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
@@ -9,6 +10,7 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { EmployeePayslipRedesignedDto, PayrollRuleItemDto } from '../../../core/models/payroll-domain.model';
 import { hrPayrollAppPath } from '../payroll.routes';
 import { formatPayrollDate, resolvePayrollError } from '../payroll.util';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 
 @Component({
   selector: 'app-payroll-payslip',
@@ -19,6 +21,8 @@ import { formatPayrollDate, resolvePayrollError } from '../payroll.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PayrollPayslipComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly currencyFormat = inject(CurrencyFormatService);
   private readonly api = inject(PayrollDomainService);
@@ -26,7 +30,6 @@ export class PayrollPayslipComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
   protected readonly slip = signal<EmployeePayslipRedesignedDto | null>(null);
   protected readonly payslipGroups = computed(() => {
     const slip = this.slip();

@@ -1,9 +1,4 @@
-<div class="pvr-page mpo-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="mpo-banner mpo-banner--warn" role="status">
-      {{ 'manufacturingVarianceReport.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="pvr-page mpo-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="pvr-masthead mpo-masthead">
       <div>
         <p class="mpo-masthead__breadcrumb">{{ 'manufacturingVarianceReport.breadcrumb' | translate }}</p>
@@ -36,11 +31,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mpo-banner mpo-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="surface-card pvr-filters">
       <div class="pvr-filters__grid">
         <label class="pvr-field">

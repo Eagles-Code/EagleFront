@@ -1,13 +1,14 @@
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
@@ -36,7 +37,6 @@ import {
 } from '../../../core/manufacturing/bom-routing-operation.util';
 import { BomsService } from '../../../core/manufacturing/boms.service';
 import { PrintExportFacade } from '../../../core/print-export/services/print-export-facade.service';
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
 import type { WorkCenterListItemDto } from '../../../core/manufacturing/work-center.model';
 import { WorkCentersService } from '../../../core/manufacturing/work-centers.service';
 
@@ -48,6 +48,9 @@ import { WorkCentersService } from '../../../core/manufacturing/work-centers.ser
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BomRoutingComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -63,8 +66,6 @@ export class BomRoutingComponent {
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
   protected readonly summary = signal<BomRoutingSummaryDto | null>(null);
   protected readonly bomDetail = signal<BomDetailDto | null>(null);
   protected readonly workCenters = signal<WorkCenterListItemDto[]>([]);
@@ -112,6 +113,12 @@ export class BomRoutingComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('manufacturingRouting.noPermission'), 'bom-routing-perm-0');
+      }
+    });
+
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadPage());
   }
 
@@ -299,7 +306,6 @@ export class BomRoutingComponent {
       return;
     }
     this.saving.set(true);
-    this.error.set(null);
     this.bomsApi
       .updateRoutingNotes(
         id,
@@ -330,7 +336,6 @@ export class BomRoutingComponent {
       return;
     }
     this.saving.set(true);
-    this.error.set(null);
     this.bomsApi
       .uploadRoutingDiagram(id, file)
       .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))
@@ -392,7 +397,6 @@ export class BomRoutingComponent {
     }
 
     this.loading.set(true);
-    this.error.set(null);
     this.revokeDiagramUrl();
 
     forkJoin({
@@ -469,7 +473,6 @@ export class BomRoutingComponent {
     };
 
     this.saving.set(true);
-    this.error.set(null);
     this.bomsApi
       .update(id, payload)
       .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))

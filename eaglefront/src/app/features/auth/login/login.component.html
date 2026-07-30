@@ -72,11 +72,6 @@
         </div>
         <p class="login-header__tagline">{{ 'login.tagline' | translate }}</p>
       </header>
-
-      @if (errorMessage(); as err) {
-        <p class="login-alert" role="alert">{{ err }}</p>
-      }
-
       <form class="login-form" (ngSubmit)="submit()" [formGroup]="form">
         <div class="login-field">
           <label class="login-label" for="login-username">{{ 'login.fields.user' | translate }}</label>

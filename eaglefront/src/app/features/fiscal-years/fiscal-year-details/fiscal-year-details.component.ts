@@ -1,13 +1,15 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
@@ -45,6 +47,8 @@ type PeriodFilter = 'all' | 'open' | 'closed';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FiscalYearDetailsComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -63,9 +67,7 @@ export class FiscalYearDetailsComponent extends BaseReportComponent {
   private trialBalancePrintData: TrialBalancePrintDto | null = null;
 
   protected readonly loading = signal(true);
-  protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly detail = signal<FiscalYearDetailDto | null>(null);
+  protected readonly saving = signal(false);  protected readonly detail = signal<FiscalYearDetailDto | null>(null);
   protected readonly periods = signal<AccountingPeriodListItemDto[]>([]);
   protected readonly financialSummary = signal<FiscalYearFinancialSummaryDto | null>(null);
   protected readonly operationStats = signal<FiscalYearOperationStatsDto | null>(null);
@@ -98,6 +100,12 @@ export class FiscalYearDetailsComponent extends BaseReportComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('fiscalYearDetails.noPermission'), 'fiscal-year-details-perm-0');
+      }
+    });
+
     super();
     this.ensureDefaultTemplate();
     this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
@@ -251,10 +259,7 @@ export class FiscalYearDetailsComponent extends BaseReportComponent {
       return;
     }
     const branchId = this.auth.getSessionBranchPublicId();
-    this.loading.set(true);
-    this.error.set(null);
-
-    forkJoin({
+    this.loading.set(true);    forkJoin({
       detail: this.fiscalApi.getByPublicId(id),
       periods: this.fiscalApi.listPeriods(id),
       financial: branchId

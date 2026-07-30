@@ -1,4 +1,8 @@
 .chat-dock {
+  --chat-panel-width: min(
+    20rem,
+    calc((100vw - 2 * var(--space-md) - var(--space-sm)) / 2)
+  );
   position: fixed;
   bottom: 0;
   left: 0;
@@ -29,14 +33,16 @@
   pointer-events: none;
 
   .chat-dock[data-locale='ar'] & {
-    left: var(--space-md);
-    right: auto;
+    right: var(--space-md);
+    left: auto;
+    direction: rtl;
     flex-direction: row;
   }
 
   .chat-dock[data-locale='en'] & {
     right: var(--space-md);
     left: auto;
+    direction: ltr;
     flex-direction: row-reverse;
   }
 }
@@ -51,7 +57,7 @@
   align-items: flex-end;
   gap: var(--space-xs);
   overflow-x: auto;
-  max-width: min(32rem, calc(100vw - 12rem));
+  max-width: min(40rem, calc(100vw - 2 * var(--space-md) - var(--chat-panel-width)));
   padding-bottom: 1px;
 }
 
@@ -76,25 +82,15 @@
 }
 
 :host .chat-dock[data-locale='ar'] .chat-dock__windows {
-  right: var(--space-md);
+  right: calc(var(--space-md) + var(--chat-panel-width) + var(--space-sm));
   left: auto;
-  direction: ltr;
-  justify-content: flex-end;
+  direction: rtl;
 }
 
 :host .chat-dock[data-locale='en'] .chat-dock__windows {
-  right: var(--space-md);
+  right: calc(var(--space-md) + var(--chat-panel-width) + var(--space-sm));
   left: auto;
-}
-
-:host .chat-dock[data-locale='ar'] .chat-dock__windows--panel-open {
-  right: var(--space-md);
-  left: auto;
-}
-
-:host .chat-dock[data-locale='en'] .chat-dock__windows--panel-open {
-  right: calc(var(--space-md) + min(20rem, calc(100vw - 2rem)) + var(--space-sm));
-  left: auto;
+  direction: ltr;
 }
 
 .chat-dock__windows-row {

@@ -1,6 +1,7 @@
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
-import {
-  ChangeDetectionStrategy,
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
@@ -8,8 +9,7 @@ import {
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EMPTY, Subject, forkJoin, from, of } from 'rxjs';
@@ -81,6 +81,9 @@ type BatchEntryMode = 'existing' | 'new';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventoryOpeningBalanceComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   @ViewChild('productSearchInput') private productSearchInput?: ElementRef<HTMLInputElement>;
 
   protected readonly i18n = inject(I18nService);
@@ -121,9 +124,6 @@ export class InventoryOpeningBalanceComponent {
   protected readonly selectedProductDetail = signal<ProductDetailDto | null>(null);
   protected readonly draftLines = signal<InventoryOpeningBalanceDraftLine[]>([]);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
-
   protected readonly warehouses = signal<WarehouseLookupItem[]>([]);
   protected readonly productOptions = signal<OpeningBalanceProductOption[]>([]);
   protected readonly apiProductHints = signal<OpeningBalanceProductOption[]>([]);
@@ -216,6 +216,12 @@ export class InventoryOpeningBalanceComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasCreatePermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('inventoryOpeningBalance.noPermission'), 'inventory-opening-balance-perm-0');
+      }
+    });
+
     this.productSearchRequest
       .pipe(
         debounceTime(PRODUCT_SEARCH_DEBOUNCE_MS),
@@ -266,7 +272,6 @@ export class InventoryOpeningBalanceComponent {
   }
 
   protected onProductSearchInput(value: string): void {
-    this.error.set(null);
     this.productSearch.set(value);
     this.productId.set('');
     this.selectedProductDetail.set(null);
@@ -415,8 +420,6 @@ export class InventoryOpeningBalanceComponent {
   }
 
   protected addToDraft(): void {
-    this.error.set(null);
-    this.success.set(null);
     const detail = this.selectedProductDetail();
     if (!detail) {
       this.error.set(this.i18n.translate('inventoryOpeningBalance.errorProductRequired'));
@@ -459,9 +462,6 @@ export class InventoryOpeningBalanceComponent {
       return;
     }
     this.saving.set(true);
-    this.error.set(null);
-    this.success.set(null);
-
     from(lines)
       .pipe(
         concatMap((line) =>

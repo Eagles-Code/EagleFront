@@ -1,4 +1,7 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe, isPlatformBrowser } from '@angular/common';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -9,8 +12,7 @@ import {
   Injector,
   PLATFORM_ID,
   signal,
-  viewChild,
-} from '@angular/core';
+  viewChild, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
@@ -45,6 +47,8 @@ type ChartInstance = InstanceType<ChartJsModule['Chart']>;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MaintenanceDashboardComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly api = inject(MaintenanceWorkOrdersService);
   private readonly auth = inject(AuthService);
@@ -65,11 +69,16 @@ export class MaintenanceDashboardComponent {
   protected readonly periods: readonly DashboardPeriod[] = ['today', 'week', 'month'];
   protected readonly activePeriod = signal<DashboardPeriod>('week');
   protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
   protected readonly summary = signal<MaintenanceWorkOrderSummaryDto | null>(null);
   protected readonly recentRows = signal<MaintenanceWorkOrderListItemDto[]>([]);
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('maintenanceDashboard.noPermission'), 'maintenance-dashboard-perm-0');
+      }
+    });
+
     this.destroyRef.onDestroy(() => this.destroyCharts());
 
     if (!this.hasViewPermission()) {

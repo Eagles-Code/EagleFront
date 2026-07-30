@@ -1,12 +1,12 @@
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
-import {
-  ChangeDetectionStrategy,
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -67,6 +67,9 @@ import { formatMoney } from '../../partners/partner.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditExpenseComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -90,10 +93,7 @@ export class AddEditExpenseComponent {
   protected readonly posting = signal(false);
   protected readonly uploading = signal(false);
   protected readonly showFieldErrors = signal(false);
-  protected readonly showPaymentFieldErrors = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
-  protected readonly isCreate = signal(true);
+  protected readonly showPaymentFieldErrors = signal(false);  protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
   protected readonly detail = signal<ExpenseDetailDto | null>(null);
   protected readonly attachments = signal<ExpenseAttachmentDto[]>([]);
@@ -159,6 +159,15 @@ export class AddEditExpenseComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessPage()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('expenseForm.noPermission'), 'add-edit-expense-perm-0');
+      }
+      if (this.isReadOnly()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('expenseForm.readOnlyPosted'), 'add-edit-expense-perm-1');
+      }
+    });
+
     this.branchPublicId.set(String(this.form.controls.branchPublicId.value ?? '').trim());
     this.form.controls.branchPublicId.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -328,9 +337,7 @@ export class AddEditExpenseComponent {
   protected saveExpense(): void {
     if (!this.canSave()) {
       return;
-    }
-    this.error.set(null);
-    if (this.form.invalid) {
+    }    if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }
@@ -340,9 +347,7 @@ export class AddEditExpenseComponent {
   protected approveAndPost(): void {
     if (!this.canApproveAndPost()) {
       return;
-    }
-    this.error.set(null);
-    if (this.form.invalid) {
+    }    if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }
@@ -464,10 +469,7 @@ export class AddEditExpenseComponent {
     this.saving.set(!andPost);
     if (andPost) {
       this.posting.set(true);
-    }
-    this.error.set(null);
-
-    const save$: Observable<string> = this.isCreate()
+    }    const save$: Observable<string> = this.isCreate()
       ? this.api.create(payload)
       : this.api.update(this.publicId()!, payload).pipe(map(() => this.publicId()!));
 

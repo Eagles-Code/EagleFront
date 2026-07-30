@@ -7,16 +7,7 @@
     <span class="identity-page__crumb identity-page__crumb--current">{{ 'userDetails.crumbProfile' | translate }}</span>
   </nav>
 
-  @if (!hasViewPermission()) {
-    <div class="identity-banner identity-banner--warn" role="status">
-      {{ 'userManagement.noPermission' | translate }}
-    </div>
-  }
-
-  @if (error()) {
-    <div class="identity-banner identity-banner--error" role="alert">{{ error() }}</div>
-  }
-
+  @if (!hasViewPermission()) {  }
   @if (loading()) {
     <p class="identity-page__loading">{{ 'userDetails.loading' | translate }}</p>
   } @else if (row(); as r) {

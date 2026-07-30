@@ -77,10 +77,14 @@ export function productAccountsUpsertFromForm(
     }
     const settingKey = FORM_TO_SETTING[field];
     const defaultTrimmed = settings?.[settingKey]?.trim() ?? '';
-    if (defaultTrimmed && trimmed === defaultTrimmed) {
+    const normalizedDefault = defaultTrimmed
+      ? normalizeGuidString(defaultTrimmed) || defaultTrimmed
+      : '';
+    const normalizedTrimmed = trimmed ? normalizeGuidString(trimmed) || trimmed : '';
+    if (normalizedDefault && normalizedTrimmed === normalizedDefault) {
       return null;
     }
-    return trimmed;
+    return normalizedTrimmed || null;
   };
 
   return (Object.keys(FORM_TO_SETTING) as InheritableProductAccountField[]).reduce(

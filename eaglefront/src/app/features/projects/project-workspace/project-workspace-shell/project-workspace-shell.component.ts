@@ -1,4 +1,6 @@
+import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -35,6 +37,8 @@ interface WorkspaceTab {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectWorkspaceShellComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
@@ -42,7 +46,6 @@ export class ProjectWorkspaceShellComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
   protected readonly project = signal<ProjectDetailDto | null>(null);
 
   protected readonly publicId = computed(() => this.route.snapshot.paramMap.get('publicId') ?? '');
@@ -90,7 +93,6 @@ export class ProjectWorkspaceShellComponent {
     }
 
     this.loading.set(true);
-    this.error.set(null);
     this.projectsApi
       .getByPublicId(id)
       .pipe(takeUntilDestroyed(this.destroyRef))

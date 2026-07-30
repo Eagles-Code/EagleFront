@@ -1,14 +1,8 @@
 <div class="bm-page crm-lead-detail-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn">{{ 'crm.leads.noPermission' | translate }}</div>
-  } @else if (loading()) {
+  @if (!hasViewPermission()) {  } @else if (loading()) {
     <p class="crm-loading">{{ 'crm.common.loading' | translate }}</p>
-  } @else if (error()) {
-    <div class="bm-banner bm-banner--error">{{ error() }}</div>
-  } @else if (detail(); as d) {
-    @if (actionError()) {
-      <div class="bm-banner bm-banner--error" role="alert">{{ actionError() }}</div>
-    }
+  } @else if (error()) {  } @else if (detail(); as d) {
+    @if (actionError()) {    }
 
     <header class="crm-hero surface-card">
       <div class="crm-hero__icon" aria-hidden="true">

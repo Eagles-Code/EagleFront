@@ -1,9 +1,4 @@
-<div class="iil-page">
-  @if (!hasViewPermission()) {
-    <div class="iil-banner iil-banner--warn" role="status">
-      {{ 'inventoryItemLedger.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="iil-page">    @if (hasViewPermission()) {
     <header class="iil-masthead">
       <div class="iil-masthead__intro">
         <h1 class="iil-masthead__title">{{ 'inventoryItemLedger.pageTitle' | translate }}</h1>
@@ -21,11 +16,6 @@
         />
       </div>
     </header>
-
-    @if (error()) {
-      <div class="iil-banner iil-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="surface-card iil-filters">
       <div class="iil-filters__grid">
         <label class="iil-field iil-field--search">

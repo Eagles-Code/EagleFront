@@ -1,9 +1,5 @@
 <div class="ajt-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="ajt-banner ajt-banner--warn" role="status">
-      {{ 'jobTitleForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="ajt-masthead">
       <div class="ajt-masthead__intro">
         <a
@@ -18,14 +14,6 @@
         <p class="ajt-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="ajt-banner ajt-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="ajt-banner ajt-banner--ok" role="status">{{ success() }}</div>
-    }
-
     @if (catalogLoading()) {
       <p class="ajt-loading">{{ 'jobTitleForm.loadingCatalogs' | translate }}</p>
     } @else {

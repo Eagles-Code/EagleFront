@@ -1,11 +1,12 @@
-import {
-  ChangeDetectionStrategy,
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -62,6 +63,8 @@ const SERIAL_VERIFY_DEBOUNCE_MS = 400;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkOrderCreateComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(MaintenanceWorkOrdersService);
   private readonly serialsApi = inject(InventorySerialsService);
@@ -83,7 +86,6 @@ export class WorkOrderCreateComponent {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly verifying = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly showFieldErrors = signal(false);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly warehouses = signal<WarehouseLookupItem[]>([]);
@@ -137,6 +139,12 @@ export class WorkOrderCreateComponent {
   protected readonly canCreate = computed(() => authHasMaintenanceWorkOrderCreatePermission(this.auth));
 
   constructor() {
+    effect(() => {
+      if (!this.canCreate()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('maintenanceWorkOrderForm.noPermission'), 'work-order-create-perm-0');
+      }
+    });
+
     if (!this.canCreate()) {
       this.loading.set(false);
       return;
@@ -396,7 +404,6 @@ export class WorkOrderCreateComponent {
     }
     const v = this.form.getRawValue();
     this.saving.set(true);
-    this.error.set(null);
     this.api
       .create({
         branchPublicId: v.branchPublicId,

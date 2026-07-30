@@ -1,9 +1,5 @@
 <div class="mbomf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="mbomf-banner mbomf-banner--warn" role="status">
-      {{ 'manufacturingBomForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="mbomf-masthead">
       <div>
         <p class="mbomf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
@@ -92,16 +88,7 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mbomf-banner mbomf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="mbomf-banner mbomf-banner--ok" role="status">{{ success() }}</div>
-    }
-    @if (isReadOnly() && !isCreate()) {
-      <div class="mbomf-banner mbomf-banner--warn" role="status">{{ 'manufacturingBomForm.readOnlyHint' | translate }}</div>
-    }
+    @if (isReadOnly() && !isCreate()) {    }
 
     @if (detailLoading() || catalogLoading()) {
       <p class="mbomf-loading">{{ 'manufacturingBomForm.loadingDetail' | translate }}</p>

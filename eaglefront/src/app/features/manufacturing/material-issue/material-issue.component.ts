@@ -1,13 +1,14 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import {createToastErrorSignal, createTransientMessageSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, from, of } from 'rxjs';
@@ -28,7 +29,6 @@ import {
   authHasProductionOrderViewPermission,
 } from '../../../core/manufacturing/production-order-permissions';
 import { ProductionOrdersService } from '../../../core/manufacturing/production-orders.service';
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 import {
   canIssueMaterial,
@@ -59,6 +59,8 @@ interface MaterialIssueRowView {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MaterialIssueComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -71,7 +73,6 @@ export class MaterialIssueComponent {
   protected readonly loading = signal(true);
   protected readonly balancesLoading = signal(false);
   protected readonly submitting = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly message = createTransientMessageSignal();
   protected readonly detail = signal<ProductionOrderDetailDto | null>(null);
   protected readonly warehouse = signal<WarehouseLookupItem | null>(null);
@@ -96,6 +97,12 @@ export class MaterialIssueComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('manufacturingMaterialIssue.noPermission'), 'material-issue-perm-0');
+      }
+    });
+
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
   }
 
@@ -153,7 +160,6 @@ export class MaterialIssueComponent {
       this.error.set(this.i18n.translate('manufacturingMaterialIssue.scanNotFound'));
       return;
     }
-    this.error.set(null);
     this.rows.update((rows) =>
       rows.map((row) => {
         if (row.component.publicId !== match.publicId) {
@@ -220,8 +226,6 @@ export class MaterialIssueComponent {
     }
 
     this.submitting.set(true);
-    this.error.set(null);
-
     from(toIssue)
       .pipe(
         concatMap((row) =>
@@ -251,8 +255,6 @@ export class MaterialIssueComponent {
     }
 
     this.loading.set(true);
-    this.error.set(null);
-
     this.api
       .getByPublicId(id)
       .pipe(

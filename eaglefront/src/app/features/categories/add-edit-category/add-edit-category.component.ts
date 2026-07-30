@@ -1,7 +1,9 @@
+import { createToastErrorSignal, createToastSuccessSignal } from '../../../core/ui/transient-message.util';
 import { HttpErrorResponse } from '@angular/common/http';
 import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, effect } from '@angular/core';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -16,7 +18,6 @@ import { arabicNameValidators, englishNameValidators } from '../../../core/forms
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { CategoryDetailDto, CategoryLookupItem } from '../../../core/models/category.model';
-
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 
 @Component({
@@ -27,6 +28,9 @@ const MAX_LOGO_BYTES = 2 * 1024 * 1024;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditCategoryComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -44,9 +48,6 @@ export class AddEditCategoryComponent {
   protected readonly showFieldErrors = signal(false);
   protected readonly lookupLoading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
-
   protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
   protected readonly serverLogoUrl = signal<string | null>(null);
@@ -98,6 +99,12 @@ export class AddEditCategoryComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessPage()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('categoryForm.noPermission'), 'add-edit-category-perm-0');
+      }
+    });
+
     const pid = this.route.snapshot.paramMap.get('publicId');
     const isNew = this.route.snapshot.url.some((s) => s.path === 'new');
     this.isCreate.set(isNew || !pid);
@@ -155,7 +162,6 @@ export class AddEditCategoryComponent {
     if (!file) {
       return;
     }
-    this.success.set(null);
     if (!file.type.startsWith('image/')) {
       this.error.set(this.i18n.translate('categoryForm.logoInvalidType'));
       input.value = '';
@@ -166,7 +172,6 @@ export class AddEditCategoryComponent {
       input.value = '';
       return;
     }
-    this.error.set(null);
     this.pendingLogoFile.set(file);
     this.revokeLogoPreview();
     this.logoObjectUrl = URL.createObjectURL(file);
@@ -177,8 +182,6 @@ export class AddEditCategoryComponent {
     if (!this.hasSavePermission()) {
       return;
     }
-    this.success.set(null);
-    this.error.set(null);
     if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;

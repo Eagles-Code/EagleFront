@@ -1,3 +1,5 @@
+import { ToastService } from '../../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -53,6 +55,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmployeeSalariesTabComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   readonly employeePublicId = input.required<string>();
   /** Emitted when employee salary/insurance fields change via package or contract CRUD. */
   readonly salaryDataChanged = output<void>();
@@ -75,8 +79,6 @@ export class EmployeeSalariesTabComponent {
   protected readonly salaryPackage = signal<EmployeeSalaryPackageDto | null>(null);
   protected readonly salaryStructures = signal<SalaryStructureListItemDto[]>([]);
   protected readonly healthInsuranceMode = signal<HealthInsuranceMode>(2);
-  protected readonly error = signal<string | null>(null);
-  protected readonly packageSuccess = signal<string | null>(null);
   protected readonly showForm = signal(false);
   protected readonly editingId = signal<string | null>(null);
   protected readonly showFieldErrors = signal(false);
@@ -164,8 +166,6 @@ export class EmployeeSalariesTabComponent {
     };
 
     this.savingPackage.set(true);
-    this.error.set(null);
-    this.packageSuccess.set(null);
     this.packageApi
       .upsert(pid, payload)
       .pipe(finalize(() => this.savingPackage.set(false)), takeUntilDestroyed(this.destroyRef))
@@ -176,7 +176,7 @@ export class EmployeeSalariesTabComponent {
           if (!hadContract && pkg.activeContractPublicId) {
             msg += ` ${this.i18n.translate('employeeSalaryPackage.autoContractCreated')}`;
           }
-          this.packageSuccess.set(msg);
+          this.toast.success(msg);
           this.reloadContracts(pid);
           this.salaryDataChanged.emit();
         },
@@ -251,7 +251,6 @@ export class EmployeeSalariesTabComponent {
     };
 
     this.saving.set(true);
-    this.error.set(null);
     const editId = this.editingId();
     const onDone = {
       next: () => {
@@ -299,7 +298,6 @@ export class EmployeeSalariesTabComponent {
 
   private reload(employeePublicId: string): void {
     this.loading.set(true);
-    this.error.set(null);
     forkJoin({
       contracts: this.contractsApi.listPaged({ pageNumber: 1, pageSize: 100, employeePublicId }),
       package: this.packageApi.get(employeePublicId),

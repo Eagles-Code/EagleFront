@@ -1,9 +1,4 @@
-<div class="mro-list-page">
-  @if (!hasViewPermission()) {
-    <div class="mro-banner mro-banner--warn" role="status">
-      {{ 'teardownOrderManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="mro-list-page">    @if (hasViewPermission()) {
     <header class="mro-list-header">
       <div>
         <h1 class="mro-list-title">{{ 'teardownOrderManagement.pageTitle' | translate }}</h1>
@@ -16,11 +11,6 @@
         </a>
       }
     </header>
-
-    @if (error()) {
-      <div class="mro-banner mro-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="mro-list-panel">
       <div class="mro-list-filters">
         <label>

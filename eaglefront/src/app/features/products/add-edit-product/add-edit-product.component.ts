@@ -1,14 +1,14 @@
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
-import {
-  ChangeDetectionStrategy,
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ViewChild,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { combineLatest, forkJoin, of } from 'rxjs';
@@ -23,6 +23,7 @@ import {
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { ProductDetailDto } from '../../../core/models/product.model';
+import { ProductBarcodeKind, type ProductBarcodeKindValue } from '../../../core/models/product.model';
 import { CATALOG_PRODUCT_PERMISSIONS } from '../../../core/products/catalog-product-permissions';
 import { ProductsService } from '../../../core/products/products.service';
 import { ProductSummaryPanelComponent } from './product-summary-panel.component';
@@ -100,6 +101,9 @@ function normalizeProductFormTab(raw: string | null): ProductFormTabId | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditProductComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   @ViewChild(ProductBasicTabComponent) private basicTab?: ProductBasicTabComponent;
   @ViewChild(ProductAccountingTabComponent) private accountingTab?: ProductAccountingTabComponent;
   @ViewChild(ProductWarehousesTabComponent) private warehousesTab?: ProductWarehousesTabComponent;
@@ -122,8 +126,6 @@ export class AddEditProductComponent {
   protected readonly detail = signal<ProductDetailDto | null>(null);
   protected readonly detailLoading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
   protected readonly activeTab = signal<ProductFormTabId>('basic');
   protected readonly logoPreviewUrl = signal<string | null>(null);
   protected readonly inventoryLoading = signal(false);
@@ -132,6 +134,7 @@ export class AddEditProductComponent {
   protected readonly summaryLinkedWarehouseCount = signal<number | null>(null);
 
   protected readonly tabs = PRODUCT_FORM_TABS;
+  protected readonly ProductBarcodeKind = ProductBarcodeKind;
 
   protected readonly lang = computed(() => this.i18n.lang());
 
@@ -166,6 +169,15 @@ export class AddEditProductComponent {
   }
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessPage()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('productForm.noPermission'), 'add-edit-product-perm-0');
+      }
+      if (!this.tabsEnabled()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('productForm.tabsDisabledHint'), 'add-edit-product-perm-1');
+      }
+    });
+
     // eslint-disable-next-line no-console
     console.log('[AddEditProduct] constructor (component created)');
     const tab = normalizeProductFormTab(this.route.snapshot.queryParamMap.get('tab'));
@@ -185,8 +197,6 @@ export class AddEditProductComponent {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const tab = normalizeProductFormTab(params.get('tab'));
       if (tab && !this.tabDisabled(tab)) {
-        this.success.set(null);
-        this.error.set(null);
         this.activeTab.set(tab);
       } else {
         this.ensureValidActiveTab();
@@ -227,8 +237,6 @@ export class AddEditProductComponent {
     }
     // eslint-disable-next-line no-console
     console.log('[AddEditProduct] setTab', { tab, hasDetail: !!this.detail(), isCreate: this.isCreate() });
-    this.success.set(null);
-    this.error.set(null);
     this.activeTab.set(tab);
     void this.router.navigate([], {
       relativeTo: this.route,
@@ -246,9 +254,6 @@ export class AddEditProductComponent {
     if (!this.hasSavePermission() || this.readOnlyTab()) {
       return;
     }
-    this.error.set(null);
-    this.success.set(null);
-
     const tab = this.activeTab();
     const done = () => this.saving.set(false);
 
@@ -313,19 +318,32 @@ export class AddEditProductComponent {
     }
   }
 
+  protected effectiveBarcodeBehaviorType(): ProductBarcodeKindValue {
+    const fromDetail = this.detail()?.barcodeBehaviorType;
+    if (fromDetail !== undefined && fromDetail !== null) {
+      return fromDetail;
+    }
+    return this.basicTab?.currentBarcodeBehaviorType() ?? ProductBarcodeKind.NormalScan;
+  }
+
   protected onBasicCreated(id: string): void {
     this.saving.set(false);
-    this.error.set(null);
-    this.success.set(null);
     this.isCreate.set(false);
     this.publicId.set(id);
-    const nextTab: ProductFormTabId = this.activeTab() === 'basic' ? 'warehouses' : this.activeTab();
+    const behavior = this.basicTab?.currentBarcodeBehaviorType() ?? ProductBarcodeKind.NormalScan;
+    const nextTab: ProductFormTabId =
+      this.activeTab() === 'basic'
+        ? behavior === ProductBarcodeKind.ScaleWeighted
+          ? 'barcodes'
+          : 'warehouses'
+        : this.activeTab();
     this.activeTab.set(nextTab);
     void this.router.navigate(['/app/products/products', id, 'edit'], {
       queryParams: { tab: nextTab },
       replaceUrl: true,
     });
     this.reloadDetail(id);
+    this.syncPendingBarcodeAfterProductSave();
   }
 
   protected onBasicSaved(): void {
@@ -334,6 +352,7 @@ export class AddEditProductComponent {
     const pid = this.publicId();
     if (pid) {
       this.reloadDetail(pid);
+      this.syncPendingBarcodeAfterProductSave();
     }
   }
 
@@ -450,6 +469,13 @@ export class AddEditProductComponent {
           this.summaryLinkedWarehouseCount.set(null);
         },
       });
+  }
+
+  private syncPendingBarcodeAfterProductSave(): void {
+    if (!this.barcodesTab?.hasPendingBarcode()) {
+      return;
+    }
+    this.barcodesTab.trySavePendingIfAny();
   }
 
   private reloadDetail(publicId: string): void {

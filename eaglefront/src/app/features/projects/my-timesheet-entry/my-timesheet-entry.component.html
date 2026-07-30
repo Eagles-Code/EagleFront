@@ -27,13 +27,6 @@
       </div>
     </header>
 
-    @if (error()) {
-      <p class="pws-error">{{ error() }}</p>
-    }
-    @if (success()) {
-      <p class="my-timesheet__success">{{ success() }}</p>
-    }
-
     <div class="pws-bento-grid my-timesheet__stats">
       <article class="pws-stat-card pws-col-3">
         <div class="pws-stat-card__row">
@@ -81,8 +74,61 @@
         }
       </div>
 
-      @if (timer.isRunning()) {
+      @if (timer.pendingReview(); as review) {
+        <p class="my-timesheet__timer-active">{{ review.taskLabel }}</p>
+        <div class="my-timesheet__timer-review">
+          <label class="my-timesheet__timer-field my-timesheet__timer-field--time">
+            <span>{{ 'myTimesheet.timerStartTime' | translate }}</span>
+            <input
+              class="pws-input my-timesheet__time-input"
+              type="time"
+              [ngModel]="review.startTime"
+              (ngModelChange)="timer.updateReviewStart($event)"
+              [disabled]="saving()"
+            />
+          </label>
+          <label class="my-timesheet__timer-field my-timesheet__timer-field--time">
+            <span>{{ 'myTimesheet.timerEndTime' | translate }}</span>
+            <input
+              class="pws-input my-timesheet__time-input"
+              type="time"
+              [ngModel]="review.endTime"
+              (ngModelChange)="timer.updateReviewEnd($event)"
+              [disabled]="saving()"
+            />
+          </label>
+          <div class="my-timesheet__timer-duration">
+            <span class="my-timesheet__timer-duration-label">{{ 'myTimesheet.timerDuration' | translate }}</span>
+            <span class="my-timesheet__timer-duration-value">{{ timerReviewHoursLabel() }}</span>
+            <span class="my-timesheet__timer-duration-hours">
+              ({{ timer.reviewHours() | number: '1.0-2' }} {{ 'timesheetApproval.hours' | translate }})
+            </span>
+          </div>
+        </div>
+        @if (timer.isReviewSaved()) {
+          <p class="my-timesheet__timer-hint">{{ 'myTimesheet.timerSavedCanEdit' | translate }}</p>
+        }
+        <div class="my-timesheet__timer-actions">
+          <button type="button" class="pws-btn pws-btn--primary" (click)="confirmTimerReview()" [disabled]="saving() || timer.reviewHours() <= 0">
+            <span class="material-symbols-outlined" translate="no">save</span>
+            {{ timerReviewSaveLabel() }}
+          </button>
+          <button type="button" class="pws-btn pws-btn--secondary" (click)="discardTimerReview()" [disabled]="saving()">
+            {{ timerReviewDiscardLabel() }}
+          </button>
+        </div>
+      } @else if (timer.isRunning()) {
         <p class="my-timesheet__timer-active">{{ timer.active()?.taskLabel }}</p>
+        <label class="my-timesheet__timer-field my-timesheet__timer-field--time">
+          <span>{{ 'myTimesheet.timerStartTime' | translate }}</span>
+          <input
+            class="pws-input my-timesheet__time-input"
+            type="time"
+            [ngModel]="timer.activeStartTime()"
+            (ngModelChange)="timer.updateActiveStartTime($event)"
+            [disabled]="saving()"
+          />
+        </label>
         <div class="my-timesheet__timer-actions">
           <button type="button" class="pws-btn pws-btn--primary" (click)="stopTimer()" [disabled]="saving()">
             <span class="material-symbols-outlined" translate="no">stop_circle</span>

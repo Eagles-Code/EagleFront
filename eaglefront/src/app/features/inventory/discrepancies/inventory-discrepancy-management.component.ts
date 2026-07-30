@@ -1,12 +1,13 @@
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
@@ -33,6 +34,8 @@ import { InventoryDiscrepanciesService } from '../../../core/inventory/inventory
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventoryDiscrepancyManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   protected readonly DiscrepancyStatus = InventoryDiscrepancyStatus;
   private readonly auth = inject(AuthService);
@@ -40,9 +43,7 @@ export class InventoryDiscrepancyManagementComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
 
-  protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<DiscrepancyListItemDto[]>([]);
+  protected readonly loading = signal(false);  protected readonly rows = signal<DiscrepancyListItemDto[]>([]);
   protected readonly draftStatus = signal('');
   protected readonly appliedStatus = signal<InventoryDiscrepancyStatusValue | null>(null);
 
@@ -68,6 +69,12 @@ export class InventoryDiscrepancyManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('inventoryDiscrepancyManagement.noPermission'), 'inventory-discrepancy-management-perm-0');
+      }
+    });
+
     afterNextRender(() => this.load());
   }
 
@@ -122,9 +129,7 @@ export class InventoryDiscrepancyManagementComponent {
     if (!this.hasViewPermission()) {
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-    this.api
+    this.loading.set(true);    this.api
       .list()
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({

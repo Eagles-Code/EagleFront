@@ -39,11 +39,6 @@
         (input)="onSearchChange($any($event.target).value)"
         [placeholder]="'invoicePaymentManagement.pickerSearch' | translate"
       />
-
-      @if (error()) {
-        <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
-      }
-
       @if (loading()) {
         <p class="ipm-modal__loading">{{ 'expenseManagement.loading' | translate }}</p>
       } @else {

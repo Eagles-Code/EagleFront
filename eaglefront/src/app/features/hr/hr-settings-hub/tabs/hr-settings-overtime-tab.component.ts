@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
@@ -7,6 +8,7 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { HrLoanPoliciesService } from '../../../../core/hr/hr-loan-policies.service';
 import { HrMissionAllowanceTiersService } from '../../../../core/hr/hr-mission-allowance-tiers.service';
 import { HrOvertimePoliciesService } from '../../../../core/hr/hr-overtime-policies.service';
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import {
   authHasHrSettingsEdit,
   authHasHrSettingsView,
@@ -30,6 +32,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrSettingsOvertimeTabComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly overtime = inject(HrOvertimePoliciesService);
   private readonly loan = inject(HrLoanPoliciesService);
@@ -40,7 +44,6 @@ export class HrSettingsOvertimeTabComponent {
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly saved = signal(false);
   protected readonly tierRows = signal<MissionAllowanceTierDto[]>([]);
   protected readonly showTierDialog = signal(false);
@@ -229,8 +232,8 @@ export class HrSettingsOvertimeTabComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
+          this.toast.success(this.i18n.translate('hrSettingsHub.policySaved'));
           this.saved.set(true);
-          this.error.set(null);
           this.saving.set(false);
         },
         error: () => {
@@ -254,7 +257,6 @@ export class HrSettingsOvertimeTabComponent {
       });
     }
     this.saved.set(false);
-    this.error.set(null);
   }
 
   private reloadTiers(): void {

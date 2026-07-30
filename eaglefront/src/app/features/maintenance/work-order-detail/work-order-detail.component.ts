@@ -1,13 +1,13 @@
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
+import {createToastErrorSignal, createTransientMessageSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -72,6 +72,8 @@ const MAX_VOUCHER_SIZE_BYTES = 5 * 1024 * 1024;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkOrderDetailComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   protected readonly MaintenanceWorkOrderStatus = MaintenanceWorkOrderStatus;
   private readonly route = inject(ActivatedRoute);
@@ -87,9 +89,7 @@ export class WorkOrderDetailComponent {
   private readonly partSerialRequest = new Subject<string>();
 
   protected readonly loading = signal(true);
-  protected readonly submitting = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly message = createTransientMessageSignal();
+  protected readonly submitting = signal(false);  protected readonly message = createTransientMessageSignal();
   protected readonly row = signal<MaintenanceWorkOrderDetailDto | null>(null);
   protected readonly partModalOpen = signal(false);
   protected readonly invoiceModalOpen = signal(false);
@@ -188,6 +188,12 @@ export class WorkOrderDetailComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('maintenanceWorkOrderDetail.noPermission'), 'work-order-detail-perm-0');
+      }
+    });
+
     this.loadDetail();
 
     this.invoiceForm.valueChanges
@@ -664,9 +670,7 @@ export class WorkOrderDetailComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-    this.api
+    this.loading.set(true);    this.api
       .getByPublicId(pid)
       .pipe(
         catchError((err) => {

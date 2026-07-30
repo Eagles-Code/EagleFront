@@ -1,10 +1,6 @@
 <div class="aee-canvas" [attr.data-locale]="i18n.lang()">
   <div class="aee-page">
-    @if (!canAccessPage()) {
-      <div class="aee-banner aee-banner--warn" role="status">
-        {{ 'expenseForm.noPermission' | translate }}
-      </div>
-    } @else {
+    @if (!canAccessPage()) {    } @else {
       <header class="aee-masthead">
         <div class="aee-masthead__intro">
           <h1 class="aee-masthead__title">{{ titleKey() | translate }}</h1>
@@ -38,16 +34,7 @@
           </button>
         </div>
       </header>
-
-      @if (error()) {
-        <div class="aee-banner aee-banner--error" role="alert">{{ error() }}</div>
-      }
-      @if (success()) {
-        <div class="aee-banner aee-banner--ok" role="status">{{ success() }}</div>
-      }
-      @if (isReadOnly()) {
-        <div class="aee-banner aee-banner--warn" role="status">{{ 'expenseForm.readOnlyPosted' | translate }}</div>
-      }
+      @if (isReadOnly()) {      }
 
       @if (catalogLoading() || detailLoading()) {
         <p class="aee-loading">{{ 'expenseForm.loading' | translate }}</p>

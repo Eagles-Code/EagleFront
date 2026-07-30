@@ -7,15 +7,9 @@
     <span class="mwod-breadcrumb__current">{{ 'maintenanceWorkOrderDetail.breadcrumbCurrent' | translate }}</span>
   </nav>
 
-  @if (!hasViewPermission()) {
-    <div class="mwod-banner mwod-banner--warn" role="status">
-      {{ 'maintenanceWorkOrderDetail.noPermission' | translate }}
-    </div>
-  } @else if (loading()) {
+  @if (!hasViewPermission()) {  } @else if (loading()) {
     <p class="mwod-loading">{{ 'maintenanceWorkOrderDetail.loading' | translate }}</p>
-  } @else if (error()) {
-    <div class="mwod-banner mwod-banner--error" role="alert">{{ error() }}</div>
-  } @else if (row(); as r) {
+  } @else if (error()) {  } @else if (row(); as r) {
     <header class="mwod-masthead">
       <div class="mwod-masthead__main">
         <p class="mwod-masthead__eyebrow">{{ 'maintenanceWorkOrderDetail.pageTitle' | translate }}</p>
@@ -64,29 +58,13 @@
           </a>
         }
       </div>
-    </header>
-
-    @if (message()) {
-      <div class="mwod-banner mwod-banner--info" role="status">{{ message() }}</div>
-    }
-
-    @if (
+    </header>    @if (
       (r.status === MaintenanceWorkOrderStatus.ReadyForInvoice ||
         r.status === MaintenanceWorkOrderStatus.ReadyForDelivery) &&
       !r.linkedSalesInvoicePublicId
-    ) {
-      <div class="mwod-banner mwod-banner--next" role="status">
-        <span class="material-symbols-outlined" translate="no">arrow_circle_right</span>
-        <span>{{ 'maintenanceWorkOrderDetail.readyForInvoiceBanner' | translate }}</span>
-      </div>
-    }
+    ) {    }
 
-    @if (canAddPart()) {
-      <div class="mwod-banner mwod-banner--hint" role="status">
-        <span class="material-symbols-outlined" translate="no">info</span>
-        <span>{{ 'maintenanceWorkOrderDetail.quickWorkflowHint' | translate }}</span>
-      </div>
-    }
+    @if (canAddPart()) {    }
 
     <div class="mwod-top-grid">
       <section class="mwod-card">

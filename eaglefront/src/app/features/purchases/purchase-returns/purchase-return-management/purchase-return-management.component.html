@@ -1,9 +1,5 @@
 <div class="prm-page">
-  @if (!hasViewPermission()) {
-    <div class="prm-banner prm-banner--warn" role="status">
-      {{ 'purchaseReturnManagement.noPermission' | translate }}
-    </div>
-  } @else {
+    @if (hasViewPermission()) {
     <header class="prm-masthead">
       <div class="prm-masthead__intro">
         <h1 class="prm-title">{{ 'purchaseReturnManagement.pageTitle' | translate }}</h1>
@@ -26,11 +22,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="prm-stats" aria-label="ملخص مرتجعات المشتريات">
       <article class="prm-stat-card prm-stat-card--primary">
         <div class="prm-stat-card__icon prm-stat-card__icon--light" aria-hidden="true">

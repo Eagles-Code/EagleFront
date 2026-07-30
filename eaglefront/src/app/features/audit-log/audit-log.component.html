@@ -1,29 +1,31 @@
 <div class="al-page">
-  @if (!hasViewPermission()) {
-    <div class="al-banner al-banner--warn" role="status">
-      {{ 'auditLog.noPermission' | translate }}
-    </div>
-  } @else {
+    @if (hasViewPermission()) {
     <header class="al-masthead">
       <div class="al-masthead__intro">
         <h1 class="al-masthead__title">{{ 'auditLog.pageTitle' | translate }}</h1>
         <p class="al-masthead__lede">{{ 'auditLog.pageSubtitle' | translate }}</p>
       </div>
-      <button
-        type="button"
-        class="al-icon-btn"
-        [disabled]="loading()"
-        (click)="refresh()"
-        [attr.aria-label]="'auditLog.refreshAria' | translate"
-      >
-        <span class="material-symbols-outlined" [class.al-spin]="loading()" translate="no">refresh</span>
-      </button>
+      <div class="al-masthead__actions">
+        <button
+          type="button"
+          class="al-btn al-btn--outline"
+          [disabled]="loading() || exporting() || totalCount() === 0"
+          (click)="exportExcel()"
+        >
+          <span class="material-symbols-outlined" translate="no">download</span>
+          {{ 'auditLog.exportExcel' | translate }}
+        </button>
+        <button
+          type="button"
+          class="al-icon-btn"
+          [disabled]="loading()"
+          (click)="refresh()"
+          [attr.aria-label]="'auditLog.refreshAria' | translate"
+        >
+          <span class="material-symbols-outlined" [class.al-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
     </header>
-
-    @if (error()) {
-      <div class="al-banner al-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="surface-card al-filters">
       <div class="al-filters__grid">
         <label class="al-field">
@@ -106,42 +108,35 @@
 
     <div class="surface-card al-table-card" [class.al-table-card--busy]="loading()">
       <div class="al-table-scroll">
-        <table class="al-table">
+        <table class="al-table al-table--wide">
           <thead>
             <tr>
-              <th scope="col">{{ 'auditLog.colOccurredAt' | translate }}</th>
-              <th scope="col">{{ 'auditLog.colAction' | translate }}</th>
-              <th scope="col">{{ 'auditLog.colEntity' | translate }}</th>
-              <th scope="col">{{ 'auditLog.colUser' | translate }}</th>
+              <th scope="col">{{ 'auditLog.colDate' | translate }}</th>
+              <th scope="col">{{ 'auditLog.colTime' | translate }}</th>
+              <th scope="col">{{ 'auditLog.colModule' | translate }}</th>
+              <th scope="col">{{ 'auditLog.colDescription' | translate }}</th>
               <th scope="col">{{ 'auditLog.colBranch' | translate }}</th>
+              <th scope="col">{{ 'auditLog.colEvent' | translate }}</th>
             </tr>
           </thead>
           <tbody>
             @if (!loading() && pageSlice().slice.length === 0) {
               <tr>
-                <td colspan="5" class="al-table__empty">{{ 'auditLog.empty' | translate }}</td>
+                <td colspan="6" class="al-table__empty">{{ 'auditLog.empty' | translate }}</td>
               </tr>
             }
             @for (row of pageSlice().slice; track row.publicId) {
               <tr>
-                <td class="al-table__mono">{{ row.occurredAt | date: 'medium' }}</td>
-                <td>
+                <td class="al-table__mono al-table__date">{{ formatDate(row.occurredAt) }}</td>
+                <td class="al-table__mono al-table__time">{{ formatTime(row.occurredAt) }}</td>
+                <td class="al-table__module">{{ moduleLabel(row) }}</td>
+                <td class="al-table__message">{{ rowMessage(row) }}</td>
+                <td class="al-table__branch">{{ branchDisplay(row) }}</td>
+                <td class="al-table__event">
                   <span [class]="actionChipClass(row.actionType)">
                     {{ actionLabelKey(row.actionType) | translate }}
                   </span>
                 </td>
-                <td>
-                  <div class="al-entity">
-                    <span class="al-entity__name">{{ row.entityName }}</span>
-                    @if (row.entityId !== null) {
-                      <span class="al-entity__id">
-                        {{ 'auditLog.entityIdSuffix' | translate: { id: row.entityId } }}
-                      </span>
-                    }
-                  </div>
-                </td>
-                <td>{{ userDisplay(row) }}</td>
-                <td>{{ branchDisplay(row) }}</td>
               </tr>
             }
           </tbody>

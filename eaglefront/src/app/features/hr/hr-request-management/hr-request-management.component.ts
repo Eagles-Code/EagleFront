@@ -1,4 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal, effect } from '@angular/core';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { HrBentoCardComponent } from '../design/hr-bento-card/hr-bento-card.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -29,6 +32,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrRequestManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly HR_REQUEST_TYPE = HR_REQUEST_TYPE;
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
@@ -38,9 +43,7 @@ export class HrRequestManagementComponent {
   private readonly refresh$ = new Subject<void>();
 
   protected readonly pageSize = 10;
-  protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<HrRequestListItemDto[]>([]);
+  protected readonly loading = signal(false);  protected readonly rows = signal<HrRequestListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly pageIndex = signal(0);
@@ -86,12 +89,16 @@ export class HrRequestManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('hrRequests.noPermission'), 'hr-request-management-perm-0');
+      }
+    });
+
     this.refresh$
       .pipe(
         switchMap(() => {
-          this.loading.set(true);
-          this.error.set(null);
-          return this.api
+          this.loading.set(true);          return this.api
             .list({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,

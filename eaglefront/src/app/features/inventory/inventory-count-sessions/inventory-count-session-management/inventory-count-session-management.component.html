@@ -1,9 +1,5 @@
 <div class="itm-page">
-  @if (!hasViewPermission()) {
-    <div class="itm-banner itm-banner--warn" role="status">
-      {{ 'inventoryCountSessionManagement.noPermission' | translate }}
-    </div>
-  } @else {
+    @if (hasViewPermission()) {
     <header class="itm-masthead">
       <div class="itm-masthead__intro">
         <h1 class="itm-title">{{ 'inventoryCountSessionManagement.pageTitle' | translate }}</h1>
@@ -26,11 +22,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="itm-banner itm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="itm-stats" aria-label="ملخص الجرد">
       <article class="itm-stat-card itm-stat-card--warehouse">
         <div class="itm-stat-card__pin" aria-hidden="true">

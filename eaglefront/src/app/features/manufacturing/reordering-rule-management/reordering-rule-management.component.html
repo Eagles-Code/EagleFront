@@ -1,9 +1,4 @@
-<div class="mrr-page">
-  @if (!hasViewPermission()) {
-    <div class="mrr-banner mrr-banner--warn" role="status">
-      {{ 'manufacturingReorderingRules.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="mrr-page">    @if (hasViewPermission()) {
     <header class="mrr-masthead">
       <div>
         <p class="mrr-masthead__breadcrumb">{{ 'manufacturingReorderingRules.breadcrumb' | translate }}</p>
@@ -21,11 +16,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mrr-banner mrr-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="mrr-summary">
       <section class="surface-card mrr-process-card">
         <div class="mrr-process-card__icon">

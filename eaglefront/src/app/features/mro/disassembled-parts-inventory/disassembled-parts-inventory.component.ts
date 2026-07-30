@@ -1,12 +1,13 @@
-import {
-  ChangeDetectionStrategy,
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
@@ -33,13 +34,14 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DisassembledPartsInventoryComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(TeardownOrdersService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<FlattenedTeardownLineRow[]>([]);
   protected readonly searchInput = signal('');
 
@@ -65,6 +67,12 @@ export class DisassembledPartsInventoryComponent {
   }));
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('disassembledPartsInventory.noPermission'), 'disassembled-parts-inventory-perm-0');
+      }
+    });
+
     afterNextRender(() => this.load());
   }
 
@@ -93,8 +101,6 @@ export class DisassembledPartsInventoryComponent {
       return;
     }
     this.loading.set(true);
-    this.error.set(null);
-
     forkJoin({
       confirmed: this.api.listPaged({ pageNumber: 1, pageSize: 20, status: TeardownOrderStatus.Confirmed }),
       partial: this.api.listPaged({ pageNumber: 1, pageSize: 20, status: TeardownOrderStatus.PartiallyReinstalled }),

@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
@@ -38,6 +39,8 @@ export type WalletStatusFilter = 'all' | 'active' | 'inactive';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ElectronicWalletManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly banksApi = inject(ElectronicWalletsService);
@@ -57,7 +60,6 @@ export class ElectronicWalletManagementComponent {
 
   protected readonly loading = signal(false);
   protected readonly statsLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<ElectronicWalletListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
@@ -103,6 +105,12 @@ export class ElectronicWalletManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('electronicWalletManagement.noPermission'), 'electronic-wallet-management-perm-0');
+      }
+    });
+
     this.listRequest
       .pipe(
         switchMap(() => {
@@ -110,7 +118,6 @@ export class ElectronicWalletManagementComponent {
             return EMPTY;
           }
           this.loading.set(true);
-          this.error.set(null);
           const status = this.statusFilter();
           const includeInactive = status !== 'active';
           return this.banksApi

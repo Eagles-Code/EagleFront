@@ -1,9 +1,4 @@
-<div class="pm-page">
-  @if (!hasViewPermission()) {
-    <div class="pm-banner pm-banner--warn" role="status">
-      {{ 'productManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="pm-page">    @if (hasViewPermission()) {
     <header class="pm-masthead">
       <div>
         <p class="pm-masthead__breadcrumb">{{ 'productManagement.breadcrumb' | translate }}</p>
@@ -21,11 +16,6 @@
         {{ 'productManagement.addProduct' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="pm-banner pm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="pm-summary">
       <section class="surface-card pm-stat-card">
         <span class="material-symbols-outlined pm-stat-card__icon" translate="no">inventory_2</span>

@@ -2,6 +2,15 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { guestGuard } from './core/auth/guest.guard';
 
+const loadDashboardHome = () =>
+  import('./features/shell/dashboard-home.component').then((m) => m.DashboardHomeComponent);
+
+const moduleDashboardRoute = (path: string, moduleKey: string) => ({
+  path,
+  loadComponent: loadDashboardHome,
+  data: { moduleKey },
+});
+
 export const routes: Routes = [
   {
     path: 'login',
@@ -21,9 +30,19 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        loadComponent: () =>
-          import('./features/shell/dashboard-home.component').then((m) => m.DashboardHomeComponent),
+        loadComponent: loadDashboardHome,
       },
+      moduleDashboardRoute('sales/dashboard', 'sales'),
+      moduleDashboardRoute('purchases/dashboard', 'purchasing'),
+      moduleDashboardRoute('inventory/dashboard', 'warehouse'),
+      moduleDashboardRoute('hr/management-dashboard', 'hr'),
+      moduleDashboardRoute('projects/dashboard', 'projects'),
+      moduleDashboardRoute('treasury/dashboard', 'treasury'),
+      moduleDashboardRoute('chart-of-accounts/dashboard', 'accounting'),
+      moduleDashboardRoute('products/dashboard', 'catalog'),
+      moduleDashboardRoute('partners/dashboard', 'partners'),
+      moduleDashboardRoute('audit-log/dashboard', 'platform'),
+      moduleDashboardRoute('reports/dashboard', 'reports'),
       {
         path: 'profile',
         loadComponent: () =>
@@ -1264,6 +1283,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'messages',
+        loadComponent: () =>
+          import('./features/chat/messages-center.component').then((m) => m.MessagesCenterComponent),
+      },
+      {
         path: 'inventory/count-sessions/new',
         loadComponent: () =>
           import(
@@ -1563,6 +1587,20 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/hr/attendance-devices/attendance-devices.component').then(
             (m) => m.AttendanceDevicesComponent,
+          ),
+      },
+      {
+        path: 'data-import/:entityType/:batchId',
+        loadComponent: () =>
+          import('./features/data-import/data-import-review/data-import-review.component').then(
+            (m) => m.DataImportReviewComponent,
+          ),
+      },
+      {
+        path: 'data-import/:entityType',
+        loadComponent: () =>
+          import('./features/data-import/data-import-wizard/data-import-wizard.component').then(
+            (m) => m.DataImportWizardComponent,
           ),
       },
       {

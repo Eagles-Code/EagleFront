@@ -1,9 +1,4 @@
-<div class="mbcs-page mpo-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="mpo-banner mpo-banner--warn" role="status">
-      {{ 'manufacturingBomCostSimulator.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="mbcs-page mpo-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="mbcs-masthead mpo-masthead">
       <div>
         <p class="mpo-masthead__breadcrumb">{{ 'manufacturingBomCostSimulator.breadcrumb' | translate }}</p>
@@ -42,17 +37,7 @@
           {{ 'manufacturingBomCostSimulator.refresh' | translate }}
         </button>
       </div>
-    </header>
-
-    @if (successMessage()) {
-      <div class="mpo-banner mpo-banner--success" role="status">{{ successMessage() }}</div>
-    }
-
-    @if (error()) {
-      <div class="mpo-banner mpo-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    @if (savedSimulations().length > 0) {
+    </header>    @if (savedSimulations().length > 0) {
       <section class="mbcs-saved surface-card">
         <label class="mbcs-field mbcs-field--saved">
           <span class="mbcs-field__label">{{ 'manufacturingBomCostSimulator.savedSimulations' | translate }}</span>

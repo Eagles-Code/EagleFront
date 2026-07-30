@@ -17,10 +17,6 @@
       <p>{{ 'inventoryCountSessionCreate.pageDescription' | translate }}</p>
     </header>
 
-    @if (error()) {
-      <div class="ics-create__error" role="alert">{{ error() }}</div>
-    }
-
     <form class="ics-create__form" [formGroup]="form" (ngSubmit)="submit()">
       <label>
         <span>{{ 'inventoryCountSessionCreate.branch' | translate }}</span>

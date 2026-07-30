@@ -1,18 +1,10 @@
-<div class="fa-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="fa-banner fa-banner--warn">{{ 'fixedAssets.common.noPermission' | translate }}</div>
-  } @else {
+<div class="fa-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="fa-masthead">
       <div class="fa-masthead__intro">
         <h1 class="fa-title">{{ 'fixedAssets.assetRegisterReport.pageTitle' | translate }}</h1>
         <p class="fa-subtitle">{{ 'fixedAssets.assetRegisterReport.pageDescription' | translate }}</p>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="fa-filter-panel">
       <div class="fa-filter-grid fa-filter-grid--4">
         <div class="fa-filter-field">

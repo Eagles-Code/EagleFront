@@ -1,3 +1,5 @@
+import { ToastService } from '../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -32,6 +34,8 @@ import { resolveAttendanceImportError } from '../attendance-import.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AttendanceDevicesComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(AttendanceDevicesService);
@@ -42,7 +46,6 @@ export class AttendanceDevicesComponent {
   protected readonly devices = signal<AttendanceDeviceListItemDto[]>([]);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly editingId = signal<string | null>(null);
   protected readonly showFieldErrors = signal(false);
 

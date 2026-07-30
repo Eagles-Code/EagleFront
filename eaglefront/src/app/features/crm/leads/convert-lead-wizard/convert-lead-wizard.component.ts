@@ -1,13 +1,14 @@
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -31,6 +32,8 @@ import { CrmPartnerComboboxComponent } from '../../shared/partner-combobox/partn
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConvertLeadWizardComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
@@ -42,7 +45,6 @@ export class ConvertLeadWizardComponent {
   protected readonly step = signal(1);
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly lead = signal<LeadDetailDto | null>(null);
   protected readonly mode = signal<'new' | 'existing'>('new');
 
@@ -63,6 +65,12 @@ export class ConvertLeadWizardComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('crm.leads.noPermission'), 'convert-lead-wizard-perm-0');
+      }
+    });
+
     afterNextRender(() => this.loadLead());
   }
 
@@ -116,8 +124,6 @@ export class ConvertLeadWizardComponent {
       return;
     }
     this.saving.set(true);
-    this.error.set(null);
-
     const createNew = this.mode() === 'new';
     const newV = this.newPartnerForm.getRawValue();
     const existV = this.existingForm.getRawValue();

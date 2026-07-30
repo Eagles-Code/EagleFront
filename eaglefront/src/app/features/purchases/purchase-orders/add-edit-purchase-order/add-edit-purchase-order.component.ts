@@ -1,15 +1,15 @@
-import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
   ViewChild,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators, type AbstractControl } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -119,6 +119,9 @@ function newLocalLineId(): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditPurchaseOrderComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   @ViewChild('productSearchInput') private productSearchInput?: ElementRef<HTMLInputElement>;
   @ViewChild('attachmentInput') private attachmentInput?: ElementRef<HTMLInputElement>;
 
@@ -147,10 +150,7 @@ export class AddEditPurchaseOrderComponent {
   protected readonly saving = signal(false);
   protected readonly posting = signal(false);
   protected readonly uploadBusy = signal(false);
-  protected readonly addingLine = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
-  protected readonly isCreate = signal(true);
+  protected readonly addingLine = signal(false);  protected readonly isCreate = signal(true);
   protected readonly orderPublicId = signal<string | null>(null);
   protected readonly documentNo = signal('');
   protected readonly rowVersion = signal<string | null>(null);
@@ -292,6 +292,15 @@ export class AddEditPurchaseOrderComponent {
   protected readonly totalItems = computed(() => this.lines().length);
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessPage()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('purchaseOrderForm.noPermission'), 'add-edit-purchase-order-perm-0');
+      }
+      if (this.loadingPurchaseRequest()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('purchaseOrderForm.loadingPurchaseRequest'), 'add-edit-purchase-order-perm-1');
+      }
+    });
+
     const pid = this.route.snapshot.paramMap.get('publicId');
     const isNew = this.route.snapshot.url.some((s) => s.path === 'new');
     this.isCreate.set(isNew || !pid);
@@ -418,9 +427,7 @@ export class AddEditPurchaseOrderComponent {
     input.value = '';
     if (!pid || !file || !this.canUploadAttachments()) return;
 
-    this.uploadBusy.set(true);
-    this.error.set(null);
-    this.api
+    this.uploadBusy.set(true);    this.api
       .uploadAttachment(pid, file, file.name)
       .pipe(finalize(() => this.uploadBusy.set(false)))
       .subscribe({
@@ -619,11 +626,7 @@ export class AddEditPurchaseOrderComponent {
     }
 
     this.saving.set(true);
-    if (thenPost) this.posting.set(true);
-    this.error.set(null);
-    this.success.set(null);
-
-    const afterSave = (publicId: string) => {
+    if (thenPost) this.posting.set(true);    const afterSave = (publicId: string) => {
       this.isDirty.set(false);
       this.orderPublicId.set(publicId);
       if (thenPost) {
@@ -942,9 +945,7 @@ export class AddEditPurchaseOrderComponent {
   }
 
   private loadAndApplyPurchaseRequest(publicId: string): void {
-    this.loadingPurchaseRequest.set(true);
-    this.error.set(null);
-    this.purchaseRequestsApi
+    this.loadingPurchaseRequest.set(true);    this.purchaseRequestsApi
       .getByPublicId(publicId)
       .pipe(finalize(() => this.loadingPurchaseRequest.set(false)))
       .subscribe({

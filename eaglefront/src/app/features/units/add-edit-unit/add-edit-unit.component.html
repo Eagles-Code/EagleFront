@@ -1,9 +1,5 @@
 <div class="auf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="auf-banner auf-banner--warn" role="status">
-      {{ 'unitForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="auf-masthead">
       <div>
         <p class="auf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
@@ -25,14 +21,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="auf-banner auf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="auf-banner auf-banner--ok" role="status">{{ success() }}</div>
-    }
-
     <div class="auf-layout" [formGroup]="form">
       <aside class="auf-aside">
         <section class="surface-card auf-system">

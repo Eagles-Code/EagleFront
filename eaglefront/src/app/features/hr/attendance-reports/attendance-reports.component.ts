@@ -1,12 +1,14 @@
-import {
-  ChangeDetectionStrategy,
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
@@ -54,6 +56,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AttendanceReportsComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly attendanceApi = inject(AttendanceRecordsService);
   private readonly leaveApi = inject(LeaveRequestsService);
@@ -84,7 +88,6 @@ export class AttendanceReportsComponent extends BaseReportComponent {
   protected readonly appliedTo = signal(this.defaultRange.to);
 
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly report = signal<AttendanceReportResult | null>(null);
   protected readonly tableSearch = signal('');
   protected readonly tablePageIndex = signal(0);
@@ -149,6 +152,12 @@ export class AttendanceReportsComponent extends BaseReportComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('attendanceReports.noPermission'), 'attendance-reports-perm-0');
+      }
+    });
+
     super();
     afterNextRender(() => {
       this.ensureDefaultTemplate();
@@ -343,7 +352,6 @@ export class AttendanceReportsComponent extends BaseReportComponent {
       return;
     }
     this.loading.set(true);
-    this.error.set(null);
     this.report.set(null);
     const from = this.appliedFrom();
     const to = this.appliedTo();

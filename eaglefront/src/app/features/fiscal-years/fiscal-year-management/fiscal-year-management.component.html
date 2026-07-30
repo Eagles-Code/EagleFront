@@ -1,9 +1,4 @@
-<div class="fym-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="fym-banner fym-banner--warn" role="status">
-      {{ 'fiscalYearManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="fym-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="fym-masthead">
       <div class="fym-masthead__intro">
         <h1 class="fym-masthead__title">{{ 'fiscalYearManagement.pageTitle' | translate }}</h1>
@@ -21,11 +16,6 @@
         {{ 'fiscalYearManagement.openNewYear' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="fym-banner fym-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="fym-layout">
       <aside class="fym-aside">
         <section class="fym-closing-card">

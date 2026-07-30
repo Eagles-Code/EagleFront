@@ -14,9 +14,7 @@
       <button type="button" class="hsh-tabs__btn" [class.hsh-tabs__btn--active]="activeTab() === 'payroll'" (click)="setTab('payroll')">{{ 'hrSettingsHub.tabPayroll' | translate }}</button>
     </nav>
 
-    @if (!canViewSettings()) {
-      <div class="prm-banner prm-banner--error">{{ 'hrSettingsHub.noPermission' | translate }}</div>
-    } @else {
+    @if (!canViewSettings()) {    } @else {
       @if (activeTab() === 'leave') {
         <app-hr-settings-leave-tab />
       }

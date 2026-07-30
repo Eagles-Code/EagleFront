@@ -1,12 +1,13 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -69,6 +70,8 @@ type TabKey = 'fault' | 'teardown' | 'parts' | 'photos';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkOrderTeardownLogComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
@@ -87,7 +90,6 @@ export class WorkOrderTeardownLogComponent {
   protected readonly loading = signal(true);
   protected readonly acting = signal(false);
   protected readonly creating = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly message = signal<string | null>(null);
   protected readonly data = signal<MaintenanceWorkOrderTeardownLogDto | null>(null);
   protected readonly activeTab = signal<TabKey>('teardown');
@@ -286,7 +288,6 @@ export class WorkOrderTeardownLogComponent {
     if (!d || !line) return;
     const v = this.editForm.getRawValue();
     this.acting.set(true);
-    this.error.set(null);
     this.api
       .patchTeardownLogLine(d.workOrderPublicId, line.publicId, {
         conditionAtTeardown: v.conditionAtTeardown ? Number(v.conditionAtTeardown) as TeardownPartConditionValue : null,
@@ -334,7 +335,6 @@ export class WorkOrderTeardownLogComponent {
     const d = this.data();
     if (!d || !this.canCreateTeardown()) return;
     this.creating.set(true);
-    this.error.set(null);
     this.serialsApi
       .listPaged({
         pageNumber: 1,
@@ -436,13 +436,18 @@ export class WorkOrderTeardownLogComponent {
   }
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('maintenanceWorkOrderTeardownLog.noPermission'), 'work-order-teardown-log-perm-0');
+      }
+    });
+
     this.route.paramMap
       .pipe(
         map((p) => p.get('publicId') ?? ''),
         switchMap((publicId) => {
           if (!publicId) return of(null);
           this.loading.set(true);
-          this.error.set(null);
           return this.api.getTeardownLog(publicId).pipe(catchError((err) => {
             this.error.set(resolveMaintenanceWorkOrderError(err, this.i18n));
             return of(null);

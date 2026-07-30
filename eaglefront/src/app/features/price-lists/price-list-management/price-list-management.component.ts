@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject } from 'rxjs';
@@ -29,6 +30,8 @@ import { PriceListsService } from '../../../core/price-lists/price-lists.service
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PriceListManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   protected readonly priceTypes = PRICE_TYPE_VALUES;
   private readonly auth = inject(AuthService);
@@ -48,9 +51,7 @@ export class PriceListManagementComponent {
   protected readonly branchFilter = signal<string>('');
   protected readonly pageIndex = signal(0);
 
-  protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<PriceListListItemDto[]>([]);
+  protected readonly loading = signal(false);  protected readonly rows = signal<PriceListListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
@@ -80,15 +81,19 @@ export class PriceListManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('priceListManagement.noPermission'), 'price-list-management-perm-0');
+      }
+    });
+
     this.listRequest
       .pipe(
         switchMap(() => {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);
-          this.error.set(null);
-          const pt = this.priceTypeFilter();
+          this.loading.set(true);          const pt = this.priceTypeFilter();
           const bf = this.branchFilter();
           return this.priceListsApi
             .listPaged({

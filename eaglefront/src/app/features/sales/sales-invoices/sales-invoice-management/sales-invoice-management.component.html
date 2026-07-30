@@ -1,9 +1,4 @@
-<div class="sim-page">
-  @if (!hasViewPermission()) {
-    <div class="sim-banner sim-banner--warn" role="status">
-      {{ 'salesInvoiceManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="sim-page">    @if (hasViewPermission()) {
     <header class="sim-masthead">
       <div class="sim-masthead__intro">
         <h1 class="sim-title">{{ 'salesInvoiceManagement.pageTitle' | translate }}</h1>
@@ -44,14 +39,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="sim-banner sim-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="sim-banner sim-banner--success" role="status">{{ success() }}</div>
-    }
-
     <section class="sim-stats" aria-label="ملخص فواتير المبيعات">
       <article class="sim-stat-card sim-stat-card--primary">
         <div class="sim-stat-card__icon sim-stat-card__icon--light" aria-hidden="true">

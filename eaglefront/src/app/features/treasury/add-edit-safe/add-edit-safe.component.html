@@ -1,9 +1,5 @@
 <div class="asf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="asf-banner asf-banner--warn" role="status">
-      {{ 'safeForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="asf-masthead">
       <div class="asf-masthead__intro">
         <p class="asf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
@@ -25,14 +21,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="asf-banner asf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="asf-banner asf-banner--ok" role="status">{{ success() }}</div>
-    }
-
     @if (catalogLoading()) {
       <p class="asf-loading">{{ 'safeForm.loadingCatalogs' | translate }}</p>
     } @else {

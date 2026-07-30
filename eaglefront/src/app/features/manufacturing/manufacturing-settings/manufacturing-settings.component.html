@@ -1,8 +1,5 @@
 <div class="mfg-set-canvas" [attr.data-locale]="lang()">
-  <div class="rep-page mfg-set-page">
-    @if (!hasViewPermission()) {
-      <div class="rep-banner rep-banner--warn">{{ 'manufacturingSettings.noPermission' | translate }}</div>
-    } @else {
+  <div class="rep-page mfg-set-page">    @if (hasViewPermission()) {
       <header class="rep-masthead mfg-set-masthead">
         <div>
           <h1 class="rep-masthead__title">{{ 'manufacturingSettings.pageTitle' | translate }}</h1>
@@ -21,20 +18,7 @@
             {{ 'manufacturingSettings.save' | translate }}
           </button>
         </div>
-      </header>
-
-      @if (!hasEditPermission()) {
-        <div class="rep-banner rep-banner--warn">{{ 'manufacturingSettings.noEditPermission' | translate }}</div>
-      }
-
-      @if (error()) {
-        <div class="rep-banner rep-banner--error">{{ error() }}</div>
-      }
-      @if (success()) {
-        <div class="rep-banner mfg-set-banner--success">{{ success() }}</div>
-      }
-
-      @if (branches().length > 1) {
+      </header>      @if (branches().length > 1) {
         <label class="mfg-set-branch">
           <span class="mfg-set-branch__label">{{ 'manufacturingSettings.branch' | translate }}</span>
           <select

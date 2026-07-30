@@ -1,12 +1,13 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { revealFormValidationErrors } from '../../../core/forms/reveal-form-validation.util';
-import {
-  Component,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -45,6 +46,8 @@ type DisposalType = 'sale' | 'scrap' | 'writeoff';
   styleUrl: './dispose-asset.component.scss',
 })
 export class DisposeAssetComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly currencyFormat = inject(CurrencyFormatService);
   private readonly fb = inject(FormBuilder);
@@ -59,7 +62,6 @@ export class DisposeAssetComponent {
   protected readonly saving = signal(false);
   protected readonly previewLoading = signal(false);
   protected readonly showFieldErrors = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly detail = signal<FixedAssetDetailDto | null>(null);
   protected readonly preview = signal<DisposeAssetPreviewDto | null>(null);
   protected readonly accounts = signal<AccountLookupDto[]>([]);
@@ -85,6 +87,12 @@ export class DisposeAssetComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('fixedAssets.common.noPermission'), 'dispose-asset-perm-0');
+      }
+    });
+
     this.accountsApi
       .lookup(true, false)
       .pipe(catchError(() => of([] as AccountLookupDto[])), takeUntilDestroyed(this.destroyRef))
@@ -248,7 +256,6 @@ export class DisposeAssetComponent {
 
   private loadAsset(publicId: string): void {
     this.loading.set(true);
-    this.error.set(null);
     this.api
       .getByPublicId(publicId)
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))

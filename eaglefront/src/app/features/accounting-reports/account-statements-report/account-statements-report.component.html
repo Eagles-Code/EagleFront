@@ -1,7 +1,4 @@
-<div class="rep-page stmt-page" [attr.data-locale]="lang()">
-  @if (!hasViewPermission()) {
-    <div class="rep-banner rep-banner--warn">{{ 'reportsHub.noPermission' | translate }}</div>
-  } @else {
+<div class="rep-page stmt-page" [attr.data-locale]="lang()">    @if (hasViewPermission()) {
     <header class="stmt-masthead">
       <div class="stmt-masthead__intro">
         <p><a class="rep-link" [routerLink]="hubPath">{{ 'reportsCommon.backToHub' | translate }}</a></p>
@@ -19,11 +16,6 @@
         />
       </div>
     </header>
-
-    @if (error()) {
-      <div class="rep-banner rep-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="surface-card stmt-filters">
       <h2 class="stmt-filters__title">
         <span class="material-symbols-outlined" translate="no">tune</span>
@@ -95,9 +87,7 @@
       </aside>
     }
 
-    @if (!filterParentAccountId()) {
-      <div class="rep-banner rep-banner--warn">{{ 'accountStatements.selectParentPrompt' | translate }}</div>
-    } @else if (totals(); as t) {
+    @if (!filterParentAccountId()) {    } @else if (totals(); as t) {
       <div class="stmt-stat-row">
         <div class="stmt-stat-card">
           <h3 class="stmt-stat-card__label">{{ 'accountStatements.opening' | translate }}</h3>

@@ -1,12 +1,13 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { revealFormValidationErrors } from '../../../core/forms/reveal-form-validation.util';
-import {
-  Component,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -50,6 +51,8 @@ interface TransferDraftState {
   styleUrl: './transfer-asset.component.scss',
 })
 export class TransferAssetComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
@@ -64,7 +67,6 @@ export class TransferAssetComponent {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly showFieldErrors = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly detail = signal<FixedAssetDetailDto | null>(null);
   protected readonly branches = signal<BranchListItemDto[]>([]);
   protected readonly costCenters = signal<CostCenterLookupDto[]>([]);
@@ -117,6 +119,12 @@ export class TransferAssetComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('fixedAssets.common.noPermission'), 'transfer-asset-perm-0');
+      }
+    });
+
     const pid = this.route.snapshot.paramMap.get('publicId') ?? '';
 
     forkJoin({
@@ -285,8 +293,6 @@ export class TransferAssetComponent {
     const raw = this.form.getRawValue();
     const ids = this.selectedAssetIds();
     this.saving.set(true);
-    this.error.set(null);
-
     this.ensureDetails(ids)
       .pipe(
         concatMap(() =>

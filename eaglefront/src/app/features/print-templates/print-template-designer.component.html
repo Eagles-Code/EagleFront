@@ -28,16 +28,7 @@
     </div>
   </header>
 
-  @if (needsReloginToSave()) {
-    <div class="ptpl-banner ptpl-banner--warn" role="status">
-      {{ 'printTemplates.staleSessionRelogin' | translate }}
-    </div>
-  }
-
-  @if (error()) {
-    <div class="ptpl-banner ptpl-banner--error" role="alert">{{ error() }}</div>
-  }
-
+  @if (needsReloginToSave()) {  }
   @if (loading()) {
     <p class="ptpl-loading">{{ 'printExport.loading' | translate }}</p>
   } @else {

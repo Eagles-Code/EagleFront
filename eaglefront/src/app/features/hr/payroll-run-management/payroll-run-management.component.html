@@ -1,7 +1,4 @@
-<div class="prm-page hr-payroll-list">
-  @if (!hasViewPermission()) {
-    <div class="prm-banner prm-banner--warn" role="status">{{ 'payrollManagement.noPermission' | translate }}</div>
-  } @else {
+<div class="prm-page hr-payroll-list">    @if (hasViewPermission()) {
     <div class="hr-page-head">
       <div>
         <nav class="hr-page-head__crumb">
@@ -22,13 +19,7 @@
         </button>
       </div>
     </div>
-
-    @if (error()) {
-      <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (needsBranchSelection()) {
-      <div class="prm-banner prm-banner--warn" role="status">{{ 'payrollManagement.branchRequired' | translate }}</div>
-    }
+    @if (needsBranchSelection()) {    }
 
     <div class="hr-bento">
       <app-hr-bento-card

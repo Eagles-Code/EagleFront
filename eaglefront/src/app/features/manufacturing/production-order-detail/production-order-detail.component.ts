@@ -1,13 +1,14 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import {createToastErrorSignal, createTransientMessageSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, catchError, finalize, map, of } from 'rxjs';
@@ -38,7 +39,6 @@ import {
   authHasProductionOrderViewPermission,
 } from '../../../core/manufacturing/production-order-permissions';
 import { ProductionOrdersService } from '../../../core/manufacturing/production-orders.service';
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
 import {
   canCancelProductionOrder,
   canConfirmProductionOrder,
@@ -113,6 +113,8 @@ type DetailTab = 'info' | 'operations' | 'components' | 'byProducts' | 'traceabi
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductionOrderDetailComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -127,7 +129,6 @@ export class ProductionOrderDetailComponent {
   protected readonly tabLoading = signal(false);
   protected readonly actionBusy = signal(false);
   protected readonly workOrderBusyId = signal<string | null>(null);
-  protected readonly error = signal<string | null>(null);
   protected readonly message = createTransientMessageSignal();
   protected readonly detail = signal<ProductionOrderDetailDto | null>(null);
   protected readonly routingSummary = signal<BomRoutingSummaryDto | null>(null);
@@ -321,6 +322,12 @@ export class ProductionOrderDetailComponent {
   );
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('manufacturingProductionOrderDetail.noPermission'), 'production-order-detail-perm-0');
+      }
+    });
+
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const tab = params.get('tab');
@@ -533,8 +540,6 @@ export class ProductionOrderDetailComponent {
 
     const editingId = this.editingByProductId();
     this.byProductFormBusy.set(true);
-    this.error.set(null);
-
     const request$: Observable<void> = editingId
       ? this.api.updateByProduct(id, editingId, {
           plannedQty,
@@ -573,7 +578,6 @@ export class ProductionOrderDetailComponent {
       return;
     }
     this.byProductFormBusy.set(true);
-    this.error.set(null);
     this.api
       .removeByProduct(id, row.publicId)
       .pipe(finalize(() => this.byProductFormBusy.set(false)), takeUntilDestroyed(this.destroyRef))
@@ -702,7 +706,6 @@ export class ProductionOrderDetailComponent {
       return;
     }
     this.loading.set(true);
-    this.error.set(null);
     this.api
       .getByPublicId(id)
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
@@ -837,7 +840,6 @@ export class ProductionOrderDetailComponent {
 
   private runAction(action: () => Observable<unknown>): void {
     this.actionBusy.set(true);
-    this.error.set(null);
     action()
       .pipe(finalize(() => this.actionBusy.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -854,7 +856,6 @@ export class ProductionOrderDetailComponent {
       return;
     }
     this.workOrderBusyId.set(workOrderId);
-    this.error.set(null);
     action()
       .pipe(finalize(() => this.workOrderBusyId.set(null)), takeUntilDestroyed(this.destroyRef))
       .subscribe({

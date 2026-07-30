@@ -1,9 +1,5 @@
 <div class="pim-page">
-  @if (!hasViewPermission()) {
-    <div class="pim-banner pim-banner--warn" role="status">
-      {{ 'purchaseInvoiceManagement.noPermission' | translate }}
-    </div>
-  } @else {
+    @if (hasViewPermission()) {
     <header class="pim-masthead">
       <div class="pim-masthead__intro">
         <h1 class="pim-title">{{ 'purchaseInvoiceManagement.pageTitle' | translate }}</h1>
@@ -26,11 +22,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="pim-banner pim-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="pim-stats" aria-label="ملخص فواتير الشراء">
       <article class="pim-stat-card pim-stat-card--total">
         <div class="pim-stat-card__icon-badge pim-stat-card__icon-badge--light" aria-hidden="true">

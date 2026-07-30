@@ -1,9 +1,5 @@
 <div class="trf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="trf-banner trf-banner--warn" role="status">
-      {{ 'taxRateForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="trf-masthead">
       <div class="trf-masthead__intro">
         <p class="trf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
@@ -25,14 +21,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="trf-banner trf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="trf-banner trf-banner--ok" role="status">{{ success() }}</div>
-    }
-
     @if (detailLoading()) {
       <p class="trf-loading">{{ 'taxRateForm.loadingDetail' | translate }}</p>
     } @else {

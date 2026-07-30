@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ToastService } from '../../../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -7,6 +8,7 @@ import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { FormFieldFooterComponent } from '../../../../../core/forms/form-field-footer.component';
+import { createToastErrorSignal } from '../../../../../core/ui/transient-message.util';
 import {
   clearFormValidationReveal,
   revealFormValidationErrors,
@@ -38,6 +40,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectDocumentsTabComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -48,7 +52,6 @@ export class ProjectDocumentsTabComponent {
 
   protected readonly fieldErrors = PROJECT_WORKSPACE_FIELD_ERRORS;
   protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
   protected readonly folders = signal<ProjectDocumentFolderTreeNodeDto[]>([]);
   protected readonly documents = signal<ProjectDocumentListItemDto[]>([]);
   protected readonly versions = signal<ProjectDocumentVersionDto[]>([]);

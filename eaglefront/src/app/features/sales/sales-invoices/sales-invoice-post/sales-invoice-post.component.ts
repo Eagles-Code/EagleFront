@@ -1,12 +1,13 @@
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -67,6 +68,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SalesInvoicePostComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly SalesInvoicePaymentMethod = SalesInvoicePaymentMethod;
   protected readonly SalesSettlementTerms = SalesSettlementTerms;
 
@@ -86,7 +89,6 @@ export class SalesInvoicePostComponent {
 
   protected readonly loading = signal(true);
   protected readonly posting = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly detail = signal<SalesInvoiceDetailDto | null>(null);
   protected readonly safes = signal<SafeLedgerLookupDto[]>([]);
   protected readonly banks = signal<BankAccountLedgerLookupDto[]>([]);
@@ -128,6 +130,12 @@ export class SalesInvoicePostComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('salesInvoiceManagement.noPermission'), 'sales-invoice-post-perm-0');
+      }
+    });
+
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
   }
 
@@ -282,7 +290,6 @@ export class SalesInvoicePostComponent {
         : [];
 
     this.posting.set(true);
-    this.error.set(null);
     this.api
       .post(d.publicId, {
         paymentSplits: paymentSplits.length > 0 ? paymentSplits : undefined,
@@ -327,7 +334,6 @@ export class SalesInvoicePostComponent {
     }
 
     this.loading.set(true);
-    this.error.set(null);
     this.api
       .getByPublicId(publicId)
       .pipe(

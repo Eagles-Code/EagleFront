@@ -527,7 +527,84 @@ export interface ProjectBudgetLineUpdatePayload {
   committedAmount: number;
 }
 
-/** Timesheets */
+/** Detailed budget setup */
+export const ProjectDetailedBudgetStatus = {
+  Draft: 1,
+  Approved: 2,
+} as const;
+
+export type ProjectDetailedBudgetStatusValue =
+  (typeof ProjectDetailedBudgetStatus)[keyof typeof ProjectDetailedBudgetStatus];
+
+export interface ProjectBudgetLaborLineDto {
+  publicId?: string | null;
+  description: string;
+  headCount: number;
+  durationDays: number;
+  dailyCost: number;
+  totalAmount: number;
+  sortOrder: number;
+}
+
+export interface ProjectBudgetMaterialLineDto {
+  publicId?: string | null;
+  description: string;
+  unit: string;
+  quantity: number;
+  unitPrice: number;
+  totalAmount: number;
+  sortOrder: number;
+}
+
+export interface ProjectBudgetSubcontractLineDto {
+  publicId?: string | null;
+  serviceType: string;
+  supplierPartnerPublicId: string;
+  supplierPartnerNameAr?: string | null;
+  supplierPartnerNameEn?: string | null;
+  contractValue: number;
+  sortOrder: number;
+}
+
+export interface ProjectBudgetEquipmentLineDto {
+  publicId?: string | null;
+  description: string;
+  rentalDays: number;
+  dailyRate: number;
+  totalAmount: number;
+  sortOrder: number;
+}
+
+export interface ProjectDetailedBudgetDto {
+  publicId?: string | null;
+  projectPublicId: string;
+  status: ProjectDetailedBudgetStatusValue;
+  targetProfitPercent: number;
+  contingencyPercent: number;
+  recommendedContingencyPercent: number;
+  expectedStartDate?: string | null;
+  totalEstimatedAmount: number;
+  finalAmount: number;
+  laborTotal: number;
+  materialsTotal: number;
+  subcontractTotal: number;
+  equipmentTotal: number;
+  laborLines: ProjectBudgetLaborLineDto[];
+  materialLines: ProjectBudgetMaterialLineDto[];
+  subcontractLines: ProjectBudgetSubcontractLineDto[];
+  equipmentLines: ProjectBudgetEquipmentLineDto[];
+}
+
+export interface ProjectDetailedBudgetSavePayload {
+  targetProfitPercent: number;
+  contingencyPercent: number;
+  expectedStartDate?: string | null;
+  laborLines: ProjectBudgetLaborLineDto[];
+  materialLines: ProjectBudgetMaterialLineDto[];
+  subcontractLines: ProjectBudgetSubcontractLineDto[];
+  equipmentLines: ProjectBudgetEquipmentLineDto[];
+}
+
 export interface ProjectTimesheetListItemDto {
   publicId: string;
   taskPublicId: string;
@@ -555,6 +632,36 @@ export interface ProjectTimesheetDetailDto {
 
 export interface ProjectTimesheetsListQuery {
   approvalStatus?: ProjectTimesheetApprovalStatusValue | null;
+}
+
+/** `GET /api/projects/timesheet-approvals` row */
+export interface ProjectTimesheetApprovalQueueItemDto {
+  publicId: string;
+  projectPublicId: string;
+  projectCode: string;
+  projectNameAr: string;
+  projectNameEn: string;
+  taskPublicId: string;
+  taskNameAr: string;
+  taskNameEn: string;
+  employeePublicId: string;
+  employeeNameAr: string;
+  employeeNameEn: string;
+  jobTitleAr: string | null;
+  jobTitleEn: string | null;
+  workDate: string;
+  hours: number;
+  overtimeHours: number;
+  activity: string | null;
+  comments: string | null;
+  approvalStatus: ProjectTimesheetApprovalStatusValue;
+}
+
+/** `GET /api/projects/timesheet-approvals/summary` */
+export interface ProjectTimesheetApprovalSummaryDto {
+  pendingHours: number;
+  pendingEmployees: number;
+  averageHoursPerRecord: number;
 }
 
 /** `GET /api/projects/projects/my-timesheets` entry row */
@@ -1011,4 +1118,51 @@ export interface ProjectResourceAllocationUpdatePayload {
   capacity?: number | null;
   startDate: string;
   endDate?: string | null;
+}
+
+/** `GET /api/projects/resource-capacity-planning` */
+export interface ProjectResourceCapacityPlanningQuery {
+  branchPublicId?: string | null;
+  departmentPublicId?: string | null;
+  jobTitlePublicId?: string | null;
+  search?: string | null;
+  fromDate: string;
+  toDate: string;
+}
+
+export interface ProjectResourceCapacityPlanningEmployeeDto {
+  publicId: string;
+  nameAr: string;
+  nameEn: string;
+  departmentNameAr: string | null;
+  departmentNameEn: string | null;
+  jobTitleNameAr: string | null;
+  jobTitleNameEn: string | null;
+  totalAllocationPercentage: number;
+  isOverAllocated: boolean;
+}
+
+export interface ProjectResourceCapacityPlanningProjectDto {
+  publicId: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  billingMethod: ProjectBillingMethodValue;
+}
+
+export interface ProjectResourceCapacityPlanningCellDto {
+  employeePublicId: string;
+  projectPublicId: string;
+  allocationPercentage: number;
+  allocationPublicId: string | null;
+  startDate: string | null;
+  endDate: string | null;
+}
+
+export interface ProjectResourceCapacityPlanningDto {
+  employees: ProjectResourceCapacityPlanningEmployeeDto[];
+  projects: ProjectResourceCapacityPlanningProjectDto[];
+  cells: ProjectResourceCapacityPlanningCellDto[];
+  overAllocatedEmployeeCount: number;
+  averageAllocationPercentage: number;
 }

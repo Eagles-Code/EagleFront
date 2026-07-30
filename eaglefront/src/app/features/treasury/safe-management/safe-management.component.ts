@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
@@ -33,6 +34,8 @@ import { formatMoney } from '../../partners/partner.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SafeManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly safesApi = inject(SafesService);
@@ -53,9 +56,7 @@ export class SafeManagementComponent {
   protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
-  protected readonly statsLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<SafeListItemDto[]>([]);
+  protected readonly statsLoading = signal(false);  protected readonly rows = signal<SafeListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
@@ -91,15 +92,19 @@ export class SafeManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('safeManagement.noPermission'), 'safe-management-perm-0');
+      }
+    });
+
     this.listRequest
       .pipe(
         switchMap(() => {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);
-          this.error.set(null);
-          const branch = this.branchFilter().trim();
+          this.loading.set(true);          const branch = this.branchFilter().trim();
           return this.safesApi
             .listPaged({
               pageNumber: this.pageIndex() + 1,

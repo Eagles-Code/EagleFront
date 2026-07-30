@@ -1,9 +1,4 @@
-<div class="ltm-page">
-  @if (!hasViewPermission()) {
-    <div class="ltm-banner ltm-banner--warn" role="status">
-      {{ 'publicHolidayManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="ltm-page">    @if (hasViewPermission()) {
     <header class="ltm-header">
       <div class="ltm-header__intro">
         <h1 class="ltm-header__title">{{ 'publicHolidayManagement.pageTitle' | translate }}</h1>
@@ -19,11 +14,6 @@
         {{ 'publicHolidayManagement.addHoliday' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="ltm-banner ltm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="surface-card ltm-toolbar">
       <label class="ltm-search">
         <span class="material-symbols-outlined ltm-search__icon" translate="no">search</span>

@@ -254,6 +254,9 @@ export const AR_ACCOUNTING_REPORTS_MESSAGES = {
     salesReturn: 'حساب إيرادات الخدمات',
     purchase: 'حساب تكلفة البضاعة',
     purchaseReturn: 'حساب مصروفات إدارية',
+    defaultProductInventory: 'حساب مخزون المنتجات (افتراضي)',
+    defaultProductInventoryDesc:
+      'يُستخدم لرصيد أول المدة وترحيل المخزون عندما لا يُحدد حساب خاص في بطاقة المنتج. مختلف عن «حساب أرصدة افتتاحية (مقابل)».',
     grniAccount: 'حساب بضاعة مستلمة غير مفوترة (GRNI)',
     grniAccountDesc: 'يُستخدم عند ترحيل استلام البضاعة وترحيل فواتير المشتريات المرتبطة بـ GRNI.',
     commissionExpenseAccount: 'حساب مصروف العمولات',
@@ -692,6 +695,9 @@ export const EN_ACCOUNTING_REPORTS_MESSAGES = {
     salesReturn: 'Services revenue account',
     purchase: 'Cost of goods account',
     purchaseReturn: 'Administrative expense account',
+    defaultProductInventory: 'Default product inventory account',
+    defaultProductInventoryDesc:
+      'Used for opening balance and inventory posting when a product has no specific inventory account. Not the same as opening balance equity (counterpart).',
     grniAccount: 'Goods received not invoiced (GRNI)',
     grniAccountDesc: 'Used when posting goods receipts and purchase invoices linked to GRNI.',
     commissionExpenseAccount: 'Commission expense account',

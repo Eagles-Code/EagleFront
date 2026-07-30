@@ -1,8 +1,6 @@
 <div class="acs-canvas">
   <div class="rep-page acs-page" [attr.data-locale]="lang()">
-    @if (!hasViewPermission()) {
-      <div class="rep-banner rep-banner--warn">{{ 'accountingSettings.noPermission' | translate }}</div>
-    } @else {
+    @if (hasViewPermission()) {
       <header class="rep-masthead acs-masthead">
         <div>
           <h1 class="rep-masthead__title">{{ 'accountingSettings.pageTitle' | translate }}</h1>
@@ -22,16 +20,6 @@
           </button>
         </div>
       </header>
-
-      @if (!hasEditPermission()) {
-        <div class="rep-banner rep-banner--warn">{{ 'accountingSettings.noEditPermission' | translate }}</div>
-      }
-      @if (error()) {
-        <div class="rep-banner rep-banner--error" role="alert">{{ error() }}</div>
-      }
-      @if (success()) {
-        <div class="rep-banner" role="status">{{ success() }}</div>
-      }
 
       @if (loading()) {
         <p class="acs-loading">{{ 'accountingSettings.loading' | translate }}</p>

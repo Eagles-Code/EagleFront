@@ -3,13 +3,7 @@
     <a routerLink="/app/tax-rates" class="trd-crumb">{{ 'taxRateDetails.backToList' | translate }}</a>
     <span class="trd-crumb-sep" aria-hidden="true">/</span>
     <span class="trd-crumb trd-crumb--current">{{ 'taxRateDetails.pageTitle' | translate }}</span>
-  </nav>
-
-  @if (!hasViewPermission()) {
-    <div class="trd-banner trd-banner--warn" role="status">
-      {{ 'taxRateDetails.noPermission' | translate }}
-    </div>
-  } @else {
+  </nav>    @if (hasViewPermission()) {
     <header class="trd-masthead">
       <div class="trd-masthead__intro">
         <p class="trd-masthead__breadcrumb">{{ 'taxRateDetails.breadcrumb' | translate }}</p>
@@ -38,17 +32,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="trd-banner trd-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="trd-banner trd-banner--ok" role="status">{{ success() }}</div>
-    }
-    @if (!hasEditPermission()) {
-      <div class="trd-banner trd-banner--info" role="status">{{ 'taxRateDetails.readOnlyHint' | translate }}</div>
-    }
-
     @if (loading()) {
       <p class="trd-loading">{{ 'taxRateDetails.loading' | translate }}</p>
     } @else {

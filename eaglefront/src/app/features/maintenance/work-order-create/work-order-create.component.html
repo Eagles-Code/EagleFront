@@ -5,11 +5,7 @@
     <span class="mwoc-breadcrumb__current">{{ 'maintenanceWorkOrderForm.breadcrumbCurrent' | translate }}</span>
   </nav>
 
-  @if (!canCreate()) {
-    <div class="mwoc-banner mwoc-banner--warn" role="status">
-      {{ 'maintenanceWorkOrderForm.noPermission' | translate }}
-    </div>
-  } @else if (loading()) {
+  @if (!canCreate()) {  } @else if (loading()) {
     <p class="mwoc-loading">{{ 'maintenanceWorkOrderForm.loading' | translate }}</p>
   } @else {
     <header class="mwoc-masthead">
@@ -18,19 +14,9 @@
         <p class="mwoc-subtitle">{{ 'maintenanceWorkOrderForm.pageSubtitle' | translate }}</p>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mwoc-banner mwoc-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (openWorkOrderWarning()) {
-      <div class="mwoc-banner mwoc-banner--warn" role="status">{{ openWorkOrderWarning() }}</div>
-    }
-    @if (serialInStockWarning()) {
-      <div class="mwoc-banner mwoc-banner--error" role="alert">{{ serialInStockWarning() }}</div>
-    }
-    @if (verifyMessage()) {
-      <div class="mwoc-banner mwoc-banner--info" role="status">{{ verifyMessage() }}</div>
-    }
+    @if (openWorkOrderWarning()) {    }
+    @if (serialInStockWarning()) {    }
+    @if (verifyMessage()) {    }
 
     <form class="mwoc-form" [formGroup]="form" (ngSubmit)="save()">
       <section class="mwoc-card">

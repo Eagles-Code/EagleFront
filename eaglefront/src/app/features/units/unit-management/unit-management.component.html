@@ -1,9 +1,4 @@
-<div class="um-page">
-  @if (!hasViewPermission()) {
-    <div class="um-banner um-banner--warn" role="status">
-      {{ 'unitManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="um-page">    @if (hasViewPermission()) {
     <header class="um-masthead">
       <div>
         <p class="um-masthead__breadcrumb">{{ 'unitManagement.breadcrumb' | translate }}</p>
@@ -20,11 +15,6 @@
         {{ 'unitManagement.addUnit' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="um-banner um-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="um-summary">
       <section class="surface-card um-process-card">
         <div class="um-process-card__icon">

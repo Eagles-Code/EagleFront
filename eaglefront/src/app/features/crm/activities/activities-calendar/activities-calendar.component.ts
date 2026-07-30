@@ -1,13 +1,14 @@
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
@@ -28,13 +29,14 @@ import { activityTypeBadgeClass, activityTypeLabel, formatCrmDate, upcomingActiv
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ActivitiesCalendarComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly activitiesApi = inject(CrmActivitiesService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly items = signal<CrmActivityListItemDto[]>([]);
   protected readonly upcoming = signal<CrmActivityListItemDto[]>([]);
   protected readonly viewMonth = signal(new Date());
@@ -72,6 +74,12 @@ export class ActivitiesCalendarComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('crm.activities.noPermission'), 'activities-calendar-perm-0');
+      }
+    });
+
     afterNextRender(() => this.load());
   }
 
@@ -133,8 +141,6 @@ export class ActivitiesCalendarComponent {
     const from = new Date(view.getFullYear(), view.getMonth(), 1);
     const to = new Date(view.getFullYear(), view.getMonth() + 1, 0, 23, 59, 59);
     this.loading.set(true);
-    this.error.set(null);
-
     this.activitiesApi
       .listCalendar({ fromUtc: from.toISOString(), toUtc: to.toISOString() })
       .pipe(

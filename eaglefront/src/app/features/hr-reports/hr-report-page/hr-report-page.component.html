@@ -1,7 +1,4 @@
-<div class="rep-page">
-  @if (!hasViewPermission()) {
-    <div class="rep-banner rep-banner--warn">{{ 'hrReports.noPermission' | translate }}</div>
-  } @else {
+<div class="rep-page">    @if (hasViewPermission()) {
     <nav class="rep-breadcrumb">
       <a [routerLink]="hubPath">{{ 'hrReports.hubTitle' | translate }}</a>
       <span>/</span>
@@ -58,14 +55,7 @@
       </button>
     </div>
 
-    @if (needsBranchSelection()) {
-      <div class="rep-banner rep-banner--warn" role="status">{{ 'hrReports.branchRequired' | translate }}</div>
-    }
-
-    @if (error()) {
-      <div class="rep-banner rep-banner--error">{{ error() }}</div>
-    }
-
+    @if (needsBranchSelection()) {    }
     @if (hasReportRows()) {
       <div class="rep-actions">
         @if (reportSections().length === 1) {

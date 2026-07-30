@@ -1,3 +1,4 @@
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -71,7 +72,7 @@ export class WorkOrderLifecyclePanelComponent {
   protected readonly activeTab = signal<LifecycleTab>('inspection');
   protected readonly stagesExpanded = signal(false);
   protected readonly submitting = signal(false);
-  protected readonly message = signal<string | null>(null);
+  private readonly toast = inject(ToastService);
   protected readonly timeline = signal<{ history: unknown[]; statusHistory: unknown[] } | null>(null);
   protected readonly attachments = signal<DocumentAttachmentItem[]>([]);
   protected readonly attachmentUploadBusy = signal(false);
@@ -183,7 +184,7 @@ export class WorkOrderLifecyclePanelComponent {
       .uploadAttachment(this.workOrder().publicId, file, this.attachmentType(), null)
       .pipe(
         catchError((err) => {
-          this.message.set(resolveMaintenanceWorkOrderError(err, this.i18n));
+          this.toast.error(resolveMaintenanceWorkOrderError(err, this.i18n));
           return of(undefined);
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -201,7 +202,7 @@ export class WorkOrderLifecyclePanelComponent {
       .deleteAttachment(this.workOrder().publicId, publicId)
       .pipe(
         catchError((err) => {
-          this.message.set(resolveMaintenanceWorkOrderError(err, this.i18n));
+          this.toast.error(resolveMaintenanceWorkOrderError(err, this.i18n));
           return of(undefined);
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -345,11 +346,10 @@ export class WorkOrderLifecyclePanelComponent {
   private run(action: () => import('rxjs').Observable<unknown>): void {
     if (!this.hasEdit()) return;
     this.submitting.set(true);
-    this.message.set(null);
     action()
       .pipe(
         catchError((err) => {
-          this.message.set(resolveMaintenanceWorkOrderError(err, this.i18n));
+          this.toast.error(resolveMaintenanceWorkOrderError(err, this.i18n));
           return of(null);
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -357,7 +357,7 @@ export class WorkOrderLifecyclePanelComponent {
       .subscribe((result) => {
         this.submitting.set(false);
         if (result !== null) {
-          this.message.set(this.i18n.translate('maintenanceLifecycle.saved'));
+          this.toast.success(this.i18n.translate('maintenanceLifecycle.saved'));
           this.refreshed.emit();
         }
       });

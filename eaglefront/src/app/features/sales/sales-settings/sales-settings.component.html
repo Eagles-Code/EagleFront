@@ -7,18 +7,7 @@
     <div class="rep-masthead__actions">
       <a class="rep-btn rep-btn--outline" routerLink="/app/sales/invoices">{{ 'salesSettings.backToInvoices' | translate }}</a>
     </div>
-  </header>
-
-  @if (!hasViewPermission()) {
-    <div class="rep-banner rep-banner--warn">{{ 'salesSettings.noPermission' | translate }}</div>
-  } @else {
-    @if (error()) {
-      <div class="rep-banner rep-banner--error">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="rep-banner ss-banner--success">{{ success() }}</div>
-    }
-
+  </header>    @if (hasViewPermission()) {
     @if (loading()) {
       <p class="ss-muted">{{ 'salesSettings.loading' | translate }}</p>
     } @else {

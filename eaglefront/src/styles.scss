@@ -1,5 +1,8 @@
 /* Eagle design tokens — Design/01-Auth-Identity/professional_enterprise_logic/DESIGN.md */
 
+@use '@ngxpert/hot-toast/styles';
+@use 'styles/toast-overrides';
+
 @use 'app/core/forms/form-controls' as form;
 
 @mixin eagle-theme-light {

@@ -1,4 +1,6 @@
+import { createToastErrorSignal, createToastSuccessSignal } from '../../../core/ui/transient-message.util';
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
+import { ToastService } from '../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { EMPTY, Subject, forkJoin } from 'rxjs';
@@ -9,7 +11,6 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { PayrollCrudRow, SalaryRuleDto, SalaryStructureDto, SalaryStructureListItemDto } from '../../../core/models/payroll-domain.model';
 import { translateSalaryRuleAmountType, translateSalaryRuleConditionType } from '../payroll.util';
-
 @Component({
   selector: 'app-salary-structures',
   imports: [ReactiveFormsModule, FormFieldFooterComponent, TranslatePipe],
@@ -19,6 +20,9 @@ import { translateSalaryRuleAmountType, translateSalaryRuleConditionType } from 
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SalaryStructuresComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly api = inject(PayrollDomainService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
@@ -28,8 +32,6 @@ export class SalaryStructuresComponent {
   protected readonly loading = signal(false);
   protected readonly detailLoading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
   protected readonly rows = signal<SalaryStructureListItemDto[]>([]);
   protected readonly selected = signal<SalaryStructureDto | null>(null);
   protected readonly structureTypes = signal<PayrollCrudRow[]>([]);
@@ -53,7 +55,6 @@ export class SalaryStructuresComponent {
       .pipe(
         switchMap(() => {
           this.loading.set(true);
-          this.error.set(null);
           return forkJoin({
             structures: this.api.listSalaryStructures({
               pageNumber: this.pageIndex() + 1,
@@ -160,7 +161,6 @@ export class SalaryStructuresComponent {
 
   protected openDetail(row: SalaryStructureListItemDto): void {
     this.detailLoading.set(true);
-    this.error.set(null);
     this.api
       .getSalaryStructure(row.publicId)
       .pipe(finalize(() => this.detailLoading.set(false)), takeUntilDestroyed(this.destroyRef))

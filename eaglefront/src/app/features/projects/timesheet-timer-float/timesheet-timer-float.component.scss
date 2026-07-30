@@ -114,6 +114,57 @@
   line-height: 1.4;
 }
 
+.timesheet-timer-toolbar__start,
+.timesheet-timer-toolbar__duration,
+.timesheet-timer-toolbar__hint {
+  margin: 0 0 var(--space-sm);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+
+  strong {
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface);
+  }
+}
+
+.timesheet-timer-toolbar__times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+
+.timesheet-timer-toolbar__time-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  flex: 1;
+  min-width: 6.5rem;
+  font: var(--font-label-sm);
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+.timesheet-timer-toolbar__time-input {
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-sm);
+  font: var(--font-body-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-on-surface);
+  background: var(--color-surface-lowest);
+
+  &:focus {
+    outline: none;
+    border-color: var(--color-primary);
+  }
+}
+
+.timesheet-timer-toolbar__trigger--review {
+  border-color: color-mix(in srgb, var(--color-secondary) 35%, var(--color-outline-variant));
+  background: color-mix(in srgb, var(--color-secondary) 12%, var(--color-surface-lowest));
+}
+
 .timesheet-timer-toolbar__panel-actions {
   display: flex;
   align-items: center;

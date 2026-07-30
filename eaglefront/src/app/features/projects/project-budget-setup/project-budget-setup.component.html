@@ -1,0 +1,339 @@
+<div class="pws-page pbs-page" [attr.data-locale]="lang()">
+  @if (needsProjectPicker()) {
+    <header class="pws-page-header">
+      <div class="pws-page-header__text">
+        <h1 class="pws-page-header__title">{{ 'projectBudgetSetup.pageTitle' | translate }}</h1>
+        <p class="pws-page-header__subtitle">{{ 'projectBudgetSetup.selectProjectHint' | translate }}</p>
+      </div>
+    </header>
+
+    @if (projectsLoading()) {
+      <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+    } @else if (error()) {
+      <p class="pws-error">{{ error() }}</p>
+    } @else {
+      <section class="pws-card pbs-picker">
+        <label class="pws-field">
+          <span>{{ 'projectBudgetSetup.selectProject' | translate }}</span>
+          <select
+            class="pws-input"
+            [value]="selectedProjectPickerId()"
+            (change)="onProjectPickerChange($any($event.target).value)"
+          >
+            <option value="">{{ 'projectBudgetSetup.selectProjectPlaceholder' | translate }}</option>
+            @for (project of projectOptions(); track project.publicId) {
+              <option [value]="project.publicId">{{ projectOptionLabel(project) }}</option>
+            }
+          </select>
+        </label>
+      </section>
+    }
+  } @else if (loading()) {
+    <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+  } @else if (error()) {
+    <p class="pws-error">{{ error() }}</p>
+  } @else {
+    <header class="pws-page-header">
+      <div class="pws-page-header__text">
+        <h1 class="pws-page-header__title">{{ 'projectBudgetSetup.createTitle' | translate }}</h1>
+        <p class="pws-page-header__subtitle">{{ 'projectBudgetSetup.projectLabel' | translate }}: {{ projectTitle() }}</p>
+        @if (isApproved()) {
+          <span class="pws-badge pws-badge--success">{{ 'projectBudgetSetup.statusApproved' | translate }}</span>
+        }
+      </div>
+      <div class="pws-page-header__actions">
+        @if (canEdit()) {
+          <button type="button" class="pws-btn pws-btn--outline" [disabled]="saving()" (click)="saveDraft()">
+            {{ 'projectBudgetSetup.saveDraft' | translate }}
+          </button>
+        }
+        @if (canApprove()) {
+          <button type="button" class="pws-btn pws-btn--primary" [disabled]="approving() || saving()" (click)="approveBudget()">
+            {{ 'projectBudgetSetup.approveBudget' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    <section class="pbs-summary">
+      <article class="pbs-summary__hero">
+        <p class="pbs-summary__label">{{ 'projectBudgetSetup.totalEstimated' | translate }}</p>
+        <p class="pbs-summary__value">{{ formatMoney(totalEstimated()) }}</p>
+      </article>
+      <article class="pws-card pbs-summary__card">
+        <label class="pws-field pbs-summary__field">
+          <span>{{ 'projectBudgetSetup.targetProfit' | translate }}</span>
+          <input
+            class="pws-input"
+            type="number"
+            min="0"
+            step="0.1"
+            [ngModel]="targetProfitPercent()"
+            (ngModelChange)="targetProfitPercent.set(+$event)"
+            [disabled]="!canEdit()"
+          />
+        </label>
+      </article>
+      <article class="pws-card pbs-summary__card">
+        <label class="pws-field pbs-summary__field">
+          <span>{{ 'projectBudgetSetup.expectedStart' | translate }}</span>
+          <input
+            class="pws-input"
+            type="date"
+            [ngModel]="expectedStartDate()"
+            (ngModelChange)="expectedStartDate.set($event)"
+            [disabled]="!canEdit()"
+          />
+        </label>
+      </article>
+    </section>
+
+    <section class="pws-card pbs-category">
+      <header class="pbs-category__head">
+        <div class="pbs-category__title">
+          <span class="material-symbols-outlined" translate="no">engineering</span>
+          <h2>{{ 'projectBudgetSetup.categoryLabor' | translate }}</h2>
+        </div>
+        <span class="pbs-category__total">{{ formatMoney(laborTotal()) }}</span>
+      </header>
+      <div class="pws-table-wrap">
+        <table class="pws-table pbs-table">
+          <thead>
+            <tr>
+              <th>{{ 'projectBudgetSetup.colTaskRole' | translate }}</th>
+              <th>{{ 'projectBudgetSetup.colCount' | translate }}</th>
+              <th>{{ 'projectBudgetSetup.colDuration' | translate }}</th>
+              <th>{{ 'projectBudgetSetup.colDailyCost' | translate }}</th>
+              <th>{{ 'projectBudgetSetup.colTotal' | translate }}</th>
+              @if (canEdit()) { <th></th> }
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of laborLines(); track line.localId) {
+              <tr>
+                <td><input class="pws-input" type="text" [(ngModel)]="line.description" [disabled]="!canEdit()" /></td>
+                <td><input class="pws-input pws-input--narrow" type="number" min="0" [(ngModel)]="line.headCount" [disabled]="!canEdit()" /></td>
+                <td><input class="pws-input pws-input--narrow" type="number" min="0" [(ngModel)]="line.durationDays" [disabled]="!canEdit()" /></td>
+                <td>
+                  <div class="pbs-money-input">
+                    <span class="pbs-money-input__prefix">{{ currencyPrefix() }}</span>
+                    <input class="pws-input" type="number" min="0" step="0.01" [(ngModel)]="line.dailyCost" [disabled]="!canEdit()" />
+                  </div>
+                </td>
+                <td class="pbs-table__total">{{ formatMoney(lineTotalLabor(line)) }}</td>
+                @if (canEdit()) {
+                  <td>
+                    <button type="button" class="pws-btn pws-btn--sm pws-btn--outline pbs-icon-btn--danger" (click)="removeLaborLine(line.localId)">
+                      <span class="material-symbols-outlined" translate="no">delete</span>
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (canEdit()) {
+        <button type="button" class="pbs-add-btn" (click)="addLaborLine()">
+          <span class="material-symbols-outlined" translate="no">add_circle</span>
+          {{ 'projectBudgetSetup.addLine' | translate }}
+        </button>
+      }
+    </section>
+
+    <section class="pws-card pbs-category">
+      <header class="pbs-category__head">
+        <div class="pbs-category__title">
+          <span class="material-symbols-outlined" translate="no">inventory_2</span>
+          <h2>{{ 'projectBudgetSetup.categoryMaterials' | translate }}</h2>
+        </div>
+        <span class="pbs-category__total">{{ formatMoney(materialsTotal()) }}</span>
+      </header>
+      <div class="pws-table-wrap">
+        <table class="pws-table pbs-table">
+          <thead>
+            <tr>
+              <th>{{ 'projectBudgetSetup.colMaterial' | translate }}</th>
+              <th>{{ 'projectBudgetSetup.colUnit' | translate }}</th>
+              <th>{{ 'projectBudgetSetup.colQuantity' | translate }}</th>
+              <th>{{ 'projectBudgetSetup.colUnitPrice' | translate }}</th>
+              <th>{{ 'projectBudgetSetup.colTotal' | translate }}</th>
+              @if (canEdit()) { <th></th> }
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of materialLines(); track line.localId) {
+              <tr>
+                <td><input class="pws-input" type="text" [(ngModel)]="line.description" [disabled]="!canEdit()" /></td>
+                <td><input class="pws-input pws-input--narrow" type="text" [(ngModel)]="line.unit" [disabled]="!canEdit()" /></td>
+                <td><input class="pws-input pws-input--narrow" type="number" min="0" step="0.01" [(ngModel)]="line.quantity" [disabled]="!canEdit()" /></td>
+                <td>
+                  <div class="pbs-money-input">
+                    <span class="pbs-money-input__prefix">{{ currencyPrefix() }}</span>
+                    <input class="pws-input" type="number" min="0" step="0.01" [(ngModel)]="line.unitPrice" [disabled]="!canEdit()" />
+                  </div>
+                </td>
+                <td class="pbs-table__total">{{ formatMoney(lineTotalMaterial(line)) }}</td>
+                @if (canEdit()) {
+                  <td>
+                    <button type="button" class="pws-btn pws-btn--sm pws-btn--outline pbs-icon-btn--danger" (click)="removeMaterialLine(line.localId)">
+                      <span class="material-symbols-outlined" translate="no">delete</span>
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (canEdit()) {
+        <button type="button" class="pbs-add-btn" (click)="addMaterialLine()">
+          <span class="material-symbols-outlined" translate="no">add_circle</span>
+          {{ 'projectBudgetSetup.addLine' | translate }}
+        </button>
+      }
+    </section>
+
+    <section class="pws-card pbs-category">
+      <header class="pbs-category__head">
+        <div class="pbs-category__title">
+          <span class="material-symbols-outlined" translate="no">handshake</span>
+          <h2>{{ 'projectBudgetSetup.categorySubcontract' | translate }}</h2>
+        </div>
+        <span class="pbs-category__total">{{ formatMoney(subcontractTotal()) }}</span>
+      </header>
+      <div class="pws-table-wrap">
+        <table class="pws-table pbs-table">
+          <thead>
+            <tr>
+              <th>{{ 'projectBudgetSetup.colServiceType' | translate }}</th>
+              <th>{{ 'projectBudgetSetup.colContractor' | translate }}</th>
+              <th>{{ 'projectBudgetSetup.colContractValue' | translate }}</th>
+              @if (canEdit()) { <th></th> }
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of subcontractLines(); track line.localId) {
+              <tr>
+                <td><input class="pws-input" type="text" [(ngModel)]="line.serviceType" [disabled]="!canEdit()" /></td>
+                <td>
+                  <select class="pws-input" [(ngModel)]="line.supplierPartnerPublicId" [disabled]="!canEdit()">
+                    <option value="">{{ 'projectBudgetSetup.selectContractor' | translate }}</option>
+                    @for (partner of supplierOptions(); track partner.publicId) {
+                      <option [value]="partner.publicId">{{ partnerLabel(partner) }}</option>
+                    }
+                  </select>
+                </td>
+                <td>
+                  <div class="pbs-money-input">
+                    <span class="pbs-money-input__prefix">{{ currencyPrefix() }}</span>
+                    <input class="pws-input" type="number" min="0" step="0.01" [(ngModel)]="line.contractValue" [disabled]="!canEdit()" />
+                  </div>
+                </td>
+                @if (canEdit()) {
+                  <td>
+                    <button type="button" class="pws-btn pws-btn--sm pws-btn--outline pbs-icon-btn--danger" (click)="removeSubcontractLine(line.localId)">
+                      <span class="material-symbols-outlined" translate="no">delete</span>
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (canEdit()) {
+        <button type="button" class="pbs-add-btn" (click)="addSubcontractLine()">
+          <span class="material-symbols-outlined" translate="no">add_circle</span>
+          {{ 'projectBudgetSetup.addLine' | translate }}
+        </button>
+      }
+    </section>
+
+    <section class="pws-card pbs-category">
+      <header class="pbs-category__head">
+        <div class="pbs-category__title">
+          <span class="material-symbols-outlined" translate="no">traffic</span>
+          <h2>{{ 'projectBudgetSetup.categoryEquipment' | translate }}</h2>
+        </div>
+        <span class="pbs-category__total">{{ formatMoney(equipmentTotal()) }}</span>
+      </header>
+      <div class="pws-table-wrap">
+        <table class="pws-table pbs-table">
+          <thead>
+            <tr>
+              <th>{{ 'projectBudgetSetup.colEquipment' | translate }}</th>
+              <th>{{ 'projectBudgetSetup.colRentalDays' | translate }}</th>
+              <th>{{ 'projectBudgetSetup.colDailyRent' | translate }}</th>
+              <th>{{ 'projectBudgetSetup.colTotal' | translate }}</th>
+              @if (canEdit()) { <th></th> }
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of equipmentLines(); track line.localId) {
+              <tr>
+                <td><input class="pws-input" type="text" [(ngModel)]="line.description" [disabled]="!canEdit()" /></td>
+                <td><input class="pws-input pws-input--narrow" type="number" min="0" [(ngModel)]="line.rentalDays" [disabled]="!canEdit()" /></td>
+                <td>
+                  <div class="pbs-money-input">
+                    <span class="pbs-money-input__prefix">{{ currencyPrefix() }}</span>
+                    <input class="pws-input" type="number" min="0" step="0.01" [(ngModel)]="line.dailyRate" [disabled]="!canEdit()" />
+                  </div>
+                </td>
+                <td class="pbs-table__total">{{ formatMoney(lineTotalEquipment(line)) }}</td>
+                @if (canEdit()) {
+                  <td>
+                    <button type="button" class="pws-btn pws-btn--sm pws-btn--outline pbs-icon-btn--danger" (click)="removeEquipmentLine(line.localId)">
+                      <span class="material-symbols-outlined" translate="no">delete</span>
+                    </button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (canEdit()) {
+        <button type="button" class="pbs-add-btn" (click)="addEquipmentLine()">
+          <span class="material-symbols-outlined" translate="no">add_circle</span>
+          {{ 'projectBudgetSetup.addLine' | translate }}
+        </button>
+      }
+    </section>
+
+    <section class="pws-card pbs-footer">
+      <div class="pbs-footer__risk">
+        <span class="material-symbols-outlined pbs-footer__risk-icon" translate="no">shield</span>
+        <div>
+          <h3>{{ 'projectBudgetSetup.riskTitle' | translate }}</h3>
+          <p>{{ 'projectBudgetSetup.riskHint' | translate: { percent: recommendedContingencyPercent() } }}</p>
+          <label class="pws-field pbs-field--inline">
+            <span>{{ 'projectBudgetSetup.contingency' | translate }}</span>
+            <input
+              class="pws-input pws-input--narrow"
+              type="number"
+              min="0"
+              step="0.1"
+              [ngModel]="contingencyPercent()"
+              (ngModelChange)="contingencyPercent.set(+$event)"
+              [disabled]="!canEdit()"
+            />
+          </label>
+        </div>
+      </div>
+      <div class="pbs-footer__final">
+        <span>{{ 'projectBudgetSetup.finalBudget' | translate }}</span>
+        <strong>{{ formatMoney(finalAmount()) }}</strong>
+      </div>
+    </section>
+
+    @if (totalEstimated() > 0) {
+      <section class="pws-card pbs-chart-card">
+        <h3 class="pbs-chart-card__title">{{ 'projectBudgetSetup.costDistribution' | translate }}</h3>
+        <div class="pbs-chart-wrap">
+          <canvas #barChartCanvas></canvas>
+        </div>
+      </section>
+    }
+  }
+</div>

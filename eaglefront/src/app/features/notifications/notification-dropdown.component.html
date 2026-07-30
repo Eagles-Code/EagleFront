@@ -6,10 +6,7 @@
 
     <div class="notif-dropdown__body">
       @if (loading()) {
-        <p class="notif-dropdown__muted">{{ 'notifications.loading' | translate }}</p>
-      } @else if (errorMessage()) {
-        <p class="notif-dropdown__error" role="alert">{{ errorMessage() }}</p>
-      } @else if (items().length === 0) {
+        <p class="notif-dropdown__muted">{{ 'notifications.loading' | translate }}</p> }@else if (items().length === 0) {
         <p class="notif-dropdown__muted">{{ 'shell.toolbar.notificationsEmpty' | translate }}</p>
       } @else {
         <ul class="notif-dropdown__list">

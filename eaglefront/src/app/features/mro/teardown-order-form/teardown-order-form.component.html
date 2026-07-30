@@ -5,9 +5,7 @@
     <span>{{ (isEdit() ? 'teardownOrderForm.breadcrumbEdit' : 'teardownOrderForm.breadcrumbNew') | translate }}</span>
   </nav>
 
-  @if (!canCreate() && !isEdit()) {
-    <div class="mro-banner mro-banner--warn">{{ 'teardownOrderForm.noPermission' | translate }}</div>
-  } @else if (loading()) {
+  @if (!canCreate() && !isEdit()) {  } @else if (loading()) {
     <p class="mro-loading">{{ 'teardownOrderForm.loading' | translate }}</p>
   } @else {
     <header class="mro-form-header">
@@ -23,13 +21,7 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mro-banner mro-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (info()) {
-      <div class="mro-banner mro-banner--info" role="status">{{ info() }}</div>
-    }
+    @if (info()) {    }
 
     <form class="mro-form-grid" [formGroup]="form">
       <section class="mro-form-main">

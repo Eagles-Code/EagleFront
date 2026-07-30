@@ -1,14 +1,15 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
@@ -60,6 +61,8 @@ interface MrpShortageDisplayRow extends MrpShortageRowDto {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MrpShortageDashboardComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
@@ -79,7 +82,6 @@ export class MrpShortageDashboardComponent {
   protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
   protected readonly dashboard = signal<MrpShortageDashboardDto | null>(null);
   protected readonly warehouses = signal<WarehouseLookupItem[]>([]);
 
@@ -149,6 +151,12 @@ export class MrpShortageDashboardComponent {
   protected readonly forecastBarHeight = mrpShortageForecastBarHeight;
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('inventoryMrpShortageDashboard.noPermission'), 'mrp-shortage-dashboard-perm-0');
+      }
+    });
+
     afterNextRender(() => {
       this.loadWarehouses();
       this.load();
@@ -261,8 +269,6 @@ export class MrpShortageDashboardComponent {
     }
 
     this.loading.set(true);
-    this.error.set(null);
-
     this.api
       .getShortageDashboard({
         branchPublicId: branchId,

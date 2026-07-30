@@ -1,7 +1,4 @@
-<div class="lrd-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="lrd-banner lrd-banner--warn">{{ 'leaveRequests.noPermission' | translate }}</div>
-  } @else {
+<div class="lrd-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="surface-card lrd-topbar">
       <div>
         <button type="button" class="lrd-back" (click)="back()">
@@ -19,11 +16,6 @@
         (exportCsvClick)="exportCsv()"
       />
     </header>
-
-    @if (error()) {
-      <div class="lrd-banner lrd-banner--error" role="alert">{{ error() }}</div>
-    }
-
     @if (loading()) {
       <p class="lrd-loading">{{ 'leaveRequests.loading' | translate }}</p>
     } @else if (detail(); as d) {

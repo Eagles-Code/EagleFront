@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
@@ -63,6 +64,8 @@ export interface LedgerTableRow extends GeneralLedgerRowDto {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountDetailsComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
@@ -75,9 +78,7 @@ export class AccountDetailsComponent {
 
   protected readonly lang = this.i18n.lang;
   protected readonly loading = signal(true);
-  protected readonly deleting = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly detail = signal<AccountDetailDto | null>(null);
+  protected readonly deleting = signal(false);  protected readonly detail = signal<AccountDetailDto | null>(null);
   protected readonly currencies = signal<CodeLookupItem[]>([]);
   protected readonly currencyLookupMap = computed(() => buildCurrencyLookupMap(this.currencies()));
   protected readonly netBalance = signal<number | null>(null);
@@ -140,6 +141,12 @@ export class AccountDetailsComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('accountDetails.noPermission'), 'account-details-perm-0');
+      }
+    });
+
     const publicId = this.route.snapshot.paramMap.get('publicId');
     if (!isAccountPublicId(publicId)) {
       void this.router.navigateByUrl(accountsAppPath(), { replaceUrl: true });
@@ -234,10 +241,7 @@ export class AccountDetailsComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-
-    const branchId = this.tokenStore.getBranchPublicId();
+    this.loading.set(true);    const branchId = this.tokenStore.getBranchPublicId();
     const range = currentMonthDateRange();
     const canReports = this.canLoadReports() && !!branchId;
 

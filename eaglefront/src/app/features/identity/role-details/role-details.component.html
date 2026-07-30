@@ -7,13 +7,7 @@
     <span class="identity-page__crumb identity-page__crumb--current">{{ 'roleDetails.crumbCurrent' | translate }}</span>
   </nav>
 
-  @if (!hasViewPermission()) {
-    <div class="identity-banner identity-banner--warn" role="status">
-      {{ 'roleManagement.noPermission' | translate }}
-    </div>
-  } @else if (error()) {
-    <div class="identity-banner identity-banner--error" role="alert">{{ error() }}</div>
-  } @else if (loading()) {
+  @if (!hasViewPermission()) {  } @else if (error()) {  } @else if (loading()) {
     <p class="identity-page__loading">{{ 'roleDetails.loading' | translate }}</p>
   } @else if (role(); as r) {
     <header class="identity-page__masthead rd-masthead">
@@ -42,9 +36,7 @@
       </div>
     </header>
 
-    @if (r.isSystemRole) {
-      <div class="identity-banner identity-banner--warn" role="status">{{ 'roleDetails.systemRoleHint' | translate }}</div>
-    }
+    @if (r.isSystemRole) {    }
 
     <section class="surface-card identity-card">
       <h2 class="identity-card__title">

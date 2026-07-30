@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
@@ -35,6 +36,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserDetailsComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly i18n = inject(I18nService);
@@ -43,9 +46,7 @@ export class UserDetailsComponent {
   private readonly branchesApi = inject(BranchLookupService);
 
   protected readonly loading = signal(true);
-  protected readonly actionBusy = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly row = signal<UserManagementRow | null>(null);
+  protected readonly actionBusy = signal(false);  protected readonly row = signal<UserManagementRow | null>(null);
   protected readonly summary = signal<UsersSummaryDto | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly branchSearch = signal('');
@@ -82,6 +83,12 @@ export class UserDetailsComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('userManagement.noPermission'), 'user-details-perm-0');
+      }
+    });
+
     const id = this.route.snapshot.paramMap.get('publicId');
     if (!id) {
       this.loading.set(false);
@@ -208,9 +215,7 @@ export class UserDetailsComponent {
   }
 
   private patchActive(r: UserManagementRow, isActive: boolean): void {
-    this.actionBusy.set(true);
-    this.error.set(null);
-    const request$ = isActive
+    this.actionBusy.set(true);    const request$ = isActive
       ? this.usersApi.updateUser(r.publicId, {
           userName: r.userName,
           fullNameAr: r.fullNameAr,

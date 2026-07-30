@@ -1,7 +1,5 @@
 <div class="srp-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="srp-banner srp-banner--warn">{{ 'salesReturnManagement.noPermission' | translate }}</div>
-  } @else if (loading()) {
+  @if (!hasViewPermission()) {  } @else if (loading()) {
     <p class="srp-loading">{{ 'salesReturnPost.loading' | translate }}</p>
   } @else if (detail(); as d) {
     <header class="surface-card srp-topbar">
@@ -18,11 +16,6 @@
         <strong>{{ d.refundAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="srp-banner srp-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="srp-layout">
       <section class="surface-card srp-journal">
         <div class="srp-journal__head">

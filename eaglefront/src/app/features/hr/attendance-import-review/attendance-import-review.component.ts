@@ -1,11 +1,11 @@
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
-import {
-  ChangeDetectionStrategy,
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
@@ -62,6 +62,9 @@ export interface DeviceCodeLinkRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AttendanceImportReviewComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -73,8 +76,6 @@ export class AttendanceImportReviewComponent {
   protected readonly employees = signal<EmployeeLookupItemDto[]>([]);
   protected readonly loading = signal(true);
   protected readonly acting = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
   protected readonly confirmPost = signal(false);
 
   protected readonly filterSearch = signal('');
@@ -174,6 +175,12 @@ export class AttendanceImportReviewComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (this.confirmPost()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('attendanceImport.confirmPostBody'), 'attendance-import-review-perm-0');
+      }
+    });
+
     const publicId = this.route.snapshot.paramMap.get('publicId') ?? '';
     this.reload(publicId);
   }
@@ -268,7 +275,6 @@ export class AttendanceImportReviewComponent {
       return;
     }
     this.loading.set(true);
-    this.error.set(null);
     this.api.getByPublicId(id).pipe(finalize(() => this.loading.set(false))).subscribe({
       next: (detail) => {
         this.batch.set(detail);
@@ -315,7 +321,6 @@ export class AttendanceImportReviewComponent {
     }
 
     this.acting.set(true);
-    this.error.set(null);
     forkJoin(
       targets.map((line) =>
         this.api.updateLine(b.publicId, line.publicId, { employeePublicId }),

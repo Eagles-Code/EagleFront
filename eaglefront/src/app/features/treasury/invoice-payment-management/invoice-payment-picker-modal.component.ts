@@ -1,3 +1,5 @@
+import { ToastService } from '../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -42,6 +44,8 @@ interface PickerRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InvoicePaymentPickerModalComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   readonly open = input(false);
   readonly picked = output<{ kind: 'sales' | 'purchase'; publicId: string }>();
   readonly closed = output<void>();
@@ -54,7 +58,6 @@ export class InvoicePaymentPickerModalComponent {
   protected readonly kind = signal<'sales' | 'purchase'>('sales');
   protected readonly search = signal('');
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<PickerRow[]>([]);
 
   constructor() {
@@ -85,7 +88,6 @@ export class InvoicePaymentPickerModalComponent {
 
   protected load(): void {
     this.loading.set(true);
-    this.error.set(null);
     const query = {
       pageNumber: 1,
       pageSize: 20,

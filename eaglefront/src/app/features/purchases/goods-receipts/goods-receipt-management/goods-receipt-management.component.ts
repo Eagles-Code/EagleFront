@@ -1,5 +1,8 @@
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Subject, catchError, finalize, of, switchMap } from 'rxjs';
@@ -22,6 +25,8 @@ import { GoodsReceiptsService } from '../../../../core/purchases/goods-receipts.
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GoodsReceiptManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly api = inject(GoodsReceiptsService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -29,9 +34,7 @@ export class GoodsReceiptManagementComponent {
   protected readonly i18n = inject(I18nService);
   protected readonly DocumentStatus = DocumentStatus;
 
-  protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<GoodsReceiptListItemDto[]>([]);
+  protected readonly loading = signal(false);  protected readonly rows = signal<GoodsReceiptListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = 10;
@@ -58,12 +61,16 @@ export class GoodsReceiptManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('goodsReceiptManagement.noPermission'), 'goods-receipt-management-perm-0');
+      }
+    });
+
     this.reload$
       .pipe(
         switchMap(() => {
-          this.loading.set(true);
-          this.error.set(null);
-          return this.api.listPaged(this.pageIndex() + 1, this.pageSize).pipe(
+          this.loading.set(true);          return this.api.listPaged(this.pageIndex() + 1, this.pageSize).pipe(
             catchError(() => {
               this.error.set(this.i18n.translate('goodsReceiptManagement.loadError'));
               return of({ items: [], pageNumber: 1, pageSize: this.pageSize, totalCount: 0, totalPages: 0 });

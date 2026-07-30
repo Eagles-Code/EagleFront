@@ -5,15 +5,9 @@
     <span class="itd-breadcrumb__current">{{ 'inventoryTransferDetail.breadcrumbCurrent' | translate }}</span>
   </nav>
 
-  @if (!hasViewPermission()) {
-    <div class="itd-banner itd-banner--warn" role="status">
-      {{ 'inventoryTransferDetail.noPermission' | translate }}
-    </div>
-  } @else if (loading()) {
+  @if (!hasViewPermission()) {  } @else if (loading()) {
     <p class="itd-loading">{{ 'inventoryTransferDetail.loading' | translate }}</p>
-  } @else if (error()) {
-    <div class="itd-banner itd-banner--error" role="alert">{{ error() }}</div>
-  } @else if (row(); as r) {
+  } @else if (error()) {  } @else if (row(); as r) {
     <header class="itd-masthead">
       <div>
         <p class="itd-masthead__eyebrow">{{ 'inventoryTransferDetail.pageTitle' | translate }}</p>
@@ -71,11 +65,7 @@
       </div>
     </header>
 
-    @if (showNotResponsibleHint()) {
-      <div class="itd-banner itd-banner--warn" role="status">
-        {{ 'inventoryTransferDetail.notResponsibleForReceive' | translate }}
-      </div>
-    }
+    @if (showNotResponsibleHint()) {    }
 
     <div class="itd-grid">
       <section class="itd-card">

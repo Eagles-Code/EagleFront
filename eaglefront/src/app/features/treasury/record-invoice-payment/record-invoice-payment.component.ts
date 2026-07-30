@@ -1,4 +1,6 @@
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -72,6 +74,8 @@ type InstrumentLookup = SafeLedgerLookupDto | BankAccountLedgerLookupDto | Elect
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RecordInvoicePaymentComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly PaymentMethod = PaymentMethod;
   protected readonly paymentMethodLabelKey = paymentMethodLabelKey;
   protected readonly paymentMethodIcon = paymentMethodIcon;
@@ -102,7 +106,6 @@ export class RecordInvoicePaymentComponent {
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly invoiceKind = signal<'sales' | 'purchase'>('sales');
   protected readonly detail = signal<InvoiceDetail | null>(null);
   protected readonly history = signal<InvoicePaymentByInvoiceItemDto[]>([]);
@@ -296,7 +299,6 @@ export class RecordInvoicePaymentComponent {
     };
 
     this.saving.set(true);
-    this.error.set(null);
     const request$ =
       this.invoiceKind() === 'sales'
         ? this.paymentsApi.recordSales(d.publicId, payload)
@@ -323,7 +325,6 @@ export class RecordInvoicePaymentComponent {
 
   private load(invoicePublicId: string, kind: 'sales' | 'purchase'): void {
     this.loading.set(true);
-    this.error.set(null);
     this.detail.set(null);
     const detail$ =
       kind === 'sales'

@@ -39,18 +39,7 @@
         </div>
       }
     </header>
-
-    @if (error()) {
-      <div class="ice-banner ice-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="ice-banner ice-banner--ok" role="status">{{ success() }}</div>
-    }
-    @if (!isReadOnly() && hasLocalDraft()) {
-      <div class="ice-banner ice-banner--info" role="status">
-        {{ 'inventoryCountSession.unsavedLocalHint' | translate }}
-      </div>
-    }
+    @if (!isReadOnly() && hasLocalDraft()) {    }
 
     <section class="ice-info-cards">
       <article>

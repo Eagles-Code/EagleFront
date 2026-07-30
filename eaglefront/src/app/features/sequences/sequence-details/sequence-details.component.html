@@ -5,16 +5,7 @@
     <span class="sdq-crumb sdq-crumb--current">{{ 'sequenceDetails.pageTitle' | translate }}</span>
   </nav>
 
-  @if (!hasViewPermission()) {
-    <div class="sdq-banner sdq-banner--warn" role="status">
-      {{ 'sequenceDetails.noPermission' | translate }}
-    </div>
-  }
-
-  @if (error()) {
-    <div class="sdq-banner sdq-banner--error" role="alert">{{ error() }}</div>
-  }
-
+  @if (!hasViewPermission()) {  }
   @if (loading()) {
     <p class="sdq-loading">{{ 'sequenceDetails.loading' | translate }}</p>
   } @else if (row(); as r) {

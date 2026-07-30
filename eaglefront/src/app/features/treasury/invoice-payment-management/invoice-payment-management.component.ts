@@ -1,12 +1,13 @@
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { Router } from '@angular/router';
@@ -49,6 +50,8 @@ import { InvoicePaymentPickerModalComponent } from './invoice-payment-picker-mod
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InvoicePaymentManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly PaymentMethod = PaymentMethod;
   protected readonly paymentMethodFilters: PaymentMethodValue[] = [
     PaymentMethod.Cash,
@@ -87,7 +90,6 @@ export class InvoicePaymentManagementComponent {
   protected readonly loading = signal(false);
   protected readonly summaryLoading = signal(false);
   protected readonly exportBusy = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<InvoicePaymentListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
@@ -123,12 +125,17 @@ export class InvoicePaymentManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('invoicePaymentManagement.noPermission'), 'invoice-payment-management-perm-0');
+      }
+    });
+
     this.listRequest
       .pipe(
         switchMap(() => {
           if (!this.hasViewPermission()) return EMPTY;
           this.loading.set(true);
-          this.error.set(null);
           return this.api.listPaged(this.currentQuery()).pipe(
             catchError((err) => {
               this.error.set(resolveInvoicePaymentError(err, this.i18n));

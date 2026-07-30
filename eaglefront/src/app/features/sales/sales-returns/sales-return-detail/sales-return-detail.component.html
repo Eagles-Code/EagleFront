@@ -1,7 +1,4 @@
-<div class="srd-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="srd-banner srd-banner--warn">{{ 'salesReturnManagement.noPermission' | translate }}</div>
-  } @else {
+<div class="srd-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="surface-card srd-topbar">
       <div>
         <button type="button" class="srd-back" (click)="back()">
@@ -36,11 +33,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="srd-banner srd-banner--error" role="alert">{{ error() }}</div>
-    }
-
     @if (loading()) {
       <p class="srd-loading">{{ 'salesReturnDetail.loading' | translate }}</p>
     } @else if (detail(); as d) {

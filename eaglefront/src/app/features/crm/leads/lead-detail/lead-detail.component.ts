@@ -1,12 +1,13 @@
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -47,6 +48,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LeadDetailComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly leadsApi = inject(CrmLeadsService);
@@ -55,9 +58,7 @@ export class LeadDetailComponent {
   private readonly repsApi = inject(SalesRepresentativesService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
-  protected readonly actionError = signal<string | null>(null);
+  protected readonly loading = signal(true);  protected readonly actionError = signal<string | null>(null);
   protected readonly detail = signal<LeadDetailDto | null>(null);
   protected readonly timeline = signal<LeadTimelineDto | null>(null);
   protected readonly activeTab = signal<'overview' | 'timeline' | 'notes'>('overview');
@@ -74,6 +75,12 @@ export class LeadDetailComponent {
   protected readonly publicId = computed(() => this.route.snapshot.paramMap.get('publicId') ?? '');
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('crm.leads.noPermission'), 'lead-detail-perm-0');
+      }
+    });
+
     this.repsApi
       .list(true)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -295,9 +302,7 @@ export class LeadDetailComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-    this.actionError.set(null);
+    this.loading.set(true);    this.actionError.set(null);
     forkJoin({
       detail: this.leadsApi.getByPublicId(id),
       timeline: this.leadsApi.getTimeline(id),

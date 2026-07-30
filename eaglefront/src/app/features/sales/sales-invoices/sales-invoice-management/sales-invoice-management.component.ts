@@ -1,12 +1,14 @@
-import {
-  ChangeDetectionStrategy,
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
@@ -57,6 +59,9 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SalesInvoiceManagementComponent extends BaseReportComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   protected readonly statusFilters = SALES_INVOICE_STATUS_FILTERS;
 
   private readonly auth = inject(AuthService);
@@ -76,10 +81,7 @@ export class SalesInvoiceManagementComponent extends BaseReportComponent {
   protected readonly pageSize = 10;
   protected readonly pageIndex = signal(0);
   protected readonly loading = signal(false);
-  protected readonly batchPosting = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
-  protected readonly rows = signal<SalesInvoiceListItemDto[]>([]);
+  protected readonly batchPosting = signal(false);  protected readonly rows = signal<SalesInvoiceListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly summary = signal<SalesInvoicesSummaryDto | null>(null);
   protected readonly branches = signal<BranchListItemDto[]>([]);
@@ -119,14 +121,18 @@ export class SalesInvoiceManagementComponent extends BaseReportComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('salesInvoiceManagement.noPermission'), 'sales-invoice-management-perm-0');
+      }
+    });
+
     super();
     this.listRequest
       .pipe(
         switchMap(() => {
           if (!this.hasViewPermission()) return EMPTY;
-          this.loading.set(true);
-          this.error.set(null);
-          const filterQuery = listQueryFromStatusFilter(this.appliedStatusFilter());
+          this.loading.set(true);          const filterQuery = listQueryFromStatusFilter(this.appliedStatusFilter());
           return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,
@@ -279,10 +285,7 @@ export class SalesInvoiceManagementComponent extends BaseReportComponent {
     if (this.batchPosting()) return;
     const today = todayLocalDateIso();
     const filterQuery = listQueryFromStatusFilter('draft');
-    this.batchPosting.set(true);
-    this.error.set(null);
-    this.success.set(null);
-    this.api
+    this.batchPosting.set(true);    this.api
       .listAllMatching({
         branchPublicId: this.appliedBranchId() || null,
         status: filterQuery.status,
@@ -312,10 +315,7 @@ export class SalesInvoiceManagementComponent extends BaseReportComponent {
   }
 
   private runBatchPost(publicIds: string[]): void {
-    this.batchPosting.set(true);
-    this.error.set(null);
-    this.success.set(null);
-    this.api
+    this.batchPosting.set(true);    this.api
       .postDraftsSequential(publicIds)
       .pipe(
         finalize(() => this.batchPosting.set(false)),

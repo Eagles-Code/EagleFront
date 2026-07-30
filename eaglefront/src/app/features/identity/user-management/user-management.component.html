@@ -1,9 +1,4 @@
-<div class="um-page">
-  @if (!hasViewPermission()) {
-    <div class="um-banner um-banner--warn" role="status">
-      {{ 'userManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="um-page">    @if (hasViewPermission()) {
     <header class="um-masthead">
       <div class="um-masthead__intro">
         <h1 class="um-masthead__title">{{ 'userManagement.pageTitle' | translate }}</h1>
@@ -20,11 +15,6 @@
         {{ 'userManagement.addUser' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="um-banner um-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="um-toolbar surface-card">
       <label class="um-toolbar__search">
         <span class="material-symbols-outlined um-toolbar__search-icon" translate="no">search</span>

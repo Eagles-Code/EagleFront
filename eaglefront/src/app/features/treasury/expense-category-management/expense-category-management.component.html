@@ -1,9 +1,4 @@
-<div class="ecm-page">
-  @if (!hasViewPermission()) {
-    <div class="ecm-banner ecm-banner--warn" role="status">
-      {{ 'expenseCategoryManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="ecm-page">    @if (hasViewPermission()) {
     <header class="ecm-masthead">
       <div class="ecm-masthead__intro">
         <h1 class="ecm-masthead__title">{{ 'expenseCategoryManagement.pageTitle' | translate }}</h1>
@@ -21,11 +16,6 @@
         {{ 'expenseCategoryManagement.addCategory' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="ecm-banner ecm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="ecm-stats" role="group" [attr.aria-label]="'expenseCategoryManagement.statsAria' | translate">
       <div class="surface-card ecm-stat">
         <div class="ecm-stat__icon-wrap">

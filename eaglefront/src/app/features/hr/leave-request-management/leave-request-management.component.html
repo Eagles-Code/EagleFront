@@ -1,7 +1,4 @@
-<div class="lrm-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="lrm-banner lrm-banner--warn" role="status">{{ 'leaveRequests.noPermission' | translate }}</div>
-  } @else {
+<div class="lrm-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="lrm-header surface-card">
       <div>
         <p class="lrm-kicker">{{ 'leaveRequests.moduleTitle' | translate }}</p>
@@ -13,11 +10,6 @@
         {{ 'leaveRequests.newRequest' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="lrm-banner lrm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <nav class="lrm-tabs" role="tablist">
       <button type="button" class="lrm-tab" [class.lrm-tab--active]="activeTab() === 'all'" (click)="setTab('all')">
         {{ 'leaveRequests.tabAll' | translate }}

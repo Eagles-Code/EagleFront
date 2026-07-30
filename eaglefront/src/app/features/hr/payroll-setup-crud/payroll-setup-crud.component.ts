@@ -1,4 +1,6 @@
+import { createToastErrorSignal, createToastSuccessSignal } from '../../../core/ui/transient-message.util';
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
+import { ToastService } from '../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -10,7 +12,6 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { PayrollCrudConfig, PayrollCrudField, PayrollCrudRow, PayrollPrimitive } from '../../../core/models/payroll-domain.model';
 import { formatPayrollCrudCellValue } from '../payroll.util';
-
 const STRUCTURE_TYPE_OPTIONS = [
   { value: 'monthly', label: 'payrollSetup.crud.wageType.monthly' },
   { value: 'hourly', label: 'payrollSetup.crud.wageType.hourly' },
@@ -128,6 +129,9 @@ export const PAYROLL_CRUD_CONFIGS: Record<string, PayrollCrudConfig> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PayrollSetupCrudComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(PayrollDomainService);
   private readonly destroyRef = inject(DestroyRef);
@@ -138,8 +142,6 @@ export class PayrollSetupCrudComponent {
   protected readonly config = signal<PayrollCrudConfig>(this.resolveConfig());
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
   protected readonly rows = signal<PayrollCrudRow[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
@@ -167,7 +169,6 @@ export class PayrollSetupCrudComponent {
       .pipe(
         switchMap(() => {
           this.loading.set(true);
-          this.error.set(null);
           return this.api
             .listCrud(this.config().endpoint, {
               pageNumber: this.pageIndex() + 1,
@@ -265,7 +266,6 @@ export class PayrollSetupCrudComponent {
     const payload = this.payload();
     const editId = this.editingId();
     this.saving.set(true);
-    this.error.set(null);
     const request = editId
       ? this.api.updateCrud(this.config().endpoint, editId, payload)
       : this.api.createCrud(this.config().endpoint, payload);

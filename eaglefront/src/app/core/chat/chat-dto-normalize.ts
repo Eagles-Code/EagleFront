@@ -1,5 +1,5 @@
 import type { PagedResult } from '../models/api-response.model';
-import type { ChatContact, ChatMessage } from './chat.model';
+import type { ChatContact, ChatConversation, ChatMessage } from './chat.model';
 
 function str(o: Record<string, unknown>, camel: string, pascal: string): string {
   const v = o[camel] ?? o[pascal];
@@ -49,6 +49,37 @@ export function normalizeChatMessage(raw: unknown): ChatMessage {
     sentAt: str(o, 'sentAt', 'SentAt'),
     readAt: strNull(o, 'readAt', 'ReadAt'),
   };
+}
+
+export function normalizeChatConversation(raw: unknown): ChatConversation {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    publicId: str(o, 'publicId', 'PublicId'),
+    otherParticipant: {
+      userId: num(o, 'otherParticipantUserId', 'OtherParticipantUserId'),
+      publicId: str(o, 'otherParticipantPublicId', 'OtherParticipantPublicId'),
+      userName: str(o, 'otherParticipantUserName', 'OtherParticipantUserName'),
+      fullNameAr: str(o, 'otherParticipantNameAr', 'OtherParticipantNameAr'),
+      fullNameEn: str(o, 'otherParticipantNameEn', 'OtherParticipantNameEn'),
+      email: '',
+      lastLoginAt: null,
+    },
+    lastMessageBody: strNull(o, 'lastMessageBody', 'LastMessageBody'),
+    lastMessageAt: strNull(o, 'lastMessageAt', 'LastMessageAt'),
+    unreadCount: num(o, 'unreadCount', 'UnreadCount'),
+    hasUnread: Boolean(o['hasUnread'] ?? o['HasUnread']),
+  };
+}
+
+export function normalizePagedChatConversations(raw: unknown): PagedResult<ChatConversation> {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const itemsRaw = o['items'] ?? o['Items'];
+  const items = Array.isArray(itemsRaw) ? itemsRaw.map(normalizeChatConversation) : [];
+  const pageNumber = num(o, 'pageNumber', 'PageNumber') || 1;
+  const pageSize = num(o, 'pageSize', 'PageSize') || 20;
+  const totalCount = num(o, 'totalCount', 'TotalCount');
+  const totalPages = num(o, 'totalPages', 'TotalPages') || 0;
+  return { items, pageNumber, pageSize, totalCount, totalPages };
 }
 
 export function normalizePagedChatContacts(raw: unknown): PagedResult<ChatContact> {

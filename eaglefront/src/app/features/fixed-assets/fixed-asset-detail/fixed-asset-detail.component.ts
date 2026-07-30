@@ -1,11 +1,12 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import {
-  Component,
+import { Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
@@ -61,6 +62,8 @@ type DetailTab = 'info' | 'depreciation' | 'journals' | 'maintenance' | 'teardow
   styleUrls: ['./fixed-asset-detail.component.scss', '../../mro/_mro-badges.scss'],
 })
 export class FixedAssetDetailComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly currencyFormat = inject(CurrencyFormatService);
   private readonly route = inject(ActivatedRoute);
@@ -74,9 +77,7 @@ export class FixedAssetDetailComponent {
   protected readonly loading = signal(true);
   protected readonly actionBusy = signal(false);
   protected readonly uploadBusy = signal(false);
-  protected readonly downloadBusyId = signal<string | null>(null);
-  protected readonly error = signal<string | null>(null);
-  protected readonly detail = signal<FixedAssetDetailDto | null>(null);
+  protected readonly downloadBusyId = signal<string | null>(null);  protected readonly detail = signal<FixedAssetDetailDto | null>(null);
   protected readonly attachments = signal<FixedAssetAttachmentDto[]>([]);
   protected readonly teardownOrders = signal<TeardownOrderListItemDto[]>([]);
   protected readonly teardownLoading = signal(false);
@@ -86,6 +87,12 @@ export class FixedAssetDetailComponent {
   protected readonly publicId = computed(() => this.route.snapshot.paramMap.get('publicId') ?? '');
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('fixedAssets.common.noPermission'), 'fixed-asset-detail-perm-0');
+      }
+    });
+
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
   }
 
@@ -349,9 +356,7 @@ export class FixedAssetDetailComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-    forkJoin({
+    this.loading.set(true);    forkJoin({
       detail: this.api.getByPublicId(pid),
       attachments: this.api.listAttachments(pid).pipe(catchError(() => of([] as FixedAssetAttachmentDto[]))),
     })

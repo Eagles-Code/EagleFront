@@ -1,13 +1,13 @@
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DatePipe, DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EMPTY, catchError, finalize } from 'rxjs';
@@ -27,6 +27,9 @@ import { SalesPosShiftsService } from '../../../core/sales/sales-pos-shifts.serv
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SalesPosShiftsManagementComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly ShiftStatus = ShiftStatus;
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
@@ -34,10 +37,7 @@ export class SalesPosShiftsManagementComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(true);
-  protected readonly busy = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
-  protected readonly items = signal<PosShiftListItemDto[]>([]);
+  protected readonly busy = signal(false);  protected readonly items = signal<PosShiftListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly pageNumber = signal(1);
   protected readonly pageSize = signal(20);
@@ -49,6 +49,12 @@ export class SalesPosShiftsManagementComponent {
   );
 
   constructor() {
+    effect(() => {
+      if (!this.hasPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('salesPosShifts.noPermission'), 'sales-pos-shifts-management-perm-0');
+      }
+    });
+
     this.auth
       .loadCurrentUser()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -100,10 +106,7 @@ export class SalesPosShiftsManagementComponent {
 
   protected closeShift(row: PosShiftListItemDto): void {
     if (row.status !== ShiftStatus.Open) return;
-    this.busy.set(true);
-    this.error.set(null);
-    this.success.set(null);
-    this.shiftsApi
+    this.busy.set(true);    this.shiftsApi
       .close(row.publicId)
       .pipe(
         finalize(() => this.busy.set(false)),

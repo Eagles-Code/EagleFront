@@ -1,7 +1,4 @@
-<div class="pos-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasPermission()) {
-    <div class="rep-banner rep-banner--warn">{{ 'salesPos.noPermission' | translate }}</div>
-  } @else {
+<div class="pos-page" [attr.data-locale]="i18n.lang()">    @if (hasPermission()) {
     <header class="pos-header">
       <div>
         <h1 class="pos-header__title">{{ 'salesPos.pageTitle' | translate }}</h1>
@@ -30,23 +27,7 @@
           {{ 'salesPos.suspend' | translate }}
         </button>
       </div>
-    </header>
-
-    @if (error()) {
-      <div class="pos-alert pos-alert--error" role="alert">
-        <p class="pos-alert__text">{{ error() }}</p>
-        @if (sequenceSetupRequired()) {
-          <a class="rep-btn rep-btn--outline pos-alert__action" routerLink="/app/sequences">
-            {{ 'salesPos.errors.sequenceSetupRequired' | translate }}
-          </a>
-        }
-      </div>
-    }
-    @if (success()) {
-      <div class="pos-alert pos-alert--success" role="status">{{ success() }}</div>
-    }
-
-    @if (loading()) {
+    </header>    @if (loading()) {
       <p class="pos-muted">{{ 'salesPos.loading' | translate }}</p>
     } @else {
       <div class="pos-layout">

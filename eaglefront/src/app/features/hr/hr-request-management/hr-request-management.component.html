@@ -1,7 +1,4 @@
-<div class="hrq-page hr-enterprise-page">
-  @if (!hasViewPermission()) {
-    <div class="hrq-banner hrq-banner--warn">{{ 'hrRequests.noPermission' | translate }}</div>
-  } @else {
+<div class="hrq-page hr-enterprise-page">    @if (hasViewPermission()) {
     <div class="hr-page-head">
       <div>
         <h1 class="hr-page-head__title">{{ 'hrRequests.pageTitle' | translate }}</h1>
@@ -18,11 +15,6 @@
         </button>
       </div>
     </div>
-
-    @if (error()) {
-      <div class="hrq-banner hrq-banner--error">{{ error() }}</div>
-    }
-
     <div class="hr-bento hr-bento--4">
       <app-hr-bento-card [label]="'hrRequests.kpiLoan' | translate" [value]="loanCount()" icon="payments" variant="enterprise-loan" />
       <app-hr-bento-card [label]="'hrRequests.kpiMission' | translate" [value]="missionCount()" icon="flight_takeoff" variant="enterprise-mission" />

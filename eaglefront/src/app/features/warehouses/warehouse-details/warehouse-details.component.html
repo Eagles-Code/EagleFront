@@ -5,16 +5,7 @@
     <span class="wd-crumb wd-crumb--current">{{ 'warehouseDetails.pageTitle' | translate }}</span>
   </nav>
 
-  @if (!hasViewPermission()) {
-    <div class="wd-banner wd-banner--warn" role="status">
-      {{ 'warehouseDetails.noPermission' | translate }}
-    </div>
-  }
-
-  @if (error()) {
-    <div class="wd-banner wd-banner--error" role="alert">{{ error() }}</div>
-  }
-
+  @if (!hasViewPermission()) {  }
   @if (loading()) {
     <p class="wd-loading">{{ 'warehouseDetails.loading' | translate }}</p>
   } @else if (row(); as r) {
@@ -135,14 +126,8 @@
         </h2>
         <p class="wd-card__lead">{{ 'warehouseDetails.responsibilitiesLead' | translate }}</p>
 
-        @if (!canViewResponsibilities()) {
-          <div class="wd-banner wd-banner--warn" role="status">
-            {{ 'warehouseDetails.noResponsibilityPermission' | translate }}
-          </div>
-        } @else {
-          @if (responsibilityMessage()) {
-            <div class="wd-banner wd-banner--info" role="status">{{ responsibilityMessage() }}</div>
-          }
+        @if (!canViewResponsibilities()) {        } @else {
+          @if (responsibilityMessage()) {          }
 
           @if (responsibilities().length === 0) {
             <p class="wd-empty">{{ 'warehouseDetails.noResponsibilities' | translate }}</p>

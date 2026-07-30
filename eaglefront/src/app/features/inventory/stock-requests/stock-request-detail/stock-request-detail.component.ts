@@ -1,12 +1,12 @@
-import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
-import {
-  ChangeDetectionStrategy,
+import {createToastErrorSignal, createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
@@ -34,6 +34,8 @@ import { resolveStockRequestError } from '../stock-request-error.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StockRequestDetailComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   protected readonly StockRequestStatus = StockRequestStatus;
   private readonly route = inject(ActivatedRoute);
@@ -42,9 +44,7 @@ export class StockRequestDetailComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(true);
-  protected readonly submitting = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly message = createTransientMessageSignal();
+  protected readonly submitting = signal(false);  protected readonly message = createTransientMessageSignal();
   protected readonly row = signal<StockRequestDetailDto | null>(null);
 
   protected readonly publicId = computed(
@@ -52,6 +52,12 @@ export class StockRequestDetailComponent {
   );
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('stockRequestDetail.noPermission'), 'stock-request-detail-perm-0');
+      }
+    });
+
     this.loadDetail();
   }
 
@@ -144,9 +150,7 @@ export class StockRequestDetailComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-    this.api
+    this.loading.set(true);    this.api
       .getByPublicId(pid)
       .pipe(
         catchError((err) => {

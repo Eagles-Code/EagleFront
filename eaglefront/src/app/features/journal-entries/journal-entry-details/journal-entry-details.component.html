@@ -1,20 +1,8 @@
 <div class="jed-page" [attr.data-locale]="lang()">
-  @if (!hasViewPermission()) {
-    <div class="jed-banner jed-banner--warn" role="status">
-      {{ 'journalEntryDetails.noPermission' | translate }}
-    </div>
-  } @else if (loading()) {
+  @if (!hasViewPermission()) {  } @else if (loading()) {
     <p class="jed-loading">{{ 'journalEntryDetails.loading' | translate }}</p>
-  } @else if (!entry()) {
-    <div class="jed-banner jed-banner--error" role="alert">
-      {{ error() || ('journalEntryDetails.notFound' | translate) }}
-    </div>
-  } @else if (entry(); as e) {
-    @if (needsRelogin()) {
-      <div class="jed-banner jed-banner--warn" role="status">
-        {{ 'journalEntryDetails.staleSessionRelogin' | translate }}
-      </div>
-    }
+  } @else if (!entry()) {  } @else if (entry(); as e) {
+    @if (needsRelogin()) {    }
 
     <nav class="jed-crumbs" aria-label="Breadcrumb">
       <a class="jed-crumb" routerLink="/app/journal-entries">{{ 'journalEntryDetails.breadcrumb' | translate }}</a>
@@ -54,16 +42,7 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="jed-banner jed-banner--error" role="alert">{{ error() }}</div>
-    }
-
-    @if (showTreasuryBalanceHint()) {
-      <div class="jed-banner jed-banner--info" role="note">
-        {{ 'journalEntryDetails.treasuryBalancePostHint' | translate }}
-      </div>
-    }
+    @if (showTreasuryBalanceHint()) {    }
 
     <div class="jed-summary-row">
       <section class="jed-summary-card jed-summary-card--primary">

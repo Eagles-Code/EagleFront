@@ -1,13 +1,14 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import {createToastErrorSignal, createTransientMessageSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -27,7 +28,6 @@ import {
 } from '../../../core/manufacturing/production-order-permissions';
 import { ProductionOrdersService } from '../../../core/manufacturing/production-orders.service';
 import type { CostCenterLookupDto } from '../../../core/models/cost-center.model';
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
 import {
   canEditProductionOrder,
   formatProductionOrderDate,
@@ -43,6 +43,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditProductionOrderComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -59,7 +61,6 @@ export class AddEditProductionOrderComponent {
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly message = createTransientMessageSignal();
   protected readonly detail = signal<ProductionOrderDetailDto | null>(null);
   protected readonly costCenters = signal<CostCenterLookupDto[]>([]);
@@ -75,6 +76,15 @@ export class AddEditProductionOrderComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('manufacturingProductionOrderForm.noPermission'), 'add-edit-production-order-perm-0');
+      }
+      if (!this.canEdit()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('manufacturingProductionOrderForm.notEditable'), 'add-edit-production-order-perm-1');
+      }
+    });
+
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
   }
 
@@ -114,7 +124,6 @@ export class AddEditProductionOrderComponent {
     }
     const v = this.form.getRawValue();
     this.saving.set(true);
-    this.error.set(null);
     this.api
       .update(id, {
         plannedQty: Number(v.plannedQty),
@@ -140,7 +149,6 @@ export class AddEditProductionOrderComponent {
       return;
     }
     this.loading.set(true);
-    this.error.set(null);
     this.api
       .getByPublicId(id)
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))

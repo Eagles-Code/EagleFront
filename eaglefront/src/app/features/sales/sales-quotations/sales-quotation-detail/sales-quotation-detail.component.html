@@ -1,7 +1,4 @@
-<div class="sqd-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="sqd-banner sqd-banner--warn">{{ 'salesQuotationManagement.noPermission' | translate }}</div>
-  } @else {
+<div class="sqd-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="surface-card sqd-topbar">
       <div>
         <button type="button" class="sqd-back" (click)="back()">
@@ -55,14 +52,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="sqd-banner sqd-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (message()) {
-      <div class="sqd-banner sqd-banner--ok" role="status">{{ message() }}</div>
-    }
-
     @if (loading()) {
       <p class="sqd-loading">{{ 'salesQuotationDetail.loading' | translate }}</p>
     } @else if (detail(); as d) {

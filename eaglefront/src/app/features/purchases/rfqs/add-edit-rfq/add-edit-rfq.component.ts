@@ -1,4 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -32,6 +35,8 @@ interface PrSearchOption {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditRfqComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly api = inject(RfqsService);
   private readonly prApi = inject(PurchaseRequestsService);
   private readonly partnersApi = inject(PartnersService);
@@ -47,15 +52,19 @@ export class AddEditRfqComponent {
   protected readonly suppliers = signal<PartnerListItemDto[]>([]);
   protected readonly notesAr = signal('');
   protected readonly notesEn = signal('');
-  protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly prDocumentNo = signal<string | null>(null);
+  protected readonly saving = signal(false);  protected readonly prDocumentNo = signal<string | null>(null);
   protected readonly prSearch = signal('');
   protected readonly prPickerOpen = signal(false);
   protected readonly prSearchLoading = signal(false);
   protected readonly prOptions = signal<PrSearchOption[]>([]);
 
   constructor() {
+    effect(() => {
+      if (!this.hasCreatePermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('rfqForm.noPermission'), 'add-edit-rfq-perm-0');
+      }
+    });
+
     this.prSearchRequest
       .pipe(
         debounceTime(PR_SEARCH_DEBOUNCE_MS),
@@ -113,9 +122,7 @@ export class AddEditRfqComponent {
     this.prSearch.set(`#${option.documentNo}`);
     this.prPickerOpen.set(false);
     this.purchaseRequestPublicId.set(option.publicId);
-    this.prDocumentNo.set(option.documentNo);
-    this.error.set(null);
-  }
+    this.prDocumentNo.set(option.documentNo);  }
 
   protected clearPr(): void {
     this.prSearch.set('');
@@ -169,9 +176,7 @@ export class AddEditRfqComponent {
       this.error.set(this.i18n.translate('rfqForm.suppliersRequired'));
       return;
     }
-    this.saving.set(true);
-    this.error.set(null);
-    this.api
+    this.saving.set(true);    this.api
       .createFromPurchaseRequest({
         purchaseRequestPublicId: prPid,
         supplierPartnerPublicIds: suppliers,

@@ -1,12 +1,12 @@
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
-import {
-  ChangeDetectionStrategy,
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -90,6 +90,9 @@ import { formatMoney } from '../../partners/partner.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditTransactionComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -112,10 +115,7 @@ export class AddEditTransactionComponent {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly uploading = signal(false);
-  protected readonly showFieldErrors = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
-  protected readonly isCreate = signal(true);
+  protected readonly showFieldErrors = signal(false);  protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
   protected readonly detail = signal<TransactionDetailDto | null>(null);
   protected readonly attachments = signal<TransactionAttachmentDto[]>([]);
@@ -166,6 +166,15 @@ export class AddEditTransactionComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasSavePermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('addEditTransaction.noPermission'), 'add-edit-transaction-perm-0');
+      }
+      if (this.isReadOnly()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('addEditTransaction.readOnlyPosted'), 'add-edit-transaction-perm-1');
+      }
+    });
+
     this.branchPublicId.set(String(this.form.controls.branchPublicId.value ?? '').trim());
     this.currencyPublicId.set(String(this.form.controls.currencyPublicId.value ?? '').trim());
     this.form.controls.branchPublicId.valueChanges
@@ -355,9 +364,7 @@ export class AddEditTransactionComponent {
     }
 
     const payload = this.buildPayload(saveTab);
-    this.saving.set(true);
-    this.error.set(null);
-    const save$: Observable<string> = this.isCreate()
+    this.saving.set(true);    const save$: Observable<string> = this.isCreate()
       ? this.api.create(payload)
       : this.api.update(this.publicId()!, payload).pipe(map(() => this.publicId()!));
 

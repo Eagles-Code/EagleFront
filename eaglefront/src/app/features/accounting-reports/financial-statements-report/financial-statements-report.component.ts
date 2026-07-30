@@ -1,13 +1,15 @@
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -42,6 +44,8 @@ import { ReportFilterStateService } from '../report-filter-state.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FinancialStatementsReportComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly reportsApi = inject(AccountingReportsService);
@@ -59,7 +63,6 @@ export class FinancialStatementsReportComponent extends BaseReportComponent {
   protected readonly hubPath = accountingReportsAppPath();
 
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly income = signal<IncomeStatementDto | null>(null);
   protected readonly balance = signal<BalanceSheetDto | null>(null);
   protected readonly prevIncome = signal<IncomeStatementDto | null>(null);
@@ -83,6 +86,12 @@ export class FinancialStatementsReportComponent extends BaseReportComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('reportsHub.noPermission'), 'financial-statements-report-perm-0');
+      }
+    });
+
     super();
     afterNextRender(() => {
       this.ensureDefaultTemplate();
@@ -177,7 +186,6 @@ export class FinancialStatementsReportComponent extends BaseReportComponent {
       'Financial statements',
     );
     this.loading.set(true);
-    this.error.set(null);
     const prev = this.compareMode() === 'prevYear' ? previousYearDateRange(from, to) : null;
     const year = this.reportYear();
     forkJoin({

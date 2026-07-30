@@ -1,13 +1,13 @@
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
-import {
-  ChangeDetectionStrategy,
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -60,6 +60,9 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PayrollRunDetailsComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly currencyFormat = inject(CurrencyFormatService);
   private readonly auth = inject(AuthService);
@@ -71,10 +74,7 @@ export class PayrollRunDetailsComponent {
   private readonly fb = inject(FormBuilder);
 
   protected readonly loading = signal(true);
-  protected readonly actionBusy = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
-  protected readonly detail = signal<PayrollRunDetailDto | null>(null);
+  protected readonly actionBusy = signal(false);  protected readonly detail = signal<PayrollRunDetailDto | null>(null);
   protected readonly items = signal<PayrollRuleItemDto[]>([]);
   protected readonly byEmployee = signal<PayrollRuleItemsByEmployeeDto[]>([]);
   protected readonly workEntries = signal<WorkEntryDto[]>([]);
@@ -129,6 +129,12 @@ export class PayrollRunDetailsComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('payrollDetails.noPermission'), 'payroll-run-details-perm-0');
+      }
+    });
+
     afterNextRender(() => this.ensureUserThenLoad());
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
   }
@@ -417,9 +423,7 @@ export class PayrollRunDetailsComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);
-    this.error.set(null);
-    forkJoin({
+    this.loading.set(true);    forkJoin({
       detail: this.api.getByPublicId(pid),
       items: this.domainApi.listPayrollRuleItems(pid, { pageNumber: 1, pageSize: 500 }),
       byEmployee: this.domainApi.listPayrollRuleItemsByEmployee(pid),

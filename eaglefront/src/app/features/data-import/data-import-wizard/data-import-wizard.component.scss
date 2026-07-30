@@ -1,0 +1,31 @@
+@import '../../hr/attendance-import-wizard/attendance-import-wizard.component.scss';
+
+.di-entity-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.di-entity-tab {
+  min-height: 2.25rem;
+  padding-inline: var(--space-md);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  font: var(--font-label-sm);
+  cursor: pointer;
+}
+
+.di-entity-tab--active {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+}
+
+.am-table__empty {
+  margin: 0;
+  padding: var(--space-lg);
+  text-align: center;
+  color: var(--color-on-surface-variant);
+}

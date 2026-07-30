@@ -1,7 +1,5 @@
 <div class="itf-page">
-  @if (!canAccessPage()) {
-    <div class="itf-banner itf-banner--warn">{{ 'inventoryTransferForm.noPermission' | translate }}</div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <div class="itf-top-bar">
       <nav class="itf-breadcrumb" aria-label="مسار التنقل">
         <a routerLink="/app/inventory-warehouses">{{ 'inventoryTransferForm.breadcrumbWarehouses' | translate }}</a>
@@ -26,16 +24,7 @@
       <h1 class="itf-page-title">{{ 'inventoryTransferForm.pageTitle' | translate }}</h1>
       <p class="itf-page-subtitle">{{ 'inventoryTransferForm.pageSubtitle' | translate }}</p>
     </header>
-
-    @if (error()) {
-      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="itf-banner itf-banner--ok" role="status">{{ success() }}</div>
-    }
-    @if (hasUnsavedChanges() && !loading()) {
-      <div class="itf-banner itf-banner--info" role="status">{{ 'inventoryTransferForm.pendingSaveHint' | translate }}</div>
-    }
+    @if (hasUnsavedChanges() && !loading()) {    }
 
     @if (loading()) {
       <p class="itf-loading">{{ 'inventoryTransferForm.loading' | translate }}</p>

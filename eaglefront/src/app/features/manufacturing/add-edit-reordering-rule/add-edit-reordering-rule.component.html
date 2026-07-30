@@ -1,9 +1,5 @@
 <div class="mrrf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="mrrf-banner mrrf-banner--warn" role="status">
-      {{ 'manufacturingReorderingRuleForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="mrrf-masthead">
       <div>
         <p class="mrrf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
@@ -25,14 +21,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mrrf-banner mrrf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="mrrf-banner mrrf-banner--ok" role="status">{{ success() }}</div>
-    }
-
     @if (detailLoading() || catalogLoading()) {
       <p class="mrrf-loading">{{ 'manufacturingReorderingRuleForm.loadingDetail' | translate }}</p>
     }

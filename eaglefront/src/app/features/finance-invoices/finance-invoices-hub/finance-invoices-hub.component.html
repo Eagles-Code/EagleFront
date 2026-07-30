@@ -4,9 +4,7 @@
     <p>{{ 'financeInvoicesHub.pageSubtitle' | translate }}</p>
   </header>
 
-  @if (!hasAnySection()) {
-    <div class="fih-banner fih-banner--warn">{{ 'financeInvoicesHub.noPermission' | translate }}</div>
-  } @else {
+  @if (!hasAnySection()) {  } @else {
     <section class="fih-cards">
       @if (canViewSalesSummary()) {
         <a class="fih-card surface-card" [routerLink]="salesSummaryPath">

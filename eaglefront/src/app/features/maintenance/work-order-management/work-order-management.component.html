@@ -1,9 +1,4 @@
-<div class="mwo-page">
-  @if (!hasViewPermission()) {
-    <div class="mwo-banner mwo-banner--warn" role="status">
-      {{ 'maintenanceWorkOrderManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="mwo-page">    @if (hasViewPermission()) {
     <header class="mwo-masthead">
       <div class="mwo-masthead__intro">
         <h1 class="mwo-title">{{ 'maintenanceWorkOrderManagement.pageTitle' | translate }}</h1>
@@ -18,11 +13,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mwo-banner mwo-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="mwo-stats" aria-label="ملخص أوامر الصيانة">
       <article class="mwo-stat-card mwo-stat-card--primary">
         <div class="mwo-stat-card__icon mwo-stat-card__icon--light" aria-hidden="true">

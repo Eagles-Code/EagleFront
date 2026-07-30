@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, effect } from '@angular/core';import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
@@ -37,6 +38,9 @@ function toDateAfterFromValidator(control: AbstractControl): ValidationErrors | 
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditPublicHolidayComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -49,10 +53,7 @@ export class AddEditPublicHolidayComponent {
   protected readonly lang = this.i18n.lang;
   protected readonly detailLoading = signal(false);
   protected readonly showFieldErrors = signal(false);
-  protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
-  protected readonly branches = signal<BranchLookupItem[]>([]);
+  protected readonly saving = signal(false);  protected readonly branches = signal<BranchLookupItem[]>([]);
 
   protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
@@ -114,6 +115,12 @@ export class AddEditPublicHolidayComponent {
   );
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessPage()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('publicHolidayForm.noPermission'), 'add-edit-public-holiday-perm-0');
+      }
+    });
+
     const pid = this.route.snapshot.paramMap.get('publicId');
     const isNew = this.route.snapshot.url.some((s) => s.path === 'new');
     this.isCreate.set(isNew || !pid);
@@ -164,10 +171,7 @@ export class AddEditPublicHolidayComponent {
   protected save(): void {
     if (!this.hasSavePermission()) {
       return;
-    }
-    this.success.set(null);
-    this.error.set(null);
-    if (this.form.invalid) {
+    }    if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }

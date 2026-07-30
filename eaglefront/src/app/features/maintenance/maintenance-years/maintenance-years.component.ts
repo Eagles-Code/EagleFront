@@ -1,5 +1,7 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, effect } from '@angular/core';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, of } from 'rxjs';
@@ -9,6 +11,7 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { MaintenanceWorkOrderListItemDto } from '../../../core/maintenance/maintenance-work-order.model';
 import { authHasMaintenanceWorkOrderViewPermission } from '../../../core/maintenance/maintenance-work-order-permissions';
 import { MaintenanceWorkOrdersService } from '../../../core/maintenance/maintenance-work-orders.service';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import {
   customerInitials,
   formatWorkOrderDate,
@@ -25,6 +28,8 @@ import type { MaintenanceWorkOrderStatusValue } from '../../../core/maintenance/
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MaintenanceYearsComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly api = inject(MaintenanceWorkOrdersService);
   private readonly auth = inject(AuthService);
@@ -32,7 +37,6 @@ export class MaintenanceYearsComponent {
   private readonly router = inject(Router);
 
   protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<MaintenanceWorkOrderListItemDto[]>([]);
   protected readonly selectedYear = signal(new Date().getFullYear());
 
@@ -52,6 +56,12 @@ export class MaintenanceYearsComponent {
   );
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('maintenanceYears.noPermission'), 'maintenance-years-perm-0');
+      }
+    });
+
     if (!this.hasViewPermission()) {
       this.loading.set(false);
       return;

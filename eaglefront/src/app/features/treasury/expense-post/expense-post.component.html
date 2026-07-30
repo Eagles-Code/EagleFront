@@ -11,11 +11,6 @@
       </a>
     </div>
   </header>
-
-  @if (error()) {
-    <div class="ep-banner ep-banner--error" role="alert">{{ error() }}</div>
-  }
-
   @if (loading()) {
     <p class="ep-loading">{{ 'expensePost.loading' | translate }}</p>
   } @else if (detail(); as d) {

@@ -1,9 +1,5 @@
 <div class="aib-page">
-  @if (!canAccessPage()) {
-    <div class="aib-banner aib-banner--warn" role="status">
-      {{ 'inventoryBatchForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="aib-masthead">
       <div class="aib-headline">
         <p class="aib-breadcrumb">المخزون <span>/</span> الدفعات <span>/</span> إضافة دفعة جديدة</p>
@@ -11,14 +7,6 @@
         <p>{{ pageSubtitleKey() | translate }}</p>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="aib-banner aib-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="aib-banner aib-banner--ok" role="status">{{ success() }}</div>
-    }
-
     <form class="surface-card aib-form" [formGroup]="form">
       <div class="aib-status-row">
         <span>حالة الدفعة</span>

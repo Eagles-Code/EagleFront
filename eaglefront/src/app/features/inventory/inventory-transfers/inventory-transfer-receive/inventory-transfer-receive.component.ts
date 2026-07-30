@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, effect } from '@angular/core';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -9,6 +11,7 @@ import { resolveApiError } from '../../../../core/api/resolve-api-error.util';
 import { formatDisplayDate } from '../../../../core/i18n/format-display-date.util';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import {
   InventoryTransferFulfillmentStatus,
   type InventoryTransferDetailDto,
@@ -33,6 +36,8 @@ interface ReceiveLineState {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventoryTransferReceiveComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -43,7 +48,6 @@ export class InventoryTransferReceiveComponent {
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly detail = signal<InventoryTransferDetailDto | null>(null);
   protected readonly lineStates = signal<ReceiveLineState[]>([]);
   protected readonly lineSearch = signal('');
@@ -96,6 +100,12 @@ export class InventoryTransferReceiveComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('inventoryTransferReceive.noPermission'), 'inventory-transfer-receive-perm-0');
+      }
+    });
+
     const pid = this.route.snapshot.paramMap.get('publicId');
     if (!pid) {
       void this.router.navigate(['/app/inventory/transfers']);
@@ -208,7 +218,6 @@ export class InventoryTransferReceiveComponent {
     this.showFieldErrors.set(false);
     this.reportDiscrepancies.set(reportDiscrepancies);
     this.saving.set(true);
-    this.error.set(null);
     const receivedAt = this.form.controls.receivedAtUtc.value;
     this.transfersApi
       .receive(d.publicId, {

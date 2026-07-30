@@ -1,12 +1,14 @@
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
@@ -52,6 +54,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SalesQuotationManagementComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   protected readonly statusFilters = SALES_QUOTATION_DISPLAY_FILTERS;
 
   private readonly auth = inject(AuthService);
@@ -72,9 +76,7 @@ export class SalesQuotationManagementComponent extends BaseReportComponent {
   protected readonly pageSize = 10;
   protected readonly pageIndex = signal(0);
   protected readonly loading = signal(false);
-  protected readonly printBusyId = signal<string | null>(null);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<SalesQuotationListItemDto[]>([]);
+  protected readonly printBusyId = signal<string | null>(null);  protected readonly rows = signal<SalesQuotationListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly summary = signal<SalesQuotationsSummaryDto | null>(null);
   protected readonly branches = signal<BranchListItemDto[]>([]);
@@ -112,14 +114,18 @@ export class SalesQuotationManagementComponent extends BaseReportComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('salesQuotationManagement.noPermission'), 'sales-quotation-management-perm-0');
+      }
+    });
+
     super();
     this.listRequest
       .pipe(
         switchMap(() => {
           if (!this.hasViewPermission()) return EMPTY;
-          this.loading.set(true);
-          this.error.set(null);
-          const displayFilter = this.appliedStatusFilter();
+          this.loading.set(true);          const displayFilter = this.appliedStatusFilter();
           return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,
@@ -239,9 +245,7 @@ export class SalesQuotationManagementComponent extends BaseReportComponent {
   protected printRow(row: SalesQuotationListItemDto, event: Event): void {
     event.stopPropagation();
     if (!this.hasPrintPermission()) return;
-    this.printBusyId.set(row.publicId);
-    this.error.set(null);
-    this.api
+    this.printBusyId.set(row.publicId);    this.api
       .getByPublicId(row.publicId)
       .pipe(
         switchMap((detail) =>

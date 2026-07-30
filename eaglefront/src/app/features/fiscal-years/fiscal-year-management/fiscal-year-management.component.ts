@@ -1,13 +1,15 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { Router } from '@angular/router';
@@ -48,6 +50,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FiscalYearManagementComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly fiscalApi = inject(FiscalYearsService);
   private readonly destroyRef = inject(DestroyRef);
@@ -72,9 +76,7 @@ export class FiscalYearManagementComponent extends BaseReportComponent {
 
   protected readonly loading = signal(false);
   protected readonly currentLoading = signal(false);
-  protected readonly periodsLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly tableRows = signal<FiscalYearListItemDto[]>([]);
+  protected readonly periodsLoading = signal(false);  protected readonly tableRows = signal<FiscalYearListItemDto[]>([]);
   protected readonly listTotalCount = signal(0);
   protected readonly listTotalPages = signal(0);
   protected readonly currentYear = signal<FiscalYearDetailDto | null>(null);
@@ -125,6 +127,12 @@ export class FiscalYearManagementComponent extends BaseReportComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('fiscalYearManagement.noPermission'), 'fiscal-year-management-perm-0');
+      }
+    });
+
     super();
     this.currentRequest
       .pipe(

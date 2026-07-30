@@ -1,4 +1,6 @@
+import { ToastService } from '../../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
+import { createToastErrorSignal } from '../../../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -63,6 +65,8 @@ type WbsModalMode = 'create' | 'edit';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectWbsTabComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -76,7 +80,6 @@ export class ProjectWbsTabComponent {
   protected readonly loading = signal(true);
   protected readonly projectsLoading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly tree = signal<ProjectWorkItemTreeNodeDto[]>([]);
   protected readonly tasks = signal<ProjectTaskListItemDto[]>([]);
   protected readonly dependencies = signal<ProjectTaskDependencyListItemDto[]>([]);
@@ -324,7 +327,6 @@ export class ProjectWbsTabComponent {
       return;
     }
     this.loading.set(true);
-    this.error.set(null);
     forkJoin({
       workItems: this.api.listTree(projectPublicId),
       tasks: this.tasksApi.list(projectPublicId),

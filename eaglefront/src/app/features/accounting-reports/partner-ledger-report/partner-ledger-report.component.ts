@@ -1,12 +1,14 @@
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe, DatePipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, ActivatedRoute } from '@angular/router';
@@ -42,6 +44,8 @@ import { ReportCurrencyService } from '../report-currency.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PartnerLedgerReportComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly reportsApi = inject(AccountingReportsService);
@@ -59,7 +63,6 @@ export class PartnerLedgerReportComponent extends BaseReportComponent {
 
   protected readonly hubPath = accountingReportsAppPath();
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly data = signal<PartnerLedgerReportDto | null>(null);
   protected readonly partners = signal<PartnerLookupItem[]>([]);
   protected readonly branches = signal<BranchLookupItem[]>([]);
@@ -69,6 +72,12 @@ export class PartnerLedgerReportComponent extends BaseReportComponent {
   protected readonly filterTo = signal(currentYearDateRange().to);
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('partnerLedgerReport.noPermission'), 'partner-ledger-report-perm-0');
+      }
+    });
+
     super();
     afterNextRender(() => {
       this.ensureDefaultTemplate();
@@ -114,7 +123,6 @@ export class PartnerLedgerReportComponent extends BaseReportComponent {
       return;
     }
     this.loading.set(true);
-    this.error.set(null);
     this.reportsApi
       .getPartnerLedger(
         partnerId,

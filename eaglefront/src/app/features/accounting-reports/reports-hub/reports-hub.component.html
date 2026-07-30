@@ -1,9 +1,4 @@
-<div class="rep-page rh-page" [attr.data-locale]="lang()">
-  @if (!hasViewPermission()) {
-    <div class="rep-banner rep-banner--warn" role="status">
-      {{ 'reportsHub.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="rep-page rh-page" [attr.data-locale]="lang()">    @if (hasViewPermission()) {
     <header class="rep-masthead rh-masthead">
       <div>
         <h1 class="rep-masthead__title">{{ 'reportsHub.pageTitle' | translate }}</h1>
@@ -18,13 +13,7 @@
       </div>
     </header>
 
-    @if (!hasBranchContext()) {
-      <div class="rep-banner rep-banner--warn" role="status">{{ 'reportsHub.noBranch' | translate }}</div>
-    }
-    @if (error()) {
-      <div class="rep-banner rep-banner--error" role="alert">{{ error() }}</div>
-    }
-
+    @if (!hasBranchContext()) {    }
     <div class="rh-layout">
       <aside class="surface-card rep-filters rh-filters">
         <h2 class="rep-filters__title">

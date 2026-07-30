@@ -1,13 +1,14 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe, DatePipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { catchError, finalize, of } from 'rxjs';
@@ -48,6 +49,8 @@ function instrumentTypeFilter(item: TreasuryCashReconciliationItemDto): CashInst
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TreasuryReconciliationComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
@@ -56,7 +59,6 @@ export class TreasuryReconciliationComponent {
 
   protected readonly loading = signal(false);
   protected readonly movementsLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly instruments = signal<TreasuryCashReconciliationItemDto[]>([]);
   protected readonly movements = signal<TreasuryCashInstrumentMovementItemDto[]>([]);
   protected readonly selectedInstrument = signal<TreasuryCashReconciliationItemDto | null>(null);
@@ -69,6 +71,12 @@ export class TreasuryReconciliationComponent {
   );
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('treasuryReconciliation.noPermission'), 'treasury-reconciliation-perm-0');
+      }
+    });
+
     afterNextRender(() => {
       const load = () => {
         if (this.hasViewPermission()) {
@@ -112,7 +120,6 @@ export class TreasuryReconciliationComponent {
       return;
     }
     this.loading.set(true);
-    this.error.set(null);
     this.selectedInstrument.set(null);
     this.movements.set([]);
     this.api

@@ -36,3 +36,32 @@ export function formatHoursAsHhMm(hours: number, locale = 'en'): string {
   const m = totalMinutes % MINUTES_PER_HOUR;
   return `${h}:${String(m).padStart(2, '0')}`;
 }
+
+/** Format a date as HH:mm (24-hour clock). */
+export function formatClockTime(date: Date): string {
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Parse HH:mm into minutes since midnight; returns null when invalid. */
+export function parseClockTime(value: string): number | null {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+  if (!match) {
+    return null;
+  }
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
+    return null;
+  }
+  return hours * MINUTES_PER_HOUR + minutes;
+}
+
+/** Compute rounded decimal hours between two same-day clock times (end must be after start). */
+export function clockTimesToRoundedHours(start: string, end: string): number {
+  const startMinutes = parseClockTime(start);
+  const endMinutes = parseClockTime(end);
+  if (startMinutes === null || endMinutes === null || endMinutes <= startMinutes) {
+    return 0;
+  }
+  return msToMinuteRoundedHours((endMinutes - startMinutes) * 60_000);
+}

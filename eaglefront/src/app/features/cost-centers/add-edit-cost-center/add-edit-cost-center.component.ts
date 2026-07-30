@@ -1,13 +1,14 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -31,6 +32,8 @@ import { collectDescendantIds, costCenterLookupLabel } from '../cost-center-tree
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditCostCenterComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -46,8 +49,6 @@ export class AddEditCostCenterComponent {
   protected readonly showFieldErrors = signal(false);
   protected readonly catalogLoading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-
   protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
   protected readonly parentLookup = signal<CostCenterLookupDto[]>([]);
@@ -98,6 +99,12 @@ export class AddEditCostCenterComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessPage()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('costCenterForm.noPermission'), 'add-edit-cost-center-perm-0');
+      }
+    });
+
     const pid = this.route.snapshot.paramMap.get('publicId');
     const isNew = this.route.snapshot.url.some((s) => s.path === 'new');
     this.isCreate.set(isNew || !pid);
@@ -187,7 +194,6 @@ export class AddEditCostCenterComponent {
     if (!this.hasSavePermission()) {
       return;
     }
-    this.error.set(null);
     if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;

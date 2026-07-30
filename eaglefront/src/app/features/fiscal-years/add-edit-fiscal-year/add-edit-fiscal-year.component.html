@@ -1,9 +1,5 @@
 <div class="fyf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="fyf-banner fyf-banner--warn" role="status">
-      {{ 'fiscalYearForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="fyf-masthead">
       <div class="fyf-masthead__intro">
         <p class="fyf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
@@ -25,14 +21,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="fyf-banner fyf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="fyf-banner fyf-banner--ok" role="status">{{ success() }}</div>
-    }
-
     @if (detailLoading()) {
       <p class="fyf-loading">{{ 'fiscalYearForm.loadingDetail' | translate }}</p>
     } @else {

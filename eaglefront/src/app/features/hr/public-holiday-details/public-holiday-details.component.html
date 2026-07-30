@@ -1,7 +1,4 @@
-<div class="phd-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="phd-banner phd-banner--warn">{{ 'publicHolidayDetails.noPermission' | translate }}</div>
-  } @else {
+<div class="phd-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="surface-card phd-topbar">
       <div>
         <button type="button" class="phd-back" (click)="back()">
@@ -17,11 +14,6 @@
         </button>
       }
     </header>
-
-    @if (error()) {
-      <div class="phd-banner phd-banner--error" role="alert">{{ error() }}</div>
-    }
-
     @if (loading()) {
       <p class="phd-loading">{{ 'publicHolidayDetails.loading' | translate }}</p>
     } @else if (detail(); as d) {

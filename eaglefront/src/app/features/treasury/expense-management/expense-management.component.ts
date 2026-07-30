@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
@@ -49,6 +50,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExpenseManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly statusFilters = EXPENSE_STATUS_FILTERS;
   protected readonly expenseStatusFilterKey = expenseStatusFilterKey;
   protected readonly displayExpenseStatusBadgeClass = displayExpenseStatusBadgeClass;
@@ -72,7 +75,6 @@ export class ExpenseManagementComponent {
 
   protected readonly loading = signal(false);
   protected readonly statsLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<ExpenseListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
@@ -103,6 +105,12 @@ export class ExpenseManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('expenseManagement.noPermission'), 'expense-management-perm-0');
+      }
+    });
+
     this.listRequest
       .pipe(
         switchMap(() => {
@@ -110,7 +118,6 @@ export class ExpenseManagementComponent {
             return EMPTY;
           }
           this.loading.set(true);
-          this.error.set(null);
           return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,

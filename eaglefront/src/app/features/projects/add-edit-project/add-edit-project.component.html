@@ -1,22 +1,10 @@
 <div class="ape-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="ape-banner ape-banner--warn" role="status">
-      {{ 'projectForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="ape-masthead">
       <p class="ape-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
       <h1 class="ape-masthead__title">{{ pageTitleKey() | translate }}</h1>
       <p class="ape-masthead__subtitle">{{ pageSubtitleKey() | translate }}</p>
     </header>
-
-    @if (error()) {
-      <div class="ape-banner ape-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="ape-banner ape-banner--ok" role="status">{{ success() }}</div>
-    }
-
     @if (catalogLoading()) {
       <p class="ape-loading">{{ 'projectForm.loadingCatalogs' | translate }}</p>
     } @else {

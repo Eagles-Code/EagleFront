@@ -1,14 +1,15 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -53,6 +54,8 @@ interface BomPreviewRow extends ExplodedBomLineDto {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductionOrderWizardComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -72,7 +75,6 @@ export class ProductionOrderWizardComponent {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly bomLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly bomWarning = signal<string | null>(null);
 
   protected readonly products = signal<ProductLookupItem[]>([]);
@@ -114,6 +116,12 @@ export class ProductionOrderWizardComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasCreatePermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('manufacturingProductionOrderWizard.noPermission'), 'production-order-wizard-perm-0');
+      }
+    });
+
     this.step1Form.controls.productPublicId.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((productId) => {
@@ -241,7 +249,6 @@ export class ProductionOrderWizardComponent {
       this.error.set(this.i18n.translate('manufacturingProductionOrderWizard.bomRequired'));
       return false;
     }
-    this.error.set(null);
     return true;
   }
 
@@ -251,7 +258,6 @@ export class ProductionOrderWizardComponent {
       revealFormValidationErrors(this.step2Form);
       return false;
     }
-    this.error.set(null);
     return true;
   }
 
@@ -262,8 +268,6 @@ export class ProductionOrderWizardComponent {
     const v1 = this.step1Form.getRawValue();
     const v2 = this.step2Form.getRawValue();
     this.saving.set(true);
-    this.error.set(null);
-
     this.productionOrdersApi
       .create({
         branchPublicId: v2.branchPublicId.trim(),

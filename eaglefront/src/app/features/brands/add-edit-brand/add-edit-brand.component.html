@@ -1,9 +1,5 @@
 <div class="abf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="abf-banner abf-banner--warn" role="status">
-      {{ 'brandForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="abf-masthead">
       <div>
         <p class="abf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
@@ -25,14 +21,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="abf-banner abf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="abf-banner abf-banner--ok" role="status">{{ success() }}</div>
-    }
-
     <div class="abf-layout" [formGroup]="form">
       <aside class="abf-aside">
         <section class="surface-card abf-guide">

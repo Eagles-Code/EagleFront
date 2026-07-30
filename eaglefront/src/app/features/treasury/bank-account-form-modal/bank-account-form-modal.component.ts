@@ -1,14 +1,14 @@
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
-import {
-  ChangeDetectionStrategy,
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
   input,
   output,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -42,6 +42,9 @@ import { resolveBankFormError } from '../bank-account.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BankAccountFormModalComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   readonly publicId = input<string | null>(null);
   readonly closed = output<void>();
   readonly saved = output<void>();
@@ -62,8 +65,6 @@ export class BankAccountFormModalComponent {
   protected readonly detailLoading = signal(false);
   protected readonly showFieldErrors = signal(false);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
   protected readonly currentBalance = signal<number | null>(null);
   protected readonly ledgerLabel = signal<string | null>(null);
 
@@ -90,6 +91,12 @@ export class BankAccountFormModalComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessForm()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('bankForm.noPermission'), 'bank-account-form-modal-perm-0');
+      }
+    });
+
     if (this.isCreate()) {
       this.form.controls.isActive.disable({ emitEvent: false });
       this.form.controls.code.disable({ emitEvent: false });
@@ -150,8 +157,6 @@ export class BankAccountFormModalComponent {
     if (!this.hasSavePermission()) {
       return;
     }
-    this.success.set(null);
-    this.error.set(null);
     if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
@@ -201,7 +206,6 @@ export class BankAccountFormModalComponent {
 
   private loadCatalogsAndMaybeDetail(): void {
     this.catalogLoading.set(true);
-    this.error.set(null);
     const accounts$ = this.isCreate()
       ? of([] as AccountLookupDto[])
       : this.accountsApi.lookup(true, true).pipe(catchError(() => of([] as AccountLookupDto[])));

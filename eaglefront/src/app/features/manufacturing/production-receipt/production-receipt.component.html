@@ -1,7 +1,4 @@
-<div class="mpr-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="mpr-banner mpr-banner--warn">{{ 'manufacturingProductionReceipt.noPermission' | translate }}</div>
-  } @else {
+<div class="mpr-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="mpr-topbar">
       <div class="mpr-topbar__nav">
         <button type="button" class="mpr-icon-btn" (click)="backToHub()">
@@ -24,14 +21,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mpr-banner mpr-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (message()) {
-      <div class="mpr-banner mpr-banner--ok" role="status">{{ message() }}</div>
-    }
-
     @if (loading()) {
       <p class="mpr-loading">{{ 'manufacturingProductionReceipt.loading' | translate }}</p>
     } @else if (detail(); as d) {

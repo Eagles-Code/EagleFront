@@ -1,9 +1,5 @@
 <div class="ccf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="ccf-banner ccf-banner--warn" role="status">
-      {{ 'costCenterForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="ccf-masthead">
       <div class="ccf-masthead__intro">
         <p class="ccf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
@@ -25,11 +21,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="ccf-banner ccf-banner--error" role="alert">{{ error() }}</div>
-    }
-
     @if (detailLoading() || catalogLoading()) {
       <p class="ccf-loading">{{ 'costCenterForm.loading' | translate }}</p>
     } @else {

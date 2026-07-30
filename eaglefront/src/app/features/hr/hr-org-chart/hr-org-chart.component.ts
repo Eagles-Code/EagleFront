@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ToastService } from '../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HrOrgChartService, type OrgChartNode } from '../../../core/hr/hr-org-chart.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { employeeInitials } from '../employee.util';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 
 @Component({
   selector: 'app-hr-org-chart',
@@ -15,13 +17,13 @@ import { employeeInitials } from '../employee.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrOrgChartComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly api = inject(HrOrgChartService);
   private readonly tokenStore = inject(TokenStore);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly nodes = signal<OrgChartNode[]>([]);
-  protected readonly error = signal<string | null>(null);
-
   constructor() {
     const branch = this.tokenStore.getBranchPublicId() ?? '';
     if (!branch) {

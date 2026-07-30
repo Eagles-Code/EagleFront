@@ -1,9 +1,4 @@
-<div class="org-page" [attr.data-locale]="lang()">
-  @if (!hasViewPermission()) {
-    <div class="org-banner org-banner--warn" role="status">
-      {{ 'organizationProfile.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="org-page" [attr.data-locale]="lang()">    @if (hasViewPermission()) {
     <header class="org-masthead">
       <div class="org-masthead__crumbs" aria-label="Breadcrumb">
         <span class="org-masthead__crumb">{{ 'organizationProfile.crumbParent' | translate }}</span>
@@ -27,22 +22,7 @@
           {{ 'organizationProfile.save' | translate }}
         </button>
       </div>
-    </header>
-
-    @if (!hasEditPermission()) {
-      <div class="org-banner org-banner--warn" role="status">
-        {{ 'organizationProfile.noEditPermission' | translate }}
-      </div>
-    }
-
-    @if (error()) {
-      <div class="org-banner org-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="org-banner org-banner--ok" role="status">{{ success() }}</div>
-    }
-
-    @if (loading() && !publicId()) {
+    </header>    @if (loading() && !publicId()) {
       <p class="org-loading">{{ 'organizationProfile.loading' | translate }}</p>
     }
     @if (publicId()) {

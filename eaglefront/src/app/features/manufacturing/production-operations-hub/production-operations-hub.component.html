@@ -1,9 +1,4 @@
-<div class="mpo-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="mpo-banner mpo-banner--warn" role="status">
-      {{ 'manufacturingProductionOperationsHub.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="mpo-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="mpo-masthead">
       <div>
         <p class="mpo-masthead__breadcrumb">{{ 'manufacturingProductionOperationsHub.breadcrumb' | translate }}</p>
@@ -11,11 +6,6 @@
         <p class="mpo-masthead__subtitle">{{ 'manufacturingProductionOperationsHub.subtitle' | translate }}</p>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mpo-banner mpo-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="surface-card mpo-table-card" [class.mpo-table-card--busy]="loading()">
       <div class="mpo-toolbar">
         <label class="mpo-search">

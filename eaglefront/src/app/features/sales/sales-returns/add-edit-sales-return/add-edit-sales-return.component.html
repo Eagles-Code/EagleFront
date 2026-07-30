@@ -1,7 +1,5 @@
 <div class="sales-return-screen itf-page srf-page">
-  @if (!canAccessPage()) {
-    <div class="itf-banner itf-banner--warn">{{ 'salesReturnForm.noPermission' | translate }}</div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <nav class="itf-breadcrumb" aria-label="مسار التنقل">
       <a routerLink="/app/sales/returns">{{ 'salesReturnForm.breadcrumbList' | translate }}</a>
       <span class="material-symbols-outlined itf-breadcrumb__chevron" translate="no">chevron_left</span>
@@ -30,11 +28,6 @@
         </button>
       </div>
     </div>
-
-    @if (error()) {
-      <div class="itf-banner itf-banner--error" role="alert">{{ error() }}</div>
-    }
-
     @if (loading()) {
       <p class="itf-loading">{{ 'salesReturnForm.loading' | translate }}</p>
     } @else {

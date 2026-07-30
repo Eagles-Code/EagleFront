@@ -1,18 +1,242 @@
-<section class="surface-card pad-lg dashboard-home">
-  <h2 class="headline-md">{{ 'dashboard.title' | translate }}</h2>
-  <p class="body-md text-muted">{{ 'dashboard.intro' | translate }}</p>
-  @if (user(); as u) {
-    <p class="body-sm mono">{{ 'dashboard.meta' | translate: branchMeta(u) }}</p>
-  }
+<div class="mtd-page dashboard-home">
+  @if (hasViewPermission()) {
+    @if (!isModuleMode()) {
+      <header class="mtd-masthead">
+        <div>
+          <h1 class="mtd-title">{{ 'dashboard.greeting' | translate: { name: displayName() } }}</h1>
+          <p class="mtd-subtitle">{{ 'dashboard.subtitle' | translate }}</p>
+        </div>
+        <div class="mtd-masthead__actions">
+          <button type="button" class="mtd-refresh" [disabled]="loading()" (click)="refresh()">
+            <span class="material-symbols-outlined" [class.dashboard-home__spin]="loading()" translate="no">refresh</span>
+          </button>
+        </div>
+      </header>
+    }
 
-  <div class="dashboard-home__links">
-    <a class="dashboard-home__link surface-card" routerLink="/app/sequences">
-      <span class="material-symbols-outlined dashboard-home__link-icon" translate="no">pin</span>
-      <span class="dashboard-home__link-text">
-        <span class="dashboard-home__link-title">{{ 'dashboard.linkSequences' | translate }}</span>
-        <span class="dashboard-home__link-hint">{{ 'dashboard.linkSequencesHint' | translate }}</span>
-      </span>
-      <span class="material-symbols-outlined dashboard-home__link-arrow" translate="no">chevron_left</span>
-    </a>
-  </div>
-</section>
+    @if (loading() && sections().length === 0) {
+      <p class="mtd-loading">{{ 'dashboard.loading' | translate }}</p>
+    } @else if (sections().length === 0) {
+      <section class="mtd-empty-card">
+        <p>{{ 'dashboard.empty' | translate }}</p>
+      </section>
+    }
+
+    @for (section of sections(); track section.profileKey) {
+      <div class="dashboard-home__block">
+        <header class="mtd-masthead">
+          <div>
+            <h2 class="mtd-title">{{ sectionTitle(section) }}</h2>
+            <p class="mtd-subtitle">{{ sectionSubtitle(section) }}</p>
+          </div>
+          @if (isModuleMode()) {
+            <div class="mtd-masthead__actions">
+              <button type="button" class="mtd-refresh" [disabled]="loading()" (click)="refresh()">
+                <span class="material-symbols-outlined" [class.dashboard-home__spin]="loading()" translate="no">refresh</span>
+              </button>
+            </div>
+          }
+        </header>
+
+        @if (isFinancialSection(section) && hasChart(section)) {
+          @if (section.chart; as chart) {
+            <section class="mtd-chart mtd-chart--wide mtd-chart--hero" [attr.aria-label]="chartTitle(chart)">
+              <header class="mtd-panel-head">
+                <h3>{{ chartTitle(chart) }}</h3>
+                @if (chart.viewAllRoute) {
+                  <a [routerLink]="chart.viewAllRoute">{{ 'dashboard.viewAll' | translate }}</a>
+                }
+              </header>
+              <div class="dashboard-home__chart-stage">
+                <div class="dashboard-home__chart-grid-lines" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span>
+                </div>
+                <div class="dashboard-home__chart-bars">
+                  @for (bar of chart.bars; track $index) {
+                    <div class="dashboard-home__chart-bar-col">
+                      <span class="dashboard-home__chart-bar-value">{{ chartBarValue(bar, section) }}</span>
+                      <div class="dashboard-home__chart-track">
+                        <div
+                          class="dashboard-home__chart-bar"
+                          [class]="chartBarClass($index, section)"
+                          [style.height.px]="chartBarHeightPx(chart.bars, bar.value)"
+                        ></div>
+                      </div>
+                      <span class="dashboard-home__chart-bar-label">{{ chartBarLabel(bar) }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            </section>
+          }
+        }
+
+        <section class="mtd-stats" [attr.aria-label]="sectionTitle(section)">
+          @for (card of sortedKpiCards(section); track $index) {
+            <article class="mtd-stat-card" [class.mtd-stat-card--total]="isMoneyKpi(card)">
+              <div class="mtd-stat-card__icon" [class]="kpiIconClass($index, card)" aria-hidden="true">
+                <span class="material-symbols-outlined" translate="no">{{ card.icon }}</span>
+              </div>
+              <div>
+                <p class="mtd-stat-card__label">{{ kpiLabel(card) }}</p>
+                <p class="mtd-stat-card__value">{{ kpiValue(card) }}</p>
+                @if (kpiSubLabel(card); as sub) {
+                  <p class="mtd-stat-card__hint" [class]="subLabelClass(card.subLabelTone)">{{ sub }}</p>
+                }
+              </div>
+            </article>
+          }
+        </section>
+
+        @if (!isFinancialSection(section) && (hasChart(section) || ($first && !isModuleMode() && hasAuditLogPermission()))) {
+          <div class="mtd-charts">
+            @if (section.chart; as chart) {
+              @if (chart.bars.length > 0) {
+                <section class="mtd-chart" [class.mtd-chart--wide]="$first && activityLogs().length === 0 && !activityLogsLoading()">
+                  <header class="mtd-panel-head">
+                    <h3>{{ chartTitle(chart) }}</h3>
+                    @if (chart.viewAllRoute) {
+                      <a [routerLink]="chart.viewAllRoute">{{ 'dashboard.viewAll' | translate }}</a>
+                    }
+                  </header>
+                  <div class="dashboard-home__chart-stage">
+                    <div class="dashboard-home__chart-grid-lines" aria-hidden="true">
+                      <span></span><span></span><span></span><span></span>
+                    </div>
+                    <div class="dashboard-home__chart-bars">
+                      @for (bar of chart.bars; track $index) {
+                        <div class="dashboard-home__chart-bar-col">
+                          <span class="dashboard-home__chart-bar-value">{{ chartBarValue(bar, section) }}</span>
+                          <div class="dashboard-home__chart-track">
+                            <div
+                              class="dashboard-home__chart-bar dashboard-home__chart-bar--primary"
+                              [style.height.px]="chartBarHeightPx(chart.bars, bar.value)"
+                            ></div>
+                          </div>
+                          <span class="dashboard-home__chart-bar-label">{{ chartBarLabel(bar) }}</span>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                </section>
+              }
+            }
+
+            @if ($first && !isModuleMode()) {
+              <aside class="mtd-side-panel">
+                <header class="mtd-panel-head">
+                  <h3>{{ 'dashboard.activityLogs' | translate }}</h3>
+                  @if (hasAuditLogPermission()) {
+                    <a routerLink="/app/audit-log">{{ 'dashboard.viewAll' | translate }}</a>
+                  }
+                </header>
+                <div class="mtd-side-panel__body">
+                  @if (activityLogsLoading() && activityLogs().length === 0) {
+                    <p class="mtd-loading">{{ 'dashboard.activityLogsLoading' | translate }}</p>
+                  } @else if (activityLogs().length === 0) {
+                    <p class="mtd-loading">{{ 'dashboard.activityLogsEmpty' | translate }}</p>
+                  } @else {
+                    @for (log of activityLogs(); track log.publicId) {
+                      <article class="mtd-log-item">
+                        <span
+                          class="material-symbols-outlined mtd-log-item__icon"
+                          [class]="'mtd-log-item__icon--' + activityLogTone(log.actionType)"
+                          translate="no"
+                        >
+                          {{ activityLogIcon(log.actionType) }}
+                        </span>
+                        <div>
+                          <p class="mtd-log-item__title">{{ activityLogTitle(log) }}</p>
+                          <p class="mtd-log-item__meta">
+                            {{ 'dashboard.activityBy' | translate: { name: activityLogUser(log) } }}
+                            · {{ activityLogTime(log) }}
+                          </p>
+                        </div>
+                      </article>
+                    }
+                  }
+                </div>
+                @if (hasAuditLogPermission()) {
+                  <a class="mtd-side-panel__footer" routerLink="/app/audit-log">
+                    {{ 'dashboard.viewAllLogs' | translate }}
+                  </a>
+                }
+              </aside>
+            }
+          </div>
+        }
+
+        <div class="dashboard-home__bottom">
+          @if (section.table; as table) {
+            <section class="mtd-recent">
+              <header class="mtd-recent__head">
+                <h3>{{ tableTitle(table) }}</h3>
+                @if (table.viewAllRoute) {
+                  <a [routerLink]="table.viewAllRoute">{{ 'dashboard.viewAll' | translate }}</a>
+                }
+              </header>
+              <div class="mtd-table-scroll">
+                <table class="mtd-table">
+                  <thead>
+                    <tr>
+                      @for (col of table.columns; track col.key) {
+                        <th scope="col">{{ columnLabel(col) }}</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of table.rows; track row.publicId ?? $index) {
+                      <tr>
+                        @for (col of table.columns; track col.key) {
+                          <td>
+                            @if (row.cells[col.key]?.badgeTone; as tone) {
+                              <span [class]="badgeClass(tone)">{{ cellText(row.cells[col.key]) }}</span>
+                            } @else {
+                              {{ cellText(row.cells[col.key]) }}
+                            }
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          }
+
+          @if ($first) {
+            <aside class="mtd-side-panel mtd-side-panel--notif">
+              <header class="mtd-panel-head">
+                <h3>{{ 'dashboard.notifications' | translate }}</h3>
+                <a routerLink="/app/notifications">{{ 'dashboard.viewAll' | translate }}</a>
+              </header>
+              <div class="mtd-side-panel__body">
+                @if (notificationsLoading() && notifications().length === 0) {
+                  <p class="mtd-loading">{{ 'dashboard.notificationsLoading' | translate }}</p>
+                } @else if (notifications().length === 0) {
+                  <p class="mtd-loading">{{ 'dashboard.notificationsEmpty' | translate }}</p>
+                } @else {
+                  @for (n of notifications(); track n.publicId) {
+                    <article class="mtd-notif-item" [class.mtd-notif-item--read]="n.isRead">
+                      <span
+                        class="material-symbols-outlined mtd-notif-item__icon"
+                        [class]="'mtd-notif-item__icon--' + notificationTone(n)"
+                        translate="no"
+                      >
+                        {{ notificationIcon(n) }}
+                      </span>
+                      <div>
+                        <p class="mtd-notif-item__title">{{ notificationTitle(n) }}</p>
+                        <p class="mtd-notif-item__time">{{ notificationTime(n) }}</p>
+                      </div>
+                    </article>
+                  }
+                }
+              </div>
+            </aside>
+          }
+        </div>
+      </div>
+    }
+  }
+</div>

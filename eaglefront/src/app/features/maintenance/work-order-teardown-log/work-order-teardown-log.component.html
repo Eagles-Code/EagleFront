@@ -11,13 +11,9 @@
     <span>{{ 'maintenanceWorkOrderTeardownLog.breadcrumbCurrent' | translate }}</span>
   </nav>
 
-  @if (!hasViewPermission()) {
-    <div class="mwotl-banner mwotl-banner--warn">{{ 'maintenanceWorkOrderTeardownLog.noPermission' | translate }}</div>
-  } @else if (loading()) {
+  @if (!hasViewPermission()) {  } @else if (loading()) {
     <p class="mwotl-loading">{{ 'maintenanceWorkOrderTeardownLog.loading' | translate }}</p>
-  } @else if (!data()) {
-    <div class="mwotl-banner mwotl-banner--error">{{ error() || ('maintenanceWorkOrderTeardownLog.notFound' | translate) }}</div>
-  } @else if (data(); as d) {
+  } @else if (!data()) {  } @else if (data(); as d) {
     <header class="mwotl-masthead">
       <div>
         <div class="mwotl-masthead__title-row">
@@ -45,14 +41,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mwotl-banner mwotl-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (message()) {
-      <div class="mwotl-banner mwotl-banner--info" role="status">{{ message() }}</div>
-    }
-
     <div class="mwotl-kpi-grid">
       <section class="mwotl-kpi">
         <span class="mwotl-kpi__label">{{ 'maintenanceWorkOrderTeardownLog.kpiAsset' | translate }}</span>

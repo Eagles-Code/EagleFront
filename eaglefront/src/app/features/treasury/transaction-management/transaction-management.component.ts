@@ -1,12 +1,13 @@
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
@@ -53,6 +54,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TransactionManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly statusFilters = TRANSACTION_STATUS_FILTERS;
   protected readonly typeFilters = TRANSACTION_TYPE_FILTERS;
   protected readonly transactionStatusFilterKey = transactionStatusFilterKey;
@@ -87,7 +90,6 @@ export class TransactionManagementComponent {
 
   protected readonly loading = signal(false);
   protected readonly liquidityLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<TransactionListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
@@ -123,6 +125,12 @@ export class TransactionManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('transactionManagement.noPermission'), 'transaction-management-perm-0');
+      }
+    });
+
     this.listRequest
       .pipe(
         switchMap(() => {
@@ -130,7 +138,6 @@ export class TransactionManagementComponent {
             return EMPTY;
           }
           this.loading.set(true);
-          this.error.set(null);
           return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,

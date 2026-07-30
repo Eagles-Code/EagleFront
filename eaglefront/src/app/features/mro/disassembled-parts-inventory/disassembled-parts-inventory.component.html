@@ -1,7 +1,4 @@
-<div class="mro-inv-page">
-  @if (!hasViewPermission()) {
-    <div class="mro-banner mro-banner--warn">{{ 'disassembledPartsInventory.noPermission' | translate }}</div>
-  } @else {
+<div class="mro-inv-page">    @if (hasViewPermission()) {
     <header class="mro-inv-header">
       <div>
         <h1 class="mro-inv-title">{{ 'disassembledPartsInventory.pageTitle' | translate }}</h1>
@@ -18,11 +15,6 @@
         </div>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="mro-banner mro-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="mro-inv-panel">
       <div class="mro-inv-toolbar">
         <label class="mro-inv-search">

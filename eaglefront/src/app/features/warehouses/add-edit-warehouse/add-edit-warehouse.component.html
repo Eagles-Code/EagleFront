@@ -1,9 +1,5 @@
 <div class="awf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="awf-banner awf-banner--warn" role="status">
-      {{ 'warehouseForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="awf-masthead">
       <div class="awf-masthead__intro">
         <p class="awf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
@@ -25,14 +21,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="awf-banner awf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="awf-banner awf-banner--ok" role="status">{{ success() }}</div>
-    }
-
     @if (catalogLoading()) {
       <p class="awf-loading">{{ 'warehouseForm.loadingCatalogs' | translate }}</p>
     } @else {

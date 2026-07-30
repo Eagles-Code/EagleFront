@@ -1,9 +1,5 @@
 <div class="ibm-page">
-  @if (!hasViewPermission()) {
-    <div class="ibm-banner ibm-banner--warn" role="status">
-      {{ 'inventoryBatchManagement.noPermission' | translate }}
-    </div>
-  } @else {
+    @if (hasViewPermission()) {
     <header class="ibm-masthead surface-card">
       <div class="ibm-masthead__intro">
         <h1 class="ibm-title">{{ 'inventoryBatchManagement.pageTitle' | translate }}</h1>
@@ -16,11 +12,6 @@
         </button>
       }
     </header>
-
-    @if (error()) {
-      <div class="ibm-banner ibm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="ibm-stats">
       <article class="surface-card ibm-stat-card ibm-stat-card--main">
         <div class="ibm-stat-card__icon">

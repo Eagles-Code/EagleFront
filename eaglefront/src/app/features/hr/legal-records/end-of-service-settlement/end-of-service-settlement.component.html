@@ -4,10 +4,6 @@
   @if (recordNo()) {
     <span class="legal-record-no">{{ 'legal.recordNo' | translate }}: {{ recordNo() }}</span>
   }
-  @if (error()) {
-    <div class="hr-banner hr-banner--error">{{ error() }}</div>
-  }
-
   <div class="legal-form-actions" style="margin-bottom:0.5rem">
     <app-print-export-toolbar
       resourceCode="hr.disciplinary"

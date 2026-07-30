@@ -1,9 +1,5 @@
 <div class="iob-page">
-  @if (!hasCreatePermission()) {
-    <div class="iob-banner iob-banner--warn" role="status">
-      {{ 'inventoryOpeningBalance.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!hasCreatePermission()) {  } @else {
     <header class="iob-masthead">
       <div class="iob-masthead__intro">
         <p class="iob-masthead__breadcrumb">{{ 'inventoryOpeningBalance.breadcrumb' | translate }}</p>
@@ -38,14 +34,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="iob-banner iob-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="iob-banner iob-banner--success" role="status">{{ success() }}</div>
-    }
-
     <div class="iob-layout">
       <aside class="iob-aside">
         <div class="iob-total-card">
@@ -98,21 +86,7 @@
             {{ 'inventoryOpeningBalance.formTitle' | translate }}
           </h2>
 
-          @if (productStatusMessage(); as status) {
-            <div
-              class="iob-banner"
-              [class.iob-banner--warn]="productBlocksEntry()"
-              [class.iob-banner--info]="!productBlocksEntry()"
-              role="status"
-            >
-              {{ status }}
-              @if (selectedProductEditLink(); as editLink) {
-                <a class="iob-inline-link" [routerLink]="editLink">
-                  {{ 'inventoryOpeningBalance.linkProductAccounting' | translate }}
-                </a>
-              }
-            </div>
-          }
+          @if (productStatusMessage(); as status) {          }
 
           <div class="iob-form-grid">
             <label class="iob-field">

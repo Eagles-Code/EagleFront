@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, effect, inject, input, output, signal } from '@angular/core';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
@@ -12,6 +13,7 @@ import { EmployeesService } from '../../../../core/hr/employees.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { EmployeeLookupItemDto } from '../../../../core/models/employee.model';
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 
 @Component({
   selector: 'app-schedule-activity-modal',
@@ -21,6 +23,8 @@ import type { EmployeeLookupItemDto } from '../../../../core/models/employee.mod
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ScheduleActivityModalComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   readonly leadPublicId = input<string | null>(null);
   readonly opportunityPublicId = input<string | null>(null);
   readonly closed = output<void>();
@@ -34,7 +38,6 @@ export class ScheduleActivityModalComponent {
   protected readonly i18n = inject(I18nService);
 
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly employees = signal<EmployeeLookupItemDto[]>([]);
   protected readonly CrmActivityType = CrmActivityType;
   protected readonly CrmActivityPriority = CrmActivityPriority;
@@ -95,7 +98,6 @@ export class ScheduleActivityModalComponent {
     }
     const v = this.form.getRawValue();
     this.saving.set(true);
-    this.error.set(null);
     this.activitiesApi
       .schedule({
         leadPublicId: this.leadPublicId(),

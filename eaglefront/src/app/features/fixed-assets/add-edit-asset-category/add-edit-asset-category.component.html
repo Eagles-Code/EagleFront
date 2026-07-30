@@ -1,7 +1,5 @@
 <div class="fa-page">
-  @if (!canAccessPage()) {
-    <div class="fa-banner fa-banner--warn">{{ 'fixedAssets.common.noPermission' | translate }}</div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="fa-masthead">
       <div class="fa-masthead__intro">
         <p class="fa-breadcrumb"><a routerLink="/app/fixed-assets/categories">{{ 'fixedAssets.nav.categories' | translate }}</a></p>
@@ -14,11 +12,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="fa-banner fa-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="surface-card fa-card-section" [formGroup]="form">
       <h2 class="fa-section-title">
         <span class="material-symbols-outlined" translate="no">info</span>

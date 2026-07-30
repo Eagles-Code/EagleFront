@@ -1,13 +1,14 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject, forkJoin } from 'rxjs';
@@ -40,6 +41,8 @@ function flattenCategoryTree(nodes: CategoryTreeNodeDto[], depth = 0): CategoryT
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CategoryManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly categoriesApi = inject(CategoriesService);
@@ -58,7 +61,6 @@ export class CategoryManagementComponent {
 
   protected readonly loading = signal(false);
   protected readonly statsLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<CategoryTreeRow[]>([]);
   protected readonly rowBusyPublicId = signal<string | null>(null);
 
@@ -111,6 +113,12 @@ export class CategoryManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('categoryManagement.noPermission'), 'category-management-perm-0');
+      }
+    });
+
     this.treeRequest
       .pipe(
         switchMap(() => {
@@ -118,7 +126,6 @@ export class CategoryManagementComponent {
             return EMPTY;
           }
           this.loading.set(true);
-          this.error.set(null);
           return this.categoriesApi
             .tree({ includeInactive: this.includeInactive() })
             .pipe(finalize(() => this.loading.set(false)));

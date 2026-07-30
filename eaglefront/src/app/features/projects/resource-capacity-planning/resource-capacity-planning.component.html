@@ -1,0 +1,329 @@
+<section class="rcp-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <p class="rcp-alert rcp-alert--warning">{{ 'resourceCapacityPlanning.noPermission' | translate }}</p>
+  } @else {
+    <header class="rcp-masthead">
+      <div class="rcp-masthead__intro">
+        <h1>{{ 'resourceCapacityPlanning.title' | translate }}</h1>
+        <p>{{ 'resourceCapacityPlanning.subtitle' | translate }}</p>
+      </div>
+      <div class="rcp-masthead__actions">
+        <button type="button" class="rcp-btn rcp-btn--ghost" (click)="exportReport()">
+          <span class="material-symbols-outlined" translate="no">download</span>
+          {{ 'resourceCapacityPlanning.exportReport' | translate }}
+        </button>
+        <button type="button" class="rcp-btn rcp-btn--primary" (click)="optimizeDistribution()">
+          <span class="material-symbols-outlined" translate="no">bolt</span>
+          {{ 'resourceCapacityPlanning.optimizeDistribution' | translate }}
+        </button>
+      </div>
+    </header>
+
+    <div class="rcp-toolbar">
+      <label class="rcp-search">
+        <span class="material-symbols-outlined" translate="no">search</span>
+        <input
+          type="search"
+          [value]="searchInput()"
+          (input)="onSearchInput($any($event.target).value)"
+          (keydown.enter)="applySearch()"
+          [attr.placeholder]="'resourceCapacityPlanning.searchPlaceholder' | translate"
+        />
+      </label>
+
+      <label class="rcp-filter">
+        <span class="material-symbols-outlined" translate="no">filter_list</span>
+        <select [value]="departmentPublicId()" (change)="onDepartmentChange($any($event.target).value)">
+          <option value="">{{ 'resourceCapacityPlanning.allDepartments' | translate }}</option>
+          @for (department of departments(); track department.publicId) {
+            <option [value]="department.publicId">{{ departmentOptionName(department) }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="rcp-filter">
+        <span class="material-symbols-outlined" translate="no">engineering</span>
+        <select [value]="jobTitlePublicId()" (change)="onJobTitleChange($any($event.target).value)">
+          <option value="">{{ 'resourceCapacityPlanning.allSkills' | translate }}</option>
+          @for (jobTitle of jobTitles(); track jobTitle.publicId) {
+            <option [value]="jobTitle.publicId">{{ jobTitleOptionName(jobTitle) }}</option>
+          }
+        </select>
+      </label>
+
+      <div class="rcp-period">
+        <span class="material-symbols-outlined" translate="no">calendar_month</span>
+        <button
+          type="button"
+          class="rcp-icon-btn"
+          [disabled]="loading()"
+          (click)="shiftPeriod(-3)"
+          [attr.aria-label]="'resourceCapacityPlanning.prevPeriod' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_left</span>
+        </button>
+        <span class="rcp-period__label">{{ periodLabel() }}</span>
+        <button
+          type="button"
+          class="rcp-icon-btn"
+          [disabled]="loading()"
+          (click)="shiftPeriod(3)"
+          [attr.aria-label]="'resourceCapacityPlanning.nextPeriod' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">chevron_right</span>
+        </button>
+      </div>
+
+      @if (branches().length > 1) {
+        <label class="rcp-filter rcp-filter--compact">
+          <select [value]="branchPublicId()" (change)="onBranchChange($any($event.target).value)">
+            <option value="">{{ 'resourceCapacityPlanning.allBranches' | translate }}</option>
+            @for (branch of branches(); track branch.publicId) {
+              <option [value]="branch.publicId">{{ branchName(branch) }}</option>
+            }
+          </select>
+        </label>
+      }
+
+      <button type="button" class="rcp-icon-btn" [disabled]="loading()" (click)="refresh()">
+        <span class="material-symbols-outlined" [class.rcp-spin]="loading()" translate="no">refresh</span>
+      </button>
+    </div>
+
+    <div class="rcp-matrix-card" [class.rcp-matrix-card--loading]="loading()">
+      <div class="rcp-matrix-wrap">
+        <table class="rcp-matrix">
+          <thead>
+            <tr>
+              <th class="rcp-matrix__employee-col">
+                <span class="rcp-matrix__head-label">
+                  <span class="material-symbols-outlined" translate="no">groups</span>
+                  {{ 'resourceCapacityPlanning.employeeColumn' | translate }}
+                </span>
+              </th>
+              @for (project of data().projects; track project.publicId) {
+                <th class="rcp-matrix__project-col">
+                  <span class="rcp-matrix__project-name">{{ projectName(project) }}</span>
+                  <small>{{ projectSubtitle(project) }}</small>
+                </th>
+              }
+              <th class="rcp-matrix__total-col">{{ 'resourceCapacityPlanning.total' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (employee of data().employees; track employee.publicId) {
+              <tr class="rcp-matrix__row">
+                <td class="rcp-matrix__employee-col">
+                  <div class="rcp-employee">
+                    <span class="rcp-employee__avatar" aria-hidden="true">{{ employeeInitials(employee) }}</span>
+                    <div class="rcp-employee__text">
+                      <strong>{{ employeeName(employee) }}</strong>
+                      @if (jobTitleName(employee)) {
+                        <small>{{ jobTitleName(employee) }}</small>
+                      }
+                    </div>
+                    <span
+                      class="rcp-employee__status-dot rcp-employee__status-dot--{{
+                        employeeStatus(employee.totalAllocationPercentage)
+                      }}"
+                      [attr.title]="employee.totalAllocationPercentage + '%'"
+                    ></span>
+                  </div>
+                </td>
+                @for (project of data().projects; track project.publicId) {
+                  <td class="rcp-matrix__data-col">
+                    @if (cellData(employee.publicId, project.publicId); as cell) {
+                      @if (cell.allocationPercentage > 0) {
+                        <button
+                          type="button"
+                          class="rcp-cell rcp-cell--{{
+                            cellStatus(employee.totalAllocationPercentage, cell.allocationPercentage)
+                          }}"
+                          [class.rcp-cell--editable]="hasEditPermission()"
+                          [disabled]="!hasEditPermission()"
+                          (click)="openCell(employee, project)"
+                        >
+                          {{ cell.allocationPercentage | number: '1.0-0' }}%
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          class="rcp-cell rcp-cell--available"
+                          [class.rcp-cell--editable]="hasEditPermission()"
+                          [disabled]="!hasEditPermission()"
+                          (click)="openCell(employee, project)"
+                        >
+                          0%
+                        </button>
+                      }
+                    } @else {
+                      <button
+                        type="button"
+                        class="rcp-cell rcp-cell--available"
+                        [class.rcp-cell--editable]="hasEditPermission()"
+                        [disabled]="!hasEditPermission()"
+                        (click)="openCell(employee, project)"
+                      >
+                        0%
+                      </button>
+                    }
+                  </td>
+                }
+                <td class="rcp-matrix__total-col">
+                  @if (employee.totalAllocationPercentage > 0) {
+                    <span
+                      class="rcp-total rcp-total--{{
+                        employeeStatus(employee.totalAllocationPercentage)
+                      }}"
+                    >
+                      {{ employee.totalAllocationPercentage | number: '1.0-0' }}%
+                    </span>
+                  } @else {
+                    <span class="rcp-total rcp-total--available">—</span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td class="rcp-empty" [attr.colspan]="data().projects.length + 2">
+                  {{ loading() ? ('resourceCapacityPlanning.loading' | translate) : ('resourceCapacityPlanning.empty' | translate) }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="rcp-footer">
+        <div class="rcp-footer__stats">
+          <span class="rcp-footer__stat">
+            {{ 'resourceCapacityPlanning.averageAllocation' | translate }}
+            <strong>{{ data().averageAllocationPercentage | number: '1.0-1' }}%</strong>
+          </span>
+          <span class="rcp-footer__stat rcp-footer__stat--stressed">
+            {{ 'resourceCapacityPlanning.overAllocated' | translate }}
+            <strong>{{ stressedCount() }} {{ 'resourceCapacityPlanning.overAllocatedSuffix' | translate }}</strong>
+          </span>
+        </div>
+        <div class="rcp-legend">
+          <span><i class="rcp-legend__swatch rcp-legend__swatch--ideal"></i>{{ 'resourceCapacityPlanning.legendIdeal' | translate }}</span>
+          <span><i class="rcp-legend__swatch rcp-legend__swatch--pressure"></i>{{ 'resourceCapacityPlanning.legendPressure' | translate }}</span>
+          <span><i class="rcp-legend__swatch rcp-legend__swatch--exceeded"></i>{{ 'resourceCapacityPlanning.legendExceeded' | translate }}</span>
+          <span><i class="rcp-legend__swatch rcp-legend__swatch--available"></i>{{ 'resourceCapacityPlanning.legendAvailable' | translate }}</span>
+        </div>
+      </footer>
+    </div>
+  }
+
+  @if (allocationDialog(); as dialog) {
+    <div class="rcp-modal-layer" role="presentation" (click)="closeDialog()">
+      <div class="rcp-overlay" aria-hidden="true"></div>
+      <div class="rcp-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header class="rcp-dialog__head">
+        <div class="rcp-dialog__title-wrap">
+          <span class="rcp-dialog__icon material-symbols-outlined" translate="no">
+            {{ dialog.allocationPublicId ? 'edit' : 'add_circle' }}
+          </span>
+          <h2>
+            {{
+              dialog.allocationPublicId
+                ? ('resourceCapacityPlanning.editAllocation' | translate)
+                : ('resourceCapacityPlanning.addAllocation' | translate)
+            }}
+          </h2>
+        </div>
+        <button type="button" class="rcp-dialog__close" [disabled]="saving()" (click)="closeDialog()">
+          <span class="material-symbols-outlined" translate="no">close</span>
+        </button>
+      </header>
+
+      <div class="rcp-dialog__context">
+        <article class="rcp-dialog__chip">
+          <span class="rcp-dialog__chip-icon material-symbols-outlined" translate="no">person</span>
+          <div>
+            <small>{{ 'resourceCapacityPlanning.employee' | translate }}</small>
+            <strong>{{ dialog.employeeName }}</strong>
+          </div>
+        </article>
+        <article class="rcp-dialog__chip">
+          <span class="rcp-dialog__chip-icon material-symbols-outlined" translate="no">work</span>
+          <div>
+            <small>{{ 'resourceCapacityPlanning.projectLabel' | translate }}</small>
+            <strong>{{ dialog.projectName }}</strong>
+          </div>
+        </article>
+      </div>
+
+      @if (dialog.readOnly) {
+        <p class="rcp-dialog__hint">{{ 'resourceCapacityPlanning.multipleAllocationsHint' | translate }}</p>
+      } @else {
+        <form class="rcp-dialog__form" [formGroup]="allocationForm" (ngSubmit)="saveAllocation()">
+          <label
+            class="rcp-field rcp-field--highlight"
+            [class.rcp-field--invalid]="showFieldValidation(allocationForm.controls.percentage)"
+          >
+            <span>{{ 'resourceCapacityPlanning.allocationPercentage' | translate }}</span>
+            <div class="rcp-field__percentage">
+              <input type="number" min="0" max="100" step="1" formControlName="percentage" />
+              <button
+                type="button"
+                class="rcp-field__suffix"
+                [class.rcp-field__suffix--rotated]="percentageSuffixRotated()"
+                (click)="togglePercentageSuffix()"
+                [attr.aria-label]="'resourceCapacityPlanning.allocationPercentage' | translate"
+              >
+                %
+              </button>
+            </div>
+            <app-form-field-footer
+              [control]="allocationForm.controls.percentage"
+              [errorKeys]="allocationFieldErrors.percentage"
+            />
+          </label>
+
+          <div class="rcp-dialog__dates">
+            <label
+              class="rcp-field"
+              [class.rcp-field--invalid]="showFieldValidation(allocationForm.controls.startDate)"
+            >
+              <span>{{ 'resourceCapacityPlanning.startDate' | translate }}</span>
+              <input type="date" formControlName="startDate" />
+              <app-form-field-footer
+                [control]="allocationForm.controls.startDate"
+                [errorKeys]="allocationFieldErrors.startDate"
+              />
+            </label>
+            <label class="rcp-field" [class.rcp-field--invalid]="showDateRangeValidation()">
+              <span>{{ 'resourceCapacityPlanning.endDate' | translate }}</span>
+              <input type="date" formControlName="endDate" />
+              <app-form-field-footer
+                [control]="allocationForm"
+                [errorKeys]="allocationFieldErrors.dateRange"
+              />
+            </label>
+          </div>
+        </form>
+      }
+
+      <footer class="rcp-dialog__actions">
+        @if (dialog.allocationPublicId && !dialog.readOnly) {
+          <button type="button" class="rcp-btn rcp-btn--danger rcp-btn--lg" [disabled]="saving()" (click)="deleteAllocation()">
+            <span class="material-symbols-outlined" translate="no">delete</span>
+            {{ 'resourceCapacityPlanning.deleteAllocation' | translate }}
+          </button>
+        }
+        <div class="rcp-dialog__actions-main">
+          <button type="button" class="rcp-btn rcp-btn--ghost rcp-btn--lg" [disabled]="saving()" (click)="closeDialog()">
+            {{ 'resourceCapacityPlanning.cancel' | translate }}
+          </button>
+          @if (!dialog.readOnly) {
+            <button type="button" class="rcp-btn rcp-btn--primary rcp-btn--lg rcp-btn--save" [disabled]="saving()" (click)="saveAllocation()">
+              {{ 'resourceCapacityPlanning.save' | translate }}
+            </button>
+          }
+        </div>
+      </footer>
+      </div>
+    </div>
+  }
+</section>

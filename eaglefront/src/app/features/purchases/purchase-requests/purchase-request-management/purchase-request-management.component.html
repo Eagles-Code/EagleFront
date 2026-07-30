@@ -1,9 +1,5 @@
 <div class="prm-page">
-  @if (!hasViewPermission()) {
-    <div class="prm-banner prm-banner--warn" role="status">
-      {{ 'purchaseRequestManagement.noPermission' | translate }}
-    </div>
-  } @else {
+    @if (hasViewPermission()) {
     <header class="prm-masthead">
       <div class="prm-masthead__intro">
         <h1 class="prm-title">{{ 'purchaseRequestManagement.pageTitle' | translate }}</h1>
@@ -26,11 +22,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <section class="prm-stats" aria-label="ملخص طلبات الشراء">
       <article class="prm-stat-card prm-stat-card--pending">
         <div class="prm-stat-card__pin" aria-hidden="true">

@@ -337,56 +337,6 @@
   color: var(--color-on-primary);
 }
 
-.shell-toast {
-  position: fixed;
-  inset-inline-end: var(--space-lg);
-  bottom: var(--space-lg);
-  z-index: 60;
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-md);
-  max-width: min(24rem, calc(100vw - 2rem));
-  padding: var(--space-md);
-  box-shadow: 0 8px 24px rgb(0 32 69 / 0.16);
-  border: 1px solid var(--color-outline-variant);
-}
-
-.shell-toast__content {
-  flex: 1;
-  min-width: 0;
-}
-
-.shell-toast__title {
-  display: block;
-  font: var(--font-label-bold);
-  color: var(--color-on-surface);
-}
-
-.shell-toast__body {
-  margin: var(--space-xs) 0 0;
-  font: var(--font-body-sm);
-  color: var(--color-on-surface-variant);
-}
-
-.shell-toast__close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--color-on-surface-variant);
-  cursor: pointer;
-}
-
-.shell-toast__close:hover {
-  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
-  color: var(--color-primary);
-}
-
 .shell-toolbar__avatar {
   display: flex;
   align-items: center;

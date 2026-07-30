@@ -4,10 +4,6 @@
   @if (recordNo()) {
     <span class="legal-record-no">{{ 'legal.recordNo' | translate }}: {{ recordNo() }}</span>
   }
-  @if (error()) {
-    <div class="hr-banner hr-banner--error">{{ error() }}</div>
-  }
-
   <div class="legal-grid-2">
     <form class="legal-form-card" [formGroup]="form">
       <div class="legal-form-grid">

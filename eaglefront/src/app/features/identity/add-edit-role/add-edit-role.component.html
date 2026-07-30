@@ -13,16 +13,7 @@
     </span>
   </nav>
 
-  @if (!canViewForm()) {
-    <div class="identity-banner identity-banner--warn" role="status">
-      {{ 'roleForm.noEditPermission' | translate }}
-    </div>
-  }
-
-  @if (error()) {
-    <div class="identity-banner identity-banner--error" role="alert">{{ error() }}</div>
-  }
-
+  @if (!canViewForm()) {  }
   @if (loading()) {
     <p class="identity-page__loading">{{ 'roleForm.loading' | translate }}</p>
   } @else {

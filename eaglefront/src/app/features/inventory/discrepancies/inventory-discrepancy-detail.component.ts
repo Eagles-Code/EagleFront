@@ -1,3 +1,5 @@
+import { ToastService } from '../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -32,6 +34,8 @@ import { InventoryDiscrepanciesService } from '../../../core/inventory/inventory
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventoryDiscrepancyDetailComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   protected readonly ResolutionType = DiscrepancyResolutionType;
   private readonly auth = inject(AuthService);
@@ -42,7 +46,6 @@ export class InventoryDiscrepancyDetailComponent {
 
   protected readonly loading = signal(true);
   protected readonly actionLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly successMessage = signal<string | null>(null);
   protected readonly detail = signal<DiscrepancyDetailDto | null>(null);
   protected readonly investigateComment = signal('');
@@ -69,7 +72,6 @@ export class InventoryDiscrepancyDetailComponent {
             return of(null);
           }
           this.loading.set(true);
-          this.error.set(null);
           this.successMessage.set(null);
           return this.api.getByPublicId(publicId).pipe(finalize(() => this.loading.set(false)));
         }),
@@ -150,7 +152,6 @@ export class InventoryDiscrepancyDetailComponent {
       return;
     }
     this.actionLoading.set(true);
-    this.error.set(null);
     this.api
       .investigate(d.publicId, this.investigateComment().trim() || undefined)
       .pipe(
@@ -177,7 +178,6 @@ export class InventoryDiscrepancyDetailComponent {
       return;
     }
     this.actionLoading.set(true);
-    this.error.set(null);
     this.api
       .resolve(d.publicId, this.resolutionType(), this.resolveNotes().trim() || undefined)
       .pipe(

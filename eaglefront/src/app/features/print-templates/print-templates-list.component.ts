@@ -1,9 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, effect } from '@angular/core';
+import { toastPermissionWarning } from '../../core/ui/toast-feedback.util';
+import { ToastService } from '../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { createToastErrorSignal } from '../../core/ui/transient-message.util';
 import {
   authCanCreatePrintTemplates,
   authCanEditPrintTemplates,
@@ -25,6 +28,8 @@ import { TemplateService } from '../../core/print-export/services/template.servi
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PrintTemplatesListComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly templateApi = inject(TemplateService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
@@ -32,9 +37,13 @@ export class PrintTemplatesListComponent {
 
   protected readonly loading = signal(false);
   protected readonly items = signal<PrintTemplateListItem[]>([]);
-  protected readonly error = signal<string | null>(null);
-
   constructor() {
+    effect(() => {
+      if (!this.canView()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('printTemplates.noPermission'), 'print-templates-list-perm-0');
+      }
+    });
+
     this.reload();
   }
 

@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
 import { afterNextRender, ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ToastService } from '../../../core/ui/toast.service';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize, switchMap, tap } from 'rxjs';
@@ -24,6 +25,7 @@ import type { ThemeId } from '../../../core/theme/theme.constants';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoginComponent {
+  private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -38,7 +40,6 @@ export class LoginComponent {
   protected readonly theme = this.themeSvc.theme;
 
   protected readonly branches = signal<BranchLookupItem[]>([]);
-  protected readonly errorMessage = signal<string | null>(null);
   protected readonly pending = signal(false);
   protected readonly showFieldErrors = signal(false);
   protected readonly passwordVisible = signal(false);
@@ -83,7 +84,6 @@ export class LoginComponent {
   }
 
   protected submit(): void {
-    this.errorMessage.set(null);
     if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
@@ -108,14 +108,14 @@ export class LoginComponent {
         next: () => void this.router.navigateByUrl('/app'),
         error: (err: unknown) => {
           if (err instanceof ApiBusinessError) {
-            this.errorMessage.set(err.message);
+            this.toast.error(err.message);
             return;
           }
           if (err instanceof HttpErrorResponse) {
-            this.errorMessage.set(this.i18n.translate('login.errors.network'));
+            this.toast.error(this.i18n.translate('login.errors.network'));
             return;
           }
-          this.errorMessage.set(this.i18n.translate('login.errors.generic'));
+          this.toast.error(this.i18n.translate('login.errors.generic'));
         },
       });
   }

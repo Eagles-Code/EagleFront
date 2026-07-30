@@ -1,7 +1,4 @@
-<div class="sid-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {
-    <div class="sid-banner sid-banner--warn">{{ 'salesInvoiceManagement.noPermission' | translate }}</div>
-  } @else {
+<div class="sid-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
     <header class="surface-card sid-topbar">
       <div>
         <button type="button" class="sid-back" (click)="back()">
@@ -58,14 +55,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="sid-banner sid-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="sid-banner sid-banner--success" role="status">{{ success() }}</div>
-    }
-
     @if (loading()) {
       <p class="sid-loading">{{ 'salesInvoiceDetail.loading' | translate }}</p>
     } @else if (detail(); as d) {

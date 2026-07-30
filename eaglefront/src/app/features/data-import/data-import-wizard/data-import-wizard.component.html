@@ -1,0 +1,66 @@
+<div class="am-page" [attr.data-locale]="i18n.lang()">
+  @if (entityConfig(); as cfg) {
+    @if (hasImportPermission(cfg)) {
+      <header class="am-masthead">
+        <div class="am-masthead__intro">
+          <div class="am-masthead__text">
+            <h1 class="am-masthead__title">{{ cfg.titleKey | translate }}</h1>
+            <p class="am-masthead__breadcrumb">{{ 'dataImport.wizardBreadcrumb' | translate }}</p>
+            <p class="am-masthead__description">{{ cfg.wizardDescriptionKey | translate }}</p>
+          </div>
+        </div>
+      </header>
+
+      <div class="surface-card am-banner am-banner--warn">
+        <p class="am-banner__note">{{ 'dataImport.recommendedOrder' | translate }}</p>
+        <ol class="am-banner__steps">
+          @for (item of orderedEntities; track item.route) {
+            <li>{{ item.orderHint }}. {{ item.titleKey | translate }}</li>
+          }
+        </ol>
+      </div>
+
+      <div class="surface-card am-filters">
+        <div class="am-filters__row">
+          <label class="am-field am-field--wide">
+            <span class="am-field__label">{{ 'dataImport.excelFile' | translate }}</span>
+            <input type="file" class="am-select" accept=".xlsx,.xls,.xlsm" (change)="onFileSelected($event)" />
+            @if (selectedFile(); as f) {
+              <span class="am-hint">{{ f.name }}</span>
+            }
+          </label>
+        </div>
+        <div class="am-filters__row">
+          <button type="button" class="am-btn am-btn--secondary" [disabled]="templateBusy()" (click)="downloadTemplate()">
+            <span class="material-symbols-outlined" translate="no">download</span>
+            {{ 'dataImport.downloadTemplate' | translate }}
+          </button>
+          <button type="button" class="am-btn am-btn--primary am-filters__apply" [disabled]="busy()" (click)="upload()">
+            <span class="material-symbols-outlined" translate="no">upload_file</span>
+            {{ 'dataImport.uploadAndReview' | translate }}
+          </button>
+        </div>
+      </div>
+
+      <div class="surface-card am-filters">
+        <p class="am-field__label">{{ 'dataImport.switchEntity' | translate }}</p>
+        <div class="di-entity-tabs">
+          @for (item of orderedEntities; track item.route) {
+            <button
+              type="button"
+              class="di-entity-tab"
+              [class.di-entity-tab--active]="item.route === cfg.route"
+              (click)="navigateEntity(item.route)"
+            >
+              {{ item.titleKey | translate }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+  } @else {
+    <div class="surface-card am-filters">
+      <p class="am-table__empty">{{ 'dataImport.unknownEntity' | translate }}</p>
+    </div>
+  }
+</div>

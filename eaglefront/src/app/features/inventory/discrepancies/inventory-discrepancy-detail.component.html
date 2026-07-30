@@ -7,9 +7,7 @@
 
   @if (loading()) {
     <p class="idd-muted">{{ 'inventoryDiscrepancyDetail.loading' | translate }}</p>
-  } @else if (error()) {
-    <div class="idd-banner idd-banner--error" role="alert">{{ error() }}</div>
-  } @else if (!detail()) {
+  } @else if (error()) {  } @else if (!detail()) {
     <p class="idd-muted">{{ 'inventoryDiscrepancyDetail.notFound' | translate }}</p>
   } @else {
     @let d = detail()!;
@@ -27,13 +25,7 @@
           {{ 'inventoryDiscrepancyDetail.back' | translate }}
         </button>
       </div>
-    </header>
-
-    @if (successMessage()) {
-      <div class="idd-banner idd-banner--success" role="status">{{ successMessage() }}</div>
-    }
-
-    <section class="idd-card">
+    </header>    <section class="idd-card">
       <h2>{{ 'inventoryDiscrepancyDetail.sectionSummary' | translate }}</h2>
       <dl class="idd-dl">
         <div>

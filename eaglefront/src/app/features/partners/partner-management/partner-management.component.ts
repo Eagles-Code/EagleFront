@@ -1,13 +1,14 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
@@ -40,6 +41,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PartnerManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly partnersApi = inject(PartnersService);
@@ -61,9 +64,7 @@ export class PartnerManagementComponent {
   protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
-  protected readonly statsLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<PartnerListItemDto[]>([]);
+  protected readonly statsLoading = signal(false);  protected readonly rows = signal<PartnerListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
@@ -97,6 +98,12 @@ export class PartnerManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('partnerManagement.noPermission'), 'partner-management-perm-0');
+      }
+    });
+
     this.countriesApi
       .getLookup()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -111,9 +118,7 @@ export class PartnerManagementComponent {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);
-          this.error.set(null);
-          const typeFilter = this.partnerTypeFilter();
+          this.loading.set(true);          const typeFilter = this.partnerTypeFilter();
           return this.partnersApi
             .listPaged({
               pageNumber: this.pageIndex() + 1,

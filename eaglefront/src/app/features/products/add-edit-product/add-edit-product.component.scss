@@ -9,6 +9,10 @@
   min-height: 100%;
 }
 
+.pf-tab-panel__pane[hidden] {
+  display: none;
+}
+
 .pf-page__head {
   display: flex;
   flex-wrap: wrap;

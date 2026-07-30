@@ -1,9 +1,5 @@
 <div class="aae-page" [attr.data-locale]="i18n.lang()">
-  @if (!canAccessPage()) {
-    <div class="aae-banner aae-banner--warn" role="status">
-      {{ 'attendanceForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="aae-masthead">
       <div class="aae-masthead__intro">
         <a
@@ -32,14 +28,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="aae-banner aae-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="aae-banner aae-banner--ok" role="status">{{ success() }}</div>
-    }
-
     @if (catalogLoading() || detailLoading()) {
       <p class="aae-loading">{{ 'attendanceForm.loadingCatalogs' | translate }}</p>
     } @else {

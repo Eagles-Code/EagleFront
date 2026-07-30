@@ -1,8 +1,9 @@
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { createTransientMessageSignal } from '../../../core/ui/transient-message.util';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, effect } from '@angular/core';import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs/operators';
@@ -27,6 +28,9 @@ const MAX_LOGO_BYTES = 2 * 1024 * 1024;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditBrandComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -42,11 +46,7 @@ export class AddEditBrandComponent {
 
   protected readonly detailLoading = signal(false);
   protected readonly showFieldErrors = signal(false);
-  protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
-
-  protected readonly isCreate = signal(true);
+  protected readonly saving = signal(false);  protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
   protected readonly serverLogoUrl = signal<string | null>(null);
   protected readonly pendingLogoFile = signal<File | null>(null);
@@ -89,6 +89,12 @@ export class AddEditBrandComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.canAccessPage()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('brandForm.noPermission'), 'add-edit-brand-perm-0');
+      }
+    });
+
     const pid = this.route.snapshot.paramMap.get('publicId');
     const isNew = this.route.snapshot.url.some((s) => s.path === 'new');
     this.isCreate.set(isNew || !pid);
@@ -140,9 +146,7 @@ export class AddEditBrandComponent {
     const file = input.files?.[0];
     if (!file) {
       return;
-    }
-    this.success.set(null);
-    if (!file.type.startsWith('image/')) {
+    }    if (!file.type.startsWith('image/')) {
       this.error.set(this.i18n.translate('brandForm.logoInvalidType'));
       input.value = '';
       return;
@@ -151,9 +155,7 @@ export class AddEditBrandComponent {
       this.error.set(this.i18n.translate('brandForm.logoTooLarge'));
       input.value = '';
       return;
-    }
-    this.error.set(null);
-    this.pendingLogoFile.set(file);
+    }    this.pendingLogoFile.set(file);
     this.revokeLogoPreview();
     this.logoObjectUrl = URL.createObjectURL(file);
     this.logoPreviewUrl.set(this.logoObjectUrl);
@@ -162,10 +164,7 @@ export class AddEditBrandComponent {
   protected save(): void {
     if (!this.hasSavePermission()) {
       return;
-    }
-    this.success.set(null);
-    this.error.set(null);
-    if (this.form.invalid) {
+    }    if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }

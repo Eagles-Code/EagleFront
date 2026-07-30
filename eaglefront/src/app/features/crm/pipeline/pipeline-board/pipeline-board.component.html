@@ -1,7 +1,4 @@
-<div class="bm-page crm-pipeline-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn">{{ 'crm.pipeline.noPermission' | translate }}</div>
-  } @else {
+<div class="bm-page crm-pipeline-page">    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div>
         <p class="bm-masthead__breadcrumb">{{ 'crm.pipeline.breadcrumb' | translate }}</p>
@@ -17,11 +14,6 @@
         }
       </div>
     </header>
-
-    @if (error()) {
-      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="crm-pipeline-toolbar surface-card">
       <label class="bm-filter">
         <span>{{ 'crm.leads.filterOwner' | translate }}</span>

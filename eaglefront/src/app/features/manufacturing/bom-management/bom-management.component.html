@@ -1,9 +1,4 @@
-<div class="mbom-page">
-  @if (!hasViewPermission()) {
-    <div class="mbom-banner mbom-banner--warn" role="status">
-      {{ 'manufacturingBomManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="mbom-page">    @if (hasViewPermission()) {
     <header class="mbom-masthead">
       <div>
         <p class="mbom-masthead__breadcrumb">
@@ -32,11 +27,6 @@
         </div>
       }
     </header>
-
-    @if (error()) {
-      <div class="mbom-banner mbom-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="mbom-summary">
       <section class="surface-card mbom-process-card">
         <div class="mbom-process-card__icon">

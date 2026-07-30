@@ -1,7 +1,4 @@
-<div class="rep-page rh-page" [attr.data-locale]="lang()">
-  @if (!hasViewPermission()) {
-    <div class="rep-banner rep-banner--warn" role="status">{{ 'reports.noPermission' | translate }}</div>
-  } @else {
+<div class="rep-page rh-page" [attr.data-locale]="lang()">    @if (hasViewPermission()) {
     <header class="rep-masthead rh-masthead">
       <div>
         <h1 class="rep-masthead__title">{{ 'reports.hubTitle' | translate }}</h1>

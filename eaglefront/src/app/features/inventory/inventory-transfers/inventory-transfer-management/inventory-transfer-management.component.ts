@@ -1,14 +1,16 @@
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgClass } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
@@ -44,6 +46,8 @@ import { WarehousesService } from '../../../../core/warehouses/warehouses.servic
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventoryTransferManagementComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   protected readonly FulfillmentStatus = InventoryTransferFulfillmentStatus;
   private readonly auth = inject(AuthService);
   private readonly transfersApi = inject(InventoryTransfersService);
@@ -62,9 +66,7 @@ export class InventoryTransferManagementComponent extends BaseReportComponent {
 
   protected readonly pageSize = 10;
   protected readonly pageIndex = signal(0);
-  protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly rows = signal<InventoryTransferListItemDto[]>([]);
+  protected readonly loading = signal(false);  protected readonly rows = signal<InventoryTransferListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly summary = signal<InventoryTransfersSummaryDto | null>(null);
@@ -112,6 +114,12 @@ export class InventoryTransferManagementComponent extends BaseReportComponent {
   );
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('inventoryTransferManagement.noPermission'), 'inventory-transfer-management-perm-0');
+      }
+    });
+
     super();
     this.listRequest
       .pipe(
@@ -119,9 +127,7 @@ export class InventoryTransferManagementComponent extends BaseReportComponent {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);
-          this.error.set(null);
-          return this.transfersApi
+          this.loading.set(true);          return this.transfersApi
             .listPaged({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,

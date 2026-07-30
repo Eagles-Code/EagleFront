@@ -1,13 +1,14 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
@@ -39,13 +40,14 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MroDashboardComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(TeardownOrdersService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
   protected readonly openOrdersCount = signal(0);
   protected readonly closedTodayCount = signal(0);
   protected readonly avgAgingDays = signal(0);
@@ -66,6 +68,12 @@ export class MroDashboardComponent {
   protected readonly bucketKeys: AgingBucketKey[] = ['0-5', '6-10', '11-20', '21-30', '30+'];
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('mroDashboard.noPermission'), 'mro-dashboard-perm-0');
+      }
+    });
+
     afterNextRender(() => this.load());
   }
 
@@ -100,8 +108,6 @@ export class MroDashboardComponent {
       return;
     }
     this.loading.set(true);
-    this.error.set(null);
-
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
 

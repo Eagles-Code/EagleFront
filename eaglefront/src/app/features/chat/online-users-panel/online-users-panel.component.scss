@@ -1,6 +1,6 @@
 :host-context(.chat-dock[data-locale='ar']) .chat-panel {
-  left: var(--space-md);
-  right: auto;
+  right: var(--space-md);
+  left: auto;
 }
 
 :host-context(.chat-dock[data-locale='en']) .chat-panel {
@@ -11,7 +11,7 @@
 .chat-panel {
   position: absolute;
   bottom: 3.5rem;
-  width: min(20rem, calc(100vw - 2rem));
+  width: var(--chat-panel-width, min(20rem, calc(100vw - 2rem)));
   max-height: min(28rem, 70dvh);
   display: flex;
   flex-direction: column;

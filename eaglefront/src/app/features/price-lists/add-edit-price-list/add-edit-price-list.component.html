@@ -1,9 +1,5 @@
 <div class="plf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="plf-banner plf-banner--warn" role="status">
-      {{ 'priceListForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <header class="plf-masthead">
       <div>
         <p class="plf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
@@ -25,14 +21,6 @@
         </button>
       </div>
     </header>
-
-    @if (error()) {
-      <div class="plf-banner plf-banner--error" role="alert">{{ error() }}</div>
-    }
-    @if (success()) {
-      <div class="plf-banner plf-banner--ok" role="status">{{ success() }}</div>
-    }
-
     <div class="plf-layout" [formGroup]="form">
       <aside class="plf-aside">
         <section class="surface-card plf-system">

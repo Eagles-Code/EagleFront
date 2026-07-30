@@ -1,12 +1,13 @@
+import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -54,6 +55,8 @@ import { canPostPurchaseReturn, formatPurchaseReturnDate, reasonLabel } from '..
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PurchaseReturnPostComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly PurchaseSettlementTerms = PurchaseSettlementTerms;
   protected readonly PurchaseInvoicePaymentMethod = PurchaseInvoicePaymentMethod;
 
@@ -72,7 +75,6 @@ export class PurchaseReturnPostComponent {
   protected readonly loading = signal(true);
   protected readonly posting = signal(false);
   protected readonly previewLoading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly detail = signal<PurchaseReturnDetailDto | null>(null);
   protected readonly preview = signal<PurchaseReturnPostPreviewDto | null>(null);
   protected readonly safes = signal<SafeLedgerLookupDto[]>([]);
@@ -98,6 +100,12 @@ export class PurchaseReturnPostComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('purchaseReturnManagement.noPermission'), 'purchase-return-post-perm-0');
+      }
+    });
+
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
 
     this.form.valueChanges
@@ -213,7 +221,6 @@ export class PurchaseReturnPostComponent {
     const method = raw.refundPaymentMethod;
 
     this.posting.set(true);
-    this.error.set(null);
     this.api
       .post(d.publicId, {
         refundSafePublicId: this.usesSafe(method) ? raw.refundSafePublicId.trim() || null : null,
@@ -269,7 +276,6 @@ export class PurchaseReturnPostComponent {
     }
 
     this.loading.set(true);
-    this.error.set(null);
     this.api
       .getByPublicId(publicId)
       .pipe(

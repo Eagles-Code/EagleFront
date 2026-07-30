@@ -1,12 +1,14 @@
-import {
-  ChangeDetectionStrategy,
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
@@ -36,6 +38,8 @@ const PAGE_SIZE = 10;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountStatementDetailComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly reportsApi = inject(AccountingReportsService);
@@ -54,7 +58,6 @@ export class AccountStatementDetailComponent extends BaseReportComponent {
   protected readonly pageSize = PAGE_SIZE;
 
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly report = signal<AccountStatementDetailReportDto | null>(null);
   protected readonly pageIndex = signal(0);
 
@@ -86,6 +89,12 @@ export class AccountStatementDetailComponent extends BaseReportComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('reportsHub.noPermission'), 'account-statement-detail-perm-0');
+      }
+    });
+
     super();
     afterNextRender(() => {
       this.ensureDefaultTemplate();
@@ -155,7 +164,6 @@ export class AccountStatementDetailComponent extends BaseReportComponent {
         return;
       }
       this.loading.set(true);
-      this.error.set(null);
       this.reportsApi
         .getAccountStatementDetail(branchId, accountId, from, to)
         .pipe(

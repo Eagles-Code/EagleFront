@@ -1,9 +1,4 @@
-<div class="bm-page crm-dashboard-page">
-  @if (!hasViewPermission()) {
-    <div class="bm-banner bm-banner--warn" role="status">
-      {{ 'crm.dashboard.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="bm-page crm-dashboard-page">    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div>
         <p class="bm-masthead__breadcrumb">{{ 'crm.dashboard.breadcrumb' | translate }}</p>
@@ -14,11 +9,6 @@
         <span class="material-symbols-outlined" [class.bm-spin]="loading()" translate="no">refresh</span>
       </button>
     </header>
-
-    @if (error()) {
-      <div class="bm-banner bm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="crm-kpi-row crm-dashboard-kpis">
       <section class="surface-card crm-kpi-card">
         <span class="crm-kpi-card__icon material-symbols-outlined" translate="no">groups</span>

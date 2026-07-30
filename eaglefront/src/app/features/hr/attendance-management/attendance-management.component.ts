@@ -1,12 +1,14 @@
-import {
-  ChangeDetectionStrategy,
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
@@ -61,6 +63,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AttendanceManagementComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(AttendanceRecordsService);
   private readonly leaveApi = inject(LeaveRequestsService);
@@ -96,7 +100,6 @@ export class AttendanceManagementComponent extends BaseReportComponent {
 
   protected readonly pageIndex = signal(0);
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly warnTruncated = signal(false);
   protected readonly leaveMergeCount = signal(0);
 
@@ -154,6 +157,12 @@ export class AttendanceManagementComponent extends BaseReportComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('attendanceManagement.noPermission'), 'attendance-management-perm-0');
+      }
+    });
+
     super();
     this.listRequest
       .pipe(
@@ -171,7 +180,6 @@ export class AttendanceManagementComponent extends BaseReportComponent {
             return EMPTY;
           }
           this.loading.set(true);
-          this.error.set(null);
           this.warnTruncated.set(false);
           this.leaveMergeCount.set(0);
 

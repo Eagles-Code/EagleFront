@@ -1,4 +1,5 @@
-import { createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -71,6 +72,9 @@ const LINE_PAGE_SIZE = 10;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventoryCountSessionExecuteComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -85,8 +89,6 @@ export class InventoryCountSessionExecuteComponent {
   protected readonly linePageSize = LINE_PAGE_SIZE;
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = createTransientMessageSignal();
   protected readonly detail = signal<InventoryCountSessionDetailDto | null>(null);
   protected readonly lineEdits = signal<Record<string, LocalLineState>>({});
   protected readonly pendingLines = signal<InventoryCountSessionPendingLine[]>([]);
@@ -179,7 +181,6 @@ export class InventoryCountSessionExecuteComponent {
             return EMPTY;
           }
           this.loading.set(true);
-          this.error.set(null);
           return this.sessionsApi.getByPublicId(id).pipe(
             finalize(() => this.loading.set(false)),
             catchError((err) => {
@@ -312,7 +313,6 @@ export class InventoryCountSessionExecuteComponent {
     }
 
     this.saving.set(true);
-    this.error.set(null);
     const saveNotes = this.buildNotesSaver(d.publicId);
 
     const mergedSnapshot = this.mergedLines();
@@ -370,8 +370,6 @@ export class InventoryCountSessionExecuteComponent {
       return;
     }
     this.saving.set(true);
-    this.error.set(null);
-
     const mergedSnapshot = this.mergedLines();
     const post$ = this.hasLocalDraft()
       ? this.persistSessionToServer(d, mergedSnapshot).pipe(
@@ -450,7 +448,6 @@ export class InventoryCountSessionExecuteComponent {
         this.pendingLines.update((rows) => [...rows, row]);
         savePendingLines(d.publicId, this.pendingLines());
         this.showAddProduct.set(false);
-        this.error.set(null);
         this.pushLog(`${p.code} — ${this.i18n.lang() === 'en' ? p.nameEn : p.nameAr}`);
       });
   }

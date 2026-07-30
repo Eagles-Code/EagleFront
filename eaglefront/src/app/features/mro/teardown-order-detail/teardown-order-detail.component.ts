@@ -1,11 +1,12 @@
-import {
-  ChangeDetectionStrategy,
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -60,6 +61,9 @@ interface EnrichedLine extends TeardownOrderLineDto {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeardownOrderDetailComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
@@ -79,8 +83,6 @@ export class TeardownOrderDetailComponent {
 
   protected readonly loading = signal(true);
   protected readonly acting = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
   protected readonly detail = signal<TeardownOrderDetailDto | null>(null);
   protected readonly lines = signal<EnrichedLine[]>([]);
   protected readonly allocateLineId = signal<string | null>(null);
@@ -115,6 +117,12 @@ export class TeardownOrderDetailComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('teardownOrderDetail.noPermission'), 'teardown-order-detail-perm-0');
+      }
+    });
+
     this.route.paramMap
       .pipe(
         switchMap((params) => {
@@ -253,7 +261,6 @@ export class TeardownOrderDetailComponent {
     const d = this.detail();
     if (!d || !this.hasApprovePermission()) return;
     this.acting.set(true);
-    this.error.set(null);
     this.api
       .close(d.publicId)
       .pipe(finalize(() => this.acting.set(false)), takeUntilDestroyed(this.destroyRef))
@@ -321,7 +328,6 @@ export class TeardownOrderDetailComponent {
     successKey: string,
   ): void {
     this.acting.set(true);
-    this.error.set(null);
     action()
       .pipe(finalize(() => this.acting.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({

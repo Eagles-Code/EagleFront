@@ -1,0 +1,14 @@
+.hot-toast-bar-base {
+  font-family: inherit;
+  border-radius: var(--radius-md, 0.5rem);
+  box-shadow: 0 8px 24px rgb(0 32 69 / 0.16);
+}
+
+/* Keep top toasts below the shell toolbar without affecting bottom-positioned toasts */
+hot-toast-container[style*='top: 0'] {
+  top: 4.25rem !important;
+}
+
+html[data-theme='dark'] .hot-toast-bar-base {
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+}

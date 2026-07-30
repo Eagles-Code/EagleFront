@@ -1,12 +1,13 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  Component,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { Component,
   DestroyRef,
   afterNextRender,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
@@ -28,6 +29,8 @@ import { localizedName } from '../fixed-assets.util';
   styleUrl: './fixed-assets-dashboard.component.scss',
 })
 export class FixedAssetsDashboardComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly reportsApi = inject(FixedAssetReportsService);
@@ -36,10 +39,15 @@ export class FixedAssetsDashboardComponent {
   private readonly currencyFormat = inject(CurrencyFormatService);
 
   protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
   protected readonly dashboard = signal<AssetDashboardDto | null>(null);
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('fixedAssets.common.noPermission'), 'fixed-assets-dashboard-perm-0');
+      }
+    });
+
     afterNextRender(() => this.load());
   }
 

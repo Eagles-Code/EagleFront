@@ -1,9 +1,4 @@
-<div class="sm-page">
-  @if (!hasViewPermission()) {
-    <div class="sm-banner sm-banner--warn" role="status">
-      {{ 'safeManagement.noPermission' | translate }}
-    </div>
-  } @else {
+<div class="sm-page">    @if (hasViewPermission()) {
     <header class="sm-masthead">
       <div class="sm-masthead__intro">
         <h1 class="sm-masthead__title">{{ 'safeManagement.pageTitle' | translate }}</h1>
@@ -21,11 +16,6 @@
         {{ 'safeManagement.addSafe' | translate }}
       </button>
     </header>
-
-    @if (error()) {
-      <div class="sm-banner sm-banner--error" role="alert">{{ error() }}</div>
-    }
-
     <div class="sm-stats" role="group" [attr.aria-label]="'safeManagement.statsAria' | translate">
       <div class="surface-card sm-stat">
         <div class="sm-stat__icon-wrap">

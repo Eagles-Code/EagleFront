@@ -233,6 +233,13 @@ export class ProductBasicTabComponent implements OnInit {
     this.emitLogoPreview();
   }
 
+  /** Exposes current barcode behavior for sibling tabs before detail reload completes. */
+  currentBarcodeBehaviorType(): ProductBarcodeKindValue {
+    const raw = this.form.controls.barcodeBehaviorType.value;
+    const n = typeof raw === 'number' ? raw : Number(raw);
+    return Number.isFinite(n) ? (n as ProductBarcodeKindValue) : ProductBarcodeKind.NormalScan;
+  }
+
   /** Called by parent on Save */
   trySave(): void {
     if (!this.canSave()) {

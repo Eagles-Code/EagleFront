@@ -1,11 +1,12 @@
+import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import {
-  Component,
+import { Component,
   DestroyRef,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -53,6 +54,9 @@ const MONTH_OPTION_KEYS = [
   styleUrl: './depreciation-run.component.scss',
 })
 export class DepreciationRunComponent {
+  protected readonly success = createToastSuccessSignal();
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly currencyFormat = inject(CurrencyFormatService);
   private readonly fb = inject(FormBuilder);
@@ -72,8 +76,6 @@ export class DepreciationRunComponent {
 
   protected readonly previewLoading = signal(false);
   protected readonly actionBusy = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly success = signal<string | null>(null);
   protected readonly branches = signal<BranchListItemDto[]>([]);
   protected readonly periods = signal<AccountingPeriodListItemDto[]>([]);
   protected readonly preview = signal<DepreciationPreviewDto | null>(null);
@@ -101,6 +103,12 @@ export class DepreciationRunComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('fixedAssets.common.noPermission'), 'depreciation-run-perm-0');
+      }
+    });
+
     forkJoin({
       branches: this.branchesApi.listPaged({ pageNumber: 1, pageSize: 200 }).pipe(catchError(() => of({ items: [] }))),
       fiscal: this.fiscalApi.getCurrent().pipe(catchError(() => of(null))),
@@ -209,7 +217,6 @@ export class DepreciationRunComponent {
     if (!this.hasViewPermission() || this.form.invalid) return;
     const { branchPublicId, accountingPeriodPublicId } = this.form.getRawValue();
     this.previewLoading.set(true);
-    this.error.set(null);
     this.depreciationApi
       .preview(branchPublicId, accountingPeriodPublicId)
       .pipe(finalize(() => this.previewLoading.set(false)), takeUntilDestroyed(this.destroyRef))
@@ -237,9 +244,6 @@ export class DepreciationRunComponent {
     if (this.form.invalid) return;
 
     this.actionBusy.set(true);
-    this.error.set(null);
-    this.success.set(null);
-
     const status = this.periodBatchStatus();
     const existingBatch = this.batchPublicId();
 
@@ -290,8 +294,6 @@ export class DepreciationRunComponent {
     this.batchPublicId.set(null);
     this.pendingAssetCount.set(0);
     this.periodBatchStatus.set('None');
-    this.error.set(null);
-    this.success.set(null);
   }
 
   protected openHistory(): void {

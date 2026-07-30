@@ -1,12 +1,13 @@
-import {
-  ChangeDetectionStrategy,
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY, Subject, finalize, switchMap } from 'rxjs';
@@ -44,6 +45,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeardownOrderManagementComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   protected readonly TeardownOrderStatus = TeardownOrderStatus;
   protected readonly statusOptions = [
@@ -65,7 +68,6 @@ export class TeardownOrderManagementComponent {
   protected readonly pageSize = 10;
   protected readonly pageIndex = signal(0);
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly rows = signal<TeardownOrderListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
@@ -109,12 +111,17 @@ export class TeardownOrderManagementComponent {
   });
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('teardownOrderManagement.noPermission'), 'teardown-order-management-perm-0');
+      }
+    });
+
     this.listRequest
       .pipe(
         switchMap(() => {
           if (!this.hasViewPermission()) return EMPTY;
           this.loading.set(true);
-          this.error.set(null);
           const status = this.appliedStatus();
           return this.api
             .listPaged({

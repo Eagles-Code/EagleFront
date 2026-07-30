@@ -1,14 +1,15 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, finalize, of } from 'rxjs';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
@@ -56,6 +57,8 @@ interface OeeDisplayRow extends OeeWorkCenterRowDto {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OeeReportComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
@@ -74,7 +77,6 @@ export class OeeReportComponent {
   protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
   protected readonly dashboard = signal<OeeDashboardDto | null>(null);
 
   private searchDebounceId?: ReturnType<typeof setTimeout>;
@@ -148,6 +150,12 @@ export class OeeReportComponent {
   protected readonly relativeTime = oeeReportRelativeTime;
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('manufacturingOeeReport.noPermission'), 'oee-report-perm-0');
+      }
+    });
+
     afterNextRender(() => this.load());
   }
 
@@ -233,8 +241,6 @@ export class OeeReportComponent {
     const range = oeeReportPeriodRange(this.activePeriod());
 
     this.loading.set(true);
-    this.error.set(null);
-
     this.api
       .getOeeDashboard({
         branchPublicId: branchId,

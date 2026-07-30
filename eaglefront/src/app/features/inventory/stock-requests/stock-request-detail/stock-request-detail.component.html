@@ -5,15 +5,9 @@
     <span class="srd-breadcrumb__current">{{ 'stockRequestDetail.breadcrumbCurrent' | translate }}</span>
   </nav>
 
-  @if (!hasViewPermission()) {
-    <div class="srd-banner srd-banner--warn" role="status">
-      {{ 'stockRequestDetail.noPermission' | translate }}
-    </div>
-  } @else if (loading()) {
+  @if (!hasViewPermission()) {  } @else if (loading()) {
     <p class="srd-loading">{{ 'stockRequestDetail.loading' | translate }}</p>
-  } @else if (error()) {
-    <div class="srd-banner srd-banner--error" role="alert">{{ error() }}</div>
-  } @else if (row(); as r) {
+  } @else if (error()) {  } @else if (row(); as r) {
     <header class="srd-masthead">
       <div>
         <p class="srd-masthead__eyebrow">{{ 'stockRequestDetail.pageTitle' | translate }}</p>
@@ -37,13 +31,7 @@
           </a>
         }
       </div>
-    </header>
-
-    @if (message()) {
-      <div class="srd-banner srd-banner--info" role="status">{{ message() }}</div>
-    }
-
-    <div class="srd-grid">
+    </header>    <div class="srd-grid">
       <section class="srd-card">
         <h2 class="srd-card__title">
           <span class="material-symbols-outlined" translate="no">info</span>

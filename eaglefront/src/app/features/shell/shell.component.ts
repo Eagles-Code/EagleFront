@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter, finalize } from 'rxjs/operators';
+import { filter } from 'rxjs/operators';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -26,10 +26,9 @@ import { ChatHubService } from '../../core/chat/chat-hub.service';
 import { ChatSoundService } from '../../core/chat/chat-sound.service';
 import { ChatService } from '../../core/chat/chat.service';
 import { CHAT_PERMISSIONS } from '../../core/chat/chat-permissions';
-import { ChatStateService } from '../../core/chat/chat-state.service';
-import { ToastService } from '../../core/ui/toast.service';
 import { NotificationDropdownComponent } from '../notifications/notification-dropdown.component';
 import { ChatDockComponent } from '../chat/chat-dock/chat-dock.component';
+import { MessageDropdownComponent } from '../chat/message-dropdown.component';
 import { PrintPreviewDialogComponent } from '../../core/print-export/components/print-preview-dialog/print-preview-dialog.component';
 import { TimesheetTimerFloatComponent } from '../projects/timesheet-timer-float/timesheet-timer-float.component';
 import {
@@ -48,6 +47,7 @@ import {
     RouterLinkActive,
     TranslatePipe,
     NotificationDropdownComponent,
+    MessageDropdownComponent,
     PrintPreviewDialogComponent,
     ChatDockComponent,
     TimesheetTimerFloatComponent,
@@ -69,12 +69,11 @@ export class ShellComponent {
   private readonly chatHub = inject(ChatHubService);
   private readonly chatSound = inject(ChatSoundService);
   private readonly chat = inject(ChatService);
-  private readonly chatState = inject(ChatStateService);
-  protected readonly toast = inject(ToastService);
 
   protected readonly unreadNotifications = this.notifications.unreadCount;
   protected readonly unreadMessages = this.chat.unreadCount;
   protected readonly showNotifications = signal(false);
+  protected readonly showMessages = signal(false);
 
   protected readonly sections = SHELL_NAV_SECTIONS;
   protected readonly user = this.auth.user;
@@ -165,32 +164,8 @@ export class ShellComponent {
 
   protected toggleMessages(event: MouseEvent): void {
     event.stopPropagation();
-    if (this.chatState.showPanel()) {
-      this.chatState.closePanel();
-      return;
-    }
-    this.chatState.openPanel('all');
-    this.loadChatContacts();
+    this.showMessages.update((value) => !value);
     this.chat.refreshUnreadCount().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
-  }
-
-  private loadChatContacts(): void {
-    this.chatState.contactsLoading.set(true);
-    this.chat
-      .listContacts({
-        pageNumber: 1,
-        pageSize: 20,
-        search: this.chatState.search(),
-      })
-      .pipe(
-        finalize(() => this.chatState.contactsLoading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (result) => {
-          this.chatState.mergeContacts(result.items ?? [], 1, result.totalCount ?? 0, false);
-        },
-      });
   }
 
   protected canShowChat(): boolean {

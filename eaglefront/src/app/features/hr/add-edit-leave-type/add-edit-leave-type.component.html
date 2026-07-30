@@ -1,9 +1,5 @@
 <div class="aelt-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {
-    <div class="aelt-banner aelt-banner--warn" role="status">
-      {{ 'leaveTypeForm.noPermission' | translate }}
-    </div>
-  } @else {
+  @if (!canAccessPage()) {  } @else {
     <div class="aelt-shell">
       <aside class="aelt-aside">
         <div class="aelt-actions">
@@ -70,13 +66,6 @@
           <h1>{{ pageTitleKey() | translate }}</h1>
           <p>{{ pageSubtitleKey() | translate }}</p>
         </header>
-
-        @if (error()) {
-          <div class="aelt-banner aelt-banner--error" role="alert">{{ error() }}</div>
-        }
-        @if (success()) {
-          <div class="aelt-banner aelt-banner--ok" role="status">{{ success() }}</div>
-        }
         @if (detailLoading()) {
           <p class="aelt-loading">{{ 'leaveTypeForm.loadingDetail' | translate }}</p>
         }

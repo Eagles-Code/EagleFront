@@ -1,11 +1,13 @@
-import {
-  ChangeDetectionStrategy,
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterNextRender,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -35,6 +37,8 @@ import { ReportFilterStateService } from '../report-filter-state.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CashFlowReportComponent extends BaseReportComponent {
+  protected readonly error = createToastErrorSignal();
+  protected readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly reportsApi = inject(AccountingReportsService);
@@ -51,13 +55,18 @@ export class CashFlowReportComponent extends BaseReportComponent {
   protected readonly hubPath = accountingReportsAppPath();
 
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly data = signal<SimpleCashFlowDto | null>(null);
 
   protected readonly filterFrom = signal(currentYearDateRange().from);
   protected readonly filterTo = signal(currentYearDateRange().to);
 
   constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('reportsHub.noPermission'), 'cash-flow-report-perm-0');
+      }
+    });
+
     super();
     afterNextRender(() => {
       this.ensureDefaultTemplate();
@@ -103,7 +112,6 @@ export class CashFlowReportComponent extends BaseReportComponent {
     }
     this.filterState.recordLastReport('cash-flow', 'التدفقات النقدية', 'Cash flows');
     this.loading.set(true);
-    this.error.set(null);
     this.reportsApi
       .getSimpleCashFlow(branchId, this.filterFrom(), this.filterTo())
       .pipe(

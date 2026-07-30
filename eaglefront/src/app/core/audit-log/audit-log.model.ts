@@ -43,16 +43,33 @@ export interface AuditLogRowDto {
   occurredAt: string;
   branchPublicId: string | null;
   branchNameEn: string | null;
+  branchNameAr: string | null;
   userPublicId: string | null;
   userDisplayName: string | null;
+  userDisplayNameAr: string | null;
   actionType: AuditActionType;
   entityName: string;
+  entityNameAr: string;
+  entityNameEn: string;
   entityId: number | null;
+  moduleKey: string;
+  messageAr: string;
+  messageEn: string;
 }
 
 export interface AuditLogListQuery {
   pageNumber: number;
   pageSize: number;
+  fromDate?: string | null;
+  toDate?: string | null;
+  branchPublicId?: string | null;
+  userPublicId?: string | null;
+  entityName?: string | null;
+  actionType?: AuditActionType | null;
+}
+
+export interface AuditLogExportQuery {
+  locale: string;
   fromDate?: string | null;
   toDate?: string | null;
   branchPublicId?: string | null;

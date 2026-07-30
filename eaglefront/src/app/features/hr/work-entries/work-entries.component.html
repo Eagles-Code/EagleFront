@@ -6,23 +6,9 @@
       <p class="work-entries-page__description">{{ 'payrollSetup.workEntries.description' | translate }}</p>
     </div>
   </div>
+  @if (needsBranchSelection()) {  }
 
-  @if (error()) {
-    <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
-  }
-
-  @if (needsBranchSelection()) {
-    <div class="prm-banner prm-banner--warn" role="status">{{ 'payrollSetup.workEntries.emptyNoBranch' | translate }}</div>
-  }
-
-  @if (payrollRunFilter()) {
-    <div class="prm-banner work-entries-page__run-banner" role="status">
-      <span>{{ 'payrollSetup.workEntries.filterRun' | translate }}: <span class="hr-mono">{{ payrollRunFilter() }}</span></span>
-      <button type="button" class="prm-btn prm-btn--outline work-entries-page__action-btn" (click)="clearRunFilter()">
-        {{ 'payrollSetup.workEntries.clearRunFilter' | translate }}
-      </button>
-    </div>
-  }
+  @if (payrollRunFilter()) {  }
 
   @if (conflictRows().length > 0) {
     <section class="surface-card work-entries-page__conflicts" [attr.aria-label]="'payrollSetup.runDetails.conflicts' | translate">

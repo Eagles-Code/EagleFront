@@ -1,14 +1,15 @@
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
   ViewChild,
   computed,
   inject,
-  signal,
-} from '@angular/core';
+  signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators, type AbstractControl } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -57,6 +58,8 @@ interface DraftLine {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StockRequestCreateComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
   @ViewChild('productSearchInput') private productSearchInput?: ElementRef<HTMLInputElement>;
 
   private readonly fb = inject(FormBuilder);
@@ -73,7 +76,6 @@ export class StockRequestCreateComponent {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly addingLine = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly warehouses = signal<WarehouseLookupItem[]>([]);
   protected readonly productOptions = signal<OpeningBalanceProductOption[]>([]);
   protected readonly apiProductHints = signal<OpeningBalanceProductOption[]>([]);
@@ -161,6 +163,12 @@ export class StockRequestCreateComponent {
   );
 
   constructor() {
+    effect(() => {
+      if (!this.canCreate()) {
+        toastPermissionWarning(this.toast, this.i18n.translate('stockRequestForm.noPermission'), 'stock-request-create-perm-0');
+      }
+    });
+
     if (!this.canCreate()) {
       this.loading.set(false);
       return;
@@ -353,7 +361,6 @@ export class StockRequestCreateComponent {
       this.error.set(qtyError);
       return;
     }
-    this.error.set(null);
     this.clearControlError(this.lineDraft.controls.requestedQty, 'exceedsBalance');
     this.lines.update((list) => [
       ...list,
@@ -391,7 +398,6 @@ export class StockRequestCreateComponent {
       this.error.set(qtyError);
       return;
     }
-    this.error.set(null);
     this.lines.update((list) => list.map((l) => (l.id === id ? { ...l, requestedQty: qty } : l)));
     this.markDirty();
   }
@@ -428,7 +434,6 @@ export class StockRequestCreateComponent {
     }
 
     this.saving.set(true);
-    this.error.set(null);
     this.api
       .create({
         requestingWarehousePublicId: v.requestingWarehousePublicId,

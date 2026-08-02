@@ -1,4 +1,4 @@
-@use '../production-order-management/production-order-management.component.scss';
+@use '../../inventory/inventory-transfers/transfer-design-tokens' as tr;
 
 .mpd-page {
   max-width: 90rem;
@@ -86,12 +86,17 @@
 }
 
 .mpd-kpi {
+  @include tr.tr-card;
   display: flex;
   gap: var(--space-md);
   padding: var(--space-lg);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-outline-variant);
-  background: var(--color-surface);
+  transition: var(--dash-card-transition);
+
+  &:hover {
+    box-shadow: var(--shadow-card-hover);
+    border-color: color-mix(in srgb, var(--color-primary) 18%, var(--color-card-border));
+    transform: translateY(-1px);
+  }
 }
 
 .mpd-kpi__icon {
@@ -290,15 +295,15 @@
   border-radius: inherit;
 
   &--good {
-    background: #16a34a;
+    background: var(--color-success);
   }
 
   &--caution {
-    background: #f59e0b;
+    background: var(--color-warning);
   }
 
   &--danger {
-    background: #dc2626;
+    background: var(--color-error);
   }
 }
 
@@ -335,18 +340,18 @@
   font: var(--font-label-sm);
 
   &--danger {
-    background: #fee2e2;
-    color: #b91c1c;
+    background: var(--color-error-container);
+    color: var(--color-on-error-container);
   }
 
   &--caution {
-    background: #ffedd5;
-    color: #c2410c;
+    background: var(--color-warning-container);
+    color: var(--color-on-warning-container);
   }
 
   &--info {
-    background: #dbeafe;
-    color: #1d4ed8;
+    background: var(--color-info-container);
+    color: var(--color-on-info-container);
   }
 }
 
@@ -364,18 +369,18 @@
   border-inline-start: 4px solid transparent;
 
   &--emergency {
-    background: #fef2f2;
-    border-inline-start-color: #dc2626;
+    background: color-mix(in srgb, var(--color-error) 8%, var(--color-surface-container-low));
+    border-inline-start-color: var(--color-error);
   }
 
   &--preventive {
-    background: #eff6ff;
-    border-inline-start-color: #2563eb;
+    background: color-mix(in srgb, var(--color-info) 8%, var(--color-surface-container-low));
+    border-inline-start-color: var(--color-info);
   }
 
   &--completed {
-    background: #f0fdf4;
-    border-inline-start-color: #16a34a;
+    background: color-mix(in srgb, var(--color-success) 8%, var(--color-surface-container-low));
+    border-inline-start-color: var(--color-success);
   }
 }
 
@@ -418,8 +423,8 @@
   display: inline-flex;
   padding: var(--space-xs) var(--space-sm);
   border-radius: 999px;
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--color-success-container);
+  color: var(--color-on-success-container);
   font: var(--font-label-bold);
 }
 

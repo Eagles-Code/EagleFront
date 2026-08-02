@@ -182,13 +182,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgb(247 250 252 / 0.72);
+  background: color-mix(in srgb, var(--color-background) 72%, transparent);
   backdrop-filter: blur(1px);
   z-index: 1;
-}
-
-[data-theme='dark'] .um-table__overlay {
-  background: rgb(18 20 24 / 0.65);
 }
 
 .um-table__overlay-text {

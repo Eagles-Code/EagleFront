@@ -18,6 +18,14 @@ export class I18nService {
   private readonly langSignal = signal<LocaleId>('ar');
   readonly lang = this.langSignal.asReadonly();
 
+  /** True when the user explicitly chose a locale (stored in `localStorage`). */
+  hasStoredLocalePreference(): boolean {
+    if (!isPlatformBrowser(this.platformId)) {
+      return false;
+    }
+    return localStorage.getItem(I18N_STORAGE_KEY) !== null;
+  }
+
   /** Reads `localStorage` and applies locale + `dir` / `lang` on `<html>` (browser only). */
   applyStoredLocale(): void {
     if (!isPlatformBrowser(this.platformId)) {
@@ -25,7 +33,13 @@ export class I18nService {
       return;
     }
     const raw = localStorage.getItem(I18N_STORAGE_KEY);
-    this.use(normalizeLocale(raw));
+    if (raw === null) {
+      const id = normalizeLocale(raw);
+      this.langSignal.set(id);
+      this.applyDom(id);
+      return;
+    }
+    this.use(raw);
   }
 
   /** Sets active locale and persists to `localStorage` on the client. */

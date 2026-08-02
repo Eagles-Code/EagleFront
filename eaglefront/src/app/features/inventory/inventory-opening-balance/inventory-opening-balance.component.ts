@@ -85,6 +85,8 @@ export class InventoryOpeningBalanceComponent {
   protected readonly error = createToastErrorSignal();
   private readonly toast = inject(ToastService);
   @ViewChild('productSearchInput') private productSearchInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('quantityInput') private quantityInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('serialNumberInput') private serialNumberInput?: ElementRef<HTMLInputElement>;
 
   protected readonly i18n = inject(I18nService);
   private readonly productSearchRequest = new Subject<string>();
@@ -122,6 +124,8 @@ export class InventoryOpeningBalanceComponent {
   protected readonly unitDisplayLabel = signal('—');
   protected readonly productPricingLoading = signal(false);
   protected readonly selectedProductDetail = signal<ProductDetailDto | null>(null);
+  protected readonly openingBalancePosted = signal(false);
+  protected readonly openingBalanceCheckLoading = signal(false);
   protected readonly draftLines = signal<InventoryOpeningBalanceDraftLine[]>([]);
   protected readonly saving = signal(false);
   protected readonly warehouses = signal<WarehouseLookupItem[]>([]);
@@ -187,7 +191,10 @@ export class InventoryOpeningBalanceComponent {
 
   protected readonly productBlocksEntry = computed(() => {
     const d = this.selectedProductDetail();
-    return d != null && d.trackInventory === false;
+    if (d != null && d.trackInventory === false) {
+      return true;
+    }
+    return this.openingBalancePosted();
   });
 
   protected readonly productStatusMessage = computed(() => {
@@ -197,6 +204,9 @@ export class InventoryOpeningBalanceComponent {
     }
     if (!d.trackInventory) {
       return this.i18n.translate('inventoryOpeningBalance.errorNotTracked');
+    }
+    if (this.openingBalancePosted()) {
+      return this.i18n.translate('inventoryOpeningBalance.productStatusAlreadyPosted');
     }
     if (this.requiresVariantTracking() && !this.variantId().trim()) {
       return this.i18n.translate('inventoryOpeningBalance.productStatusVariant');
@@ -264,6 +274,9 @@ export class InventoryOpeningBalanceComponent {
     if (prod) {
       this.loadProductPricing(prod);
       this.loadBatchesForProduct(prod);
+      this.refreshOpeningBalancePosted();
+    } else {
+      this.openingBalancePosted.set(false);
     }
   }
 
@@ -275,6 +288,7 @@ export class InventoryOpeningBalanceComponent {
     this.productSearch.set(value);
     this.productId.set('');
     this.selectedProductDetail.set(null);
+    this.openingBalancePosted.set(false);
     this.unitCost.set('');
     this.serialNumber.set('');
     this.variantId.set('');
@@ -330,6 +344,23 @@ export class InventoryOpeningBalanceComponent {
     this.quantity.set(sanitizeDecimalInput(value, 4));
   }
 
+  protected onQuantityKeydown(event: KeyboardEvent): void {
+    this.blockNonNumericKey(event);
+    if (event.key !== 'Enter') {
+      return;
+    }
+    event.preventDefault();
+    this.addToDraft();
+  }
+
+  protected onSerialNumberKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Enter') {
+      return;
+    }
+    event.preventDefault();
+    this.addToDraft();
+  }
+
   protected onUnitCostInput(value: string): void {
     this.unitCost.set(sanitizeDecimalInput(value, 4));
   }
@@ -380,6 +411,7 @@ export class InventoryOpeningBalanceComponent {
     const prod = this.productId().trim();
     if (prod) {
       this.loadBatchesForProduct(prod);
+      this.refreshOpeningBalancePosted();
     }
   }
 
@@ -775,6 +807,7 @@ export class InventoryOpeningBalanceComponent {
           if (!pricing && detail.purchasePrice <= 0) {
             this.error.set(this.i18n.translate('inventoryOpeningBalance.noPurchasePriceHint'));
           }
+          this.refreshOpeningBalancePosted(true);
         },
         error: () => {
           this.error.set(this.i18n.translate('inventoryOpeningBalance.errorProductPricing'));
@@ -1003,6 +1036,9 @@ export class InventoryOpeningBalanceComponent {
           this.loadBatchesForProduct(prod);
         }
       }
+      if (this.requiresSerialTracking()) {
+        this.focusSerialNumberInput();
+      }
       return;
     }
     this.quantity.set('');
@@ -1015,6 +1051,46 @@ export class InventoryOpeningBalanceComponent {
     this.resetBatchFields();
     this.existingBatches.set([]);
     this.unitDisplayLabel.set('—');
+    this.focusProductSearch();
+  }
+
+  private refreshOpeningBalancePosted(focusAfter = false): void {
+    const wh = this.warehouseId().trim();
+    const prod = this.productId().trim();
+    if (!wh || !prod) {
+      this.openingBalancePosted.set(false);
+      return;
+    }
+    this.openingBalanceCheckLoading.set(true);
+    this.preflightApi
+      .hasOpeningBalancePosted(wh, prod, this.variantId().trim() || null)
+      .pipe(
+        finalize(() => this.openingBalanceCheckLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((posted) => {
+        this.openingBalancePosted.set(posted);
+        if (focusAfter) {
+          this.focusEntryFieldAfterProductReady();
+        }
+      });
+  }
+
+  private focusEntryFieldAfterProductReady(): void {
+    queueMicrotask(() => {
+      if (this.productBlocksEntry()) {
+        return;
+      }
+      if (this.requiresSerialTracking()) {
+        this.focusSerialNumberInput();
+      } else {
+        this.quantityInput?.nativeElement?.focus();
+      }
+    });
+  }
+
+  private focusSerialNumberInput(): void {
+    queueMicrotask(() => this.serialNumberInput?.nativeElement?.focus());
   }
 
   private addSerialLinesToDraft(serials: readonly string[], detail: ProductDetailDto): void {

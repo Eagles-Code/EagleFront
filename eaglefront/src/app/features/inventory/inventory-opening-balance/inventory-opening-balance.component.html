@@ -1,5 +1,6 @@
 <div class="iob-page">
-  @if (!hasCreatePermission()) {  } @else {
+  @if (!hasCreatePermission()) {
+  } @else {
     <header class="iob-masthead">
       <div class="iob-masthead__intro">
         <p class="iob-masthead__breadcrumb">{{ 'inventoryOpeningBalance.breadcrumb' | translate }}</p>
@@ -86,7 +87,11 @@
             {{ 'inventoryOpeningBalance.formTitle' | translate }}
           </h2>
 
-          @if (productStatusMessage(); as status) {          }
+          @if (productStatusMessage(); as status) {
+            <p class="iob-product-status" [class.iob-product-status--blocked]="productBlocksEntry()" role="status">
+              {{ status }}
+            </p>
+          }
 
           <div class="iob-form-grid">
             <label class="iob-field">
@@ -262,10 +267,12 @@
                 <div class="iob-field__control-wrap iob-field__control-wrap--serial">
                   <span class="material-symbols-outlined iob-field__leading-icon" translate="no">tag</span>
                   <input
+                    #serialNumberInput
                     type="text"
                     class="iob-field__input iob-field__input--serial"
                     [value]="serialNumber()"
                     (input)="onSerialNumberInput($any($event.target).value)"
+                    (keydown)="onSerialNumberKeydown($event)"
                     [attr.placeholder]="'inventoryOpeningBalance.fieldSerialNumberPlaceholder' | translate"
                     [attr.aria-label]="'inventoryOpeningBalance.fieldSerialNumber' | translate"
                     autocomplete="off"
@@ -296,11 +303,12 @@
                 <div class="iob-split-input">
                   <span class="iob-split-input__affix">{{ unitDisplayLabel() }}</span>
                   <input
+                    #quantityInput
                     type="text"
                     inputmode="decimal"
                     class="iob-split-input__value"
                     [value]="quantity()"
-                    (keydown)="blockNonNumericKey($event)"
+                    (keydown)="onQuantityKeydown($event)"
                     (input)="onQuantityInput($any($event.target).value)"
                     [attr.aria-label]="'inventoryOpeningBalance.fieldQuantity' | translate"
                   />
@@ -342,7 +350,7 @@
             <button
               type="button"
               class="iob-btn iob-btn--primary"
-              [disabled]="productBlocksEntry() || productPricingLoading()"
+              [disabled]="productBlocksEntry() || productPricingLoading() || openingBalanceCheckLoading()"
               (click)="addToDraft()"
             >
               <span class="material-symbols-outlined" translate="no">add</span>

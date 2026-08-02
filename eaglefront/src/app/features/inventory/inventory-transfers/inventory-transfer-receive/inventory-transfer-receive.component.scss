@@ -389,6 +389,35 @@
     border: 1px solid #fecaca;
     color: #dc2626;
   }
+
+  &--ghost {
+    background: var(--color-surface-lowest);
+    border: 1px solid tr.$tr-border;
+    color: tr.$tr-navy;
+  }
+}
+
+.itr-discrepancy-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-md);
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  font: var(--font-body-md);
+
+  .material-symbols-outlined {
+    flex-shrink: 0;
+    font-size: 1.25rem;
+  }
+}
+
+.itr-diff--warn {
+  color: #dc2626;
+  font-weight: 700;
 }
 
 .itr-link {

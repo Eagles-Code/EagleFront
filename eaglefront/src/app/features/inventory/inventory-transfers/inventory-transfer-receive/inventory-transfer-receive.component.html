@@ -1,5 +1,6 @@
 <div class="itr-page">
-  @if (!hasPermission()) {  } @else if (loading()) {
+  @if (!hasPermission()) {
+  } @else if (loading()) {
     <p class="itr-loading">{{ 'inventoryTransferReceive.loading' | translate }}</p>
   } @else if (detail(); as d) {
     <nav class="itr-breadcrumb" aria-label="مسار التنقل">
@@ -24,24 +25,31 @@
       <div class="itr-masthead__actions">
         <button
           type="button"
-          class="itr-btn itr-btn--warn"
+          class="itr-btn itr-btn--ghost"
           [disabled]="saving()"
-          (click)="confirmReceive(true)"
+          (click)="fillRemaining()"
         >
-          <span class="material-symbols-outlined" translate="no">warning</span>
-          {{ 'inventoryTransferReceive.reportDiscrepancies' | translate }}
+          <span class="material-symbols-outlined" translate="no">playlist_add_check</span>
+          {{ 'inventoryTransferReceive.fillRemaining' | translate }}
         </button>
         <button
           type="button"
           class="itr-btn itr-btn--primary"
           [disabled]="saving() || !canReceive()"
-          (click)="confirmReceive(false)"
+          (click)="confirmReceive()"
         >
           <span class="material-symbols-outlined" translate="no">check_circle</span>
           {{ 'inventoryTransferReceive.confirm' | translate }}
         </button>
       </div>
     </header>
+
+    @if (hasAnyDiscrepancy()) {
+      <p class="itr-discrepancy-banner" role="status">
+        <span class="material-symbols-outlined" translate="no">info</span>
+        {{ 'inventoryTransferReceive.discrepancyBanner' | translate }}
+      </p>
+    }
     <section class="itr-summary-card" aria-label="ملخص التحويل">
       <div class="itr-summary-col">
         <span class="itr-summary-icon" aria-hidden="true">
@@ -102,7 +110,12 @@
               <th>{{ 'inventoryTransferReceive.colItem' | translate }}</th>
               <th>{{ 'inventoryTransferReceive.colUnit' | translate }}</th>
               <th>{{ 'inventoryTransferReceive.colExpected' | translate }}</th>
+              @if (hasPreviouslyReceived()) {
+                <th>{{ 'inventoryTransferReceive.colPreviouslyReceived' | translate }}</th>
+                <th>{{ 'inventoryTransferReceive.colRemaining' | translate }}</th>
+              }
               <th>{{ 'inventoryTransferReceive.colReceived' | translate }}</th>
+              <th>{{ 'inventoryTransferReceive.colDifference' | translate }}</th>
               @if (hasSerialLines()) {
                 <th>{{ 'inventoryTransferReceive.colSerialSent' | translate }}</th>
                 <th>{{ 'inventoryTransferReceive.colSerialReceived' | translate }}</th>
@@ -120,15 +133,24 @@
                 </td>
                 <td>{{ i18n.lang() === 'en' ? state.line.unitNameEn : state.line.unitNameAr }}</td>
                 <td class="itr-qty-muted">{{ state.line.expectedQty }}</td>
+                @if (hasPreviouslyReceived()) {
+                  <td class="itr-qty-muted">{{ previouslyReceived(state) }}</td>
+                  <td class="itr-qty-muted">{{ remainingQty(state) }}</td>
+                }
                 <td>
                   <input
                     type="number"
                     class="itr-qty-input"
-                    [class.itr-qty-input--warn]="state.receivedQty !== state.line.expectedQty"
+                    [class.itr-qty-input--warn]="hasDiscrepancy(state)"
                     [value]="state.receivedQty"
+                    [min]="previouslyReceived(state)"
+                    [max]="state.line.expectedQty"
                     [readonly]="isSerialLine(state)"
                     (input)="onReceivedQtyChange(state, $any($event.target).value)"
                   />
+                </td>
+                <td [class.itr-diff--warn]="differenceQty(state) > 0">
+                  {{ differenceQty(state) }}
                 </td>
                 @if (hasSerialLines()) {
                   <td class="itr-serial-cell">
@@ -229,13 +251,18 @@
         </label>
         <p class="itr-hint">
           <span class="material-symbols-outlined" translate="no">info</span>
-          {{ 'inventoryTransferReceive.docHint' | translate }}
+          {{ 'inventoryTransferReceive.actualReceiveHint' | translate }}
         </p>
       </article>
     </section>
 
     <footer class="itr-footer">
-      <button type="button" class="itr-btn itr-btn--primary" [disabled]="saving()" (click)="confirmReceive(false)">
+      <button
+        type="button"
+        class="itr-btn itr-btn--primary"
+        [disabled]="saving() || !canReceive()"
+        (click)="confirmReceive()"
+      >
         <span class="material-symbols-outlined" translate="no">save</span>
         {{ 'inventoryTransferReceive.finalConfirm' | translate }}
       </button>

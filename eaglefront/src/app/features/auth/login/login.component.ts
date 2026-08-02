@@ -14,12 +14,11 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import type { LocaleId } from '../../../core/i18n/locale.util';
 import { NotificationSoundService } from '../../../core/notifications/notification-sound.service';
-import { ThemeService } from '../../../core/theme/theme.service';
-import type { ThemeId } from '../../../core/theme/theme.constants';
+import { ThemeToggleComponent } from '../../../core/theme/theme-toggle.component';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent],
+  imports: [ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent, ThemeToggleComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,13 +30,11 @@ export class LoginComponent {
   private readonly router = inject(Router);
   private readonly branchLookup = inject(BranchLookupService);
   private readonly i18n = inject(I18nService);
-  private readonly themeSvc = inject(ThemeService);
   private readonly notificationSound = inject(NotificationSoundService);
 
   protected readonly appVersion = '0.0.0';
   protected readonly currentYear = new Date().getFullYear();
   protected readonly lang = this.i18n.lang;
-  protected readonly theme = this.themeSvc.theme;
 
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly pending = signal(false);
@@ -61,10 +58,6 @@ export class LoginComponent {
 
   protected setLang(code: LocaleId): void {
     this.i18n.use(code);
-  }
-
-  protected setTheme(id: ThemeId): void {
-    this.themeSvc.setTheme(id);
   }
 
   protected branchLabel(b: BranchLookupItem): string {

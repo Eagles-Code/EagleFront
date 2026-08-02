@@ -47,11 +47,18 @@
 }
 
 .ess-metric-card {
-  background: var(--hr-surface-container-lowest, #fff);
-  border: 1px solid var(--hr-outline-variant);
-  border-radius: 0.75rem;
-  padding: 1.5rem;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.05);
+  background: var(--hr-surface-container-lowest, var(--color-surface-lowest));
+  border: 1px solid var(--hr-outline-variant, var(--color-outline-variant));
+  border-radius: var(--radius-xl);
+  padding: var(--space-lg);
+  box-shadow: var(--shadow-elev-1);
+  transition: var(--dash-card-transition);
+
+  &:hover {
+    box-shadow: var(--shadow-card-hover);
+    border-color: color-mix(in srgb, var(--color-primary) 18%, var(--color-card-border));
+    transform: translateY(-1px);
+  }
 }
 
 .ess-metric-card__head {
@@ -73,8 +80,8 @@
 }
 
 .ess-metric-card__badge--leave {
-  background: #dae2fd;
-  color: #131b2e;
+  background: var(--color-primary-fixed);
+  color: var(--color-on-primary-fixed);
 }
 
 .ess-metric-card__badge--attendance {
@@ -122,13 +129,13 @@
 }
 
 .ess-trend--up {
-  background: #ecfdf5;
-  color: #166534;
+  background: var(--color-success-container);
+  color: var(--color-on-success-container);
 }
 
 .ess-trend--down {
-  background: #fef2f2;
-  color: #991b1b;
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
 }
 
 .ess-progress {
@@ -193,9 +200,10 @@
 }
 
 .ess-quick-panel {
-  border-radius: 0.75rem;
-  padding: 1.5rem;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.05);
+  border-radius: var(--radius-xl);
+  padding: var(--space-lg);
+  box-shadow: var(--shadow-elev-1);
+  transition: var(--dash-card-transition);
 
   h3 {
     margin: 0 0 1.5rem;
@@ -208,8 +216,12 @@
 }
 
 .ess-quick-panel--light {
-  background: var(--hr-surface-container-lowest, #fff);
-  border: 1px solid var(--hr-outline-variant);
+  background: var(--hr-surface-container-lowest, var(--color-surface-lowest));
+  border: 1px solid var(--hr-outline-variant, var(--color-outline-variant));
+
+  &:hover {
+    box-shadow: var(--shadow-card-hover);
+  }
 }
 
 .ess-quick-grid {
@@ -247,13 +259,18 @@
 }
 
 .ess-updates-panel {
-  background: var(--hr-surface-container-lowest, #fff);
-  border: 1px solid var(--hr-outline-variant);
-  border-radius: 0.75rem;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.05);
+  background: var(--hr-surface-container-lowest, var(--color-surface-lowest));
+  border: 1px solid var(--hr-outline-variant, var(--color-outline-variant));
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-elev-1);
   display: flex;
   flex-direction: column;
   min-height: 20rem;
+  transition: var(--dash-card-transition);
+
+  &:hover {
+    box-shadow: var(--shadow-card-hover);
+  }
 }
 
 .ess-updates-panel__header {
@@ -335,12 +352,13 @@
 }
 
 .ess-link {
-  color: var(--hr-secondary, #0058be);
+  color: var(--color-link);
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
 
   &:hover {
+    color: var(--color-link-hover);
     text-decoration: underline;
   }
 }
@@ -361,18 +379,18 @@
 }
 
 .lr-status--pending {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--color-warning-container);
+  color: var(--color-on-warning-container);
 }
 
 .lr-status--approved {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--color-success-container);
+  color: var(--color-on-success-container);
 }
 
 .lr-status--rejected {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
 }
 
 .lr-status--cancelled {

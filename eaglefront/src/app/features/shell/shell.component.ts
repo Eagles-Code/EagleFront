@@ -15,10 +15,9 @@ import { filter } from 'rxjs/operators';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import { ThemeService } from '../../core/theme/theme.service';
+import { ThemeToggleComponent } from '../../core/theme/theme-toggle.component';
 import { userDisplayName, userInitials } from '../../core/identity/user-display';
 import type { CurrentUser } from '../../core/models/identity.model';
-import type { ThemeId } from '../../core/theme/theme.constants';
 import { NotificationHubService } from '../../core/notifications/notification-hub.service';
 import { NotificationSoundService } from '../../core/notifications/notification-sound.service';
 import { NotificationsService } from '../../core/notifications/notifications.service';
@@ -51,6 +50,7 @@ import {
     PrintPreviewDialogComponent,
     ChatDockComponent,
     TimesheetTimerFloatComponent,
+    ThemeToggleComponent,
   ],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
@@ -60,7 +60,6 @@ export class ShellComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly i18n = inject(I18nService);
-  private readonly themeSvc = inject(ThemeService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly notificationHub = inject(NotificationHubService);
@@ -78,8 +77,6 @@ export class ShellComponent {
   protected readonly sections = SHELL_NAV_SECTIONS;
   protected readonly user = this.auth.user;
   protected readonly lang = this.i18n.lang;
-  protected readonly theme = this.themeSvc.theme;
-
   protected readonly expandedSectionIds = signal<ReadonlySet<string>>(new Set());
   protected readonly currentUrl = signal(this.router.url);
 
@@ -141,10 +138,6 @@ export class ShellComponent {
 
   protected toggleLang(): void {
     this.i18n.use(this.lang() === 'ar' ? 'en' : 'ar');
-  }
-
-  protected setTheme(id: ThemeId): void {
-    this.themeSvc.setTheme(id);
   }
 
   protected displayName(u: CurrentUser): string {

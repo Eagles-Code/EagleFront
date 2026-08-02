@@ -1,4 +1,4 @@
-@use '../../manufacturing/production-order-management/production-order-management.component.scss';
+@use '../../inventory/inventory-transfers/transfer-design-tokens' as tr;
 
 .msd-page {
   max-width: 90rem;
@@ -125,12 +125,19 @@
 }
 
 .msd-kpi {
+  @include tr.tr-card;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   min-height: 8.5rem;
   padding: var(--space-lg);
-  border-radius: var(--radius-lg);
+  transition: var(--dash-card-transition);
+
+  &:not(.msd-kpi--total):not(.msd-kpi--critical):hover {
+    box-shadow: var(--shadow-card-hover);
+    border-color: color-mix(in srgb, var(--color-primary) 18%, var(--color-card-border));
+    transform: translateY(-1px);
+  }
 }
 
 .msd-kpi--total {

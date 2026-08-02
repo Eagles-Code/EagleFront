@@ -204,6 +204,20 @@
   font: var(--font-title-md);
 }
 
+.iob-product-status {
+  margin: calc(-1 * var(--space-sm)) 0 var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  font: var(--font-body-sm);
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface-lowest));
+  color: var(--color-on-surface);
+}
+
+.iob-product-status--blocked {
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+}
+
 .iob-form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

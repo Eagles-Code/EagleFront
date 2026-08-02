@@ -1,0 +1,281 @@
+@use '../../app/features/inventory/inventory-transfers/transfer-design-tokens' as tr;
+@use '../../app/core/forms/form-controls' as form;
+
+@mixin mro-page {
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-block-end: var(--space-xl);
+  display: grid;
+  gap: var(--space-lg);
+  direction: rtl;
+}
+
+@mixin mro-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font: var(--font-body-sm);
+  color: tr.$tr-muted;
+
+  a {
+    color: tr.$tr-navy;
+    text-decoration: none;
+  }
+}
+
+@mixin mro-card {
+  background: tr.$tr-surface;
+  border: 1px solid tr.$tr-border;
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+}
+
+@mixin mro-table-wrap {
+  overflow-x: auto;
+}
+
+@mixin mro-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--font-body-sm);
+
+  th,
+  td {
+    padding: 0.65rem 1rem;
+    text-align: start;
+    border-bottom: 1px solid tr.$tr-border;
+  }
+
+  th {
+    font: var(--font-label-bold);
+    color: tr.$tr-muted;
+    background: var(--color-surface-container-low);
+  }
+
+  tbody tr:hover {
+    background: var(--color-surface-container-low);
+  }
+}
+
+@mixin mro-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.55rem 1.25rem;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: var(--font-label-bold);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+@mixin mro-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.55rem 1.25rem;
+  border: 1px solid tr.$tr-border;
+  border-radius: var(--radius-md);
+  background: tr.$tr-surface;
+  color: tr.$tr-navy;
+  font: var(--font-label-bold);
+  cursor: pointer;
+}
+
+@mixin mro-banner($bg, $color) {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  background: $bg;
+  color: $color;
+  font: var(--font-body-sm);
+}
+
+@mixin mro-grid-8-4 {
+  display: grid;
+  gap: var(--space-lg);
+
+  @media (min-width: 64rem) {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+
+@mixin mro-display-title {
+  margin: 0;
+  font: var(--font-display-lg);
+  color: tr.$tr-navy;
+}
+
+@mixin mro-page-subtitle {
+  margin: var(--space-xs) 0 0;
+  font: var(--font-body-md);
+  color: tr.$tr-muted;
+  max-width: 42rem;
+}
+
+@mixin mro-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-md);
+}
+
+@mixin mro-stat-card {
+  @include mro-card;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+
+  &__label {
+    margin: 0;
+    font: var(--font-label-bold);
+    color: tr.$tr-muted;
+  }
+
+  &__value {
+    margin: 0;
+    font: var(--font-display-lg);
+    color: tr.$tr-navy;
+  }
+
+  &__hint {
+    margin: 0;
+    font: var(--font-body-sm);
+    color: tr.$tr-muted;
+  }
+}
+
+@mixin mro-bento-grid {
+  display: grid;
+  gap: var(--space-lg);
+
+  @media (min-width: 64rem) {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+
+@mixin mro-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-md);
+  border-bottom: 1px solid tr.$tr-border;
+}
+
+@mixin mro-mono {
+  font-family: ui-monospace, 'IBM Plex Sans Arabic', monospace;
+  font-size: 0.8125rem;
+}
+
+@mixin mro-field {
+  @include form.eagle-form-field-shell;
+
+  > span {
+    @include form.eagle-form-field-label;
+  }
+
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  textarea {
+    @include form.eagle-form-control-base;
+    box-sizing: border-box;
+    padding-inline: 0.75rem;
+    font: var(--font-body-sm);
+
+    &:focus {
+      background: var(--color-surface-lowest);
+    }
+  }
+
+  select {
+    @include form.eagle-form-control-base;
+    @include form.eagle-form-select-rules;
+    box-sizing: border-box;
+    padding-inline: 0.75rem;
+    font: var(--font-body-sm);
+
+    &:focus {
+      background: var(--color-surface-lowest);
+    }
+  }
+
+  textarea {
+    @include form.eagle-form-textarea-rules;
+    padding-block: 0.65rem;
+  }
+
+  small {
+    font: var(--font-body-sm);
+    color: var(--color-on-surface-variant);
+  }
+}
+
+@mixin mro-control {
+  @include form.eagle-form-control-base;
+  box-sizing: border-box;
+  padding-inline: 0.75rem;
+  font: var(--font-body-sm);
+
+  &:focus {
+    background: var(--color-surface-lowest);
+  }
+}
+
+@mixin mro-control-compact {
+  @include mro-control;
+  @include form.eagle-form-control-compact;
+}
+
+@mixin mro-select {
+  @include mro-control;
+  @include form.eagle-form-select-rules;
+}
+
+@mixin mro-search-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: var(--control-height);
+  padding-inline: 0.75rem;
+  border: var(--control-border);
+  border-radius: var(--control-radius);
+  background: var(--control-bg);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+
+  &:focus-within {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: var(--control-focus-ring);
+    background: var(--color-surface);
+  }
+
+  .material-symbols-outlined {
+    color: var(--color-on-surface-variant);
+    font-size: 1.25rem;
+    flex-shrink: 0;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    font: var(--font-body-sm);
+    color: var(--color-on-surface);
+    outline: none;
+    padding: 0;
+    min-height: unset;
+
+    &::placeholder {
+      color: color-mix(in srgb, var(--color-on-surface-variant) 72%, transparent);
+    }
+  }
+}

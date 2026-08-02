@@ -13,8 +13,7 @@ import { shouldShowFieldError } from '../../../core/forms/field-error.util';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { LocaleId } from '../../../core/i18n/locale.util';
-import { ThemeService } from '../../../core/theme/theme.service';
-import type { ThemeId } from '../../../core/theme/theme.constants';
+import { ThemeToggleComponent } from '../../../core/theme/theme-toggle.component';
 
 function passwordPolicyPattern(): RegExp {
   return /^(?=.*\d)(?=.*[^A-Za-z0-9\s]).{6,}$/;
@@ -42,7 +41,7 @@ function strengthTierFromPassword(pw: string): number {
 
 @Component({
   selector: 'app-change-password',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, FormFieldFooterComponent],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, FormFieldFooterComponent, ThemeToggleComponent],
   templateUrl: './change-password.component.html',
   styleUrl: './change-password.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,11 +52,9 @@ export class ChangePasswordComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly i18n = inject(I18nService);
-  private readonly themeSvc = inject(ThemeService);
 
   protected readonly currentYear = new Date().getFullYear();
   protected readonly lang = this.i18n.lang;
-  protected readonly theme = this.themeSvc.theme;
   protected readonly pending = signal(false);
   protected readonly showFieldErrors = signal(false);
   protected readonly currentPasswordVisible = signal(false);
@@ -103,10 +100,6 @@ export class ChangePasswordComponent {
 
   protected setLang(code: LocaleId): void {
     this.i18n.use(code);
-  }
-
-  protected setTheme(id: ThemeId): void {
-    this.themeSvc.setTheme(id);
   }
 
   protected toggleCurrentPasswordVisible(): void {

@@ -11,13 +11,60 @@
         </div>
       </header>
 
-      <div class="surface-card am-banner am-banner--warn">
-        <p class="am-banner__note">{{ 'dataImport.recommendedOrder' | translate }}</p>
-        <ol class="am-banner__steps">
-          @for (item of orderedEntities; track item.route) {
-            <li>{{ item.orderHint }}. {{ item.titleKey | translate }}</li>
+      <div class="surface-card di-order-guide">
+        <div class="di-order-guide__nav">
+          <p class="di-order-guide__heading">{{ 'dataImport.recommendedOrder' | translate }}</p>
+          <p class="di-order-guide__hint">{{ 'dataImport.guides.selectHint' | translate }}</p>
+          <div class="di-order-guide__steps">
+            @for (item of orderedEntities; track item.route) {
+              <button
+                type="button"
+                class="di-order-step"
+                [class.di-order-step--active]="item.route === cfg.route"
+                (click)="navigateEntity(item.route)"
+              >
+                <span class="di-order-step__num">{{ item.orderHint }}</span>
+                <span class="di-order-step__label">{{ item.titleKey | translate }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="di-order-guide__panel">
+          <h2 class="di-guide__title">{{ 'dataImport.guides.instructionsTitle' | translate }}</h2>
+          <p class="di-guide__intro">{{ cfg.guide.introKey | translate }}</p>
+
+          @if (cfg.guide.prerequisiteKeys?.length) {
+            <section class="di-guide__section">
+              <h3 class="di-guide__section-title">{{ 'dataImport.guides.prerequisitesTitle' | translate }}</h3>
+              <ul class="di-guide__list">
+                @for (key of cfg.guide.prerequisiteKeys!; track key) {
+                  <li>{{ key | translate }}</li>
+                }
+              </ul>
+            </section>
           }
-        </ol>
+
+          <section class="di-guide__section">
+            <h3 class="di-guide__section-title">{{ 'dataImport.guides.columnsTitle' | translate }}</h3>
+            <ul class="di-guide__list di-guide__list--columns">
+              @for (key of cfg.guide.columnKeys; track key) {
+                <li>{{ key | translate }}</li>
+              }
+            </ul>
+          </section>
+
+          @if (cfg.guide.noteKeys?.length) {
+            <section class="di-guide__section">
+              <h3 class="di-guide__section-title">{{ 'dataImport.guides.notesTitle' | translate }}</h3>
+              <ul class="di-guide__list di-guide__list--notes">
+                @for (key of cfg.guide.noteKeys!; track key) {
+                  <li>{{ key | translate }}</li>
+                }
+              </ul>
+            </section>
+          }
+        </div>
       </div>
 
       <div class="surface-card am-filters">
@@ -39,22 +86,6 @@
             <span class="material-symbols-outlined" translate="no">upload_file</span>
             {{ 'dataImport.uploadAndReview' | translate }}
           </button>
-        </div>
-      </div>
-
-      <div class="surface-card am-filters">
-        <p class="am-field__label">{{ 'dataImport.switchEntity' | translate }}</p>
-        <div class="di-entity-tabs">
-          @for (item of orderedEntities; track item.route) {
-            <button
-              type="button"
-              class="di-entity-tab"
-              [class.di-entity-tab--active]="item.route === cfg.route"
-              (click)="navigateEntity(item.route)"
-            >
-              {{ item.titleKey | translate }}
-            </button>
-          }
         </div>
       </div>
     }

@@ -72,11 +72,24 @@
 
 .mtd-stat-card {
   @include mtx.mtx-stat-card;
+  transition: var(--dash-card-transition);
+
+  &:not(.mtd-stat-card--total):hover {
+    box-shadow: var(--shadow-card-hover);
+    border-color: color-mix(in srgb, var(--color-primary) 18%, var(--color-card-border));
+    transform: translateY(-1px);
+  }
 
   &--total {
     background: var(--color-primary);
     border-color: var(--color-primary);
     color: var(--color-on-primary);
+    transition: var(--dash-card-transition);
+
+    &:hover {
+      box-shadow: var(--shadow-elev-2);
+      transform: translateY(-1px);
+    }
 
     .mtd-stat-card__label,
     .mtd-stat-card__hint {
@@ -128,8 +141,8 @@
     }
 
     &--delayed {
-      background: #fee2e2;
-      color: #b91c1c;
+      background: var(--color-error-container);
+      color: var(--color-on-error-container);
     }
   }
 
@@ -156,11 +169,11 @@
     }
 
     &--success {
-      color: #15803d;
+      color: var(--color-on-success-container);
     }
 
     &--warning {
-      color: #b45309;
+      color: var(--color-on-warning-container);
     }
   }
 }
@@ -209,11 +222,12 @@
 
   a {
     font: var(--font-label-bold);
-    color: #2563eb;
+    color: var(--color-link);
     text-decoration: none;
     white-space: nowrap;
 
     &:hover {
+      color: var(--color-link-hover);
       text-decoration: underline;
     }
   }
@@ -284,23 +298,23 @@
 }
 
 .dashboard-home__chart-bar--primary {
-  background: #0ea5e9;
+  background: var(--color-chart-1);
 }
 
 .dashboard-home__chart-bar--secondary {
-  background: #64748b;
+  background: var(--color-chart-2);
 }
 
 .dashboard-home__chart-bar--tertiary {
-  background: #6f89ac;
+  background: var(--color-chart-3);
 }
 
 .dashboard-home__chart-bar--accent {
-  background: #059669;
+  background: var(--color-chart-4);
 }
 
 .dashboard-home__chart-bar--muted {
-  background: #cbd5e1;
+  background: var(--color-chart-5);
 }
 
 .dashboard-home__chart-bar-value {
@@ -330,6 +344,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
+  transition: var(--dash-card-transition);
+
+  &:hover {
+    box-shadow: var(--shadow-card-hover);
+  }
 
   &__body {
     display: flex;
@@ -369,13 +388,13 @@
     font-size: 1.125rem;
 
     &--success {
-      background: color-mix(in srgb, #15803d 12%, transparent);
-      color: #15803d;
+      background: color-mix(in srgb, var(--color-success) 12%, transparent);
+      color: var(--color-on-success-container);
     }
 
     &--warning {
-      background: color-mix(in srgb, #b45309 12%, transparent);
-      color: #b45309;
+      background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+      color: var(--color-on-warning-container);
     }
 
     &--danger {
@@ -384,8 +403,8 @@
     }
 
     &--muted {
-      background: color-mix(in srgb, #0369a1 12%, transparent);
-      color: #0369a1;
+      background: color-mix(in srgb, var(--color-info) 12%, transparent);
+      color: var(--color-info);
     }
   }
 
@@ -410,6 +429,12 @@
   border-radius: var(--radius-md);
   border: 1px solid tr.$tr-border;
   background: var(--color-surface-container-lowest);
+  transition: border-color 0.15s ease, background 0.15s ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--color-primary) 20%, var(--color-outline-variant));
+    background: var(--color-surface-container-low);
+  }
 
   &--read {
     opacity: 0.75;
@@ -430,13 +455,13 @@
     }
 
     &--success {
-      background: color-mix(in srgb, #15803d 12%, transparent);
-      color: #15803d;
+      background: color-mix(in srgb, var(--color-success) 12%, transparent);
+      color: var(--color-on-success-container);
     }
 
     &--warning {
-      background: color-mix(in srgb, #b45309 12%, transparent);
-      color: #b45309;
+      background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+      color: var(--color-on-warning-container);
     }
   }
 
@@ -484,10 +509,11 @@
 
   a {
     font: var(--font-label-bold);
-    color: #2563eb;
+    color: var(--color-link);
     text-decoration: none;
 
     &:hover {
+      color: var(--color-link-hover);
       text-decoration: underline;
     }
   }
@@ -505,7 +531,7 @@
   td {
     padding: 0.85rem var(--space-md);
     text-align: right;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--color-outline-variant);
     font: var(--font-body-sm);
   }
 
@@ -533,13 +559,13 @@
   color: tr.$tr-muted;
 
   &--success {
-    background: color-mix(in srgb, #15803d 12%, transparent);
-    color: #15803d;
+    background: color-mix(in srgb, var(--color-success) 12%, transparent);
+    color: var(--color-on-success-container);
   }
 
   &--warning {
-    background: color-mix(in srgb, #b45309 12%, transparent);
-    color: #b45309;
+    background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+    color: var(--color-on-warning-container);
   }
 
   &--danger {

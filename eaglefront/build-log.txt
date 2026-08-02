@@ -1,0 +1,459 @@
+npm warn Unknown env config "devdir". This will stop working in the next major version of npm.
+
+> eaglefront@0.0.0 build
+> ng build
+
+> Building...
+ΓêÜ Building...
+Prerendered 0 static routes.
+Application bundle generation failed. [61.244 seconds] - 2026-08-01T09:50:49.811Z
+
+Γû▓ [WARNING] NG8113: DecimalPipe is not used within the template of PartnerLedgerReportComponent [plugin angular-compiler]
+
+    src/app/features/accounting-reports/partner-ledger-report/partner-ledger-report.component.ts:41:12:
+      41 Γöé   imports: [DecimalPipe, DatePipe, FormsModule, RouterLink, Transl...
+         Γò╡             ~~~~~~~~~~~
+
+
+Γû▓ [WARNING] NG8113: DecimalPipe is not used within the template of FixedAssetsDashboardComponent [plugin angular-compiler]
+
+    src/app/features/fixed-assets/fixed-assets-dashboard/fixed-assets-dashboard.component.ts:27:39:
+      27 Γöé   imports: [TranslatePipe, RouterLink, DecimalPipe],
+         Γò╡                                        ~~~~~~~~~~~
+
+
+Γû▓ [WARNING] NG8113: RouterLink is not used within the template of HrSettingsHubComponent [plugin angular-compiler]
+
+    src/app/features/hr/hr-settings-hub/hr-settings-hub.component.ts:17:4:
+      17 Γöé     RouterLink,
+         Γò╡     ~~~~~~~~~~
+
+
+Γû▓ [WARNING] NG8113: RouterLink is not used within the template of EndOfServiceSettlementComponent [plugin angular-compiler]
+
+    src/app/features/hr/legal-records/end-of-service-settlement/end-of-service-settlement.component.ts:31:33:
+      31 Γöé ...rts: [ReactiveFormsModule, RouterLink, TranslatePipe, HrPageHea...
+         Γò╡                               ~~~~~~~~~~
+
+
+Γû▓ [WARNING] NG8113: DecimalPipe is not used within the template of WorkOrderManagementComponent [plugin angular-compiler]
+
+    src/app/features/maintenance/work-order-management/work-order-management.component.ts:51:27:
+      51 Γöé   imports: [TranslatePipe, DecimalPipe],
+         Γò╡                            ~~~~~~~~~~~
+
+
+Γû▓ [WARNING] NG8113: DecimalPipe is not used within the template of ProductionReceiptComponent [plugin angular-compiler]
+
+    src/app/features/manufacturing/production-receipt/production-receipt.component.ts:60:39:
+      60 Γöé   imports: [RouterLink, TranslatePipe, DecimalPipe],
+         Γò╡                                        ~~~~~~~~~~~
+
+
+Γû▓ [WARNING] NG8113: FormFieldFooterComponent is not used within the template of AddEditPurchaseInvoiceComponent [plugin angular-compiler]
+
+    src/app/features/purchases/purchase-invoices/add-edit-purchase-invoice/add-edit-purchase-invoice.component.ts:174:4:
+      174 Γöé     FormFieldFooterComponent,
+          Γò╡     ~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+Γû▓ [WARNING] NG8102: NG8102: The left side of this nullish coalescing operation does not include 'null' or 'undefined' in its type, therefore the '??' operator can be safely removed. Find more at https://v21.angular.dev/extended-diagnostics/NG8102 [plugin angular-compiler]
+
+    src/app/features/purchases/rfqs/rfq-detail/rfq-detail.component.html:158:35:
+      158 Γöé                         [ngModel]="linePrices()[item.publicId] ?? 0"
+          Γò╡                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Warning occurs in the template of component RfqDetailComponent.
+
+    src/app/features/purchases/rfqs/rfq-detail/rfq-detail.component.ts:26:15:
+      26 Γöé   templateUrl: './rfq-detail.component.html',
+         Γò╡                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+Γû▓ [WARNING] NG8113: DecimalPipe is not used within the template of SalesPosShiftModalComponent [plugin angular-compiler]
+
+    src/app/features/sales/sales-pos/sales-pos-shift-modal/sales-pos-shift-modal.component.ts:26:48:
+      26 Γöé ...ormsModule, TranslatePipe, DecimalPipe, FormFieldFooterComponent],
+         Γò╡                               ~~~~~~~~~~~
+
+
+Γû▓ [WARNING] NG8113: DecimalPipe is not used within the template of ExpensePostComponent [plugin angular-compiler]
+
+    src/app/features/treasury/expense-post/expense-post.component.ts:40:60:
+      40 Γöé ...outerLink, TranslatePipe, DecimalPipe, PaymentMethodFieldsCompo...
+         Γò╡                              ~~~~~~~~~~~
+
+
+Γû▓ [WARNING] NG8113: DecimalPipe is not used within the template of InvoicePaymentManagementComponent [plugin angular-compiler]
+
+    src/app/features/treasury/invoice-payment-management/invoice-payment-management.component.ts:47:27:
+      47 Γöé   imports: [TranslatePipe, DecimalPipe, InvoicePaymentPickerModalC...
+         Γò╡                            ~~~~~~~~~~~
+
+
+Γû▓ [WARNING] NG8113: RouterLink is not used within the template of TransactionPostComponent [plugin angular-compiler]
+
+    src/app/features/treasury/transaction-post/transaction-post.component.ts:47:33:
+      47 Γöé ...rts: [ReactiveFormsModule, RouterLink, TranslatePipe, DocumentA...
+         Γò╡                               ~~~~~~~~~~
+
+
+Γû▓ [WARNING] NG8113: DecimalPipe is not used within the template of TreasuryReconciliationComponent [plugin angular-compiler]
+
+    src/app/features/treasury/treasury-reconciliation/treasury-reconciliation.component.ts:46:12:
+      46 Γöé   imports: [DecimalPipe, DatePipe, FormsModule, TranslatePipe],
+         Γò╡             ~~~~~~~~~~~
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/chat/chat-popup/chat-popup.component.scss:1:8:
+      1 Γöé @import '../chat-contact-name';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/chat/chat-tab/chat-tab.component.scss:1:8:
+      1 Γöé @import '../chat-contact-name';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/data-import/data-import-review/data-import-review.component.scss:1:8:
+      1 Γöé @import '../../hr/attendance-import-wizard/attendance-import-wizard...
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/data-import/data-import-review/data-import-review.component.scss:2:8:
+      2 Γöé @import '../../hr/attendance-import-review/attendance-import-review...
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/data-import/data-import-wizard/data-import-wizard.component.scss:1:8:
+      1 Γöé @import '../../hr/attendance-import-wizard/attendance-import-wizard...
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/document-accounting-mappings/add-edit-document-accounting-mapping/add-edit-document-accounting-mapping.component.scss:56:8:
+      56 Γöé @import '../document-accounting-mapping-management/document-accoun...
+         Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/hr/add-edit-public-holiday/add-edit-public-holiday.component.scss:1:8:
+      1 Γöé @import '../add-edit-leave-type/add-edit-leave-type.component.scss';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/hr/attendance-import-review/attendance-import-review.component.scss:1:8:
+      1 Γöé @import '../attendance-hr-shared';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/hr/attendance-import-review/attendance-import-review.component.scss:1:8:
+      1 Γöé @import '../attendance-hr-shared';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/projects/my-tasks-kanban/my-tasks-kanban.component.scss:1:8:
+      1 Γöé @import '../project-workspace/_project-workspace-shared.scss';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/projects/my-timesheet-entry/my-timesheet-entry.component.scss:1:8:
+      1 Γöé @import '../project-workspace/_project-workspace-shared.scss';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/projects/project-budget-setup/project-budget-setup.component.scss:1:8:
+      1 Γöé @import '../project-workspace/project-workspace-shared';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/projects/project-workspace/project-workspace-shell/project-workspace-shell.component.scss:123:8:
+      123 Γöé @import '../_project-workspace-shared.scss';
+          Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/projects/project-workspace/tabs/project-billing-tab/project-billing-tab.component.scss:1:8:
+      1 Γöé @import '../../_project-workspace-shared.scss';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/projects/project-workspace/tabs/project-budget-tab/project-budget-tab.component.scss:1:8:
+      1 Γöé @import '../../_project-workspace-shared.scss';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/projects/project-workspace/tabs/project-change-orders-tab/project-change-orders-tab.component.scss:1:8:
+      1 Γöé @import '../../_project-workspace-shared.scss';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/projects/project-workspace/tabs/project-documents-tab/project-documents-tab.component.scss:1:8:
+      1 Γöé @import '../../_project-workspace-shared.scss';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/projects/project-workspace/tabs/project-overview-tab/project-overview-tab.component.scss:1:8:
+      1 Γöé @import '../../_project-workspace-shared.scss';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/projects/project-workspace/tabs/project-subcontracts-tab/project-subcontracts-tab.component.scss:1:8:
+      1 Γöé @import '../../_project-workspace-shared.scss';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/projects/project-workspace/tabs/project-tasks-tab/project-tasks-tab.component.scss:1:8:
+      1 Γöé @import '../../_project-workspace-shared.scss';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/projects/project-workspace/tabs/project-timesheets-tab/project-timesheets-tab.component.scss:1:8:
+      1 Γöé @import '../../_project-workspace-shared.scss';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/projects/project-workspace/tabs/project-wbs-tab/project-wbs-tab.component.scss:1:8:
+      1 Γöé @import '../../_project-workspace-shared.scss';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/projects/timesheet-approval/timesheet-approval.component.scss:1:8:
+      1 Γöé @import '../project-workspace/_project-workspace-shared.scss';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/treasury/cheque-payable-management/cheque-management.component.scss:1:8:
+      1 Γöé @import '../cheque-receivable-management/cheque-management.componen...
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/treasury/cheque-receivable-management/cheque-management.component.scss:1:8:
+      1 Γöé @import '../shared/treasury-list';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/treasury/cheque-receivable-management/cheque-management.component.scss:1:8:
+      1 Γöé @import '../shared/treasury-list';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/treasury/electronic-wallet-management/electronic-wallet-management.component.scss:1:8:
+      1 Γöé @import '../shared/treasury-list';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+Γû▓ [WARNING] Deprecation [plugin angular-sass]
+
+    src/app/features/treasury/expense-management/expense-management.component.scss:1:8:
+      1 Γöé @import '../shared/treasury-list';
+        Γò╡         ^
+
+
+  Sass @import rules are deprecated and will be removed in Dart Sass 3.0.0.
+  
+  More info and automated migrator: https://sass-lang.com/d/import
+
+
+X [ERROR] Undefined mixin.
+   Γò╖
+75 Γöé @include statusBadges.inv-transfer-status-badges;
+   Γöé ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   Γò╡
+  src\app\features\inventory\inventory-transfers\inventory-transfer-detail\inventory-transfer-detail.component.scss 75:1  root stylesheet [plugin angular-sass]
+
+
+X [ERROR] Undefined mixin.
+    Γò╖
+287 Γöé @include statusBadges.inv-transfer-status-badges;
+    Γöé ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    Γò╡
+  src\app\features\inventory\inventory-transfers\inventory-transfer-management\inventory-transfer-management.component.scss 287:1  root stylesheet [plugin angular-sass]
+
+

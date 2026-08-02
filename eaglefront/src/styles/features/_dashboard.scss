@@ -1,0 +1,363 @@
+@use '../../app/features/inventory/inventory-transfers/transfer-design-tokens' as tr;
+
+/* ── Dashboard mixins (reusable across modules) ── */
+
+@mixin dash-page {
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-block-end: var(--space-xl);
+  display: grid;
+  gap: var(--space-lg);
+}
+
+@mixin dash-stats-grid($cols: 4) {
+  display: grid;
+  grid-template-columns: repeat($cols, minmax(0, 1fr));
+  gap: var(--space-md);
+
+  @media (max-width: 900px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+@mixin dash-stat-card {
+  @include tr.tr-card;
+  padding: var(--space-lg);
+  display: flex;
+  gap: var(--space-md);
+  align-items: flex-start;
+  transition: var(--dash-card-transition);
+
+  &:hover {
+    box-shadow: var(--shadow-card-hover);
+    border-color: color-mix(in srgb, var(--color-primary) 18%, var(--color-card-border));
+    transform: translateY(-1px);
+  }
+}
+
+@mixin dash-stat-card-accent {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+
+  &:hover {
+    box-shadow: var(--shadow-elev-2);
+    border-color: var(--color-primary);
+    transform: translateY(-1px);
+  }
+}
+
+@mixin dash-panel {
+  @include tr.tr-card;
+  padding: var(--space-lg);
+  transition: var(--dash-card-transition);
+}
+
+@mixin dash-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+
+  h2,
+  h3 {
+    margin: 0;
+    font: var(--font-title-sm);
+    color: var(--color-primary);
+  }
+
+  a {
+    font: var(--font-label-bold);
+    color: var(--color-link);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.15s ease;
+
+    &:hover {
+      color: var(--color-link-hover);
+      text-decoration: underline;
+    }
+  }
+}
+
+@mixin dash-stat-icon($bg: var(--color-info-container), $fg: var(--color-on-info-container)) {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-md);
+  background: $bg;
+  color: $fg;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+
+  .material-symbols-outlined {
+    font-size: 1.35rem;
+  }
+}
+
+@mixin dash-badge($bg, $fg) {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--radius-full);
+  font: var(--font-body-sm);
+  background: $bg;
+  color: $fg;
+}
+
+/* ── Global stat-card hover polish ── */
+
+.mtd-stat-card:not(.mtd-stat-card--total),
+.fa-stat:not(.fa-stat--featured),
+.mpd-kpi,
+.msd-kpi:not(.msd-kpi--total):not(.msd-kpi--critical),
+.mro-dash-stat,
+.ess-metric-card,
+.app-stat-card:not(.app-stat-card--accent),
+.crm-kpi-card,
+.crm-stat-card {
+  transition: var(--dash-card-transition);
+
+  &:hover {
+    box-shadow: var(--shadow-card-hover);
+    border-color: color-mix(in srgb, var(--color-primary) 18%, var(--color-card-border));
+    transform: translateY(-1px);
+  }
+}
+
+.mtd-stat-card--total,
+.fa-stat--featured,
+.msd-kpi--total,
+.mro-dash-card--accent,
+.app-stat-card--accent {
+  transition: var(--dash-card-transition);
+
+  &:hover {
+    box-shadow: var(--shadow-elev-2);
+    transform: translateY(-1px);
+  }
+}
+
+/* ── Unified panel head links ── */
+
+.mtd-panel-head a,
+.mtd-recent__head a,
+.mpd-link,
+.msd-panel__head a,
+.mro-dash-table-head a,
+.ess-link {
+  color: var(--color-link);
+  transition: color 0.15s ease;
+
+  &:hover {
+    color: var(--color-link-hover);
+  }
+}
+
+/* ── Semantic status badges (token-driven) ── */
+
+.dashboard-home__badge--success,
+.mtd-log-item__icon--success,
+.mtd-notif-item__icon--success {
+  background: color-mix(in srgb, var(--color-success) 12%, transparent);
+  color: var(--color-on-success-container);
+}
+
+.dashboard-home__badge--warning,
+.mtd-log-item__icon--warning,
+.mtd-notif-item__icon--warning {
+  background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  color: var(--color-on-warning-container);
+}
+
+.dashboard-home__badge--danger,
+.mtd-log-item__icon--danger {
+  background: color-mix(in srgb, var(--color-error) 12%, transparent);
+  color: var(--color-error);
+}
+
+.mtd-log-item__icon--muted {
+  background: color-mix(in srgb, var(--color-info) 12%, transparent);
+  color: var(--color-info);
+}
+
+.mtd-stat-card__icon--delayed {
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+}
+
+.mtd-stat-card__hint--success {
+  color: var(--color-on-success-container);
+}
+
+.mtd-stat-card__hint--warning {
+  color: var(--color-on-warning-container);
+}
+
+/* ── Chart bar colors (token-driven) ── */
+
+.dashboard-home__chart-bar--primary {
+  background: var(--color-chart-1);
+}
+
+.dashboard-home__chart-bar--secondary {
+  background: var(--color-chart-2);
+}
+
+.dashboard-home__chart-bar--tertiary {
+  background: var(--color-chart-3);
+}
+
+.dashboard-home__chart-bar--accent {
+  background: var(--color-chart-4);
+}
+
+.dashboard-home__chart-bar--muted {
+  background: var(--color-chart-5);
+}
+
+.mro-dash-chart__bar {
+  background: var(--color-primary-fixed);
+
+  &:hover {
+    background: var(--color-primary);
+  }
+}
+
+/* ── Production dashboard token alignment ── */
+
+.mpd-oee-bar__fill--good {
+  background: var(--color-success);
+}
+
+.mpd-oee-bar__fill--caution {
+  background: var(--color-warning);
+}
+
+.mpd-oee-bar__fill--danger {
+  background: var(--color-error);
+}
+
+.mpd-scrap-tag--danger {
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+}
+
+.mpd-scrap-tag--caution {
+  background: var(--color-warning-container);
+  color: var(--color-on-warning-container);
+}
+
+.mpd-scrap-tag--info {
+  background: var(--color-info-container);
+  color: var(--color-on-info-container);
+}
+
+.mpd-maintenance--emergency {
+  background: color-mix(in srgb, var(--color-error) 8%, var(--color-surface-container-low));
+  border-inline-start-color: var(--color-error);
+}
+
+.mpd-maintenance--preventive {
+  background: color-mix(in srgb, var(--color-info) 8%, var(--color-surface-container-low));
+  border-inline-start-color: var(--color-info);
+}
+
+.mpd-maintenance--completed {
+  background: color-mix(in srgb, var(--color-success) 8%, var(--color-surface-container-low));
+  border-inline-start-color: var(--color-success);
+}
+
+.mpd-badge {
+  background: var(--color-success-container);
+  color: var(--color-on-success-container);
+}
+
+/* ── HR ESS dashboard token alignment ── */
+
+.ess-metric-card__badge--leave {
+  background: var(--color-primary-fixed);
+  color: var(--color-on-primary-fixed);
+}
+
+.ess-trend--up {
+  background: var(--color-success-container);
+  color: var(--color-on-success-container);
+}
+
+.ess-trend--down {
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+}
+
+.lr-status--pending {
+  background: var(--color-warning-container);
+  color: var(--color-on-warning-container);
+}
+
+.lr-status--approved {
+  background: var(--color-success-container);
+  color: var(--color-on-success-container);
+}
+
+.lr-status--rejected {
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+}
+
+/* ── Dashboard table polish ── */
+
+.mtd-table {
+  th,
+  td {
+    border-bottom-color: var(--color-outline-variant);
+  }
+
+  tbody tr {
+    transition: background 0.12s ease;
+  }
+}
+
+/* ── Side panel & notification items ── */
+
+.mtd-notif-item {
+  transition: border-color 0.15s ease, background 0.15s ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--color-primary) 20%, var(--color-outline-variant));
+    background: var(--color-surface-container-low);
+  }
+}
+
+.mtd-side-panel__footer {
+  transition: background 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+    border-color: color-mix(in srgb, var(--color-primary) 25%, transparent);
+  }
+}
+
+/* ── Empty & loading states ── */
+
+.mtd-loading,
+.mtd-empty-card,
+.mpd-loading,
+.msd-loading,
+.mro-loading,
+.mro-empty {
+  border-radius: var(--radius-card);
+}
+
+.mtd-empty-card {
+  background: linear-gradient(
+    180deg,
+    var(--color-surface-container-low) 0%,
+    var(--color-surface-lowest) 100%
+  );
+}

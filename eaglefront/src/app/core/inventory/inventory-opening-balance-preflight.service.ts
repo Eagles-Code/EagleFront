@@ -6,7 +6,8 @@ import type { ProductAccountsDto } from '../models/product.model';
 import { OrganizationService } from '../organizations/organization.service';
 import { mergeProductAccountFormValues } from '../products/product-account-defaults.util';
 import { ProductsService } from '../products/products.service';
-import { InventoryBalancesService } from './inventory-balances.service';
+import { InventoryMovementType } from './inventory-movement.model';
+import { InventoryMovementsService } from './inventory-movements.service';
 import type { InventoryOpeningBalanceDraftLine } from './inventory-opening-balance.model';
 
 const emptyProductAccounts = (): ProductAccountsDto => ({
@@ -43,9 +44,42 @@ export interface OpeningBalancePreflightContext {
 @Injectable({ providedIn: 'root' })
 export class InventoryOpeningBalancePreflightService {
   private readonly productsApi = inject(ProductsService);
-  private readonly balancesApi = inject(InventoryBalancesService);
+  private readonly movementsApi = inject(InventoryMovementsService);
   private readonly settingsApi = inject(AccountingSettingsService);
   private readonly orgApi = inject(OrganizationService);
+
+  /** True when an opening-balance movement already exists for warehouse/product/variant. */
+  hasOpeningBalancePosted(
+    warehousePublicId: string,
+    productPublicId: string,
+    productVariantPublicId?: string | null,
+  ): Observable<boolean> {
+    const wh = warehousePublicId.trim();
+    const prod = productPublicId.trim();
+    if (!wh || !prod) {
+      return of(false);
+    }
+    const variant = productVariantPublicId?.trim() || null;
+    return this.movementsApi
+      .listPaged({
+        pageNumber: 1,
+        pageSize: 20,
+        warehousePublicId: wh,
+        productPublicId: prod,
+      })
+      .pipe(
+        map((page) =>
+          page.items.some((m) => {
+            if (m.movementType !== InventoryMovementType.OpeningBalance) {
+              return false;
+            }
+            const rowVariant = m.productVariantPublicId?.trim() || null;
+            return rowVariant === variant;
+          }),
+        ),
+        catchError(() => of(false)),
+      );
+  }
 
   /** Runs API checks for a product/warehouse before add or save. */
   check(ctx: OpeningBalancePreflightContext): Observable<OpeningBalancePreflightIssue[]> {
@@ -75,16 +109,16 @@ export class InventoryOpeningBalancePreflightService {
     return forkJoin({
       accounts: this.productsApi.getAccounts(prod).pipe(catchError(() => of(null))),
       warehouses: this.productsApi.listWarehouses(prod).pipe(catchError(() => of([]))),
-      balances: wh
-        ? this.balancesApi
+      openingMovements: wh
+        ? this.movementsApi
             .listPaged({
               pageNumber: 1,
-              pageSize: 5,
+              pageSize: 20,
               warehousePublicId: wh,
               productPublicId: prod,
             })
-            .pipe(catchError(() => of({ items: [], pageNumber: 1, pageSize: 5, totalCount: 0, totalPages: 0 })))
-        : of({ items: [], pageNumber: 1, pageSize: 5, totalCount: 0, totalPages: 0 }),
+            .pipe(catchError(() => of({ items: [], pageNumber: 1, pageSize: 20, totalCount: 0, totalPages: 0 })))
+        : of({ items: [], pageNumber: 1, pageSize: 20, totalCount: 0, totalPages: 0 }),
       settings: this.orgApi.getLookup().pipe(
         catchError(() => of([])),
         switchMap((orgs) => {
@@ -96,7 +130,7 @@ export class InventoryOpeningBalancePreflightService {
         }),
       ),
     }).pipe(
-      map(({ accounts, warehouses, balances, settings }) => {
+      map(({ accounts, warehouses, openingMovements, settings }) => {
         const out = [...issues];
         const mergedAccounts = mergeProductAccountFormValues(accounts ?? emptyProductAccounts(), settings);
         if (!mergedAccounts.inventoryAccountPublicId.trim()) {
@@ -108,15 +142,15 @@ export class InventoryOpeningBalancePreflightService {
         if (wh && !warehouses.some((w) => w.warehousePublicId === wh)) {
           out.push({ code: 'warehouseNotLinked', blocking: true });
         }
-        const balanceRow = balances.items.find((b) => {
-          const rowVariant = b.productVariantPublicId?.trim() || null;
+        const openingBalancePosted = openingMovements.items.some((m) => {
+          if (m.movementType !== InventoryMovementType.OpeningBalance) {
+            return false;
+          }
+          const rowVariant = m.productVariantPublicId?.trim() || null;
           return rowVariant === variant;
         });
-        if (balanceRow && balanceRow.onHandQty > 0 && !ctx.hasSerial) {
-          const already = out.some((i) => i.code === 'duplicateBalance');
-          if (!already) {
-            out.push({ code: 'duplicateBalance', blocking: true });
-          }
+        if (openingBalancePosted && !out.some((i) => i.code === 'duplicateBalance')) {
+          out.push({ code: 'duplicateBalance', blocking: true });
         }
         return out;
       }),

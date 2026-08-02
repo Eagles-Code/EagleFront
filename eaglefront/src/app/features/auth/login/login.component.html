@@ -30,26 +30,7 @@
             <h1 class="login-brand__title">{{ 'login.brand.title' | translate }}</h1>
           </div>
           <div class="login-header__controls">
-            <div class="login-theme" role="group" [attr.aria-label]="'theme.ariaGroup' | translate">
-              <button
-                type="button"
-                class="login-theme__btn"
-                [class.login-theme__btn--active]="theme() === 'light'"
-                (click)="setTheme('light')"
-                [attr.aria-label]="'theme.light' | translate"
-              >
-                <span class="material-symbols-outlined" translate="no">light_mode</span>
-              </button>
-              <button
-                type="button"
-                class="login-theme__btn"
-                [class.login-theme__btn--active]="theme() === 'dark'"
-                (click)="setTheme('dark')"
-                [attr.aria-label]="'theme.dark' | translate"
-              >
-                <span class="material-symbols-outlined" translate="no">dark_mode</span>
-              </button>
-            </div>
+            <app-theme-toggle />
             <div class="login-lang" role="group" [attr.aria-label]="'login.a11y.langGroup' | translate">
               <button
                 type="button"

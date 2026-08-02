@@ -1,5 +1,1 @@
-/* Payroll shell uses same enterprise tokens; host marker only */
-:host.hr-theme--payroll,
-.hr-theme--payroll {
-  color: var(--hr-on-surface);
-}
+/* Payroll uses global --hr-* tokens from src/styles/_theme.scss */

@@ -70,6 +70,20 @@ export const PROJECT_WORKSPACE_ROUTES: Routes = [
       ),
   },
   {
+    path: 'budget-vs-actual-committed',
+    loadComponent: () =>
+      import('./budget-vs-actual-committed-report/budget-vs-actual-committed-report.component').then(
+        (m) => m.BudgetVsActualCommittedReportComponent,
+      ),
+  },
+  {
+    path: 'budget-vs-actual-committed/:publicId',
+    loadComponent: () =>
+      import('./budget-vs-actual-committed-report/budget-vs-actual-committed-report.component').then(
+        (m) => m.BudgetVsActualCommittedReportComponent,
+      ),
+  },
+  {
     path: ':publicId',
     loadComponent: () =>
       import('./project-workspace/project-workspace-shell/project-workspace-shell.component').then(

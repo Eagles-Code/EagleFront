@@ -9,8 +9,9 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { finalize } from 'rxjs/operators';
+import { finalize, map } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -42,7 +43,10 @@ export class DataImportWizardComponent {
   protected readonly busy = signal(false);
   protected readonly templateBusy = signal(false);
 
-  protected readonly entityRoute = computed(() => this.route.snapshot.paramMap.get('entityType') ?? '');
+  protected readonly entityRoute = toSignal(
+    this.route.paramMap.pipe(map((params) => params.get('entityType') ?? '')),
+    { initialValue: this.route.snapshot.paramMap.get('entityType') ?? '' },
+  );
   protected readonly entityConfig = computed((): DataImportEntityConfig | null =>
     getDataImportEntityConfig(this.entityRoute()),
   );
@@ -59,6 +63,11 @@ export class DataImportWizardComponent {
           `data-import-wizard-perm-${cfg.route}`,
         );
       }
+    });
+
+    effect(() => {
+      this.entityRoute();
+      this.selectedFile.set(null);
     });
   }
 

@@ -1,0 +1,238 @@
+/* Eagle design tokens — single source for Light/Dark color palettes */
+
+@mixin hr-enterprise-vars {
+  --hr-surface: var(--color-surface);
+  --hr-surface-container-lowest: var(--color-surface-lowest);
+  --hr-on-surface: var(--color-on-surface);
+  --hr-on-surface-variant: var(--color-on-surface-variant);
+  --hr-primary: var(--color-primary);
+  --hr-on-primary: var(--color-on-primary);
+  --hr-primary-container: var(--color-primary-container);
+  --hr-on-primary-container: var(--color-on-primary-container);
+  --hr-primary-fixed: var(--color-primary-fixed);
+  --hr-secondary: var(--color-secondary);
+  --hr-secondary-container: var(--color-secondary-container);
+  --hr-on-secondary-container: var(--color-on-secondary-container);
+  --hr-tertiary-container: var(--color-tertiary-container);
+  --hr-surface-container-low: var(--color-surface-container-low);
+  --hr-surface-container: var(--color-surface-container);
+  --hr-surface-container-highest: var(--color-surface-container-highest);
+  --hr-outline: var(--color-outline);
+  --hr-outline-variant: var(--color-outline-variant);
+  --hr-card-border: var(--color-card-border);
+  --hr-error: var(--color-error);
+  --hr-error-container: var(--color-error-container);
+  --hr-on-error-container: var(--color-on-error-container);
+  --hr-inverse-surface: var(--color-inverse-surface);
+  --hr-inverse-on-surface: var(--color-inverse-on-surface);
+  --hr-radius-input: var(--radius-default);
+  --hr-radius-card: var(--radius-card);
+  --hr-font-display: var(--font-display-lg);
+  --hr-font-headline: var(--font-headline-md);
+  --hr-font-title: var(--font-title-sm);
+  --hr-font-body: var(--font-body-md);
+  --hr-font-label: var(--font-label-md);
+  --hr-shadow-card: var(--shadow-elev-1);
+}
+
+@mixin pws-enterprise-vars {
+  --pws-primary: var(--color-primary);
+  --pws-primary-container: var(--color-primary-container);
+  --pws-on-primary: var(--color-on-primary);
+  --pws-on-primary-container: var(--color-on-primary-container);
+  --pws-secondary-container: var(--color-secondary-container);
+  --pws-surface: var(--color-surface);
+  --pws-surface-lowest: var(--color-surface-lowest);
+  --pws-surface-container: var(--color-surface-container);
+  --pws-surface-container-low: var(--color-surface-container-low);
+  --pws-surface-container-high: var(--color-surface-container-high);
+  --pws-on-surface: var(--color-on-surface);
+  --pws-on-surface-variant: var(--color-on-surface-variant);
+  --pws-outline-variant: var(--color-outline-variant);
+  --pws-error: var(--color-error);
+  --pws-error-container: var(--color-error-container);
+}
+
+@mixin eagle-theme-light {
+  --color-primary: #002045;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #1a365d;
+  --color-on-primary-container: #86a0cd;
+  --color-primary-fixed: #d6e3ff;
+  --color-primary-fixed-dim: #adc7f7;
+  --color-on-primary-fixed: #001b3c;
+  --color-inverse-primary: #adc7f7;
+
+  --color-secondary: #555f71;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #d6e0f6;
+  --color-on-secondary-container: #596376;
+  --color-secondary-fixed: #d9e3f9;
+
+  --color-tertiary: #00213e;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #003762;
+  --color-on-tertiary-container: #58a2f0;
+
+  --color-background: #f7fafc;
+  --color-on-background: #181c1e;
+  --color-surface: #f7fafc;
+  --color-on-surface: #181c1e;
+  --color-on-surface-variant: #43474e;
+  --color-surface-variant: #e0e3e5;
+  --color-surface-lowest: #ffffff;
+  --color-surface-container-low: #f1f4f6;
+  --color-surface-container: #ebeef0;
+  --color-surface-container-high: #e5e9eb;
+  --color-surface-container-highest: #e0e3e5;
+  --color-surface-tint: #455f88;
+  --color-inverse-surface: #2d3133;
+  --color-inverse-on-surface: #eef1f3;
+  --color-outline: #74777f;
+  --color-outline-variant: #c4c6cf;
+  --color-card-border: #edf2f7;
+
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+
+  --color-success: #1b5e20;
+  --color-on-success: #ffffff;
+  --color-success-container: #c8e6c9;
+  --color-on-success-container: #1b3d1f;
+
+  --color-info: #01579b;
+  --color-on-info: #ffffff;
+  --color-info-container: #b3e5fc;
+  --color-on-info-container: #003963;
+
+  --color-warning: #e65100;
+  --color-on-warning: #ffffff;
+  --color-warning-container: #ffe0b2;
+  --color-on-warning-container: #5c2e00;
+
+  --color-danger: #ba1a1a;
+  --color-on-danger: #ffffff;
+  --color-danger-container: #ffdad6;
+  --color-on-danger-container: #93000a;
+
+  --color-disabled-bg: #e0e3e5;
+  --color-disabled-fg: #74777f;
+
+  --shadow-elev-1: 0 1px 3px rgb(0 32 69 / 0.08);
+  --shadow-elev-2: 0 4px 12px rgb(0 32 69 / 0.12);
+  --shadow-card-hover: 0 4px 16px rgb(0 32 69 / 0.1);
+  --shadow-toast: 0 8px 24px rgb(0 32 69 / 0.16);
+  --shadow-switch-knob: 0 1px 3px rgb(0 0 0 / 0.18);
+
+  --color-link: #2563eb;
+  --color-link-hover: #1d4ed8;
+  --color-chart-1: #0ea5e9;
+  --color-chart-2: #64748b;
+  --color-chart-3: #6f89ac;
+  --color-chart-4: #059669;
+  --color-chart-5: #cbd5e1;
+  --dash-card-transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+
+  @include hr-enterprise-vars;
+  @include pws-enterprise-vars;
+}
+
+@mixin eagle-theme-dark {
+  --color-primary: #adc7f7;
+  --color-on-primary: #001b3c;
+  --color-primary-container: #2d476f;
+  --color-on-primary-container: #d6e3ff;
+  --color-primary-fixed: #d6e3ff;
+  --color-primary-fixed-dim: #adc7f7;
+  --color-on-primary-fixed: #001b3c;
+  --color-inverse-primary: #adc7f7;
+
+  --color-secondary: #bdc7dc;
+  --color-on-secondary: #121c2c;
+  --color-secondary-container: #3d4759;
+  --color-on-secondary-container: #d9e3f9;
+  --color-secondary-fixed: #d9e3f9;
+
+  --color-tertiary: #9fcaff;
+  --color-on-tertiary: #001d37;
+  --color-tertiary-container: #00497e;
+  --color-on-tertiary-container: #d2e4ff;
+
+  --color-background: #121418;
+  --color-on-background: #eef1f3;
+  --color-surface: #121418;
+  --color-on-surface: #eef1f3;
+  --color-on-surface-variant: #c4c6cf;
+  --color-surface-variant: #353a40;
+  --color-surface-lowest: #1a1e22;
+  --color-surface-container-low: #1f2328;
+  --color-surface-container: #252a2f;
+  --color-surface-container-high: #2d3136;
+  --color-surface-container-highest: #353a40;
+  --color-surface-tint: #86a0cd;
+  --color-inverse-surface: #eef1f3;
+  --color-inverse-on-surface: #2d3133;
+  --color-outline: #8e9199;
+  --color-outline-variant: #43474e;
+  --color-card-border: #43474e;
+
+  --color-error: #ffb4ab;
+  --color-on-error: #690005;
+  --color-error-container: #93000a;
+  --color-on-error-container: #ffdad6;
+
+  --color-success: #a5d6a7;
+  --color-on-success: #003300;
+  --color-success-container: #1b5e20;
+  --color-on-success-container: #c8e6c9;
+
+  --color-info: #81d4fa;
+  --color-on-info: #001e2f;
+  --color-info-container: #01579b;
+  --color-on-info-container: #e1f5fe;
+
+  --color-warning: #ffcc80;
+  --color-on-warning: #4a2000;
+  --color-warning-container: #e65100;
+  --color-on-warning-container: #fff3e0;
+
+  --color-danger: #ffb4ab;
+  --color-on-danger: #690005;
+  --color-danger-container: #93000a;
+  --color-on-danger-container: #ffdad6;
+
+  --color-disabled-bg: #353a40;
+  --color-disabled-fg: #8e9199;
+
+  --shadow-elev-1: 0 1px 3px rgb(0 0 0 / 0.25);
+  --shadow-elev-2: 0 4px 12px rgb(0 0 0 / 0.35);
+  --shadow-card-hover: 0 4px 20px rgb(0 0 0 / 0.3);
+  --shadow-toast: 0 8px 24px rgb(0 0 0 / 0.35);
+  --shadow-switch-knob: 0 1px 3px rgb(0 0 0 / 0.35);
+
+  --color-link: #93c5fd;
+  --color-link-hover: #bfdbfe;
+  --color-chart-1: #38bdf8;
+  --color-chart-2: #94a3b8;
+  --color-chart-3: #7c9ec4;
+  --color-chart-4: #34d399;
+  --color-chart-5: #475569;
+  --dash-card-transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+
+  @include hr-enterprise-vars;
+  @include pws-enterprise-vars;
+}
+
+/* Explicit user theme only (no prefers-color-scheme). */
+:root,
+[data-theme='light'] {
+  @include eagle-theme-light;
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  @include eagle-theme-dark;
+  color-scheme: dark;
+}

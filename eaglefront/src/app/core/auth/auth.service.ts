@@ -157,6 +157,9 @@ export class AuthService {
   }
 
   private applyDocumentLocale(user: CurrentUser): void {
+    if (this.i18n.hasStoredLocalePreference()) {
+      return;
+    }
     this.i18n.use(user.systemUiPreferences?.defaultLanguageCode ?? 'ar');
   }
 }

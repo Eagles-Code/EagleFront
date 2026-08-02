@@ -100,13 +100,13 @@
 
   &__bar {
     width: 100%;
-    background: #d6e3ff;
+    background: var(--color-primary-fixed);
     border-radius: var(--radius-md) var(--radius-md) 0 0;
     min-height: 0.5rem;
-    transition: height 0.2s ease;
+    transition: height 0.2s ease, background 0.15s ease;
 
     &:hover {
-      background: tr.$tr-navy;
+      background: var(--color-primary);
     }
   }
 }

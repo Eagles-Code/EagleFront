@@ -1,0 +1,223 @@
+<div class="bva-page pws-page" [attr.data-locale]="lang()">
+  @if (!hasViewPermission()) {
+    <p class="pws-error">{{ 'budgetVsActualReport.noPermission' | translate }}</p>
+  } @else if (needsProjectPicker()) {
+    <header class="pws-page-header">
+      <div class="pws-page-header__text">
+        <h1 class="pws-page-header__title">{{ 'budgetVsActualReport.pageTitle' | translate }}</h1>
+        <p class="pws-page-header__subtitle">{{ 'budgetVsActualReport.selectProjectHint' | translate }}</p>
+      </div>
+    </header>
+
+    @if (projectsLoading()) {
+      <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+    } @else if (error()) {
+      <p class="pws-error">{{ error() }}</p>
+    } @else {
+      <section class="pws-card bva-picker">
+        <label class="pws-field">
+          <span>{{ 'budgetVsActualReport.selectProject' | translate }}</span>
+          <select
+            class="pws-input"
+            [value]="selectedProjectPickerId()"
+            (change)="onProjectPickerChange($any($event.target).value)"
+          >
+            <option value="">{{ 'budgetVsActualReport.selectProjectPlaceholder' | translate }}</option>
+            @for (project of projectOptions(); track project.publicId) {
+              <option [value]="project.publicId">{{ projectOptionLabel(project) }}</option>
+            }
+          </select>
+        </label>
+      </section>
+    }
+  } @else if (loading()) {
+    <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+  } @else if (error()) {
+    <p class="pws-error">{{ error() }}</p>
+  } @else if (summary(); as s) {
+    <header class="pws-page-header bva-masthead">
+      <div class="pws-page-header__text">
+        <h1 class="pws-page-header__title">{{ 'budgetVsActualReport.pageTitle' | translate }}</h1>
+        <p class="pws-page-header__subtitle">
+          {{ 'budgetVsActualReport.subtitle' | translate }} — {{ periodSubtitle() }}
+        </p>
+      </div>
+      <div class="pws-page-header__actions">
+        <button type="button" class="pws-btn pws-btn--outline" (click)="toggleFilters()">
+          <span class="material-symbols-outlined" translate="no">filter_list</span>
+          {{ 'budgetVsActualReport.filter' | translate }}
+        </button>
+        <app-project-workspace-export-menu
+          [projectPublicId]="projectPublicId()"
+          [projectCode]="s.projectCode"
+          reportType="budget-bva"
+          documentKind="project-budget-bva"
+          menuLabelKey="projectWorkspace.actionExportPdf"
+          buttonClass="pws-btn pws-btn--outline"
+        />
+      </div>
+    </header>
+
+    @if (showFilters()) {
+      <section class="pws-card bva-filters">
+        <label class="bva-search">
+          <span class="material-symbols-outlined" translate="no">search</span>
+          <input
+            type="search"
+            [ngModel]="searchInput()"
+            (ngModelChange)="searchInput.set($event)"
+            [attr.placeholder]="'budgetVsActualReport.searchPlaceholder' | translate"
+          />
+        </label>
+        <label class="bva-filter">
+          <span>{{ 'budgetVsActualReport.viewLabel' | translate }}</span>
+          <select [ngModel]="categoryFilterId()" (ngModelChange)="categoryFilterId.set($event)">
+            <option value="">{{ 'budgetVsActualReport.allCategories' | translate }}</option>
+            @for (category of categories(); track category.publicId) {
+              <option [value]="category.publicId">
+                {{ category.code }} — {{ lang() === 'ar' ? category.nameAr : category.nameEn }}
+              </option>
+            }
+          </select>
+        </label>
+      </section>
+    }
+
+    <section class="bva-kpi-grid">
+      @for (card of kpiCards(); track card.key) {
+        <article class="bva-kpi-card" [class]="'bva-kpi-card--' + card.tone">
+          <p class="bva-kpi-card__label">{{ card.labelKey | translate }}</p>
+          <div class="bva-kpi-card__value-row">
+            <span class="bva-kpi-card__value">{{ formatMoney(card.value) }}</span>
+            <span class="bva-kpi-card__currency">{{ currencyCode() || '—' }}</span>
+          </div>
+          <div class="bva-kpi-card__bar">
+            <span class="bva-kpi-card__bar-fill" [style.width.%]="card.pct"></span>
+          </div>
+        </article>
+      }
+    </section>
+
+    <div class="bva-charts-grid">
+      <section class="pws-card bva-chart-card bva-chart-card--wide">
+        <h2 class="pws-card__title">{{ 'budgetVsActualReport.monthlyAnalysis' | translate }}</h2>
+        <div class="pws-chart-wrap pws-chart-wrap--lg">
+          <canvas #monthlyChartCanvas></canvas>
+        </div>
+      </section>
+
+      <section class="pws-card bva-chart-card">
+        <h2 class="pws-card__title">{{ 'budgetVsActualReport.categoryDistribution' | translate }}</h2>
+        @if (tableRows().length === 0) {
+          <p class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</p>
+        } @else {
+          <div class="bva-donut">
+            <div class="pws-chart-wrap bva-donut__canvas">
+              <canvas #donutChartCanvas></canvas>
+            </div>
+            <div class="bva-donut__center">
+              <strong>{{ donutCenter().pct }}%</strong>
+              <span>{{ donutCenter().label }}</span>
+            </div>
+          </div>
+          <ul class="bva-donut-legend">
+            @for (item of donutLegend(); track item.label) {
+              <li>
+                <span class="bva-donut-legend__dot" [style.background]="item.color"></span>
+                <span>{{ item.label }}</span>
+                <strong>{{ formatMoney(item.value) }}</strong>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+
+    <section class="pws-card bva-table-card">
+      <header class="bva-table-card__head">
+        <h2 class="pws-card__title">{{ 'budgetVsActualReport.tableTitle' | translate }}</h2>
+        <label class="bva-filter bva-filter--inline">
+          <span>{{ 'budgetVsActualReport.viewLabel' | translate }}</span>
+          <select [ngModel]="categoryFilterId()" (ngModelChange)="categoryFilterId.set($event)">
+            <option value="">{{ 'budgetVsActualReport.allCategories' | translate }}</option>
+            @for (category of categories(); track category.publicId) {
+              <option [value]="category.publicId">
+                {{ category.code }} — {{ lang() === 'ar' ? category.nameAr : category.nameEn }}
+              </option>
+            }
+          </select>
+        </label>
+      </header>
+
+      <div class="pws-table-wrap">
+        <table class="pws-table bva-table">
+          <thead>
+            <tr>
+              <th>{{ 'budgetVsActualReport.colCategory' | translate }}</th>
+              <th>{{ 'budgetVsActualReport.colApprovedBudget' | translate }}</th>
+              <th>{{ 'budgetVsActualReport.colActualSpending' | translate }}</th>
+              <th>{{ 'budgetVsActualReport.colCommitted' | translate }}</th>
+              <th>{{ 'budgetVsActualReport.colAvailableVariance' | translate }}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of tableRows(); track row.line.publicId) {
+              <tr class="bva-table__row" (click)="toggleRow(row.line.publicId)">
+                <td>{{ row.categoryLabel }}</td>
+                <td>{{ formatMoney(row.line.plannedAmount) }}</td>
+                <td>{{ formatMoney(row.line.actualAmount) }}</td>
+                <td>{{ formatMoney(row.line.committedAmount) }}</td>
+                <td>
+                  <div class="bva-variance">
+                    <span [class.bva-variance--negative]="row.isOverBudget">
+                      {{ formatMoney(row.variance) }}
+                    </span>
+                    <span class="bva-variance__bar">
+                      <span
+                        class="bva-variance__bar-fill"
+                        [class.bva-variance__bar-fill--negative]="row.isOverBudget"
+                        [style.width.%]="row.varianceBarPct"
+                      ></span>
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <span
+                    class="material-symbols-outlined bva-table__chevron"
+                    [class.bva-table__chevron--open]="isRowExpanded(row.line.publicId)"
+                    translate="no"
+                  >
+                    expand_more
+                  </span>
+                </td>
+              </tr>
+              @if (isRowExpanded(row.line.publicId)) {
+                <tr class="bva-table__detail-row">
+                  <td colspan="6">
+                    <p class="bva-table__detail-empty">{{ 'budgetVsActualReport.noSourceDetails' | translate }}</p>
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr>
+                <td colspan="6" class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</td>
+              </tr>
+            }
+          </tbody>
+          @if (tableRows().length > 0) {
+            <tfoot>
+              <tr class="bva-table__total-row">
+                <td>{{ 'budgetVsActualReport.totalRow' | translate }}</td>
+                <td>{{ formatMoney(tableTotals().planned) }}</td>
+                <td>{{ formatMoney(tableTotals().actual) }}</td>
+                <td>{{ formatMoney(tableTotals().committed) }}</td>
+                <td colspan="2">{{ formatMoney(tableTotals().variance) }}</td>
+              </tr>
+            </tfoot>
+          }
+        </table>
+      </div>
+    </section>
+  }
+</div>

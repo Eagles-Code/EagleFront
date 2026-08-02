@@ -1,0 +1,163 @@
+@use 'mixins' as *;
+
+.app-badge {
+  @include eagle-badge-base;
+}
+
+.app-badge--unknown,
+.app-badge--draft {
+  @include eagle-badge-variant(var(--color-surface-container), var(--color-on-surface-variant));
+}
+
+.app-badge--info,
+.app-badge--new {
+  @include eagle-badge-variant(var(--color-info-container), var(--color-on-info-container));
+}
+
+.app-badge--warning,
+.app-badge--pending,
+.app-badge--partial {
+  @include eagle-badge-variant(var(--color-warning-container), var(--color-on-warning-container));
+}
+
+.app-badge--success,
+.app-badge--qualified,
+.app-badge--paid,
+.app-badge--received {
+  @include eagle-badge-variant(var(--color-success-container), var(--color-on-success-container));
+}
+
+.app-badge--error,
+.app-badge--cancelled,
+.app-badge--unpaid,
+.app-badge--lost {
+  @include eagle-badge-variant(var(--color-error-container), var(--color-on-error-container));
+}
+
+.app-badge--secondary,
+.app-badge--converted {
+  @include eagle-badge-variant(var(--color-secondary-container), var(--color-on-secondary-container));
+}
+
+.app-badge--tertiary {
+  @include eagle-badge-variant(var(--color-tertiary-container), var(--color-on-tertiary-container));
+}
+
+.app-badge--closed {
+  @include eagle-badge-variant(var(--color-surface-container-high), var(--color-on-surface-variant));
+}
+
+/* CRM badges */
+.crm-badge {
+  @extend .app-badge;
+}
+
+.crm-badge--unknown { @extend .app-badge--unknown; }
+.crm-badge--lead-new { @extend .app-badge--info; }
+.crm-badge--lead-contacted { @extend .app-badge--warning; }
+.crm-badge--lead-qualified { @extend .app-badge--success; }
+.crm-badge--lead-converted { @extend .app-badge--secondary; }
+.crm-badge--lead-lost { @extend .app-badge--error; }
+.crm-badge--source-website { @extend .app-badge--info; }
+.crm-badge--source-referral { @extend .app-badge--tertiary; }
+.crm-badge--source-social { @extend .app-badge--info; }
+.crm-badge--source-cold { @extend .app-badge--unknown; }
+.crm-badge--source-other { @extend .app-badge--closed; }
+.crm-badge--activity-call { @extend .app-badge--info; }
+.crm-badge--activity-meeting { @extend .app-badge--tertiary; }
+.crm-badge--activity-email { @extend .app-badge--success; }
+.crm-badge--activity-task { @extend .app-badge--warning; }
+.crm-badge--activity-other { @extend .app-badge--unknown; }
+
+.crm-chip {
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-surface-lowest);
+  border-radius: var(--radius-full);
+  padding: 0.45rem 1rem;
+  cursor: pointer;
+  font: var(--font-label-md);
+  color: var(--color-on-surface-variant);
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+
+  &--active {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-color: var(--color-primary);
+  }
+}
+
+[dir='rtl'] .crm-kanban-card__meta {
+  text-align: start;
+}
+
+/* MRO badges */
+.mro-badge {
+  @extend .app-badge;
+}
+
+.mro-badge--draft { @extend .app-badge--draft; }
+.mro-badge--confirmed { @extend .app-badge--info; }
+.mro-badge--partial { @extend .app-badge--partial; }
+.mro-badge--closed { @extend .app-badge--closed; }
+.mro-badge--cancelled { @extend .app-badge--cancelled; }
+.mro-badge--removed { @extend .app-badge--info; }
+.mro-badge--allocated { @extend .app-badge--tertiary; }
+.mro-badge--pending { @extend .app-badge--pending; }
+.mro-badge--reinstalled { @extend .app-badge--success; }
+.mro-badge--scrapped { @extend .app-badge--error; }
+.mro-badge--in-progress { @extend .app-badge--warning; }
+.mro-badge--completed { @extend .app-badge--success; }
+.mro-badge--new { @extend .app-badge--unknown; }
+.mro-badge--damaged { @extend .app-badge--error; }
+.mro-badge--inspection { @extend .app-badge--secondary; }
+
+/* Maintenance work order badges */
+.mwo-badge {
+  @extend .app-badge;
+}
+
+.mwo-badge--open { @extend .app-badge--info; }
+.mwo-badge--in-progress { @extend .app-badge--warning; }
+.mwo-badge--ready { @extend .app-badge--success; }
+.mwo-badge--closed { @extend .app-badge--closed; }
+.mwo-badge--waiting { @extend .app-badge--error; }
+.mwo-badge--parts { @extend .app-badge--warning; }
+.mwo-badge--paused { @extend .app-badge--unknown; }
+.mwo-badge--testing { @extend .app-badge--tertiary; }
+.mwo-badge--cancelled { @extend .app-badge--cancelled; }
+.mwo-badge--draft { @extend .app-badge--draft; }
+
+/* Sales invoice badges (token-based) */
+.sim-badge {
+  @extend .app-badge;
+}
+
+.sim-badge--draft { @extend .app-badge--info; }
+.sim-badge--paid { @extend .app-badge--success; }
+.sim-badge--partial { @extend .app-badge--partial; }
+.sim-badge--unpaid { @extend .app-badge--unpaid; }
+.sim-badge--unknown { @extend .app-badge--unknown; }
+
+.sif-chip {
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-surface-lowest);
+  border-radius: var(--radius-full);
+  padding: 0.45rem 1rem;
+  cursor: pointer;
+  font: var(--font-label-md);
+  color: var(--color-on-surface-variant);
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+
+  &--active {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-color: var(--color-primary);
+  }
+}
+
+/* Inventory transfer status badges */
+@include inv-transfer-status-badges;
+
+.inv-transfer-status {
+  @extend .app-badge;
+}

@@ -1,0 +1,460 @@
+@use 'mixins' as *;
+@use '../app/core/forms/form-controls' as form;
+
+.surface-card {
+  background: var(--color-surface-lowest);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-elev-1);
+  transition: var(--dash-card-transition, box-shadow 0.2s ease, border-color 0.2s ease);
+}
+
+.surface-card--interactive:hover {
+  box-shadow: var(--shadow-card-hover);
+  border-color: color-mix(in srgb, var(--color-primary) 18%, var(--color-card-border));
+  transform: translateY(-1px);
+}
+
+.app-field-error {
+  margin: 0;
+  font: var(--font-body-sm);
+  color: var(--color-error);
+}
+
+.app-field-hint {
+  margin: 0;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.app-field-footer {
+  @include form.eagle-form-field-footer;
+}
+
+app-form-field-footer,
+.app-form-field-footer-host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+label[class$='-field'],
+div[class$='-field'] {
+  &:has(> input, > select, > textarea, > .login-control-group, > .chpwd-control, > .aelt-input-affix, > .bafm-input-suffix, > .asf-input-suffix) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--form-field-gap, var(--space-xs));
+    min-width: 0;
+  }
+}
+
+.app-field-hint--warn {
+  color: var(--color-warning);
+}
+
+.app-btn,
+.btn-primary {
+  @include eagle-btn-base;
+  min-height: 2.5rem;
+  border-radius: var(--radius-default);
+}
+
+.app-btn--primary,
+.btn-primary {
+  border: none;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: var(--shadow-elev-1);
+}
+
+.app-btn--outline,
+.btn-outline {
+  @include eagle-btn-outline;
+  min-height: 2.5rem;
+  border-radius: var(--radius-default);
+}
+
+.app-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-full);
+  font: var(--font-label-bold);
+  font-size: 0.75rem;
+}
+
+.app-chip--draft { background: var(--color-surface-container); color: var(--color-on-surface-variant); }
+.app-chip--pending { background: var(--color-warning-container); color: var(--color-on-warning-container); }
+.app-chip--success { background: var(--color-success-container); color: var(--color-on-success-container); }
+.app-chip--error { background: var(--color-error-container); color: var(--color-on-error-container); }
+
+.app-field {
+  @include form.eagle-form-field-shell;
+}
+
+.app-field__label {
+  @include form.eagle-form-field-label;
+}
+
+.app-field__required {
+  color: var(--color-error);
+  font: inherit;
+}
+
+.app-input,
+.app-select,
+.app-textarea,
+input.app-input[type='date'],
+input.app-input[type='time'],
+input.app-input[type='number'],
+input.app-input[type='search'],
+input.app-input[type='password'] {
+  @include form.eagle-form-control-base;
+}
+
+.app-input--compact,
+.app-select--compact {
+  @include form.eagle-form-control-compact;
+}
+
+.app-textarea {
+  @include form.eagle-form-textarea-rules;
+}
+
+.app-select {
+  @include form.eagle-form-select-rules;
+}
+
+[dir='rtl'] .app-select,
+html[lang|='ar'] .app-select {
+  background-position:
+    1.35rem calc(50% + 0.1rem),
+    1rem calc(50% + 0.1rem);
+}
+
+.pws-page {
+  .pws-input,
+  .pws-field input:not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='hidden'],
+      [type='file'],
+      [type='button'],
+      [type='submit'],
+      [type='reset'],
+      [type='image']
+    ),
+  .pws-field select,
+  .pws-field textarea {
+    @include form.eagle-form-control-base;
+  }
+
+  .pws-field select,
+  select.pws-input {
+    @include form.eagle-form-select-rules;
+  }
+
+  .pws-field textarea,
+  textarea.pws-input {
+    @include form.eagle-form-textarea-rules;
+  }
+
+  .pws-field {
+    @include form.eagle-form-field-shell;
+    margin-bottom: var(--space-md);
+
+    > label {
+      @include form.eagle-form-field-label;
+    }
+  }
+
+  .pws-filter-bar select.pws-input {
+    width: auto;
+    min-width: 8rem;
+  }
+}
+
+label[class$='-field'] textarea:not([rows]),
+div[class$='-field'] textarea:not([rows]),
+[class$='-field'] textarea.app-textarea:not([rows]),
+[class$='-field'] textarea:not([rows]):not([class*='textarea--multiline']) {
+  min-height: var(--control-height);
+  height: var(--control-height);
+  resize: none;
+}
+
+label[class$='-field'] textarea[rows],
+div[class$='-field'] textarea[rows],
+[class$='-field'] textarea[rows] {
+  min-height: unset;
+  height: auto;
+  resize: vertical;
+}
+
+.app-switch {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.app-switch--readonly {
+  cursor: default;
+  opacity: 0.9;
+}
+
+.app-switch__input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+}
+
+.app-switch__track {
+  position: relative;
+  display: block;
+  width: 2.75rem;
+  height: 1.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-outline-variant);
+  transition: background 0.18s ease;
+}
+
+.app-switch__track::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 0.2rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-switch-knob);
+  transform: translateY(-50%);
+  transition:
+    inset-inline-start 0.18s ease,
+    background 0.18s ease;
+}
+
+.app-switch__input:checked + .app-switch__track {
+  background: var(--color-primary);
+}
+
+.app-switch__input:checked + .app-switch__track::after {
+  inset-inline-start: calc(100% - 1.15rem - 0.2rem);
+  background: var(--color-on-primary);
+}
+
+.app-switch__input:focus-visible + .app-switch__track {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.app-switch__input:disabled + .app-switch__track {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.app-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  border: var(--control-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.app-toggle-row__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.app-toggle-row__label {
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+}
+
+.app-toggle-row__hint {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.app-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface);
+  cursor: pointer;
+  user-select: none;
+}
+
+.app-checkbox input[type='checkbox'] {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.app-checkbox input[type='checkbox']:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.app-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-top: var(--space-md);
+  padding-inline: var(--space-sm);
+}
+
+.app-pagination--in-card {
+  margin-top: 0;
+  padding: var(--space-md) var(--space-lg);
+  border-top: 1px solid var(--color-outline-variant);
+}
+
+.app-pagination__summary,
+.app-pagination p {
+  margin: 0;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.app-pagination__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.app-pagination__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--control-height-compact);
+  min-height: var(--control-height-compact);
+  padding: 0 var(--space-sm);
+  border-radius: var(--radius-sm);
+  border: var(--control-border);
+  background: var(--color-surface-lowest);
+  cursor: pointer;
+  font: var(--font-label-md);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-on-surface);
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.app-pagination__btn .material-symbols-outlined,
+.app-pagination .material-symbols-outlined {
+  font-size: 1.25rem;
+  color: inherit;
+}
+
+[dir='rtl'] .app-pagination__btn .material-symbols-outlined,
+[dir='rtl'] .app-pagination .material-symbols-outlined {
+  transform: scaleX(-1);
+}
+
+.app-pagination__btn:not(:disabled):not(.app-pagination__btn--active):hover {
+  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-outline-variant));
+  background: var(--color-surface-container-low);
+}
+
+.app-pagination__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.app-pagination__btn--active {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+  font-weight: 600;
+}
+
+.app-pagination__btn--active .material-symbols-outlined {
+  color: inherit;
+}
+
+/* Theme toggle (shared component) */
+.app-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-surface-container-low);
+}
+
+.app-theme-toggle__btn {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-on-surface-variant);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.app-theme-toggle__btn .material-symbols-outlined {
+  font-size: 1.25rem;
+}
+
+.app-theme-toggle__btn:hover {
+  background: var(--color-surface-container);
+  color: var(--color-on-surface);
+}
+
+.app-theme-toggle__btn--active {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.app-theme-toggle__btn--active:hover {
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+/* Legacy theme toggle class aliases */
+.shell-theme,
+.login-theme,
+.chpwd-theme {
+  @extend .app-theme-toggle;
+}
+
+.shell-theme__btn,
+.login-theme__btn,
+.chpwd-theme__btn {
+  @extend .app-theme-toggle__btn;
+}
+
+.shell-theme__btn--active,
+.login-theme__btn--active,
+.chpwd-theme__btn--active {
+  @extend .app-theme-toggle__btn--active;
+}

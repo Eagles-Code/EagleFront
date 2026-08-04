@@ -3,10 +3,12 @@ import { AR_AUDIT_LOG_MESSAGES, EN_AUDIT_LOG_MESSAGES } from './audit-log.messag
 import { AR_FIXED_ASSETS_MESSAGES, EN_FIXED_ASSETS_MESSAGES } from './fixed-assets.messages';
 import { AR_PRINT_EXPORT_MESSAGES, EN_PRINT_EXPORT_MESSAGES } from './print-export.messages';
 import { AR_CHAT_MESSAGES, EN_CHAT_MESSAGES } from './chat.messages';
+import { AR_AI_ASSISTANT_MESSAGES, EN_AI_ASSISTANT_MESSAGES } from './ai-assistant.messages';
 import {
   AR_OPERATIONAL_REPORT_TABLE_MESSAGES,
   EN_OPERATIONAL_REPORT_TABLE_MESSAGES,
 } from './operational-reports-table.messages';
+import { AR_SETTINGS_MESSAGES, EN_SETTINGS_MESSAGES } from './settings.messages';
 
 /** Nested message trees for AR / EN (flat dot-keys resolved at runtime). */
 export const AR_MESSAGES = {
@@ -249,6 +251,9 @@ export const AR_MESSAGES = {
         journalEntries: 'قيود اليومية',
         accountingReports: 'التقارير المالية',
         accountingSettings: 'إعدادات المحاسبة',
+        generalSettings: 'الإعدادات العامة',
+        databaseBackupSettings: 'النسخ الاحتياطي للقاعدة',
+        posSettings: 'إعدادات نقطة البيع',
         documentAccountingMappings: 'ربط المستندات بالمحاسبة',
         sequences: 'إدارة الأرقام التسلسلية',
         auditLog: 'سجل التدقيق',
@@ -288,6 +293,9 @@ export const AR_MESSAGES = {
       lastLogin: 'آخر تسجيل دخول',
       notAvailable: 'غير متوفر',
       prefsTitle: 'تفضيلات النظام',
+      appearanceTitle: 'المظهر والاستايل',
+      prefStyleVariant: 'استايل الواجهة',
+      prefTheme: 'الوضع (فاتح / داكن)',
       prefCountry: 'الدولة',
       prefCurrency: 'العملة',
       prefTimezone: 'المنطقة الزمنية',
@@ -348,6 +356,26 @@ export const AR_MESSAGES = {
     activityLogsLoading: 'جاري تحميل السجل…',
     viewAllLogs: 'عرض كل السجلات',
     activityBy: 'بواسطة: {{name}}',
+    lum: {
+      heroStatus: 'عملياتك تسير بسلاسة. لديك {{count}} موافقات معلّقة اليوم.',
+      runReport: 'تشغيل تقرير',
+      viewTasks: 'عرض المهام',
+      revenueTrends: 'اتجاه الإيرادات',
+      deptPerformance: 'أداء الأقسام',
+      quickActions: 'إجراءات سريعة',
+      recentActivity: 'آخر النشاط',
+      badgeUrgent: 'عاجل',
+      badgeComplete: 'مكتمل',
+      quickProject: 'مشروع جديد',
+      quickInvoice: 'فواتير',
+      quickStaff: 'إضافة موظف',
+      quickReports: 'التقارير',
+      inventoryHealth: 'صحة المخزون',
+      turnoverRate: 'معدل الدوران',
+      lowItems: 'أصناف منخفضة',
+      deadStock: 'مخزون راكد',
+      last7Days: 'آخر 7 أيام',
+    },
   },
   organizationProfile: {
     crumbParent: 'الإعدادات العامة',
@@ -941,6 +969,7 @@ export const AR_MESSAGES = {
   ...AR_FIXED_ASSETS_MESSAGES,
   ...AR_PRINT_EXPORT_MESSAGES,
   ...AR_CHAT_MESSAGES,
+  ...AR_AI_ASSISTANT_MESSAGES,
   journalEntryShared: {
     entryPurposeReversal: 'معكوس',
     errors: {
@@ -5298,7 +5327,7 @@ export const AR_MESSAGES = {
     saveError: 'تعذّر حفظ الإعدادات.',
     orgSaved: 'تم حفظ إعدادات المؤسسة.',
     deviceSaved: 'تم حفظ إعدادات الجهاز.',
-    deviceOverridesDisabled: 'فعّل تجاوز إعدادات الجهاز قبل الحفظ.',
+    deviceOverridesDisabled: 'تم إيقاف تجاوز إعدادات الجهاز.',
     backToInvoices: 'فواتير المبيعات',
     orgSectionTitle: 'الإعدادات الافتراضية للمؤسسة',
     orgSectionDescription: 'تُطبَّق على جميع الأجهزة ما لم يُعرَّف تجاوز على الجهاز.',
@@ -5312,7 +5341,7 @@ export const AR_MESSAGES = {
     thermalPrinterName: 'اسم الطابعة الحرارية',
     printBehavior: 'سلوك الطباعة',
     behaviorDirect: 'طباعة مباشرة',
-    behaviorPreview: 'معاينة',
+    behaviorPreview: 'معاينة قبل الطباعة',
     behaviorNone: 'بدون طباعة',
     invoicePrintCopies: 'عدد نسخ الفاتورة',
     deliveryPrintCopies: 'عدد نسخ فاتورة التوصيل',
@@ -10988,6 +11017,38 @@ export const AR_MESSAGES = {
     dark: 'مظهر داكن',
     ariaGroup: 'اختيار المظهر (فاتح أو داكن)',
   },
+  styleVariant: {
+    default: 'الاستايل الافتراضي',
+    luminous: 'Luminous Enterprise',
+    obsidian: 'Obsidian Flux',
+    amethyst: 'Royal Amethyst',
+    ariaGroup: 'اختيار استايل الواجهة',
+  },
+  appearance: {
+    desc: 'اختر الاستايل من المعرض، ثم استخدم زر ☀️/🌙 للتبديل بين الفاتح والداكن — لكل استايل ألوان dark خاصة به.',
+    ariaGroup: 'اختيار مظهر الواجهة',
+    previewBtn: 'زر',
+    eagle: {
+      label: 'Eagle',
+      desc: 'الاستايل الافتراضي — أزرق Eagle فاتح أو dark رمادي-أزرق.',
+    },
+    luminous: {
+      label: 'Luminous ERP',
+      desc: 'Indigo وteal — فاتح منفّس أو dark slate مع توهج indigo.',
+    },
+    obsidian: {
+      label: 'Obsidian Flux',
+      desc: 'Flux blue — داكن عالي التباين أو فاتح بمساحات زرقاء ناعمة.',
+    },
+    emerald: {
+      label: 'Emerald Enterprise',
+      desc: 'فاخر ومنظّم — زمردي تنفيذي مع لمسات ذهبية للـ KPIs.',
+    },
+    amethyst: {
+      label: 'Royal Amethyst',
+      desc: 'بنفسجي ملكي مع لمسات ذهبية — وضوح ERP فاخر.',
+    },
+  },
   payrollSetup: {
     crumbSetup: 'إعداد الرواتب',
     crumbOps: 'عمليات الرواتب',
@@ -11273,6 +11334,7 @@ export const AR_MESSAGES = {
       selectStructure: 'اختر هيكل الراتب',
     },
   },
+  ...AR_SETTINGS_MESSAGES,
 } as const;
 
 export const EN_MESSAGES = {
@@ -11515,6 +11577,9 @@ export const EN_MESSAGES = {
         journalEntries: 'Journal entries',
         accountingReports: 'Financial reports',
         accountingSettings: 'Accounting settings',
+        generalSettings: 'General settings',
+        databaseBackupSettings: 'Database backup',
+        posSettings: 'POS settings',
         documentAccountingMappings: 'Document accounting mappings',
         sequences: 'Sequence numbering',
         auditLog: 'Audit log',
@@ -11554,6 +11619,9 @@ export const EN_MESSAGES = {
       lastLogin: 'Last sign-in',
       notAvailable: 'Not available',
       prefsTitle: 'System preferences',
+      appearanceTitle: 'Appearance & style',
+      prefStyleVariant: 'Interface style',
+      prefTheme: 'Color mode (light / dark)',
       prefCountry: 'Country',
       prefCurrency: 'Currency',
       prefTimezone: 'Time zone',
@@ -11614,6 +11682,26 @@ export const EN_MESSAGES = {
     activityLogsLoading: 'Loading activity log…',
     viewAllLogs: 'View all logs',
     activityBy: 'By: {{name}}',
+    lum: {
+      heroStatus: 'Your operations are running smoothly. You have {{count}} pending approvals today.',
+      runReport: 'Run report',
+      viewTasks: 'View tasks',
+      revenueTrends: 'Revenue trends',
+      deptPerformance: 'Department performance',
+      quickActions: 'Quick actions',
+      recentActivity: 'Recent activity',
+      badgeUrgent: 'Urgent',
+      badgeComplete: 'Complete',
+      quickProject: 'New project',
+      quickInvoice: 'Invoicing',
+      quickStaff: 'Add staff',
+      quickReports: 'Reports',
+      inventoryHealth: 'Inventory health',
+      turnoverRate: 'Turnover rate',
+      lowItems: 'Low items',
+      deadStock: 'Dead stock',
+      last7Days: 'Last 7 days',
+    },
   },
   organizationProfile: {
     crumbParent: 'General settings',
@@ -12207,6 +12295,7 @@ export const EN_MESSAGES = {
   ...EN_FIXED_ASSETS_MESSAGES,
   ...EN_PRINT_EXPORT_MESSAGES,
   ...EN_CHAT_MESSAGES,
+  ...EN_AI_ASSISTANT_MESSAGES,
   journalEntryShared: {
     entryPurposeReversal: 'Reversal',
     errors: {
@@ -16694,7 +16783,7 @@ export const EN_MESSAGES = {
     saveError: 'Could not save settings.',
     orgSaved: 'Organization settings saved.',
     deviceSaved: 'Device settings saved.',
-    deviceOverridesDisabled: 'Enable device overrides before saving.',
+    deviceOverridesDisabled: 'Device overrides have been turned off.',
     backToInvoices: 'Sales invoices',
     orgSectionTitle: 'Organization defaults',
     orgSectionDescription: 'Applied to all devices unless overridden on a device.',
@@ -16708,7 +16797,7 @@ export const EN_MESSAGES = {
     thermalPrinterName: 'Thermal printer name',
     printBehavior: 'Print behavior',
     behaviorDirect: 'Direct print',
-    behaviorPreview: 'Preview',
+    behaviorPreview: 'Preview before print',
     behaviorNone: 'No print',
     invoicePrintCopies: 'Invoice copy count',
     deliveryPrintCopies: 'Delivery invoice copy count',
@@ -22256,6 +22345,38 @@ export const EN_MESSAGES = {
     dark: 'Dark theme',
     ariaGroup: 'Choose light or dark theme',
   },
+  styleVariant: {
+    default: 'Default style',
+    luminous: 'Luminous Enterprise',
+    obsidian: 'Obsidian Flux',
+    amethyst: 'Royal Amethyst',
+    ariaGroup: 'Choose interface style',
+  },
+  appearance: {
+    desc: 'Pick a style below, then use ☀️/🌙 to switch light or dark — each style has its own dark palette.',
+    ariaGroup: 'Choose interface appearance',
+    previewBtn: 'Btn',
+    eagle: {
+      label: 'Eagle',
+      desc: 'Default style — classic Eagle blue light or muted navy dark.',
+    },
+    luminous: {
+      label: 'Luminous ERP',
+      desc: 'Indigo and teal — airy light or slate dark with indigo glow.',
+    },
+    obsidian: {
+      label: 'Obsidian Flux',
+      desc: 'Flux blue — high-contrast dark or soft light blue surfaces.',
+    },
+    emerald: {
+      label: 'Emerald Enterprise',
+      desc: 'Executive emerald with gold accents — refined and data-clear.',
+    },
+    amethyst: {
+      label: 'Royal Amethyst',
+      desc: 'Executive purple with imperial gold accents — premium ERP clarity.',
+    },
+  },
   payrollSetup: {
     crumbSetup: 'Payroll setup',
     crumbOps: 'Payroll operations',
@@ -22541,4 +22662,5 @@ export const EN_MESSAGES = {
       selectStructure: 'Select salary structure',
     },
   },
+  ...EN_SETTINGS_MESSAGES,
 } as const;

@@ -5,7 +5,6 @@ import { DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
-import { HrLoanPoliciesService } from '../../../../core/hr/hr-loan-policies.service';
 import { HrMissionAllowanceTiersService } from '../../../../core/hr/hr-mission-allowance-tiers.service';
 import { HrOvertimePoliciesService } from '../../../../core/hr/hr-overtime-policies.service';
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
@@ -18,11 +17,23 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import {
   MissionLocationType,
-  type HrLoanPoliciesDto,
   type HrOvertimePoliciesDto,
   type MissionAllowanceTierDto,
   type MissionAllowanceTierPayload,
 } from '../../../../core/models/hr-settings.model';
+import {
+  HR_EXTRA_SETTING_KEYS,
+  HR_OVERTIME_EXTRA_KEYS,
+} from '../../../../core/system-settings/hr-extra-settings-keys';
+import { SystemSettingsService } from '../../../../core/system-settings/system-settings.service';
+import {
+  loadSettingsByKeys,
+  parseSettingBool,
+  parseSettingInt,
+  parseSettingString,
+  saveChangedSettings,
+  type SettingsValueMap,
+} from '../../../../core/system-settings/system-settings-bulk.util';
 
 @Component({
   selector: 'app-hr-settings-overtime-tab',
@@ -36,7 +47,7 @@ export class HrSettingsOvertimeTabComponent {
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly overtime = inject(HrOvertimePoliciesService);
-  private readonly loan = inject(HrLoanPoliciesService);
+  private readonly systemSettings = inject(SystemSettingsService);
   private readonly tiers = inject(HrMissionAllowanceTiersService);
   private readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
@@ -55,9 +66,9 @@ export class HrSettingsOvertimeTabComponent {
     ratePublicHoliday: [2.5],
     maxHoursPerDay: [4],
     maxHoursPerMonth: [60],
-    minServiceMonths: [12],
-    maxMultiplier: [3],
-    allowMultipleActiveLoans: [false],
+    overtimeMinMinutes: [30],
+    overtimeApprovalRequired: [true],
+    overtimeCalculationBase: ['basicsalary'],
   });
 
   protected readonly tierForm = this.fb.nonNullable.group({
@@ -72,7 +83,7 @@ export class HrSettingsOvertimeTabComponent {
   });
 
   private otSnap: HrOvertimePoliciesDto | null = null;
-  private loanSnap: HrLoanPoliciesDto | null = null;
+  private extraInitial: SettingsValueMap = new Map();
 
   constructor() {
     if (!authHasHrSettingsView(this.auth)) {
@@ -87,23 +98,23 @@ export class HrSettingsOvertimeTabComponent {
 
     forkJoin({
       ot: this.overtime.get(),
-      loan: this.loan.get(),
+      extra: loadSettingsByKeys(this.systemSettings, HR_OVERTIME_EXTRA_KEYS),
       tiers: tierLoad$ ?? of([] as MissionAllowanceTierDto[]),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ ot, loan: ln, tiers }) => {
+        next: ({ ot, extra, tiers }) => {
           this.otSnap = ot;
-          this.loanSnap = ln;
+          this.extraInitial = new Map(extra);
           this.form.patchValue({
             rateWeekday: ot.rateWeekday,
             rateWeekend: ot.rateWeekend,
             ratePublicHoliday: ot.ratePublicHoliday,
             maxHoursPerDay: ot.maxHoursPerDay,
             maxHoursPerMonth: ot.maxHoursPerMonth,
-            minServiceMonths: ln.minServiceMonths,
-            maxMultiplier: ln.maxMultiplier,
-            allowMultipleActiveLoans: ln.allowMultipleActiveLoans,
+            overtimeMinMinutes: parseSettingInt(extra.get(HR_EXTRA_SETTING_KEYS.overtimeMinMinutes), 30),
+            overtimeApprovalRequired: parseSettingBool(extra.get(HR_EXTRA_SETTING_KEYS.overtimeApprovalRequired), true),
+            overtimeCalculationBase: parseSettingString(extra.get(HR_EXTRA_SETTING_KEYS.overtimeCalculationBase), 'basicsalary'),
           });
           if (tierLoad$) {
             this.tierRows.set(tiers);
@@ -215,6 +226,12 @@ export class HrSettingsOvertimeTabComponent {
     const raw = this.form.getRawValue();
     this.saving.set(true);
 
+    const extraCurrent: Record<string, string | null> = {
+      [HR_EXTRA_SETTING_KEYS.overtimeMinMinutes]: String(raw.overtimeMinMinutes),
+      [HR_EXTRA_SETTING_KEYS.overtimeApprovalRequired]: raw.overtimeApprovalRequired ? 'true' : 'false',
+      [HR_EXTRA_SETTING_KEYS.overtimeCalculationBase]: raw.overtimeCalculationBase,
+    };
+
     forkJoin([
       this.overtime.save({
         rateWeekday: raw.rateWeekday,
@@ -223,11 +240,7 @@ export class HrSettingsOvertimeTabComponent {
         maxHoursPerDay: raw.maxHoursPerDay,
         maxHoursPerMonth: raw.maxHoursPerMonth,
       }),
-      this.loan.save({
-        minServiceMonths: raw.minServiceMonths,
-        maxMultiplier: raw.maxMultiplier,
-        allowMultipleActiveLoans: raw.allowMultipleActiveLoans,
-      }),
+      saveChangedSettings(this.systemSettings, this.extraInitial, extraCurrent),
     ])
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -235,6 +248,9 @@ export class HrSettingsOvertimeTabComponent {
           this.toast.success(this.i18n.translate('hrSettingsHub.policySaved'));
           this.saved.set(true);
           this.saving.set(false);
+          for (const [k, v] of Object.entries(extraCurrent)) {
+            this.extraInitial.set(k, v);
+          }
         },
         error: () => {
           this.error.set(this.i18n.translate('hrSettingsHub.policySaveError'));
@@ -244,16 +260,13 @@ export class HrSettingsOvertimeTabComponent {
   }
 
   protected cancel(): void {
-    if (this.otSnap && this.loanSnap) {
+    if (this.otSnap) {
       this.form.patchValue({
         rateWeekday: this.otSnap.rateWeekday,
         rateWeekend: this.otSnap.rateWeekend,
         ratePublicHoliday: this.otSnap.ratePublicHoliday,
         maxHoursPerDay: this.otSnap.maxHoursPerDay,
         maxHoursPerMonth: this.otSnap.maxHoursPerMonth,
-        minServiceMonths: this.loanSnap.minServiceMonths,
-        maxMultiplier: this.loanSnap.maxMultiplier,
-        allowMultipleActiveLoans: this.loanSnap.allowMultipleActiveLoans,
       });
     }
     this.saved.set(false);

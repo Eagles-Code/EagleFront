@@ -12,9 +12,11 @@
       <button type="button" class="hsh-tabs__btn" [class.hsh-tabs__btn--active]="activeTab() === 'overtime'" (click)="setTab('overtime')">{{ 'hrSettingsHub.tabOvertime' | translate }}</button>
       <button type="button" class="hsh-tabs__btn" [class.hsh-tabs__btn--active]="activeTab() === 'attendance'" (click)="setTab('attendance')">{{ 'hrSettingsHub.tabAttendance' | translate }}</button>
       <button type="button" class="hsh-tabs__btn" [class.hsh-tabs__btn--active]="activeTab() === 'payroll'" (click)="setTab('payroll')">{{ 'hrSettingsHub.tabPayroll' | translate }}</button>
+      <button type="button" class="hsh-tabs__btn" [class.hsh-tabs__btn--active]="activeTab() === 'loan'" (click)="setTab('loan')">{{ 'hrSettingsExtra.tabLoan' | translate }}</button>
     </nav>
 
-    @if (!canViewSettings()) {    } @else {
+    @if (!canViewSettings()) {
+    } @else {
       @if (activeTab() === 'leave') {
         <app-hr-settings-leave-tab />
       }
@@ -26,6 +28,9 @@
       }
       @if (activeTab() === 'payroll') {
         <app-hr-settings-payroll-tab />
+      }
+      @if (activeTab() === 'loan') {
+        <app-hr-settings-loan-tab />
       }
     }
   </div>

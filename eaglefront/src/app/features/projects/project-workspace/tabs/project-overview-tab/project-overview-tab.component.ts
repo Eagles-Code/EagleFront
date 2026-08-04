@@ -13,6 +13,7 @@ import {
   inject,
   signal,
   viewChild,
+  effect,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -60,6 +61,8 @@ import {
   type OverviewPhaseItem,
 } from '../../project-wbs.util';
 import { ProjectWorkspaceExportMenuComponent } from '../../project-workspace-export-menu/project-workspace-export-menu.component';
+import { ChartThemeService } from '../../../../../core/dashboard/luminous/chart-theme.service';
+import { StyleVariantService } from '../../../../../core/theme/style-variant.service';
 
 type ChartJsModule = typeof import('chart.js');
 type ChartInstance = InstanceType<ChartJsModule['Chart']>;
@@ -87,6 +90,8 @@ export class ProjectOverviewTabComponent {
   private readonly workItemsApi = inject(ProjectWorkItemsService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly injector = inject(Injector);
+  private readonly chartTheme = inject(ChartThemeService);
+  private readonly styleVariant = inject(StyleVariantService);
 
   private readonly weeklyChartCanvas = viewChild<ElementRef<HTMLCanvasElement>>('weeklyChartCanvas');
   private readonly budgetChartCanvas = viewChild<ElementRef<HTMLCanvasElement>>('budgetChartCanvas');
@@ -161,6 +166,15 @@ export class ProjectOverviewTabComponent {
       this.weeklyChart?.destroy();
       this.budgetChart?.destroy();
     });
+
+    effect(() => {
+      this.styleVariant.variant();
+      this.i18n.lang();
+      if (this.tasks().length > 0 || this.budgetLines().length > 0) {
+        this.scheduleCharts();
+      }
+    });
+
     this.load();
   }
 
@@ -346,36 +360,25 @@ export class ProjectOverviewTabComponent {
         type: 'bar',
         data: {
           labels: buckets.map((b) => b.label),
-          datasets: [
-            {
-              label: projectTaskStatusLabel(ProjectTaskStatus.Completed, this.i18n),
-              data: buckets.map((b) => b.completed),
-              backgroundColor: '#1a365d',
-              borderRadius: 4,
-            },
-            {
-              label: projectTaskStatusLabel(ProjectTaskStatus.InProgress, this.i18n),
-              data: buckets.map((b) => b.inProgress),
-              backgroundColor: '#3182ce',
-              borderRadius: 4,
-            },
-            {
-              label: projectTaskStatusLabel(ProjectTaskStatus.NotStarted, this.i18n),
-              data: buckets.map((b) => b.planned),
-              backgroundColor: '#c4c6cf',
-              borderRadius: 4,
-            },
-          ],
+          datasets: this.chartTheme.multiBarDatasets(
+            [
+              projectTaskStatusLabel(ProjectTaskStatus.Completed, this.i18n),
+              projectTaskStatusLabel(ProjectTaskStatus.InProgress, this.i18n),
+              projectTaskStatusLabel(ProjectTaskStatus.NotStarted, this.i18n),
+            ],
+            [
+              buckets.map((b) => b.completed),
+              buckets.map((b) => b.inProgress),
+              buckets.map((b) => b.planned),
+            ],
+          ),
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: 'bottom' } },
+        options: this.chartTheme.stackedBarOptions({
           scales: {
-            x: { stacked: true },
-            y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } },
+            x: { stacked: true, grid: { color: this.chartTheme.gridColor() }, ticks: { color: this.chartTheme.surfaceVariant() } },
+            y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1, color: this.chartTheme.surfaceVariant() }, grid: { color: this.chartTheme.gridColor() } },
           },
-        },
+        }),
       });
       return;
     }
@@ -401,17 +404,16 @@ export class ProjectOverviewTabComponent {
           {
             label: this.i18n.translate('projectWorkspace.overviewWeeklyTasks'),
             data: [completed, inProgress, planned],
-            backgroundColor: ['#1a365d', '#3182ce', '#c4c6cf'],
+            backgroundColor: this.chartTheme.palette(3),
             borderRadius: 6,
           },
         ],
       },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
-      },
+      options: this.chartTheme.barOptions({
+        scales: {
+          y: { beginAtZero: true, ticks: { stepSize: 1, color: this.chartTheme.surfaceVariant() }, grid: { color: this.chartTheme.gridColor() } },
+        },
+      }),
     });
   }
 
@@ -429,18 +431,9 @@ export class ProjectOverviewTabComponent {
       type: 'doughnut',
       data: {
         labels: lines.map((l) => l.name),
-        datasets: [
-          {
-            data: lines.map((l) => l.planned),
-            backgroundColor: ['#1a365d', '#2c5282', '#3182ce', '#4299e1', '#63b3ed', '#90cdf4'],
-          },
-        ],
+        datasets: [this.chartTheme.doughnutDataset(lines.map((l) => l.planned))],
       },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { position: 'bottom' } },
-      },
+      options: this.chartTheme.doughnutOptions(),
     });
   }
 }

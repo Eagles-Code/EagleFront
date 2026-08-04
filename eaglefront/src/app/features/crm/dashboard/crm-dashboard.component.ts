@@ -20,10 +20,14 @@ import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { formatCrmMoney } from '../crm.util';
+import { StyleVariantService } from '../../../core/theme/style-variant.service';
+import { isModernDashboardStyle } from '../../../core/theme/appearance.util';
+import { LumKpiCardComponent } from '../../../core/dashboard/luminous/lum-kpi-card.component';
+import { lumKpiToneByIndex, type LumKpiTone } from '../../../core/dashboard/luminous/lum-chart.util';
 
 @Component({
   selector: 'app-crm-dashboard',
-  imports: [TranslatePipe, RouterLink],
+  imports: [TranslatePipe, RouterLink, LumKpiCardComponent],
   templateUrl: './crm-dashboard.component.html',
   styleUrl: './crm-dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,11 +39,17 @@ export class CrmDashboardComponent {
   private readonly auth = inject(AuthService);
   private readonly dashboardApi = inject(CrmDashboardService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly styleVariant = inject(StyleVariantService);
 
   protected readonly loading = signal(false);
   protected readonly data = signal<CrmDashboardDto | null>(null);
 
   protected readonly lang = computed(() => this.i18n.lang());
+  protected readonly isLuminous = computed(() => isModernDashboardStyle(this.styleVariant.variant()));
+
+  protected lumKpiTone(index: number): LumKpiTone {
+    return lumKpiToneByIndex(index);
+  }
 
   constructor() {
     effect(() => {

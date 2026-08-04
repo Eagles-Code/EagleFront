@@ -36,6 +36,18 @@ import { buildAuditLogFallbackMessage } from '../../core/audit-log/audit-log-mes
 import type { AuditActionType, AuditLogRowDto } from '../../core/audit-log/audit-log.model';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { StyleVariantService } from '../../core/theme/style-variant.service';
+import { isModernDashboardStyle } from '../../core/theme/appearance.util';
+import { LumBarChartComponent } from '../../core/dashboard/luminous/lum-bar-chart.component';
+import { LumKpiCardComponent } from '../../core/dashboard/luminous/lum-kpi-card.component';
+import { LumLineChartComponent } from '../../core/dashboard/luminous/lum-line-chart.component';
+import {
+  lumFinanceKpiToneByIndex,
+  lumKpiToneByIndex,
+  type LumChartBar,
+  type LumGroupedBar,
+  type LumKpiTone,
+} from '../../core/dashboard/luminous/lum-chart.util';
 import { formatNotificationRelativeTime } from '../../core/notifications/notification-time.util';
 import {
   NotificationsService,
@@ -62,7 +74,7 @@ const HOME_SECTION_ORDER: Record<string, number> = {
 
 @Component({
   selector: 'app-dashboard-home',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, LumKpiCardComponent, LumBarChartComponent, LumLineChartComponent],
   templateUrl: './dashboard-home.component.html',
   styleUrl: './dashboard-home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,6 +89,9 @@ export class DashboardHomeComponent {
   private readonly auditLogApi = inject(AuditLogService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
+  private readonly styleVariant = inject(StyleVariantService);
+
+  protected readonly isLuminous = computed(() => isModernDashboardStyle(this.styleVariant.variant()));
 
   protected readonly moduleKey = signal<string | null>(
     (this.route.snapshot.data['moduleKey'] as string | undefined) ?? null,
@@ -100,6 +115,27 @@ export class DashboardHomeComponent {
     }
     return userDisplayName(u, this.lang());
   });
+
+  protected readonly primarySection = computed(() => {
+    const secs = this.sections();
+    return secs.find((s) => s.profileKey === 'executive') ?? secs[0] ?? null;
+  });
+
+  protected readonly secondarySection = computed(() => {
+    const secs = this.sections();
+    if (secs.length < 2) {
+      return null;
+    }
+    const primary = this.primarySection();
+    return secs.find((s) => s !== primary) ?? secs[1] ?? null;
+  });
+
+  protected readonly quickActions = [
+    { icon: 'folder_open', labelKey: 'dashboard.lum.quickProject', route: '/app/projects' },
+    { icon: 'receipt_long', labelKey: 'dashboard.lum.quickInvoice', route: '/app/sales/invoices' },
+    { icon: 'person_add', labelKey: 'dashboard.lum.quickStaff', route: '/app/hr/employees' },
+    { icon: 'analytics', labelKey: 'dashboard.lum.quickReports', route: '/app/accounting-reports' },
+  ] as const;
 
   constructor() {
     effect(() => {
@@ -192,6 +228,14 @@ export class DashboardHomeComponent {
 
   protected chartBarHeight(bars: DashboardChartBarDto[], value: number): number {
     return this.chartBarHeightPx(bars, value);
+  }
+
+  protected chartBarHeightPercent(bars: DashboardChartBarDto[], value: number): number {
+    const max = Math.max(...bars.map((b) => b.value), 1);
+    if (value <= 0) {
+      return 4;
+    }
+    return Math.max(8, Math.round((value / max) * 100));
   }
 
   protected chartBarClass(index: number, section: DashboardSectionDto): string {
@@ -344,11 +388,120 @@ export class DashboardHomeComponent {
     return `mtd-stat-card__hint mtd-stat-card__hint--${tone}`;
   }
 
+  protected heroStatusText(section: DashboardSectionDto): string {
+    const pending = section.kpiCards.find(
+      (c) =>
+        c.labelEn.toLowerCase().includes('approv')
+        || c.labelAr.includes('مواف')
+        || c.labelAr.includes('اعتماد'),
+    );
+    if (pending) {
+      return this.i18n.translate('dashboard.lum.heroStatus', { count: pending.value });
+    }
+    return this.sectionSubtitle(section);
+  }
+
   protected badgeClass(tone: DashboardSubLabelTone | null | undefined): string {
     if (!tone) {
       return 'dashboard-home__badge';
     }
     return `dashboard-home__badge dashboard-home__badge--${tone}`;
+  }
+
+  protected lumKpiTone(index: number): LumKpiTone {
+    if (this.styleVariant.variant() === 'emerald') {
+      return 'neutral';
+    }
+    return lumKpiToneByIndex(index);
+  }
+
+  protected kpiCardLimit(): number {
+    return this.styleVariant.variant() === 'emerald' ? 4 : 3;
+  }
+
+  protected lumFinanceKpiTone(index: number): LumKpiTone {
+    return lumFinanceKpiToneByIndex(index);
+  }
+
+  protected lumKpiBadgeTone(card: DashboardKpiCardDto): 'up' | 'down' | null {
+    const badge = this.lumKpiBadge(card);
+    return badge === 'up' || badge === 'down' ? badge : null;
+  }
+
+  protected toLumBars(bars: DashboardChartBarDto[]): LumChartBar[] {
+    return bars.map((bar) => ({ label: this.chartBarLabel(bar), value: bar.value }));
+  }
+
+  protected toGroupedBars(bars: DashboardChartBarDto[], factor = 0.72): LumGroupedBar[] {
+    return bars.map((bar) => ({
+      label: this.chartBarLabel(bar),
+      values: [bar.value * factor, bar.value],
+    }));
+  }
+
+  protected lumKpiBadge(card: DashboardKpiCardDto): string | null {
+    const sub = this.kpiSubLabel(card);
+    if (!sub) {
+      return null;
+    }
+    if (card.subLabelTone === 'danger' || sub.trim().startsWith('-')) {
+      return 'down';
+    }
+    if (card.subLabelTone === 'success' || sub.includes('+')) {
+      return 'up';
+    }
+    return null;
+  }
+
+  protected lumModuleLayout(): 'inventory' | 'finance' | 'hr' | 'default' {
+    const key = this.moduleKey();
+    if (key === 'warehouse') {
+      return 'inventory';
+    }
+    if (key === 'hr') {
+      return 'hr';
+    }
+    if (key === 'accounting' || key === 'treasury' || key === 'reports' || key === 'executive') {
+      return 'finance';
+    }
+    return 'default';
+  }
+
+  protected recentActivityItems(): Array<
+    | { kind: 'log'; id: string; title: string; meta: string; tone: DashboardSubLabelTone; icon: string; badge?: string }
+    | { kind: 'notif'; id: string; title: string; meta: string; tone: DashboardSubLabelTone; icon: string; badge?: string }
+  > {
+    const items: Array<{
+      kind: 'log' | 'notif';
+      id: string;
+      title: string;
+      meta: string;
+      tone: DashboardSubLabelTone;
+      icon: string;
+      badge?: string;
+    }> = [];
+    for (const log of this.activityLogs().slice(0, 3)) {
+      items.push({
+        kind: 'log',
+        id: log.publicId,
+        title: this.activityLogTitle(log),
+        meta: `${this.activityLogUser(log)} · ${this.activityLogTime(log)}`,
+        tone: this.activityLogTone(log.actionType),
+        icon: this.activityLogIcon(log.actionType),
+      });
+    }
+    for (const n of this.notifications().slice(0, 3 - items.length)) {
+      items.push({
+        kind: 'notif',
+        id: n.publicId,
+        title: this.notificationTitle(n),
+        meta: this.notificationTime(n),
+        tone: this.notificationTone(n),
+        icon: this.notificationIcon(n),
+        badge: n.priority >= 3 ? this.i18n.translate('dashboard.lum.badgeUrgent') : undefined,
+      });
+    }
+    return items;
   }
 
   private load(): void {

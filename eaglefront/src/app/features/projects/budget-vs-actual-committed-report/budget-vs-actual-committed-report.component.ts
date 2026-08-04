@@ -12,6 +12,7 @@ import {
   inject,
   signal,
   viewChild,
+  effect,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -45,6 +46,8 @@ import { ProjectsService } from '../../../core/projects/projects.service';
 import { ProjectWorkspaceExportMenuComponent } from '../project-workspace/project-workspace-export-menu/project-workspace-export-menu.component';
 import { bilingualName, workspaceProjectPublicId } from '../project-workspace/project-workspace-tab.util';
 import { projectDisplayName, resolveProjectWorkspaceError } from '../project.util';
+import { ChartThemeService } from '../../../core/dashboard/luminous/chart-theme.service';
+import { StyleVariantService } from '../../../core/theme/style-variant.service';
 
 type ChartJsModule = typeof import('chart.js');
 type ChartInstance = InstanceType<ChartJsModule['Chart']>;
@@ -115,6 +118,8 @@ export class BudgetVsActualCommittedReportComponent {
   private readonly currencyLookup = inject(CurrencyLookupService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly injector = inject(Injector);
+  private readonly chartTheme = inject(ChartThemeService);
+  private readonly styleVariant = inject(StyleVariantService);
 
   private readonly monthlyChartCanvas = viewChild<ElementRef<HTMLCanvasElement>>('monthlyChartCanvas');
   private readonly donutChartCanvas = viewChild<ElementRef<HTMLCanvasElement>>('donutChartCanvas');
@@ -259,6 +264,14 @@ export class BudgetVsActualCommittedReportComponent {
     this.destroyRef.onDestroy(() => {
       this.monthlyChart?.destroy();
       this.donutChart?.destroy();
+    });
+
+    effect(() => {
+      this.styleVariant.variant();
+      this.i18n.lang();
+      if (this.summary()) {
+        this.scheduleCharts();
+      }
     });
 
     this.currencyLookup
@@ -433,30 +446,29 @@ export class BudgetVsActualCommittedReportComponent {
         labels: buckets.map((bucket) => bucket.label),
         datasets: [
           {
-            label: this.i18n.translate('budgetVsActualReport.chartBudget'),
-            data: budgetData,
-            backgroundColor: '#e3e2e6',
-            borderRadius: 4,
+            ...this.chartTheme.barDataset(
+              budgetData,
+              2,
+              this.i18n.translate('budgetVsActualReport.chartBudget'),
+            ),
             stack: 'stack',
           },
           {
-            label: this.i18n.translate('budgetVsActualReport.chartActual'),
-            data: actualData,
-            backgroundColor: '#00091b',
-            borderRadius: 4,
+            ...this.chartTheme.barDataset(
+              actualData,
+              0,
+              this.i18n.translate('budgetVsActualReport.chartActual'),
+            ),
             stack: 'stack',
           },
         ],
       },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
+      options: this.chartTheme.stackedBarOptions({
         scales: {
-          x: { stacked: true, grid: { display: false } },
-          y: { stacked: true, beginAtZero: true, grid: { color: '#ebeef0' } },
+          x: { stacked: true, grid: { display: false }, ticks: { color: this.chartTheme.surfaceVariant() } },
+          y: { stacked: true, beginAtZero: true, grid: { color: this.chartTheme.gridColor() }, ticks: { color: this.chartTheme.surfaceVariant() } },
         },
-        plugins: { legend: { position: 'bottom' } },
-      },
+      }),
     });
   }
 
@@ -474,20 +486,12 @@ export class BudgetVsActualCommittedReportComponent {
       type: 'doughnut',
       data: {
         labels: rows.map((row) => row.categoryLabel),
-        datasets: [
-          {
-            data: rows.map((row) => row.line.plannedAmount),
-            backgroundColor: ['#00091b', '#555f71', '#74777f', '#aec7f5', '#86a0cd', '#c4c6cf'],
-            borderWidth: 0,
-          },
-        ],
+        datasets: [this.chartTheme.doughnutDataset(rows.map((row) => row.line.plannedAmount))],
       },
       options: {
-        responsive: true,
-        maintainAspectRatio: false,
+        ...this.chartTheme.doughnutOptions({ plugins: { legend: { display: false } } }),
         cutout: '72%',
-        plugins: { legend: { display: false } },
-      },
+      } as import('chart.js').ChartOptions<'doughnut'>,
     });
   }
 }

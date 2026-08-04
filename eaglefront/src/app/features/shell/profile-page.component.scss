@@ -89,6 +89,35 @@
   margin-bottom: var(--space-lg);
 }
 
+.profile-card--appearance {
+  margin-bottom: var(--space-lg);
+}
+
+.profile-appearance__desc {
+  margin: 0 0 var(--space-md);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.profile-appearance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg);
+}
+
+.profile-appearance__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  min-width: min(100%, 16rem);
+}
+
+.profile-appearance__label {
+  font: var(--font-label-md);
+  color: var(--color-on-surface-variant);
+}
+
 .profile-card__section-title {
   display: flex;
   align-items: center;

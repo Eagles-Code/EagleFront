@@ -41,8 +41,9 @@ export class ChatPopupComponent {
     effect(() => {
       const popup = this.popup();
       const count = popup.messages.length;
+      const lastBody = popup.messages.at(-1)?.body;
       if (count > 0) {
-        queueMicrotask(() => this.scrollToBottom());
+        this.scrollToBottom();
       }
     });
   }
@@ -123,9 +124,13 @@ export class ChatPopupComponent {
   }
 
   private scrollToBottom(): void {
-    const el = this.messagesEl()?.nativeElement;
-    if (el) {
-      el.scrollTop = el.scrollHeight;
-    }
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const el = this.messagesEl()?.nativeElement;
+        if (el) {
+          el.scrollTop = el.scrollHeight;
+        }
+      });
+    });
   }
 }

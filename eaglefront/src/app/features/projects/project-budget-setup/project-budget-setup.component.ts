@@ -12,6 +12,7 @@ import {
   inject,
   signal,
   viewChild,
+  effect,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -46,6 +47,8 @@ import { ProjectsService } from '../../../core/projects/projects.service';
 import { ToastService } from '../../../core/ui/toast.service';
 import { projectDisplayName, resolveProjectWorkspaceError } from '../project.util';
 import { bilingualName, workspaceProjectPublicId } from '../project-workspace/project-workspace-tab.util';
+import { ChartThemeService } from '../../../core/dashboard/luminous/chart-theme.service';
+import { StyleVariantService } from '../../../core/theme/style-variant.service';
 
 type ChartJsModule = typeof import('chart.js');
 type ChartInstance = InstanceType<ChartJsModule['Chart']>;
@@ -104,6 +107,8 @@ export class ProjectBudgetSetupComponent {
   private readonly currencyLookup = inject(CurrencyLookupService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly injector = inject(Injector);
+  private readonly chartTheme = inject(ChartThemeService);
+  private readonly styleVariant = inject(StyleVariantService);
 
   private readonly barChartCanvas = viewChild<ElementRef<HTMLCanvasElement>>('barChartCanvas');
   private barChart: ChartInstance | null = null;
@@ -171,6 +176,15 @@ export class ProjectBudgetSetupComponent {
 
   constructor() {
     this.destroyRef.onDestroy(() => this.barChart?.destroy());
+
+    effect(() => {
+      this.styleVariant.variant();
+      this.i18n.lang();
+      if (this.totalEstimated() > 0) {
+        this.scheduleChart();
+      }
+    });
+
     this.currencyLookup
       .getLookup()
       .pipe(
@@ -528,16 +542,12 @@ export class ProjectBudgetSetupComponent {
         datasets: [
           {
             data: [this.materialsTotal(), this.laborTotal(), this.subcontractTotal(), this.equipmentTotal()],
-            backgroundColor: ['#465f87', '#00091b', '#555f71', '#002045'],
+            backgroundColor: this.chartTheme.palette(4),
+            borderRadius: 6,
           },
         ],
       },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: { y: { beginAtZero: true } },
-      },
+      options: this.chartTheme.barOptions({ plugins: { legend: { display: false } } }),
     });
   }
 }

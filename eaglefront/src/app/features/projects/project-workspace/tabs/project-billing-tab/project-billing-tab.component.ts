@@ -13,6 +13,7 @@ import {
   inject,
   signal,
   viewChild,
+  effect,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -48,6 +49,8 @@ import {
   positiveAmountValidator,
   requiredNonEmptyGuidValidator,
 } from '../../project-workspace-form.util';
+import { ChartThemeService } from '../../../../../core/dashboard/luminous/chart-theme.service';
+import { StyleVariantService } from '../../../../../core/theme/style-variant.service';
 
 type ChartJsModule = typeof import('chart.js');
 type ChartInstance = InstanceType<ChartJsModule['Chart']>;
@@ -72,6 +75,8 @@ export class ProjectBillingTabComponent {
   private readonly unitsApi = inject(UnitsService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly injector = inject(Injector);
+  private readonly chartTheme = inject(ChartThemeService);
+  private readonly styleVariant = inject(StyleVariantService);
 
   private readonly earningsChartCanvas = viewChild<ElementRef<HTMLCanvasElement>>('earningsChartCanvas');
   private readonly paymentChartCanvas = viewChild<ElementRef<HTMLCanvasElement>>('paymentChartCanvas');
@@ -167,6 +172,15 @@ export class ProjectBillingTabComponent {
       this.earningsChart?.destroy();
       this.paymentChart?.destroy();
     });
+
+    effect(() => {
+      this.styleVariant.variant();
+      this.i18n.lang();
+      if (this.rows().length > 0) {
+        this.scheduleCharts();
+      }
+    });
+
     this.load();
   }
 
@@ -366,18 +380,14 @@ export class ProjectBillingTabComponent {
         data: {
           labels: earnings.map(([period]) => period),
           datasets: [
-            {
-              label: this.i18n.translate('projectWorkspace.billingEarningsChart'),
-              data: earnings.map(([, amount]) => amount),
-              backgroundColor: '#1a365d',
-            },
+            this.chartTheme.barDataset(
+              earnings.map(([, amount]) => amount),
+              0,
+              this.i18n.translate('projectWorkspace.billingEarningsChart'),
+            ),
           ],
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: { y: { beginAtZero: true } },
-        },
+        options: this.chartTheme.barOptions(),
       });
     }
 
@@ -392,17 +402,10 @@ export class ProjectBillingTabComponent {
             this.i18n.translate('projectWorkspace.paymentOverdue'),
           ],
           datasets: [
-            {
-              data: [breakdown.paid, breakdown.pending, breakdown.overdue],
-              backgroundColor: ['#166534', '#92400e', '#ba1a1a'],
-            },
+            this.chartTheme.doughnutDataset([breakdown.paid, breakdown.pending, breakdown.overdue]),
           ],
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-        },
+        options: this.chartTheme.doughnutOptions({ plugins: { legend: { display: false } } }),
       });
     }
   }

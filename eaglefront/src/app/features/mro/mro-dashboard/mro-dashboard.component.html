@@ -1,4 +1,92 @@
-<div class="mro-dash-page">    @if (hasViewPermission()) {
+@if (isLuminous()) {
+  <div class="lum-dash mro-dash-page">
+    @if (hasViewPermission()) {
+      <header class="lum-dash-hero">
+        <div>
+          <h1 class="lum-dash-hero__title">{{ 'mroDashboard.pageTitle' | translate }}</h1>
+          <p class="lum-dash-hero__sub">{{ 'mroDashboard.pageDescription' | translate }}</p>
+        </div>
+        <a routerLink="/app/mro/teardown-orders/new" class="lum-dash-btn lum-dash-btn--primary">
+          <span class="material-symbols-outlined" translate="no">add_circle</span>
+          {{ 'mroDashboard.newOrder' | translate }}
+        </a>
+      </header>
+      @if (loading()) {
+        <p class="lum-loading">{{ 'mroDashboard.loading' | translate }}</p>
+      } @else {
+        <section class="lum-dash-kpis">
+          <app-lum-kpi-card
+            [label]="'mroDashboard.statOpenOrders' | translate"
+            [value]="openOrdersCount() + ''"
+            icon="build"
+            [tone]="lumKpiTone(0)"
+          />
+          <app-lum-kpi-card
+            [label]="'mroDashboard.statAvgAging' | translate"
+            [value]="(avgAgingDays() | number: '1.1-1') ?? '—'"
+            icon="schedule"
+            [tone]="lumKpiTone(1)"
+          />
+          <app-lum-kpi-card
+            [label]="'mroDashboard.statClosedToday' | translate"
+            [value]="closedTodayCount() + ''"
+            icon="task_alt"
+            [tone]="lumKpiTone(2)"
+          />
+        </section>
+
+        <div class="lum-dash-grid-2">
+          <section class="lum-panel">
+            <header class="lum-panel__head">
+              <h3>{{ 'mroDashboard.agingTitle' | translate }}</h3>
+            </header>
+            <app-lum-bar-chart [bars]="agingBars()" [ariaLabel]="'mroDashboard.agingTitle' | translate" />
+          </section>
+          <section class="lum-panel lum-panel--accent">
+            <header class="lum-panel__head">
+              <h3>{{ 'mroDashboard.alertTitle' | translate }}</h3>
+            </header>
+            <p>{{ 'mroDashboard.alertBody' | translate }}</p>
+            <a routerLink="/app/mro/disassembled-parts" class="lum-dash-btn lum-dash-btn--ghost">{{ 'mroDashboard.viewInventory' | translate }}</a>
+          </section>
+        </div>
+
+        <section class="lum-table-panel">
+          <header class="lum-panel__head">
+            <h3>{{ 'mroDashboard.recentTitle' | translate }}</h3>
+            <a routerLink="/app/mro/teardown-orders">{{ 'mroDashboard.viewAll' | translate }}</a>
+          </header>
+          <div class="mtd-table-scroll">
+            <table class="mtd-table">
+              <thead>
+                <tr>
+                  <th>{{ 'mroDashboard.colOrder' | translate }}</th>
+                  <th>{{ 'mroDashboard.colAsset' | translate }}</th>
+                  <th>{{ 'mroDashboard.colStatus' | translate }}</th>
+                  <th>{{ 'mroDashboard.colDate' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of recentRows(); track row.publicId) {
+                  <tr>
+                    <td><a [routerLink]="['/app/mro/teardown-orders', row.publicId]">#{{ row.documentNo }}</a></td>
+                    <td>{{ row.parentSerialNo }}</td>
+                    <td><span class="mro-badge" [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span></td>
+                    <td>{{ formatDate(row.createdAt) }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="4">{{ 'mroDashboard.emptyRecent' | translate }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    }
+  </div>
+} @else {
+<div class="mro-dash-page">
+    @if (hasViewPermission()) {
     <header class="mro-dash-header">
       <div>
         <h1 class="mro-dash-title">{{ 'mroDashboard.pageTitle' | translate }}</h1>
@@ -79,3 +167,4 @@
     }
   }
 </div>
+}

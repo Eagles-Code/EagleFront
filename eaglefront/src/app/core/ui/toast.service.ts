@@ -53,7 +53,7 @@ export class ToastService {
     if (!this.canShow()) {
       return;
     }
-    const { body, ...rest } = options ?? {};
+    const { body, id, ...rest } = options ?? {};
     if (body) {
       this.show(message, body, rest.duration ?? DEFAULT_TRANSIENT_MESSAGE_MS);
       return;
@@ -62,6 +62,7 @@ export class ToastService {
       duration: DEFAULT_TRANSIENT_MESSAGE_MS,
       dismissible: true,
       ...rest,
+      ...(id ? { id } : {}),
     });
   }
 
@@ -69,7 +70,7 @@ export class ToastService {
     if (!this.canShow()) {
       return;
     }
-    const { body, ...rest } = options ?? {};
+    const { body, id, ...rest } = options ?? {};
     if (body) {
       this.hotToast.error(message, {
         duration: rest.duration ?? DEFAULT_TRANSIENT_MESSAGE_MS,
@@ -78,6 +79,7 @@ export class ToastService {
           children: [{ options: { message: body, type: 'blank' } }],
         },
         ...rest,
+        ...(id ? { id } : {}),
       });
       return;
     }
@@ -85,6 +87,7 @@ export class ToastService {
       duration: DEFAULT_TRANSIENT_MESSAGE_MS,
       dismissible: true,
       ...rest,
+      ...(id ? { id } : {}),
     });
   }
 
@@ -130,5 +133,10 @@ export class ToastService {
       return;
     }
     this.hotToast.close(id);
+  }
+
+  /** Closes every visible toast (use before showing a fresh success/error). */
+  dismissAll(): void {
+    this.dismiss();
   }
 }

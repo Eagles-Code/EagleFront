@@ -11,6 +11,7 @@ import { permissionsMatch } from '../permissions/permission-catalog';
 import { jwtHasRole } from './jwt-roles.util';
 import { jwtHasPermission } from './jwt-permissions.util';
 import { normalizeCurrentUser } from '../identity/normalize-current-user';
+import { AppearanceService } from '../theme/appearance.service';
 import type { CurrentUser, LoginRequest, LoginResponseData, PasswordResetRequest } from '../models/identity.model';
 
 @Injectable({ providedIn: 'root' })
@@ -22,6 +23,7 @@ export class AuthService {
   private readonly tokenStore = inject(TokenStore);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly i18n = inject(I18nService);
+  private readonly appearance = inject(AppearanceService);
 
   private readonly userSignal = signal<CurrentUser | null>(null);
   readonly user = this.userSignal.asReadonly();
@@ -42,6 +44,7 @@ export class AuthService {
       const user = normalizeCurrentUser(JSON.parse(json) as CurrentUser);
       this.userSignal.set(user);
       this.applyDocumentLocale(user);
+      this.appearance.applyForUser(user.publicId, user.systemUiPreferences?.uiStyleVariant);
     } catch {
       this.tokenStore.clearSession();
       this.userSignal.set(null);
@@ -89,6 +92,7 @@ export class AuthService {
         this.userSignal.set(user);
         this.tokenStore.setUserSnapshotJson(JSON.stringify(user));
         this.applyDocumentLocale(user);
+        this.appearance.applyForUser(user.publicId, user.systemUiPreferences?.uiStyleVariant);
       }),
     );
   }

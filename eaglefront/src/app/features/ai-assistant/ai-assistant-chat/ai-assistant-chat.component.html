@@ -1,0 +1,131 @@
+<div
+  class="ai-chat"
+  [class.ai-chat--embedded]="embedded()"
+  [class.ai-chat--dock-left]="embedded() && dockAnchor() === 'left'"
+  [class.ai-chat--dock-right]="embedded() && dockAnchor() === 'right'"
+  [attr.data-locale]="i18n.lang()"
+>
+  <aside class="ai-chat__sidebar">
+    <div class="ai-chat__sidebar-head">
+      <h2 class="title-sm">{{ 'aiAssistant.history' | translate }}</h2>
+      <button
+        type="button"
+        class="ai-chat__new-btn"
+        (click)="startNewConversation()"
+        [attr.aria-label]="'aiAssistant.newConversation' | translate"
+        [attr.title]="'aiAssistant.newConversation' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">add</span>
+        <span class="ai-chat__new-btn-label">{{ 'aiAssistant.newConversation' | translate }}</span>
+      </button>
+    </div>
+    <ul class="ai-chat__conv-list">
+      @for (c of conversations(); track c.publicId) {
+        <li>
+          <button
+            type="button"
+            class="ai-chat__conv-item"
+            [class.is-active]="c.publicId === activeConversationId()"
+            (click)="selectConversation(c.publicId)"
+          >
+            <span class="ai-chat__conv-title">{{ c.title }}</span>
+            @if (c.lastMessagePreview) {
+              <span class="ai-chat__conv-preview">{{ c.lastMessagePreview }}</span>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  </aside>
+
+  <section class="ai-chat__main">
+    <header class="ai-chat__header">
+      <div class="ai-chat__header-text">
+        <h1 class="title-md">{{ 'aiAssistant.title' | translate }}</h1>
+        <p class="body-sm muted">{{ 'aiAssistant.subtitle' | translate }}</p>
+      </div>
+      <div class="ai-chat__header-actions">
+        @if (!embedded()) {
+          <a
+            routerLink="/app/assistant"
+            class="ai-chat__icon-btn"
+            [attr.aria-label]="'aiAssistant.openFull' | translate"
+            [attr.title]="'aiAssistant.openFull' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">open_in_new</span>
+          </a>
+        }
+        <button
+          type="button"
+          class="ai-chat__icon-btn ai-chat__icon-btn--danger"
+          (click)="deleteActiveConversation()"
+          [disabled]="!activeConversationId()"
+          [attr.aria-label]="'aiAssistant.deleteConversation' | translate"
+          [attr.title]="'aiAssistant.deleteConversation' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">delete</span>
+        </button>
+        @if (embedded()) {
+          <button
+            type="button"
+            class="ai-chat__icon-btn"
+            (click)="closed.emit()"
+            [attr.aria-label]="'aiAssistant.close' | translate"
+            [attr.title]="'aiAssistant.close' | translate"
+          >
+            <span class="material-symbols-outlined" translate="no">close</span>
+          </button>
+        }
+      </div>
+    </header>
+
+    <div class="ai-chat__body">
+      @if (error()) {
+        <p class="ai-chat__error" role="alert">{{ error() }}</p>
+      }
+      @if (toolStatus()) {
+        <p class="ai-chat__tool-status">{{ toolStatus() }}</p>
+      }
+
+      <div #scrollHost class="ai-chat__messages">
+      @if (loading() && lines().length === 0) {
+        <p class="muted">{{ 'aiAssistant.streaming' | translate }}</p>
+      } @else if (lines().length === 0) {
+        <p class="muted">{{ 'aiAssistant.empty' | translate }}</p>
+      } @else {
+        @for (line of lines(); track line.id) {
+          <article class="ai-chat__bubble" [class.ai-chat__bubble--user]="line.role === 'user'">
+            <div class="ai-chat__bubble-inner" [innerHTML]="formatContent(line.content)"></div>
+            @if (line.streaming) {
+              <span class="ai-chat__cursor" aria-hidden="true">▍</span>
+            }
+          </article>
+        }
+      }
+    </div>
+    </div>
+
+    <footer class="ai-chat__composer">
+      <textarea
+        #composerInput
+        class="ai-chat__input"
+        rows="2"
+        [value]="composer()"
+        (input)="onComposerInput($event)"
+        (keydown)="onKeydown($event)"
+        [attr.placeholder]="'aiAssistant.placeholder' | translate"
+        [disabled]="streaming()"
+      ></textarea>
+      <button
+        type="button"
+        class="ai-chat__send-btn"
+        (click)="send()"
+        [disabled]="streaming() || !composer().trim()"
+        [attr.aria-label]="'aiAssistant.send' | translate"
+        [attr.title]="'aiAssistant.send' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">send</span>
+      </button>
+    </footer>
+  </section>
+</div>

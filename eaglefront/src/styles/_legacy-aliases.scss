@@ -119,9 +119,11 @@ a.bm-btn--primary {
   @include eagle-stat-card;
 }
 
-.bm-stat-card--accent {
-  border: 1px solid var(--color-primary);
-  background: var(--color-primary);
+.bm-stat-card--accent,
+.surface-card.bm-stat-card--accent {
+  border-color: color-mix(in srgb, var(--color-primary) 72%, transparent);
+  background: var(--color-accent-fill, var(--color-primary));
+  color: var(--color-accent-fill-fg, var(--color-on-primary));
 }
 
 .bm-stat-card__icon {
@@ -147,15 +149,15 @@ a.bm-btn--primary {
 
 .bm-stat-card--accent .bm-stat-card__label,
 .bm-stat-card--accent .bm-stat-card__hint {
-  color: color-mix(in srgb, var(--color-on-primary) 86%, transparent);
+  color: color-mix(in srgb, var(--color-accent-fill-fg, var(--color-on-primary)) 86%, transparent);
 }
 
 .bm-stat-card--accent strong {
-  color: var(--color-on-primary);
+  color: var(--color-accent-fill-fg, var(--color-on-primary));
 }
 
 .bm-stat-card--accent .bm-stat-card__icon {
-  color: color-mix(in srgb, var(--color-on-primary) 20%, transparent);
+  color: color-mix(in srgb, var(--color-accent-fill-fg, var(--color-on-primary)) 20%, transparent);
 }
 
 .bm-table-card {

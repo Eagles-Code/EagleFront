@@ -1,3 +1,91 @@
+@if (isLuminous()) {
+  <div class="lum-dash ess-page">
+    @if (loading()) {
+      <p class="lum-loading">{{ 'ess.loading' | translate }}</p>
+    } @else if (loadError()) {
+      <p class="lum-empty ess-state--error">{{ 'ess.errorLoad' | translate }}</p>
+    } @else if (dash(); as d) {
+      <header class="lum-dash-hero">
+        <div>
+          <h1 class="lum-dash-hero__title">{{ 'ess.greeting' | translate }}, {{ employeeName(d) || ('ess.guest' | translate) }}</h1>
+          <p class="lum-dash-hero__sub">{{ greetingSubKey(d) | translate: { count: d.todayUpdatesCount } }}</p>
+        </div>
+        <a routerLink="/app/hr/requests/new" class="lum-dash-btn lum-dash-btn--primary">{{ 'ess.addRequest' | translate }}</a>
+      </header>
+
+      <section class="lum-dash-kpis">
+        <app-lum-kpi-card
+          [label]="'ess.leaveBalance' | translate"
+          [value]="(d.primaryLeaveBalance?.availableDays ?? '—') + ''"
+          [hint]="('ess.usedDays' | translate: { count: d.primaryLeaveBalance?.usedDays ?? 0 }) + ' · ' + ('ess.totalDays' | translate: { count: d.primaryLeaveBalance?.totalDays ?? 0 })"
+          icon="event_available"
+          tone="purple"
+        />
+        <app-lum-kpi-card
+          [label]="'ess.attendanceMonth' | translate"
+          [value]="d.attendanceMonth.percentage + '%'"
+          [hint]="('ess.presentDays' | translate) + ': ' + d.attendanceMonth.presentDays"
+          [badge]="d.attendanceMonth.percentageChange != null ? d.attendanceMonth.percentageChange + '%' : null"
+          [badgeTone]="d.attendanceMonth.percentageChange != null && d.attendanceMonth.percentageChange >= 0 ? 'up' : 'down'"
+          icon="schedule"
+          tone="teal"
+        />
+      </section>
+
+      <div class="lum-dash-bottom">
+        <section class="lum-table-panel">
+          <header class="lum-panel__head">
+            <h3>{{ 'ess.recentRequests' | translate }}</h3>
+            <a routerLink="/app/hr/requests">{{ 'ess.viewAll' | translate }}</a>
+          </header>
+          @if (d.recentRequests.length === 0) {
+            <p class="lum-empty">{{ 'ess.noRequests' | translate }}</p>
+          } @else {
+            <div class="mtd-table-scroll">
+              <table class="mtd-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'ess.colRequestType' | translate }}</th>
+                    <th>{{ 'ess.colSubmittedAt' | translate }}</th>
+                    <th>{{ 'ess.colStatus' | translate }}</th>
+                    <th>{{ 'ess.colAction' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of d.recentRequests; track row.publicId) {
+                    <tr>
+                      <td>{{ requestTypeLabel(row) }}</td>
+                      <td>{{ formatDate(row.submittedAt) }}</td>
+                      <td><span [class]="requestStatusClass(row)">{{ requestStatusLabel(row) }}</span></td>
+                      <td><a [routerLink]="requestDetailLink(row)">{{ 'ess.viewAll' | translate }}</a></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+
+        <section class="lum-panel">
+          <header class="lum-panel__head">
+            <h3>{{ 'ess.hrUpdates' | translate }}</h3>
+          </header>
+          @if (d.announcements.length === 0) {
+            <p class="lum-empty">{{ 'ess.noAnnouncements' | translate }}</p>
+          } @else {
+            @for (item of d.announcements; track item.publicId) {
+              <article class="lum-activity-item">
+                <strong>{{ announcementTitle(item) }}</strong>
+                <span>{{ formatRelativeTime(item.publishedAt) }}</span>
+                <p>{{ announcementBody(item) }}</p>
+              </article>
+            }
+          }
+        </section>
+      </div>
+    }
+  </div>
+} @else {
 <div class="prm-page ess-page">
   @if (loading()) {
     <p class="ess-state">{{ 'ess.loading' | translate }}</p>
@@ -175,3 +263,4 @@
     </div>
   }
 </div>
+}

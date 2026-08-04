@@ -1,5 +1,6 @@
-<div class="msd-page mpo-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
-    <header class="msd-masthead mpo-masthead">
+<div class="msd-page mpo-page" [class.lum-dash]="isLuminous()" [attr.data-locale]="i18n.lang()">
+    @if (hasViewPermission()) {
+    <header [class.lum-dash-hero]="isLuminous()" [class.msd-masthead]="!isLuminous()" [class.mpo-masthead]="!isLuminous()">
       <div>
         <p class="mpo-masthead__breadcrumb">{{ 'inventoryMrpShortageDashboard.breadcrumb' | translate }}</p>
         <h1 class="mpo-masthead__title">{{ 'inventoryMrpShortageDashboard.pageTitle' | translate }}</h1>
@@ -77,6 +78,22 @@
       </div>
 
       <div class="msd-kpis">
+        @if (isLuminous()) {
+          <app-lum-kpi-card
+            [label]="'inventoryMrpShortageDashboard.kpiTotalShortages' | translate"
+            [value]="((dashboard()?.summary?.totalShortages ?? 0) | number: '2.0-0') ?? '—'"
+            [hint]="'inventoryMrpShortageDashboard.kpiTotalHint' | translate"
+            icon="inventory_2"
+            tone="purple"
+          />
+          <app-lum-kpi-card
+            [label]="'inventoryMrpShortageDashboard.kpiCriticalZero' | translate"
+            [value]="((dashboard()?.summary?.criticalZeroCount ?? 0) | number: '2.0-0') ?? '—'"
+            [hint]="'inventoryMrpShortageDashboard.kpiCriticalHint' | translate"
+            icon="warning"
+            tone="teal"
+          />
+        } @else {
         <article class="msd-kpi msd-kpi--total">
           <span class="msd-kpi__label">{{ 'inventoryMrpShortageDashboard.kpiTotalShortages' | translate }}</span>
           <div class="msd-kpi__body">
@@ -91,6 +108,7 @@
             <span class="msd-kpi__hint">{{ 'inventoryMrpShortageDashboard.kpiCriticalHint' | translate }}</span>
           </div>
         </article>
+        }
       </div>
     </section>
 
@@ -224,7 +242,10 @@
             </div>
             <span class="material-symbols-outlined msd-panel__icon" translate="no">trending_up</span>
           </div>
-          <div class="msd-forecast-chart" role="img" [attr.aria-label]="'inventoryMrpShortageDashboard.forecastTitle' | translate">
+          <div [class.msd-forecast-chart]="!isLuminous()" role="img" [attr.aria-label]="'inventoryMrpShortageDashboard.forecastTitle' | translate">
+            @if (isLuminous()) {
+              <app-lum-bar-chart [bars]="forecastBars()" [ariaLabel]="'inventoryMrpShortageDashboard.forecastTitle' | translate" />
+            } @else {
             @for (point of dashboard()?.weeklyForecast ?? []; track point.date) {
               <div class="msd-forecast-bar-wrap">
                 <span class="msd-forecast-bar__value">{{ point.shortageQty | number: '1.0-0' }}</span>
@@ -235,6 +256,7 @@
                 ></span>
                 <span class="msd-forecast-bar__label">{{ dayLabel(i18n, point) }}</span>
               </div>
+            }
             }
           </div>
         </article>

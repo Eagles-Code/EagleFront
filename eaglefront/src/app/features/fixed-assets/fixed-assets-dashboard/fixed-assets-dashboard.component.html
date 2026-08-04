@@ -1,4 +1,94 @@
-<div class="fa-page">    @if (hasViewPermission()) {
+@if (isLuminous()) {
+  <div class="lum-dash fa-page">
+    @if (hasViewPermission()) {
+      <header class="lum-dash-hero">
+        <div>
+          <h1 class="lum-dash-hero__title">{{ 'fixedAssets.dashboard.pageTitle' | translate }}</h1>
+          <p class="lum-dash-hero__sub">{{ 'fixedAssets.dashboard.pageDescription' | translate }}</p>
+        </div>
+        <div class="lum-dash-hero__actions">
+          <a class="lum-dash-btn lum-dash-btn--ghost" routerLink="/app/fixed-assets/register">{{ 'fixedAssets.nav.register' | translate }}</a>
+          <a class="lum-dash-btn lum-dash-btn--ghost" routerLink="/app/fixed-assets/categories">{{ 'fixedAssets.nav.categories' | translate }}</a>
+          <a class="lum-dash-btn lum-dash-btn--primary" routerLink="/app/fixed-assets/depreciation">{{ 'fixedAssets.nav.depreciationRun' | translate }}</a>
+        </div>
+      </header>
+      @if (loading()) {
+        <p class="lum-loading">{{ 'fixedAssets.common.loading' | translate }}</p>
+      } @else if (dashboard(); as d) {
+        <section class="lum-finance-kpis">
+          <app-lum-kpi-card
+            [label]="'fixedAssets.dashboard.statTotalAssets' | translate"
+            [value]="d.totalAssets + ''"
+            icon="inventory_2"
+            tone="purple"
+          />
+          <app-lum-kpi-card
+            [label]="'fixedAssets.dashboard.statActive' | translate"
+            [value]="d.activeAssets + ''"
+            icon="check_circle"
+            tone="teal"
+          />
+          <app-lum-kpi-card
+            [label]="'fixedAssets.dashboard.statDraft' | translate"
+            [value]="d.draftAssets + ''"
+            icon="edit_note"
+            tone="neutral"
+          />
+          <app-lum-kpi-card
+            [label]="'fixedAssets.dashboard.statBookValue' | translate"
+            [value]="formatMoney(d.totalBookValue)"
+            icon="account_balance"
+            tone="indigo"
+          />
+          <app-lum-kpi-card
+            [label]="'fixedAssets.dashboard.statAccumulated' | translate"
+            [value]="formatMoney(d.totalAccumulatedDepreciation)"
+            icon="trending_down"
+            tone="neutral"
+          />
+          <app-lum-kpi-card
+            [label]="'fixedAssets.dashboard.statDisposed' | translate"
+            [value]="d.disposedAssets + ''"
+            icon="delete_forever"
+            tone="teal"
+          />
+        </section>
+
+        <section class="lum-table-panel">
+          <header class="lum-panel__head">
+            <h3>{{ 'fixedAssets.dashboard.byCategory' | translate }}</h3>
+          </header>
+          <div class="mtd-table-scroll">
+            <table class="mtd-table">
+              <thead>
+                <tr>
+                  <th>{{ 'fixedAssets.common.category' | translate }}</th>
+                  <th>{{ 'fixedAssets.depreciationRun.assetCount' | translate }}</th>
+                  <th>{{ 'fixedAssets.common.bookValue' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @if (!d.byCategory.length) {
+                  <tr><td colspan="3">—</td></tr>
+                } @else {
+                  @for (slice of d.byCategory; track slice.categoryPublicId) {
+                    <tr>
+                      <td>{{ categoryName(slice.categoryNameAr, slice.categoryNameEn) }}</td>
+                      <td>{{ slice.assetCount }}</td>
+                      <td>{{ formatMoney(slice.bookValue) }}</td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    }
+  </div>
+} @else {
+<div class="fa-page">
+    @if (hasViewPermission()) {
     <header class="fa-masthead">
       <div class="fa-masthead__intro">
         <h1 class="fa-title">{{ 'fixedAssets.dashboard.pageTitle' | translate }}</h1>
@@ -93,3 +183,4 @@
     }
   }
 </div>
+}

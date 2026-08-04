@@ -96,35 +96,24 @@
 
     <section class="hsh-settings-card">
       <div class="hsh-settings-card__head">
-        <h2>{{ 'hrSettingsOvertime.loanTitle' | translate }}</h2>
+        <h2>{{ 'hrSettingsExtra.overtimeExtraTitle' | translate }}</h2>
       </div>
       <div class="hsh-settings-card__body hsh-settings-grid">
-        <div class="hsh-loan-card">
-          <span class="material-symbols-outlined" translate="no">verified_user</span>
-          <span class="hsh-field-row__label">{{ 'hrSettingsOvertime.minService' | translate }}</span>
-          <div class="hsh-field-row__control">
-            <input type="number" class="hsh-input-num" formControlName="minServiceMonths" [readonly]="!canEdit()" />
-            <span class="hsh-unit">{{ 'hrSettingsOvertime.months' | translate }}</span>
-          </div>
+        <div class="hsh-field-stack">
+          <span class="hsh-field-stack__label">{{ 'hrSettingsExtra.overtimeMinMinutes' | translate }}</span>
+          <input type="number" class="hsh-input" formControlName="overtimeMinMinutes" [readonly]="!canEdit()" />
         </div>
-        <div class="hsh-loan-card">
-          <span class="material-symbols-outlined" translate="no">payments</span>
-          <span class="hsh-field-row__label">{{ 'hrSettingsOvertime.maxMultiplier' | translate }}</span>
-          <div class="hsh-field-row__control">
-            <input type="number" step="0.1" class="hsh-input-num" formControlName="maxMultiplier" [readonly]="!canEdit()" />
-            <span class="hsh-unit">×</span>
-          </div>
+        <div class="hsh-field-stack">
+          <span class="hsh-field-stack__label">{{ 'hrSettingsExtra.overtimeCalculationBase' | translate }}</span>
+          <select class="hsh-select hsh-input" formControlName="overtimeCalculationBase" [disabled]="!canEdit()">
+            <option value="basicsalary">{{ 'hrSettingsExtra.overtimeBaseBasic' | translate }}</option>
+            <option value="grosssalary">{{ 'hrSettingsExtra.overtimeBaseGross' | translate }}</option>
+          </select>
         </div>
-        <div class="hsh-loan-toggle">
-          <div>
-            <strong>{{ 'hrSettingsOvertime.multipleLoans' | translate }}</strong>
-            <p class="hsh-muted">{{ 'hrSettingsOvertime.multipleLoansHint' | translate }}</p>
-          </div>
-          <label class="app-switch">
-            <input type="checkbox" class="app-switch__input" formControlName="allowMultipleActiveLoans" [disabled]="!canEdit()" />
-            <span class="app-switch__track"></span>
-          </label>
-        </div>
+        <label class="app-checkbox hsh-field-stack">
+          <input type="checkbox" formControlName="overtimeApprovalRequired" [disabled]="!canEdit()" />
+          <span>{{ 'hrSettingsExtra.overtimeApprovalRequired' | translate }}</span>
+        </label>
       </div>
     </section>
 

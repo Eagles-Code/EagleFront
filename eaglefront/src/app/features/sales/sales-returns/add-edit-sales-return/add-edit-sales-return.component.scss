@@ -57,7 +57,7 @@
   strong {
     display: block;
     font-family: var(--font-family-mono, monospace);
-    color: #002045;
+    color: var(--color-primary);
   }
 
   span {
@@ -161,7 +161,7 @@
 }
 
 .srf-summary-card {
-  background: #002045;
+  background: var(--color-primary);
   color: #fff;
   border-radius: var(--radius-lg, 0.5rem);
   padding: var(--space-lg);

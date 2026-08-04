@@ -1,122 +1,169 @@
-<div class="rep-page ss-page" [attr.data-locale]="i18n.lang()">
-  <header class="rep-masthead">
-    <div>
-      <h1 class="rep-masthead__title">{{ 'salesSettings.pageTitle' | translate }}</h1>
-      <p class="rep-masthead__subtitle">{{ 'salesSettings.pageDescription' | translate }}</p>
-    </div>
-    <div class="rep-masthead__actions">
-      <a class="rep-btn rep-btn--outline" routerLink="/app/sales/invoices">{{ 'salesSettings.backToInvoices' | translate }}</a>
-    </div>
-  </header>    @if (hasViewPermission()) {
-    @if (loading()) {
-      <p class="ss-muted">{{ 'salesSettings.loading' | translate }}</p>
-    } @else {
-      <div class="ss-sections">
-        <section class="surface-card ss-section">
-          <header class="ss-section__head">
-            <h2>{{ 'salesSettings.orgSectionTitle' | translate }}</h2>
-            <p>{{ 'salesSettings.orgSectionDescription' | translate }}</p>
-          </header>
-
-          <form class="ss-form" [formGroup]="orgForm" (ngSubmit)="saveOrganization()">
-            <label class="ss-field">
-              <span>{{ 'salesSettings.printerType' | translate }}</span>
-              <select formControlName="printerType">
-                <option [value]="SalesPrinterType.Thermal">{{ 'salesSettings.printerThermal' | translate }}</option>
-                <option [value]="SalesPrinterType.A4">{{ 'salesSettings.printerA4' | translate }}</option>
-              </select>
-            </label>
-
-            <label class="ss-field">
-              <span>{{ 'salesSettings.a4PrinterName' | translate }}</span>
-              <input type="text" formControlName="a4PrinterName" autocomplete="off" />
-            </label>
-
-            <label class="ss-field">
-              <span>{{ 'salesSettings.thermalPrinterName' | translate }}</span>
-              <input type="text" formControlName="thermalPrinterName" autocomplete="off" />
-            </label>
-
-            <label class="ss-field">
-              <span>{{ 'salesSettings.printBehavior' | translate }}</span>
-              <select formControlName="printBehavior">
-                <option [value]="SalesPrintBehavior.Direct">{{ 'salesSettings.behaviorDirect' | translate }}</option>
-                <option [value]="SalesPrintBehavior.Preview">{{ 'salesSettings.behaviorPreview' | translate }}</option>
-                <option [value]="SalesPrintBehavior.None">{{ 'salesSettings.behaviorNone' | translate }}</option>
-              </select>
-            </label>
-
-            <label class="ss-field">
-              <span>{{ 'salesSettings.invoicePrintCopies' | translate }}</span>
-              <input type="number" formControlName="invoicePrintCopies" min="0" step="1" />
-            </label>
-
-            <label class="ss-field">
-              <span>{{ 'salesSettings.deliveryPrintCopies' | translate }}</span>
-              <input type="number" formControlName="deliveryInvoicePrintCopies" min="0" step="1" />
-            </label>
-
-            <button type="submit" class="rep-btn rep-btn--primary" [disabled]="savingOrg() || !hasEditPermission()">
-              {{ 'salesSettings.saveOrg' | translate }}
-            </button>
-          </form>
-        </section>
-
-        <section class="surface-card ss-section">
-          <header class="ss-section__head">
-            <h2>{{ 'salesSettings.deviceSectionTitle' | translate }}</h2>
-            <p>{{ 'salesSettings.deviceSectionDescription' | translate }}</p>
-          </header>
-
-          <form class="ss-form" [formGroup]="deviceForm" (ngSubmit)="saveDevice()">
-            <label class="ss-toggle">
-              <input type="checkbox" formControlName="useDeviceOverrides" />
-              <span>{{ 'salesSettings.enableDeviceOverrides' | translate }}</span>
-            </label>
-
-            <label class="ss-field">
-              <span>{{ 'salesSettings.printerType' | translate }}</span>
-              <select formControlName="printerType">
-                <option [value]="SalesPrinterType.Thermal">{{ 'salesSettings.printerThermal' | translate }}</option>
-                <option [value]="SalesPrinterType.A4">{{ 'salesSettings.printerA4' | translate }}</option>
-              </select>
-            </label>
-
-            <label class="ss-field">
-              <span>{{ 'salesSettings.a4PrinterName' | translate }}</span>
-              <input type="text" formControlName="a4PrinterName" autocomplete="off" />
-            </label>
-
-            <label class="ss-field">
-              <span>{{ 'salesSettings.thermalPrinterName' | translate }}</span>
-              <input type="text" formControlName="thermalPrinterName" autocomplete="off" />
-            </label>
-
-            <label class="ss-field">
-              <span>{{ 'salesSettings.printBehavior' | translate }}</span>
-              <select formControlName="printBehavior">
-                <option [value]="SalesPrintBehavior.Direct">{{ 'salesSettings.behaviorDirect' | translate }}</option>
-                <option [value]="SalesPrintBehavior.Preview">{{ 'salesSettings.behaviorPreview' | translate }}</option>
-                <option [value]="SalesPrintBehavior.None">{{ 'salesSettings.behaviorNone' | translate }}</option>
-              </select>
-            </label>
-
-            <label class="ss-field">
-              <span>{{ 'salesSettings.invoicePrintCopies' | translate }}</span>
-              <input type="number" formControlName="invoicePrintCopies" min="0" step="1" />
-            </label>
-
-            <label class="ss-field">
-              <span>{{ 'salesSettings.deliveryPrintCopies' | translate }}</span>
-              <input type="number" formControlName="deliveryInvoicePrintCopies" min="0" step="1" />
-            </label>
-
-            <button type="submit" class="rep-btn rep-btn--primary" [disabled]="savingDevice() || !hasEditPermission()">
-              {{ 'salesSettings.saveDevice' | translate }}
-            </button>
-          </form>
-        </section>
+<div class="stg-canvas">
+  <div class="stg-page rep-page ss-page" [attr.data-locale]="i18n.lang()">
+    <header class="rep-masthead stg-masthead">
+      <div>
+        <h1 class="rep-masthead__title">{{ 'salesSettings.pageTitle' | translate }}</h1>
+        <p class="rep-masthead__subtitle">{{ 'salesSettings.pageDescription' | translate }}</p>
       </div>
+      <div class="rep-masthead__actions stg-masthead__actions">
+        <a class="rep-btn rep-btn--outline" routerLink="/app/sales/invoices">{{ 'salesSettings.backToInvoices' | translate }}</a>
+      </div>
+    </header>
+
+    @if (hasViewPermission()) {
+      @if (loading()) {
+        <p class="stg-muted">{{ 'salesSettings.loading' | translate }}</p>
+      } @else {
+        <div class="ss-grid">
+          <section class="stg-card surface-card ss-section">
+            <header class="stg-card__head">
+              <span class="material-symbols-outlined" translate="no">business</span>
+              <div>
+                <h2 class="stg-card__title">{{ 'salesSettings.orgSectionTitle' | translate }}</h2>
+                <p class="stg-card__desc">{{ 'salesSettings.orgSectionDescription' | translate }}</p>
+              </div>
+            </header>
+
+            <form class="ss-form" [formGroup]="orgForm" (ngSubmit)="saveOrganization()">
+              <label class="stg-field">
+                <span class="stg-field__label">{{ 'salesSettings.printerType' | translate }}</span>
+                <select formControlName="printerType" [disabled]="!hasOrgEditPermission()">
+                  <option [value]="SalesPrinterType.Thermal">{{ 'salesSettings.printerThermal' | translate }}</option>
+                  <option [value]="SalesPrinterType.A4">{{ 'salesSettings.printerA4' | translate }}</option>
+                </select>
+              </label>
+
+              <label class="stg-field">
+                <span class="stg-field__label">{{ 'salesSettings.a4PrinterName' | translate }}</span>
+                <input type="text" formControlName="a4PrinterName" autocomplete="off" [readonly]="!hasOrgEditPermission()" />
+              </label>
+
+              <label class="stg-field">
+                <span class="stg-field__label">{{ 'salesSettings.thermalPrinterName' | translate }}</span>
+                <input type="text" formControlName="thermalPrinterName" autocomplete="off" [readonly]="!hasOrgEditPermission()" />
+              </label>
+
+              <div class="stg-field ss-print-behavior">
+                <span class="stg-field__label">{{ 'salesSettings.printBehavior' | translate }}</span>
+                <div class="stg-theme-picker" role="radiogroup">
+                  @for (opt of printBehaviorOptions; track opt.value) {
+                    <label
+                      class="stg-theme-option"
+                      [class.stg-theme-option--active]="orgForm.controls.printBehavior.value === opt.value"
+                    >
+                      <input
+                        type="radio"
+                        name="orgPrintBehavior"
+                        [value]="opt.value"
+                        [checked]="orgForm.controls.printBehavior.value === opt.value"
+                        (change)="selectOrgPrintBehavior(opt.value)"
+                        [disabled]="!hasOrgEditPermission()"
+                      />
+                      <span class="material-symbols-outlined" translate="no">{{ opt.icon }}</span>
+                      <span>{{ opt.labelKey | translate }}</span>
+                    </label>
+                  }
+                </div>
+              </div>
+
+              <label class="stg-field">
+                <span class="stg-field__label">{{ 'salesSettings.invoicePrintCopies' | translate }}</span>
+                <input type="number" formControlName="invoicePrintCopies" min="0" step="1" [readonly]="!hasOrgEditPermission()" />
+              </label>
+
+              <label class="stg-field">
+                <span class="stg-field__label">{{ 'salesSettings.deliveryPrintCopies' | translate }}</span>
+                <input type="number" formControlName="deliveryInvoicePrintCopies" min="0" step="1" [readonly]="!hasOrgEditPermission()" />
+              </label>
+
+              <button type="submit" class="rep-btn rep-btn--primary" [disabled]="savingOrg() || !hasOrgEditPermission()">
+                {{ 'salesSettings.saveOrg' | translate }}
+              </button>
+            </form>
+          </section>
+
+          <section class="stg-card surface-card ss-section">
+            <header class="stg-card__head">
+              <span class="material-symbols-outlined" translate="no">devices</span>
+              <div>
+                <h2 class="stg-card__title">{{ 'salesSettings.deviceSectionTitle' | translate }}</h2>
+                <p class="stg-card__desc">{{ 'salesSettings.deviceSectionDescription' | translate }}</p>
+              </div>
+            </header>
+
+            <form class="ss-form" [formGroup]="deviceForm" (ngSubmit)="saveDevice()">
+              <div class="app-toggle-row ss-device-toggle">
+                <span class="app-toggle-row__label">{{ 'salesSettings.enableDeviceOverrides' | translate }}</span>
+                <label class="app-switch">
+                  <input
+                    type="checkbox"
+                    class="app-switch__input"
+                    formControlName="useDeviceOverrides"
+                    [disabled]="!hasDeviceEditPermission()"
+                  />
+                  <span class="app-switch__track" aria-hidden="true"></span>
+                </label>
+              </div>
+
+              <fieldset class="ss-device-fields" [disabled]="!deviceOverridesEnabled() || !hasDeviceEditPermission()">
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'salesSettings.printerType' | translate }}</span>
+                  <select formControlName="printerType">
+                    <option [value]="SalesPrinterType.Thermal">{{ 'salesSettings.printerThermal' | translate }}</option>
+                    <option [value]="SalesPrinterType.A4">{{ 'salesSettings.printerA4' | translate }}</option>
+                  </select>
+                </label>
+
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'salesSettings.a4PrinterName' | translate }}</span>
+                  <input type="text" formControlName="a4PrinterName" autocomplete="off" />
+                </label>
+
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'salesSettings.thermalPrinterName' | translate }}</span>
+                  <input type="text" formControlName="thermalPrinterName" autocomplete="off" />
+                </label>
+
+                <div class="stg-field ss-print-behavior">
+                  <span class="stg-field__label">{{ 'salesSettings.printBehavior' | translate }}</span>
+                  <div class="stg-theme-picker" role="radiogroup">
+                    @for (opt of printBehaviorOptions; track opt.value) {
+                      <label
+                        class="stg-theme-option"
+                        [class.stg-theme-option--active]="deviceForm.controls.printBehavior.value === opt.value"
+                      >
+                        <input
+                          type="radio"
+                          name="devicePrintBehavior"
+                          [value]="opt.value"
+                          [checked]="deviceForm.controls.printBehavior.value === opt.value"
+                          (change)="selectDevicePrintBehavior(opt.value)"
+                        />
+                        <span class="material-symbols-outlined" translate="no">{{ opt.icon }}</span>
+                        <span>{{ opt.labelKey | translate }}</span>
+                      </label>
+                    }
+                  </div>
+                </div>
+
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'salesSettings.invoicePrintCopies' | translate }}</span>
+                  <input type="number" formControlName="invoicePrintCopies" min="0" step="1" />
+                </label>
+
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'salesSettings.deliveryPrintCopies' | translate }}</span>
+                  <input type="number" formControlName="deliveryInvoicePrintCopies" min="0" step="1" />
+                </label>
+              </fieldset>
+
+              <button type="submit" class="rep-btn rep-btn--primary" [disabled]="savingDevice() || !hasDeviceEditPermission()">
+                {{ 'salesSettings.saveDevice' | translate }}
+              </button>
+            </form>
+          </section>
+        </div>
+      }
     }
-  }
+  </div>
 </div>

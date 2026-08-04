@@ -1,0 +1,198 @@
+<div class="stg-canvas">
+  <div class="stg-page rep-page" [attr.data-locale]="i18n.lang()">
+    @if (hasViewPermission()) {
+      <header class="rep-masthead stg-masthead">
+        <div>
+          <h1 class="rep-masthead__title">{{ 'generalSettings.pageTitle' | translate }}</h1>
+          <p class="rep-masthead__subtitle">{{ 'generalSettings.pageSubtitle' | translate }}</p>
+        </div>
+        <div class="rep-masthead__actions stg-masthead__actions">
+          <button type="button" class="rep-btn rep-btn--ghost" (click)="cancel()" [disabled]="saving()">
+            {{ 'generalSettings.cancel' | translate }}
+          </button>
+          <button
+            type="button"
+            class="rep-btn rep-btn--primary"
+            (click)="save()"
+            [disabled]="saving() || !hasEditPermission() || loading()"
+          >
+            {{ 'generalSettings.save' | translate }}
+          </button>
+        </div>
+      </header>
+
+      @if (loading()) {
+        <p class="stg-loading">{{ 'generalSettings.loading' | translate }}</p>
+      } @else {
+        <div class="stg-grid stg-grid--2" [formGroup]="form">
+          <section class="stg-card surface-card">
+            <header class="stg-card__head">
+              <span class="material-symbols-outlined" translate="no">public</span>
+              <div>
+                <h2 class="stg-card__title">{{ 'generalSettings.regionalTitle' | translate }}</h2>
+                <p class="stg-card__desc">{{ 'generalSettings.regionalDesc' | translate }}</p>
+              </div>
+            </header>
+
+            <label class="stg-field">
+              <span class="stg-field__label">{{ 'generalSettings.defaultCountry' | translate }}</span>
+              <select formControlName="defaultCountryCode" [disabled]="!hasEditPermission()">
+                <option value="">{{ 'generalSettings.selectPlaceholder' | translate }}</option>
+                @for (c of countries(); track c.publicId) {
+                  <option [value]="c.code">{{ c.code }} — {{ lookupLabel(c) }}</option>
+                }
+              </select>
+              <p class="stg-field__hint">{{ 'generalSettings.defaultCountryHint' | translate }}</p>
+            </label>
+
+            <label class="stg-field">
+              <span class="stg-field__label">{{ 'generalSettings.defaultCurrency' | translate }}</span>
+              <select formControlName="defaultCurrencyCode" [disabled]="!hasEditPermission()">
+                <option value="">{{ 'generalSettings.selectPlaceholder' | translate }}</option>
+                @for (c of currencies(); track c.publicId) {
+                  <option [value]="c.code">{{ c.code }} — {{ lookupLabel(c) }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="stg-field">
+              <span class="stg-field__label">{{ 'generalSettings.defaultLanguage' | translate }}</span>
+              <select formControlName="defaultLanguageCode" [disabled]="!hasEditPermission()">
+                <option value="">{{ 'generalSettings.selectPlaceholder' | translate }}</option>
+                @for (l of languages(); track l.publicId) {
+                  <option [value]="l.code">{{ l.code }} — {{ lookupLabel(l) }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="stg-field">
+              <span class="stg-field__label">{{ 'generalSettings.defaultTimeZone' | translate }}</span>
+              <input type="text" formControlName="defaultTimeZoneId" [readonly]="!hasEditPermission()" />
+            </label>
+          </section>
+
+          <section class="stg-card surface-card">
+            <header class="stg-card__head">
+              <span class="material-symbols-outlined" translate="no">visibility</span>
+              <div>
+                <h2 class="stg-card__title">{{ 'generalSettings.displayTitle' | translate }}</h2>
+                <p class="stg-card__desc">{{ 'generalSettings.displayDesc' | translate }}</p>
+              </div>
+            </header>
+
+            <label class="stg-field">
+              <span class="stg-field__label">{{ 'generalSettings.defaultDateFormat' | translate }}</span>
+              <select formControlName="defaultDateFormat" [disabled]="!hasEditPermission()">
+                @for (opt of dateFormatOptions; track opt.value) {
+                  <option [value]="opt.value">{{ opt.value }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="stg-field">
+              <span class="stg-field__label">{{ 'generalSettings.decimalPlaces' | translate }}</span>
+              <select formControlName="defaultNumberDecimalPlaces" [disabled]="!hasEditPermission()">
+                @for (n of decimalOptions; track n) {
+                  <option [value]="n">{{ n }}</option>
+                }
+              </select>
+              <p class="stg-field__hint">{{ 'generalSettings.decimalPlacesHint' | translate }}</p>
+            </label>
+
+            <label class="stg-field">
+              <span class="stg-field__label">{{ 'generalSettings.weekStartsOn' | translate }}</span>
+              <select formControlName="weekStartsOn" [disabled]="!hasEditPermission()">
+                @for (d of weekDayOptions; track d.value) {
+                  <option [value]="d.value">{{ d.labelKey | translate }}</option>
+                }
+              </select>
+            </label>
+          </section>
+
+          <section class="stg-card surface-card">
+            <header class="stg-card__head">
+              <span class="material-symbols-outlined" translate="no">image</span>
+              <div>
+                <h2 class="stg-card__title">{{ 'generalSettings.imagesTitle' | translate }}</h2>
+                <p class="stg-card__desc">{{ 'generalSettings.imagesDesc' | translate }}</p>
+              </div>
+            </header>
+
+            <label class="stg-field">
+              <span class="stg-field__label">{{ 'generalSettings.uploadFolder' | translate }}</span>
+              <input type="text" formControlName="imagesUploadFolder" [readonly]="!hasEditPermission()" />
+            </label>
+
+            <div class="stg-field">
+              <span class="stg-field__label">{{ 'generalSettings.allowedExtensions' | translate }}</span>
+              <div class="stg-ext-multi" role="group">
+                @for (ext of imageExtensionOptions; track ext) {
+                  <button
+                    type="button"
+                    class="stg-ext-multi__chip"
+                    [class.stg-ext-multi__chip--active]="isExtensionSelected(ext)"
+                    [disabled]="!hasEditPermission()"
+                    (click)="toggleExtension(ext)"
+                  >
+                    {{ extensionLabel(ext) }}
+                  </button>
+                }
+              </div>
+              <p class="stg-field__hint">{{ 'generalSettings.allowedExtensionsHint' | translate }}</p>
+            </div>
+
+            <label class="stg-field">
+              <span class="stg-field__label">{{ 'generalSettings.maxFileSize' | translate }}</span>
+              <input type="number" formControlName="imagesMaxFileSizeBytes" min="0" [readonly]="!hasEditPermission()" />
+              <p class="stg-field__hint">{{ 'generalSettings.maxFileSizeHint' | translate }}</p>
+            </label>
+          </section>
+
+          <section class="stg-card surface-card">
+            <header class="stg-card__head">
+              <span class="material-symbols-outlined" translate="no">palette</span>
+              <div>
+                <h2 class="stg-card__title">{{ 'generalSettings.themeTitle' | translate }}</h2>
+                <p class="stg-card__desc">{{ 'generalSettings.themeDesc' | translate }}</p>
+              </div>
+            </header>
+
+            <div class="stg-theme-picker" role="radiogroup">
+              @for (opt of themeOptions; track opt.value) {
+                <label
+                  class="stg-theme-option"
+                  [class.stg-theme-option--active]="form.controls.uiDefaultTheme.value === opt.value"
+                >
+                  <input
+                    type="radio"
+                    name="uiTheme"
+                    [value]="opt.value"
+                    [checked]="form.controls.uiDefaultTheme.value === opt.value"
+                    (change)="selectTheme(opt.value)"
+                    [disabled]="!hasEditPermission()"
+                  />
+                  <span class="material-symbols-outlined" translate="no">{{ opt.icon }}</span>
+                  <span>{{ opt.labelKey | translate }}</span>
+                </label>
+              }
+            </div>
+          </section>
+        </div>
+
+        <footer class="stg-footer-bar">
+          <button type="button" class="rep-btn rep-btn--ghost" (click)="cancel()" [disabled]="saving()">
+            {{ 'generalSettings.factoryReset' | translate }}
+          </button>
+          <button
+            type="button"
+            class="rep-btn rep-btn--primary"
+            (click)="save()"
+            [disabled]="saving() || !hasEditPermission()"
+          >
+            {{ 'generalSettings.saveAll' | translate }}
+          </button>
+        </footer>
+      }
+    }
+  </div>
+</div>

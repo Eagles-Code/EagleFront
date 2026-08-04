@@ -254,8 +254,8 @@ input[type='file'].am-select {
 }
 
 .am-pull-method--ok {
-  border-color: var(--color-primary, #002045);
-  background: color-mix(in srgb, var(--color-primary, #002045) 6%, white);
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface-lowest));
 }
 
 .am-pull-method--empty {

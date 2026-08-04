@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map, switchMap } from 'rxjs';
+import { Observable, forkJoin, map, switchMap } from 'rxjs';
 import { unwrapApiResponse } from '../api/unwrap-api-response';
 import { ApiBusinessError } from '../errors/api-business.error';
 import type { ApiResponse } from '../models/api-response.model';
@@ -22,6 +22,11 @@ export const ACCOUNTING_AUTO_POST_SETTING_KEYS = {
 export const PAYROLL_SYSTEM_SETTING_KEYS = {
   autoPostToAccounting: 'Core.Hr.Payroll.AutoPostToAccounting',
   payrollExpenseAccountPublicId: 'Accounting.PayrollExpenseAccountPublicId',
+} as const;
+
+/** Treasury posting toggle (SystemSettings table). */
+export const TREASURY_SETTING_KEYS = {
+  postingEnabled: 'Core.Treasury.Posting.Enabled',
 } as const;
 
 /** Parent GL group accounts for partner/treasury sub-ledgers. */
@@ -82,5 +87,15 @@ export class SystemSettingsService {
         return this.updateValue(row.publicId, key, value);
       }),
     );
+  }
+
+  updateMany(updates: readonly { key: string; value: string | null }[]): Observable<void> {
+    if (updates.length === 0) {
+      return new Observable((sub) => {
+        sub.next();
+        sub.complete();
+      });
+    }
+    return forkJoin(updates.map((u) => this.updateByKey(u.key, u.value))).pipe(map(() => undefined));
   }
 }

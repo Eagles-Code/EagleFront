@@ -70,6 +70,39 @@
 
         <section class="hsh-settings-card">
           <div class="hsh-settings-card__head">
+            <span class="material-symbols-outlined" translate="no">schedule</span>
+            <h3>{{ 'hrSettingsExtra.shiftTitle' | translate }}</h3>
+          </div>
+          <div class="hsh-settings-card__body hsh-field-stack">
+            <div class="hsh-field-stack">
+              <span class="hsh-field-stack__label">{{ 'hrSettingsExtra.workStartTime' | translate }}</span>
+              <input type="time" class="hsh-input" formControlName="workStartTime" [readonly]="!canEdit()" />
+            </div>
+            <div class="hsh-field-stack">
+              <span class="hsh-field-stack__label">{{ 'hrSettingsExtra.workEndTime' | translate }}</span>
+              <input type="time" class="hsh-input" formControlName="workEndTime" [readonly]="!canEdit()" />
+            </div>
+            <div class="hsh-field-stack">
+              <span class="hsh-field-stack__label">{{ 'hrSettingsExtra.workingHoursPerDay' | translate }}</span>
+              <input type="number" class="hsh-input" formControlName="workingHoursPerDay" [readonly]="!canEdit()" />
+            </div>
+            <div class="hsh-field-stack">
+              <span class="hsh-field-stack__label">{{ 'hrSettingsExtra.maxLateTimesBeforeWarning' | translate }}</span>
+              <input type="number" class="hsh-input" formControlName="maxLateTimesBeforeWarning" [readonly]="!canEdit()" />
+            </div>
+            <div class="hsh-field-stack">
+              <span class="hsh-field-stack__label">{{ 'hrSettingsExtra.maxAbsenceDaysBeforeTermination' | translate }}</span>
+              <input type="number" class="hsh-input" formControlName="maxAbsenceDaysBeforeTermination" [readonly]="!canEdit()" />
+            </div>
+            <div class="hsh-field-stack">
+              <span class="hsh-field-stack__label">{{ 'hrSettingsExtra.absenceNotificationDays' | translate }}</span>
+              <input type="number" class="hsh-input" formControlName="absenceNotificationDays" [readonly]="!canEdit()" />
+            </div>
+          </div>
+        </section>
+
+        <section class="hsh-settings-card">
+          <div class="hsh-settings-card__head">
             <span class="material-symbols-outlined" translate="no">calendar_month</span>
             <h3>{{ 'hrSettingsAttendance.weekendTitle' | translate }}</h3>
           </div>

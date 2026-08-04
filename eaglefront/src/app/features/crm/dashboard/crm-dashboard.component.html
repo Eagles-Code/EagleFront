@@ -1,4 +1,83 @@
-<div class="bm-page crm-dashboard-page">    @if (hasViewPermission()) {
+@if (isLuminous()) {
+  <div class="lum-dash crm-dashboard-page">
+    @if (hasViewPermission()) {
+      <header class="lum-dash-hero">
+        <div>
+          <p class="lum-module-head__sub">{{ 'crm.dashboard.breadcrumb' | translate }}</p>
+          <h1 class="lum-dash-hero__title">{{ 'crm.dashboard.pageTitle' | translate }}</h1>
+          <p class="lum-dash-hero__sub">{{ 'crm.dashboard.pageSubtitle' | translate }}</p>
+        </div>
+        <button type="button" class="lum-refresh" [disabled]="loading()" (click)="refresh()">
+          <span class="material-symbols-outlined" [class.bm-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </header>
+
+      <section class="lum-dash-kpis">
+        <app-lum-kpi-card
+          [label]="'crm.dashboard.totalLeads' | translate"
+          [value]="(data()?.totalLeads ?? '—') + ''"
+          icon="groups"
+          [tone]="lumKpiTone(0)"
+        />
+        <app-lum-kpi-card
+          [label]="'crm.dashboard.qualifiedLeads' | translate"
+          [value]="(data()?.qualifiedLeads ?? '—') + ''"
+          icon="verified"
+          [tone]="lumKpiTone(1)"
+        />
+        <app-lum-kpi-card
+          [label]="'crm.dashboard.conversionRate' | translate"
+          [value]="percent(data()?.conversionRatePercent)"
+          icon="trending_up"
+          [tone]="lumKpiTone(2)"
+        />
+      </section>
+
+      <section class="lum-finance-kpis">
+        <app-lum-kpi-card
+          [label]="'crm.dashboard.pipelineValue' | translate"
+          [value]="money(data()?.pipelineValue)"
+          icon="payments"
+          tone="neutral"
+        />
+        <app-lum-kpi-card
+          [label]="'crm.dashboard.weightedPipeline' | translate"
+          [value]="money(data()?.weightedPipelineValue)"
+          icon="balance"
+          tone="purple"
+        />
+        <app-lum-kpi-card
+          [label]="'crm.dashboard.wonOpportunities' | translate"
+          [value]="(data()?.wonOpportunities ?? '—') + ''"
+          [hint]="money(data()?.wonValue)"
+          icon="emoji_events"
+          tone="teal"
+        />
+        <app-lum-kpi-card
+          [label]="'crm.dashboard.activitiesToday' | translate"
+          [value]="(data()?.activitiesToday ?? '—') + ''"
+          icon="event"
+          tone="indigo"
+        />
+        <app-lum-kpi-card
+          [label]="'crm.dashboard.followUpsDue' | translate"
+          [value]="(data()?.followUpsDue ?? '—') + ''"
+          icon="notification_important"
+          tone="neutral"
+        />
+      </section>
+
+      <div class="crm-dashboard-links">
+        <a routerLink="../leads" class="lum-dash-btn lum-dash-btn--ghost">{{ 'crm.shell.navLeads' | translate }}</a>
+        <a routerLink="../pipeline" class="lum-dash-btn lum-dash-btn--ghost">{{ 'crm.shell.navPipeline' | translate }}</a>
+        <a routerLink="../activities/calendar" class="lum-dash-btn lum-dash-btn--ghost">{{ 'crm.shell.navActivities' | translate }}</a>
+        <a routerLink="../reports" class="lum-dash-btn lum-dash-btn--primary">{{ 'crm.shell.navReports' | translate }}</a>
+      </div>
+    }
+  </div>
+} @else {
+<div class="bm-page crm-dashboard-page">
+    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div>
         <p class="bm-masthead__breadcrumb">{{ 'crm.dashboard.breadcrumb' | translate }}</p>
@@ -70,3 +149,4 @@
     </div>
   }
 </div>
+}

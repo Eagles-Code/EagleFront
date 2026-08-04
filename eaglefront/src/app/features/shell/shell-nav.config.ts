@@ -135,6 +135,18 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     id: 'settings',
     labelKey: 'shell.nav.sections.settings',
     items: [
+      {
+        path: '/app/general-settings',
+        labelKey: 'shell.nav.items.generalSettings',
+        icon: 'tune',
+        viewPermission: 'Core.Settings.View',
+      },
+      {
+        path: '/app/database-backup-settings',
+        labelKey: 'shell.nav.items.databaseBackupSettings',
+        icon: 'backup',
+        viewPermission: 'Core.Settings.View',
+      },
       { path: '/app/sequences', labelKey: 'shell.nav.items.sequences', icon: 'format_list_numbered' },
       {
         path: '/app/print-templates',
@@ -319,6 +331,12 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
           'Core.DeviceSettings.View',
           'core.device-settings.view',
         ],
+      },
+      {
+        path: '/app/sales/pos-settings',
+        labelKey: 'shell.nav.items.posSettings',
+        icon: 'point_of_sale',
+        viewPermission: 'Core.Settings.View',
       },
     ],
   },

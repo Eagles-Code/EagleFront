@@ -1,57 +1,10 @@
 /* Eagle design tokens — single source for Light/Dark color palettes */
 
-@mixin hr-enterprise-vars {
-  --hr-surface: var(--color-surface);
-  --hr-surface-container-lowest: var(--color-surface-lowest);
-  --hr-on-surface: var(--color-on-surface);
-  --hr-on-surface-variant: var(--color-on-surface-variant);
-  --hr-primary: var(--color-primary);
-  --hr-on-primary: var(--color-on-primary);
-  --hr-primary-container: var(--color-primary-container);
-  --hr-on-primary-container: var(--color-on-primary-container);
-  --hr-primary-fixed: var(--color-primary-fixed);
-  --hr-secondary: var(--color-secondary);
-  --hr-secondary-container: var(--color-secondary-container);
-  --hr-on-secondary-container: var(--color-on-secondary-container);
-  --hr-tertiary-container: var(--color-tertiary-container);
-  --hr-surface-container-low: var(--color-surface-container-low);
-  --hr-surface-container: var(--color-surface-container);
-  --hr-surface-container-highest: var(--color-surface-container-highest);
-  --hr-outline: var(--color-outline);
-  --hr-outline-variant: var(--color-outline-variant);
-  --hr-card-border: var(--color-card-border);
-  --hr-error: var(--color-error);
-  --hr-error-container: var(--color-error-container);
-  --hr-on-error-container: var(--color-on-error-container);
-  --hr-inverse-surface: var(--color-inverse-surface);
-  --hr-inverse-on-surface: var(--color-inverse-on-surface);
-  --hr-radius-input: var(--radius-default);
-  --hr-radius-card: var(--radius-card);
-  --hr-font-display: var(--font-display-lg);
-  --hr-font-headline: var(--font-headline-md);
-  --hr-font-title: var(--font-title-sm);
-  --hr-font-body: var(--font-body-md);
-  --hr-font-label: var(--font-label-md);
-  --hr-shadow-card: var(--shadow-elev-1);
-}
-
-@mixin pws-enterprise-vars {
-  --pws-primary: var(--color-primary);
-  --pws-primary-container: var(--color-primary-container);
-  --pws-on-primary: var(--color-on-primary);
-  --pws-on-primary-container: var(--color-on-primary-container);
-  --pws-secondary-container: var(--color-secondary-container);
-  --pws-surface: var(--color-surface);
-  --pws-surface-lowest: var(--color-surface-lowest);
-  --pws-surface-container: var(--color-surface-container);
-  --pws-surface-container-low: var(--color-surface-container-low);
-  --pws-surface-container-high: var(--color-surface-container-high);
-  --pws-on-surface: var(--color-on-surface);
-  --pws-on-surface-variant: var(--color-on-surface-variant);
-  --pws-outline-variant: var(--color-outline-variant);
-  --pws-error: var(--color-error);
-  --pws-error-container: var(--color-error-container);
-}
+@use 'theme-alias-vars' as av;
+@use 'theme-luminous' as lum;
+@use 'theme-obsidian' as obs;
+@use 'theme-emerald' as emr;
+@use 'theme-amethyst' as ame;
 
 @mixin eagle-theme-light {
   --color-primary: #002045;
@@ -133,10 +86,17 @@
   --color-chart-3: #6f89ac;
   --color-chart-4: #059669;
   --color-chart-5: #cbd5e1;
+  --color-accent-fill: var(--color-primary);
+  --color-accent-fill-fg: var(--color-on-primary);
   --dash-card-transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 
-  @include hr-enterprise-vars;
-  @include pws-enterprise-vars;
+  --lum-kpi-purple: linear-gradient(135deg, #1a365d 0%, #002045 100%);
+  --lum-kpi-teal: linear-gradient(135deg, #555f71 0%, #43474e 100%);
+  --lum-kpi-violet: linear-gradient(135deg, #003762 0%, #00213e 100%);
+  --lum-hero-gradient: linear-gradient(135deg, #f1f4f6 0%, #ffffff 58%);
+
+  @include av.hr-enterprise-vars;
+  @include av.pws-enterprise-vars;
 }
 
 @mixin eagle-theme-dark {
@@ -219,20 +179,86 @@
   --color-chart-3: #7c9ec4;
   --color-chart-4: #34d399;
   --color-chart-5: #475569;
+  --color-accent-fill: var(--color-primary);
+  --color-accent-fill-fg: var(--color-on-primary);
   --dash-card-transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 
-  @include hr-enterprise-vars;
-  @include pws-enterprise-vars;
+  --lum-kpi-purple: linear-gradient(135deg, #2d476f 0%, #adc7f7 100%);
+  --lum-kpi-teal: linear-gradient(135deg, #3d4759 0%, #bdc7dc 100%);
+  --lum-kpi-violet: linear-gradient(135deg, #00497e 0%, #9fcaff 100%);
+  --lum-hero-gradient: linear-gradient(135deg, #1f2328 0%, #1a1e22 58%);
+
+  @include av.hr-enterprise-vars;
+  @include av.pws-enterprise-vars;
 }
 
-/* Explicit user theme only (no prefers-color-scheme). */
-:root,
-[data-theme='light'] {
-  @include eagle-theme-light;
-  color-scheme: light;
+/* Default Eagle style — explicit user theme only (no prefers-color-scheme). */
+:root:not([data-style='luminous']):not([data-style='obsidian']):not([data-style='emerald']):not([data-style='amethyst']),
+[data-style='default'] {
+  &[data-theme='light'],
+  &:not([data-theme='dark']) {
+    @include eagle-theme-light;
+    color-scheme: light;
+  }
+
+  &[data-theme='dark'] {
+    @include eagle-theme-dark;
+    color-scheme: dark;
+  }
 }
 
-[data-theme='dark'] {
-  @include eagle-theme-dark;
-  color-scheme: dark;
+/* Luminous ERP — light + dark variants */
+[data-style='luminous'] {
+  &[data-theme='light'],
+  &:not([data-theme='dark']) {
+    @include lum.eagle-theme-luminous-light;
+    color-scheme: light;
+  }
+
+  &[data-theme='dark'] {
+    @include lum.eagle-theme-luminous-dark;
+    color-scheme: dark;
+  }
+}
+
+/* Obsidian Flux — light + dark variants */
+[data-style='obsidian'] {
+  &[data-theme='light'],
+  &:not([data-theme='dark']) {
+    @include obs.eagle-theme-obsidian-light;
+    color-scheme: light;
+  }
+
+  &[data-theme='dark'] {
+    @include obs.eagle-theme-obsidian;
+    color-scheme: dark;
+  }
+}
+
+/* Emerald Enterprise — light + dark */
+[data-style='emerald'] {
+  &[data-theme='light'],
+  &:not([data-theme='dark']) {
+    @include emr.eagle-theme-emerald-light;
+    color-scheme: light;
+  }
+
+  &[data-theme='dark'] {
+    @include emr.eagle-theme-emerald-dark;
+    color-scheme: dark;
+  }
+}
+
+/* Royal Amethyst — light + dark */
+[data-style='amethyst'] {
+  &[data-theme='light'],
+  &:not([data-theme='dark']) {
+    @include ame.eagle-theme-amethyst-light;
+    color-scheme: light;
+  }
+
+  &[data-theme='dark'] {
+    @include ame.eagle-theme-amethyst-dark;
+    color-scheme: dark;
+  }
 }

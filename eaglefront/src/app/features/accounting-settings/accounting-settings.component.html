@@ -455,6 +455,30 @@
 
           <section class="surface-card acs-card">
             <header class="acs-card__head acs-card__head--stack">
+              <span class="material-symbols-outlined" translate="no">account_balance</span>
+              <div>
+                <h2 class="acs-card__title">{{ 'accountingSettings.treasuryPostingTitle' | translate }}</h2>
+                <p class="acs-card__desc">{{ 'accountingSettings.treasuryPostingDesc' | translate }}</p>
+              </div>
+            </header>
+            <div class="acs-toggle-list">
+              <div class="app-toggle-row">
+                <span class="app-toggle-row__label">{{ 'accountingSettings.treasuryPostingEnabled' | translate }}</span>
+                <label class="app-switch">
+                  <input
+                    type="checkbox"
+                    class="app-switch__input"
+                    formControlName="treasuryPostingEnabled"
+                    [disabled]="autoPostTogglesDisabled()"
+                  />
+                  <span class="app-switch__track" aria-hidden="true"></span>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="surface-card acs-card">
+            <header class="acs-card__head acs-card__head--stack">
               <span class="material-symbols-outlined" translate="no">account_tree</span>
               <div>
                 <h2 class="acs-card__title">{{ 'accountingSettings.treasuryLedgerParentsTitle' | translate }}</h2>

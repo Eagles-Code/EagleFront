@@ -47,6 +47,19 @@
   @include eagle-badge-variant(var(--color-surface-container-high), var(--color-on-surface-variant));
 }
 
+/* Solid / gradient pill — follows active style variant via --color-accent-fill */
+.app-accent-pill {
+  @include eagle-badge-base;
+  background: var(--color-accent-fill);
+  color: var(--color-accent-fill-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-style='luminous'] .app-accent-pill,
+[data-style='obsidian'] .app-accent-pill {
+  box-shadow: 0 2px 6px rgb(70 72 212 / 0.2);
+}
+
 /* CRM badges */
 .crm-badge {
   @extend .app-badge;

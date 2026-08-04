@@ -1,0 +1,44 @@
+/* Obsidian Flux surface overrides — glow focus, crisp borders */
+
+[data-style='obsidian'] {
+  .pos-product {
+    border: 1px solid var(--color-outline-variant);
+    box-shadow: none;
+    background: var(--color-surface-container);
+  }
+
+  .pos-chip--active {
+    background: var(--color-accent-fill);
+    color: var(--color-accent-fill-fg);
+    border-color: transparent;
+    box-shadow: var(--shadow-flux-glow);
+  }
+
+  .app-accent-pill {
+    box-shadow: var(--shadow-flux-glow);
+  }
+
+  button.eagle-btn-primary,
+  .eagle-btn--primary,
+  .sim-btn--primary,
+  .sid-btn--primary,
+  .sip-btn--primary {
+    &:hover:not(:disabled) {
+      box-shadow: var(--shadow-flux-glow-strong);
+    }
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    box-shadow: var(--shadow-flux-glow);
+  }
+}
+
+[data-style='obsidian']:dir(rtl) {
+  .pos-product__name {
+    text-align: start;
+    direction: rtl;
+    unicode-bidi: plaintext;
+  }
+}

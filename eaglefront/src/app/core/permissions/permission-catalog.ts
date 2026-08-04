@@ -325,6 +325,12 @@ export const PERMISSION_RESOURCE_CATALOG: readonly ResourcePermissionDefinition[
     nameAr: 'الدردشة',
     nameEn: 'Chat',
   },
+  {
+    resourceCode: 'platform.ai-assistant',
+    moduleKey: 'Platform',
+    nameAr: 'المساعد الذكي',
+    nameEn: 'AI Assistant',
+  },
   { resourceCode: 'platform.approval', moduleKey: 'Platform', nameAr: 'سجل الموافقات', nameEn: 'Approval log' },
   { resourceCode: 'pos.shift', moduleKey: 'POS', nameAr: 'ورديات نقطة البيع', nameEn: 'POS shifts' },
   {

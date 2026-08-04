@@ -1,0 +1,45 @@
+@if (loading()) {
+  <p class="hsh-muted">{{ 'hrSettingsHub.loading' | translate }}</p>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <section class="hsh-settings-card">
+      <div class="hsh-settings-card__head">
+        <h2>{{ 'hrSettingsExtra.loanTitle' | translate }}</h2>
+        <p class="hsh-muted">{{ 'hrSettingsExtra.loanSubtitle' | translate }}</p>
+      </div>
+      <div class="hsh-settings-card__body hsh-settings-grid">
+        <div class="hsh-field-stack">
+          <span class="hsh-field-stack__label">{{ 'hrSettingsOvertime.minServiceMonths' | translate }}</span>
+          <input type="number" class="hsh-input" formControlName="minServiceMonths" [readonly]="!canEdit()" />
+        </div>
+        <div class="hsh-field-stack">
+          <span class="hsh-field-stack__label">{{ 'hrSettingsOvertime.maxMultiplier' | translate }}</span>
+          <input type="number" step="0.1" class="hsh-input" formControlName="maxMultiplier" [readonly]="!canEdit()" />
+        </div>
+        <div class="hsh-field-stack">
+          <span class="hsh-field-stack__label">{{ 'hrSettingsExtra.loanMaxAmount' | translate }}</span>
+          <input type="number" class="hsh-input" formControlName="maxAmount" [readonly]="!canEdit()" />
+        </div>
+        <div class="hsh-field-stack">
+          <span class="hsh-field-stack__label">{{ 'hrSettingsExtra.loanMinMonthsBeforeNew' | translate }}</span>
+          <input type="number" class="hsh-input" formControlName="minMonthsBeforeNewLoan" [readonly]="!canEdit()" />
+        </div>
+        <div class="hsh-field-stack">
+          <span class="hsh-field-stack__label">{{ 'hrSettingsExtra.loanRepaymentMonths' | translate }}</span>
+          <input type="number" class="hsh-input" formControlName="repaymentMonths" [readonly]="!canEdit()" />
+        </div>
+        <label class="app-checkbox hsh-field-stack">
+          <input type="checkbox" formControlName="allowMultipleActiveLoans" [disabled]="!canEdit()" />
+          <span>{{ 'hrSettingsOvertime.allowMultipleLoans' | translate }}</span>
+        </label>
+      </div>
+      @if (canEdit()) {
+        <footer class="hsh-settings-card__foot">
+          <button type="submit" class="hr-btn hr-btn--primary" [disabled]="saving()">
+            {{ 'hrSettingsLeave.save' | translate }}
+          </button>
+        </footer>
+      }
+    </section>
+  </form>
+}

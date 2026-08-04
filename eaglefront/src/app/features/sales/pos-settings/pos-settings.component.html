@@ -1,0 +1,308 @@
+<div class="stg-canvas">
+  <div class="stg-page rep-page pos-page" [attr.data-locale]="i18n.lang()">
+    @if (hasViewPermission()) {
+      <header class="rep-masthead stg-masthead">
+        <div>
+          <h1 class="rep-masthead__title">{{ 'posSettings.pageTitle' | translate }}</h1>
+          <p class="rep-masthead__subtitle">{{ 'posSettings.pageSubtitle' | translate }}</p>
+        </div>
+        <div class="rep-masthead__actions stg-masthead__actions">
+          <a class="rep-btn rep-btn--outline" routerLink="/app/audit-log">{{ 'posSettings.changeLog' | translate }}</a>
+          <button type="button" class="rep-btn rep-btn--ghost" (click)="cancel()" [disabled]="saving()">
+            {{ 'posSettings.cancel' | translate }}
+          </button>
+          <button
+            type="button"
+            class="rep-btn rep-btn--primary"
+            (click)="save()"
+            [disabled]="saving() || !hasEditPermission() || loading()"
+          >
+            {{ 'posSettings.save' | translate }}
+          </button>
+        </div>
+      </header>
+
+      @if (loading()) {
+        <p class="stg-loading">{{ 'posSettings.loading' | translate }}</p>
+      } @else {
+        <div class="pos-layout" [formGroup]="form">
+          <div class="pos-main">
+            <section class="stg-card surface-card">
+              <header class="stg-card__head">
+                <span class="material-symbols-outlined" translate="no">point_of_sale</span>
+                <div>
+                  <h2 class="stg-card__title">{{ 'posSettings.posTitle' | translate }}</h2>
+                  <p class="stg-card__desc">{{ 'posSettings.posDesc' | translate }}</p>
+                </div>
+              </header>
+
+              <div class="pos-fields-grid">
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'posSettings.defaultWarehouse' | translate }}</span>
+                  <select formControlName="defaultWarehousePublicId" [disabled]="!hasEditPermission()">
+                    <option value="">{{ 'posSettings.selectPlaceholder' | translate }}</option>
+                    @for (w of warehouses(); track w.publicId) {
+                      <option [value]="w.publicId">{{ w.code }} — {{ warehouseLabel(w) }}</option>
+                    }
+                  </select>
+                </label>
+
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'posSettings.receiptTemplate' | translate }}</span>
+                  <select formControlName="defaultReceiptTemplate" [disabled]="!hasEditPermission()">
+                    @for (t of receiptTemplates; track t.value) {
+                      <option [value]="t.value">{{ t.labelKey | translate }}</option>
+                    }
+                  </select>
+                </label>
+
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'posSettings.printerName' | translate }}</span>
+                  <input type="text" formControlName="defaultReceiptPrinterName" [readonly]="!hasEditPermission()" />
+                </label>
+
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'posSettings.paperWidth' | translate }}</span>
+                  <select formControlName="defaultReceiptPaperWidth" [disabled]="!hasEditPermission()">
+                    @for (p of paperWidths; track p.value) {
+                      <option [value]="p.value">{{ p.labelKey | translate }}</option>
+                    }
+                  </select>
+                </label>
+
+                <div class="app-toggle-row">
+                  <span class="app-toggle-row__label">{{ 'posSettings.autoPrint' | translate }}</span>
+                  <label class="app-switch">
+                    <input
+                      type="checkbox"
+                      class="app-switch__input"
+                      formControlName="defaultAutoPrintInvoice"
+                      [disabled]="!hasEditPermission()"
+                    />
+                    <span class="app-switch__track" aria-hidden="true"></span>
+                  </label>
+                </div>
+
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'posSettings.printCopies' | translate }}</span>
+                  <input type="number" min="0" formControlName="defaultInvoicePrintCopies" [readonly]="!hasEditPermission()" />
+                </label>
+
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'posSettings.reservationTtl' | translate }}</span>
+                  <input type="number" min="0" formControlName="inventoryReservationTtlMinutes" [readonly]="!hasEditPermission()" />
+                </label>
+
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'posSettings.scannerMode' | translate }}</span>
+                  <select formControlName="defaultBarcodeScannerMode" [disabled]="!hasEditPermission()">
+                    @for (m of scannerModes; track m.value) {
+                      <option [value]="m.value">{{ m.labelKey | translate }}</option>
+                    }
+                  </select>
+                </label>
+
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'posSettings.offlinePolicy' | translate }}</span>
+                  <select formControlName="defaultOfflineQueuePolicy" [disabled]="!hasEditPermission()">
+                    @for (p of offlinePolicies; track p.value) {
+                      <option [value]="p.value">{{ p.labelKey | translate }}</option>
+                    }
+                  </select>
+                </label>
+              </div>
+            </section>
+
+            <section class="stg-card surface-card">
+              <header class="stg-card__head pos-card-head--toggle">
+                <span class="material-symbols-outlined" translate="no">barcode_scanner</span>
+                <div>
+                  <h2 class="stg-card__title">{{ 'posSettings.scaleTitle' | translate }}</h2>
+                  <p class="stg-card__desc">{{ 'posSettings.scaleDesc' | translate }}</p>
+                </div>
+                <label class="app-switch pos-head-switch">
+                  <input
+                    type="checkbox"
+                    class="app-switch__input"
+                    formControlName="scaleBarcodeEnabled"
+                    [disabled]="!hasEditPermission()"
+                  />
+                  <span class="app-switch__track" aria-hidden="true"></span>
+                </label>
+              </header>
+
+              <div class="pos-fields-grid">
+                <div class="stg-field pos-prefix-multi">
+                  <span class="stg-field__label">{{ 'posSettings.scalePrefixes' | translate }}</span>
+                  <div class="stg-ext-multi" role="group">
+                    @for (prefix of scalePrefixOptions(); track prefix) {
+                      <button
+                        type="button"
+                        class="stg-ext-multi__chip"
+                        [class.stg-ext-multi__chip--active]="isScalePrefixSelected(prefix)"
+                        [disabled]="!hasEditPermission()"
+                        (click)="toggleScalePrefix(prefix)"
+                      >
+                        {{ prefix }}
+                      </button>
+                    }
+                  </div>
+                  <p class="stg-field__hint">{{ 'posSettings.scalePrefixesHint' | translate }}</p>
+                </div>
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'posSettings.scaleTotalLength' | translate }}</span>
+                  <input type="number" formControlName="scaleBarcodeTotalLength" [readonly]="!hasEditPermission()" />
+                </label>
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'posSettings.scaleValueType' | translate }}</span>
+                  <select formControlName="scaleBarcodeValueType" [disabled]="!hasEditPermission()">
+                    @for (t of scaleValueTypes; track t.value) {
+                      <option [value]="t.value">{{ t.labelKey | translate }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'posSettings.scaleDecimalPlaces' | translate }}</span>
+                  <input type="number" formControlName="scaleBarcodeDecimalPlaces" [readonly]="!hasEditPermission()" />
+                </label>
+              </div>
+
+              <div class="pos-parse-grid">
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'posSettings.itemCodeStart' | translate }}</span>
+                  <input type="number" formControlName="scaleBarcodeItemCodeStart" [readonly]="!hasEditPermission()" />
+                </label>
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'posSettings.itemCodeLength' | translate }}</span>
+                  <input type="number" formControlName="scaleBarcodeItemCodeLength" [readonly]="!hasEditPermission()" />
+                </label>
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'posSettings.valueStart' | translate }}</span>
+                  <input type="number" formControlName="scaleBarcodeValueStart" [readonly]="!hasEditPermission()" />
+                </label>
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'posSettings.valueLength' | translate }}</span>
+                  <input type="number" formControlName="scaleBarcodeValueLength" [readonly]="!hasEditPermission()" />
+                </label>
+              </div>
+
+              <div class="pos-toggle-list">
+                <div class="app-toggle-row">
+                  <span class="app-toggle-row__label">{{ 'posSettings.checkDigit' | translate }}</span>
+                  <label class="app-switch">
+                    <input type="checkbox" class="app-switch__input" formControlName="scaleBarcodeCheckDigitEnabled" [disabled]="!hasEditPermission()" />
+                    <span class="app-switch__track" aria-hidden="true"></span>
+                  </label>
+                </div>
+                <div class="app-toggle-row">
+                  <span class="app-toggle-row__label">{{ 'posSettings.fallbackStandard' | translate }}</span>
+                  <label class="app-switch">
+                    <input type="checkbox" class="app-switch__input" formControlName="scaleBarcodeAllowFallbackToStandard" [disabled]="!hasEditPermission()" />
+                    <span class="app-switch__track" aria-hidden="true"></span>
+                  </label>
+                </div>
+                <div class="app-toggle-row">
+                  <span class="app-toggle-row__label">{{ 'posSettings.trimLeadingZeros' | translate }}</span>
+                  <label class="app-switch">
+                    <input type="checkbox" class="app-switch__input" formControlName="scaleBarcodeTrimItemCodeLeadingZeros" [disabled]="!hasEditPermission()" />
+                    <span class="app-switch__track" aria-hidden="true"></span>
+                  </label>
+                </div>
+              </div>
+            </section>
+
+            <section class="stg-card surface-card">
+              <header class="stg-card__head">
+                <span class="material-symbols-outlined" translate="no">qr_code_scanner</span>
+                <div>
+                  <h2 class="stg-card__title">{{ 'posSettings.scanTitle' | translate }}</h2>
+                </div>
+              </header>
+              <label class="stg-field">
+                <span class="stg-field__label">{{ 'posSettings.allowedLengths' | translate }}</span>
+                <input type="text" formControlName="scanStandardAllowedLengths" [readonly]="!hasEditPermission()" />
+              </label>
+              <div class="app-toggle-row">
+                <span class="app-toggle-row__label">{{ 'posSettings.normalizeArabicDigits' | translate }}</span>
+                <label class="app-switch">
+                  <input type="checkbox" class="app-switch__input" formControlName="scanNormalizeArabicIndicDigits" [disabled]="!hasEditPermission()" />
+                  <span class="app-switch__track" aria-hidden="true"></span>
+                </label>
+              </div>
+              <div class="app-toggle-row">
+                <span class="app-toggle-row__label">{{ 'posSettings.enforceLengths' | translate }}</span>
+                <label class="app-switch">
+                  <input type="checkbox" class="app-switch__input" formControlName="scanEnforceStandardAllowedLengths" [disabled]="!hasEditPermission()" />
+                  <span class="app-switch__track" aria-hidden="true"></span>
+                </label>
+              </div>
+            </section>
+          </div>
+
+          <aside class="pos-side">
+            <section class="stg-card surface-card">
+              <header class="stg-card__head">
+                <span class="material-symbols-outlined" translate="no">inventory_2</span>
+                <div>
+                  <h2 class="stg-card__title">{{ 'posSettings.salesInventoryTitle' | translate }}</h2>
+                </div>
+              </header>
+              <div class="app-toggle-row">
+                <span class="app-toggle-row__label">{{ 'posSettings.negativeStock' | translate }}</span>
+                <label class="app-switch">
+                  <input type="checkbox" class="app-switch__input" formControlName="inventoryNegativeStockAllow" [disabled]="!hasEditPermission()" />
+                  <span class="app-switch__track" aria-hidden="true"></span>
+                </label>
+              </div>
+              <div class="app-toggle-row">
+                <span class="app-toggle-row__label">{{ 'posSettings.enforceCreditLimit' | translate }}</span>
+                <label class="app-switch">
+                  <input type="checkbox" class="app-switch__input" formControlName="salesCreditEnforceLimit" [disabled]="!hasEditPermission()" />
+                  <span class="app-switch__track" aria-hidden="true"></span>
+                </label>
+              </div>
+              <label class="stg-field">
+                <span class="stg-field__label">{{ 'posSettings.creditLimitDefault' | translate }}</span>
+                <input type="number" min="0" formControlName="salesCreditLimitDefault" [readonly]="!hasEditPermission()" />
+              </label>
+            </section>
+
+            <section class="stg-card stg-card--dark">
+              <header class="stg-card__head">
+                <span class="material-symbols-outlined" translate="no">payments</span>
+                <div>
+                  <h2 class="stg-card__title">{{ 'posSettings.cashDrawerTitle' | translate }}</h2>
+                </div>
+                <label class="app-switch pos-head-switch">
+                  <input type="checkbox" class="app-switch__input" formControlName="defaultCashDrawerEnabled" [disabled]="!hasEditPermission()" />
+                  <span class="app-switch__track" aria-hidden="true"></span>
+                </label>
+              </header>
+              <label class="stg-field">
+                <span class="stg-field__label">{{ 'posSettings.cashDrawerCommand' | translate }}</span>
+                <input type="text" formControlName="defaultCashDrawerCommand" [readonly]="!hasEditPermission()" />
+              </label>
+            </section>
+
+            <section class="stg-card surface-card pos-printer-status">
+              <span class="material-symbols-outlined" translate="no">print</span>
+              <div>
+                <strong>{{ 'posSettings.printerStatusTitle' | translate }}</strong>
+                <span class="stg-status-badge">{{ 'posSettings.printerReady' | translate }}</span>
+              </div>
+            </section>
+          </aside>
+        </div>
+
+        <footer class="stg-footer-bar">
+          <button type="button" class="rep-btn rep-btn--ghost" (click)="cancel()" [disabled]="saving()">
+            {{ 'posSettings.cancel' | translate }}
+          </button>
+          <button type="button" class="rep-btn rep-btn--primary" (click)="save()" [disabled]="saving() || !hasEditPermission()">
+            {{ 'posSettings.saveAll' | translate }}
+          </button>
+        </footer>
+      }
+    }
+  </div>
+</div>

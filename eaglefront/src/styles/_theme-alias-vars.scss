@@ -1,0 +1,54 @@
+/* Shared HR/PWS token aliases — referenced by all palette mixins */
+
+@mixin hr-enterprise-vars {
+  --hr-surface: var(--color-surface);
+  --hr-surface-container-lowest: var(--color-surface-lowest);
+  --hr-on-surface: var(--color-on-surface);
+  --hr-on-surface-variant: var(--color-on-surface-variant);
+  --hr-primary: var(--color-primary);
+  --hr-on-primary: var(--color-on-primary);
+  --hr-primary-container: var(--color-primary-container);
+  --hr-on-primary-container: var(--color-on-primary-container);
+  --hr-primary-fixed: var(--color-primary-fixed);
+  --hr-secondary: var(--color-secondary);
+  --hr-secondary-container: var(--color-secondary-container);
+  --hr-on-secondary-container: var(--color-on-secondary-container);
+  --hr-tertiary-container: var(--color-tertiary-container);
+  --hr-surface-container-low: var(--color-surface-container-low);
+  --hr-surface-container: var(--color-surface-container);
+  --hr-surface-container-highest: var(--color-surface-container-highest);
+  --hr-outline: var(--color-outline);
+  --hr-outline-variant: var(--color-outline-variant);
+  --hr-card-border: var(--color-card-border);
+  --hr-error: var(--color-error);
+  --hr-error-container: var(--color-error-container);
+  --hr-on-error-container: var(--color-on-error-container);
+  --hr-inverse-surface: var(--color-inverse-surface);
+  --hr-inverse-on-surface: var(--color-inverse-on-surface);
+  --hr-radius-input: var(--radius-default);
+  --hr-radius-card: var(--radius-card);
+  --hr-font-display: var(--font-display-lg);
+  --hr-font-headline: var(--font-headline-md);
+  --hr-font-title: var(--font-title-sm);
+  --hr-font-body: var(--font-body-md);
+  --hr-font-label: var(--font-label-md);
+  --hr-shadow-card: var(--shadow-elev-1);
+}
+
+@mixin pws-enterprise-vars {
+  --pws-primary: var(--color-primary);
+  --pws-primary-container: var(--color-primary-container);
+  --pws-on-primary: var(--color-on-primary);
+  --pws-on-primary-container: var(--color-on-primary-container);
+  --pws-secondary-container: var(--color-secondary-container);
+  --pws-surface: var(--color-surface);
+  --pws-surface-lowest: var(--color-surface-lowest);
+  --pws-surface-container: var(--color-surface-container);
+  --pws-surface-container-low: var(--color-surface-container-low);
+  --pws-surface-container-high: var(--color-surface-container-high);
+  --pws-on-surface: var(--color-on-surface);
+  --pws-on-surface-variant: var(--color-on-surface-variant);
+  --pws-outline-variant: var(--color-outline-variant);
+  --pws-error: var(--color-error);
+  --pws-error-container: var(--color-error-container);
+}

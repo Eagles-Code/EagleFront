@@ -59,6 +59,11 @@
   --control-focus-ring: 0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent);
   --form-field-gap: var(--space-xs);
   --form-footer-gap: var(--space-xs);
+
+  /* Pill badge — shared height / padding across app-badge & app-accent-pill */
+  --badge-pill-height: 1.5rem;
+  --badge-pill-padding-inline: 0.625rem;
+  --badge-pill-font-size: 0.75rem;
 }
 
 html[lang='ar'],

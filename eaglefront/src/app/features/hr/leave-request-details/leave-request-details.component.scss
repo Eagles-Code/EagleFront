@@ -45,7 +45,7 @@
   border: 0;
   border-radius: 0.65rem;
   background: #f1f4f6;
-  color: #002045;
+  color: var(--color-primary);
   cursor: pointer;
   font: inherit;
   font-weight: 800;
@@ -118,7 +118,7 @@
   height: 4rem;
   border: 2px solid #d6e3ff;
   border-radius: 999px;
-  background: #002045;
+  background: var(--color-primary);
   color: #fff;
   font-weight: 900;
   font-size: 15px;
@@ -227,7 +227,7 @@
   button {
     border: 0;
     background: transparent;
-    color: #002045;
+    color: var(--color-primary);
     cursor: pointer;
   }
 
@@ -252,7 +252,7 @@
     height: 0.9rem;
     border: 3px solid #fff;
     border-radius: 999px;
-    background: #002045;
+    background: var(--color-primary);
     box-shadow: 0 0 0 2px #d3dae4;
     margin-top: 0.25rem;
   }
@@ -318,8 +318,8 @@
 }
 
 .lrd-action--primary {
-  border-color: #002045;
-  background: #002045;
+  border-color: var(--color-primary);
+  background: var(--color-primary);
   color: #fff;
 }
 
@@ -346,7 +346,7 @@
   }
 
   strong {
-    color: #002045;
+    color: var(--color-primary);
     font-size: 13px;
   }
 }

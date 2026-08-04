@@ -49,6 +49,13 @@ export const routes: Routes = [
           import('./features/shell/profile-page.component').then((m) => m.ProfilePageComponent),
       },
       {
+        path: 'assistant',
+        loadComponent: () =>
+          import('./features/ai-assistant/ai-assistant-page/ai-assistant-page.component').then(
+            (m) => m.AiAssistantPageComponent,
+          ),
+      },
+      {
         path: 'organization',
         loadComponent: () =>
           import('./features/organization/organization-profile.component').then(
@@ -356,6 +363,23 @@ export const routes: Routes = [
           import('./features/sales/sales-pos-shifts-management/sales-pos-shifts-management.component').then(
             (m) => m.SalesPosShiftsManagementComponent,
           ),
+      },
+      {
+        path: 'general-settings',
+        loadComponent: () =>
+          import('./features/general-settings/general-settings.component').then((m) => m.GeneralSettingsComponent),
+      },
+      {
+        path: 'database-backup-settings',
+        loadComponent: () =>
+          import('./features/database-backup/database-backup-settings.component').then(
+            (m) => m.DatabaseBackupSettingsComponent,
+          ),
+      },
+      {
+        path: 'sales/pos-settings',
+        loadComponent: () =>
+          import('./features/sales/pos-settings/pos-settings.component').then((m) => m.PosSettingsComponent),
       },
       {
         path: 'sales/settings',

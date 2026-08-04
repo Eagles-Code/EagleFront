@@ -437,7 +437,7 @@
   height: 1.15rem;
   border-radius: 50%;
   background: var(--color-surface);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+  box-shadow: var(--shadow-switch-knob);
   transform: translateY(-50%);
   transition:
     inset-inline-start 0.18s ease,

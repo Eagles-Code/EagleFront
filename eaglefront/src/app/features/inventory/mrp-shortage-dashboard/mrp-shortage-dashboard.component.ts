@@ -47,6 +47,11 @@ import {
   mrpShortageLocalizedName,
   mrpShortageProductTypeLabelKey,
 } from './mrp-shortage-dashboard.util';
+import { StyleVariantService } from '../../../core/theme/style-variant.service';
+import { isModernDashboardStyle } from '../../../core/theme/appearance.util';
+import { LumBarChartComponent } from '../../../core/dashboard/luminous/lum-bar-chart.component';
+import { LumKpiCardComponent } from '../../../core/dashboard/luminous/lum-kpi-card.component';
+import { type LumChartBar } from '../../../core/dashboard/luminous/lum-chart.util';
 
 interface MrpShortageDisplayRow extends MrpShortageRowDto {
   productLabel: string;
@@ -55,7 +60,7 @@ interface MrpShortageDisplayRow extends MrpShortageRowDto {
 
 @Component({
   selector: 'app-mrp-shortage-dashboard',
-  imports: [TranslatePipe, DecimalPipe, RouterLink],
+  imports: [TranslatePipe, DecimalPipe, RouterLink, LumKpiCardComponent, LumBarChartComponent],
   templateUrl: './mrp-shortage-dashboard.component.html',
   styleUrl: './mrp-shortage-dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,6 +74,7 @@ export class MrpShortageDashboardComponent {
   private readonly api = inject(ManufacturingMrpService);
   private readonly warehousesApi = inject(WarehousesService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly styleVariant = inject(StyleVariantService);
 
   protected readonly ReorderingActionType = ReorderingActionType;
   protected readonly MrpShortageStatusFilter = MrpShortageStatusFilter;
@@ -149,6 +155,14 @@ export class MrpShortageDashboardComponent {
   protected readonly actionClass = mrpShortageActionClass;
   protected readonly productTypeLabelKey = mrpShortageProductTypeLabelKey;
   protected readonly forecastBarHeight = mrpShortageForecastBarHeight;
+  protected readonly isLuminous = computed(() => isModernDashboardStyle(this.styleVariant.variant()));
+
+  protected forecastBars(): LumChartBar[] {
+    return (this.dashboard()?.weeklyForecast ?? []).map((point) => ({
+      label: this.dayLabel(this.i18n, point),
+      value: point.shortageQty,
+    }));
+  }
 
   constructor() {
     effect(() => {

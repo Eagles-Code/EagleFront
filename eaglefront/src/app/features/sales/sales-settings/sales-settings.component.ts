@@ -1,4 +1,3 @@
-import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { ChangeDetectionStrategy,
@@ -10,17 +9,23 @@ import { ChangeDetectionStrategy,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { catchError, finalize, forkJoin, EMPTY, of } from 'rxjs';
+import { resolveApiError } from '../../../core/api/resolve-api-error.util';
 import { AuthService } from '../../../core/auth/auth.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import {
   SalesPrintBehavior,
   SalesPrinterType,
+  SALES_PRINT_BEHAVIOR_OPTIONS,
   type SalesPrintBehaviorValue,
   type SalesPrinterTypeValue,
 } from '../../../core/sales/sales-invoice.model';
-import { authHasSalesSettingsViewPermission } from '../../../core/sales/sales-invoice-permissions';
+import {
+  authHasSalesSettingsViewPermission,
+  authHasSalesOrgSettingsEditPermission,
+  authHasSalesDeviceSettingsEditPermission,
+} from '../../../core/sales/sales-invoice-permissions';
 import {
   SalesSettingsService,
   type SalesPrintSettingsForm,
@@ -34,8 +39,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SalesSettingsComponent {
-  protected readonly success = createToastSuccessSignal();
-  protected readonly error = createToastErrorSignal();
+  private static readonly FEEDBACK_TOAST_ID = 'sales-settings-feedback';
+
   private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
@@ -45,6 +50,7 @@ export class SalesSettingsComponent {
 
   protected readonly SalesPrinterType = SalesPrinterType;
   protected readonly SalesPrintBehavior = SalesPrintBehavior;
+  protected readonly printBehaviorOptions = SALES_PRINT_BEHAVIOR_OPTIONS;
 
   protected readonly loading = signal(true);
   protected readonly savingOrg = signal(false);
@@ -90,50 +96,100 @@ export class SalesSettingsComponent {
   }
 
   protected hasEditPermission(): boolean {
-    return this.auth.hasPermission('Core.DeviceSettings.Edit') || this.auth.tokenHasPermission('core.device-settings.edit');
+    return this.hasOrgEditPermission() || this.hasDeviceEditPermission();
+  }
+
+  protected hasOrgEditPermission(): boolean {
+    return authHasSalesOrgSettingsEditPermission(this.auth);
+  }
+
+  protected hasDeviceEditPermission(): boolean {
+    return authHasSalesDeviceSettingsEditPermission(this.auth);
+  }
+
+  protected deviceOverridesEnabled(): boolean {
+    return this.deviceForm.controls.useDeviceOverrides.value;
+  }
+
+  protected selectOrgPrintBehavior(value: SalesPrintBehaviorValue): void {
+    if (!this.hasOrgEditPermission()) return;
+    this.orgForm.controls.printBehavior.setValue(value);
+  }
+
+  protected selectDevicePrintBehavior(value: SalesPrintBehaviorValue): void {
+    if (!this.hasDeviceEditPermission() || !this.deviceOverridesEnabled()) return;
+    this.deviceForm.controls.printBehavior.setValue(value);
   }
 
   protected saveOrganization(): void {
-    if (!this.hasEditPermission()) return;
+    if (!this.hasOrgEditPermission()) return;
     this.savingOrg.set(true);
     this.settingsApi
       .saveOrganizationSettings(this.orgForm.getRawValue() as SalesPrintSettingsForm)
       .pipe(
         finalize(() => this.savingOrg.set(false)),
         catchError((err) => {
-          this.error.set(err?.message ?? this.i18n.translate('salesSettings.saveError'));
-          return of(undefined);
+          this.notifyError(err, 'salesSettings.saveError');
+          return EMPTY;
         }),
       )
       .subscribe(() => {
-        if (!this.error()) {
-          this.success.set(this.i18n.translate('salesSettings.orgSaved'));
-        }
+        this.notifySuccess(this.i18n.translate('salesSettings.orgSaved'));
+        this.reloadSettingsQuietly();
       });
   }
 
   protected saveDevice(): void {
-    if (!this.hasEditPermission()) return;
+    if (!this.hasDeviceEditPermission()) return;
     const raw = this.deviceForm.getRawValue();
-    if (!raw.useDeviceOverrides) {
-      this.success.set(this.i18n.translate('salesSettings.deviceOverridesDisabled'));
-      return;
-    }
+    const { useDeviceOverrides, ...form } = raw;
     this.savingDevice.set(true);
-    const { useDeviceOverrides: _skip, ...form } = raw;
     this.settingsApi
-      .saveDeviceSettings(form as SalesPrintSettingsForm, this.branchPublicId())
+      .saveDeviceSettings(form as SalesPrintSettingsForm, this.branchPublicId(), useDeviceOverrides)
       .pipe(
         finalize(() => this.savingDevice.set(false)),
         catchError((err) => {
-          this.error.set(err?.message ?? this.i18n.translate('salesSettings.saveError'));
-          return of(undefined);
+          this.notifyError(err, 'salesSettings.saveError');
+          return EMPTY;
         }),
       )
       .subscribe(() => {
-        if (!this.error()) {
-          this.success.set(this.i18n.translate('salesSettings.deviceSaved'));
-        }
+        this.notifySuccess(
+          this.i18n.translate(
+            useDeviceOverrides ? 'salesSettings.deviceSaved' : 'salesSettings.deviceOverridesDisabled',
+          ),
+        );
+        this.reloadSettingsQuietly();
+      });
+  }
+
+  private notifySuccess(message: string): void {
+    this.toast.dismiss(SalesSettingsComponent.FEEDBACK_TOAST_ID);
+    this.toast.success(message, { id: SalesSettingsComponent.FEEDBACK_TOAST_ID });
+  }
+
+  private notifyError(err: unknown, fallbackKey: string): void {
+    this.toast.dismiss(SalesSettingsComponent.FEEDBACK_TOAST_ID);
+    this.toast.error(resolveApiError(err, this.i18n, { fallbackKey }), {
+      id: SalesSettingsComponent.FEEDBACK_TOAST_ID,
+    });
+  }
+
+  private reloadSettingsQuietly(): void {
+    const branchId = this.branchPublicId() || null;
+    this.settingsApi
+      .loadEffectiveSettings(branchId)
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((settings) => {
+        if (!settings) return;
+        this.orgForm.patchValue(settings.organization);
+        this.deviceForm.patchValue({
+          ...settings.device,
+          useDeviceOverrides: settings.deviceOverridesEnabled,
+        });
       });
   }
 
@@ -149,7 +205,10 @@ export class SalesSettingsComponent {
       .pipe(
         finalize(() => this.loading.set(false)),
         catchError(() => {
-          this.error.set(this.i18n.translate('salesSettings.loadError'));
+          this.toast.dismiss();
+          this.toast.error(this.i18n.translate('salesSettings.loadError'), {
+            id: SalesSettingsComponent.FEEDBACK_TOAST_ID,
+          });
           return of(null);
         }),
       )
@@ -158,22 +217,8 @@ export class SalesSettingsComponent {
         this.orgForm.patchValue(settings.organization);
         this.deviceForm.patchValue({
           ...settings.device,
-          useDeviceOverrides: this.deviceHasOverrides(settings.device, settings.organization),
+          useDeviceOverrides: settings.deviceOverridesEnabled,
         });
       });
-  }
-
-  private deviceHasOverrides(
-    device: SalesPrintSettingsForm,
-    org: SalesPrintSettingsForm,
-  ): boolean {
-    return (
-      device.a4PrinterName.trim() !== '' ||
-      device.thermalPrinterName.trim() !== '' ||
-      device.printerType !== org.printerType ||
-      device.printBehavior !== org.printBehavior ||
-      device.invoicePrintCopies !== org.invoicePrintCopies ||
-      device.deliveryInvoicePrintCopies !== org.deliveryInvoicePrintCopies
-    );
   }
 }

@@ -1,0 +1,26 @@
+<div class="ai-dock" [attr.data-locale]="i18n.lang()">
+  @if (open()) {
+    <div class="ai-dock__panel">
+      <app-ai-assistant-chat
+        [embedded]="true"
+        dockAnchor="left"
+        (closed)="close()"
+      />
+    </div>
+  }
+
+  <div class="ai-dock__footer">
+    <button
+      type="button"
+      class="ai-dock__fab"
+      [class.ai-dock__fab--open]="open()"
+      (click)="toggle()"
+      [attr.aria-expanded]="open()"
+      [attr.aria-label]="'aiAssistant.toolbar.aria' | translate"
+      [attr.title]="'aiAssistant.title' | translate"
+    >
+      <span class="ai-dock__fab-glow" aria-hidden="true"></span>
+      <span class="material-symbols-outlined ai-dock__fab-icon" translate="no">smart_toy</span>
+    </button>
+  </div>
+</div>

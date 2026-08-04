@@ -39,10 +39,15 @@ import {
   productionDashboardScrapTagClass,
   productionDashboardTrendClass,
 } from './production-performance-dashboard.util';
+import { StyleVariantService } from '../../../core/theme/style-variant.service';
+import { isModernDashboardStyle } from '../../../core/theme/appearance.util';
+import { LumBarChartComponent } from '../../../core/dashboard/luminous/lum-bar-chart.component';
+import { LumKpiCardComponent } from '../../../core/dashboard/luminous/lum-kpi-card.component';
+import { lumKpiToneByIndex, type LumGroupedBar, type LumKpiTone } from '../../../core/dashboard/luminous/lum-chart.util';
 
 @Component({
   selector: 'app-production-performance-dashboard',
-  imports: [TranslatePipe, DecimalPipe, RouterLink],
+  imports: [TranslatePipe, DecimalPipe, RouterLink, LumKpiCardComponent, LumBarChartComponent],
   templateUrl: './production-performance-dashboard.component.html',
   styleUrl: './production-performance-dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,11 +60,13 @@ export class ProductionPerformanceDashboardComponent {
   private readonly tokenStore = inject(TokenStore);
   private readonly api = inject(ManufacturingReportsService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly styleVariant = inject(StyleVariantService);
 
   protected readonly periods: readonly ProductionDashboardPeriodDays[] = [7, 14, 30, 60, 90];
   protected readonly activePeriod = signal<ProductionDashboardPeriodDays>(30);
   protected readonly loading = signal(true);
   protected readonly dashboard = signal<ProductionPerformanceDashboardDto | null>(null);
+  protected readonly isLuminous = computed(() => isModernDashboardStyle(this.styleVariant.variant()));
 
   protected readonly chartMax = computed(() =>
     productionDashboardChartMax(this.dashboard()?.dailyProduction ?? []),
@@ -74,6 +81,25 @@ export class ProductionPerformanceDashboardComponent {
   protected readonly maintenanceKindClass = productionDashboardMaintenanceKindClass;
   protected readonly scrapTagClass = productionDashboardScrapTagClass;
   protected readonly formatTrend = productionDashboardFormatTrend;
+
+  protected lumKpiTone(index: number): LumKpiTone {
+    return lumKpiToneByIndex(index);
+  }
+
+  protected productionGroupedBars(d: ProductionPerformanceDashboardDto): LumGroupedBar[] {
+    return d.dailyProduction.map((point) => ({
+      label: this.dayLabel(this.i18n, point),
+      values: [point.targetQty, point.actualQty],
+    }));
+  }
+
+  protected trendBadgeTone(percent: number | null | undefined, invert = false): 'up' | 'down' | null {
+    if (percent == null || percent === 0) {
+      return null;
+    }
+    const positive = invert ? percent < 0 : percent > 0;
+    return positive ? 'up' : 'down';
+  }
 
   constructor() {
     effect(() => {

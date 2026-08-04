@@ -13,6 +13,7 @@ import {
   inject,
   signal,
   viewChild,
+  effect,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -47,6 +48,8 @@ import {
   resolveProjectWorkspaceError,
 } from '../../../project.util';
 import { bilingualName, workspaceProjectPublicId } from '../../project-workspace-tab.util';
+import { ChartThemeService } from '../../../../../core/dashboard/luminous/chart-theme.service';
+import { StyleVariantService } from '../../../../../core/theme/style-variant.service';
 import {
   PROJECT_WORKSPACE_FIELD_ERRORS,
   requiredNonEmptyGuidValidator,
@@ -76,6 +79,8 @@ export class ProjectBudgetTabComponent {
   private readonly projectsApi = inject(ProjectsService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly injector = inject(Injector);
+  private readonly chartTheme = inject(ChartThemeService);
+  private readonly styleVariant = inject(StyleVariantService);
 
   private readonly barChartCanvas = viewChild<ElementRef<HTMLCanvasElement>>('barChartCanvas');
   private readonly donutChartCanvas = viewChild<ElementRef<HTMLCanvasElement>>('donutChartCanvas');
@@ -159,6 +164,15 @@ export class ProjectBudgetTabComponent {
       this.donutChart?.destroy();
       this.lineChart?.destroy();
     });
+
+    effect(() => {
+      this.styleVariant.variant();
+      this.i18n.lang();
+      if (this.lines().length > 0) {
+        this.scheduleCharts();
+      }
+    });
+
     this.load();
   }
 
@@ -331,24 +345,15 @@ export class ProjectBudgetTabComponent {
       type: 'bar',
       data: {
         labels: lines.map((l) => l.costCategoryCode),
-        datasets: [
-          {
-            label: this.i18n.translate('projectWorkspace.budgetPlanned'),
-            data: lines.map((l) => l.plannedAmount),
-            backgroundColor: '#1a365d',
-          },
-          {
-            label: this.i18n.translate('projectWorkspace.budgetActual'),
-            data: lines.map((l) => l.actualAmount),
-            backgroundColor: '#3182ce',
-          },
-        ],
+        datasets: this.chartTheme.multiBarDatasets(
+          [
+            this.i18n.translate('projectWorkspace.budgetPlanned'),
+            this.i18n.translate('projectWorkspace.budgetActual'),
+          ],
+          [lines.map((l) => l.plannedAmount), lines.map((l) => l.actualAmount)],
+        ),
       },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: { y: { beginAtZero: true } },
-      },
+      options: this.chartTheme.barOptions(),
     });
   }
 
@@ -366,18 +371,9 @@ export class ProjectBudgetTabComponent {
       type: 'doughnut',
       data: {
         labels: lines.map((l) => l.costCategoryCode),
-        datasets: [
-          {
-            data: lines.map((l) => l.plannedAmount),
-            backgroundColor: ['#1a365d', '#2c5282', '#3182ce', '#4299e1', '#63b3ed', '#90cdf4'],
-          },
-        ],
+        datasets: [this.chartTheme.doughnutDataset(lines.map((l) => l.plannedAmount))],
       },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { position: 'bottom' } },
-      },
+      options: this.chartTheme.doughnutOptions(),
     });
   }
 
@@ -402,21 +398,13 @@ export class ProjectBudgetTabComponent {
       data: {
         labels: lines.map((l) => l.costCategoryCode),
         datasets: [
-          {
-            label: this.i18n.translate('projectWorkspace.budgetTrend'),
-            data: cumulativeActual,
-            borderColor: '#1a365d',
-            backgroundColor: 'rgb(26 54 93 / 12%)',
-            fill: true,
-            tension: 0.35,
-          },
+          this.chartTheme.lineDataset(
+            cumulativeActual,
+            this.i18n.translate('projectWorkspace.budgetTrend'),
+          ),
         ],
       },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: { y: { beginAtZero: true } },
-      },
+      options: this.chartTheme.lineOptions(),
     });
   }
 }

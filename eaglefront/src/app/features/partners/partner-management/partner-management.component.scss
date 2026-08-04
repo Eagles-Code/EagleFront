@@ -49,8 +49,8 @@
 }
 
 .pm-type[data-type='2'] {
-  background: color-mix(in srgb, #0ea5e9 14%, transparent);
-  color: #0369a1;
+  background: color-mix(in srgb, var(--color-info-container) 65%, transparent);
+  color: var(--color-on-info-container);
 }
 
 .pm-type[data-type='3'] {

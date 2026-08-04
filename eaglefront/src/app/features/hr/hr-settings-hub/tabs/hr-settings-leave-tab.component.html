@@ -89,6 +89,13 @@
               <span class="app-switch__track"></span>
             </label>
           </div>
+          <div class="hsh-field-row">
+            <span class="hsh-field-row__label">{{ 'hrSettingsExtra.leaveEncashmentEnabled' | translate }}</span>
+            <label class="app-switch">
+              <input type="checkbox" class="app-switch__input" formControlName="encashmentEnabled" [disabled]="!canEdit()" />
+              <span class="app-switch__track"></span>
+            </label>
+          </div>
         </div>
       </section>
 

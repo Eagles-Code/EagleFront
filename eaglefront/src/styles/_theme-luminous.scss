@@ -1,0 +1,195 @@
+/* Luminous ERP — palette aligned with modern dashboard design (indigo / teal / violet) */
+
+@use 'theme-alias-vars' as av;
+
+@mixin eagle-theme-luminous-light {
+  --color-primary: #6366f1;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #818cf8;
+  --color-on-primary-container: #ffffff;
+  --color-primary-fixed: #eef2ff;
+  --color-primary-fixed-dim: #c7d2fe;
+  --color-on-primary-fixed: #312e81;
+  --color-inverse-primary: #818cf8;
+
+  --color-secondary: #0d9488;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #ccfbf1;
+  --color-on-secondary-container: #115e59;
+  --color-secondary-fixed: #ccfbf1;
+
+  --color-tertiary: #8b5cf6;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #ede9fe;
+  --color-on-tertiary-container: #5b21b6;
+
+  --color-background: #f8fafc;
+  --color-on-background: #0f172a;
+  --color-surface: #f8fafc;
+  --color-on-surface: #0f172a;
+  --color-on-surface-variant: #64748b;
+  --color-surface-variant: #e2e8f0;
+  --color-surface-lowest: #ffffff;
+  --color-surface-container-low: #f1f5f9;
+  --color-surface-container: #eef2ff;
+  --color-surface-container-high: #e2e8f0;
+  --color-surface-container-highest: #cbd5e1;
+  --color-surface-tint: #6366f1;
+  --color-inverse-surface: #1e293b;
+  --color-inverse-on-surface: #f8fafc;
+  --color-outline: #94a3b8;
+  --color-outline-variant: #e2e8f0;
+  --color-card-border: #f1f5f9;
+
+  --color-error: #dc2626;
+  --color-on-error: #ffffff;
+  --color-error-container: #fee2e2;
+  --color-on-error-container: #991b1b;
+
+  --color-success: #059669;
+  --color-on-success: #ffffff;
+  --color-success-container: #d1fae5;
+  --color-on-success-container: #065f46;
+
+  --color-info: #0284c7;
+  --color-on-info: #ffffff;
+  --color-info-container: #e0f2fe;
+  --color-on-info-container: #075985;
+
+  --color-warning: #d97706;
+  --color-on-warning: #ffffff;
+  --color-warning-container: #fef3c7;
+  --color-on-warning-container: #92400e;
+
+  --color-danger: #dc2626;
+  --color-on-danger: #ffffff;
+  --color-danger-container: #fee2e2;
+  --color-on-danger-container: #991b1b;
+
+  --color-disabled-bg: #f1f5f9;
+  --color-disabled-fg: #94a3b8;
+
+  --shadow-elev-1: 0 4px 6px -1px rgb(15 23 42 / 0.08);
+  --shadow-elev-2: 0 10px 15px -3px rgb(99 102 241 / 0.14);
+  --shadow-card-hover: 0 20px 25px -5px rgb(99 102 241 / 0.12);
+  --shadow-toast: 0 12px 32px rgb(99 102 241 / 0.18);
+  --shadow-switch-knob: 0 1px 3px rgb(15 23 42 / 0.12);
+
+  --color-link: #6366f1;
+  --color-link-hover: #4f46e5;
+  --color-chart-1: #6366f1;
+  --color-chart-2: #0d9488;
+  --color-chart-3: #8b5cf6;
+  --color-chart-4: #059669;
+  --color-chart-5: #cbd5e1;
+
+  --accent-gradient: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  --color-accent-fill: var(--accent-gradient);
+  --color-accent-fill-fg: var(--color-on-primary);
+
+  --lum-kpi-purple: linear-gradient(135deg, #818cf8 0%, #6366f1 100%);
+  --lum-kpi-teal: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%);
+  --lum-kpi-violet: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 100%);
+  --lum-hero-gradient: linear-gradient(135deg, #eef2ff 0%, #ffffff 58%);
+
+  --dash-card-transition: box-shadow 0.2s ease, transform 0.2s ease;
+
+  @include av.hr-enterprise-vars;
+  @include av.pws-enterprise-vars;
+}
+
+@mixin eagle-theme-luminous-dark {
+  --color-primary: #818cf8;
+  --color-on-primary: #1e1b4b;
+  --color-primary-container: #4338ca;
+  --color-on-primary-container: #e0e7ff;
+  --color-primary-fixed: #312e81;
+  --color-primary-fixed-dim: #4338ca;
+  --color-on-primary-fixed: #e0e7ff;
+  --color-inverse-primary: #6366f1;
+
+  --color-secondary: #2dd4bf;
+  --color-on-secondary: #042f2e;
+  --color-secondary-container: #115e59;
+  --color-on-secondary-container: #99f6e4;
+  --color-secondary-fixed: #134e4a;
+
+  --color-tertiary: #a78bfa;
+  --color-on-tertiary: #2e1065;
+  --color-tertiary-container: #5b21b6;
+  --color-on-tertiary-container: #ede9fe;
+
+  --color-background: #0f172a;
+  --color-on-background: #e2e8f0;
+  --color-surface: #0f172a;
+  --color-on-surface: #e2e8f0;
+  --color-on-surface-variant: #94a3b8;
+  --color-surface-variant: #334155;
+  --color-surface-lowest: #020617;
+  --color-surface-container-low: #1e293b;
+  --color-surface-container: #1e293b;
+  --color-surface-container-high: #334155;
+  --color-surface-container-highest: #475569;
+  --color-surface-tint: #818cf8;
+  --color-inverse-surface: #e2e8f0;
+  --color-inverse-on-surface: #1e293b;
+  --color-outline: #64748b;
+  --color-outline-variant: #334155;
+  --color-card-border: #334155;
+
+  --color-error: #f87171;
+  --color-on-error: #450a0a;
+  --color-error-container: #7f1d1d;
+  --color-on-error-container: #fecaca;
+
+  --color-success: #34d399;
+  --color-on-success: #052e16;
+  --color-success-container: #064e3b;
+  --color-on-success-container: #a7f3d0;
+
+  --color-info: #38bdf8;
+  --color-on-info: #0c4a6e;
+  --color-info-container: #0c4a6e;
+  --color-on-info-container: #bae6fd;
+
+  --color-warning: #fbbf24;
+  --color-on-warning: #451a03;
+  --color-warning-container: #78350f;
+  --color-on-warning-container: #fde68a;
+
+  --color-danger: #f87171;
+  --color-on-danger: #450a0a;
+  --color-danger-container: #7f1d1d;
+  --color-on-danger-container: #fecaca;
+
+  --color-disabled-bg: #334155;
+  --color-disabled-fg: #64748b;
+
+  --shadow-elev-1: 0 4px 6px -1px rgb(0 0 0 / 0.35);
+  --shadow-elev-2: 0 10px 15px -3px rgb(99 102 241 / 0.22);
+  --shadow-card-hover: 0 20px 25px -5px rgb(99 102 241 / 0.18);
+  --shadow-toast: 0 12px 32px rgb(0 0 0 / 0.45);
+  --shadow-switch-knob: 0 1px 3px rgb(0 0 0 / 0.4);
+
+  --color-link: #a5b4fc;
+  --color-link-hover: #c7d2fe;
+  --color-chart-1: #818cf8;
+  --color-chart-2: #2dd4bf;
+  --color-chart-3: #a78bfa;
+  --color-chart-4: #34d399;
+  --color-chart-5: #475569;
+
+  --accent-gradient: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  --color-accent-fill: var(--accent-gradient);
+  --color-accent-fill-fg: #ffffff;
+
+  --lum-kpi-purple: linear-gradient(135deg, #6366f1 0%, #4338ca 100%);
+  --lum-kpi-teal: linear-gradient(135deg, #14b8a6 0%, #0f766e 100%);
+  --lum-kpi-violet: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+  --lum-hero-gradient: linear-gradient(135deg, #1e293b 0%, #0f172a 55%);
+
+  --dash-card-transition: box-shadow 0.2s ease, transform 0.2s ease;
+
+  @include av.hr-enterprise-vars;
+  @include av.pws-enterprise-vars;
+}

@@ -35,7 +35,7 @@
 
   h1 {
     margin: 0.15rem 0;
-    color: #002045;
+    color: var(--color-primary);
     font-size: 30px;
     font-weight: 900;
   }
@@ -54,7 +54,7 @@
   height: 3.1rem;
   border-radius: 0.75rem;
   background: #d6e3ff;
-  color: #002045;
+  color: var(--color-primary);
 }
 
 .hmp-btn {
@@ -72,7 +72,7 @@
 }
 
 .hmp-btn--primary {
-  background: #002045;
+  background: var(--color-primary);
   color: #fff;
 }
 
@@ -83,7 +83,7 @@
 
 .hmp-btn--ghost {
   background: #eef3f7;
-  color: #002045;
+  color: var(--color-primary);
 }
 
 .hmp-filters {
@@ -115,7 +115,7 @@
 .hmp-banner {
   border-radius: 0.85rem;
   background: #d6e3ff;
-  color: #002045;
+  color: var(--color-primary);
   padding: 0.85rem 1rem;
   font-weight: 900;
 }
@@ -176,7 +176,7 @@
   margin-inline: 0.15rem;
   border-radius: 0.25rem;
   background: #f1f4f6;
-  color: #002045;
+  color: var(--color-primary);
   text-decoration: none;
 }
 
@@ -235,7 +235,7 @@
 .hmp-details-card {
   h2 {
     margin: 0 0 0.75rem;
-    color: #002045;
+    color: var(--color-primary);
   }
 
   dl {
@@ -258,7 +258,7 @@
 
   dd {
     margin: 0.25rem 0 0;
-    color: #002045;
+    color: var(--color-primary);
     font-weight: 900;
   }
 }
@@ -274,14 +274,14 @@
   }
 
   strong {
-    color: #002045;
+    color: var(--color-primary);
   }
 }
 
 .hmp-actions {
   h2 {
     margin: 0 0 0.75rem;
-    color: #002045;
+    color: var(--color-primary);
   }
 
   li {

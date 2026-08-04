@@ -110,6 +110,15 @@
       }
     </section>
 
+    <section class="surface-card profile-card profile-card--appearance">
+      <h2 class="profile-card__section-title">
+        <span class="material-symbols-outlined profile-card__section-icon" translate="no">palette</span>
+        {{ 'shell.profile.appearanceTitle' | translate }}
+      </h2>
+      <p class="profile-appearance__desc">{{ 'appearance.desc' | translate }}</p>
+      <app-theme-gallery />
+    </section>
+
     @if (u.systemUiPreferences; as p) {
       <section class="surface-card profile-card profile-card--prefs">
         <h2 class="profile-card__section-title">

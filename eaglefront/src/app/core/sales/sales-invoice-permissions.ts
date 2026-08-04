@@ -39,10 +39,25 @@ const printAliases = [
   'Sales.Invoice.Print',
 ] as const;
 
-const settingsAliases = [
+const settingsViewAliases = [
   buildEaglePermissionCode('core.device-settings', 'View'),
+  buildEaglePermissionCode('core.settings', 'View'),
   'core.device-settings.view',
   'Core.DeviceSettings.View',
+  'core.settings.view',
+  'Core.Settings.View',
+] as const;
+
+const orgSettingsEditAliases = [
+  buildEaglePermissionCode('core.settings', 'Edit'),
+  'core.settings.edit',
+  'Core.Settings.Edit',
+] as const;
+
+const deviceSettingsEditAliases = [
+  buildEaglePermissionCode('core.device-settings', 'Edit'),
+  'core.device-settings.edit',
+  'Core.DeviceSettings.Edit',
 ] as const;
 
 export function authHasSalesInvoiceViewPermission(auth: AuthService): boolean {
@@ -66,5 +81,13 @@ export function authHasSalesInvoicePrintPermission(auth: AuthService): boolean {
 }
 
 export function authHasSalesSettingsViewPermission(auth: AuthService): boolean {
-  return settingsAliases.some((c) => auth.hasPermission(c) || auth.tokenHasPermission(c));
+  return settingsViewAliases.some((c) => auth.hasPermission(c) || auth.tokenHasPermission(c));
+}
+
+export function authHasSalesOrgSettingsEditPermission(auth: AuthService): boolean {
+  return orgSettingsEditAliases.some((c) => auth.hasPermission(c) || auth.tokenHasPermission(c));
+}
+
+export function authHasSalesDeviceSettingsEditPermission(auth: AuthService): boolean {
+  return deviceSettingsEditAliases.some((c) => auth.hasPermission(c) || auth.tokenHasPermission(c));
 }

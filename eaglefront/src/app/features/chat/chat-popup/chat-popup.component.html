@@ -13,7 +13,7 @@
   </header>
 
   <div #messagesEl class="chat-popup__messages">
-    @if (popup().loading) {
+    @if (popup().loading && popup().messages.length === 0) {
       <p class="chat-popup__status">{{ 'chat.loading' | translate }}</p>
     } @else if (popup().messages.length === 0) {
       <p class="chat-popup__status">&nbsp;</p>
@@ -42,11 +42,13 @@
       <span class="chat-popup__hint">{{ 'chat.composerHint' | translate }}</span>
       <button
         type="button"
-        class="chat-popup__send btn btn-primary"
+        class="chat-popup__send"
         [disabled]="popup().sending || !popup().composerText.trim()"
         (click)="send()"
+        [attr.aria-label]="'chat.send' | translate"
+        [attr.title]="'chat.send' | translate"
       >
-        {{ 'chat.send' | translate }}
+        <span class="material-symbols-outlined" translate="no">send</span>
       </button>
     </div>
   </footer>

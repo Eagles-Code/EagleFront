@@ -3,13 +3,25 @@ import { ToastService } from '../../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs/operators';
+import { finalize, forkJoin } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { HrPayrollPoliciesService } from '../../../../core/hr/hr-payroll-policies.service';
 import { authHasHrSettingsEdit, authHasHrSettingsView } from '../../../../core/hr/hr-settings-permissions';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { HrPayrollPoliciesDto } from '../../../../core/models/hr-settings.model';
+import {
+  HR_EXTRA_SETTING_KEYS,
+  HR_PAYROLL_EXTRA_KEYS,
+} from '../../../../core/system-settings/hr-extra-settings-keys';
+import { SystemSettingsService } from '../../../../core/system-settings/system-settings.service';
+import {
+  loadSettingsByKeys,
+  parseSettingInt,
+  parseSettingString,
+  saveChangedSettings,
+  type SettingsValueMap,
+} from '../../../../core/system-settings/system-settings-bulk.util';
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 
 @Component({
@@ -24,6 +36,7 @@ export class HrSettingsPayrollTabComponent {
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly policies = inject(HrPayrollPoliciesService);
+  private readonly systemSettings = inject(SystemSettingsService);
   private readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
   private readonly destroyRef = inject(DestroyRef);
@@ -31,6 +44,7 @@ export class HrSettingsPayrollTabComponent {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly saved = signal(false);
+  private extraInitial: SettingsValueMap = new Map();
 
   protected readonly form = this.fb.group({
     socialInsurancePercentageEmployee: [0],
@@ -39,6 +53,9 @@ export class HrSettingsPayrollTabComponent {
     healthInsuranceMode: [2],
     healthInsurancePercentageEmployee: [0],
     healthInsuranceFixedAmount: [0],
+    salaryCalculationType: ['monthly'],
+    payrollDay: [25],
+    taxBracketsJson: ['[]'],
   });
 
   constructor() {
@@ -48,11 +65,14 @@ export class HrSettingsPayrollTabComponent {
       return;
     }
 
-    this.policies
-      .get()
+    forkJoin({
+      policy: this.policies.get(),
+      extra: loadSettingsByKeys(this.systemSettings, HR_PAYROLL_EXTRA_KEYS),
+    })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (p) => {
+        next: ({ policy: p, extra }) => {
+          this.extraInitial = new Map(extra);
           this.form.patchValue({
             socialInsurancePercentageEmployee: p.socialInsurancePercentageEmployee,
             socialInsurancePercentageCompany: p.socialInsurancePercentageCompany,
@@ -60,6 +80,9 @@ export class HrSettingsPayrollTabComponent {
             healthInsuranceMode: p.healthInsuranceMode,
             healthInsurancePercentageEmployee: p.healthInsurancePercentageEmployee,
             healthInsuranceFixedAmount: p.healthInsuranceFixedAmount,
+            salaryCalculationType: parseSettingString(extra.get(HR_EXTRA_SETTING_KEYS.salaryCalculationType), 'monthly'),
+            payrollDay: parseSettingInt(extra.get(HR_EXTRA_SETTING_KEYS.payrollDay), 25),
+            taxBracketsJson: parseSettingString(extra.get(HR_EXTRA_SETTING_KEYS.taxBracketsJson), '[]'),
           });
           this.loading.set(false);
         },
@@ -94,13 +117,24 @@ export class HrSettingsPayrollTabComponent {
 
     this.saving.set(true);
     this.saved.set(false);
-    this.policies
-      .save(body)
+    const extraCurrent: Record<string, string | null> = {
+      [HR_EXTRA_SETTING_KEYS.salaryCalculationType]: raw.salaryCalculationType ?? 'monthly',
+      [HR_EXTRA_SETTING_KEYS.payrollDay]: String(raw.payrollDay ?? 25),
+      [HR_EXTRA_SETTING_KEYS.taxBracketsJson]: raw.taxBracketsJson?.trim() || '[]',
+    };
+
+    forkJoin([
+      this.policies.save(body),
+      saveChangedSettings(this.systemSettings, this.extraInitial, extraCurrent),
+    ])
       .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.toast.success(this.i18n.translate('hrSettingsHub.policySaved'));
           this.saved.set(true);
+          for (const [k, v] of Object.entries(extraCurrent)) {
+            this.extraInitial.set(k, v);
+          }
         },
         error: () => this.error.set(this.i18n.translate('hrSettingsHub.policySaveError')),
       });

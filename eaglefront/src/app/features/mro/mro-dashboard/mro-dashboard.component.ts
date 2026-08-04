@@ -31,10 +31,15 @@ import {
   teardownOrderStatusLabel,
   type AgingBucketKey,
 } from '../teardown-order.util';
+import { StyleVariantService } from '../../../core/theme/style-variant.service';
+import { isModernDashboardStyle } from '../../../core/theme/appearance.util';
+import { LumBarChartComponent } from '../../../core/dashboard/luminous/lum-bar-chart.component';
+import { LumKpiCardComponent } from '../../../core/dashboard/luminous/lum-kpi-card.component';
+import { lumKpiToneByIndex, type LumChartBar, type LumKpiTone } from '../../../core/dashboard/luminous/lum-chart.util';
 
 @Component({
   selector: 'app-mro-dashboard',
-  imports: [RouterLink, TranslatePipe, DecimalPipe],
+  imports: [RouterLink, TranslatePipe, DecimalPipe, LumKpiCardComponent, LumBarChartComponent],
   templateUrl: './mro-dashboard.component.html',
   styleUrls: ['./mro-dashboard.component.scss', '../_mro-badges.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +51,7 @@ export class MroDashboardComponent {
   private readonly auth = inject(AuthService);
   private readonly api = inject(TeardownOrdersService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly styleVariant = inject(StyleVariantService);
 
   protected readonly loading = signal(true);
   protected readonly openOrdersCount = signal(0);
@@ -66,6 +72,19 @@ export class MroDashboardComponent {
   });
 
   protected readonly bucketKeys: AgingBucketKey[] = ['0-5', '6-10', '11-20', '21-30', '30+'];
+  protected readonly isLuminous = computed(() => isModernDashboardStyle(this.styleVariant.variant()));
+
+  protected lumKpiTone(index: number): LumKpiTone {
+    return lumKpiToneByIndex(index);
+  }
+
+  protected agingBars(): LumChartBar[] {
+    const buckets = this.agingBuckets();
+    return this.bucketKeys.map((key) => ({
+      label: this.bucketLabel(key),
+      value: buckets[key],
+    }));
+  }
 
   constructor() {
     effect(() => {

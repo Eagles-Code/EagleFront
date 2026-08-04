@@ -1,4 +1,107 @@
-<div class="mpd-page mpo-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
+@if (isLuminous()) {
+<div class="lum-dash mpd-page" [attr.data-locale]="i18n.lang()">
+  @if (hasViewPermission()) {
+    <header class="lum-dash-hero">
+      <div>
+        <p class="lum-module-head__sub">{{ 'manufacturingProductionPerformanceDashboard.breadcrumb' | translate }}</p>
+        <h1 class="lum-dash-hero__title">{{ 'manufacturingProductionPerformanceDashboard.pageTitle' | translate }}</h1>
+        <p class="lum-dash-hero__sub">{{ 'manufacturingProductionPerformanceDashboard.subtitle' | translate }}</p>
+      </div>
+      <div class="lum-dash-hero__actions">
+        <div class="mpd-periods" role="tablist">
+          @for (period of periods; track period) {
+            <button type="button" class="mpd-period" [class.mpd-period--active]="activePeriod() === period" (click)="setPeriod(period)">
+              {{ periodLabel(period) }}
+            </button>
+          }
+        </div>
+        @if (hasExportPermission()) {
+          <button type="button" class="lum-dash-btn lum-dash-btn--ghost" [disabled]="loading() || !dashboard()" (click)="exportReport()">
+            {{ 'manufacturingProductionPerformanceDashboard.exportReport' | translate }}
+          </button>
+        }
+        <button type="button" class="lum-refresh" [disabled]="loading()" (click)="refresh()">
+          <span class="material-symbols-outlined" [class.mpd-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </header>
+    @if (loading() && !dashboard()) {
+      <p class="lum-loading">{{ 'manufacturingProductionPerformanceDashboard.loading' | translate }}</p>
+    } @else if (dashboard(); as d) {
+      <section class="lum-finance-kpis">
+        <app-lum-kpi-card
+          [label]="'manufacturingProductionPerformanceDashboard.kpiTotalProduction' | translate"
+          [value]="(d.kpis.totalProductionQty | number: '1.0-0') ?? '—'"
+          [hint]="formatTrend(i18n, d.kpis.totalProductionTrendPercent, 'manufacturingProductionPerformanceDashboard.trendFromPrevious')"
+          [badgeTone]="trendBadgeTone(d.kpis.totalProductionTrendPercent)"
+          icon="inventory"
+          [tone]="lumKpiTone(0)"
+        />
+        <app-lum-kpi-card
+          [label]="'manufacturingProductionPerformanceDashboard.kpiGoalAchievement' | translate"
+          [value]="(d.kpis.goalAchievementPercent | number: '1.0-0') + '%'"
+          [hint]="formatTrend(i18n, d.kpis.goalAchievementTrendPercent, 'manufacturingProductionPerformanceDashboard.trendFromTarget')"
+          [badgeTone]="trendBadgeTone(d.kpis.goalAchievementTrendPercent)"
+          icon="track_changes"
+          [tone]="lumKpiTone(1)"
+        />
+        <app-lum-kpi-card
+          [label]="'manufacturingProductionPerformanceDashboard.kpiScrapRate' | translate"
+          [value]="(d.kpis.scrapRatePercent | number: '1.1-1') + '%'"
+          [hint]="formatTrend(i18n, d.kpis.scrapRateTrendPercent, 'manufacturingProductionPerformanceDashboard.trendImprovement')"
+          [badgeTone]="trendBadgeTone(d.kpis.scrapRateTrendPercent, true)"
+          icon="delete"
+          [tone]="lumKpiTone(2)"
+        />
+        <app-lum-kpi-card
+          [label]="'manufacturingProductionPerformanceDashboard.kpiLeadTime' | translate"
+          [value]="(d.kpis.leadTimeDays | number: '1.1-1') ?? '—'"
+          [hint]="formatTrend(i18n, d.kpis.leadTimeTrendPercent, 'manufacturingProductionPerformanceDashboard.trendLeadTime')"
+          [badgeTone]="trendBadgeTone(d.kpis.leadTimeTrendPercent, true)"
+          icon="schedule"
+          [tone]="lumKpiTone(3)"
+        />
+      </section>
+      <div class="lum-dash-grid-2">
+        <section class="lum-panel">
+          <header class="lum-panel__head">
+            <h3>{{ 'manufacturingProductionPerformanceDashboard.actualVsTargetTitle' | translate }}</h3>
+          </header>
+          <app-lum-bar-chart
+            [groupedBars]="productionGroupedBars(d)"
+            [ariaLabel]="'manufacturingProductionPerformanceDashboard.actualVsTargetTitle' | translate"
+          />
+        </section>
+        <section class="lum-panel">
+          <header class="lum-panel__head">
+            <h3>{{ 'manufacturingProductionPerformanceDashboard.oeeTitle' | translate }}</h3>
+            <a [routerLink]="'/app/manufacturing/oee-report'">{{ 'manufacturingProductionPerformanceDashboard.oeeFullDetails' | translate }}</a>
+          </header>
+          @if (d.workCenterOee.length === 0) {
+            <p class="lum-empty">{{ 'manufacturingProductionPerformanceDashboard.noOee' | translate }}</p>
+          } @else {
+            <ul class="mpd-oee-list">
+              @for (row of d.workCenterOee; track row.workCenterPublicId) {
+                <li>
+                  <div class="mpd-oee-row__head">
+                    <span>{{ localizedName(i18n, row.workCenterNameAr, row.workCenterNameEn) }}</span>
+                    <strong>{{ row.oeePercentage | number: '1.0-0' }}%</strong>
+                  </div>
+                  <div class="mpd-oee-bar">
+                    <span [class]="oeeBarClass(row.oeePercentage)" [style.width.%]="row.oeePercentage"></span>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      </div>
+    }
+  }
+</div>
+} @else {
+<div class="mpd-page mpo-page" [attr.data-locale]="i18n.lang()">
+    @if (hasViewPermission()) {
     <header class="mpd-masthead mpo-masthead">
       <div>
         <p class="mpo-masthead__breadcrumb">{{ 'manufacturingProductionPerformanceDashboard.breadcrumb' | translate }}</p>
@@ -215,3 +318,4 @@
     }
   }
 </div>
+}

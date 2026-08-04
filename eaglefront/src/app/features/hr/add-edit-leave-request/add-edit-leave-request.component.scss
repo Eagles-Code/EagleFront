@@ -183,7 +183,7 @@
 .alr-btn--primary {
   flex: 1;
   border: 0;
-  background: #002045;
+  background: var(--color-primary);
   color: #fff;
 }
 
@@ -208,7 +208,7 @@
   padding: 1rem;
 
   h2 {
-    color: #002045;
+    color: var(--color-primary);
     font-size: 14px;
     margin: 0 0 1rem;
   }
@@ -228,7 +228,7 @@
   }
 
   strong {
-    color: #002045;
+    color: var(--color-primary);
     font-size: 20px;
   }
 }

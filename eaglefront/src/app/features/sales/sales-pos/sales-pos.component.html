@@ -1,4 +1,5 @@
-<div class="pos-page" [attr.data-locale]="i18n.lang()">    @if (hasPermission()) {
+<div class="pos-page" [attr.data-locale]="i18n.lang()">
+    @if (hasPermission()) {
     <header class="pos-header">
       <div>
         <h1 class="pos-header__title">{{ 'salesPos.pageTitle' | translate }}</h1>
@@ -27,7 +28,8 @@
           {{ 'salesPos.suspend' | translate }}
         </button>
       </div>
-    </header>    @if (loading()) {
+    </header>
+    @if (loading()) {
       <p class="pos-muted">{{ 'salesPos.loading' | translate }}</p>
     } @else {
       <div class="pos-layout">
@@ -84,7 +86,7 @@
                     </div>
                   }
                   <span class="pos-product__name">{{ productLabel(p) }}</span>
-                  <span class="pos-product__price">{{ p.salePrice | number: '1.2-2' }}</span>
+                  <span class="pos-product__price app-accent-pill">{{ p.salePrice | number: '1.2-2' }}</span>
                 </button>
               }
             </div>

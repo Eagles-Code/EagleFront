@@ -6,6 +6,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
@@ -34,6 +35,11 @@ import {
   workOrderStatusLabel,
 } from '../work-orders/work-order.util';
 import type { MaintenanceWorkOrderStatusValue } from '../../../core/maintenance/maintenance-work-order.model';
+import { ChartThemeService } from '../../../core/dashboard/luminous/chart-theme.service';
+import { StyleVariantService } from '../../../core/theme/style-variant.service';
+import { isModernDashboardStyle } from '../../../core/theme/appearance.util';
+import { LumKpiCardComponent } from '../../../core/dashboard/luminous/lum-kpi-card.component';
+import { lumKpiToneByIndex, type LumKpiTone } from '../../../core/dashboard/luminous/lum-chart.util';
 
 type DashboardPeriod = 'today' | 'week' | 'month';
 type ChartJsModule = typeof import('chart.js');
@@ -41,7 +47,7 @@ type ChartInstance = InstanceType<ChartJsModule['Chart']>;
 
 @Component({
   selector: 'app-maintenance-dashboard',
-  imports: [RouterLink, TranslatePipe, DecimalPipe],
+  imports: [RouterLink, TranslatePipe, DecimalPipe, LumKpiCardComponent],
   templateUrl: './maintenance-dashboard.component.html',
   styleUrls: ['./maintenance-dashboard.component.scss', '../work-orders/_maintenance-badges.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,6 +62,8 @@ export class MaintenanceDashboardComponent {
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly injector = inject(Injector);
+  private readonly chartTheme = inject(ChartThemeService);
+  private readonly styleVariant = inject(StyleVariantService);
 
   private readonly statusChartCanvas = viewChild<ElementRef<HTMLCanvasElement>>('statusChartCanvas');
   private readonly workflowChartCanvas = viewChild<ElementRef<HTMLCanvasElement>>('workflowChartCanvas');
@@ -71,11 +79,24 @@ export class MaintenanceDashboardComponent {
   protected readonly loading = signal(true);
   protected readonly summary = signal<MaintenanceWorkOrderSummaryDto | null>(null);
   protected readonly recentRows = signal<MaintenanceWorkOrderListItemDto[]>([]);
+  protected readonly isLuminous = computed(() => isModernDashboardStyle(this.styleVariant.variant()));
+
+  protected lumKpiTone(index: number): LumKpiTone {
+    return lumKpiToneByIndex(index);
+  }
 
   constructor() {
     effect(() => {
       if (!this.hasViewPermission()) {
         toastPermissionWarning(this.toast, this.i18n.translate('maintenanceDashboard.noPermission'), 'maintenance-dashboard-perm-0');
+      }
+    });
+
+    effect(() => {
+      this.styleVariant.variant();
+      this.i18n.lang();
+      if (this.summary()) {
+        this.scheduleChartsRender();
       }
     });
 
@@ -198,24 +219,9 @@ export class MaintenanceDashboardComponent {
       type: 'doughnut',
       data: {
         labels,
-        datasets: [
-          {
-            data,
-            backgroundColor: ['#0369a1', '#b45309', '#059669', '#64748b'],
-            borderWidth: 0,
-          },
-        ],
+        datasets: [this.chartTheme.doughnutDataset(data)],
       },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: {
-            position: 'bottom',
-            rtl: this.i18n.lang() === 'ar',
-          },
-        },
-      },
+      options: this.chartTheme.doughnutOptions(),
     });
   }
 
@@ -246,29 +252,9 @@ export class MaintenanceDashboardComponent {
       type: 'bar',
       data: {
         labels,
-        datasets: [
-          {
-            label: this.i18n.translate('maintenanceDashboard.chartWorkflowDataset'),
-            data,
-            backgroundColor: '#0ea5e9',
-            borderRadius: 6,
-          },
-        ],
+        datasets: [this.chartTheme.barDataset(data, 0, this.i18n.translate('maintenanceDashboard.chartWorkflowDataset'))],
       },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        indexAxis: 'y',
-        plugins: {
-          legend: { display: false },
-        },
-        scales: {
-          x: {
-            beginAtZero: true,
-            ticks: { precision: 0 },
-          },
-        },
-      },
+      options: this.chartTheme.horizontalBarOptions(),
     });
   }
 
@@ -288,37 +274,25 @@ export class MaintenanceDashboardComponent {
       type: 'bar',
       data: {
         labels,
-        datasets: [
-          {
-            label: this.i18n.translate('maintenanceDashboard.colCompleted'),
-            data: summary.technicianPerformance.map((t) => t.completedCount),
-            backgroundColor: '#059669',
-            borderRadius: 4,
-          },
-          {
-            label: this.i18n.translate('maintenanceDashboard.colActive'),
-            data: summary.technicianPerformance.map((t) => t.activeCount),
-            backgroundColor: '#f59e0b',
-            borderRadius: 4,
-          },
-        ],
+        datasets: this.chartTheme.multiBarDatasets(
+          [
+            this.i18n.translate('maintenanceDashboard.colCompleted'),
+            this.i18n.translate('maintenanceDashboard.colActive'),
+          ],
+          [
+            summary.technicianPerformance.map((t) => t.completedCount),
+            summary.technicianPerformance.map((t) => t.activeCount),
+          ],
+        ),
       },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
+      options: this.chartTheme.barOptions({
         plugins: {
           legend: {
             position: 'bottom',
-            rtl: this.i18n.lang() === 'ar',
+            rtl: this.chartTheme.isRtl(),
           },
         },
-        scales: {
-          y: {
-            beginAtZero: true,
-            ticks: { precision: 0 },
-          },
-        },
-      },
+      }),
     });
   }
 

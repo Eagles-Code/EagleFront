@@ -1,0 +1,41 @@
+/* Emerald Enterprise — typography, radii, spacing overrides (DESIGN.md) */
+
+[data-style='emerald'] {
+  --font-family-heading-en: 'Montserrat', 'Inter', system-ui, sans-serif;
+  --font-family-heading-ar: 'Noto Sans Arabic', 'Montserrat', system-ui, sans-serif;
+
+  --radius-sm: 0.25rem;
+  --radius-default: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-card: 1rem;
+
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+
+  --margin-mobile: 16px;
+  --margin-desktop: 48px;
+
+  --control-radius: var(--radius-default);
+}
+
+html[lang|='en'][data-style='emerald'] {
+  --font-display-lg: 700 2rem/2.5rem var(--font-family-heading-en);
+  --font-headline-md: 600 1.5rem/2rem var(--font-family-heading-en);
+  --font-headline-sm: 600 1.125rem/1.5rem var(--font-family-heading-en);
+  --font-title-sm: 600 1.125rem/1.5rem var(--font-family-heading-en);
+  --font-title-lg: 600 1.5rem/2rem var(--font-family-heading-en);
+}
+
+html[lang='ar'][data-style='emerald'],
+html[lang|='ar'][data-style='emerald'] {
+  --font-display-lg: 700 2rem/2.5rem var(--font-family-heading-ar);
+  --font-headline-md: 600 1.5rem/2rem var(--font-family-heading-ar);
+  --font-headline-sm: 600 1.125rem/1.5rem var(--font-family-heading-ar);
+  --font-title-sm: 600 1.125rem/1.5rem var(--font-family-heading-ar);
+  --font-title-lg: 600 1.5rem/2rem var(--font-family-heading-ar);
+}

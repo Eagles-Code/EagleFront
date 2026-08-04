@@ -239,6 +239,9 @@ export const AR_ACCOUNTING_REPORTS_MESSAGES = {
     defaultCardBank: 'الحساب البنكي الافتراضي للفيزا',
     defaultInstapayBank: 'الحساب البنكي الافتراضي لانستا باي',
     defaultElectronicWallet: 'المحفظة الإلكترونية الافتراضية',
+    treasuryPostingTitle: 'ترحيل حركات الخزينة',
+    treasuryPostingDesc: 'تفعيل اعتماد وترحيل حركات الخزينة محاسبياً.',
+    treasuryPostingEnabled: 'تفعيل ترحيل الخزينة',
     treasuryLedgerParentsTitle: 'حسابات الأب للربط التلقائي',
     treasuryLedgerParentsDesc:
       'اختر مجموعات دليل الحسابات التي يُنشأ تحتها حساب الأستاذ تلقائياً عند إضافة خزينة أو بنك أو محفظة أو شريك. الربط بالمعرّف (GUID) وليس بترتيب الشجرة — تغيير ترتيب الحسابات لا يؤثر.',
@@ -680,6 +683,9 @@ export const EN_ACCOUNTING_REPORTS_MESSAGES = {
     defaultCardBank: 'Default bank account for card',
     defaultInstapayBank: 'Default bank account for Instapay',
     defaultElectronicWallet: 'Default electronic wallet',
+    treasuryPostingTitle: 'Treasury posting',
+    treasuryPostingDesc: 'Enable approval and accounting posting for treasury transactions.',
+    treasuryPostingEnabled: 'Enable treasury posting',
     treasuryLedgerParentsTitle: 'Parent accounts for automatic linking',
     treasuryLedgerParentsDesc:
       'Choose chart-of-accounts groups used when the system auto-creates GL accounts for new safes, banks, wallets, or partners. Links use account PublicId (GUID), not tree order — reordering accounts has no effect.',

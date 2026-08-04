@@ -1,0 +1,375 @@
+<div class="stg-canvas">
+  <div class="stg-page rep-page dbk-page" [attr.data-locale]="i18n.lang()">
+    @if (hasViewPermission()) {
+      <header class="rep-masthead stg-masthead">
+        <div>
+          <h1 class="rep-masthead__title">{{ 'databaseBackup.pageTitle' | translate }}</h1>
+          <p class="rep-masthead__subtitle">{{ 'databaseBackup.pageSubtitle' | translate }}</p>
+        </div>
+        <div class="rep-masthead__actions stg-masthead__actions">
+          <button type="button" class="rep-btn rep-btn--ghost" (click)="cancel()" [disabled]="saving() || backingUp()">
+            {{ 'databaseBackup.cancel' | translate }}
+          </button>
+          <button
+            type="button"
+            class="rep-btn rep-btn--ghost"
+            (click)="save()"
+            [disabled]="saving() || backingUp() || !hasEditPermission() || loading()"
+          >
+            {{ 'databaseBackup.save' | translate }}
+          </button>
+          <button
+            type="button"
+            class="rep-btn rep-btn--primary dbk-backup-btn"
+            (click)="runBackup()"
+            [disabled]="backingUp() || saving() || !hasEditPermission() || loading()"
+          >
+            <span class="material-symbols-outlined" translate="no">backup</span>
+            {{ 'databaseBackup.backupNow' | translate }}
+          </button>
+        </div>
+      </header>
+
+      @if (loading()) {
+        <p class="stg-loading">{{ 'databaseBackup.loading' | translate }}</p>
+      } @else {
+        <div class="dbk-layout" [formGroup]="form">
+          <div class="dbk-main">
+            <section class="stg-card surface-card">
+              <header class="stg-card__head">
+                <span class="material-symbols-outlined" translate="no">folder</span>
+                <div>
+                  <h2 class="stg-card__title">{{ 'databaseBackup.storageTitle' | translate }}</h2>
+                  <p class="stg-card__desc">{{ 'databaseBackup.storageDesc' | translate }}</p>
+                </div>
+              </header>
+
+              <div class="stg-field">
+                <span class="stg-field__label">{{ 'databaseBackup.deploymentMode' | translate }}</span>
+                <div class="stg-theme-picker" role="radiogroup">
+                  @for (opt of deploymentModeOptions; track opt.value) {
+                    <button
+                      type="button"
+                      class="stg-theme-option"
+                      [class.stg-theme-option--active]="form.controls.deploymentMode.value === opt.value"
+                      [disabled]="!hasEditPermission()"
+                      (click)="selectDeploymentMode(opt.value)"
+                    >
+                      {{ opt.labelKey | translate }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              @if (isLocal()) {
+                <div class="stg-field">
+                  <span class="stg-field__label">{{ 'databaseBackup.storagePath' | translate }}</span>
+                  <div class="dbk-path-row">
+                    <button
+                      type="button"
+                      class="dbk-path-picker"
+                      [disabled]="!hasEditPermission() || pickingFolder()"
+                      (click)="chooseStoragePath()"
+                    >
+                      <span class="material-symbols-outlined" translate="no">folder_open</span>
+                      <span class="dbk-path-picker__text">{{ storagePathLabel() }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="rep-btn rep-btn--ghost dbk-browse-btn"
+                      [disabled]="!hasEditPermission() || pickingFolder()"
+                      (click)="chooseStoragePath()"
+                    >
+                      {{ 'databaseBackup.choosePath' | translate }}
+                    </button>
+                  </div>
+                  <p class="stg-field__hint">{{ 'databaseBackup.storagePathHint' | translate }}</p>
+                </div>
+              } @else {
+                <p class="stg-muted">{{ 'databaseBackup.cloudPlaceholder' | translate }}</p>
+              }
+
+              <div class="dbk-inline-fields">
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'databaseBackup.maxStoredFiles' | translate }}</span>
+                  <input type="number" min="1" max="365" formControlName="maxStoredFiles" [readonly]="!hasEditPermission()" />
+                </label>
+
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'databaseBackup.autoDelete' | translate }}</span>
+                  <div class="dbk-auto-delete">
+                    <label class="app-switch">
+                      <input
+                        type="checkbox"
+                        class="app-switch__input"
+                        formControlName="autoDeleteEnabled"
+                        [disabled]="!hasEditPermission()"
+                      />
+                      <span class="app-switch__track"></span>
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="3650"
+                      formControlName="autoDeleteAfterDays"
+                      [readonly]="!hasEditPermission() || !form.controls.autoDeleteEnabled.value"
+                    />
+                    <span class="dbk-unit">{{ 'databaseBackup.autoDeleteAfterDays' | translate }}</span>
+                  </div>
+                </label>
+              </div>
+            </section>
+
+            <section class="stg-card surface-card">
+              <header class="stg-card__head">
+                <span class="material-symbols-outlined" translate="no">schedule</span>
+                <div>
+                  <h2 class="stg-card__title">{{ 'databaseBackup.scheduleTitle' | translate }}</h2>
+                  <p class="stg-card__desc">{{ 'databaseBackup.scheduleDesc' | translate }}</p>
+                </div>
+              </header>
+
+              <div class="stg-field">
+                <div class="stg-theme-picker" role="radiogroup">
+                  @for (opt of scheduleFrequencyOptions; track opt.value) {
+                    <button
+                      type="button"
+                      class="stg-theme-option"
+                      [class.stg-theme-option--active]="form.controls.scheduleFrequency.value === opt.value"
+                      [disabled]="!hasEditPermission()"
+                      (click)="selectScheduleFrequency(opt.value)"
+                    >
+                      {{ opt.labelKey | translate }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div class="dbk-inline-fields">
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'databaseBackup.scheduleTime' | translate }}</span>
+                  <input type="time" formControlName="scheduleTime" [readonly]="!hasEditPermission()" />
+                </label>
+
+                @if (isCustomSchedule() || form.controls.scheduleFrequency.value === 'Weekly') {
+                  <div class="stg-field">
+                    <span class="stg-field__label">{{ 'databaseBackup.scheduleDays' | translate }}</span>
+                    <div class="stg-ext-multi" role="group">
+                      @for (day of weekDayOptions; track day.value) {
+                        <button
+                          type="button"
+                          class="stg-ext-multi__chip"
+                          [class.stg-ext-multi__chip--active]="isScheduleDaySelected(day.value)"
+                          [disabled]="!hasEditPermission()"
+                          (click)="toggleScheduleDay(day.value)"
+                        >
+                          {{ day.labelKey | translate }}
+                        </button>
+                      }
+                    </div>
+                    <p class="stg-field__hint">{{ 'databaseBackup.scheduleDaysHint' | translate }}</p>
+                  </div>
+                }
+              </div>
+            </section>
+          </div>
+
+          <aside class="dbk-aside">
+            <section class="stg-card surface-card">
+              <header class="stg-card__head">
+                <span class="material-symbols-outlined" translate="no">tune</span>
+                <div>
+                  <h2 class="stg-card__title">{{ 'databaseBackup.advancedTitle' | translate }}</h2>
+                  <p class="stg-card__desc">{{ 'databaseBackup.advancedDesc' | translate }}</p>
+                </div>
+              </header>
+
+              <label class="stg-field">
+                <span class="stg-field__label">{{ 'databaseBackup.compressionLevel' | translate }}</span>
+                <select formControlName="compressionLevel" [disabled]="!hasEditPermission()">
+                  @for (opt of compressionLevelOptions; track opt.value) {
+                    <option [value]="opt.value">{{ opt.labelKey | translate }}</option>
+                  }
+                </select>
+              </label>
+
+              <div class="stg-field">
+                <span class="stg-field__label">{{ 'databaseBackup.encryptionEnabled' | translate }}</span>
+                <label class="app-switch">
+                  <input
+                    type="checkbox"
+                    class="app-switch__input"
+                    formControlName="encryptionEnabled"
+                    [disabled]="!hasEditPermission()"
+                  />
+                  <span class="app-switch__track"></span>
+                </label>
+              </div>
+
+              @if (form.controls.encryptionEnabled.value) {
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'databaseBackup.encryptionAlgorithm' | translate }}</span>
+                  <select formControlName="encryptionAlgorithm" [disabled]="!hasEditPermission()">
+                    <option value="AES256">AES-256</option>
+                  </select>
+                </label>
+
+                <label class="stg-field">
+                  <span class="stg-field__label">{{ 'databaseBackup.encryptionKey' | translate }}</span>
+                  <input
+                    type="password"
+                    formControlName="encryptionKey"
+                    autocomplete="new-password"
+                    [readonly]="!hasEditPermission()"
+                  />
+                  <p class="stg-field__hint">{{ 'databaseBackup.encryptionKeyHint' | translate }}</p>
+                </label>
+              }
+            </section>
+
+            @if (isLocal() && storageInfo(); as info) {
+              <section class="stg-card surface-card dbk-storage-card">
+                <h3 class="dbk-storage-card__title">{{ 'databaseBackup.storageSpaceTitle' | translate }}</h3>
+                <div
+                  class="dbk-storage-bar"
+                  role="progressbar"
+                  [attr.aria-valuenow]="info.usedPercent"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                >
+                  <span class="dbk-storage-bar__fill" [style.width.%]="info.usedPercent"></span>
+                </div>
+                <p class="dbk-storage-card__summary">{{ storageSummary() }}</p>
+              </section>
+            }
+          </aside>
+        </div>
+
+        <section class="stg-card surface-card dbk-log-card">
+          <header class="dbk-log-card__head">
+            <div>
+              <h2 class="stg-card__title">{{ 'databaseBackup.logTitle' | translate }}</h2>
+              <p class="stg-card__desc">{{ 'databaseBackup.logSubtitle' | translate }}</p>
+            </div>
+            <button type="button" class="rep-btn rep-btn--ghost" [disabled]="logsLoading()" (click)="refreshLogs()">
+              <span class="material-symbols-outlined" [class.dbk-spin]="logsLoading()" translate="no">refresh</span>
+              {{ 'databaseBackup.refreshLogs' | translate }}
+            </button>
+          </header>
+
+          <div class="dbk-table-scroll">
+            <table class="dbk-table">
+              <thead>
+                <tr>
+                  <th>{{ 'databaseBackup.logDate' | translate }}</th>
+                  <th>{{ 'databaseBackup.logOperation' | translate }}</th>
+                  <th>{{ 'databaseBackup.logSize' | translate }}</th>
+                  <th>{{ 'databaseBackup.logStatus' | translate }}</th>
+                  <th>{{ 'databaseBackup.logAction' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @if (logs().length === 0) {
+                  <tr>
+                    <td colspan="5" class="dbk-table__empty">{{ 'databaseBackup.logEmpty' | translate }}</td>
+                  </tr>
+                } @else {
+                  @for (row of logs(); track row.publicId) {
+                    <tr>
+                      <td class="dbk-table__mono">{{ formatDateTime(row.completedAt ?? row.startedAt) }}</td>
+                      <td>{{ operationLabel(row) }}</td>
+                      <td class="dbk-table__mono">{{ formatSize(row.sizeBytes) }}</td>
+                      <td>
+                        <span
+                          class="dbk-status"
+                          [class.dbk-status--success]="row.status === 'Success'"
+                          [class.dbk-status--failed]="row.status === 'Failed'"
+                          [class.dbk-status--progress]="row.status === 'InProgress'"
+                        >
+                          @if (row.status === 'Success') {
+                            <span class="material-symbols-outlined" translate="no">check_circle</span>
+                          } @else if (row.status === 'Failed') {
+                            <span class="material-symbols-outlined" translate="no">error</span>
+                          }
+                          {{ statusLabel(row) }}
+                          @if (row.errorMessage) {
+                            <span class="dbk-status__detail"> — {{ row.errorMessage }}</span>
+                          }
+                        </span>
+                      </td>
+                      <td>
+                        @if (row.canDownload && hasExportPermission()) {
+                          <button
+                            type="button"
+                            class="dbk-icon-btn"
+                            (click)="downloadLog(row)"
+                            [attr.aria-label]="'databaseBackup.download' | translate"
+                          >
+                            <span class="material-symbols-outlined" translate="no">download</span>
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    }
+
+    @if (browseOpen()) {
+      <div class="dbk-browse-backdrop" (click)="closeBrowse()"></div>
+      <div class="dbk-browse-dialog surface-card" role="dialog" [attr.aria-label]="'databaseBackup.browseTitle' | translate" (click)="$event.stopPropagation()">
+        <header class="dbk-browse-dialog__head">
+          <h3>{{ 'databaseBackup.browseTitle' | translate }}</h3>
+          <button type="button" class="dbk-icon-btn" (click)="closeBrowse()">
+            <span class="material-symbols-outlined" translate="no">close</span>
+          </button>
+        </header>
+        <p class="dbk-browse-dialog__path">{{ browsePathLabel() }}</p>
+        <div class="dbk-browse-dialog__actions">
+          <button
+            type="button"
+            class="rep-btn rep-btn--ghost"
+            [disabled]="browseParentPath() === null"
+            (click)="navigateBrowseUp()"
+          >
+            <span class="material-symbols-outlined" translate="no">arrow_upward</span>
+            {{ 'databaseBackup.goUp' | translate }}
+          </button>
+        </div>
+        <ul class="dbk-browse-list">
+          @if (browseDirectories().length === 0) {
+            <li class="dbk-browse-empty">{{ 'databaseBackup.browseEmpty' | translate }}</li>
+          } @else {
+            @for (dir of browseDirectories(); track dir) {
+              <li>
+                <button type="button" class="dbk-browse-item" (click)="selectBrowseDirectory(dir)">
+                  <span class="material-symbols-outlined" translate="no">
+                    {{ browseIsDriveRoot() ? 'hard_drive' : 'folder' }}
+                  </span>
+                  {{ dir }}
+                </button>
+              </li>
+            }
+          }
+        </ul>
+        <footer class="dbk-browse-dialog__foot">
+          <button type="button" class="rep-btn rep-btn--ghost" (click)="closeBrowse()">
+            {{ 'databaseBackup.cancel' | translate }}
+          </button>
+          <button
+            type="button"
+            class="rep-btn rep-btn--primary"
+            [disabled]="!canSelectBrowsePath()"
+            (click)="applyBrowsePath()"
+          >
+            {{ 'databaseBackup.selectFolder' | translate }}
+          </button>
+        </footer>
+      </div>
+    }
+  </div>
+</div>

@@ -30,7 +30,7 @@
 
   h1 {
     margin: 0;
-    color: #002045;
+    color: var(--color-primary);
     font-size: 30px;
     font-weight: 900;
     letter-spacing: -0.02em;
@@ -78,7 +78,7 @@
 }
 
 .lrm-btn--primary {
-  background: #002045;
+  background: var(--color-primary);
   color: #fff;
   min-width: 8rem;
 }
@@ -113,15 +113,15 @@
 }
 
 .lrm-tab--active {
-  border-bottom-color: #002045;
-  color: #002045;
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary);
 }
 
 .lrm-tab__badge {
   min-width: 1.35rem;
   border-radius: 999px;
   background: #d6e3ff;
-  color: #002045;
+  color: var(--color-primary);
   font-size: 0.75rem;
   padding: 0.1rem 0.4rem;
 }
@@ -237,7 +237,7 @@
   height: 2.75rem;
   border-radius: 999px;
   background: #d6e3ff;
-  color: #002045;
+  color: var(--color-primary);
   font-weight: 900;
   font-size: 13px;
 }
@@ -314,7 +314,7 @@
   border: 0;
   border-radius: 0.25rem;
   background: #f1f4f6;
-  color: #002045;
+  color: var(--color-primary);
   cursor: pointer;
 
   &:disabled {
@@ -371,7 +371,7 @@
   }
 
   strong {
-    color: #002045;
+    color: var(--color-primary);
     font-size: 24px;
     line-height: 1;
   }

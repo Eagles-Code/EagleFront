@@ -3,6 +3,10 @@
 @use '@ngxpert/hot-toast/styles';
 @use 'styles/theme';
 @use 'styles/tokens';
+@use 'styles/tokens-luminous';
+@use 'styles/tokens-obsidian';
+@use 'styles/tokens-emerald';
+@use 'styles/tokens-amethyst';
 @use 'styles/base';
 @use 'styles/layout';
 @use 'styles/legacy-aliases';
@@ -26,4 +30,13 @@
 @use 'styles/features/mro-shared';
 @use 'styles/features/maintenance-shared';
 @use 'styles/features/dashboard';
+@use 'styles/features/dashboard-luminous';
+@use 'styles/features/luminous-surfaces';
+@use 'styles/features/obsidian-surfaces';
+@use 'styles/features/emerald-surfaces';
+@use 'styles/features/amethyst-surfaces';
+@use 'styles/features/dashboard-emerald';
+@use 'styles/features/dashboard-amethyst';
 @use 'styles/features/document-attachment';
+@use 'styles/features/settings-cards';
+@use 'styles/features/theme-gallery';

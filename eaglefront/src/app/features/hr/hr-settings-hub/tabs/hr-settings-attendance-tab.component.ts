@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin, of } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -24,6 +25,18 @@ import {
   type HrAttendancePoliciesDto,
   type HrPayrollDeductionType,
 } from '../../../../core/models/hr-settings.model';
+import {
+  HR_ATTENDANCE_EXTRA_KEYS,
+  HR_EXTRA_SETTING_KEYS,
+} from '../../../../core/system-settings/hr-extra-settings-keys';
+import { SystemSettingsService } from '../../../../core/system-settings/system-settings.service';
+import {
+  loadSettingsByKeys,
+  parseSettingInt,
+  parseSettingString,
+  saveChangedSettings,
+  type SettingsValueMap,
+} from '../../../../core/system-settings/system-settings-bulk.util';
 
 const WEEK_DAYS: readonly { day: number; key: string }[] = [
   { day: 0, key: 'sun' },
@@ -48,6 +61,7 @@ export class HrSettingsAttendanceTabComponent {
   private readonly fb = inject(FormBuilder);
   private readonly policies = inject(HrAttendancePoliciesService);
   private readonly rules = inject(HrAttendanceDeductionRulesService);
+  private readonly systemSettings = inject(SystemSettingsService);
   private readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
   private readonly destroyRef = inject(DestroyRef);
@@ -70,6 +84,12 @@ export class HrSettingsAttendanceTabComponent {
     lateDeductionValue: [0],
     absenceDeductionType: ['daymultiplier' as HrAbsenceDeductionType],
     absenceDeductionValue: [2],
+    workStartTime: ['09:00'],
+    workEndTime: ['17:00'],
+    maxLateTimesBeforeWarning: [3],
+    workingHoursPerDay: [8],
+    maxAbsenceDaysBeforeTermination: [10],
+    absenceNotificationDays: [2],
   });
 
   protected readonly ruleForm = this.fb.nonNullable.group({
@@ -82,6 +102,7 @@ export class HrSettingsAttendanceTabComponent {
   });
 
   private policySnap: HrAttendancePoliciesDto | null = null;
+  private extraInitial: SettingsValueMap = new Map();
 
   constructor() {
     if (!authHasHrSettingsView(this.auth)) {
@@ -90,12 +111,15 @@ export class HrSettingsAttendanceTabComponent {
       return;
     }
 
-    this.policies
-      .get()
+    forkJoin({
+      policy: this.policies.get(),
+      extra: loadSettingsByKeys(this.systemSettings, HR_ATTENDANCE_EXTRA_KEYS),
+    })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (p) => {
+        next: ({ policy: p, extra }) => {
           this.policySnap = p;
+          this.extraInitial = new Map(extra);
           this.form.patchValue({
             graceMinutes: p.graceMinutes,
             autoCheckoutEnabled: p.autoCheckoutEnabled,
@@ -105,6 +129,15 @@ export class HrSettingsAttendanceTabComponent {
             lateDeductionValue: p.lateDeductionValue,
             absenceDeductionType: p.absenceDeductionType,
             absenceDeductionValue: p.absenceDeductionValue,
+            workStartTime: parseSettingString(extra.get(HR_EXTRA_SETTING_KEYS.workStartTime), '09:00'),
+            workEndTime: parseSettingString(extra.get(HR_EXTRA_SETTING_KEYS.workEndTime), '17:00'),
+            maxLateTimesBeforeWarning: parseSettingInt(extra.get(HR_EXTRA_SETTING_KEYS.maxLateTimesBeforeWarning), 3),
+            workingHoursPerDay: parseSettingInt(extra.get(HR_EXTRA_SETTING_KEYS.workingHoursPerDay), 8),
+            maxAbsenceDaysBeforeTermination: parseSettingInt(
+              extra.get(HR_EXTRA_SETTING_KEYS.maxAbsenceDaysBeforeTermination),
+              10,
+            ),
+            absenceNotificationDays: parseSettingInt(extra.get(HR_EXTRA_SETTING_KEYS.absenceNotificationDays), 2),
           });
           const weekends = new Set<number>();
           for (const d of WEEK_DAYS) {
@@ -260,8 +293,17 @@ export class HrSettingsAttendanceTabComponent {
     const workingDays = WEEK_DAYS.filter((d) => !weekends.has(d.day)).map((d) => d.day);
 
     this.saving.set(true);
-    this.policies
-      .save({
+    const extraCurrent: Record<string, string | null> = {
+      [HR_EXTRA_SETTING_KEYS.workStartTime]: raw.workStartTime ?? '09:00',
+      [HR_EXTRA_SETTING_KEYS.workEndTime]: raw.workEndTime ?? '17:00',
+      [HR_EXTRA_SETTING_KEYS.maxLateTimesBeforeWarning]: String(raw.maxLateTimesBeforeWarning ?? 3),
+      [HR_EXTRA_SETTING_KEYS.workingHoursPerDay]: String(raw.workingHoursPerDay ?? 8),
+      [HR_EXTRA_SETTING_KEYS.maxAbsenceDaysBeforeTermination]: String(raw.maxAbsenceDaysBeforeTermination ?? 10),
+      [HR_EXTRA_SETTING_KEYS.absenceNotificationDays]: String(raw.absenceNotificationDays ?? 2),
+    };
+
+    forkJoin([
+      this.policies.save({
         graceMinutes: raw.graceMinutes ?? 15,
         workingDays,
         autoCheckoutEnabled: raw.autoCheckoutEnabled ?? true,
@@ -271,12 +313,17 @@ export class HrSettingsAttendanceTabComponent {
         lateDeductionValue: Number(raw.lateDeductionValue ?? 0),
         absenceDeductionType: (raw.absenceDeductionType ?? 'daymultiplier') as HrAbsenceDeductionType,
         absenceDeductionValue: Number(raw.absenceDeductionValue ?? 0),
-      })
+      }),
+      saveChangedSettings(this.systemSettings, this.extraInitial, extraCurrent),
+    ])
       .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.toast.success(this.i18n.translate('hrSettingsHub.policySaved'));
           this.saved.set(true);
+          for (const [k, v] of Object.entries(extraCurrent)) {
+            this.extraInitial.set(k, v);
+          }
           this.reloadPolicies();
         },
         error: () => {

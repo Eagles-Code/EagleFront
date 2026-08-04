@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslatePipe } from '../i18n/translate.pipe';
-import { ThemeService } from './theme.service';
+import { AppearanceService } from './appearance.service';
 import type { ThemeId } from './theme.constants';
 
 @Component({
@@ -11,7 +11,7 @@ import type { ThemeId } from './theme.constants';
       <button
         type="button"
         class="app-theme-toggle__btn"
-        [class.app-theme-toggle__btn--active]="theme() === 'light'"
+        [class.app-theme-toggle__btn--active]="themeMode() === 'light'"
         (click)="setTheme('light')"
         [attr.aria-label]="'theme.light' | translate"
       >
@@ -20,7 +20,7 @@ import type { ThemeId } from './theme.constants';
       <button
         type="button"
         class="app-theme-toggle__btn"
-        [class.app-theme-toggle__btn--active]="theme() === 'dark'"
+        [class.app-theme-toggle__btn--active]="themeMode() === 'dark'"
         (click)="setTheme('dark')"
         [attr.aria-label]="'theme.dark' | translate"
       >
@@ -31,11 +31,11 @@ import type { ThemeId } from './theme.constants';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ThemeToggleComponent {
-  private readonly themeSvc = inject(ThemeService);
+  private readonly appearanceSvc = inject(AppearanceService);
 
-  protected readonly theme = this.themeSvc.theme;
+  protected readonly themeMode = this.appearanceSvc.themeMode;
 
   protected setTheme(id: ThemeId): void {
-    this.themeSvc.setTheme(id);
+    this.appearanceSvc.setThemeMode(id);
   }
 }

@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin, map, switchMap } from 'rxjs';
-import { unwrapApiResponse } from '../api/unwrap-api-response';
+import { unwrapApiResponse, unwrapVoidApiResponse } from '../api/unwrap-api-response';
 import type { ApiResponse } from '../models/api-response.model';
 import {
   SystemSettingsService,
@@ -18,7 +18,10 @@ export const SALES_ORG_PRINT_SETTING_KEYS = {
   deliveryInvoicePrintCopies: 'Core.Sales.DefaultDeliveryInvoicePrintCopies',
 } as const;
 
+export const SALES_DEVICE_OVERRIDE_ENABLED_KEY = 'Device.Sales.OverridesEnabled';
+
 export const SALES_DEVICE_PRINT_SETTING_KEYS = {
+  overridesEnabled: SALES_DEVICE_OVERRIDE_ENABLED_KEY,
   printerType: 'Device.Sales.PrinterType',
   a4PrinterName: 'Device.Sales.A4PrinterName',
   thermalPrinterName: 'Device.Sales.ThermalPrinterName',
@@ -26,6 +29,10 @@ export const SALES_DEVICE_PRINT_SETTING_KEYS = {
   invoicePrintCopies: 'Device.Sales.InvoicePrintCopies',
   deliveryInvoicePrintCopies: 'Device.Sales.DeliveryInvoicePrintCopies',
 } as const;
+
+export const SALES_DEVICE_PRINT_SETTING_KEY_LIST = Object.values(SALES_DEVICE_PRINT_SETTING_KEYS).filter(
+  (key) => key !== SALES_DEVICE_OVERRIDE_ENABLED_KEY,
+);
 
 export interface SalesPrintSettingsForm {
   printerType: SalesPrinterTypeValue;
@@ -40,6 +47,7 @@ export interface SalesEffectivePrintSettings {
   organization: SalesPrintSettingsForm;
   device: SalesPrintSettingsForm;
   effective: SalesPrintSettingsForm;
+  deviceOverridesEnabled: boolean;
 }
 
 export interface DeviceSettingItemInput {
@@ -84,24 +92,63 @@ function mergeEffective(
   org: SalesPrintSettingsForm,
   device: SalesPrintSettingsForm,
   deviceOverrideKeys: ReadonlySet<string>,
+  deviceOverridesEnabled: boolean,
 ): SalesPrintSettingsForm {
+  if (!deviceOverridesEnabled) {
+    return { ...org };
+  }
+
   const deviceHas = (key: string) => deviceOverrideKeys.has(key);
+  const pickString = (key: string, deviceValue: string, orgValue: string): string =>
+    deviceHas(key) ? deviceValue : orgValue;
+  const pickNumber = (key: string, deviceValue: number, orgValue: number): number =>
+    deviceHas(key) ? deviceValue : orgValue;
+
   return {
     printerType: deviceHas(SALES_DEVICE_PRINT_SETTING_KEYS.printerType)
       ? device.printerType
       : org.printerType,
-    a4PrinterName: device.a4PrinterName.trim() ? device.a4PrinterName : org.a4PrinterName,
-    thermalPrinterName: device.thermalPrinterName.trim() ? device.thermalPrinterName : org.thermalPrinterName,
+    a4PrinterName: pickString(
+      SALES_DEVICE_PRINT_SETTING_KEYS.a4PrinterName,
+      device.a4PrinterName,
+      org.a4PrinterName,
+    ),
+    thermalPrinterName: pickString(
+      SALES_DEVICE_PRINT_SETTING_KEYS.thermalPrinterName,
+      device.thermalPrinterName,
+      org.thermalPrinterName,
+    ),
     printBehavior: deviceHas(SALES_DEVICE_PRINT_SETTING_KEYS.printBehavior)
       ? device.printBehavior
       : org.printBehavior,
-    invoicePrintCopies: deviceHas(SALES_DEVICE_PRINT_SETTING_KEYS.invoicePrintCopies)
-      ? device.invoicePrintCopies
-      : org.invoicePrintCopies,
-    deliveryInvoicePrintCopies: deviceHas(SALES_DEVICE_PRINT_SETTING_KEYS.deliveryInvoicePrintCopies)
-      ? device.deliveryInvoicePrintCopies
-      : org.deliveryInvoicePrintCopies,
+    invoicePrintCopies: pickNumber(
+      SALES_DEVICE_PRINT_SETTING_KEYS.invoicePrintCopies,
+      device.invoicePrintCopies,
+      org.invoicePrintCopies,
+    ),
+    deliveryInvoicePrintCopies: pickNumber(
+      SALES_DEVICE_PRINT_SETTING_KEYS.deliveryInvoicePrintCopies,
+      device.deliveryInvoicePrintCopies,
+      org.deliveryInvoicePrintCopies,
+    ),
   };
+}
+
+function parseDeviceOverridesEnabled(items: EffectiveDeviceSettingRow[]): boolean {
+  const row = items.find(
+    (item) =>
+      item.key === SALES_DEVICE_OVERRIDE_ENABLED_KEY && item.scope.toLowerCase() === 'device',
+  );
+  return row?.value?.trim().toLowerCase() === 'true';
+}
+
+function deviceOnlyMap(items: EffectiveDeviceSettingRow[], keys: string[]): Map<string, string | null> {
+  const map = new Map<string, string | null>();
+  for (const key of keys) {
+    const deviceRow = items.find((item) => item.key === key && item.scope.toLowerCase() === 'device');
+    map.set(key, deviceRow?.value ?? null);
+  }
+  return map;
 }
 
 function deviceOverrideKeysFromEffective(items: EffectiveDeviceSettingRow[]): Set<string> {
@@ -139,14 +186,19 @@ export class SalesSettingsService {
     }).pipe(
       map(({ system, device }) => {
         const orgMap = this.toKeyMap(system, Object.values(SALES_ORG_PRINT_SETTING_KEYS));
-        const deviceMap = this.toKeyMapFromEffective(device, Object.values(SALES_DEVICE_PRINT_SETTING_KEYS));
+        const deviceMap = deviceOnlyMap(device, SALES_DEVICE_PRINT_SETTING_KEY_LIST);
         const organization = formFromMap(orgMap, 'org');
-        const deviceForm = formFromMap(deviceMap, 'device');
+        const deviceStored = formFromMap(deviceMap, 'device');
         const deviceOverrideKeys = deviceOverrideKeysFromEffective(device);
+        const deviceOverridesEnabled = parseDeviceOverridesEnabled(device);
+        const deviceForm = deviceOverridesEnabled
+          ? mergeEffective(organization, deviceStored, deviceOverrideKeys, true)
+          : { ...organization };
         return {
           organization,
           device: deviceForm,
-          effective: mergeEffective(organization, deviceForm, deviceOverrideKeys),
+          effective: mergeEffective(organization, deviceStored, deviceOverrideKeys, deviceOverridesEnabled),
+          deviceOverridesEnabled,
         };
       }),
     );
@@ -177,35 +229,53 @@ export class SalesSettingsService {
 
   saveDeviceSettings(
     form: SalesPrintSettingsForm,
-    branchPublicId?: string | null,
+    branchPublicId: string | null | undefined,
+    overridesEnabled: boolean,
   ): Observable<void> {
     const deviceId = this.getOrCreateDeviceId();
+    const branch = branchPublicId?.trim() || null;
     const items: DeviceSettingItemInput[] = [
-      { key: SALES_DEVICE_PRINT_SETTING_KEYS.printerType, value: form.printerType, category: 'Sales' },
-      { key: SALES_DEVICE_PRINT_SETTING_KEYS.a4PrinterName, value: form.a4PrinterName.trim() || null, category: 'Sales' },
       {
-        key: SALES_DEVICE_PRINT_SETTING_KEYS.thermalPrinterName,
-        value: form.thermalPrinterName.trim() || null,
+        key: SALES_DEVICE_OVERRIDE_ENABLED_KEY,
+        value: overridesEnabled ? 'true' : 'false',
         category: 'Sales',
-      },
-      { key: SALES_DEVICE_PRINT_SETTING_KEYS.printBehavior, value: form.printBehavior, category: 'Sales' },
-      {
-        key: SALES_DEVICE_PRINT_SETTING_KEYS.invoicePrintCopies,
-        value: String(form.invoicePrintCopies),
-        category: 'Sales',
-        dataType: 'int',
-      },
-      {
-        key: SALES_DEVICE_PRINT_SETTING_KEYS.deliveryInvoicePrintCopies,
-        value: String(form.deliveryInvoicePrintCopies),
-        category: 'Sales',
-        dataType: 'int',
+        dataType: 'boolean',
       },
     ];
+
+    if (overridesEnabled) {
+      items.push(
+        { key: SALES_DEVICE_PRINT_SETTING_KEYS.printerType, value: form.printerType, category: 'Sales' },
+        {
+          key: SALES_DEVICE_PRINT_SETTING_KEYS.a4PrinterName,
+          value: form.a4PrinterName.trim() || null,
+          category: 'Sales',
+        },
+        {
+          key: SALES_DEVICE_PRINT_SETTING_KEYS.thermalPrinterName,
+          value: form.thermalPrinterName.trim() || null,
+          category: 'Sales',
+        },
+        { key: SALES_DEVICE_PRINT_SETTING_KEYS.printBehavior, value: form.printBehavior, category: 'Sales' },
+        {
+          key: SALES_DEVICE_PRINT_SETTING_KEYS.invoicePrintCopies,
+          value: String(form.invoicePrintCopies),
+          category: 'Sales',
+          dataType: 'number',
+        },
+        {
+          key: SALES_DEVICE_PRINT_SETTING_KEYS.deliveryInvoicePrintCopies,
+          value: String(form.deliveryInvoicePrintCopies),
+          category: 'Sales',
+          dataType: 'number',
+        },
+      );
+    }
+
     return this.http
       .put<ApiResponse<unknown>>('device-settings/device', {
-        BranchPublicId: branchPublicId ?? null,
-        branchPublicId: branchPublicId ?? null,
+        BranchPublicId: branch,
+        branchPublicId: branch,
         DeviceId: deviceId,
         deviceId,
         Items: items.map((i) => ({
@@ -222,7 +292,7 @@ export class SalesSettingsService {
       })
       .pipe(
         map((res) => {
-          unwrapApiResponse(res);
+          unwrapVoidApiResponse(res);
           return undefined;
         }),
       );
@@ -264,19 +334,6 @@ export class SalesSettingsService {
     for (const key of keys) {
       const row = items.find((i) => i.key === key);
       map.set(key, row?.value ?? null);
-    }
-    return map;
-  }
-
-  private toKeyMapFromEffective(
-    items: EffectiveDeviceSettingRow[],
-    keys: string[],
-  ): Map<string, string | null> {
-    const map = new Map<string, string | null>();
-    for (const key of keys) {
-      const deviceRow = items.find((i) => i.key === key && i.scope.toLowerCase() === 'device');
-      const orgRow = items.find((i) => i.key === key && i.scope.toLowerCase() !== 'device');
-      map.set(key, deviceRow?.value ?? orgRow?.value ?? null);
     }
     return map;
   }

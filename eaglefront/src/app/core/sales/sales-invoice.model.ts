@@ -47,6 +47,12 @@ export const SalesPrintBehavior = {
 
 export type SalesPrintBehaviorValue = (typeof SalesPrintBehavior)[keyof typeof SalesPrintBehavior];
 
+export const SALES_PRINT_BEHAVIOR_OPTIONS = [
+  { value: SalesPrintBehavior.Direct, labelKey: 'salesSettings.behaviorDirect', icon: 'print' },
+  { value: SalesPrintBehavior.Preview, labelKey: 'salesSettings.behaviorPreview', icon: 'visibility' },
+  { value: SalesPrintBehavior.None, labelKey: 'salesSettings.behaviorNone', icon: 'print_disabled' },
+] as const;
+
 export const SalesPrinterType = {
   A4: 'a4',
   Thermal: 'thermal',

@@ -6,10 +6,11 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { HrSettingsAttendanceTabComponent } from './tabs/hr-settings-attendance-tab.component';
 import { HrSettingsLeaveTabComponent } from './tabs/hr-settings-leave-tab.component';
+import { HrSettingsLoanTabComponent } from './tabs/hr-settings-loan-tab.component';
 import { HrSettingsOvertimeTabComponent } from './tabs/hr-settings-overtime-tab.component';
 import { HrSettingsPayrollTabComponent } from './tabs/hr-settings-payroll-tab.component';
 
-type SettingsTab = 'leave' | 'attendance' | 'overtime' | 'payroll';
+type SettingsTab = 'leave' | 'attendance' | 'overtime' | 'payroll' | 'loan';
 
 @Component({
   selector: 'app-hr-settings-hub',
@@ -20,6 +21,7 @@ type SettingsTab = 'leave' | 'attendance' | 'overtime' | 'payroll';
     HrSettingsAttendanceTabComponent,
     HrSettingsOvertimeTabComponent,
     HrSettingsPayrollTabComponent,
+    HrSettingsLoanTabComponent,
   ],
   templateUrl: './hr-settings-hub.component.html',
   styleUrls: ['../payroll-shared.scss', '../design/hr-design-shared.scss', './hr-settings-hub.component.scss'],

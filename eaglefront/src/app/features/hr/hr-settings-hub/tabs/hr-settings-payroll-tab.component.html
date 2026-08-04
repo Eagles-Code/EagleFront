@@ -87,6 +87,30 @@
 
       <section class="hsh-settings-card">
         <div class="hsh-settings-card__head">
+          <h2>{{ 'hrSettingsPayroll.title' | translate }}</h2>
+        </div>
+        <div class="hsh-settings-card__body hsh-settings-grid">
+          <div class="hsh-field-stack">
+            <span class="hsh-field-stack__label">{{ 'hrSettingsExtra.salaryCalculationType' | translate }}</span>
+            <select class="hsh-select hsh-input" formControlName="salaryCalculationType" [disabled]="!canEdit()">
+              <option value="monthly">{{ 'hrSettingsExtra.salaryMonthly' | translate }}</option>
+              <option value="daily">{{ 'hrSettingsExtra.salaryDaily' | translate }}</option>
+              <option value="hourly">{{ 'hrSettingsExtra.salaryHourly' | translate }}</option>
+            </select>
+          </div>
+          <div class="hsh-field-stack">
+            <span class="hsh-field-stack__label">{{ 'hrSettingsExtra.payrollDay' | translate }}</span>
+            <input type="number" min="1" max="31" class="hsh-input" formControlName="payrollDay" [readonly]="!canEdit()" />
+          </div>
+          <div class="hsh-field-stack hsh-col-span-2">
+            <span class="hsh-field-stack__label">{{ 'hrSettingsExtra.taxBracketsJson' | translate }}</span>
+            <textarea class="hsh-input" rows="4" formControlName="taxBracketsJson" [readonly]="!canEdit()"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <section class="hsh-settings-card">
+        <div class="hsh-settings-card__head">
           <span class="material-symbols-outlined" translate="no">account_balance</span>
           <h2>{{ 'hrSettingsPayroll.accountingTitle' | translate }}</h2>
         </div>

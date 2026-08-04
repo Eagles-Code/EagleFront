@@ -6,6 +6,7 @@ import { createToastErrorSignal } from '../../../core/ui/transient-message.util'
 import { Component,
   DestroyRef,
   afterNextRender,
+  computed,
   inject,
   signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -21,10 +22,13 @@ import { CurrencyFormatService } from '../../../core/currency/currency-format.se
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { localizedName } from '../fixed-assets.util';
+import { StyleVariantService } from '../../../core/theme/style-variant.service';
+import { isModernDashboardStyle } from '../../../core/theme/appearance.util';
+import { LumKpiCardComponent } from '../../../core/dashboard/luminous/lum-kpi-card.component';
 
 @Component({
   selector: 'app-fixed-assets-dashboard',
-  imports: [TranslatePipe, RouterLink, DecimalPipe],
+  imports: [TranslatePipe, RouterLink, DecimalPipe, LumKpiCardComponent],
   templateUrl: './fixed-assets-dashboard.component.html',
   styleUrl: './fixed-assets-dashboard.component.scss',
 })
@@ -37,9 +41,11 @@ export class FixedAssetsDashboardComponent {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly i18n = inject(I18nService);
   private readonly currencyFormat = inject(CurrencyFormatService);
+  private readonly styleVariant = inject(StyleVariantService);
 
   protected readonly loading = signal(true);
   protected readonly dashboard = signal<AssetDashboardDto | null>(null);
+  protected readonly isLuminous = computed(() => isModernDashboardStyle(this.styleVariant.variant()));
 
   constructor() {
     effect(() => {

@@ -5,6 +5,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { userDisplayName, userInitials } from '../../core/identity/user-display';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { ThemeGalleryComponent } from '../../core/theme/theme-gallery.component';
 import type { CurrentUser, RoleSummary } from '../../core/models/identity.model';
 
 const WEEK_KEYS = new Set([
@@ -30,7 +31,7 @@ const WEEK_INDEX_TO_KEY = [
 
 @Component({
   selector: 'app-profile-page',
-  imports: [TranslatePipe, DecimalPipe, RouterLink],
+  imports: [TranslatePipe, DecimalPipe, RouterLink, ThemeGalleryComponent],
   templateUrl: './profile-page.component.html',
   styleUrl: './profile-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

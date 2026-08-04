@@ -47,6 +47,7 @@ import {
   ACCOUNTING_AUTO_POST_SETTING_KEYS,
   LEDGER_PARENT_SETTING_KEYS,
   PAYROLL_SYSTEM_SETTING_KEYS,
+  TREASURY_SETTING_KEYS,
   SystemSettingsService,
 } from '../../core/system-settings/system-settings.service';
 import { BankAccountsLookupService } from '../../core/treasury/bank-accounts-lookup.service';
@@ -153,6 +154,7 @@ export class AccountingSettingsComponent {
   private initialWalletLedgerParentAccountPublicId = '';
   private initialCustomerLedgerParentAccountPublicId = '';
   private initialSupplierLedgerParentAccountPublicId = '';
+  private initialTreasuryPostingEnabled = true;
   private accountingDtoAutoPostSales = true;
 
   protected readonly treasuryLedgerParentAccounts = computed(() =>
@@ -195,6 +197,7 @@ export class AccountingSettingsComponent {
     walletLedgerParentAccountPublicId: [''],
     customerLedgerParentAccountPublicId: [''],
     supplierLedgerParentAccountPublicId: [''],
+    treasuryPostingEnabled: [true],
     defaultCurrencyPublicId: [''],
     currencyDecimalPlaces: [2],
     fiscalYearStartDate: [''],
@@ -571,6 +574,16 @@ export class AccountingSettingsComponent {
           )
         : of(undefined);
 
+    const treasuryPosting$ =
+      raw.treasuryPostingEnabled !== this.initialTreasuryPostingEnabled
+        ? this.wrapSystemSettingUpdate(
+            this.systemSettingsApi.updateByKey(
+              TREASURY_SETTING_KEYS.postingEnabled,
+              raw.treasuryPostingEnabled ? 'true' : 'false',
+            ),
+          )
+        : of(undefined);
+
     settings$
       .pipe(
         switchMap((dto) =>
@@ -589,6 +602,7 @@ export class AccountingSettingsComponent {
             walletLedgerParent: walletLedgerParent$,
             customerLedgerParent: customerLedgerParent$,
             supplierLedgerParent: supplierLedgerParent$,
+            treasuryPosting: treasuryPosting$,
           }),
         ),
         switchMap(() => this.reloadAfterSave(orgId)),
@@ -834,15 +848,18 @@ export class AccountingSettingsComponent {
     const accountRow = items.find(
       (i) => i.key === PAYROLL_SYSTEM_SETTING_KEYS.payrollExpenseAccountPublicId,
     );
+    const treasuryRow = items.find((i) => i.key === TREASURY_SETTING_KEYS.postingEnabled);
 
     const autoPostSales = parseSystemSettingBool(salesRow?.value);
     const autoPostPurchases = parseSystemSettingBool(purchasesRow?.value);
     const autoPostPayroll = parseSystemSettingBool(payrollAutoRow?.value);
+    const treasuryPostingEnabled = parseSystemSettingBool(treasuryRow?.value);
     const accountId = normalizeGuidString(accountRow?.value ?? '') || accountRow?.value || '';
 
     this.initialAutoPostSales = autoPostSales;
     this.initialAutoPostPurchases = autoPostPurchases;
     this.initialAutoPostPayroll = autoPostPayroll;
+    this.initialTreasuryPostingEnabled = treasuryPostingEnabled;
     this.initialPayrollExpenseAccountPublicId = accountId;
 
     this.form.patchValue(
@@ -850,6 +867,7 @@ export class AccountingSettingsComponent {
         autoPostSalesInvoices: autoPostSales,
         autoPostPurchaseInvoices: autoPostPurchases,
         autoPostPayroll: autoPostPayroll,
+        treasuryPostingEnabled,
         payrollExpenseAccountPublicId: accountId,
       },
       { emitEvent: false },

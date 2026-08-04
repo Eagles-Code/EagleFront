@@ -31,6 +31,8 @@ export interface SystemUiPreferences {
   numberDecimalPlaces: number;
   /** API may send a day name or a numeric `DayOfWeek`-style value (0 = Sunday … 6 = Saturday). */
   weekStartsOn: string | number;
+  /** 'default' | 'luminous' — optional until backend ships */
+  uiStyleVariant?: string | null;
 }
 
 export interface RoleSummary {

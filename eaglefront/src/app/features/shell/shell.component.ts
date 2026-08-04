@@ -25,8 +25,10 @@ import { ChatHubService } from '../../core/chat/chat-hub.service';
 import { ChatSoundService } from '../../core/chat/chat-sound.service';
 import { ChatService } from '../../core/chat/chat.service';
 import { CHAT_PERMISSIONS } from '../../core/chat/chat-permissions';
+import { AI_ASSISTANT_PERMISSIONS } from '../../core/ai-assistant/ai-assistant-permissions';
 import { NotificationDropdownComponent } from '../notifications/notification-dropdown.component';
 import { ChatDockComponent } from '../chat/chat-dock/chat-dock.component';
+import { AiAssistantDockComponent } from '../ai-assistant/ai-assistant-dock/ai-assistant-dock.component';
 import { MessageDropdownComponent } from '../chat/message-dropdown.component';
 import { PrintPreviewDialogComponent } from '../../core/print-export/components/print-preview-dialog/print-preview-dialog.component';
 import { TimesheetTimerFloatComponent } from '../projects/timesheet-timer-float/timesheet-timer-float.component';
@@ -49,6 +51,7 @@ import {
     MessageDropdownComponent,
     PrintPreviewDialogComponent,
     ChatDockComponent,
+    AiAssistantDockComponent,
     TimesheetTimerFloatComponent,
     ThemeToggleComponent,
   ],
@@ -164,6 +167,14 @@ export class ShellComponent {
   protected canShowChat(): boolean {
     void this.auth.user();
     return this.auth.hasPermission(CHAT_PERMISSIONS.view) || this.auth.tokenHasPermission(CHAT_PERMISSIONS.view);
+  }
+
+  protected canShowAiAssistant(): boolean {
+    void this.auth.user();
+    return (
+      this.auth.hasPermission(AI_ASSISTANT_PERMISSIONS.use)
+      || this.auth.tokenHasPermission(AI_ASSISTANT_PERMISSIONS.use)
+    );
   }
 
   protected logout(): void {

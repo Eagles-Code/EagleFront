@@ -1,0 +1,486 @@
+/* Royal Amethyst surface overrides — shell, buttons, forms, cards */
+
+/* Sidebar overrides must sit on html[...] to beat Angular encapsulated shell styles. */
+html[data-style='amethyst'] {
+  .shell-sidebar.surface-container {
+    background: var(--amethyst-sidebar-bg);
+    border-inline-end-color: var(--amethyst-sidebar-bg-deep);
+    color: var(--amethyst-sidebar-fg);
+  }
+
+  .shell-sidebar__brand {
+    padding: var(--space-md) var(--space-md) var(--space-sm);
+    border-bottom: 1px solid color-mix(in srgb, var(--amethyst-gold) 15%, transparent);
+
+    .title-sm {
+      display: block;
+      margin: 0;
+      font-family: var(--font-family-heading-en);
+      font-size: 1.0625rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--amethyst-gold);
+      line-height: 1.3;
+    }
+  }
+
+  .shell-nav {
+    flex: 1;
+    gap: var(--space-xs);
+    padding: var(--space-sm);
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--amethyst-gold) 40%, transparent) transparent;
+
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border-radius: var(--radius-full);
+      background: color-mix(in srgb, var(--amethyst-gold) 35%, transparent);
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+  }
+
+  .shell-nav__group {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+  }
+
+  .shell-nav__group-header {
+    width: 100%;
+    padding: var(--space-sm) var(--space-md);
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--amethyst-sidebar-fg);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+    cursor: pointer;
+    text-align: start;
+
+    &:hover {
+      background: color-mix(in srgb, var(--amethyst-sidebar-fg) 8%, transparent);
+      color: var(--amethyst-sidebar-fg);
+    }
+  }
+
+  .shell-nav__group-header--open {
+    color: var(--amethyst-sidebar-fg);
+  }
+
+  .shell-nav__group-title {
+    flex: 1;
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  .shell-nav__chevron {
+    color: var(--amethyst-sidebar-muted);
+    font-size: 1.125rem !important;
+  }
+
+  .shell-nav__group-header:hover .shell-nav__chevron,
+  .shell-nav__group-header--open .shell-nav__chevron {
+    color: var(--amethyst-gold-muted);
+  }
+
+  .shell-nav__panel {
+    padding: 0 0 var(--space-xs);
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .shell-nav__link {
+    display: block;
+    color: var(--amethyst-sidebar-muted);
+    border-inline-start: 3px solid transparent;
+    padding: var(--space-sm) var(--space-md);
+    padding-inline-start: calc(var(--space-md) + var(--space-xs));
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+    transition:
+      color 0.15s ease,
+      background 0.15s ease,
+      border-color 0.15s ease;
+
+    .shell-nav__link-icon {
+      color: var(--amethyst-sidebar-muted);
+      transition: color 0.15s ease;
+    }
+
+    &:hover {
+      color: var(--amethyst-sidebar-fg);
+      background: color-mix(in srgb, var(--amethyst-sidebar-fg) 8%, transparent);
+
+      .shell-nav__link-icon {
+        color: var(--amethyst-gold-muted);
+      }
+    }
+
+    &.is-active {
+      color: var(--amethyst-nav-active-accent);
+      background: color-mix(in srgb, var(--amethyst-gold) 12%, var(--amethyst-sidebar-bg));
+      border-inline-start-color: var(--amethyst-nav-active-accent);
+      font-weight: 600;
+
+      .shell-nav__link-icon {
+        color: var(--amethyst-nav-active-accent);
+      }
+
+      &:hover {
+        color: var(--amethyst-nav-active-accent);
+        background: color-mix(in srgb, var(--amethyst-gold) 16%, var(--amethyst-sidebar-bg));
+      }
+    }
+  }
+
+  .shell-nav__link--with-icon {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+  }
+
+  .shell-sidebar__footer {
+    padding: var(--space-md);
+    border-top: 1px solid color-mix(in srgb, var(--amethyst-gold) 15%, transparent);
+    background: var(--amethyst-sidebar-bg);
+  }
+
+  .shell-sidebar__footer-label {
+    margin: 0;
+    color: var(--amethyst-sidebar-muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .shell-profile-card {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    padding: var(--space-sm);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--amethyst-sidebar-fg) 6%, transparent);
+    border: 1px solid color-mix(in srgb, var(--amethyst-gold) 14%, transparent);
+    color: var(--amethyst-sidebar-fg);
+  }
+
+  .shell-profile-card__avatar {
+    flex-shrink: 0;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-full);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--amethyst-gold) 18%, var(--amethyst-sidebar-bg));
+    color: var(--amethyst-gold);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .shell-profile-card__name {
+    color: var(--amethyst-sidebar-fg);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .shell-profile-card__email {
+    color: var(--amethyst-sidebar-muted);
+    font-size: 0.75rem;
+  }
+
+  .shell-profile-card__link {
+    color: var(--amethyst-gold);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover,
+    &.is-active {
+      text-decoration: underline;
+    }
+  }
+
+  .shell-sidebar .btn-secondary {
+    background: transparent;
+    border-color: color-mix(in srgb, var(--amethyst-sidebar-fg) 28%, transparent);
+    color: var(--amethyst-sidebar-fg);
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--amethyst-sidebar-fg) 8%, transparent);
+      border-color: color-mix(in srgb, var(--amethyst-gold) 45%, transparent);
+      color: var(--amethyst-sidebar-fg);
+    }
+  }
+
+  .shell-toolbar .shell-toolbar__actions .shell-toolbar__avatar {
+    box-sizing: border-box;
+    flex-shrink: 0;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--radius-full);
+    background: var(--color-primary-container);
+    color: #ffffff;
+    border: 2px solid var(--amethyst-gold);
+    font-family: var(--font-family-heading-en);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    text-decoration: none;
+    box-shadow: none;
+    transition:
+      background 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease;
+
+    &:hover {
+      filter: none;
+      background: var(--color-primary);
+      border-color: var(--amethyst-gold-muted);
+      color: #ffffff;
+    }
+
+    &.is-active {
+      outline: 2px solid var(--amethyst-gold);
+      outline-offset: 1px;
+      border-color: var(--amethyst-gold);
+      box-shadow: none;
+    }
+  }
+}
+
+html[dir='rtl'][data-style='amethyst'] {
+  .shell-nav__link {
+    border-inline-start: none;
+    border-inline-end: 3px solid transparent;
+
+    &.is-active {
+      border-inline-start-color: transparent;
+      border-inline-end-color: var(--amethyst-nav-active-accent);
+    }
+  }
+}
+
+html[lang='ar'][data-style='amethyst'],
+html[lang|='ar'][data-style='amethyst'] {
+  .shell-sidebar__brand .title-sm {
+    font-family: var(--font-family-heading-ar);
+  }
+
+  .shell-toolbar .shell-toolbar__actions .shell-toolbar__avatar {
+    font-family: var(--font-family-heading-ar);
+  }
+}
+
+[data-style='amethyst'] {
+  .shell {
+    --shell-sidebar-width: 17.5rem;
+  }
+
+  .shell-toolbar {
+    background: var(--color-surface-lowest);
+    border-bottom-color: var(--color-outline-variant);
+  }
+
+  .shell-toolbar__brand {
+    color: var(--color-primary);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .shell-toolbar__search-input {
+    background: var(--color-surface-container-low);
+    border-color: transparent;
+    border-radius: var(--radius-md);
+    color: var(--color-on-surface);
+
+    &::placeholder {
+      color: var(--color-on-surface-variant);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+    }
+
+    &:focus {
+      border-color: var(--color-primary-container);
+      box-shadow: var(--shadow-amethyst-focus);
+    }
+  }
+
+  .shell-toolbar__icon-btn {
+    color: var(--color-on-surface-variant);
+  }
+
+  .shell-toolbar__icon-btn:hover:not(:disabled) {
+    color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  }
+
+  .shell-toolbar__badge--chat {
+    background: var(--color-primary-container);
+  }
+
+  .shell-main {
+    background: var(--color-background);
+  }
+
+  .app-theme-toggle__btn--active {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  .app-theme-toggle__btn:hover {
+    color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  }
+
+  .shell-lang-toggle {
+    color: var(--color-primary);
+  }
+
+  .btn-primary,
+  .app-btn--primary,
+  button.eagle-btn-primary,
+  .eagle-btn--primary,
+  .sim-btn--primary,
+  .sid-btn--primary,
+  .sip-btn--primary {
+    background: var(--color-primary-container);
+    color: var(--color-on-primary);
+
+    &:hover:not(:disabled) {
+      background: var(--color-primary);
+    }
+  }
+
+  .btn-secondary,
+  .app-btn--outline,
+  .btn-outline,
+  .eagle-btn--outline {
+    border-color: var(--color-primary-container);
+    color: var(--color-primary-container);
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--color-primary-container) 6%, transparent);
+    }
+  }
+
+  .shell-sidebar .btn-secondary {
+    border-color: color-mix(in srgb, var(--amethyst-sidebar-fg) 28%, transparent);
+    color: var(--amethyst-sidebar-fg);
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--amethyst-sidebar-fg) 8%, transparent);
+      border-color: color-mix(in srgb, var(--amethyst-gold) 45%, transparent);
+      color: var(--amethyst-sidebar-fg);
+    }
+  }
+
+  .surface-card {
+    box-shadow: none;
+    border-color: var(--color-outline-variant);
+
+    &--interactive:hover {
+      transform: none;
+      box-shadow: none;
+      border-color: var(--color-primary-container);
+    }
+  }
+
+  .pos-product {
+    border: 1px solid var(--color-card-border);
+    box-shadow: none;
+    background: var(--color-surface-lowest);
+    transition: var(--dash-card-transition);
+
+    &:hover {
+      border-color: var(--color-primary-container);
+      box-shadow: none;
+    }
+  }
+
+  .pos-chip--active {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-color: transparent;
+  }
+
+  .pos-alert--success {
+    background: var(--color-success-container);
+    color: var(--color-on-success-container);
+    border-color: color-mix(in srgb, var(--color-success) 25%, transparent);
+  }
+
+  .pos-alert--error {
+    background: var(--color-error-container);
+    color: var(--color-on-error-container);
+    border-color: color-mix(in srgb, var(--color-error) 25%, transparent);
+  }
+
+  .lum-dash-card,
+  .lum-dash-kpi {
+    transition: var(--dash-card-transition);
+
+    &:hover {
+      border-color: var(--color-primary-container);
+      box-shadow: none;
+      transform: none;
+    }
+  }
+
+  .app-accent-pill {
+    background: var(--color-primary-container);
+    color: var(--color-on-primary);
+  }
+
+  input:not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='hidden'],
+      [type='file'],
+      [type='image'],
+      [type='button'],
+      [type='submit'],
+      [type='reset'],
+      [type='range'],
+      [type='color']
+    ):focus,
+  textarea:focus,
+  select:focus,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    border-color: var(--color-primary-container);
+    box-shadow: var(--shadow-amethyst-focus);
+    outline: none;
+  }
+
+  a:not(.shell-nav__link):not(.lum-dash-btn):not(.shell-profile-card__link):not(.shell-toolbar__avatar) {
+    color: var(--color-link);
+
+    &:hover {
+      color: var(--color-link-hover);
+    }
+  }
+}
+
+[data-style='amethyst']:dir(rtl) {
+  .pos-product__name {
+    text-align: start;
+    direction: rtl;
+    unicode-bidi: plaintext;
+  }
+}

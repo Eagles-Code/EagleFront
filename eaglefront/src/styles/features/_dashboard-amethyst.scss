@@ -1,0 +1,290 @@
+/* Royal Amethyst — dashboard layout matching executive mockup */
+
+[data-style='amethyst'] {
+  .lum-dash-hero {
+    background: var(--color-surface-lowest);
+    border: 1px solid var(--color-outline-variant);
+    box-shadow: none;
+  }
+
+  .lum-dash-hero__title {
+    font-family: var(--font-family-heading-en);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .lum-dash-btn {
+    &--primary {
+      background: var(--color-primary-container);
+      box-shadow: none;
+
+      &:hover {
+        background: var(--color-primary);
+        box-shadow: none;
+      }
+    }
+
+    &--ghost {
+      border-color: var(--color-primary-container);
+      color: var(--color-primary-container);
+    }
+  }
+
+  .lum-dash-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    @media (max-width: 1100px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @media (max-width: 600px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .lum-kpi-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 7.5rem;
+    padding: var(--space-md);
+    background: var(--color-surface-lowest);
+    color: var(--color-on-surface);
+    border: 1px solid var(--color-outline-variant);
+    border-top-width: 3px;
+    box-shadow: none;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-inline-end: var(--space-sm);
+      inset-block-start: var(--space-sm);
+      width: 3.5rem;
+      height: 3.5rem;
+      border-radius: var(--radius-md);
+      background: color-mix(in srgb, var(--amethyst-gold) 6%, transparent);
+      pointer-events: none;
+    }
+
+    &--purple,
+    &--teal,
+    &--indigo,
+    &--neutral {
+      background: var(--color-surface-lowest);
+      color: var(--color-on-surface);
+      border: 1px solid var(--color-outline-variant);
+      border-top-width: 3px;
+    }
+
+    &:hover {
+      transform: none;
+      box-shadow: none;
+      border-color: var(--color-outline-variant);
+      border-top-color: var(--color-primary-container);
+    }
+
+    &__icon {
+      position: absolute;
+      inset-inline-end: var(--space-md);
+      inset-block-start: var(--space-md);
+      inset-inline-start: auto;
+      z-index: 1;
+      font-size: 1.125rem;
+      opacity: 1;
+      color: var(--amethyst-gold);
+    }
+
+    &__body {
+      position: static;
+      align-items: flex-start;
+      text-align: start;
+      flex: 1;
+      justify-content: flex-end;
+      gap: var(--space-xs);
+    }
+
+    &__head {
+      justify-content: flex-start;
+      flex-wrap: wrap;
+    }
+
+    &__label {
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      opacity: 1;
+      color: var(--color-on-surface-variant);
+    }
+
+    &__value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    &__badge {
+      background: transparent;
+      color: var(--color-on-surface-variant);
+      padding-inline: 0;
+      min-height: auto;
+      font-size: 0.75rem;
+
+      &--up {
+        color: var(--color-success);
+        background: transparent;
+      }
+
+      &--down {
+        color: var(--color-error);
+        background: transparent;
+      }
+    }
+  }
+
+  .lum-dash-kpis .lum-kpi-card {
+    &:nth-child(1),
+    &:nth-child(4) {
+      border-top-color: var(--amethyst-gold);
+    }
+
+    &:nth-child(2) {
+      border-top-color: var(--color-primary-container);
+    }
+
+    &:nth-child(3) {
+      border-top-color: var(--color-tertiary);
+    }
+  }
+
+  .lum-panel {
+    box-shadow: none;
+    border: 1px solid var(--color-outline-variant);
+  }
+
+  .lum-panel__head {
+    h3 {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    span,
+    a {
+      font-size: 0.6875rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+  }
+
+  .lum-bar-chart__bar {
+    &--a {
+      background: var(--amethyst-chart-expense);
+    }
+
+    &--b {
+      background: var(--amethyst-chart-revenue);
+    }
+
+    &--c {
+      background: var(--amethyst-chart-revenue-active);
+    }
+  }
+
+  .lum-line-chart__line {
+    stroke: var(--color-primary-container);
+  }
+
+  .lum-line-chart__area {
+    fill: var(--amethyst-chart-revenue);
+    opacity: 0.35;
+  }
+
+  .lum-quick-action {
+    background: var(--color-surface-lowest);
+    border: 1px solid var(--color-outline-variant);
+    color: var(--color-primary);
+
+    &:hover {
+      background: color-mix(in srgb, var(--color-primary) 5%, var(--color-surface-lowest));
+      border-color: var(--color-primary-container);
+      transform: none;
+    }
+
+    .material-symbols-outlined {
+      color: var(--amethyst-gold);
+    }
+  }
+
+  .lum-activity-item__badge {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-size: 0.625rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .lum-activity-item__icon--success {
+    color: var(--color-primary-container);
+    background: color-mix(in srgb, var(--amethyst-chart-revenue) 45%, var(--color-surface-lowest));
+  }
+
+  .lum-activity-item__icon--info {
+    color: var(--amethyst-gold);
+    background: color-mix(in srgb, var(--amethyst-chart-expense) 55%, var(--color-surface-lowest));
+  }
+
+  .lum-activity-item__icon--warning {
+    color: var(--color-tertiary);
+    background: color-mix(in srgb, var(--color-tertiary-container) 25%, var(--color-surface-lowest));
+  }
+
+  .lum-panel__head a {
+    color: var(--color-primary);
+  }
+}
+
+[data-style='amethyst'][data-theme='dark'] {
+  .lum-kpi-card {
+    background: var(--color-surface-container);
+    border-color: var(--color-outline-variant);
+
+    &--purple,
+    &--teal,
+    &--indigo,
+    &--neutral {
+      background: var(--color-surface-container);
+    }
+
+    &__icon {
+      color: var(--amethyst-gold);
+    }
+  }
+
+  .lum-dash-kpis .lum-kpi-card {
+    &:nth-child(1),
+    &:nth-child(4) {
+      border-top-color: var(--amethyst-gold);
+    }
+
+    &:nth-child(2) {
+      border-top-color: var(--color-primary);
+    }
+
+    &:nth-child(3) {
+      border-top-color: var(--color-tertiary);
+    }
+  }
+
+  .lum-dash-hero {
+    background: var(--color-surface-container);
+  }
+}
+
+html[lang='ar'][data-style='amethyst'],
+html[lang|='ar'][data-style='amethyst'] {
+  .lum-dash-hero__title {
+    font-family: var(--font-family-heading-ar);
+  }
+}

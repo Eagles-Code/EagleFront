@@ -1,0 +1,68 @@
+.pos-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(18rem, 0.8fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .pos-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pos-main,
+.pos-side {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.pos-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+@media (max-width: 720px) {
+  .pos-fields-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pos-parse-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-high);
+}
+
+@media (max-width: 720px) {
+  .pos-parse-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pos-toggle-list {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.pos-card-head--toggle {
+  justify-content: space-between;
+}
+
+.pos-head-switch {
+  margin-inline-start: auto;
+}
+
+.pos-printer-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.pos-prefix-multi {
+  grid-column: 1 / -1;
+}

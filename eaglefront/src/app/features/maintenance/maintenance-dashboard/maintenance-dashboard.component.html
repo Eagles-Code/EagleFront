@@ -1,4 +1,100 @@
-<div class="mtd-page">    @if (hasViewPermission()) {
+@if (isLuminous()) {
+<div class="lum-dash mtd-page">
+  @if (hasViewPermission()) {
+    <header class="lum-dash-hero">
+      <div>
+        <h1 class="lum-dash-hero__title">{{ 'maintenanceDashboard.analyticsTitle' | translate }}</h1>
+        <p class="lum-dash-hero__sub">{{ 'maintenanceDashboard.pageDescription' | translate }}</p>
+      </div>
+      <div class="lum-dash-hero__actions">
+        <div class="mtd-periods" role="tablist">
+          @for (period of periods; track period) {
+            <button type="button" class="mtd-period" [class.mtd-period--active]="activePeriod() === period" (click)="setPeriod(period)">
+              {{ periodKey(period) | translate }}
+            </button>
+          }
+        </div>
+        @if (hasCreatePermission()) {
+          <a class="lum-dash-btn lum-dash-btn--primary" routerLink="/app/maintenance/work-orders/new">
+            {{ 'maintenanceDashboard.newWorkOrder' | translate }}
+          </a>
+        }
+      </div>
+    </header>
+    @if (loading()) {
+      <p class="lum-loading">{{ 'maintenanceDashboard.loading' | translate }}</p>
+    } @else {
+      <section class="lum-finance-kpis">
+        <app-lum-kpi-card [label]="'maintenanceDashboard.statOpen' | translate" [value]="(summary()?.openCount ?? 0) + ''" [hint]="'maintenanceDashboard.statTotalHint' | translate" icon="assignment" [tone]="lumKpiTone(0)" />
+        <app-lum-kpi-card [label]="'maintenanceDashboard.statCompletedToday' | translate" [value]="(summary()?.completedTodayCount ?? 0) + ''" [hint]="'maintenanceDashboard.statCompletedHint' | translate" icon="task_alt" [tone]="lumKpiTone(1)" />
+        <app-lum-kpi-card [label]="'maintenanceDashboard.statWaitingApproval' | translate" [value]="(summary()?.waitingApprovalCount ?? 0) + ''" icon="hourglass_top" [tone]="lumKpiTone(2)" />
+        <app-lum-kpi-card [label]="'maintenanceDashboard.statWaitingParts' | translate" [value]="(summary()?.waitingPartsCount ?? 0) + ''" icon="inventory_2" [tone]="lumKpiTone(3)" />
+        <app-lum-kpi-card [label]="'maintenanceDashboard.statDelayed' | translate" [value]="(summary()?.delayedOrdersCount ?? 0) + ''" icon="warning" tone="neutral" />
+        <app-lum-kpi-card [label]="'maintenanceDashboard.statAvgRepairTime' | translate" [value]="((summary()?.averageRepairTimeHours ?? 0) | number: '1.1-1') ?? '0'" [hint]="'maintenanceDashboard.statInProgressHint' | translate" icon="schedule" tone="teal" />
+        <app-lum-kpi-card [label]="'maintenanceDashboard.statRevenue' | translate" [value]="((summary()?.revenueTotal ?? 0) | number: '1.0-0') ?? '0'" icon="payments" tone="purple" />
+        <app-lum-kpi-card [label]="'maintenanceDashboard.statInProgress' | translate" [value]="(summary()?.inProgressCount ?? 0) + ''" icon="engineering" tone="indigo" />
+      </section>
+
+      <div class="lum-dash-grid-2">
+        <section class="lum-panel">
+          <header class="lum-panel__head"><h3>{{ 'maintenanceDashboard.chartDistribution' | translate }}</h3></header>
+          <div class="mtd-chart__canvas-wrap"><canvas #statusChartCanvas role="img" [attr.aria-label]="'maintenanceDashboard.chartDistribution' | translate"></canvas></div>
+        </section>
+        <section class="lum-panel">
+          <header class="lum-panel__head"><h3>{{ 'maintenanceDashboard.chartWorkflow' | translate }}</h3></header>
+          <div class="mtd-chart__canvas-wrap"><canvas #workflowChartCanvas role="img" [attr.aria-label]="'maintenanceDashboard.chartWorkflow' | translate"></canvas></div>
+        </section>
+      </div>
+
+      @if ((summary()?.technicianPerformance?.length ?? 0) > 0) {
+        <section class="lum-panel">
+          <header class="lum-panel__head"><h3>{{ 'maintenanceDashboard.chartTechnician' | translate }}</h3></header>
+          <div class="mtd-chart__canvas-wrap mtd-chart__canvas-wrap--tall">
+            <canvas #technicianChartCanvas role="img" [attr.aria-label]="'maintenanceDashboard.chartTechnician' | translate"></canvas>
+          </div>
+        </section>
+      }
+
+      <section class="lum-table-panel">
+        <header class="lum-panel__head">
+          <h3>{{ 'maintenanceDashboard.recentTitle' | translate }}</h3>
+          <a routerLink="/app/maintenance/work-orders">{{ 'maintenanceDashboard.viewAll' | translate }}</a>
+        </header>
+        @if (recentRows().length === 0) {
+          <p class="lum-empty">{{ 'maintenanceDashboard.recentEmpty' | translate }}</p>
+        } @else {
+          <div class="mtd-table-scroll">
+            <table class="mtd-table">
+              <thead>
+                <tr>
+                  <th>{{ 'maintenanceDashboard.colOrderNo' | translate }}</th>
+                  <th>{{ 'maintenanceDashboard.colDate' | translate }}</th>
+                  <th>{{ 'maintenanceDashboard.colDevice' | translate }}</th>
+                  <th>{{ 'maintenanceDashboard.colStatus' | translate }}</th>
+                  <th>{{ 'maintenanceDashboard.colCost' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of recentRows(); track row.publicId) {
+                  <tr (click)="openWorkOrder(row)">
+                    <td>#{{ row.documentNo }}</td>
+                    <td>{{ formatDate(row.createdAt) }}</td>
+                    <td>{{ localizedName(row.deviceProductNameAr, row.deviceProductNameEn) }}</td>
+                    <td><span class="mwo-badge" [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span></td>
+                    <td>{{ row.partsTotal | number: '1.2-2' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+  }
+</div>
+} @else {
+<div class="mtd-page">
+    @if (hasViewPermission()) {
     <header class="mtd-masthead">
       <div>
         <h1 class="mtd-title">{{ 'maintenanceDashboard.analyticsTitle' | translate }}</h1>
@@ -197,3 +293,4 @@
     }
   }
 </div>
+}

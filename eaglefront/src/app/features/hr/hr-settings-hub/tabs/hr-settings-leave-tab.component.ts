@@ -14,6 +14,17 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { LeaveTypeListItemDto } from '../../../../core/models/leave-type.model';
 import type { HrLeavePoliciesDto } from '../../../../core/models/hr-settings.model';
+import {
+  HR_EXTRA_SETTING_KEYS,
+  HR_LEAVE_EXTRA_KEYS,
+} from '../../../../core/system-settings/hr-extra-settings-keys';
+import { SystemSettingsService } from '../../../../core/system-settings/system-settings.service';
+import {
+  loadSettingsByKeys,
+  parseSettingBool,
+  saveChangedSettings,
+  type SettingsValueMap,
+} from '../../../../core/system-settings/system-settings-bulk.util';
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 
 @Component({
@@ -29,6 +40,7 @@ export class HrSettingsLeaveTabComponent {
   private readonly fb = inject(FormBuilder);
   private readonly policies = inject(HrLeavePoliciesService);
   private readonly leaveTypes = inject(LeaveTypesService);
+  private readonly systemSettings = inject(SystemSettingsService);
   private readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
   private readonly destroyRef = inject(DestroyRef);
@@ -38,6 +50,7 @@ export class HrSettingsLeaveTabComponent {
   protected readonly saved = signal(false);
   protected readonly leaveTypeChips = signal<LeaveTypeListItemDto[]>([]);
   protected readonly snapshot = signal<HrLeavePoliciesDto | null>(null);
+  private extraInitial: SettingsValueMap = new Map();
 
   protected readonly form = this.fb.group({
     annualBalanceDays: [30],
@@ -56,6 +69,7 @@ export class HrSettingsLeaveTabComponent {
     tier3Pct: [0],
     medicalReportRequired: [true],
     medicalReportAfterDays: [3],
+    encashmentEnabled: [true],
   });
 
   constructor() {
@@ -72,11 +86,16 @@ export class HrSettingsLeaveTabComponent {
     forkJoin({
       policy: this.policies.get(),
       types: typesLoad$,
+      extra: loadSettingsByKeys(this.systemSettings, HR_LEAVE_EXTRA_KEYS),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ policy, types }) => {
+        next: ({ policy, types, extra }) => {
           this.patchPolicy(policy);
+          this.extraInitial = new Map(extra);
+          this.form.patchValue({
+            encashmentEnabled: parseSettingBool(extra.get(HR_EXTRA_SETTING_KEYS.leaveEncashmentEnabled), true),
+          });
           this.snapshot.set(policy);
           if (authHasLeaveTypePermission(this.auth, LEAVE_TYPE_PERMISSIONS.view)) {
             this.leaveTypeChips.set(types.items);
@@ -124,12 +143,21 @@ export class HrSettingsLeaveTabComponent {
     };
 
     this.saving.set(true);
-    this.policies
-      .save(body)
+    const extraCurrent: Record<string, string | null> = {
+      [HR_EXTRA_SETTING_KEYS.leaveEncashmentEnabled]: raw.encashmentEnabled ? 'true' : 'false',
+    };
+
+    forkJoin([
+      this.policies.save(body),
+      saveChangedSettings(this.systemSettings, this.extraInitial, extraCurrent),
+    ])
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.snapshot.set(body);
+          for (const [k, v] of Object.entries(extraCurrent)) {
+            this.extraInitial.set(k, v);
+          }
           this.toast.success(this.i18n.translate('hrSettingsHub.policySaved'));
           this.saved.set(true);
           this.saving.set(false);

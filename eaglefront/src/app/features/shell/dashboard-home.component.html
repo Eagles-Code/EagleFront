@@ -1,3 +1,393 @@
+@if (isLuminous()) {
+  <div class="lum-dash dashboard-home">
+    @if (hasViewPermission()) {
+      @if (loading() && sections().length === 0) {
+        <p class="lum-loading">{{ 'dashboard.loading' | translate }}</p>
+      } @else if (sections().length === 0) {
+        <section class="lum-empty">{{ 'dashboard.empty' | translate }}</section>
+      } @else if (!isModuleMode()) {
+        @if (primarySection(); as ps) {
+          <section class="lum-dash-hero">
+            <div>
+              <h1 class="lum-dash-hero__title">{{ 'dashboard.greeting' | translate: { name: displayName() } }}</h1>
+              <p class="lum-dash-hero__sub">{{ heroStatusText(ps) }}</p>
+            </div>
+            <div class="lum-dash-hero__actions">
+              <a class="lum-dash-btn lum-dash-btn--primary" routerLink="/app/accounting-reports">
+                {{ 'dashboard.lum.runReport' | translate }}
+              </a>
+              <a class="lum-dash-btn lum-dash-btn--ghost" routerLink="/app/notifications">
+                {{ 'dashboard.lum.viewTasks' | translate }}
+              </a>
+              <button type="button" class="lum-refresh" [disabled]="loading()" (click)="refresh()" [attr.aria-label]="'dashboard.loading' | translate">
+                <span class="material-symbols-outlined" [class.dashboard-home__spin]="loading()" translate="no">refresh</span>
+              </button>
+            </div>
+          </section>
+
+          @if (ps.kpiCards.length) {
+            <section class="lum-dash-kpis" [attr.aria-label]="sectionTitle(ps)">
+              @for (card of ps.kpiCards.slice(0, kpiCardLimit()); track $index) {
+                <app-lum-kpi-card
+                  [label]="kpiLabel(card)"
+                  [value]="kpiValue(card)"
+                  [icon]="card.icon"
+                  [badge]="kpiSubLabel(card)"
+                  [badgeTone]="lumKpiBadgeTone(card)"
+                  [tone]="lumKpiTone($index)"
+                />
+              }
+            </section>
+          }
+
+          <div class="lum-dash-grid-2">
+            @if (ps.chart; as chart) {
+              @if (chart.bars.length) {
+                <section class="lum-panel">
+                  <header class="lum-panel__head">
+                    <h3>{{ chartTitle(chart) }}</h3>
+                    <span>{{ 'dashboard.lum.last7Days' | translate }}</span>
+                  </header>
+                  <app-lum-line-chart [bars]="toLumBars(chart.bars)" [ariaLabel]="chartTitle(chart)" />
+                </section>
+              }
+            }
+
+            @if (secondarySection()?.chart; as chart2) {
+              @if (chart2.bars.length) {
+                <section class="lum-panel">
+                  <header class="lum-panel__head">
+                    <h3>{{ chartTitle(chart2) }}</h3>
+                    @if (chart2.viewAllRoute) {
+                      <a [routerLink]="chart2.viewAllRoute">{{ 'dashboard.viewAll' | translate }}</a>
+                    }
+                  </header>
+                  <app-lum-bar-chart [groupedBars]="toGroupedBars(chart2.bars)" [ariaLabel]="chartTitle(chart2)" />
+                </section>
+              }
+            } @else if (ps.chart; as chart) {
+              @if (chart.bars.length > 1) {
+                <section class="lum-panel">
+                  <header class="lum-panel__head">
+                    <h3>{{ 'dashboard.lum.deptPerformance' | translate }}</h3>
+                  </header>
+                  <app-lum-bar-chart [groupedBars]="toGroupedBars(chart.bars, 0.65)" [ariaLabel]="'dashboard.lum.deptPerformance' | translate" />
+                </section>
+              }
+            }
+          </div>
+
+          <div class="lum-dash-bottom">
+            <section class="lum-panel">
+              <header class="lum-panel__head">
+                <h3>{{ 'dashboard.lum.quickActions' | translate }}</h3>
+              </header>
+              <div class="lum-quick-actions">
+                @for (action of quickActions; track action.route) {
+                  <a class="lum-quick-action" [routerLink]="action.route">
+                    <span class="material-symbols-outlined" translate="no">{{ action.icon }}</span>
+                    {{ action.labelKey | translate }}
+                  </a>
+                }
+              </div>
+            </section>
+
+            <section class="lum-panel">
+              <header class="lum-panel__head">
+                <h3>{{ 'dashboard.lum.recentActivity' | translate }}</h3>
+                @if (hasAuditLogPermission()) {
+                  <a routerLink="/app/audit-log">{{ 'dashboard.viewAll' | translate }}</a>
+                }
+              </header>
+              <div class="lum-activity-list">
+                @if (activityLogsLoading() && recentActivityItems().length === 0) {
+                  <p class="lum-loading">{{ 'dashboard.activityLogsLoading' | translate }}</p>
+                } @else if (recentActivityItems().length === 0) {
+                  <p class="lum-loading">{{ 'dashboard.activityLogsEmpty' | translate }}</p>
+                } @else {
+                  @for (item of recentActivityItems(); track item.id) {
+                    <article class="lum-activity-item">
+                      <span class="material-symbols-outlined lum-activity-item__icon lum-activity-item__icon--{{ item.tone }}" translate="no">{{ item.icon }}</span>
+                      <div class="lum-activity-item__body">
+                        <p class="lum-activity-item__title">{{ item.title }}</p>
+                        <p class="lum-activity-item__meta">{{ item.meta }}</p>
+                      </div>
+                      @if (item.badge) {
+                        <span class="lum-activity-item__badge lum-activity-item__badge--danger">{{ item.badge }}</span>
+                      }
+                    </article>
+                  }
+                }
+              </div>
+            </section>
+          </div>
+
+          @for (section of sections(); track section.profileKey) {
+            @if (section !== ps && (section.table || section.kpiCards.length > 3)) {
+              <div class="dashboard-home__block">
+                <header class="lum-module-head">
+                  <div>
+                    <h2 class="lum-module-head__title">{{ sectionTitle(section) }}</h2>
+                    <p class="lum-module-head__sub">{{ sectionSubtitle(section) }}</p>
+                  </div>
+                </header>
+                @if (section.table; as table) {
+                  <section class="lum-table-panel">
+                    <header class="lum-panel__head">
+                      <h3>{{ tableTitle(table) }}</h3>
+                      @if (table.viewAllRoute) {
+                        <a [routerLink]="table.viewAllRoute">{{ 'dashboard.viewAll' | translate }}</a>
+                      }
+                    </header>
+                    <div class="mtd-table-scroll">
+                      <table class="mtd-table">
+                        <thead>
+                          <tr>
+                            @for (col of table.columns; track col.key) {
+                              <th scope="col">{{ columnLabel(col) }}</th>
+                            }
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (row of table.rows; track row.publicId ?? $index) {
+                            <tr>
+                              @for (col of table.columns; track col.key) {
+                                <td>
+                                  @if (row.cells[col.key]?.badgeTone; as tone) {
+                                    <span [class]="badgeClass(tone)">{{ cellText(row.cells[col.key]) }}</span>
+                                  } @else {
+                                    {{ cellText(row.cells[col.key]) }}
+                                  }
+                                </td>
+                              }
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                }
+              </div>
+            }
+          }
+        }
+      } @else {
+        @for (section of sections(); track section.profileKey) {
+          <div class="dashboard-home__block">
+            <header class="lum-module-head">
+              <div>
+                <h2 class="lum-module-head__title">{{ sectionTitle(section) }}</h2>
+                <p class="lum-module-head__sub">{{ sectionSubtitle(section) }}</p>
+              </div>
+              <button type="button" class="lum-refresh" [disabled]="loading()" (click)="refresh()">
+                <span class="material-symbols-outlined" [class.dashboard-home__spin]="loading()" translate="no">refresh</span>
+              </button>
+            </header>
+
+            @switch (lumModuleLayout()) {
+              @case ('finance') {
+                @if (section.kpiCards.length) {
+                  <section class="lum-finance-kpis">
+                    @for (card of sortedKpiCards(section).slice(0, 4); track $index) {
+                      <app-lum-kpi-card
+                        [label]="kpiLabel(card)"
+                        [value]="kpiValue(card)"
+                        [icon]="card.icon"
+                        [badge]="kpiSubLabel(card)"
+                        [badgeTone]="lumKpiBadgeTone(card)"
+                        [tone]="lumFinanceKpiTone($index)"
+                      />
+                    }
+                  </section>
+                }
+                <div class="lum-dash-grid-2">
+                  @if (section.chart; as chart) {
+                    <section class="lum-panel">
+                      <header class="lum-panel__head">
+                        <h3>{{ chartTitle(chart) }}</h3>
+                        @if (chart.viewAllRoute) {
+                          <a [routerLink]="chart.viewAllRoute">{{ 'dashboard.viewAll' | translate }}</a>
+                        }
+                      </header>
+                      <app-lum-bar-chart [groupedBars]="toGroupedBars(chart.bars, 0.7)" [ariaLabel]="chartTitle(chart)" />
+                    </section>
+                  }
+                  @if (section.table; as table) {
+                    <section class="lum-table-panel">
+                      <header class="lum-panel__head">
+                        <h3>{{ tableTitle(table) }}</h3>
+                        @if (table.viewAllRoute) {
+                          <a [routerLink]="table.viewAllRoute">{{ 'dashboard.viewAll' | translate }}</a>
+                        }
+                      </header>
+                      <div class="mtd-table-scroll">
+                        <table class="mtd-table">
+                          <thead>
+                            <tr>
+                              @for (col of table.columns; track col.key) {
+                                <th scope="col">{{ columnLabel(col) }}</th>
+                              }
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (row of table.rows; track row.publicId ?? $index) {
+                              <tr>
+                                @for (col of table.columns; track col.key) {
+                                  <td>
+                                    @if (row.cells[col.key]?.badgeTone; as tone) {
+                                      <span [class]="badgeClass(tone)">{{ cellText(row.cells[col.key]) }}</span>
+                                    } @else {
+                                      {{ cellText(row.cells[col.key]) }}
+                                    }
+                                  </td>
+                                }
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
+                  }
+                </div>
+              }
+              @case ('inventory') {
+                <div class="lum-inventory-top">
+                  <section class="lum-health-card">
+                    <h3>{{ 'dashboard.lum.inventoryHealth' | translate }}</h3>
+                    @if (section.kpiCards[0]; as k0) {
+                      <div>
+                        <span class="lum-kpi-card__label">{{ kpiLabel(k0) }}</span>
+                        <p class="lum-kpi-card__value" style="color: var(--color-on-surface)">{{ kpiValue(k0) }}</p>
+                      </div>
+                    }
+                    <div class="lum-health-card__stat-row">
+                      @if (section.kpiCards[1]; as k1) {
+                        <div class="lum-health-mini lum-health-mini--danger">
+                          <strong>{{ kpiValue(k1) }}</strong>
+                          <span>{{ kpiLabel(k1) }}</span>
+                        </div>
+                      }
+                      @if (section.kpiCards[2]; as k2) {
+                        <div class="lum-health-mini">
+                          <strong>{{ kpiValue(k2) }}</strong>
+                          <span>{{ kpiLabel(k2) }}</span>
+                        </div>
+                      }
+                    </div>
+                  </section>
+                  @if (section.table; as table) {
+                    <section class="lum-table-panel">
+                      <header class="lum-panel__head">
+                        <h3>{{ tableTitle(table) }}</h3>
+                        @if (table.viewAllRoute) {
+                          <a [routerLink]="table.viewAllRoute">{{ 'dashboard.viewAll' | translate }}</a>
+                        }
+                      </header>
+                      <div class="mtd-table-scroll">
+                        <table class="mtd-table">
+                          <thead>
+                            <tr>
+                              @for (col of table.columns; track col.key) {
+                                <th scope="col">{{ columnLabel(col) }}</th>
+                              }
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (row of table.rows; track row.publicId ?? $index) {
+                              <tr>
+                                @for (col of table.columns; track col.key) {
+                                  <td>
+                                    @if (row.cells[col.key]?.badgeTone; as tone) {
+                                      <span [class]="badgeClass(tone)">{{ cellText(row.cells[col.key]) }}</span>
+                                    } @else {
+                                      {{ cellText(row.cells[col.key]) }}
+                                    }
+                                  </td>
+                                }
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
+                  }
+                </div>
+                @if (section.chart; as chart) {
+                  <section class="lum-panel">
+                    <header class="lum-panel__head">
+                      <h3>{{ chartTitle(chart) }}</h3>
+                    </header>
+                    <app-lum-bar-chart [bars]="toLumBars(chart.bars)" [ariaLabel]="chartTitle(chart)" />
+                  </section>
+                }
+              }
+              @default {
+                @if (section.kpiCards.length) {
+                  <section class="lum-dash-kpis">
+                    @for (card of section.kpiCards.slice(0, kpiCardLimit()); track $index) {
+                      <app-lum-kpi-card
+                        [label]="kpiLabel(card)"
+                        [value]="kpiValue(card)"
+                        [icon]="card.icon"
+                        [badge]="kpiSubLabel(card)"
+                        [badgeTone]="lumKpiBadgeTone(card)"
+                        [tone]="lumKpiTone($index)"
+                      />
+                    }
+                  </section>
+                }
+                @if (section.chart; as chart) {
+                  <section class="lum-panel">
+                    <header class="lum-panel__head">
+                      <h3>{{ chartTitle(chart) }}</h3>
+                    </header>
+                    <app-lum-line-chart [bars]="toLumBars(chart.bars)" [ariaLabel]="chartTitle(chart)" />
+                  </section>
+                }
+                @if (section.table; as table) {
+                  <section class="lum-table-panel">
+                    <header class="lum-panel__head">
+                      <h3>{{ tableTitle(table) }}</h3>
+                      @if (table.viewAllRoute) {
+                        <a [routerLink]="table.viewAllRoute">{{ 'dashboard.viewAll' | translate }}</a>
+                      }
+                    </header>
+                    <div class="mtd-table-scroll">
+                      <table class="mtd-table">
+                        <thead>
+                          <tr>
+                            @for (col of table.columns; track col.key) {
+                              <th scope="col">{{ columnLabel(col) }}</th>
+                            }
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (row of table.rows; track row.publicId ?? $index) {
+                            <tr>
+                              @for (col of table.columns; track col.key) {
+                                <td>
+                                  @if (row.cells[col.key]?.badgeTone; as tone) {
+                                    <span [class]="badgeClass(tone)">{{ cellText(row.cells[col.key]) }}</span>
+                                  } @else {
+                                    {{ cellText(row.cells[col.key]) }}
+                                  }
+                                </td>
+                              }
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                }
+              }
+            }
+          </div>
+        }
+      }
+    }
+  </div>
+} @else {
 <div class="mtd-page dashboard-home">
   @if (hasViewPermission()) {
     @if (!isModuleMode()) {
@@ -240,3 +630,4 @@
     }
   }
 </div>
+}

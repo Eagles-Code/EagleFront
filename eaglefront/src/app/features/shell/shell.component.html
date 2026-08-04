@@ -140,15 +140,6 @@
           <button
             type="button"
             class="shell-toolbar__icon-btn"
-            disabled
-            [attr.title]="'shell.profile.actionSoon' | translate"
-            [attr.aria-label]="'shell.toolbar.helpAria' | translate"
-          >
-            <span class="material-symbols-outlined" translate="no">help</span>
-          </button>
-          <button
-            type="button"
-            class="shell-toolbar__icon-btn"
             (click)="logout()"
             [attr.aria-label]="'shell.toolbar.logoutAria' | translate"
             [attr.title]="'shell.signOut' | translate"
@@ -177,4 +168,7 @@
 
   <app-print-preview-dialog />
   <app-chat-dock />
+  @if (canShowAiAssistant()) {
+    <app-ai-assistant-dock />
+  }
 </div>

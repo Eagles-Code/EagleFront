@@ -73,7 +73,8 @@ export class EmployeeManagementComponent extends BaseReportComponent {
   protected readonly statusFilter = signal('');
   protected readonly pageIndex = signal(0);
 
-  protected readonly loading = signal(false);  protected readonly rows = signal<EmployeeListItemDto[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly rows = signal<EmployeeListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
@@ -140,7 +141,8 @@ export class EmployeeManagementComponent extends BaseReportComponent {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);          const branchId = this.branchFilter().trim() || null;
+          this.loading.set(true);
+          const branchId = this.branchFilter().trim() || null;
           return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,

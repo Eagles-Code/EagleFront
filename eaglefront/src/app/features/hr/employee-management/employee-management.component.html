@@ -1,5 +1,7 @@
 <div class="em-page hr-enterprise-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasViewPermission()) {  } @else if (needsReloginForView()) {  } @else {
+  @if (!hasViewPermission()) {
+  } @else if (needsReloginForView()) {
+  } @else {
     <header class="em-masthead">
       <div class="em-masthead__intro">
         <h1 class="em-masthead__title">{{ 'employeeManagement.pageTitle' | translate }}</h1>

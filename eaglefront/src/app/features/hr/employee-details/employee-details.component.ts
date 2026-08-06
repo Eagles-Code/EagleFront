@@ -57,7 +57,8 @@ type DetailsTabId = 'overview' | 'contacts' | 'salaries' | 'documents';
   selector: 'app-employee-details',
   imports: [TranslatePipe],
   templateUrl: './employee-details.component.html',
-  styleUrl: './employee-details.component.scss',
+  styleUrls: ['./employee-details.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmployeeDetailsComponent {

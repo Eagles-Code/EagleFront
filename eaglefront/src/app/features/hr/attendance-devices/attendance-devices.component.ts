@@ -30,7 +30,8 @@ import { resolveAttendanceImportError } from '../attendance-import.util';
   selector: 'app-attendance-devices',
   imports: [TranslatePipe, RouterLink, ReactiveFormsModule, FormFieldFooterComponent],
   templateUrl: './attendance-devices.component.html',
-  styleUrl: './attendance-devices.component.scss',
+  styleUrls: ['./attendance-devices.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AttendanceDevicesComponent {

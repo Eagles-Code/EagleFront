@@ -1,1 +1,6 @@
-/* Host-scoped alias — :root defines --hr-* via src/styles/_theme.scss */
+/* Host-scoped enterprise HR semantic tokens (inherits --hr-* from :root) */
+:host.hr-theme--enterprise,
+.hr-theme--enterprise {
+  --hr-page-max-width: 72rem;
+  --hr-dashboard-gap: 1.5rem;
+}

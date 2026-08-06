@@ -43,7 +43,7 @@
   &--primary {
     border: none;
     background: var(--hr-primary);
-    color: var(--hr-on-primary, #fff);
+    color: var(--hr-on-primary, var(--hr-surface-container-lowest));
   }
 }
 

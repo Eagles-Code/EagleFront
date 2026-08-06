@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import {
@@ -13,13 +13,10 @@ import { HR_REQUEST_STATUS, type HrRequestStatus } from '../../../core/models/hr
 import type { LeaveRequestStatus } from '../../../core/models/leave-request.model';
 import { hrRequestStatusBadgeClass } from '../hr-request.util';
 import { leaveRequestStatusBadgeClass } from '../leave-request.util';
-import { StyleVariantService } from '../../../core/theme/style-variant.service';
-import { isModernDashboardStyle } from '../../../core/theme/appearance.util';
-import { LumKpiCardComponent } from '../../../core/dashboard/luminous/lum-kpi-card.component';
 
 @Component({
   selector: 'app-hr-dashboard',
-  imports: [RouterLink, TranslatePipe, LumKpiCardComponent],
+  imports: [RouterLink, TranslatePipe],
   templateUrl: './hr-dashboard.component.html',
   styleUrls: ['./hr-dashboard.component.scss', '../design/hr-design-shared.scss'],
   host: { class: 'hr-theme--enterprise' },
@@ -29,11 +26,9 @@ export class HrDashboardComponent {
   protected readonly i18n = inject(I18nService);
   private readonly ess = inject(HrEssService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly styleVariant = inject(StyleVariantService);
   protected readonly dash = signal<HrEssDashboardDto | null>(null);
   protected readonly loadError = signal(false);
   protected readonly loading = signal(true);
-  protected readonly isLuminous = computed(() => isModernDashboardStyle(this.styleVariant.variant()));
 
   protected readonly quickLinks = [
     { path: '/app/hr/leave-requests/new', queryParams: undefined, icon: 'flight_takeoff', key: 'ess.quickLeave' },
@@ -159,11 +154,11 @@ export class HrDashboardComponent {
 
   protected announcementAccentClass(accent: HrEssAnnouncementDto['accent']): string {
     if (accent === 'secondary') {
-      return 'ess-announcement--secondary';
+      return 'hr-announcement--secondary';
     }
     if (accent === 'neutral') {
-      return 'ess-announcement--neutral';
+      return 'hr-announcement--neutral';
     }
-    return 'ess-announcement--primary';
+    return 'hr-announcement--primary';
   }
 }

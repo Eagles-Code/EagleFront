@@ -39,7 +39,8 @@ import {
   selector: 'app-hr-settings-overtime-tab',
   imports: [DecimalPipe, ReactiveFormsModule, TranslatePipe],
   templateUrl: './hr-settings-overtime-tab.component.html',
-  styleUrls: ['./hr-settings-overtime-tab.component.scss'],
+  styleUrls: ['./hr-settings-overtime-tab.component.scss', '../../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrSettingsOvertimeTabComponent {

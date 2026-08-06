@@ -5,14 +5,14 @@
 .payslip-summary {
   padding: 1.25rem 1.5rem;
   margin-bottom: 1.5rem;
-  background: #fff;
-  border: 1px solid var(--hr-outline-variant, #c4c6cf);
-  border-radius: 0.5rem;
+  background: var(--hr-surface-container-lowest);
+  border: 1px solid var(--hr-outline-variant);
+  border-radius: var(--hr-radius-card);
 }
 
 .payslip-summary__title {
   margin: 0 0 1rem;
-  color: #1a365d;
+  color: var(--hr-primary);
   font-size: 1.125rem;
 }
 
@@ -24,32 +24,34 @@
 .payslip-summary__table th,
 .payslip-summary__table td {
   padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--hr-outline-variant, #c4c6cf);
+  border-bottom: 1px solid var(--hr-outline-variant);
 }
 
 .payslip-summary__table th {
   text-align: start;
   font-weight: 600;
+  color: var(--hr-on-surface-variant);
 }
 
 .payslip-summary__table td {
   text-align: end;
+  color: var(--hr-on-surface);
 }
 
 .payslip-summary__highlight th,
 .payslip-summary__highlight td {
-  background: #f1f4f6;
+  background: var(--hr-surface-container-low);
   font-weight: 600;
 }
 
 .payslip-summary__deduction {
-  color: #ba1a1a;
+  color: var(--hr-error);
 }
 
 .payslip-summary__net th,
 .payslip-summary__net td {
-  background: #d6e3ff;
-  color: #1a365d;
+  background: var(--hr-primary-fixed);
+  color: var(--hr-primary);
   font-weight: 700;
 }
 
@@ -70,10 +72,10 @@
 .payslip-column {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--hr-outline-variant, #c4c6cf);
-  border-radius: 0.5rem;
+  border: 1px solid var(--hr-outline-variant);
+  border-radius: var(--hr-radius-card);
   overflow: hidden;
-  background: #fff;
+  background: var(--hr-surface-container-lowest);
 }
 
 .payslip-column__head {
@@ -81,16 +83,16 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1rem;
-  color: #fff;
+  color: var(--hr-on-primary);
   font-weight: 600;
 }
 
 .payslip-column__head--earnings {
-  background: #1a365d;
+  background: var(--hr-primary);
 }
 
 .payslip-column__head--deductions {
-  background: #ba1a1a;
+  background: var(--hr-error);
 }
 
 .payslip-column__foot {
@@ -102,17 +104,17 @@
 }
 
 .payslip-column__foot--earnings {
-  background: #d6e3ff;
-  color: #1a365d;
+  background: var(--hr-primary-fixed);
+  color: var(--hr-primary);
 }
 
 .payslip-column__foot--deductions {
-  background: #ffdad6;
-  color: #93000a;
+  background: var(--hr-error-container);
+  color: var(--hr-on-error-container);
 }
 
 .payslip-table tbody tr:nth-child(even) {
-  background: #f1f4f6;
+  background: var(--hr-surface-container-low);
 }
 
 .payslip-amount {
@@ -124,14 +126,37 @@
   align-items: center;
   justify-content: space-between;
   padding: 1.25rem 1.5rem;
-  border-radius: 0.5rem;
-  background: var(--color-primary);
-  color: #fff;
+  border-radius: var(--hr-radius-card);
+  background: var(--hr-net-highlight-bg);
+  color: var(--hr-net-highlight-fg);
   font-size: 1.125rem;
 }
 
 .payslip-net strong {
   font-size: 1.75rem;
+}
+
+@media print {
+  .payslip-column__head--earnings {
+    background: #1a365d !important;
+    color: var(--hr-surface-container-lowest) !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .payslip-column__head--deductions {
+    background: var(--hr-error) !important;
+    color: var(--hr-surface-container-lowest) !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .payslip-net {
+    background: var(--hr-primary) !important;
+    color: var(--hr-surface-container-lowest) !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
 
 @media (max-width: 768px) {

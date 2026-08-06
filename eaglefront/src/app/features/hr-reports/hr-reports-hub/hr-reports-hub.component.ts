@@ -12,7 +12,12 @@ import { hrReportsAppPath } from '../hr-reports.routes';
   selector: 'app-hr-reports-hub',
   imports: [RouterLink, TranslatePipe],
   templateUrl: './hr-reports-hub.component.html',
-  styleUrls: ['../../accounting-reports/rep-shared.scss', './hr-reports-hub.component.scss'],
+  styleUrls: [
+    '../../accounting-reports/rep-shared.scss',
+    './hr-reports-hub.component.scss',
+    '../../hr/design/hr-design-shared.scss',
+  ],
+  host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrReportsHubComponent {

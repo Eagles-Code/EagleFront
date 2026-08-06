@@ -5,12 +5,12 @@
 .hrd-page {
   max-width: 1120px;
   margin: 0 auto;
-  color: #181c1e;
+  color: var(--hr-on-surface);
   font: var(--font-body-md);
 }
 
 .surface-card {
-  background: #fff;
+  background: var(--hr-surface-container-lowest);
   border: 1px solid #e3e7ed;
   border-radius: 0.45rem;
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.035);
@@ -104,7 +104,7 @@
   width: 3rem;
   height: 3rem;
   border-radius: 999px;
-  background: #d6e3ff;
+  background: var(--hr-primary-fixed);
   color: var(--color-primary);
   font-weight: 900;
 }
@@ -120,7 +120,7 @@
 .hrq-status--pending { background: #d9e3f9; color: #3d4759; }
 .hrq-status--approved { background: #dbf7e8; color: #05603a; }
 .hrq-status--rejected { background: #ffdad6; color: #93000a; }
-.hrq-status--cancelled { background: #e5e9eb; color: #43474e; }
+.hrq-status--cancelled { background: #e5e9eb; color: var(--hr-on-surface-variant); }
 
 .hrd-summary,
 .hrd-meta {
@@ -131,7 +131,7 @@
 
   div {
     border-radius: 0.5rem;
-    background: #f7fafc;
+    background: var(--hr-surface);
     padding: 0.8rem;
   }
 
@@ -158,7 +158,7 @@
 }
 
 .hrd-details p {
-  color: #43474e;
+  color: var(--hr-on-surface-variant);
   line-height: 1.7;
 }
 
@@ -214,7 +214,7 @@
 
 .hrd-action--primary {
   background: var(--color-primary);
-  color: #fff;
+  color: var(--hr-surface-container-lowest);
 }
 
 .hrd-action--danger {
@@ -229,7 +229,7 @@
 
   div {
     border-radius: 0.5rem;
-    background: #f7fafc;
+    background: var(--hr-surface);
     padding: 0.75rem;
   }
 

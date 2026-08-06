@@ -16,7 +16,8 @@ interface ModuleData {
   selector: 'app-hr-module-page',
   imports: [RouterLink],
   templateUrl: './hr-module-page.component.html',
-  styleUrl: './hr-module-page.component.scss',
+  styleUrls: ['./hr-module-page.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrModulePageComponent {

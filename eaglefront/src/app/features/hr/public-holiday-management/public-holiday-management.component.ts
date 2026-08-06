@@ -34,7 +34,8 @@ import {
   selector: 'app-public-holiday-management',
   imports: [TranslatePipe],
   templateUrl: './public-holiday-management.component.html',
-  styleUrl: '../leave-type-management/leave-type-management.component.scss',
+  styleUrls: ['../leave-type-management/leave-type-management.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PublicHolidayManagementComponent {

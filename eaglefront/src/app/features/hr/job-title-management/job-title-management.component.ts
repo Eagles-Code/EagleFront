@@ -30,7 +30,8 @@ import { resolveJobTitleListError } from '../job-title.util';
   selector: 'app-job-title-management',
   imports: [TranslatePipe],
   templateUrl: './job-title-management.component.html',
-  styleUrl: './job-title-management.component.scss',
+  styleUrls: ['./job-title-management.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JobTitleManagementComponent {

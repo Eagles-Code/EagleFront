@@ -33,6 +33,29 @@
   --hr-font-body: var(--font-body-md);
   --hr-font-label: var(--font-label-md);
   --hr-shadow-card: var(--shadow-elev-1);
+  /* Semantic KPI / badge tokens */
+  --hr-badge-loan-bg: var(--color-warning-container);
+  --hr-badge-loan-fg: var(--color-on-warning-container);
+  --hr-badge-mission-bg: var(--color-tertiary-container);
+  --hr-badge-mission-fg: var(--color-on-tertiary-container);
+  --hr-badge-overtime-bg: var(--color-info-container);
+  --hr-badge-overtime-fg: var(--color-on-info-container);
+  --hr-badge-permission-bg: var(--hr-surface-container-highest);
+  --hr-badge-permission-fg: var(--hr-on-surface);
+  --hr-badge-deduction-bg: var(--color-error-container);
+  --hr-badge-deduction-fg: var(--color-on-error-container);
+  --hr-badge-success-bg: var(--color-success-container);
+  --hr-badge-success-fg: var(--color-on-success-container);
+  --hr-badge-leave-bg: var(--hr-primary-fixed);
+  --hr-badge-leave-fg: var(--hr-on-primary-fixed, var(--color-on-primary-fixed));
+  --hr-badge-attendance-bg: var(--hr-primary-fixed);
+  --hr-badge-attendance-fg: var(--hr-primary);
+  --hr-net-highlight-bg: var(--hr-primary);
+  --hr-net-highlight-fg: var(--hr-on-primary);
+  --hr-payroll-sidebar-active-bg: var(--hr-primary-fixed);
+  --hr-payroll-sidebar-active-fg: var(--hr-primary);
+  --hr-shadow-primary: 0 2px 6px color-mix(in srgb, var(--hr-primary) 18%, transparent);
+  --hr-shadow-card-hover: var(--shadow-card-hover, 0 4px 12px color-mix(in srgb, var(--hr-primary) 10%, transparent));
 }
 
 @mixin pws-enterprise-vars {

@@ -59,7 +59,8 @@ import {
   selector: 'app-attendance-management',
   imports: [TranslatePipe, RouterLink, PrintExportToolbarComponent],
   templateUrl: './attendance-management.component.html',
-  styleUrl: './attendance-management.component.scss',
+  styleUrls: ['./attendance-management.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AttendanceManagementComponent extends BaseReportComponent {

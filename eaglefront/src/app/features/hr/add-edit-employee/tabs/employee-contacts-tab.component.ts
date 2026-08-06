@@ -22,7 +22,8 @@ import { resolveEmployeeContactsError } from '../../employee.util';
   selector: 'app-employee-contacts-tab',
   imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
   templateUrl: './employee-contacts-tab.component.html',
-  styleUrl: './employee-contacts-tab.component.scss',
+  styleUrls: ['./employee-contacts-tab.component.scss', '../../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmployeeContactsTabComponent {

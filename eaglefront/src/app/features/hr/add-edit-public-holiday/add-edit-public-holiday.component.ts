@@ -34,7 +34,8 @@ function toDateAfterFromValidator(control: AbstractControl): ValidationErrors | 
   selector: 'app-add-edit-public-holiday',
   imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
   templateUrl: './add-edit-public-holiday.component.html',
-  styleUrl: './add-edit-public-holiday.component.scss',
+  styleUrls: ['./add-edit-public-holiday.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditPublicHolidayComponent {

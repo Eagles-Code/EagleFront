@@ -25,7 +25,8 @@ import {
   selector: 'app-public-holiday-details',
   imports: [TranslatePipe],
   templateUrl: './public-holiday-details.component.html',
-  styleUrl: './public-holiday-details.component.scss',
+  styleUrls: ['./public-holiday-details.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PublicHolidayDetailsComponent {

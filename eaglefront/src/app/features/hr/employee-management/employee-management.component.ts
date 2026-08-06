@@ -41,7 +41,8 @@ import { resolveEmployeeListError } from '../employee.util';
   selector: 'app-employee-management',
   imports: [TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './employee-management.component.html',
-  styleUrl: './employee-management.component.scss',
+  styleUrls: ['./employee-management.component.scss', '../design/hr-design-shared.scss'],
+  host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmployeeManagementComponent extends BaseReportComponent {

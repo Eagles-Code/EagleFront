@@ -47,7 +47,8 @@ type StatusTab = 'all' | 'draft' | 'posted' | 'cancelled';
   selector: 'app-attendance-import-management',
   imports: [TranslatePipe, RouterLink],
   templateUrl: './attendance-import-management.component.html',
-  styleUrl: './attendance-import-management.component.scss',
+  styleUrls: ['./attendance-import-management.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AttendanceImportManagementComponent {

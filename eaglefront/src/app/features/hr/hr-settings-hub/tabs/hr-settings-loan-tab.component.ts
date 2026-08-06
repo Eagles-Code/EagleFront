@@ -27,7 +27,8 @@ import { createToastErrorSignal } from '../../../../core/ui/transient-message.ut
   selector: 'app-hr-settings-loan-tab',
   imports: [ReactiveFormsModule, TranslatePipe],
   templateUrl: './hr-settings-loan-tab.component.html',
-  styleUrls: ['./hr-settings-loan-tab.component.scss'],
+  styleUrls: ['./hr-settings-loan-tab.component.scss', '../../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrSettingsLoanTabComponent {

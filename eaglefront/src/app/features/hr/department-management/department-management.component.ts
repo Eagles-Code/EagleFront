@@ -32,7 +32,8 @@ export type DepartmentStatusFilter = 'all' | 'active' | 'inactive';
   selector: 'app-department-management',
   imports: [TranslatePipe],
   templateUrl: './department-management.component.html',
-  styleUrl: './department-management.component.scss',
+  styleUrls: ['./department-management.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DepartmentManagementComponent {

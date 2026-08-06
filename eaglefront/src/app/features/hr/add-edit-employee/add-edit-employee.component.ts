@@ -68,7 +68,8 @@ const EMPLOYEE_FORM_TABS: ReadonlyArray<{ id: EmployeeFormTabId; labelKey: strin
     EmployeeDocumentsTabComponent,
   ],
   templateUrl: './add-edit-employee.component.html',
-  styleUrl: './add-edit-employee.component.scss',
+  styleUrls: ['./add-edit-employee.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditEmployeeComponent {

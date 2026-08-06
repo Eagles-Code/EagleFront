@@ -15,7 +15,8 @@ import { formatHrRequestDate, hrRequestStatusBadgeClass, hrRequestStatusLabel, h
 @Component({
   selector: 'app-hr-request-details',
   templateUrl: './hr-request-details.component.html',
-  styleUrl: './hr-request-details.component.scss',
+  styleUrls: ['./hr-request-details.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrRequestDetailsComponent {

@@ -187,7 +187,7 @@ input[type='file'].am-select {
 .am-btn--primary {
   background: var(--color-primary);
   color: var(--color-on-primary);
-  box-shadow: 0 2px 8px rgb(0 32 69 / 0.18);
+  box-shadow: 0 2px 8px var(--hr-shadow-primary);
 }
 
 .am-btn--secondary {
@@ -229,7 +229,7 @@ input[type='file'].am-select {
   padding: var(--space-md);
   border-radius: var(--radius-md);
   border: 1px solid var(--color-outline-variant, #c5d0dc);
-  background: var(--color-surface, #fff);
+  background: var(--color-surface, var(--hr-surface-container-lowest));
   cursor: pointer;
 }
 

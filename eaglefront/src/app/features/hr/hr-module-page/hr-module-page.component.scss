@@ -8,15 +8,15 @@
   gap: 1rem;
   max-width: 1120px;
   margin: 0 auto;
-  color: #181c1e;
+  color: var(--hr-on-surface);
   font: var(--font-body-md);
 }
 
 .surface-card {
-  background: #fff;
-  border: 1px solid #e3e7ed;
-  border-radius: 0.45rem;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.035);
+  background: var(--hr-surface-container-lowest);
+  border: 1px solid var(--hr-card-border);
+  border-radius: var(--hr-radius-card);
+  box-shadow: var(--hr-shadow-card);
 }
 
 .hmp-header {
@@ -28,7 +28,7 @@
 
   p {
     margin: 0;
-    color: #455f88;
+    color: var(--hr-primary);
     font-size: 12px;
     font-weight: 900;
   }
@@ -41,7 +41,7 @@
   }
 
   span:not(.material-symbols-outlined) {
-    color: #586e8d;
+    color: var(--hr-on-surface-variant);
     font-size: 13px;
   }
 }
@@ -53,7 +53,7 @@
   width: 3.1rem;
   height: 3.1rem;
   border-radius: 0.75rem;
-  background: #d6e3ff;
+  background: var(--hr-primary-fixed);
   color: var(--color-primary);
 }
 
@@ -73,17 +73,17 @@
 
 .hmp-btn--primary {
   background: var(--color-primary);
-  color: #fff;
+  color: var(--hr-surface-container-lowest);
 }
 
 .hmp-btn--secondary {
-  background: #555f71;
-  color: #fff;
+  background: var(--hr-secondary);
+  color: var(--hr-surface-container-lowest);
 }
 
 .hmp-btn--ghost {
-  background: #eef3f7;
-  color: var(--color-primary);
+  background: var(--hr-surface-container-low);
+  color: var(--hr-primary);
 }
 
 .hmp-filters {
@@ -97,7 +97,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
-    color: #43474e;
+    color: var(--hr-on-surface-variant);
     font-size: 12px;
     font-weight: 900;
   }
@@ -105,16 +105,16 @@
   input,
   select {
     min-height: 2.75rem;
-    border: 1px solid #d3dae4;
+    border: 1px solid var(--hr-outline-variant);
     border-radius: 0.35rem;
-    background: #f7fafc;
+    background: var(--hr-surface);
     padding: 0 0.85rem;
   }
 }
 
 .hmp-banner {
   border-radius: 0.85rem;
-  background: #d6e3ff;
+  background: var(--hr-primary-fixed);
   color: var(--color-primary);
   padding: 0.85rem 1rem;
   font-weight: 900;
@@ -130,34 +130,34 @@
 
   th,
   td {
-    border-bottom: 1px solid #edf0f4;
+    border-bottom: 1px solid var(--hr-outline-variant);
     padding: 1rem 1.1rem;
     text-align: start;
   }
 
   th {
-    background: #eef3f7;
-    color: #181c1e;
+    background: var(--hr-surface-container-low);
+    color: var(--hr-on-surface);
     font-weight: 900;
   }
 
   small {
     display: block;
-    color: #586e8d;
+    color: var(--hr-on-surface-variant);
     margin-top: 0.2rem;
   }
 }
 
 .hmp-mono {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  color: #43474e;
+  color: var(--hr-on-surface-variant);
 }
 
 .hmp-status {
   display: inline-flex;
   border-radius: 999px;
-  background: #dbf7e8;
-  color: #05603a;
+  background: var(--color-success-container);
+  color: var(--color-on-success-container);
   padding: 0.35rem 0.75rem;
   font-size: 13px;
   font-weight: 900;
@@ -175,7 +175,7 @@
   height: 2.25rem;
   margin-inline: 0.15rem;
   border-radius: 0.25rem;
-  background: #f1f4f6;
+  background: var(--hr-surface-container-low);
   color: var(--color-primary);
   text-decoration: none;
 }
@@ -201,7 +201,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
-    color: #43474e;
+    color: var(--hr-on-surface-variant);
     font-size: 12px;
     font-weight: 900;
   }
@@ -209,9 +209,9 @@
   input,
   textarea {
     min-height: 2.75rem;
-    border: 1px solid #d3dae4;
+    border: 1px solid var(--hr-outline-variant);
     border-radius: 0.35rem;
-    background: #f7fafc;
+    background: var(--hr-surface);
     padding: 0.75rem 0.85rem;
   }
 
@@ -246,12 +246,12 @@
 
   div {
     border-radius: 0.5rem;
-    background: #f7fafc;
+    background: var(--hr-surface);
     padding: 0.85rem;
   }
 
   dt {
-    color: #586e8d;
+    color: var(--hr-on-surface-variant);
     font-size: 12px;
     font-weight: 900;
   }
@@ -265,12 +265,12 @@
 
 .hmp-info-list {
   margin-top: 1rem;
-  border-top: 1px solid #edf0f4;
+  border-top: 1px solid var(--hr-outline-variant);
   padding-top: 1rem;
 
   p {
     margin: 0 0 0.5rem;
-    color: #43474e;
+    color: var(--hr-on-surface-variant);
   }
 
   strong {
@@ -286,7 +286,7 @@
 
   li {
     margin-bottom: 0.5rem;
-    color: #43474e;
+    color: var(--hr-on-surface-variant);
   }
 }
 

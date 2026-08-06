@@ -5,7 +5,7 @@
 .ehr-page {
   max-width: 1120px;
   margin: 0 auto;
-  color: var(--hr-on-surface, #181c1e);
+  color: var(--hr-on-surface, var(--hr-on-surface));
   font: var(--hr-font-body);
 }
 
@@ -45,7 +45,7 @@
     min-height: 2.75rem;
     border: 1px solid var(--hr-outline-variant);
     border-radius: var(--hr-radius-input, 0.25rem);
-    background: var(--hr-surface-container-lowest, #fff);
+    background: var(--hr-surface-container-lowest, var(--hr-surface-container-lowest));
     color: var(--hr-on-surface);
     padding: 0.65rem 0.75rem;
     font: inherit;
@@ -74,7 +74,7 @@
   display: flex;
   align-items: center;
   gap: 0.9rem;
-  border-bottom: 1px solid var(--hr-card-border, #edf2f7);
+  border-bottom: 1px solid var(--hr-card-border, var(--hr-card-border));
   padding-bottom: 1rem;
 
   > .material-symbols-outlined {
@@ -83,7 +83,7 @@
     height: 3rem;
     place-items: center;
     border-radius: var(--hr-radius-card, 0.5rem);
-    background: var(--hr-primary-fixed, #d6e3ff);
+    background: var(--hr-primary-fixed, var(--hr-primary-fixed));
     color: var(--hr-primary);
   }
 
@@ -105,15 +105,15 @@
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
-  border: 1px solid var(--hr-card-border, #edf2f7);
+  border: 1px solid var(--hr-card-border, var(--hr-card-border));
   border-radius: var(--hr-radius-card, 0.5rem);
-  background: var(--hr-surface-container-lowest, #fff);
+  background: var(--hr-surface-container-lowest, var(--hr-surface-container-lowest));
   padding: 1rem;
 
   h3 {
     margin: 0;
     padding-bottom: 0.55rem;
-    border-bottom: 1px solid var(--hr-card-border, #edf2f7);
+    border-bottom: 1px solid var(--hr-card-border, var(--hr-card-border));
     color: var(--hr-primary);
     font-size: 1rem;
     font-weight: 600;
@@ -126,7 +126,7 @@
   min-height: 2.75rem;
   border: 1px solid var(--hr-outline-variant);
   border-radius: var(--hr-radius-input, 0.25rem);
-  background: var(--hr-surface-container-lowest, #fff);
+  background: var(--hr-surface-container-lowest, var(--hr-surface-container-lowest));
   padding: 0.35rem 0.75rem;
 }
 
@@ -135,9 +135,9 @@
   flex-direction: column;
   justify-content: center;
   min-height: 2.75rem;
-  border: 1px solid var(--hr-card-border, #edf2f7);
+  border: 1px solid var(--hr-card-border, var(--hr-card-border));
   border-radius: var(--hr-radius-input, 0.25rem);
-  background: var(--hr-surface-container-low, #f1f4f6);
+  background: var(--hr-surface-container-low, var(--hr-surface-container-low));
   padding: 0.7rem 0.85rem;
 
   span {
@@ -164,7 +164,7 @@
   min-height: 7rem;
   border: 1px dashed var(--hr-outline-variant);
   border-radius: var(--hr-radius-card, 0.5rem);
-  background: var(--hr-surface, #f7fafc);
+  background: var(--hr-surface, var(--hr-surface));
   color: var(--hr-on-surface-variant);
   text-align: center;
   cursor: pointer;
@@ -200,9 +200,9 @@
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    border: 1px solid var(--hr-card-border, #edf2f7);
+    border: 1px solid var(--hr-card-border, var(--hr-card-border));
     border-radius: 999px;
-    background: var(--hr-surface-container-lowest, #fff);
+    background: var(--hr-surface-container-lowest, var(--hr-surface-container-lowest));
     color: var(--hr-on-surface);
     padding: 0.35rem 0.7rem;
     font: inherit;
@@ -223,7 +223,7 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   padding-top: 0.5rem;
-  border-top: 1px solid var(--hr-card-border, #edf2f7);
+  border-top: 1px solid var(--hr-card-border, var(--hr-card-border));
 }
 
 .ehr-side {
@@ -253,7 +253,7 @@
 .ehr-hero {
   border-radius: var(--hr-radius-card, 0.5rem);
   background: linear-gradient(135deg, var(--hr-primary), var(--hr-primary-container));
-  color: var(--hr-on-primary, #fff);
+  color: var(--hr-on-primary, var(--hr-surface-container-lowest));
   padding: 1.25rem;
   font-weight: 600;
   font-size: 0.875rem;

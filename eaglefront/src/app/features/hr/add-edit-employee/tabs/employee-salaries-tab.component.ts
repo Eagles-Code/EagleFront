@@ -51,7 +51,8 @@ import {
   selector: 'app-employee-salaries-tab',
   imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
   templateUrl: './employee-salaries-tab.component.html',
-  styleUrl: './employee-salaries-tab.component.scss',
+  styleUrls: ['./employee-salaries-tab.component.scss', '../../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--payroll' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmployeeSalariesTabComponent {

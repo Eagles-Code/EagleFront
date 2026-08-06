@@ -52,7 +52,8 @@ const WEEK_DAYS: readonly { day: number; key: string }[] = [
   selector: 'app-hr-settings-attendance-tab',
   imports: [ReactiveFormsModule, TranslatePipe],
   templateUrl: './hr-settings-attendance-tab.component.html',
-  styleUrls: ['./hr-settings-attendance-tab.component.scss'],
+  styleUrls: ['./hr-settings-attendance-tab.component.scss', '../../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrSettingsAttendanceTabComponent {

@@ -29,7 +29,8 @@ export type LeaveTypePaidFilter = 'all' | 'paid' | 'unpaid';
   selector: 'app-leave-type-management',
   imports: [TranslatePipe],
   templateUrl: './leave-type-management.component.html',
-  styleUrl: './leave-type-management.component.scss',
+  styleUrls: ['./leave-type-management.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LeaveTypeManagementComponent {

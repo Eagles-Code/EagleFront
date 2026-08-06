@@ -39,7 +39,8 @@ import {
   selector: 'app-leave-request-details',
   imports: [TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './leave-request-details.component.html',
-  styleUrl: './leave-request-details.component.scss',
+  styleUrls: ['./leave-request-details.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LeaveRequestDetailsComponent extends BaseReportComponent {

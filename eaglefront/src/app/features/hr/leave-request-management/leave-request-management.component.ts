@@ -40,7 +40,8 @@ type LeaveRequestTab = 'all' | 'mine' | 'pending' | 'archive';
   selector: 'app-leave-request-management',
   imports: [TranslatePipe],
   templateUrl: './leave-request-management.component.html',
-  styleUrl: './leave-request-management.component.scss',
+  styleUrls: ['./leave-request-management.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LeaveRequestManagementComponent {

@@ -43,7 +43,7 @@
   height: 3.5rem;
   border-radius: 50%;
   background: #e7f0fd;
-  color: #1a3353;
+  color: var(--hr-primary);
   font: var(--font-label-bold);
 }
 
@@ -56,7 +56,7 @@
 .ed-masthead__title {
   margin: 0 0 var(--space-xs);
   font: var(--font-headline-md);
-  color: #1a3353;
+  color: var(--hr-primary);
 }
 
 .ed-masthead__code {
@@ -89,8 +89,8 @@
 }
 
 .ed-btn--primary {
-  background: #1a3353;
-  color: #fff;
+  background: var(--hr-primary);
+  color: var(--hr-surface-container-lowest);
   border: none;
 }
 
@@ -125,8 +125,8 @@
 
 .ed-tab--active {
   background: var(--color-surface);
-  color: #1a3353;
-  box-shadow: inset 0 -2px #1a3353;
+  color: var(--hr-primary);
+  box-shadow: inset 0 -2px var(--hr-primary);
 }
 
 .ed-panel {
@@ -142,7 +142,7 @@
 .ed-subtitle {
   margin: 0 0 var(--space-md);
   font: var(--font-title-md);
-  color: #1a3353;
+  color: var(--hr-primary);
 }
 
 .ed-subtitle {
@@ -197,7 +197,7 @@
 
 .ed-table th {
   font: var(--font-label-bold);
-  color: #1a3353;
+  color: var(--hr-primary);
 }
 
 .ed-docs-grid {
@@ -216,7 +216,7 @@
 }
 
 .ed-doc-card__icon {
-  color: #1a3353;
+  color: var(--hr-primary);
 }
 
 .ed-doc-card__body {

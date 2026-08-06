@@ -34,7 +34,8 @@ type ImportTab = 'excel' | 'zkt';
   selector: 'app-attendance-import-wizard',
   imports: [TranslatePipe, RouterLink],
   templateUrl: './attendance-import-wizard.component.html',
-  styleUrl: './attendance-import-wizard.component.scss',
+  styleUrls: ['./attendance-import-wizard.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AttendanceImportWizardComponent {

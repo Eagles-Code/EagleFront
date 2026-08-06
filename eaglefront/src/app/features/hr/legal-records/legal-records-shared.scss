@@ -16,8 +16,8 @@
 }
 
 .legal-form-card {
-  background: var(--hr-surface-container-lowest, #fff);
-  border: 1px solid var(--hr-outline-variant, #c4c6cf);
+  background: var(--hr-surface-container-lowest, var(--hr-surface-container-lowest));
+  border: 1px solid var(--hr-outline-variant, var(--hr-outline-variant));
   border-radius: 0.75rem;
   padding: 1.5rem;
   display: flex;
@@ -48,23 +48,23 @@
   label {
     font-size: 0.875rem;
     font-weight: 600;
-    color: var(--hr-on-surface, #181c1e);
+    color: var(--hr-on-surface, var(--hr-on-surface));
   }
 
   input,
   select,
   textarea {
-    border: 1px solid var(--hr-outline-variant, #c4c6cf);
+    border: 1px solid var(--hr-outline-variant, var(--hr-outline-variant));
     border-radius: 0.25rem;
     padding: 0.55rem 0.75rem;
-    background: var(--hr-surface-container-lowest, #fff);
+    background: var(--hr-surface-container-lowest, var(--hr-surface-container-lowest));
     font: inherit;
-    color: var(--hr-on-surface, #181c1e);
+    color: var(--hr-on-surface, var(--hr-on-surface));
 
     &:focus {
-      outline: 2px solid var(--hr-primary, #002045);
+      outline: 2px solid var(--hr-primary, var(--hr-primary));
       outline-offset: 1px;
-      border-color: var(--hr-primary, #002045);
+      border-color: var(--hr-primary, var(--hr-primary));
     }
   }
 
@@ -76,7 +76,7 @@
 
 .legal-field__hint {
   font-size: 0.75rem;
-  color: var(--hr-on-surface-variant, #43474e);
+  color: var(--hr-on-surface-variant, var(--hr-on-surface-variant));
   font-variant-numeric: tabular-nums;
 }
 
@@ -93,20 +93,20 @@
 }
 
 .legal-chip {
-  border: 1px solid var(--hr-outline-variant, #c4c6cf);
-  background: var(--hr-surface-container-lowest, #fff);
+  border: 1px solid var(--hr-outline-variant, var(--hr-outline-variant));
+  background: var(--hr-surface-container-lowest, var(--hr-surface-container-lowest));
   border-radius: 999px;
   padding: 0.45rem 0.9rem;
   cursor: pointer;
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--hr-on-surface, #181c1e);
+  color: var(--hr-on-surface, var(--hr-on-surface));
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 
   &--active {
-    background: var(--hr-primary, #002045);
-    border-color: var(--hr-primary, #002045);
-    color: var(--hr-on-primary, #fff);
+    background: var(--hr-primary, var(--hr-primary));
+    border-color: var(--hr-primary, var(--hr-primary));
+    color: var(--hr-on-primary, var(--hr-surface-container-lowest));
   }
 }
 
@@ -117,13 +117,13 @@
 }
 
 .legal-upload {
-  border: 2px dashed var(--hr-outline-variant, #c4c6cf);
+  border: 2px dashed var(--hr-outline-variant, var(--hr-outline-variant));
   border-radius: 0.75rem;
   padding: 2rem;
   text-align: center;
-  color: var(--hr-on-surface-variant, #43474e);
+  color: var(--hr-on-surface-variant, var(--hr-on-surface-variant));
   cursor: pointer;
-  background: var(--hr-surface-container-low, #f1f4f6);
+  background: var(--hr-surface-container-low, var(--hr-surface-container-low));
 }
 
 .legal-tag {
@@ -152,7 +152,7 @@
   gap: 0.75rem;
   align-items: flex-start;
   padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--hr-outline-variant, #c4c6cf);
+  border-bottom: 1px solid var(--hr-outline-variant, var(--hr-outline-variant));
 
   &:last-child {
     border-bottom: none;
@@ -160,13 +160,13 @@
   }
 
   strong {
-    color: var(--hr-primary, #002045);
+    color: var(--hr-primary, var(--hr-primary));
     font-size: 0.8125rem;
   }
 
   p {
     font-size: 0.8125rem;
-    color: var(--hr-on-surface-variant, #43474e);
+    color: var(--hr-on-surface-variant, var(--hr-on-surface-variant));
   }
 }
 
@@ -179,7 +179,7 @@
   flex-shrink: 0;
 
   &--done {
-    background: var(--hr-primary, #002045);
+    background: var(--hr-primary, var(--hr-primary));
   }
 }
 
@@ -198,12 +198,12 @@
   background: var(--hr-surface-container, #ebeef0);
   font-family: ui-monospace, 'IBM Plex Sans Arabic', monospace;
   font-size: 0.8125rem;
-  color: var(--hr-on-surface-variant, #43474e);
+  color: var(--hr-on-surface-variant, var(--hr-on-surface-variant));
 }
 
 .legal-sidebar-card {
-  background: var(--hr-surface-container-lowest, #fff);
-  border: 1px solid var(--hr-outline-variant, #c4c6cf);
+  background: var(--hr-surface-container-lowest, var(--hr-surface-container-lowest));
+  border: 1px solid var(--hr-outline-variant, var(--hr-outline-variant));
   border-radius: 0.75rem;
   padding: 1.25rem;
   display: flex;
@@ -215,18 +215,18 @@
     margin: 0;
     font-size: 1rem;
     font-weight: 600;
-    color: var(--hr-primary, #002045);
+    color: var(--hr-primary, var(--hr-primary));
   }
 
   p {
     margin: 0;
     font-size: 0.875rem;
-    color: var(--hr-on-surface-variant, #43474e);
+    color: var(--hr-on-surface-variant, var(--hr-on-surface-variant));
   }
 
   &--primary {
     background: var(--hr-primary-container, #1a365d);
-    color: var(--hr-on-primary, #fff);
+    color: var(--hr-on-primary, var(--hr-surface-container-lowest));
     border: none;
 
     h3,
@@ -239,7 +239,7 @@
 .hr-link-btn {
   border: none;
   background: transparent;
-  color: var(--hr-primary, #002045);
+  color: var(--hr-primary, var(--hr-primary));
   font-weight: 600;
   font-size: 0.875rem;
   cursor: pointer;

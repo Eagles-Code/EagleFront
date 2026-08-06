@@ -5,13 +5,13 @@
 .alr-page {
   max-width: 980px;
   margin: 0 auto;
-  color: #181c1e;
+  color: var(--hr-on-surface);
   font: var(--font-body-md);
   line-height: 1.45;
 }
 
 .surface-card {
-  background: #fff;
+  background: var(--hr-surface-container-lowest);
   border: 1px solid #dfe5ec;
   border-radius: 0.35rem;
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.035);
@@ -30,7 +30,7 @@
   }
 
   h1 {
-    color: #181c1e;
+    color: var(--hr-on-surface);
     font-size: 26px;
     font-weight: 900;
     margin: 0.35rem 0;
@@ -60,7 +60,7 @@
   flex-direction: column;
   gap: 0.45rem;
   font-weight: 800;
-  color: #181c1e;
+  color: var(--hr-on-surface);
   font-size: 14px;
 }
 
@@ -70,8 +70,8 @@
   width: 100%;
   border: 1px solid #d3dae4;
   border-radius: 0.2rem;
-  background: #f7fafc;
-  color: #181c1e;
+  background: var(--hr-surface);
+  color: var(--hr-on-surface);
   padding: 0 0.9rem;
   font-size: 14px;
 }
@@ -94,14 +94,14 @@
 }
 
 .alr-readonly {
-  background: #f1f4f6 !important;
+  background: var(--hr-surface-container-low) !important;
   color: #586e8d !important;
   font-weight: 900;
 }
 
 .alr-drop {
   align-items: center;
-  border: 2px dashed #c4c6cf;
+  border: 2px dashed var(--hr-outline-variant);
   border-radius: 0.35rem;
   cursor: pointer;
   justify-content: center;
@@ -150,7 +150,7 @@
   button {
     border: 0;
     background: transparent;
-    color: #ba1a1a;
+    color: var(--hr-error);
     cursor: pointer;
   }
 }
@@ -184,12 +184,12 @@
   flex: 1;
   border: 0;
   background: var(--color-primary);
-  color: #fff;
+  color: var(--hr-surface-container-lowest);
 }
 
 .alr-btn--ghost {
   border: 1px solid #d3dae4;
-  background: #fff;
+  background: var(--hr-surface-container-lowest);
   color: #586e8d;
 }
 
@@ -203,7 +203,7 @@
 }
 
 .alr-balance {
-  background: #d6e3ff;
+  background: var(--hr-primary-fixed);
   border-color: #adc7f7;
   padding: 1rem;
 
@@ -241,7 +241,7 @@
   background:
     linear-gradient(90deg, rgba(0, 32, 69, 0.92), rgba(69, 95, 136, 0.35)),
     linear-gradient(135deg, #1f3648, #dce6ea);
-  color: #fff;
+  color: var(--hr-surface-container-lowest);
   padding: 1.1rem;
 
   p {

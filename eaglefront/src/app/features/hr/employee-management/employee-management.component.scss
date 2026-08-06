@@ -35,7 +35,7 @@
 .em-masthead__title {
   margin: 0 0 var(--space-xs);
   font: var(--font-headline-md);
-  color: #1a3353;
+  color: var(--hr-primary);
 }
 
 .em-masthead__breadcrumb,
@@ -71,10 +71,10 @@
 }
 
 .em-btn--primary {
-  background: #1a3353;
-  color: #fff;
+  background: var(--hr-primary);
+  color: var(--hr-surface-container-lowest);
   border: none;
-  box-shadow: 0 2px 8px rgb(0 32 69 / 0.18);
+  box-shadow: 0 2px 8px var(--hr-shadow-primary);
 }
 
 .em-btn--outline {
@@ -233,8 +233,8 @@
   width: 2.5rem;
   height: 2.5rem;
   border-radius: 50%;
-  background: color-mix(in srgb, #1a3353 12%, transparent);
-  color: #1a3353;
+  background: color-mix(in srgb, var(--hr-primary) 12%, transparent);
+  color: var(--hr-primary);
   font: var(--font-label-bold);
   flex-shrink: 0;
 }
@@ -248,7 +248,7 @@
   padding: 0;
   border: none;
   background: none;
-  color: #1a3353;
+  color: var(--hr-primary);
   cursor: pointer;
   text-align: inherit;
   text-decoration: underline;
@@ -256,7 +256,7 @@
 }
 
 .em-employee-cell__link:hover:not(:disabled) {
-  color: color-mix(in srgb, #1a3353 70%, #000);
+  color: color-mix(in srgb, var(--hr-primary) 70%, #000);
 }
 
 .em-employee-cell__link:disabled {

@@ -23,7 +23,8 @@ import { resolveLeaveTypeFormError } from '../leave-type.util';
   selector: 'app-add-edit-leave-type',
   imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
   templateUrl: './add-edit-leave-type.component.html',
-  styleUrl: './add-edit-leave-type.component.scss',
+  styleUrls: ['./add-edit-leave-type.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditLeaveTypeComponent {

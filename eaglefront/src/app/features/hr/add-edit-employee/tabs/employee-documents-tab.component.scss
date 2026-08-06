@@ -10,7 +10,7 @@
 
 .edt-upload h3 {
   margin: 0 0 var(--space-sm);
-  color: #1a3353;
+  color: var(--hr-primary);
 }
 
 .edt-hint {
@@ -39,8 +39,8 @@
   align-items: center;
   gap: var(--space-xs);
   padding: var(--space-sm) var(--space-md);
-  background: #1a3353;
-  color: #fff;
+  background: var(--hr-primary);
+  color: var(--hr-surface-container-lowest);
   border-radius: var(--radius-md);
   font: var(--font-label-bold);
   cursor: pointer;
@@ -76,7 +76,7 @@
 .edt-link {
   border: none;
   background: none;
-  color: #1a3353;
+  color: var(--hr-primary);
   font: var(--font-label-bold);
   cursor: pointer;
   text-decoration: underline;

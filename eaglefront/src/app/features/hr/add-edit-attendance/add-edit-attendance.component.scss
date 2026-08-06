@@ -42,7 +42,7 @@
 .aae-back-link {
   display: inline-flex;
   align-items: center;
-  color: #1a3353;
+  color: var(--hr-primary);
   margin-bottom: var(--space-sm);
 }
 
@@ -55,7 +55,7 @@
 .aae-masthead__title {
   margin: 0 0 var(--space-xs);
   font: var(--font-headline-md);
-  color: #1a3353;
+  color: var(--hr-primary);
 }
 
 .aae-masthead__subtitle {
@@ -82,8 +82,8 @@
 }
 
 .aae-btn--primary {
-  background: #1a3353;
-  color: #fff;
+  background: var(--hr-primary);
+  color: var(--hr-surface-container-lowest);
   border: none;
 }
 

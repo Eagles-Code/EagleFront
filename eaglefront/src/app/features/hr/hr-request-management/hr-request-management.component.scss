@@ -40,9 +40,9 @@
     justify-content: center;
     gap: 0.45rem;
     min-height: 2.75rem;
-    border: 1px solid var(--hr-card-border, #edf2f7);
+    border: 1px solid var(--hr-card-border, var(--hr-card-border));
     border-radius: var(--hr-radius-card, 0.5rem);
-    background: var(--hr-surface-container-lowest, #fff);
+    background: var(--hr-surface-container-lowest, var(--hr-surface-container-lowest));
     color: var(--hr-primary);
     font: inherit;
     font-weight: 600;
@@ -57,7 +57,7 @@
 
     &:hover:not(:disabled) {
       border-color: var(--hr-primary);
-      background: var(--hr-surface-container-low, #f1f4f6);
+      background: var(--hr-surface-container-low, var(--hr-surface-container-low));
     }
   }
 }
@@ -67,7 +67,7 @@
   min-height: 2.5rem;
   border: 1px solid var(--hr-outline-variant);
   border-radius: var(--hr-radius-input, 0.25rem);
-  background: var(--hr-surface-container-lowest, #fff);
+  background: var(--hr-surface-container-lowest, var(--hr-surface-container-lowest));
   color: var(--hr-on-surface);
   padding: 0.55rem 0.8rem;
   font: inherit;

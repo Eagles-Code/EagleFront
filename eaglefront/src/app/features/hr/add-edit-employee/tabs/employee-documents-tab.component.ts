@@ -25,7 +25,8 @@ import { formatEmployeeDate, formatFileSize, resolveEmployeeDocumentsError } fro
   selector: 'app-employee-documents-tab',
   imports: [TranslatePipe],
   templateUrl: './employee-documents-tab.component.html',
-  styleUrl: './employee-documents-tab.component.scss',
+  styleUrls: ['./employee-documents-tab.component.scss', '../../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmployeeDocumentsTabComponent {

@@ -1,0 +1,139 @@
+<div class="hr-page hr-page--wide hr-enterprise-page hr-mgmt-dash">
+  @if (!hasViewPermission()) {
+    <p class="hr-empty">{{ 'dashboard.noPermission' | translate }}</p>
+  } @else if (loading() && !section()) {
+    <p class="hr-empty">{{ 'dashboard.loading' | translate }}</p>
+  } @else if (section(); as s) {
+    <header class="hr-page-head">
+      <div>
+        <h1 class="hr-page-head__title">{{ sectionTitle(s) }}</h1>
+        <p class="hr-mgmt-dash__subtitle">{{ sectionSubtitle(s) }}</p>
+      </div>
+      <div class="hr-page-head__actions">
+        <button type="button" class="hr-btn hr-btn--outline" [disabled]="loading()" (click)="refresh()">
+          <span class="material-symbols-outlined" [class.hr-mgmt-dash__spin]="loading()" translate="no">refresh</span>
+          {{ 'dashboard.refresh' | translate }}
+        </button>
+      </div>
+    </header>
+
+    @if (s.kpiCards.length) {
+      <div class="hr-bento hr-bento--4">
+        @for (card of s.kpiCards; track $index) {
+          <app-hr-bento-card
+            [label]="kpiLabel(card)"
+            [value]="kpiValue(card)"
+            [icon]="card.icon"
+            [variant]="kpiVariant($index)"
+          />
+        }
+      </div>
+    }
+
+    <div class="hr-dash-layout">
+      <div class="hr-dash-layout__main">
+        @if (s.chart; as chart) {
+          @if (chart.bars.length) {
+            <div class="hr-table-card hr-mgmt-dash__chart">
+              <div class="hr-table-card__header">
+                <h2>{{ chartTitle(chart) }}</h2>
+                @if (chart.viewAllRoute) {
+                  <a [routerLink]="chart.viewAllRoute" class="hr-link">{{ 'dashboard.viewAll' | translate }}</a>
+                }
+              </div>
+              <div class="hr-mgmt-dash__bars" role="img" [attr.aria-label]="chartTitle(chart)">
+                @for (bar of chart.bars; track $index) {
+                  <div class="hr-mgmt-dash__bar-col">
+                    <div class="hr-mgmt-dash__bar-stack">
+                      <div
+                        class="hr-mgmt-dash__bar"
+                        [style.height.%]="chartBarHeight(chart.bars, bar.value)"
+                      ></div>
+                    </div>
+                    <span class="hr-mgmt-dash__bar-label">{{ chartBarLabel(bar) }}</span>
+                    <span class="hr-mgmt-dash__bar-value">{{ bar.value }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        }
+
+        @if (s.table; as table) {
+          <div class="hr-table-card">
+            <div class="hr-table-card__header">
+              <h2>{{ tableTitle(table) }}</h2>
+              @if (table.viewAllRoute) {
+                <a [routerLink]="table.viewAllRoute" class="hr-link">{{ 'dashboard.viewAll' | translate }}</a>
+              }
+            </div>
+            @if (table.rows.length === 0) {
+              <p class="hr-empty">{{ 'dashboard.empty' | translate }}</p>
+            } @else {
+              <div class="hr-table-wrap">
+                <table class="hr-table">
+                  <thead>
+                    <tr>
+                      @for (col of table.columns; track col.key) {
+                        <th scope="col">{{ columnLabel(col) }}</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of table.rows; track row.publicId ?? $index) {
+                      <tr>
+                        @for (col of table.columns; track col.key) {
+                          <td>
+                            @if (row.cells[col.key]?.badgeTone; as tone) {
+                              <span [class]="badgeClass(tone)">{{ cellText(row.cells[col.key]) }}</span>
+                            } @else {
+                              {{ cellText(row.cells[col.key]) }}
+                            }
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <aside class="hr-mgmt-dash__side">
+        <section class="hr-quick-panel">
+          <h3>
+            <span class="material-symbols-outlined" translate="no">dashboard</span>
+            {{ 'hrMgmt.quickLinks' | translate }}
+          </h3>
+          <div class="hr-quick-grid hr-mgmt-dash__quick-grid">
+            @for (link of quickLinks; track link.route) {
+              <a class="hr-quick-tile" [routerLink]="link.route">
+                <span class="material-symbols-outlined" translate="no">{{ link.icon }}</span>
+                <span>{{ link.labelKey | translate }}</span>
+              </a>
+            }
+          </div>
+        </section>
+
+        <section class="hr-quick-panel">
+          <h3>
+            <span class="material-symbols-outlined" translate="no">pending_actions</span>
+            {{ 'hrMgmt.pendingActions' | translate }}
+          </h3>
+          <div class="hr-mgmt-dash__pending-list">
+            @for (link of pendingLinks; track link.route) {
+              <a class="hr-mgmt-dash__pending-item" [routerLink]="link.route">
+                <span class="material-symbols-outlined" translate="no">{{ link.icon }}</span>
+                <span>{{ link.labelKey | translate }}</span>
+              </a>
+            }
+          </div>
+        </section>
+      </aside>
+    </div>
+  } @else {
+    <p class="hr-empty">{{ 'dashboard.empty' | translate }}</p>
+  }
+</div>

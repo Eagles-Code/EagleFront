@@ -22,7 +22,8 @@ import { calculateInclusiveDays, resolveLeaveRequestError } from '../leave-reque
   selector: 'app-add-edit-leave-request',
   imports: [TranslatePipe],
   templateUrl: './add-edit-leave-request.component.html',
-  styleUrl: './add-edit-leave-request.component.scss',
+  styleUrls: ['./add-edit-leave-request.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditLeaveRequestComponent {

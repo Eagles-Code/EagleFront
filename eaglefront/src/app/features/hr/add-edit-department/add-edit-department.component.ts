@@ -43,7 +43,8 @@ export interface BranchDepartmentStat {
   selector: 'app-add-edit-department',
   imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
   templateUrl: './add-edit-department.component.html',
-  styleUrl: './add-edit-department.component.scss',
+  styleUrls: ['./add-edit-department.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditDepartmentComponent {

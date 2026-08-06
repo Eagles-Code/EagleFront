@@ -64,7 +64,8 @@ const REPORT_META: Record<string, ReportMeta> = {
   selector: 'app-hr-report-page',
   imports: [FormsModule, RouterLink, TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './hr-report-page.component.html',
-  styleUrls: ['../../accounting-reports/rep-shared.scss'],
+  styleUrls: ['../../accounting-reports/rep-shared.scss', '../../hr/design/hr-design-shared.scss'],
+  host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrReportPageComponent extends BaseReportComponent {

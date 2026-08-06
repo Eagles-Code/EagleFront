@@ -35,7 +35,13 @@ export const routes: Routes = [
       moduleDashboardRoute('sales/dashboard', 'sales'),
       moduleDashboardRoute('purchases/dashboard', 'purchasing'),
       moduleDashboardRoute('inventory/dashboard', 'warehouse'),
-      moduleDashboardRoute('hr/management-dashboard', 'hr'),
+      {
+        path: 'hr/management-dashboard',
+        loadComponent: () =>
+          import('./features/hr/hr-management-dashboard/hr-management-dashboard.component').then(
+            (m) => m.HrManagementDashboardComponent,
+          ),
+      },
       moduleDashboardRoute('projects/dashboard', 'projects'),
       moduleDashboardRoute('treasury/dashboard', 'treasury'),
       moduleDashboardRoute('chart-of-accounts/dashboard', 'accounting'),

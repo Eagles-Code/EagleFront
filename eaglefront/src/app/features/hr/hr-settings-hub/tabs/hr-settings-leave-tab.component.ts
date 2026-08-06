@@ -31,7 +31,8 @@ import { createToastErrorSignal } from '../../../../core/ui/transient-message.ut
   selector: 'app-hr-settings-leave-tab',
   imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
   templateUrl: './hr-settings-leave-tab.component.html',
-  styleUrls: ['./hr-settings-leave-tab.component.scss'],
+  styleUrls: ['./hr-settings-leave-tab.component.scss', '../../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrSettingsLeaveTabComponent {

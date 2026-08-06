@@ -47,7 +47,8 @@ import {
   selector: 'app-add-edit-attendance',
   imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
   templateUrl: './add-edit-attendance.component.html',
-  styleUrl: './add-edit-attendance.component.scss',
+  styleUrls: ['./add-edit-attendance.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditAttendanceComponent {

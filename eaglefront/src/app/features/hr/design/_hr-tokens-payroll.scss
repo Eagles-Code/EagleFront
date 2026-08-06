@@ -1,1 +1,6 @@
-/* Payroll uses global --hr-* tokens from src/styles/_theme.scss */
+/* Host-scoped payroll HR tokens */
+:host.hr-theme--payroll,
+.hr-theme--payroll {
+  --hr-page-max-width: 90rem;
+  --hr-payroll-sidebar-width: 16rem;
+}

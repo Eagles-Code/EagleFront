@@ -86,7 +86,7 @@
 .am-btn--primary {
   background: var(--color-primary);
   color: var(--color-on-primary);
-  box-shadow: 0 2px 8px rgb(0 32 69 / 0.18);
+  box-shadow: 0 2px 8px var(--hr-shadow-primary);
 }
 
 .am-btn--outline {

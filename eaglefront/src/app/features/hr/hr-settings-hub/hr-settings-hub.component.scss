@@ -1,5 +1,5 @@
 .hsh-page {
-  background: var(--hr-surface, #f7fafc);
+  background: var(--hr-surface, var(--hr-surface));
   min-height: 100%;
   padding-bottom: 2rem;
 }
@@ -55,8 +55,8 @@
   display: block;
   text-decoration: none;
   color: inherit;
-  background: var(--hr-surface-container-lowest, #fff);
-  border: 1px solid var(--hr-card-border, #edf2f7);
+  background: var(--hr-surface-container-lowest, var(--hr-surface-container-lowest));
+  border: 1px solid var(--hr-card-border, var(--hr-card-border));
   border-radius: var(--hr-radius-card, 0.5rem);
   box-shadow: var(--hr-shadow-card);
   transition: box-shadow 0.15s ease, transform 0.1s;

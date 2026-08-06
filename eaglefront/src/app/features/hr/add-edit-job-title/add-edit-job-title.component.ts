@@ -33,7 +33,8 @@ import { resolveJobTitleFormError } from '../job-title.util';
   selector: 'app-add-edit-job-title',
   imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
   templateUrl: './add-edit-job-title.component.html',
-  styleUrl: './add-edit-job-title.component.scss',
+  styleUrls: ['./add-edit-job-title.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEditJobTitleComponent {

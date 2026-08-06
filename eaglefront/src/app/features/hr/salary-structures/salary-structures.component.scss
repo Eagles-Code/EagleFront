@@ -32,7 +32,7 @@
 }
 
 .salary-structures-page__selected {
-  background: var(--hr-primary-fixed, #d6e3ff);
+  background: var(--hr-primary-fixed, var(--hr-primary-fixed));
 }
 
 .salary-structures-page__rules {
@@ -56,8 +56,8 @@
   display: inline-flex;
   border-radius: 999px;
   padding: 0.2rem 0.65rem;
-  background: var(--hr-primary-fixed, #d6e3ff);
-  color: var(--hr-primary, #002045);
+  background: var(--hr-primary-fixed, var(--hr-primary-fixed));
+  color: var(--hr-primary, var(--hr-primary));
   font-size: 0.75rem;
   font-weight: 700;
 }

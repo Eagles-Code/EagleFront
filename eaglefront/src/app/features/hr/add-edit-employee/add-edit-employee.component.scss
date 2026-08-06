@@ -65,7 +65,7 @@
   width: 100%;
   margin: 0;
   font: var(--font-headline-md);
-  color: #1a3353;
+  color: var(--hr-primary);
 }
 
 .aee-masthead__subtitle {
@@ -93,8 +93,8 @@
 }
 
 .aee-btn--primary {
-  background: #1a3353;
-  color: #fff;
+  background: var(--hr-primary);
+  color: var(--hr-surface-container-lowest);
   border: none;
 }
 
@@ -137,8 +137,8 @@
 }
 
 .aee-tab--active {
-  color: #1a3353;
-  border-bottom-color: #1a3353;
+  color: var(--hr-primary);
+  border-bottom-color: var(--hr-primary);
 }
 
 .aee-tab--locked {
@@ -172,7 +172,7 @@
   gap: var(--space-sm);
   margin: 0 0 var(--space-md);
   font: var(--font-title-md);
-  color: #1a3353;
+  color: var(--hr-primary);
 }
 
 .aee-grid {
@@ -204,7 +204,7 @@
   padding: 0;
   border: none;
   background: none;
-  color: var(--color-primary, #1a3353);
+  color: var(--color-primary, var(--hr-primary));
   font: inherit;
   font-weight: 600;
   cursor: pointer;

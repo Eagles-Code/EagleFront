@@ -32,7 +32,7 @@
 .ar-masthead__title {
   margin: 0 0 var(--space-xs);
   font: var(--font-headline-md);
-  color: #1a3353;
+  color: var(--hr-primary);
 }
 
 .ar-masthead__breadcrumb,
@@ -67,14 +67,14 @@
 }
 
 .ar-btn--primary {
-  background: #1a3353;
-  color: #fff;
+  background: var(--hr-primary);
+  color: var(--hr-surface-container-lowest);
   border: none;
 }
 
 .ar-btn--accent {
   background: #e8f0fe;
-  color: #1a3353;
+  color: var(--hr-primary);
   border-color: #c5d4f0;
 }
 
@@ -125,7 +125,7 @@
 
 .ar-kpi {
   padding: var(--space-lg);
-  border-inline-start: 4px solid #1a3353;
+  border-inline-start: 4px solid var(--hr-primary);
 }
 
 .ar-kpi--delays {
@@ -150,7 +150,7 @@
   display: block;
   margin-top: var(--space-xs);
   font: var(--font-headline-sm);
-  color: #1a3353;
+  color: var(--hr-primary);
 }
 
 .ar-kpi__meta {
@@ -178,7 +178,7 @@
 .ar-chart-card__title {
   margin: 0 0 var(--space-md);
   font: var(--font-title-md);
-  color: #1a3353;
+  color: var(--hr-primary);
 }
 
 .ar-chart-card__legend {
@@ -199,7 +199,7 @@
 }
 
 .ar-chart-card__legend-item--actual::before {
-  background: #1a3353;
+  background: var(--hr-primary);
 }
 
 .ar-chart-card__legend-item--target::before {
@@ -243,7 +243,7 @@
 
 .ar-hbars__fill {
   height: 100%;
-  background: #1a3353;
+  background: var(--hr-primary);
   border-radius: 999px;
 }
 
@@ -291,7 +291,7 @@
 }
 
 .ar-vchart__bar--actual {
-  background: #1a3353;
+  background: var(--hr-primary);
 }
 
 .ar-vchart__bar--target {
@@ -322,7 +322,7 @@
 .ar-table-card__title {
   margin: 0;
   font: var(--font-title-md);
-  color: #1a3353;
+  color: var(--hr-primary);
 }
 
 .ar-table-card__search {
@@ -380,8 +380,8 @@
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 50%;
-  background: color-mix(in srgb, #1a3353 12%, transparent);
-  color: #1a3353;
+  background: color-mix(in srgb, var(--hr-primary) 12%, transparent);
+  color: var(--hr-primary);
   font: var(--font-label-bold);
 }
 

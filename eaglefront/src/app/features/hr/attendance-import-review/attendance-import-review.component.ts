@@ -58,7 +58,8 @@ export interface DeviceCodeLinkRow {
   selector: 'app-attendance-import-review',
   imports: [TranslatePipe, RouterLink],
   templateUrl: './attendance-import-review.component.html',
-  styleUrl: './attendance-import-review.component.scss',
+  styleUrls: ['./attendance-import-review.component.scss', '../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AttendanceImportReviewComponent {

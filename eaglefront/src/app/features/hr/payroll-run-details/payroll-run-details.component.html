@@ -1,4 +1,4 @@
-<div class="prm-page">
+<div class="prm-page hr-enterprise-page">
   @if (hasViewPermission()) {
     <nav class="prm-breadcrumb">
       <a routerLink="/app">{{ 'payrollForm.breadcrumbHome' | translate }}</a>
@@ -195,6 +195,34 @@
           </table>
         </div>
       </div>
+    }
+
+    @if (detail(); as d) {
+      @if (canComplete() || canPay() || isCompleted()) {
+        <footer class="hr-approval-bar">
+          <div class="hr-approval-bar__status">
+            <strong>{{ 'payrollDetails.approvalStatus' | translate }}:</strong>
+            <span [class]="payrollRunStatusBadgeClass(d.status)">{{ payrollRunStatusLabelKey(d.status) | translate }}</span>
+          </div>
+          <div class="hr-approval-bar__actions">
+            @if (canComplete()) {
+              <button type="button" class="hr-btn hr-btn--primary" (click)="completeRun()">
+                {{ 'payrollDetails.complete' | translate }}
+              </button>
+            }
+            @if (canPay()) {
+              <button type="button" class="hr-btn hr-btn--primary" (click)="openPayModal()">
+                {{ 'payrollDetails.pay' | translate }}
+              </button>
+            }
+            @if (canCancel()) {
+              <button type="button" class="hr-btn hr-btn--danger" (click)="cancelRun()">
+                {{ 'payrollDetails.cancelRun' | translate }}
+              </button>
+            }
+          </div>
+        </footer>
+      }
     }
   }
 </div>

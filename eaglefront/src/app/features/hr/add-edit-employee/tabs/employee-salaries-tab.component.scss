@@ -42,8 +42,8 @@
 }
 
 .est-btn--primary {
-  background: #1a3353;
-  color: #fff;
+  background: var(--hr-primary);
+  color: var(--hr-surface-container-lowest);
   border: none;
 }
 
@@ -58,7 +58,7 @@
 
 .est-form h3 {
   margin: 0 0 var(--space-md);
-  color: #1a3353;
+  color: var(--hr-primary);
 }
 
 .est-form__grid {
@@ -103,7 +103,7 @@
 
 .est-subtitle {
   margin: var(--space-lg) 0 var(--space-sm);
-  color: #1a3353;
+  color: var(--hr-primary);
   font: var(--font-title-md);
 }
 
@@ -133,7 +133,7 @@
   border: none;
   background: transparent;
   cursor: pointer;
-  color: #1a3353;
+  color: var(--hr-primary);
 }
 
 .est-icon-btn--danger {
@@ -153,13 +153,13 @@
 
 .est-salary-components h3 {
   margin: 0 0 var(--space-md);
-  color: #1a3353;
+  color: var(--hr-primary);
 }
 
 .est-insurance h3,
 .est-preview h4 {
   margin: 0 0 var(--space-md);
-  color: #1a3353;
+  color: var(--hr-primary);
 }
 
 .est-hint {
@@ -205,6 +205,6 @@
 .est-preview__net th,
 .est-preview__net td {
   font-weight: 700;
-  color: #1a3353;
-  background: #f1f4f6;
+  color: var(--hr-primary);
+  background: var(--hr-surface-container-low);
 }

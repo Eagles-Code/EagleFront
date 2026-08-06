@@ -28,7 +28,8 @@ import { createToastErrorSignal } from '../../../../core/ui/transient-message.ut
   selector: 'app-hr-settings-payroll-tab',
   imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
   templateUrl: './hr-settings-payroll-tab.component.html',
-  styleUrls: ['./hr-settings-payroll-tab.component.scss'],
+  styleUrls: ['./hr-settings-payroll-tab.component.scss', '../../design/hr-design-shared.scss'],
+    host: { class: 'hr-theme--payroll' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrSettingsPayrollTabComponent {

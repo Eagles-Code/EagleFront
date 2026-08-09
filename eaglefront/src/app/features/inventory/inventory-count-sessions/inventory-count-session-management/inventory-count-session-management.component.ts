@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy,
   signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { EMPTY, Subject, forkJoin, of } from 'rxjs';
+import { EMPTY, Subject, of } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ApiBusinessError } from '../../../../core/errors/api-business.error';
@@ -34,6 +34,7 @@ import { BaseReportComponent } from '../../../../core/reporting/base-report.comp
 import type { InventoryCountSessionsSummaryDto } from '../../../../core/inventory/inventory-count-session.model';
 import { InventoryCountSessionsService } from '../../../../core/inventory/inventory-count-sessions.service';
 import { resolveInventoryCountSessionError } from '../inventory-count-session-error.util';
+import type { InventoryCountSessionsSummaryQuery } from '../../../../core/inventory/inventory-count-session.model';
 
 type StatusTab = 'all' | 'open' | 'posted';
 
@@ -260,13 +261,25 @@ export class InventoryCountSessionManagementComponent extends BaseReportComponen
     });
   }
 
-  private ensureUserThenLoad(): void {
-    forkJoin({
-      summary: this.sessionsApi.getSummary().pipe(catchError(() => of(null))),
-    })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ summary }) => this.summary.set(summary));
+  private buildSummaryQuery(): InventoryCountSessionsSummaryQuery {
+    const tab = this.statusTab();
+    let status: InventoryCountDocumentStatusValue | null = null;
+    if (tab === 'open') {
+      status = InventoryCountDocumentStatus.Draft;
+    } else if (tab === 'posted') {
+      status = InventoryCountDocumentStatus.Posted;
+    }
+    return { status };
+  }
 
+  private refreshSummary(): void {
+    this.sessionsApi
+      .getSummary(this.buildSummaryQuery())
+      .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
+      .subscribe((summary) => this.summary.set(summary));
+  }
+
+  private ensureUserThenLoad(): void {
     const u = this.auth.user();
     if (u?.permissions?.length) {
       this.requestLoad();
@@ -283,5 +296,6 @@ export class InventoryCountSessionManagementComponent extends BaseReportComponen
       return;
     }
     this.listRequest.next();
+    this.refreshSummary();
   }
 }

@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { unwrapApiResponse, unwrapVoidApiResponse } from '../api/unwrap-api-response';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
+import { appendSummaryParams } from '../ui/management-summary.util';
 import {
   normalizePagedSalesQuotationResult,
   normalizeSalesQuotationDetail,
@@ -16,6 +17,7 @@ import type {
   SalesQuotationPrintDto,
   SalesQuotationsListQuery,
   SalesQuotationsSummaryDto,
+  SalesQuotationsSummaryQuery,
 } from './sales-quotation.model';
 
 @Injectable({ providedIn: 'root' })
@@ -39,8 +41,18 @@ export class SalesQuotationsService {
     );
   }
 
-  getSummary(): Observable<SalesQuotationsSummaryDto> {
-    return this.http.get<ApiResponse<unknown>>(`${this.base}/summary`).pipe(
+  getSummary(query?: SalesQuotationsSummaryQuery): Observable<SalesQuotationsSummaryDto> {
+    let params = new HttpParams();
+    if (query) {
+      params = appendSummaryParams(params, {
+        BranchPublicId: query.branchPublicId?.trim(),
+        Status: query.status,
+        DisplayStatus: query.displayStatus,
+        FromUtc: query.fromUtc?.trim(),
+        ToUtc: query.toUtc?.trim(),
+      });
+    }
+    return this.http.get<ApiResponse<unknown>>(`${this.base}/summary`, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizeSalesQuotationsSummary(raw)),
     );

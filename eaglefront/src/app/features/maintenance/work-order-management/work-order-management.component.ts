@@ -11,7 +11,7 @@ import { ChangeDetectionStrategy,
   signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { EMPTY, Subject, catchError, finalize, forkJoin, of, switchMap } from 'rxjs';
+import { EMPTY, Subject, catchError, finalize, of, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -36,6 +36,7 @@ import {
   workOrderStatusBadgeClass,
   workOrderStatusLabel,
 } from '../work-orders/work-order.util';
+import type { MaintenanceWorkOrdersSummaryQuery } from '../../../core/maintenance/maintenance-work-order.model';
 
 export type WorkOrderStatusFilter = '' | 'open' | 'inProgress' | 'ready' | 'closed';
 
@@ -74,7 +75,8 @@ export class WorkOrderManagementComponent {
 
   protected readonly pageSize = 10;
   protected readonly pageIndex = signal(0);
-  protected readonly loading = signal(false);  protected readonly printBusyId = signal<string | null>(null);
+  protected readonly loading = signal(false);
+  protected readonly printBusyId = signal<string | null>(null);
   protected readonly rows = signal<MaintenanceWorkOrderListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
@@ -132,28 +134,25 @@ export class WorkOrderManagementComponent {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);          const filter = this.appliedStatusFilter();
+          this.loading.set(true);
+          const filter = this.appliedStatusFilter();
           const status = filter ? STATUS_FILTER_MAP[filter] : undefined;
-          return forkJoin({
-            list: this.api.listPaged({
+          return this.api
+            .listPaged({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,
               status,
               search: this.appliedSearch().trim() || undefined,
-            }),
-            summary: this.api.getSummary().pipe(catchError(() => of(null))),
-          }).pipe(finalize(() => this.loading.set(false)));
+            })
+            .pipe(finalize(() => this.loading.set(false)));
         }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: ({ list, summary }) => {
+        next: (list) => {
           this.rows.set(list.items ?? []);
           this.totalCount.set(list.totalCount ?? 0);
           this.totalPages.set(list.totalPages ?? 0);
-          if (summary) {
-            this.summary.set(summary);
-          }
         },
         error: (err: unknown) => {
           this.rows.set([]);
@@ -254,7 +253,8 @@ export class WorkOrderManagementComponent {
     if (!this.hasPrintPermission()) {
       return;
     }
-    this.printBusyId.set(row.publicId);    this.api
+    this.printBusyId.set(row.publicId);
+    this.api
       .getByPublicId(row.publicId)
       .pipe(finalize(() => this.printBusyId.set(null)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -267,6 +267,23 @@ export class WorkOrderManagementComponent {
         },
         error: (err) => this.error.set(this.resolveError(err)),
       });
+  }
+
+  private buildSummaryQuery(): MaintenanceWorkOrdersSummaryQuery {
+    const filter = this.appliedStatusFilter();
+    const status = filter ? STATUS_FILTER_MAP[filter] : undefined;
+    const search = this.appliedSearch().trim();
+    return {
+      status,
+      search: search || undefined,
+    };
+  }
+
+  private refreshSummary(): void {
+    this.api
+      .getSummary(this.buildSummaryQuery())
+      .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
+      .subscribe((summary) => this.summary.set(summary));
   }
 
   private ensureUserThenLoad(): void {
@@ -286,6 +303,7 @@ export class WorkOrderManagementComponent {
       return;
     }
     this.listRequest.next();
+    this.refreshSummary();
   }
 
   private resolveError(err: unknown): string {

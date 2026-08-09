@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
-import { EMPTY, Subject, forkJoin, of } from 'rxjs';
+import { EMPTY, Subject, of } from 'rxjs';
 import { catchError, finalize, map, switchMap, take } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
@@ -34,7 +34,10 @@ import { mapListRowsToDocument } from '../../../../core/print-export/mappers/lis
 import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
 import { BaseReportComponent } from '../../../../core/reporting/base-report.component';
+import { dateRangeToUtc } from '../../../../core/ui/management-summary.util';
+import type { SalesQuotationsSummaryQuery } from '../../../../core/sales/sales-quotation.model';
 import { buildSalesQuotationPrintDocument, loadQuotationProductLogos } from '../sales-quotation-print.util';
+import { hasActiveDateFilter } from '../../../../core/ui/management-summary.util';
 import {
   SALES_QUOTATION_DISPLAY_FILTERS,
   canEditSalesQuotation,
@@ -76,7 +79,8 @@ export class SalesQuotationManagementComponent extends BaseReportComponent {
   protected readonly pageSize = 10;
   protected readonly pageIndex = signal(0);
   protected readonly loading = signal(false);
-  protected readonly printBusyId = signal<string | null>(null);  protected readonly rows = signal<SalesQuotationListItemDto[]>([]);
+  protected readonly printBusyId = signal<string | null>(null);
+  protected readonly rows = signal<SalesQuotationListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly summary = signal<SalesQuotationsSummaryDto | null>(null);
   protected readonly branches = signal<BranchListItemDto[]>([]);
@@ -91,6 +95,14 @@ export class SalesQuotationManagementComponent extends BaseReportComponent {
   protected readonly appliedToDate = signal('');
   protected readonly appliedSearch = signal('');
   protected readonly appliedStatusFilter = signal<SalesQuotationDisplayStatusValue | 'all'>('all');
+
+  protected readonly hasActiveFilters = computed(
+    () =>
+      Boolean(this.appliedBranchId()?.trim()) ||
+      Boolean(this.appliedSearch()?.trim()) ||
+      this.appliedStatusFilter() !== 'all' ||
+      hasActiveDateFilter(this.appliedFromDate(), this.appliedToDate()),
+  );
 
   protected readonly pageSlice = computed(() => {
     const total = this.totalCount();
@@ -125,7 +137,8 @@ export class SalesQuotationManagementComponent extends BaseReportComponent {
       .pipe(
         switchMap(() => {
           if (!this.hasViewPermission()) return EMPTY;
-          this.loading.set(true);          const displayFilter = this.appliedStatusFilter();
+          this.loading.set(true);
+          const displayFilter = this.appliedStatusFilter();
           return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,
@@ -245,7 +258,8 @@ export class SalesQuotationManagementComponent extends BaseReportComponent {
   protected printRow(row: SalesQuotationListItemDto, event: Event): void {
     event.stopPropagation();
     if (!this.hasPrintPermission()) return;
-    this.printBusyId.set(row.publicId);    this.api
+    this.printBusyId.set(row.publicId);
+    this.api
       .getByPublicId(row.publicId)
       .pipe(
         switchMap((detail) =>
@@ -295,20 +309,34 @@ export class SalesQuotationManagementComponent extends BaseReportComponent {
     });
   }
 
+  private buildSummaryQuery(): SalesQuotationsSummaryQuery {
+    const displayFilter = this.appliedStatusFilter();
+    const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
+    return {
+      branchPublicId: this.appliedBranchId() || null,
+      displayStatus: displayFilter === 'all' ? null : displayFilter,
+      fromUtc,
+      toUtc,
+    };
+  }
+
+  private refreshSummary(): void {
+    this.api
+      .getSummary(this.buildSummaryQuery())
+      .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
+      .subscribe((summary) => this.summary.set(summary));
+  }
+
   private ensureUserThenLoad(): void {
-    forkJoin({
-      branches: this.branchesApi.listPaged({ pageNumber: 1, pageSize: 200 }).pipe(
+    this.branchesApi
+      .listPaged({ pageNumber: 1, pageSize: 200 })
+      .pipe(
         catchError(() =>
           of({ items: [] as BranchListItemDto[], pageNumber: 1, pageSize: 200, totalCount: 0, totalPages: 0 }),
         ),
-      ),
-      summary: this.api.getSummary().pipe(catchError(() => of(null))),
-    })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ branches, summary }) => {
-        this.branches.set(branches.items ?? []);
-        this.summary.set(summary);
-      });
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((branches) => this.branches.set(branches.items ?? []));
 
     const u = this.auth.user();
     if (u?.permissions?.length) {
@@ -324,5 +352,6 @@ export class SalesQuotationManagementComponent extends BaseReportComponent {
   private requestLoad(): void {
     if (!this.hasViewPermission()) return;
     this.listRequest.next();
+    this.refreshSummary();
   }
 }

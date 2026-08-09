@@ -64,7 +64,8 @@ export class PartnerManagementComponent {
   protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
-  protected readonly statsLoading = signal(false);  protected readonly rows = signal<PartnerListItemDto[]>([]);
+  protected readonly statsLoading = signal(false);
+  protected readonly rows = signal<PartnerListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
@@ -118,7 +119,8 @@ export class PartnerManagementComponent {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);          const typeFilter = this.partnerTypeFilter();
+          this.loading.set(true);
+          const typeFilter = this.partnerTypeFilter();
           return this.partnersApi
             .listPaged({
               pageNumber: this.pageIndex() + 1,
@@ -175,7 +177,7 @@ export class PartnerManagementComponent {
           }
           this.statsLoading.set(true);
           return this.partnersApi
-            .listPaged({ pageNumber: 1, pageSize: 1, includeInactive: true })
+            .listPaged(this.buildStatsListQuery())
             .pipe(finalize(() => this.statsLoading.set(false)));
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -337,7 +339,7 @@ export class PartnerManagementComponent {
     this.searchDebounceId = setTimeout(() => {
       this.searchQuery.set(this.searchInput());
       this.pageIndex.set(0);
-      this.requestListLoad();
+      this.refreshData();
     }, 350);
   }
 
@@ -412,6 +414,17 @@ export class PartnerManagementComponent {
       return;
     }
     this.statsRequest.next();
+  }
+
+  private buildStatsListQuery() {
+    const typeFilter = this.partnerTypeFilter();
+    return {
+      pageNumber: 1,
+      pageSize: 1,
+      search: this.searchQuery() || null,
+      includeInactive: this.includeInactive(),
+      partnerType: typeFilter === 'all' ? null : (Number(typeFilter) as PartnerTypeValue),
+    };
   }
 
   private resolveListError(err: unknown): string {

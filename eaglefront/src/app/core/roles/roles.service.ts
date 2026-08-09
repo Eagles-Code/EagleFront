@@ -4,6 +4,7 @@ import { Observable, catchError, map, throwError } from 'rxjs';
 import { extractApiList, unwrapApiResponse } from '../api/unwrap-api-response';
 import { ApiBusinessError } from '../errors/api-business.error';
 import type { ApiResponse } from '../models/api-response.model';
+import { appendSummaryParams } from '../ui/management-summary.util';
 import type { RoleSummary } from '../models/identity.model';
 import type {
   PermissionLookupItemDto,
@@ -15,6 +16,7 @@ import type {
   RolesListQuery,
   RolesPagedResult,
   RolesSummaryDto,
+  RolesSummaryQuery,
 } from '../models/roles.model';
 import { environment } from '../../../environments/environment';
 
@@ -70,8 +72,14 @@ export class RolesService {
   }
 
   /** `GET roles/summary` — requires `Core.Role.View`. */
-  getSummary(): Observable<RolesSummaryDto> {
-    return this.http.get<ApiResponse<RolesSummaryDto>>('roles/summary').pipe(map(unwrapApiResponse));
+  getSummary(query?: RolesSummaryQuery): Observable<RolesSummaryDto> {
+    let params = new HttpParams();
+    if (query) {
+      params = appendSummaryParams(params, {
+        IncludeInactive: query.includeInactive,
+      });
+    }
+    return this.http.get<ApiResponse<RolesSummaryDto>>('roles/summary', { params }).pipe(map(unwrapApiResponse));
   }
 
   /** `GET roles/{publicId}` — requires `Core.Role.View`. */

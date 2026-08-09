@@ -1,4 +1,5 @@
-<div class="pom-page">    @if (hasViewPermission()) {
+<div class="pom-page">
+    @if (hasViewPermission()) {
     <header class="pom-masthead">
       <div class="pom-masthead__intro">
         <h1 class="pom-title">{{ 'purchaseOrderManagement.pageTitle' | translate }}</h1>
@@ -28,7 +29,7 @@
         </div>
         <div>
           <p class="pom-stat-card__label">{{ 'purchaseOrderManagement.statTotalOrders' | translate }}</p>
-          <p class="pom-stat-card__value">{{ summary()?.totalOrders ?? totalCount() }}</p>
+          <p class="pom-stat-card__value">{{ summary() ? (summary()!.totalOrders ?? 0) : totalCount() }}</p>
         </div>
       </article>
 

@@ -39,11 +39,17 @@
           <span class="material-symbols-outlined" translate="no">payments</span>
         </div>
         <div>
-          <p class="prm-stat-card__label">{{ 'purchaseRequestManagement.statMonthlyValue' | translate }}</p>
+          <p class="prm-stat-card__label">{{
+            (hasActiveFilters() ? 'purchaseRequestManagement.statFilteredValue' : 'purchaseRequestManagement.statMonthlyValue') | translate
+          }}</p>
           <p class="prm-stat-card__value">
-            {{ summary()?.monthlyPurchaseValue ?? 0 | number: '1.2-2' }}
+            {{
+              (hasActiveFilters() ? summary()?.totalValue : summary()?.monthlyPurchaseValue) ?? 0 | number: '1.2-2'
+            }}
           </p>
-          <p class="prm-stat-card__hint">{{ 'purchaseRequestManagement.statMonthlyValueHint' | translate }}</p>
+          <p class="prm-stat-card__hint">{{
+            (hasActiveFilters() ? 'purchaseRequestManagement.statFilteredValueHint' : 'purchaseRequestManagement.statMonthlyValueHint') | translate
+          }}</p>
         </div>
       </article>
 
@@ -53,7 +59,7 @@
         </div>
         <div>
           <p class="prm-stat-card__label">{{ 'purchaseRequestManagement.statTotal' | translate }}</p>
-          <p class="prm-stat-card__value">{{ summary()?.totalRequests ?? totalCount() }}</p>
+          <p class="prm-stat-card__value">{{ summary() ? (summary()!.totalRequests ?? 0) : totalCount() }}</p>
           <p class="prm-stat-card__hint">
             {{ 'purchaseRequestManagement.statCompletionRate' | translate }}:
             {{ summary()?.completionRatePercent ?? 0 | number: '1.0-0' }}%

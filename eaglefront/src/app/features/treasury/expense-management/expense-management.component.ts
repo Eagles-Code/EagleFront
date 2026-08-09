@@ -18,7 +18,7 @@ import { BranchLookupService } from '../../../core/branches/branch-lookup.servic
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
-import { DocumentStatus } from '../../../core/models/expense.model';
+import { DocumentStatus, type DocumentStatusValue } from '../../../core/models/expense.model';
 import type { ExpenseListItemDto } from '../../../core/models/expense.model';
 import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
 import {
@@ -150,20 +150,43 @@ export class ExpenseManagementComponent {
             return EMPTY;
           }
           this.statsLoading.set(true);
-          return forkJoin({
-            draft: this.api.listPaged({ pageNumber: 1, pageSize: 1, status: DocumentStatus.Draft }),
-            posted: this.api.listPaged({ pageNumber: 1, pageSize: 1, status: DocumentStatus.Posted }),
-            sample: this.api.listPaged({ pageNumber: 1, pageSize: 100, status: DocumentStatus.Posted }),
-          }).pipe(finalize(() => this.statsLoading.set(false)));
+          const statusFilter = this.statusFilter();
+          const statsQueries: {
+            draft?: ReturnType<ExpensesService['listPaged']>;
+            posted?: ReturnType<ExpensesService['listPaged']>;
+            sample?: ReturnType<ExpensesService['listPaged']>;
+          } = {};
+          if (statusFilter === 'all' || statusFilter === 'draft') {
+            statsQueries.draft = this.api.listPaged(
+              this.buildStatsListQuery(DocumentStatus.Draft),
+            );
+          }
+          if (statusFilter === 'all' || statusFilter === 'posted') {
+            statsQueries.posted = this.api.listPaged(
+              this.buildStatsListQuery(DocumentStatus.Posted),
+            );
+            statsQueries.sample = this.api.listPaged({
+              ...this.buildStatsListQuery(DocumentStatus.Posted),
+              pageSize: 100,
+            });
+          }
+          if (!statsQueries.draft && !statsQueries.posted) {
+            this.statDraftCount.set(0);
+            this.statPostedCount.set(0);
+            this.statPostedAmount.set(null);
+            this.statsLoading.set(false);
+            return EMPTY;
+          }
+          return forkJoin(statsQueries).pipe(finalize(() => this.statsLoading.set(false)));
         }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: ({ draft, posted, sample }) => {
-          this.statDraftCount.set(draft.totalCount);
-          this.statPostedCount.set(posted.totalCount);
+        next: (counts) => {
+          this.statDraftCount.set(counts.draft?.totalCount ?? 0);
+          this.statPostedCount.set(counts.posted?.totalCount ?? 0);
           this.statPostedAmount.set(
-            (sample.items ?? []).reduce((sum, row) => sum + row.amount, 0),
+            (counts.sample?.items ?? []).reduce((sum, row) => sum + row.amount, 0),
           );
         },
         error: () => {
@@ -275,7 +298,7 @@ export class ExpenseManagementComponent {
   protected onBranchChange(value: string): void {
     this.branchFilter.set(value);
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected onStatusChange(value: string): void {
@@ -284,7 +307,7 @@ export class ExpenseManagementComponent {
       v === 'draft' || v === 'posted' || v === 'cancelled' ? v : 'all',
     );
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected refresh(): void {
@@ -354,5 +377,14 @@ export class ExpenseManagementComponent {
 
   private requestStats(): void {
     this.statsRequest.next();
+  }
+
+  private buildStatsListQuery(status: DocumentStatusValue) {
+    return {
+      pageNumber: 1,
+      pageSize: 1,
+      branchPublicId: this.branchFilter() || null,
+      status,
+    };
   }
 }

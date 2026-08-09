@@ -29,7 +29,7 @@
         </div>
         <div>
           <p class="srm-stat-card__label">{{ 'salesReturnManagement.statTotal' | translate }}</p>
-          <p class="srm-stat-card__value">{{ summary()?.totalCount ?? totalCount() }}</p>
+          <p class="srm-stat-card__value">{{ summary() ? (summary()!.totalCount ?? 0) : totalCount() }}</p>
         </div>
       </article>
       <article class="srm-stat-card">

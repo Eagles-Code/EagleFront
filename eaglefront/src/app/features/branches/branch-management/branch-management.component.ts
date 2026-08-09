@@ -51,7 +51,8 @@ export class BranchManagementComponent {
   protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
-  protected readonly statsLoading = signal(false);  protected readonly rows = signal<BranchListItemDto[]>([]);
+  protected readonly statsLoading = signal(false);
+  protected readonly rows = signal<BranchListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
@@ -75,7 +76,8 @@ export class BranchManagementComponent {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);          const org = this.organizationFilter().trim();
+          this.loading.set(true);
+          const org = this.organizationFilter().trim();
           return this.branchesApi
             .listPaged({
               pageNumber: this.pageIndex() + 1,
@@ -112,18 +114,10 @@ export class BranchManagementComponent {
           const org = this.organizationFilter().trim();
           const orgParam = org.length ? org : null;
           return forkJoin({
-            all: this.branchesApi.listPaged({
-              pageNumber: 1,
-              pageSize: 1,
-              includeInactive: true,
-              organizationPublicId: orgParam,
-            }),
-            active: this.branchesApi.listPaged({
-              pageNumber: 1,
-              pageSize: 1,
-              includeInactive: false,
-              organizationPublicId: orgParam,
-            }),
+            all: this.branchesApi.listPaged(this.buildStatsListQuery({ organizationPublicId: orgParam })),
+            active: this.branchesApi.listPaged(
+              this.buildStatsListQuery({ organizationPublicId: orgParam, includeInactive: false }),
+            ),
           }).pipe(finalize(() => this.statsLoading.set(false)));
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -294,17 +288,15 @@ export class BranchManagementComponent {
     this.statsRequest.next();
   }
 
-  private resolveListError(err: unknown): string {
-    if (err instanceof ApiBusinessError) {
-      return err.message;
-    }
-    if (err instanceof HttpErrorResponse) {
-      if (err.status === 403) {
-        return this.i18n.translate('branchManagement.errorForbidden');
-      }
-      return this.i18n.translate('login.errors.network');
-    }
-    return this.i18n.translate('login.errors.generic');
+  private buildStatsListQuery(overrides: { includeInactive?: boolean; organizationPublicId?: string | null } = {}) {
+    const org = this.organizationFilter().trim();
+    return {
+      pageNumber: 1,
+      pageSize: 1,
+      search: this.searchQuery() || null,
+      includeInactive: overrides.includeInactive ?? this.includeInactive(),
+      organizationPublicId: overrides.organizationPublicId ?? (org.length ? org : null),
+    };
   }
 
   protected onSearchInput(value: string): void {
@@ -315,7 +307,7 @@ export class BranchManagementComponent {
     this.searchDebounceId = setTimeout(() => {
       this.searchQuery.set(this.searchInput());
       this.pageIndex.set(0);
-      this.requestListLoad();
+      this.refreshData();
     }, 350);
   }
 
@@ -328,7 +320,7 @@ export class BranchManagementComponent {
   protected onIncludeInactiveChange(checked: boolean): void {
     this.includeInactive.set(checked);
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected refresh(): void {
@@ -351,5 +343,18 @@ export class BranchManagementComponent {
       return '—';
     }
     return String(v);
+  }
+
+  private resolveListError(err: unknown): string {
+    if (err instanceof ApiBusinessError) {
+      return err.message;
+    }
+    if (err instanceof HttpErrorResponse) {
+      if (err.status === 403) {
+        return this.i18n.translate('branchManagement.errorForbidden');
+      }
+      return this.i18n.translate('login.errors.network');
+    }
+    return this.i18n.translate('login.errors.generic');
   }
 }

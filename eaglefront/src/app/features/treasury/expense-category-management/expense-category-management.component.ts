@@ -166,8 +166,8 @@ export class ExpenseCategoryManagementComponent {
           }
           this.statsLoading.set(true);
           return forkJoin({
-            all: this.api.listPaged({ pageNumber: 1, pageSize: 1, includeInactive: true }),
-            active: this.api.listPaged({ pageNumber: 1, pageSize: 1, includeInactive: false }),
+            all: this.api.listPaged(this.buildStatsListQuery()),
+            active: this.api.listPaged(this.buildStatsListQuery({ includeInactive: false })),
           }).pipe(
             catchError(() => EMPTY),
             finalize(() => this.statsLoading.set(false)),
@@ -305,7 +305,7 @@ export class ExpenseCategoryManagementComponent {
     this.searchDebounceId = setTimeout(() => {
       this.searchQuery.set(this.searchInput());
       this.pageIndex.set(0);
-      this.requestListLoad();
+      this.refreshData();
     }, 350);
   }
 
@@ -313,7 +313,7 @@ export class ExpenseCategoryManagementComponent {
     const v = value as ExpenseCategoryStatusFilter;
     this.statusFilter.set(v === 'active' || v === 'inactive' ? v : 'all');
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected refresh(): void {
@@ -385,5 +385,18 @@ export class ExpenseCategoryManagementComponent {
       return;
     }
     this.statsRequest.next();
+  }
+
+  private listIncludeInactive(): boolean {
+    return this.statusFilter() !== 'active';
+  }
+
+  private buildStatsListQuery(overrides: { includeInactive?: boolean } = {}) {
+    return {
+      pageNumber: 1,
+      pageSize: 1,
+      search: this.searchQuery() || null,
+      includeInactive: overrides.includeInactive ?? this.listIncludeInactive(),
+    };
   }
 }

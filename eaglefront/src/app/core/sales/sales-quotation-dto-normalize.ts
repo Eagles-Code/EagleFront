@@ -185,6 +185,7 @@ export function normalizeSalesQuotationsSummary(raw: unknown): SalesQuotationsSu
     totalCount: num(o, 'totalCount', 'TotalCount', 0),
     pendingCount: num(o, 'pendingCount', 'PendingCount', 0),
     expiredCount: num(o, 'expiredCount', 'ExpiredCount', 0),
+    totalValue: num(o, 'totalValue', 'TotalValue', 0),
   };
 }
 

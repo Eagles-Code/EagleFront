@@ -56,7 +56,8 @@ export class SafeManagementComponent {
   protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
-  protected readonly statsLoading = signal(false);  protected readonly rows = signal<SafeListItemDto[]>([]);
+  protected readonly statsLoading = signal(false);
+  protected readonly rows = signal<SafeListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
@@ -104,7 +105,8 @@ export class SafeManagementComponent {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);          const branch = this.branchFilter().trim();
+          this.loading.set(true);
+          const branch = this.branchFilter().trim();
           return this.safesApi
             .listPaged({
               pageNumber: this.pageIndex() + 1,
@@ -139,16 +141,8 @@ export class SafeManagementComponent {
           }
           this.statsLoading.set(true);
           return forkJoin({
-            active: this.safesApi.listPaged({
-              pageNumber: 1,
-              pageSize: 1,
-              includeInactive: false,
-            }),
-            sample: this.safesApi.listPaged({
-              pageNumber: 1,
-              pageSize: 100,
-              includeInactive: true,
-            }),
+            active: this.safesApi.listPaged(this.buildStatsListQuery({ includeInactive: false })),
+            sample: this.safesApi.listPaged({ ...this.buildStatsListQuery(), pageSize: 100 }),
             currencies: this.currencyLookup.getLookup().pipe(catchError(() => of([] as CodeLookupItem[]))),
           }).pipe(finalize(() => this.statsLoading.set(false)));
         }),
@@ -325,20 +319,20 @@ export class SafeManagementComponent {
     this.searchDebounceId = setTimeout(() => {
       this.searchQuery.set(this.searchInput());
       this.pageIndex.set(0);
-      this.requestListLoad();
+      this.refreshData();
     }, 350);
   }
 
   protected onBranchChange(value: string): void {
     this.branchFilter.set(value);
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected onIncludeInactiveChange(checked: boolean): void {
     this.includeInactive.set(checked);
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected refresh(): void {
@@ -426,6 +420,17 @@ export class SafeManagementComponent {
       return;
     }
     this.statsRequest.next();
+  }
+
+  private buildStatsListQuery(overrides: { includeInactive?: boolean; pageSize?: number } = {}) {
+    const branch = this.branchFilter().trim();
+    return {
+      pageNumber: 1,
+      pageSize: overrides.pageSize ?? 1,
+      search: this.searchQuery() || null,
+      branchPublicId: branch || null,
+      includeInactive: overrides.includeInactive ?? this.includeInactive(),
+    };
   }
 
   private resolveListError(err: unknown): string {

@@ -131,6 +131,11 @@ export interface SalesReturnsListQuery {
   toUtc?: string;
 }
 
+export type SalesReturnsSummaryQuery = Omit<
+  SalesReturnsListQuery,
+  'pageNumber' | 'pageSize' | 'search'
+>;
+
 export interface SalesReturnDraftLinePayload {
   productPublicId: string;
   productVariantPublicId?: string | null;

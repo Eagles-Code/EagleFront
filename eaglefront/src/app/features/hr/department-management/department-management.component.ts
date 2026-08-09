@@ -59,7 +59,8 @@ export class DepartmentManagementComponent {
   protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
-  protected readonly statsLoading = signal(false);  protected readonly rows = signal<DepartmentListItemDto[]>([]);
+  protected readonly statsLoading = signal(false);
+  protected readonly rows = signal<DepartmentListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
@@ -118,7 +119,8 @@ export class DepartmentManagementComponent {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);          const status = this.statusFilter();
+          this.loading.set(true);
+          const status = this.statusFilter();
           const includeInactive = status !== 'active';
           const branchId = this.branchFilter().trim() || null;
           return this.api
@@ -161,10 +163,11 @@ export class DepartmentManagementComponent {
             return EMPTY;
           }
           this.statsLoading.set(true);
+          const base = this.buildStatsListQuery();
           return forkJoin({
-            all: this.api.listPaged({ pageNumber: 1, pageSize: 1, includeInactive: true }),
+            all: this.api.listPaged(base),
             sample: this.api
-              .listPaged({ pageNumber: 1, pageSize: 500, includeInactive: true })
+              .listPaged({ ...base, pageSize: 500 })
               .pipe(
                 catchError(() =>
                   of({ items: [], totalCount: 0, totalPages: 0, pageNumber: 1, pageSize: 500 }),
@@ -302,21 +305,21 @@ export class DepartmentManagementComponent {
     this.searchDebounceId = setTimeout(() => {
       this.searchQuery.set(this.searchInput());
       this.pageIndex.set(0);
-      this.requestListLoad();
+      this.refreshData();
     }, 350);
   }
 
   protected onBranchChange(value: string): void {
     this.branchFilter.set(value);
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected onStatusChange(value: string): void {
     const v = value as DepartmentStatusFilter;
     this.statusFilter.set(v === 'active' || v === 'inactive' ? v : 'all');
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected toggleAdvancedFilter(): void {
@@ -399,5 +402,20 @@ export class DepartmentManagementComponent {
       return;
     }
     this.statsRequest.next();
+  }
+
+  private listIncludeInactive(): boolean {
+    return this.statusFilter() !== 'active';
+  }
+
+  private buildStatsListQuery(overrides: { pageSize?: number } = {}) {
+    const branchId = this.branchFilter().trim() || null;
+    return {
+      pageNumber: 1,
+      pageSize: overrides.pageSize ?? 1,
+      search: this.searchQuery() || null,
+      includeInactive: this.listIncludeInactive(),
+      branchPublicId: branchId,
+    };
   }
 }

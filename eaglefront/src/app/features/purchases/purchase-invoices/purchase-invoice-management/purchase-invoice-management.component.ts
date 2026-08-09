@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
-import { EMPTY, Subject, forkJoin, of } from 'rxjs';
+import { EMPTY, Subject, of } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
@@ -32,6 +32,8 @@ import { mapListRowsToDocument } from '../../../../core/print-export/mappers/lis
 import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
 import { BaseReportComponent } from '../../../../core/reporting/base-report.component';
+import { dateRangeToUtc } from '../../../../core/ui/management-summary.util';
+import type { PurchaseInvoicesSummaryQuery } from '../../../../core/purchases/purchase-invoice.model';
 import {
   PURCHASE_INVOICE_STATUS_FILTERS,
   canEditPurchaseInvoice,
@@ -73,7 +75,8 @@ export class PurchaseInvoiceManagementComponent extends BaseReportComponent {
   protected readonly pageSize = 10;
   protected readonly pageIndex = signal(0);
   protected readonly loading = signal(false);
-  protected readonly actionBusyId = signal<string | null>(null);  protected readonly rows = signal<PurchaseInvoiceListItemDto[]>([]);
+  protected readonly actionBusyId = signal<string | null>(null);
+  protected readonly rows = signal<PurchaseInvoiceListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly summary = signal<PurchaseInvoicesSummaryDto | null>(null);
   protected readonly branches = signal<BranchListItemDto[]>([]);
@@ -122,7 +125,8 @@ export class PurchaseInvoiceManagementComponent extends BaseReportComponent {
       .pipe(
         switchMap(() => {
           if (!this.hasViewPermission()) return EMPTY;
-          this.loading.set(true);          const filterQuery = listQueryFromStatusFilter(this.appliedStatusFilter());
+          this.loading.set(true);
+          const filterQuery = listQueryFromStatusFilter(this.appliedStatusFilter());
           return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,
@@ -285,27 +289,35 @@ export class PurchaseInvoiceManagementComponent extends BaseReportComponent {
     });
   }
 
+  private buildSummaryQuery(): PurchaseInvoicesSummaryQuery {
+    const filterQuery = listQueryFromStatusFilter(this.appliedStatusFilter());
+    const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
+    return {
+      branchPublicId: this.appliedBranchId() || null,
+      status: filterQuery.status,
+      paymentStatus: filterQuery.paymentStatus,
+      fromUtc,
+      toUtc,
+    };
+  }
+
   private refreshSummary(): void {
     this.api
-      .getSummary()
+      .getSummary(this.buildSummaryQuery())
       .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
       .subscribe((summary) => this.summary.set(summary));
   }
 
   private ensureUserThenLoad(): void {
-    forkJoin({
-      branches: this.branchesApi.listPaged({ pageNumber: 1, pageSize: 200 }).pipe(
+    this.branchesApi
+      .listPaged({ pageNumber: 1, pageSize: 200 })
+      .pipe(
         catchError(() =>
           of({ items: [] as BranchListItemDto[], pageNumber: 1, pageSize: 200, totalCount: 0, totalPages: 0 }),
         ),
-      ),
-      summary: this.api.getSummary().pipe(catchError(() => of(null))),
-    })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ branches, summary }) => {
-        this.branches.set(branches.items ?? []);
-        this.summary.set(summary);
-      });
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((branches) => this.branches.set(branches.items ?? []));
 
     const u = this.auth.user();
     if (u?.permissions?.length) {

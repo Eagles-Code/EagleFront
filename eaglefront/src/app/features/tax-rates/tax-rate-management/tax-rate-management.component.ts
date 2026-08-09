@@ -49,7 +49,8 @@ export class TaxRateManagementComponent {
   protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
-  protected readonly statsLoading = signal(false);  protected readonly rows = signal<TaxRateListItemDto[]>([]);
+  protected readonly statsLoading = signal(false);
+  protected readonly rows = signal<TaxRateListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
@@ -82,7 +83,8 @@ export class TaxRateManagementComponent {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);          return this.taxApi
+          this.loading.set(true);
+          return this.taxApi
             .listPaged({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,
@@ -115,10 +117,10 @@ export class TaxRateManagementComponent {
           }
           this.statsLoading.set(true);
           return forkJoin({
-            all: this.taxApi.listPaged({ pageNumber: 1, pageSize: 1, includeInactive: true }),
-            active: this.taxApi.listPaged({ pageNumber: 1, pageSize: 1, includeInactive: false }),
-            activeItems: this.taxApi.listPaged({ pageNumber: 1, pageSize: 100, includeInactive: false }),
-            allItems: this.taxApi.listPaged({ pageNumber: 1, pageSize: 100, includeInactive: true }),
+            all: this.taxApi.listPaged(this.buildStatsListQuery()),
+            active: this.taxApi.listPaged(this.buildStatsListQuery({ includeInactive: false })),
+            activeItems: this.taxApi.listPaged({ ...this.buildStatsListQuery({ includeInactive: false }), pageSize: 100 }),
+            allItems: this.taxApi.listPaged({ ...this.buildStatsListQuery(), pageSize: 100 }),
           }).pipe(finalize(() => this.statsLoading.set(false)));
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -127,14 +129,21 @@ export class TaxRateManagementComponent {
         next: ({ all, active, activeItems, allItems }) => {
           this.statTotal.set(all.totalCount);
           this.statActive.set(active.totalCount);
-          const def = allItems.items.find((r) => r.isDefault);
+          const typeFilter = this.applicationTypeFilter();
+          const filteredAllItems = typeFilter
+            ? allItems.items.filter((r) => r.applicationType === Number(typeFilter))
+            : allItems.items;
+          const filteredActiveItems = typeFilter
+            ? activeItems.items.filter((r) => r.applicationType === Number(typeFilter))
+            : activeItems.items;
+          const def = filteredAllItems.find((r) => r.isDefault);
           if (def) {
             const name = this.i18n.lang() === 'en' ? def.nameEn : def.nameAr;
             this.statDefaultLabel.set(`${name} (${def.rate}%)`);
           } else {
             this.statDefaultLabel.set(null);
           }
-          const rates = activeItems.items.map((r) => r.rate).filter((n) => Number.isFinite(n));
+          const rates = filteredActiveItems.map((r) => r.rate).filter((n) => Number.isFinite(n));
           if (rates.length) {
             const avg = rates.reduce((a, b) => a + b, 0) / rates.length;
             this.statAverage.set(Math.round(avg * 10) / 10);
@@ -283,6 +292,15 @@ export class TaxRateManagementComponent {
     this.listRequest.next();
   }
 
+  private buildStatsListQuery(overrides: { includeInactive?: boolean; pageSize?: number } = {}) {
+    return {
+      pageNumber: 1,
+      pageSize: overrides.pageSize ?? 1,
+      search: this.searchQuery() || null,
+      includeInactive: overrides.includeInactive ?? this.includeInactive(),
+    };
+  }
+
   private resolveListError(err: unknown): string {
     if (err instanceof ApiBusinessError) {
       return err.message;
@@ -304,18 +322,19 @@ export class TaxRateManagementComponent {
     this.searchDebounceId = setTimeout(() => {
       this.searchQuery.set(this.searchInput());
       this.pageIndex.set(0);
-      this.requestListLoad();
+      this.refreshData();
     }, 350);
   }
 
   protected onApplicationTypeChange(value: string): void {
     this.applicationTypeFilter.set(value);
+    this.refreshData();
   }
 
   protected onIncludeInactiveChange(checked: boolean): void {
     this.includeInactive.set(checked);
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected refresh(): void {

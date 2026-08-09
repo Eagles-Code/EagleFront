@@ -4,6 +4,7 @@ import { map } from 'rxjs';
 import type { Observable } from 'rxjs';
 import { unwrapApiResponse } from '../api/unwrap-api-response';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
+import { appendSummaryParams } from '../ui/management-summary.util';
 import { ApiBusinessError } from '../errors/api-business.error';
 import type {
   UserCreatePayload,
@@ -11,6 +12,7 @@ import type {
   UserUpdatePayload,
   UsersListQuery,
   UsersSummaryDto,
+  UsersSummaryQuery,
 } from '../models/users.model';
 import { normalizePagedUserListResult, normalizeUserListItem } from './users-dto-normalize';
 
@@ -89,9 +91,15 @@ export class UsersService {
   }
 
   /** `GET /api/users/summary` — requires `Core.User.View`. */
-  getSummary(): Observable<UsersSummaryDto> {
+  getSummary(query?: UsersSummaryQuery): Observable<UsersSummaryDto> {
+    let params = new HttpParams();
+    if (query) {
+      params = appendSummaryParams(params, {
+        Status: query.status?.trim(),
+      });
+    }
     return this.http
-      .get<ApiResponse<UsersSummaryDto>>('users/summary')
+      .get<ApiResponse<UsersSummaryDto>>('users/summary', { params })
       .pipe(map(unwrapApiResponse));
   }
 

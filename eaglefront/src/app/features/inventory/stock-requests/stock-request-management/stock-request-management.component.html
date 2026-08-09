@@ -1,4 +1,5 @@
-<div class="itm-page">    @if (hasViewPermission()) {
+<div class="itm-page">
+    @if (hasViewPermission()) {
     <header class="itm-masthead">
       <div class="itm-masthead__intro">
         <h1 class="itm-title">{{ 'stockRequestManagement.pageTitle' | translate }}</h1>
@@ -50,7 +51,7 @@
         </div>
         <div>
           <p class="itm-stat-card__label">{{ 'stockRequestManagement.statTotal' | translate }}</p>
-          <p class="itm-stat-card__value">{{ summary()?.totalRequests ?? totalCount() }}</p>
+          <p class="itm-stat-card__value">{{ summary() ? (summary()!.totalRequests ?? 0) : totalCount() }}</p>
           <p class="itm-stat-card__hint">
             {{ 'stockRequestManagement.statApproved' | translate }}: {{ summary()?.approvedCount ?? 0 }}
           </p>

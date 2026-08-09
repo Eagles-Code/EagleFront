@@ -78,6 +78,11 @@ export interface InventoryCountSessionsListQuery {
   status?: InventoryCountDocumentStatusValue | null;
 }
 
+export type InventoryCountSessionsSummaryQuery = Omit<
+  InventoryCountSessionsListQuery,
+  'pageNumber' | 'pageSize'
+>;
+
 export interface InventoryCountSessionCreatePayload {
   branchPublicId: string;
   warehousePublicId: string;

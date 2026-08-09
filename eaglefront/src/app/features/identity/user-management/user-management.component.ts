@@ -20,6 +20,7 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { RoleSummary } from '../../../core/models/identity.model';
 import type { UsersSummaryDto } from '../../../core/models/users.model';
+import type { UsersSummaryQuery } from '../../../core/models/users.model';
 import { UsersService } from '../../../core/users/users.service';
 import {
   mapUserListItemToRow,
@@ -54,7 +55,8 @@ export class UserManagementComponent {
   protected readonly statusFilter = signal<'all' | UserAccountStatus>('all');
   protected readonly pageIndex = signal(0);
 
-  protected readonly loading = signal(false);  protected readonly rows = signal<UserManagementRow[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly rows = signal<UserManagementRow[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly summary = signal<UsersSummaryDto | null>(null);
@@ -73,7 +75,8 @@ export class UserManagementComponent {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);          const q = usersListQueryFromFilters({
+          this.loading.set(true);
+          const q = usersListQueryFromFilters({
             pageNumber: this.pageIndex() + 1,
             pageSize: this.pageSize,
             search: this.searchQuery(),
@@ -241,12 +244,22 @@ export class UserManagementComponent {
     this.requestListLoad();
   }
 
+  private buildSummaryQuery(): UsersSummaryQuery {
+    const q = usersListQueryFromFilters({
+      pageNumber: 1,
+      pageSize: 1,
+      search: '',
+      status: this.statusFilter(),
+    });
+    return { status: q.status ?? null };
+  }
+
   private loadSummary(): void {
     if (!this.hasViewPermission()) {
       return;
     }
     this.summarySub?.unsubscribe();
-    this.summarySub = this.usersApi.getSummary().subscribe({
+    this.summarySub = this.usersApi.getSummary(this.buildSummaryQuery()).subscribe({
       next: (s) => this.summary.set(s),
       error: () => this.summary.set(null),
     });
@@ -284,14 +297,14 @@ export class UserManagementComponent {
     this.searchDebounceId = setTimeout(() => {
       this.searchQuery.set(this.searchInput());
       this.pageIndex.set(0);
-      this.requestListLoad();
+      this.refreshData();
     }, 350);
   }
 
   protected onStatusChange(value: string): void {
     this.statusFilter.set(value === 'all' ? 'all' : (value as UserAccountStatus));
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected refresh(): void {

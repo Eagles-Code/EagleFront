@@ -32,6 +32,8 @@ export interface HrRequestListQuery {
   search?: string | null;
 }
 
+export type HrRequestsSummaryQuery = Omit<HrRequestListQuery, 'pageNumber' | 'pageSize'>;
+
 export interface HrRequestCreatePayload {
   requestType: HrRequestType;
   employeePublicId: string;

@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { unwrapApiResponse } from '../api/unwrap-api-response';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
+import { appendSummaryParams } from '../ui/management-summary.util';
 import {
   normalizeMaintenanceWorkOrderDetail,
   normalizeMaintenanceWorkOrderSummary,
@@ -83,6 +84,7 @@ import type {
   OpenMaintenanceWorkOrderBySerialDto,
   PatchMaintenanceWorkOrderTeardownLogLinePayload,
   SerialInventoryTimelineItemDto,
+  MaintenanceWorkOrdersSummaryQuery,
 } from './maintenance-work-order.model';
 
 @Injectable({ providedIn: 'root' })
@@ -106,9 +108,18 @@ export class MaintenanceWorkOrdersService {
     );
   }
 
-  getSummary(branchPublicId?: string): Observable<MaintenanceWorkOrderSummaryDto> {
+  getSummary(query?: MaintenanceWorkOrdersSummaryQuery): Observable<MaintenanceWorkOrderSummaryDto> {
     let params = new HttpParams();
-    if (branchPublicId) params = params.set('BranchPublicId', branchPublicId);
+    if (query) {
+      params = appendSummaryParams(params, {
+        Search: query.search?.trim(),
+        BranchPublicId: query.branchPublicId?.trim(),
+        WarehousePublicId: query.warehousePublicId?.trim(),
+        CustomerPartnerPublicId: query.customerPartnerPublicId?.trim(),
+        Status: query.status,
+        SerialNo: query.serialNo?.trim(),
+      });
+    }
     return this.http.get<ApiResponse<unknown>>(`${this.base}/summary`, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizeMaintenanceWorkOrderSummary(raw)),

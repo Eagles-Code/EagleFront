@@ -4,6 +4,7 @@ import { Observable, map } from 'rxjs';
 import { unwrapApiResponse } from '../api/unwrap-api-response';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
 import { extractCreatedPublicId } from '../warehouses/warehouse-dto-normalize';
+import { appendSummaryParams } from '../ui/management-summary.util';
 import type {
   InventoryTransferCreatePayload,
   InventoryTransferDetailDto,
@@ -14,6 +15,7 @@ import type {
   InventoryTransferUpdatePayload,
   InventoryTransfersListQuery,
   InventoryTransfersSummaryDto,
+  InventoryTransfersSummaryQuery,
 } from './inventory-transfer.model';
 import {
   normalizeInventoryTransferDetail,
@@ -111,8 +113,18 @@ export class InventoryTransfersService {
     );
   }
 
-  getSummary(): Observable<InventoryTransfersSummaryDto> {
-    return this.http.get<ApiResponse<unknown>>('inventory/transfers/summary').pipe(
+  getSummary(query?: InventoryTransfersSummaryQuery): Observable<InventoryTransfersSummaryDto> {
+    let params = new HttpParams();
+    if (query) {
+      params = appendSummaryParams(params, {
+        WarehousePublicId: query.warehousePublicId?.trim(),
+        Status: query.status,
+        FromUtc: query.fromUtc?.trim(),
+        ToUtc: query.toUtc?.trim(),
+        Search: query.search?.trim(),
+      });
+    }
+    return this.http.get<ApiResponse<unknown>>('inventory/transfers/summary', { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizeInventoryTransfersSummary(raw)),
     );

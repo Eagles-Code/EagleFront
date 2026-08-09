@@ -258,6 +258,7 @@ export function normalizePurchaseRequestsSummary(raw: unknown): PurchaseRequests
   return {
     totalRequests: num(o, 'totalRequests', 'TotalRequests', 0),
     monthlyPurchaseValue: num(o, 'monthlyPurchaseValue', 'MonthlyPurchaseValue', 0),
+    totalValue: num(o, 'totalValue', 'TotalValue', 0),
     pendingApprovalCount: num(o, 'pendingApprovalCount', 'PendingApprovalCount', 0),
     completionRatePercent: num(o, 'completionRatePercent', 'CompletionRatePercent', 0),
   };

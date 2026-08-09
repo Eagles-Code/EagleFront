@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { unwrapApiResponse } from '../api/unwrap-api-response';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
+import { appendSummaryParams } from '../ui/management-summary.util';
 import { extractCreatedPublicId } from '../warehouses/warehouse-dto-normalize';
 import type {
   InventoryCountLineCreatePayload,
@@ -13,6 +14,7 @@ import type {
   InventoryCountSessionUpdatePayload,
   InventoryCountSessionsListQuery,
   InventoryCountSessionsSummaryDto,
+  InventoryCountSessionsSummaryQuery,
 } from './inventory-count-session.model';
 import {
   normalizeInventoryCountSessionDetail,
@@ -45,8 +47,16 @@ export class InventoryCountSessionsService {
     );
   }
 
-  getSummary(): Observable<InventoryCountSessionsSummaryDto> {
-    return this.http.get<ApiResponse<unknown>>('inventory/count-sessions/summary').pipe(
+  getSummary(query?: InventoryCountSessionsSummaryQuery): Observable<InventoryCountSessionsSummaryDto> {
+    let params = new HttpParams();
+    if (query) {
+      params = appendSummaryParams(params, {
+        WarehousePublicId: query.warehousePublicId?.trim(),
+        Status: query.status,
+        Search: query.search?.trim(),
+      });
+    }
+    return this.http.get<ApiResponse<unknown>>('inventory/count-sessions/summary', { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizeInventoryCountSessionsSummary(raw)),
     );

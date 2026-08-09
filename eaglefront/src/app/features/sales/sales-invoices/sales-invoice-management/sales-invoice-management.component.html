@@ -1,4 +1,5 @@
-<div class="sim-page">    @if (hasViewPermission()) {
+<div class="sim-page">
+    @if (hasViewPermission()) {
     <header class="sim-masthead">
       <div class="sim-masthead__intro">
         <h1 class="sim-title">{{ 'salesInvoiceManagement.pageTitle' | translate }}</h1>
@@ -46,7 +47,7 @@
         </div>
         <div>
           <p class="sim-stat-card__label">{{ 'salesInvoiceManagement.statTotal' | translate }}</p>
-          <p class="sim-stat-card__value">{{ summary()?.totalInvoices ?? totalCount() }}</p>
+          <p class="sim-stat-card__value">{{ summary() ? (summary()!.totalInvoices ?? 0) : totalCount() }}</p>
         </div>
       </article>
       <article class="sim-stat-card">
@@ -72,10 +73,12 @@
           <span class="material-symbols-outlined" translate="no">trending_up</span>
         </div>
         <div>
-          <p class="sim-stat-card__label">{{ 'salesInvoiceManagement.statMonthly' | translate }}</p>
+          <p class="sim-stat-card__label">{{
+            (hasDateFilter() ? 'salesInvoiceManagement.statFilteredTotal' : 'salesInvoiceManagement.statMonthly') | translate
+          }}</p>
           <p class="sim-stat-card__value">
             {{ formatSummaryMoney(summary()?.monthlySales ?? 0) }}
-            @if (summary()?.monthlyGrowthPercent != null) {
+            @if (!hasDateFilter() && summary()?.monthlyGrowthPercent != null && summary()!.monthlyGrowthPercent !== 0) {
               <small class="sim-growth">+{{ summary()!.monthlyGrowthPercent | number: '1.1-1' }}%</small>
             }
           </p>

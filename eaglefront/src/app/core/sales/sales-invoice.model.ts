@@ -177,6 +177,11 @@ export interface SalesInvoicesListQuery {
   toUtc?: string | null;
 }
 
+export type SalesInvoicesSummaryQuery = Omit<
+  SalesInvoicesListQuery,
+  'pageNumber' | 'pageSize' | 'search'
+>;
+
 /** Filters passed from the invoice list to detail prev/next navigation. */
 export interface SalesInvoiceNavigationQuery {
   branchPublicId?: string | null;

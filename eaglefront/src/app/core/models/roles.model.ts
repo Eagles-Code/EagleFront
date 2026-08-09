@@ -32,6 +32,8 @@ export interface RolesListQuery {
   includeInactive?: boolean;
 }
 
+export type RolesSummaryQuery = Pick<RolesListQuery, 'includeInactive'>;
+
 export interface RoleDetailPermissionDto {
   permissionPublicId: string;
   code: string;

@@ -12,7 +12,7 @@ import { authHasHrRequestCreate, authHasHrRequestEdit, authHasHrRequestView } fr
 import { authHasHrRequestApproveForType } from '../../../core/permissions/document-action-permissions';
 import { HrRequestsService } from '../../../core/hr/hr-requests.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
-import { HR_REQUEST_STATUS, HR_REQUEST_TYPE, type HrRequestListItemDto, type HrRequestStatus, type HrRequestType } from '../../../core/models/hr-request.model';
+import { HR_REQUEST_STATUS, HR_REQUEST_TYPE, type HrRequestListItemDto, type HrRequestStatus, type HrRequestType, type HrRequestsSummaryQuery } from '../../../core/models/hr-request.model';
 import {
   formatHrRequestDate,
   hrRequestStatusBadgeClass,
@@ -43,7 +43,8 @@ export class HrRequestManagementComponent {
   private readonly refresh$ = new Subject<void>();
 
   protected readonly pageSize = 10;
-  protected readonly loading = signal(false);  protected readonly rows = signal<HrRequestListItemDto[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly rows = signal<HrRequestListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly pageIndex = signal(0);
@@ -98,7 +99,8 @@ export class HrRequestManagementComponent {
     this.refresh$
       .pipe(
         switchMap(() => {
-          this.loading.set(true);          return this.api
+          this.loading.set(true);
+          return this.api
             .list({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,
@@ -125,13 +127,21 @@ export class HrRequestManagementComponent {
       });
 
     afterNextRender(() => {
-      this.loadSummary();
       this.ensureUserThenLoad();
     });
   }
 
+  private buildSummaryQuery(): HrRequestsSummaryQuery {
+    const search = this.search().trim();
+    return {
+      requestType: this.toType(this.typeFilter()),
+      status: this.toStatus(this.statusFilter()),
+      search: search || undefined,
+    };
+  }
+
   private loadSummary(): void {
-    this.api.getSummary().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.getSummary(this.buildSummaryQuery()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (s) => this.summary.set(s),
     });
     const loadType = (type: HrRequestType, target: (n: number) => void) => {
@@ -257,6 +267,7 @@ export class HrRequestManagementComponent {
     if (!this.hasViewPermission()) {
       return;
     }
+    this.loadSummary();
     this.refresh$.next();
   }
 

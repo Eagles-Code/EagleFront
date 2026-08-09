@@ -164,27 +164,20 @@ export class ElectronicWalletManagementComponent {
           }
           this.statsLoading.set(true);
           return forkJoin({
-            active: this.banksApi.listPaged({
-              pageNumber: 1,
-              pageSize: 1,
-              includeInactive: false,
-            }),
-            sample: this.banksApi.listPaged({
-              pageNumber: 1,
-              pageSize: 100,
-              includeInactive: true,
-            }),
+            active: this.banksApi.listPaged(this.buildStatsListQuery({ includeInactive: false })),
+            sample: this.banksApi.listPaged({ ...this.buildStatsListQuery(), pageSize: 100 }),
+            total: this.banksApi.listPaged(this.buildStatsListQuery()),
             currencies: this.currencyLookup.getLookup().pipe(catchError(() => of([] as CodeLookupItem[]))),
           }).pipe(finalize(() => this.statsLoading.set(false)));
         }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: ({ active, sample, currencies }) => {
+        next: ({ active, sample, total, currencies }) => {
           this.currencies.set(currencies);
-          const items = sample.items ?? [];
-          this.statActive.set(active.totalCount);
-          this.statTotalRegistered.set(sample.totalCount);
+          const items = this.applyClientStatFilters(sample.items ?? []);
+          this.statActive.set(this.statusFilter() === 'inactive' ? 0 : active.totalCount);
+          this.statTotalRegistered.set(total.totalCount);
           this.statTotalBalance.set(items.reduce((sum, row) => sum + row.currentBalance, 0));
           const codes = [
             ...new Set(
@@ -343,21 +336,21 @@ export class ElectronicWalletManagementComponent {
     this.searchDebounceId = setTimeout(() => {
       this.searchQuery.set(this.searchInput());
       this.pageIndex.set(0);
-      this.requestListLoad();
+      this.refreshData();
     }, 350);
   }
 
   protected onCurrencyChange(value: string): void {
     this.currencyFilter.set(value);
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected onStatusChange(value: string): void {
     const v = value as WalletStatusFilter;
     this.statusFilter.set(v === 'active' || v === 'inactive' ? v : 'all');
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected refresh(): void {
@@ -441,6 +434,33 @@ export class ElectronicWalletManagementComponent {
       return;
     }
     this.statsRequest.next();
+  }
+
+  private listIncludeInactive(): boolean {
+    return this.statusFilter() !== 'active';
+  }
+
+  private buildStatsListQuery(overrides: { includeInactive?: boolean; pageSize?: number } = {}) {
+    return {
+      pageNumber: 1,
+      pageSize: overrides.pageSize ?? 1,
+      search: this.searchQuery() || null,
+      includeInactive: overrides.includeInactive ?? this.listIncludeInactive(),
+    };
+  }
+
+  private applyClientStatFilters(items: ElectronicWalletListItemDto[]): ElectronicWalletListItemDto[] {
+    let list = items;
+    if (this.statusFilter() === 'inactive') {
+      list = list.filter((r) => !r.isActive);
+    }
+    const currency = this.currencyFilter().trim();
+    if (currency) {
+      list = list.filter(
+        (r) => normalizeGuidString(r.currencyPublicId) === normalizeGuidString(currency),
+      );
+    }
+    return list;
   }
 
   private resolveWalletListError(err: unknown): string {

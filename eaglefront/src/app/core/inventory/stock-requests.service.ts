@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { unwrapApiResponse } from '../api/unwrap-api-response';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
+import { appendSummaryParams } from '../ui/management-summary.util';
 import {
   normalizePagedStockRequestResult,
   normalizeStockRequestDetail,
@@ -13,6 +14,7 @@ import type {
   StockRequestListItemDto,
   StockRequestsListQuery,
   StockRequestsSummaryDto,
+  StockRequestsSummaryQuery,
 } from './stock-request.model';
 
 export interface StockRequestLineInput {
@@ -47,8 +49,15 @@ export class StockRequestsService {
     );
   }
 
-  getSummary(): Observable<StockRequestsSummaryDto> {
-    return this.http.get<ApiResponse<unknown>>('inventory/stock-requests/summary').pipe(
+  getSummary(query?: StockRequestsSummaryQuery): Observable<StockRequestsSummaryDto> {
+    let params = new HttpParams();
+    if (query) {
+      params = appendSummaryParams(params, {
+        WarehousePublicId: query.warehousePublicId?.trim(),
+        Status: query.status,
+      });
+    }
+    return this.http.get<ApiResponse<unknown>>('inventory/stock-requests/summary', { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizeStockRequestsSummary(raw)),
     );

@@ -48,7 +48,8 @@ export class BrandManagementComponent {
   protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
-  protected readonly statsLoading = signal(false);  protected readonly rows = signal<BrandListItemDto[]>([]);
+  protected readonly statsLoading = signal(false);
+  protected readonly rows = signal<BrandListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
@@ -92,7 +93,8 @@ export class BrandManagementComponent {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);          return this.brandsApi
+          this.loading.set(true);
+          return this.brandsApi
             .listPaged({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,
@@ -125,8 +127,8 @@ export class BrandManagementComponent {
           }
           this.statsLoading.set(true);
           return forkJoin({
-            all: this.brandsApi.listPaged({ pageNumber: 1, pageSize: 1, includeInactive: true }),
-            active: this.brandsApi.listPaged({ pageNumber: 1, pageSize: 1, includeInactive: false }),
+            all: this.brandsApi.listPaged(this.buildStatsListQuery()),
+            active: this.brandsApi.listPaged(this.buildStatsListQuery({ includeInactive: false })),
           }).pipe(finalize(() => this.statsLoading.set(false)));
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -224,7 +226,7 @@ export class BrandManagementComponent {
     this.searchDebounceId = setTimeout(() => {
       this.searchQuery.set(this.searchInput());
       this.pageIndex.set(0);
-      this.requestListLoad();
+      this.refreshData();
     }, 350);
   }
 
@@ -292,6 +294,15 @@ export class BrandManagementComponent {
       return;
     }
     this.statsRequest.next();
+  }
+
+  private buildStatsListQuery(overrides: { includeInactive?: boolean } = {}) {
+    return {
+      pageNumber: 1,
+      pageSize: 1,
+      search: this.searchQuery() || null,
+      includeInactive: overrides.includeInactive ?? this.includeInactive(),
+    };
   }
 
   private resolveListError(err: unknown): string {

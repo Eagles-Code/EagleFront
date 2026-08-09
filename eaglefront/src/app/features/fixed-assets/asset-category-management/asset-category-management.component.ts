@@ -12,7 +12,7 @@ import { Component,
   signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { EMPTY, Subject, finalize, switchMap } from 'rxjs';
+import { EMPTY, Subject, forkJoin, finalize, switchMap } from 'rxjs';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AssetCategoriesService } from '../../../core/fixed-assets/asset-categories.service';
@@ -138,14 +138,18 @@ export class AssetCategoryManagementComponent extends BaseReportComponent {
       .pipe(
         switchMap(() => {
           if (!this.hasViewPermission()) return EMPTY;
-          return this.api.listPaged({ pageNumber: 1, pageSize: 500, includeInactive: true });
+          const search = this.appliedSearch() || null;
+          return forkJoin({
+            total: this.api.listPaged({ pageNumber: 1, pageSize: 1, search, includeInactive: true }),
+            sample: this.api.listPaged({ pageNumber: 1, pageSize: 500, search, includeInactive: true }),
+          });
         }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (res) => {
-          this.statsRows.set(res.items ?? []);
-          this.statsTotalCount.set(res.totalCount ?? res.items?.length ?? 0);
+        next: ({ total, sample }) => {
+          this.statsRows.set(sample.items ?? []);
+          this.statsTotalCount.set(total.totalCount ?? sample.items?.length ?? 0);
         },
         error: () => this.statsRows.set([]),
       });

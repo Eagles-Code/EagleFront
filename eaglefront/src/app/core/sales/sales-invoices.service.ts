@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, concatMap, from, map, of, toArray } from 'rxjs';
 import { unwrapApiResponse, unwrapVoidApiResponse } from '../api/unwrap-api-response';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
+import { appendSummaryParams } from '../ui/management-summary.util';
 import {
   normalizePagedSalesInvoiceResult,
   normalizeSalesInvoiceDetail,
@@ -19,6 +20,7 @@ import type {
   SalesInvoicePrintDto,
   SalesInvoicesListQuery,
   SalesInvoicesSummaryDto,
+  SalesInvoicesSummaryQuery,
 } from './sales-invoice.model';
 
 @Injectable({ providedIn: 'root' })
@@ -42,8 +44,18 @@ export class SalesInvoicesService {
     );
   }
 
-  getSummary(): Observable<SalesInvoicesSummaryDto> {
-    return this.http.get<ApiResponse<unknown>>(`${this.base}/summary`).pipe(
+  getSummary(query?: SalesInvoicesSummaryQuery): Observable<SalesInvoicesSummaryDto> {
+    let params = new HttpParams();
+    if (query) {
+      params = appendSummaryParams(params, {
+        BranchPublicId: query.branchPublicId?.trim(),
+        Status: query.status,
+        PaymentStatus: query.paymentStatus,
+        FromUtc: query.fromUtc?.trim(),
+        ToUtc: query.toUtc?.trim(),
+      });
+    }
+    return this.http.get<ApiResponse<unknown>>(`${this.base}/summary`, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizeSalesInvoicesSummary(raw)),
     );

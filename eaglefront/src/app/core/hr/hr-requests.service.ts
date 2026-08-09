@@ -4,12 +4,14 @@ import { Observable, map } from 'rxjs';
 import { extractApiList, unwrapApiResponse } from '../api/unwrap-api-response';
 import { ApiBusinessError } from '../errors/api-business.error';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
+import { appendSummaryParams } from '../ui/management-summary.util';
 import type {
   HrRequestAttachmentDto,
   HrRequestCreatePayload,
   HrRequestDetailDto,
   HrRequestListItemDto,
   HrRequestListQuery,
+  HrRequestsSummaryQuery,
 } from '../models/hr-request.model';
 
 function s(raw: unknown, ...keys: string[]): string {
@@ -179,10 +181,16 @@ export class HrRequestsService {
     return this.http.get<ApiResponse<unknown>>(this.base, { params }).pipe(map(unwrapApiResponse), map(normalizePaged));
   }
 
-  getSummary(requestType?: number, employeePublicId?: string): Observable<HrRequestsSummaryDto> {
+  getSummary(query?: HrRequestsSummaryQuery): Observable<HrRequestsSummaryDto> {
     let params = new HttpParams();
-    if (requestType) params = params.set('requestType', String(requestType));
-    if (employeePublicId?.trim()) params = params.set('employeePublicId', employeePublicId.trim());
+    if (query) {
+      params = appendSummaryParams(params, {
+        RequestType: query.requestType,
+        Status: query.status,
+        EmployeePublicId: query.employeePublicId?.trim(),
+        Search: query.search?.trim(),
+      });
+    }
     return this.http
       .get<ApiResponse<unknown>>(`${this.base}/summary`, { params })
       .pipe(map(unwrapApiResponse), map(normalizeSummary));

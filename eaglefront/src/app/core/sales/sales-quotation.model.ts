@@ -104,6 +104,7 @@ export interface SalesQuotationsSummaryDto {
   totalCount: number;
   pendingCount: number;
   expiredCount: number;
+  totalValue: number;
 }
 
 export interface SalesQuotationsListQuery {
@@ -116,6 +117,11 @@ export interface SalesQuotationsListQuery {
   fromUtc?: string | null;
   toUtc?: string | null;
 }
+
+export type SalesQuotationsSummaryQuery = Omit<
+  SalesQuotationsListQuery,
+  'pageNumber' | 'pageSize' | 'search'
+>;
 
 export interface SalesQuotationLineTaxInput {
   taxRatePublicId: string;

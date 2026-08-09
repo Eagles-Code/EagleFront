@@ -29,7 +29,7 @@
         </div>
         <div>
           <p class="pim-stat-card__label">{{ 'purchaseInvoiceManagement.statTotalInvoices' | translate }}</p>
-          <p class="pim-stat-card__value">{{ summary()?.totalInvoices ?? totalCount() }}</p>
+          <p class="pim-stat-card__value">{{ summary() ? (summary()!.totalInvoices ?? 0) : totalCount() }}</p>
         </div>
       </article>
 

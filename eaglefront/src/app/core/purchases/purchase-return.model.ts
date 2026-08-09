@@ -121,6 +121,11 @@ export interface PurchaseReturnsListQuery {
   toUtc?: string;
 }
 
+export type PurchaseReturnsSummaryQuery = Omit<
+  PurchaseReturnsListQuery,
+  'pageNumber' | 'pageSize' | 'search'
+>;
+
 export interface PurchaseReturnDraftLinePayload {
   productPublicId: string;
   productVariantPublicId?: string | null;

@@ -172,30 +172,39 @@ export class ProductionOrderManagementComponent {
             return EMPTY;
           }
           this.statsLoading.set(true);
-          const branchId = this.branchFilter().trim() || null;
-          return forkJoin({
-            all: this.api.listPaged({ pageNumber: 1, pageSize: 1, branchPublicId: branchId }),
-            draft: this.api.listPaged({
-              pageNumber: 1,
-              pageSize: 1,
-              branchPublicId: branchId,
-              status: ProductionOrderStatus.Draft,
-            }),
-            inProgress: this.api.listPaged({
-              pageNumber: 1,
-              pageSize: 1,
-              branchPublicId: branchId,
-              status: ProductionOrderStatus.InProgress,
-            }),
-          }).pipe(finalize(() => this.statsLoading.set(false)));
+          const appliedStatus = this.parseStatusFilter();
+          const statsQueries: {
+            all?: ReturnType<ProductionOrdersService['listPaged']>;
+            draft?: ReturnType<ProductionOrdersService['listPaged']>;
+            inProgress?: ReturnType<ProductionOrdersService['listPaged']>;
+          } = {};
+          if (appliedStatus === null || appliedStatus === ProductionOrderStatus.Draft) {
+            statsQueries.draft = this.api.listPaged(
+              this.buildStatsListQuery(ProductionOrderStatus.Draft),
+            );
+          }
+          if (appliedStatus === null || appliedStatus === ProductionOrderStatus.InProgress) {
+            statsQueries.inProgress = this.api.listPaged(
+              this.buildStatsListQuery(ProductionOrderStatus.InProgress),
+            );
+          }
+          statsQueries.all = this.api.listPaged(this.buildStatsListQuery());
+          if (!statsQueries.draft && !statsQueries.inProgress && !statsQueries.all) {
+            this.statTotal.set(0);
+            this.statDraft.set(0);
+            this.statInProgress.set(0);
+            this.statsLoading.set(false);
+            return EMPTY;
+          }
+          return forkJoin(statsQueries).pipe(finalize(() => this.statsLoading.set(false)));
         }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: ({ all, draft, inProgress }) => {
-          this.statTotal.set(all.totalCount);
-          this.statDraft.set(draft.totalCount);
-          this.statInProgress.set(inProgress.totalCount);
+        next: (counts) => {
+          this.statTotal.set(counts.all?.totalCount ?? 0);
+          this.statDraft.set(counts.draft?.totalCount ?? 0);
+          this.statInProgress.set(counts.inProgress?.totalCount ?? 0);
         },
         error: () => {
           this.statTotal.set(null);
@@ -333,7 +342,7 @@ export class ProductionOrderManagementComponent {
     this.searchDebounceId = setTimeout(() => {
       this.searchQuery.set(this.searchInput());
       this.pageIndex.set(0);
-      this.requestListLoad();
+      this.refreshData();
     }, 350);
   }
 
@@ -468,6 +477,19 @@ export class ProductionOrderManagementComponent {
       return;
     }
     this.statsRequest.next();
+  }
+
+  private buildStatsListQuery(statusOverride?: ProductionOrderStatusValue) {
+    return {
+      pageNumber: 1,
+      pageSize: 1,
+      search: this.searchQuery() || null,
+      branchPublicId: this.branchFilter().trim() || null,
+      productPublicId: this.productFilter().trim() || null,
+      status: statusOverride ?? this.parseStatusFilter(),
+      fromDate: this.fromDateFilter().trim() || null,
+      toDate: this.toDateFilter().trim() || null,
+    };
   }
 
   private resolveListError(err: unknown): string {

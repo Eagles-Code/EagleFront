@@ -122,6 +122,11 @@ export interface PurchaseOrdersListQuery {
   availableForGoodsReceipt?: boolean;
 }
 
+export type PurchaseOrdersSummaryQuery = Omit<
+  PurchaseOrdersListQuery,
+  'pageNumber' | 'pageSize' | 'search' | 'availableForInvoiceLink' | 'forInvoicePublicId' | 'availableForGoodsReceipt'
+>;
+
 export interface PurchaseOrderLineInput {
   productPublicId: string;
   productVariantPublicId?: string | null;

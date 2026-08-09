@@ -157,14 +157,7 @@ export class ReorderingRuleManagementComponent {
             return EMPTY;
           }
           this.statsLoading.set(true);
-          const productId = this.productFilter().trim();
-          const warehouseId = this.warehouseFilter().trim();
-          const base = {
-            pageNumber: 1,
-            pageSize: 1,
-            productPublicId: productId || null,
-            warehousePublicId: warehouseId || null,
-          };
+          const base = this.buildStatsListQuery();
           return forkJoin({
             all: this.rulesApi.listPaged({ ...base, includeInactive: true }),
             active: this.rulesApi.listPaged({ ...base, includeInactive: false }),
@@ -273,7 +266,7 @@ export class ReorderingRuleManagementComponent {
     this.searchDebounceId = setTimeout(() => {
       this.searchQuery.set(this.searchInput());
       this.pageIndex.set(0);
-      this.requestListLoad();
+      this.refreshData();
     }, 350);
   }
 
@@ -365,6 +358,18 @@ export class ReorderingRuleManagementComponent {
       return;
     }
     this.statsRequest.next();
+  }
+
+  private buildStatsListQuery() {
+    const productId = this.productFilter().trim();
+    const warehouseId = this.warehouseFilter().trim();
+    return {
+      pageNumber: 1,
+      pageSize: 1,
+      search: this.searchQuery() || null,
+      productPublicId: productId || null,
+      warehousePublicId: warehouseId || null,
+    };
   }
 
   private resolveListError(err: unknown): string {

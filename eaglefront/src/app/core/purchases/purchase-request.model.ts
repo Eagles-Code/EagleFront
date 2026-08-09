@@ -145,6 +145,7 @@ export interface PurchaseRequestDetailDto {
 export interface PurchaseRequestsSummaryDto {
   totalRequests: number;
   monthlyPurchaseValue: number;
+  totalValue: number;
   pendingApprovalCount: number;
   completionRatePercent: number;
 }
@@ -160,6 +161,11 @@ export interface PurchaseRequestsListQuery {
   toUtc?: string | null;
   eligibleForOrder?: boolean | null;
 }
+
+export type PurchaseRequestsSummaryQuery = Omit<
+  PurchaseRequestsListQuery,
+  'pageNumber' | 'pageSize' | 'search' | 'eligibleForOrder'
+>;
 
 export interface PurchaseRequestLineInput {
   productPublicId: string;

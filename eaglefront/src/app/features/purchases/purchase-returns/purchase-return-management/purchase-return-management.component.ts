@@ -34,6 +34,8 @@ import { mapListRowsToDocument } from '../../../../core/print-export/mappers/lis
 import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
 import { BaseReportComponent } from '../../../../core/reporting/base-report.component';
+import { dateRangeToUtc } from '../../../../core/ui/management-summary.util';
+import type { PurchaseReturnsSummaryQuery } from '../../../../core/purchases/purchase-return.model';
 import { buildPurchaseReturnPrintDocument } from '../purchase-return-print.util';
 import {
   PURCHASE_RETURN_STATUS_FILTERS,
@@ -385,23 +387,24 @@ export class PurchaseReturnManagementComponent extends BaseReportComponent {
     });
   }
 
+  private buildSummaryQuery(): PurchaseReturnsSummaryQuery {
+    const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
+    return {
+      supplierPartnerPublicId: this.appliedSupplierId() || undefined,
+      status: listQueryFromReturnStatusFilter(this.appliedStatusFilter()) ?? undefined,
+      fromUtc: fromUtc ?? undefined,
+      toUtc: toUtc ?? undefined,
+    };
+  }
+
   private refreshSummary(): void {
     this.api
-      .getSummary({
-        supplierPartnerPublicId: this.appliedSupplierId() || undefined,
-        fromUtc: this.appliedFromDate() ? `${this.appliedFromDate()}T00:00:00Z` : undefined,
-        toUtc: this.appliedToDate() ? `${this.appliedToDate()}T23:59:59Z` : undefined,
-      })
+      .getSummary(this.buildSummaryQuery())
       .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
       .subscribe((summary) => this.summary.set(summary));
   }
 
   private ensureUserThenLoad(): void {
-    this.api
-      .getSummary()
-      .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
-      .subscribe((summary) => this.summary.set(summary));
-
     const u = this.auth.user();
     if (u?.permissions?.length) {
       this.requestLoad();

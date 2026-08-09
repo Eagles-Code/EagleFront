@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { unwrapApiResponse } from '../api/unwrap-api-response';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
+import { appendSummaryParams } from '../ui/management-summary.util';
 import {
   normalizePagedSalesReturnResult,
   normalizeSalesReturnDetail,
@@ -19,6 +20,7 @@ import type {
   SalesReturnPrintDto,
   SalesReturnsListQuery,
   SalesReturnsSummaryDto,
+  SalesReturnsSummaryQuery,
 } from './sales-return.model';
 
 @Injectable({ providedIn: 'root' })
@@ -44,19 +46,17 @@ export class SalesReturnsService {
     );
   }
 
-  getSummary(query?: {
-    branchPublicId?: string;
-    customerPartnerPublicId?: string;
-    fromUtc?: string;
-    toUtc?: string;
-  }): Observable<SalesReturnsSummaryDto> {
+  getSummary(query?: SalesReturnsSummaryQuery): Observable<SalesReturnsSummaryDto> {
     let params = new HttpParams();
-    if (query?.branchPublicId?.trim()) params = params.set('BranchPublicId', query.branchPublicId.trim());
-    if (query?.customerPartnerPublicId?.trim()) {
-      params = params.set('CustomerPartnerPublicId', query.customerPartnerPublicId.trim());
+    if (query) {
+      params = appendSummaryParams(params, {
+        BranchPublicId: query.branchPublicId?.trim(),
+        CustomerPartnerPublicId: query.customerPartnerPublicId?.trim(),
+        Status: query.status,
+        FromUtc: query.fromUtc?.trim(),
+        ToUtc: query.toUtc?.trim(),
+      });
     }
-    if (query?.fromUtc?.trim()) params = params.set('FromUtc', query.fromUtc.trim());
-    if (query?.toUtc?.trim()) params = params.set('ToUtc', query.toUtc.trim());
     return this.http.get<ApiResponse<unknown>>(`${this.base}/summary`, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizeSalesReturnsSummary(raw)),

@@ -154,27 +154,30 @@ export class JournalEntryManagementComponent {
             return EMPTY;
           }
           this.statsLoading.set(true);
-          return forkJoin({
-            drafts: this.journalApi.listPaged({
-              pageNumber: 1,
-              pageSize: 1,
-              branchPublicId: branchId,
-              status: JournalEntryStatus.Draft,
-            }),
-            posted: this.journalApi.listPaged({
-              pageNumber: 1,
-              pageSize: 1,
-              branchPublicId: branchId,
-              status: JournalEntryStatus.Posted,
-            }),
-          }).pipe(finalize(() => this.statsLoading.set(false)));
+          const appliedStatus = this.appliedStatus();
+          const statsQueries: {
+            drafts?: ReturnType<JournalEntriesService['listPaged']>;
+            posted?: ReturnType<JournalEntriesService['listPaged']>;
+          } = {};
+          if (appliedStatus === '' || appliedStatus === JournalEntryStatus.Draft) {
+            statsQueries.drafts = this.journalApi.listPaged(this.buildStatsListQuery(branchId, JournalEntryStatus.Draft));
+          }
+          if (appliedStatus === '' || appliedStatus === JournalEntryStatus.Posted) {
+            statsQueries.posted = this.journalApi.listPaged(this.buildStatsListQuery(branchId, JournalEntryStatus.Posted));
+          }
+          if (!statsQueries.drafts && !statsQueries.posted) {
+            this.draftCount.set(0);
+            this.postedCount.set(0);
+            return EMPTY;
+          }
+          return forkJoin(statsQueries).pipe(finalize(() => this.statsLoading.set(false)));
         }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: ({ drafts, posted }) => {
-          this.draftCount.set(drafts.totalCount);
-          this.postedCount.set(posted.totalCount);
+        next: (counts) => {
+          this.draftCount.set(counts.drafts?.totalCount ?? 0);
+          this.postedCount.set(counts.posted?.totalCount ?? 0);
         },
         error: () => {
           this.draftCount.set(0);
@@ -391,6 +394,17 @@ export class JournalEntryManagementComponent {
       return applied;
     }
     return this.tokenStore.getBranchPublicId()?.trim() ?? '';
+  }
+
+  private buildStatsListQuery(branchPublicId: string, status: JournalEntryStatus) {
+    return {
+      pageNumber: 1,
+      pageSize: 1,
+      branchPublicId,
+      status,
+      fromDate: this.appliedFrom() || undefined,
+      toDate: this.appliedTo() || undefined,
+    };
   }
 
   private ensureUserThenLoad(): void {

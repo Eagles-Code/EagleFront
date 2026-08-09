@@ -184,7 +184,7 @@ export class ProductManagementComponent {
           }
           this.statsLoading.set(true);
           return forkJoin({
-            products: this.productsApi.listPaged({ pageNumber: 1, pageSize: 1, includeInactive: true }),
+            products: this.productsApi.listPaged(this.buildStatsListQuery()),
             categories: this.categoriesApi.lookup({ includeInactive: false }),
           }).pipe(finalize(() => this.statsLoading.set(false)));
         }),
@@ -357,7 +357,7 @@ export class ProductManagementComponent {
     this.searchDebounceId = setTimeout(() => {
       this.searchQuery.set(this.searchInput());
       this.pageIndex.set(0);
-      this.requestListLoad();
+      this.refreshData();
     }, 350);
   }
 
@@ -370,19 +370,19 @@ export class ProductManagementComponent {
   protected onCategoryFilterChange(value: string): void {
     this.categoryFilter.set(value);
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected onBrandFilterChange(value: string): void {
     this.brandFilter.set(value);
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected onProductTypeFilterChange(value: string): void {
     this.productTypeFilter.set(value === '' ? '' : (Number(value) as ProductTypeValue));
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected refresh(): void {
@@ -483,6 +483,18 @@ export class ProductManagementComponent {
       return;
     }
     this.statsRequest.next();
+  }
+
+  private buildStatsListQuery() {
+    return {
+      pageNumber: 1,
+      pageSize: 1,
+      search: this.searchQuery() || null,
+      includeInactive: this.includeInactive(),
+      categoryPublicId: this.categoryFilter() || null,
+      includeSubcategoriesOfCategory: true,
+      brandPublicId: this.brandFilter() || null,
+    };
   }
 
   private resolveListError(err: unknown): string {

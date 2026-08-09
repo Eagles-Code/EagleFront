@@ -29,7 +29,7 @@
         </div>
         <div>
           <p class="prm-stat-card__label">{{ 'purchaseReturnManagement.statTotal' | translate }}</p>
-          <p class="prm-stat-card__value">{{ summary()?.totalCount ?? totalCount() }}</p>
+          <p class="prm-stat-card__value">{{ summary() ? (summary()!.totalCount ?? 0) : totalCount() }}</p>
         </div>
       </article>
       <article class="prm-stat-card">

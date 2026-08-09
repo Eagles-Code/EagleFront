@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
-import { catchError, finalize, switchMap } from 'rxjs/operators';
+import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
@@ -55,7 +55,8 @@ export class WarehouseManagementComponent {
   protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
-  protected readonly statsLoading = signal(false);  protected readonly rows = signal<WarehouseListItemDto[]>([]);
+  protected readonly statsLoading = signal(false);
+  protected readonly rows = signal<WarehouseListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
@@ -142,7 +143,8 @@ export class WarehouseManagementComponent {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);          const branch = this.branchFilter().trim();
+          this.loading.set(true);
+          const branch = this.branchFilter().trim();
           if (branch) {
             return this.warehousesApi
               .listByBranchLookup({
@@ -196,22 +198,34 @@ export class WarehouseManagementComponent {
             return EMPTY;
           }
           this.statsLoading.set(true);
+          const branch = this.branchFilter().trim();
+          if (branch) {
+            return forkJoin({
+              branchItems: this.warehousesApi
+                .listByBranchLookup({
+                  branchPublicId: branch,
+                  includeInactive: this.includeInactive(),
+                })
+                .pipe(catchError(() => of([] as WarehouseListItemDto[]))),
+              branchList: this.branchLookup.getLookup().pipe(catchError(() => of([] as BranchLookupItem[]))),
+            }).pipe(
+              map(({ branchItems, branchList }) => {
+                const filtered = this.filterWarehouseStatsItems(branchItems);
+                const active = filtered.filter((r) => r.isActive);
+                return {
+                  all: { totalCount: filtered.length },
+                  active: { totalCount: active.length },
+                  sample: { items: filtered },
+                  branchList,
+                };
+              }),
+              finalize(() => this.statsLoading.set(false)),
+            );
+          }
           return forkJoin({
-            all: this.warehousesApi.listPaged({
-              pageNumber: 1,
-              pageSize: 1,
-              includeInactive: true,
-            }),
-            active: this.warehousesApi.listPaged({
-              pageNumber: 1,
-              pageSize: 1,
-              includeInactive: false,
-            }),
-            sample: this.warehousesApi.listPaged({
-              pageNumber: 1,
-              pageSize: 100,
-              includeInactive: true,
-            }),
+            all: this.warehousesApi.listPaged(this.buildStatsListQuery()),
+            active: this.warehousesApi.listPaged(this.buildStatsListQuery({ includeInactive: false })),
+            sample: this.warehousesApi.listPaged({ ...this.buildStatsListQuery(), pageSize: 100 }),
             branchList: this.branchLookup.getLookup().pipe(catchError(() => of([] as BranchLookupItem[]))),
           }).pipe(finalize(() => this.statsLoading.set(false)));
         }),
@@ -335,20 +349,20 @@ export class WarehouseManagementComponent {
     this.searchDebounceId = setTimeout(() => {
       this.searchQuery.set(this.searchInput());
       this.pageIndex.set(0);
-      this.requestListLoad();
+      this.refreshData();
     }, 350);
   }
 
   protected onBranchChange(value: string): void {
     this.branchFilter.set(value);
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected onIncludeInactiveChange(checked: boolean): void {
     this.includeInactive.set(checked);
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected refresh(): void {
@@ -445,6 +459,30 @@ export class WarehouseManagementComponent {
       return;
     }
     this.statsRequest.next();
+  }
+
+  private buildStatsListQuery(overrides: { includeInactive?: boolean; pageSize?: number } = {}) {
+    return {
+      pageNumber: 1,
+      pageSize: overrides.pageSize ?? 1,
+      search: this.searchQuery() || null,
+      includeInactive: overrides.includeInactive ?? this.includeInactive(),
+    };
+  }
+
+  private filterWarehouseStatsItems(items: WarehouseListItemDto[]): WarehouseListItemDto[] {
+    let list = items;
+    if (!this.includeInactive()) {
+      list = list.filter((r) => r.isActive);
+    }
+    const q = this.searchQuery().trim().toLowerCase();
+    if (!q) {
+      return list;
+    }
+    return list.filter((r) => {
+      const name = `${r.nameAr} ${r.nameEn} ${r.code}`.toLowerCase();
+      return name.includes(q);
+    });
   }
 
   private resolveListError(err: unknown): string {

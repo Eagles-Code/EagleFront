@@ -38,6 +38,8 @@ export interface UsersListQuery {
   rolePublicId?: string | null;
 }
 
+export type UsersSummaryQuery = Pick<UsersListQuery, 'status'>;
+
 /** `PUT users/{publicId}` — see Eagle `UpdateUserBody`. */
 export interface UserUpdatePayload {
   userName: string;

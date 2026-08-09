@@ -20,6 +20,7 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { RoleListItemDto } from '../../../core/models/roles.model';
 import type { RolesSummaryDto } from '../../../core/models/roles.model';
+import type { RolesSummaryQuery } from '../../../core/models/roles.model';
 import { RolesService } from '../../../core/roles/roles.service';
 
 @Component({
@@ -48,7 +49,8 @@ export class RoleManagementComponent {
   protected readonly statusFilter = signal<'all' | 'active' | 'inactive'>('all');
   protected readonly pageIndex = signal(0);
 
-  protected readonly loading = signal(false);  protected readonly rows = signal<RoleListItemDto[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly rows = signal<RoleListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly summary = signal<RolesSummaryDto | null>(null);
@@ -67,7 +69,8 @@ export class RoleManagementComponent {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);          const st = this.statusFilter();
+          this.loading.set(true);
+          const st = this.statusFilter();
           const includeInactive = st !== 'active';
           return this.rolesApi
             .listPaged({
@@ -216,12 +219,17 @@ export class RoleManagementComponent {
     this.requestListLoad();
   }
 
+  private buildSummaryQuery(): RolesSummaryQuery {
+    const st = this.statusFilter();
+    return { includeInactive: st !== 'active' };
+  }
+
   private loadSummary(): void {
     if (!this.hasViewPermission()) {
       return;
     }
     this.summarySub?.unsubscribe();
-    this.summarySub = this.rolesApi.getSummary().subscribe({
+    this.summarySub = this.rolesApi.getSummary(this.buildSummaryQuery()).subscribe({
       next: (s) => this.summary.set(s),
       error: () => this.summary.set(null),
     });
@@ -259,14 +267,14 @@ export class RoleManagementComponent {
     this.searchDebounceId = setTimeout(() => {
       this.searchQuery.set(this.searchInput());
       this.pageIndex.set(0);
-      this.requestListLoad();
+      this.refreshData();
     }, 350);
   }
 
   protected onStatusChange(value: string): void {
     this.statusFilter.set(value === 'all' ? 'all' : value === 'active' ? 'active' : 'inactive');
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected refresh(): void {

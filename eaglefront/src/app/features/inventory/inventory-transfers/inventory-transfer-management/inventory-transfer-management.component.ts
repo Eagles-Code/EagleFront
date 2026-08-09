@@ -13,7 +13,7 @@ import { ChangeDetectionStrategy,
   signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { EMPTY, Subject, forkJoin, of } from 'rxjs';
+import { EMPTY, Subject, of } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ApiBusinessError } from '../../../../core/errors/api-business.error';
@@ -37,6 +37,7 @@ import { inventoryTransferFulfillmentStatusBadgeClass } from '../../../../core/i
 import { InventoryTransfersService } from '../../../../core/inventory/inventory-transfers.service';
 import type { WarehouseLookupItem } from '../../../../core/models/warehouse.model';
 import { WarehousesService } from '../../../../core/warehouses/warehouses.service';
+import type { InventoryTransfersSummaryQuery } from '../../../../core/inventory/inventory-transfer.model';
 
 @Component({
   selector: 'app-inventory-transfer-management',
@@ -66,7 +67,8 @@ export class InventoryTransferManagementComponent extends BaseReportComponent {
 
   protected readonly pageSize = 10;
   protected readonly pageIndex = signal(0);
-  protected readonly loading = signal(false);  protected readonly rows = signal<InventoryTransferListItemDto[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly rows = signal<InventoryTransferListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly summary = signal<InventoryTransfersSummaryDto | null>(null);
@@ -127,7 +129,8 @@ export class InventoryTransferManagementComponent extends BaseReportComponent {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);          return this.transfersApi
+          this.loading.set(true);
+          return this.transfersApi
             .listPaged({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,
@@ -283,16 +286,25 @@ export class InventoryTransferManagementComponent extends BaseReportComponent {
     });
   }
 
+  private buildSummaryQuery(): InventoryTransfersSummaryQuery {
+    return {
+      warehousePublicId: this.appliedWarehouseId() || null,
+      status: this.appliedStatus(),
+    };
+  }
+
+  private refreshSummary(): void {
+    this.transfersApi
+      .getSummary(this.buildSummaryQuery())
+      .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
+      .subscribe((summary) => this.summary.set(summary));
+  }
+
   private ensureUserThenLoad(): void {
-    forkJoin({
-      warehouses: this.warehousesApi.lookup({ includeInactive: false }).pipe(catchError(() => of([]))),
-      summary: this.transfersApi.getSummary().pipe(catchError(() => of(null))),
-    })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ warehouses, summary }) => {
-        this.warehouses.set(warehouses);
-        this.summary.set(summary);
-      });
+    this.warehousesApi
+      .lookup({ includeInactive: false })
+      .pipe(catchError(() => of([])), takeUntilDestroyed(this.destroyRef))
+      .subscribe((warehouses) => this.warehouses.set(warehouses));
 
     const u = this.auth.user();
     if (u?.permissions?.length) {
@@ -310,6 +322,7 @@ export class InventoryTransferManagementComponent extends BaseReportComponent {
       return;
     }
     this.listRequest.next();
+    this.refreshSummary();
   }
 
   private resolveError(err: unknown): string {

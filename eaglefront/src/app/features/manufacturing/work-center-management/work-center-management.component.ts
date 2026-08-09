@@ -151,17 +151,8 @@ export class WorkCenterManagementComponent {
           this.statsLoading.set(true);
           const branchId = this.branchFilter().trim();
           return forkJoin({
-            all: this.workCentersApi.listPaged({
-              pageNumber: 1,
-              pageSize: 1,
-              branchPublicId: branchId || null,
-            }),
-            active: this.workCentersApi.listPaged({
-              pageNumber: 1,
-              pageSize: 1,
-              branchPublicId: branchId || null,
-              isActive: true,
-            }),
+            all: this.workCentersApi.listPaged(this.buildStatsListQuery(branchId)),
+            active: this.workCentersApi.listPaged(this.buildStatsListQuery(branchId, true)),
           }).pipe(finalize(() => this.statsLoading.set(false)));
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -329,7 +320,7 @@ export class WorkCenterManagementComponent {
     this.searchDebounceId = setTimeout(() => {
       this.searchQuery.set(this.searchInput());
       this.pageIndex.set(0);
-      this.requestListLoad();
+      this.refreshData();
     }, 350);
   }
 
@@ -411,6 +402,16 @@ export class WorkCenterManagementComponent {
       return;
     }
     this.statsRequest.next();
+  }
+
+  private buildStatsListQuery(branchId: string, activeOnly = false) {
+    return {
+      pageNumber: 1,
+      pageSize: 1,
+      search: this.searchQuery() || null,
+      branchPublicId: branchId || null,
+      isActive: activeOnly ? true : this.includeInactive() ? null : true,
+    };
   }
 
   private resolveListError(err: unknown): string {

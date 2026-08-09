@@ -166,15 +166,14 @@ export class ProjectManagementComponent {
             return EMPTY;
           }
           this.statsLoading.set(true);
-          const branchId = this.branchFilter().trim() || null;
-          const base = { pageNumber: 1, pageSize: 1, branchPublicId: branchId };
+          const base = this.buildStatsListQuery();
           return forkJoin({
-            total: this.api.listPaged({ ...base }),
+            total: this.api.listPaged(base),
             active: this.api.listPaged({ ...base, status: ProjectStatus.Active }),
             onHold: this.api.listPaged({ ...base, status: ProjectStatus.OnHold }),
             completed: this.api.listPaged({ ...base, status: ProjectStatus.Completed }),
             activeSample: this.api
-              .listPaged({ pageNumber: 1, pageSize: 100, branchPublicId: branchId, status: ProjectStatus.Active })
+              .listPaged({ ...this.buildStatsListQuery(), pageSize: 100, status: ProjectStatus.Active })
               .pipe(catchError(() => of({ items: [], totalCount: 0, totalPages: 0, pageNumber: 1, pageSize: 100 }))),
           }).pipe(
             catchError(() => EMPTY),
@@ -328,7 +327,7 @@ export class ProjectManagementComponent {
     this.searchDebounceId = setTimeout(() => {
       this.searchQuery.set(this.searchInput());
       this.pageIndex.set(0);
-      this.requestListLoad();
+      this.refreshData();
     }, 350);
   }
 
@@ -341,7 +340,7 @@ export class ProjectManagementComponent {
   protected onStatusChange(value: string): void {
     this.statusFilter.set(value as ProjectStatusFilter);
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected refresh(): void {
@@ -405,6 +404,17 @@ export class ProjectManagementComponent {
       return;
     }
     this.statsRequest.next();
+  }
+
+  private buildStatsListQuery(overrides: { pageSize?: number; status?: ProjectStatusValue | null } = {}) {
+    const statusRaw = overrides.status !== undefined ? overrides.status : null;
+    return {
+      pageNumber: 1,
+      pageSize: overrides.pageSize ?? 1,
+      search: this.searchQuery() || null,
+      branchPublicId: this.branchFilter().trim() || null,
+      ...(statusRaw !== null && statusRaw !== undefined ? { status: statusRaw } : {}),
+    };
   }
 
   private loadBudgetPercents(items: ProjectListItemDto[]): void {

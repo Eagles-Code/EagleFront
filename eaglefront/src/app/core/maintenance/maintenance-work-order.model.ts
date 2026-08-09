@@ -68,6 +68,11 @@ export interface MaintenanceWorkOrdersListQuery {
   serialNo?: string;
 }
 
+export type MaintenanceWorkOrdersSummaryQuery = Omit<
+  MaintenanceWorkOrdersListQuery,
+  'pageNumber' | 'pageSize'
+>;
+
 export interface MaintenanceWorkOrderListItemDto {
   publicId: string;
   documentNo: string;

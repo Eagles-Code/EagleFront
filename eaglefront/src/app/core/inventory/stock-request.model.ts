@@ -81,3 +81,8 @@ export interface StockRequestsListQuery {
   status?: StockRequestStatusValue | null;
   linkableOnly?: boolean;
 }
+
+export type StockRequestsSummaryQuery = Omit<
+  StockRequestsListQuery,
+  'pageNumber' | 'pageSize' | 'linkableOnly'
+>;

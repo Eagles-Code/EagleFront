@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { unwrapApiResponse } from '../api/unwrap-api-response';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
+import { appendSummaryParams } from '../ui/management-summary.util';
 import {
   normalizePagedPurchaseOrderResult,
   normalizePurchaseOrderDetail,
@@ -14,6 +15,7 @@ import type {
   PurchaseOrderListItemDto,
   PurchaseOrdersListQuery,
   PurchaseOrdersSummaryDto,
+  PurchaseOrdersSummaryQuery,
 } from './purchase-order.model';
 
 @Injectable({ providedIn: 'root' })
@@ -41,8 +43,17 @@ export class PurchaseOrdersService {
     );
   }
 
-  getSummary(): Observable<PurchaseOrdersSummaryDto> {
-    return this.http.get<ApiResponse<unknown>>(`${this.base}/summary`).pipe(
+  getSummary(query?: PurchaseOrdersSummaryQuery): Observable<PurchaseOrdersSummaryDto> {
+    let params = new HttpParams();
+    if (query) {
+      params = appendSummaryParams(params, {
+        BranchPublicId: query.branchPublicId?.trim(),
+        Status: query.status,
+        FromUtc: query.fromUtc?.trim(),
+        ToUtc: query.toUtc?.trim(),
+      });
+    }
+    return this.http.get<ApiResponse<unknown>>(`${this.base}/summary`, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizePurchaseOrdersSummary(raw)),
     );

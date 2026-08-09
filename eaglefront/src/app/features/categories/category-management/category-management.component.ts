@@ -11,8 +11,8 @@ import { ChangeDetectionStrategy,
   signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { EMPTY, Subject, forkJoin } from 'rxjs';
-import { finalize, switchMap } from 'rxjs/operators';
+import { EMPTY, Subject } from 'rxjs';
+import { finalize, map, switchMap } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CategoriesService } from '../../../core/categories/categories.service';
@@ -150,19 +150,32 @@ export class CategoryManagementComponent {
             return EMPTY;
           }
           this.statsLoading.set(true);
-          return forkJoin({
-            all: this.categoriesApi.tree({ includeInactive: true }),
-            active: this.categoriesApi.tree({ includeInactive: false }),
-          }).pipe(finalize(() => this.statsLoading.set(false)));
+          return this.categoriesApi.tree({ includeInactive: this.includeInactive() }).pipe(
+            map((tree) => {
+              let rows = flattenCategoryTree(tree);
+              const q = this.searchQuery().trim().toLowerCase();
+              if (q) {
+                rows = rows.filter((row) =>
+                  [row.code, row.nameAr, row.nameEn].some((value) => value.toLowerCase().includes(q)),
+                );
+              }
+              const activeRows = rows.filter((row) => row.isActive);
+              return {
+                statTotal: rows.length,
+                statActive: activeRows.length,
+                statLevels: rows.length ? Math.max(...rows.map((row) => row.depth)) + 1 : 0,
+              };
+            }),
+            finalize(() => this.statsLoading.set(false)),
+          );
         }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: ({ all, active }) => {
-          const allRows = flattenCategoryTree(all);
-          this.statTotal.set(allRows.length);
-          this.statActive.set(flattenCategoryTree(active).length);
-          this.statLevels.set(allRows.length ? Math.max(...allRows.map((row) => row.depth)) + 1 : 0);
+        next: ({ statTotal, statActive, statLevels }) => {
+          this.statTotal.set(statTotal);
+          this.statActive.set(statActive);
+          this.statLevels.set(statLevels);
         },
         error: () => {
           this.statTotal.set(null);
@@ -262,6 +275,7 @@ export class CategoryManagementComponent {
       this.searchQuery.set(this.searchInput());
       this.pageIndex.set(0);
       this.clampPageIndex();
+      this.requestStats();
     }, 350);
   }
 

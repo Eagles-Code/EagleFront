@@ -62,7 +62,8 @@ export class SequenceManagementComponent {
   protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
-  protected readonly statsLoading = signal(false);  protected readonly rows = signal<SequenceListItemDto[]>([]);
+  protected readonly statsLoading = signal(false);
+  protected readonly rows = signal<SequenceListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
@@ -158,7 +159,8 @@ export class SequenceManagementComponent {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);          if (this.useClientPaging()) {
+          this.loading.set(true);
+          if (this.useClientPaging()) {
             return this.sequencesApi
               .listPaged({
                 pageNumber: 1,
@@ -214,9 +216,28 @@ export class SequenceManagementComponent {
             return EMPTY;
           }
           this.statsLoading.set(true);
+          if (this.useClientPaging()) {
+            return this.sequencesApi
+              .listPaged({
+                pageNumber: 1,
+                pageSize: CLIENT_FETCH_SIZE,
+                search: this.searchQuery() || null,
+                includeInactive: this.includeInactive(),
+              })
+              .pipe(
+                map((pr) => {
+                  this.clientRows.set(pr.items ?? []);
+                  const filtered = this.filteredClientRows();
+                  const active = filtered.filter((r) => r.isActive);
+                  return { all: { totalCount: filtered.length }, active: { totalCount: active.length } };
+                }),
+                catchError(() => of({ all: { totalCount: 0 }, active: { totalCount: 0 } })),
+                finalize(() => this.statsLoading.set(false)),
+              );
+          }
           return forkJoin({
-            all: this.sequencesApi.listPaged({ pageNumber: 1, pageSize: 1, includeInactive: true }),
-            active: this.sequencesApi.listPaged({ pageNumber: 1, pageSize: 1, includeInactive: false }),
+            all: this.sequencesApi.listPaged(this.buildStatsListQuery()),
+            active: this.sequencesApi.listPaged(this.buildStatsListQuery({ includeInactive: false })),
           }).pipe(finalize(() => this.statsLoading.set(false)));
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -379,26 +400,26 @@ export class SequenceManagementComponent {
     this.searchDebounceId = setTimeout(() => {
       this.searchQuery.set(this.searchInput());
       this.pageIndex.set(0);
-      this.requestListLoad();
+      this.refreshData();
     }, 350);
   }
 
   protected onEntityChange(value: string): void {
     this.entityFilter.set(value);
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected onBranchChange(value: string): void {
     this.branchFilter.set(value);
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected onIncludeInactiveChange(checked: boolean): void {
     this.includeInactive.set(checked);
     this.pageIndex.set(0);
-    this.requestListLoad();
+    this.refreshData();
   }
 
   protected refresh(): void {
@@ -474,6 +495,15 @@ export class SequenceManagementComponent {
       return;
     }
     this.statsRequest.next();
+  }
+
+  private buildStatsListQuery(overrides: { includeInactive?: boolean } = {}) {
+    return {
+      pageNumber: 1,
+      pageSize: 1,
+      search: this.searchQuery() || null,
+      includeInactive: overrides.includeInactive ?? this.includeInactive(),
+    };
   }
 
   private resolveListError(err: unknown): string {

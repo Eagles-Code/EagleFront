@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
-import { EMPTY, Subject, debounceTime, forkJoin, of } from 'rxjs';
+import { EMPTY, Subject, debounceTime, of } from 'rxjs';
 import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
@@ -34,6 +34,8 @@ import { mapListRowsToDocument } from '../../../../core/print-export/mappers/lis
 import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
 import { BaseReportComponent } from '../../../../core/reporting/base-report.component';
+import { dateRangeToUtc } from '../../../../core/ui/management-summary.util';
+import type { SalesReturnsSummaryQuery } from '../../../../core/sales/sales-return.model';
 import { buildSalesReturnPrintDocument } from '../sales-return-print.util';
 import {
   SALES_RETURN_STATUS_FILTERS,
@@ -388,23 +390,24 @@ export class SalesReturnManagementComponent extends BaseReportComponent {
     });
   }
 
+  private buildSummaryQuery(): SalesReturnsSummaryQuery {
+    const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
+    return {
+      customerPartnerPublicId: this.appliedCustomerId() || undefined,
+      status: listQueryFromReturnStatusFilter(this.appliedStatusFilter()) ?? undefined,
+      fromUtc: fromUtc ?? undefined,
+      toUtc: toUtc ?? undefined,
+    };
+  }
+
   private refreshSummary(): void {
     this.api
-      .getSummary({
-        customerPartnerPublicId: this.appliedCustomerId() || undefined,
-        fromUtc: this.appliedFromDate() ? `${this.appliedFromDate()}T00:00:00Z` : undefined,
-        toUtc: this.appliedToDate() ? `${this.appliedToDate()}T23:59:59Z` : undefined,
-      })
+      .getSummary(this.buildSummaryQuery())
       .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
       .subscribe((summary) => this.summary.set(summary));
   }
 
   private ensureUserThenLoad(): void {
-    this.api
-      .getSummary()
-      .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
-      .subscribe((summary) => this.summary.set(summary));
-
     const u = this.auth.user();
     if (u?.permissions?.length) {
       this.requestLoad();

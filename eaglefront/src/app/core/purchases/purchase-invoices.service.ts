@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { unwrapApiResponse, unwrapVoidApiResponse } from '../api/unwrap-api-response';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
+import { appendSummaryParams } from '../ui/management-summary.util';
 import {
   normalizePagedPurchaseInvoiceResult,
   normalizePurchaseInvoiceDetail,
@@ -19,6 +20,7 @@ import type {
   PurchaseInvoiceListItemDto,
   PurchaseInvoicesListQuery,
   PurchaseInvoicesSummaryDto,
+  PurchaseInvoicesSummaryQuery,
   LandedCostAllocationMethodValue,
 } from './purchase-invoice.model';
 
@@ -43,8 +45,18 @@ export class PurchaseInvoicesService {
     );
   }
 
-  getSummary(): Observable<PurchaseInvoicesSummaryDto> {
-    return this.http.get<ApiResponse<unknown>>(`${this.base}/summary`).pipe(
+  getSummary(query?: PurchaseInvoicesSummaryQuery): Observable<PurchaseInvoicesSummaryDto> {
+    let params = new HttpParams();
+    if (query) {
+      params = appendSummaryParams(params, {
+        BranchPublicId: query.branchPublicId?.trim(),
+        Status: query.status,
+        PaymentStatus: query.paymentStatus,
+        FromUtc: query.fromUtc?.trim(),
+        ToUtc: query.toUtc?.trim(),
+      });
+    }
+    return this.http.get<ApiResponse<unknown>>(`${this.base}/summary`, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizePurchaseInvoicesSummary(raw)),
     );

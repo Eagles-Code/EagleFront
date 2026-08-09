@@ -97,6 +97,11 @@ export interface InventoryTransfersListQuery {
   search?: string | null;
 }
 
+export type InventoryTransfersSummaryQuery = Omit<
+  InventoryTransfersListQuery,
+  'pageNumber' | 'pageSize'
+>;
+
 export interface InventoryTransferCreatePayload {
   fromWarehousePublicId: string;
   toWarehousePublicId: string;

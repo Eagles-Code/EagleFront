@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
-import { EMPTY, Subject, forkJoin, of } from 'rxjs';
+import { EMPTY, Subject, of } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
@@ -36,6 +36,8 @@ import { mapListRowsToDocument } from '../../../../core/print-export/mappers/lis
 import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
 import { BaseReportComponent } from '../../../../core/reporting/base-report.component';
+import { dateRangeToUtc } from '../../../../core/ui/management-summary.util';
+import type { PurchaseOrdersSummaryQuery } from '../../../../core/purchases/purchase-order.model';
 import {
   PURCHASE_ORDER_STATUS_FILTERS,
   canCancelPurchaseOrder,
@@ -323,27 +325,34 @@ export class PurchaseOrderManagementComponent extends BaseReportComponent {
       });
   }
 
+  private buildSummaryQuery(): PurchaseOrdersSummaryQuery {
+    const statusFilter = this.appliedStatusFilter();
+    const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
+    return {
+      branchPublicId: this.appliedBranchId() || null,
+      status: statusFilter === 'all' ? null : statusFilter,
+      fromUtc,
+      toUtc,
+    };
+  }
+
   private refreshSummary(): void {
     this.api
-      .getSummary()
+      .getSummary(this.buildSummaryQuery())
       .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
       .subscribe((summary) => this.summary.set(summary));
   }
 
   private ensureUserThenLoad(): void {
-    forkJoin({
-      branches: this.branchesApi.listPaged({ pageNumber: 1, pageSize: 200 }).pipe(
+    this.branchesApi
+      .listPaged({ pageNumber: 1, pageSize: 200 })
+      .pipe(
         catchError(() =>
           of({ items: [] as BranchListItemDto[], pageNumber: 1, pageSize: 200, totalCount: 0, totalPages: 0 }),
         ),
-      ),
-      summary: this.api.getSummary().pipe(catchError(() => of(null))),
-    })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ branches, summary }) => {
-        this.branches.set(branches.items ?? []);
-        this.summary.set(summary);
-      });
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((branches) => this.branches.set(branches.items ?? []));
 
     const u = this.auth.user();
     if (u?.permissions?.length) {
@@ -359,5 +368,6 @@ export class PurchaseOrderManagementComponent extends BaseReportComponent {
   private requestLoad(): void {
     if (!this.hasViewPermission()) return;
     this.listRequest.next();
+    this.refreshSummary();
   }
 }

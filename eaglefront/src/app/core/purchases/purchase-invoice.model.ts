@@ -193,6 +193,11 @@ export interface PurchaseInvoicesListQuery {
   toUtc?: string | null;
 }
 
+export type PurchaseInvoicesSummaryQuery = Omit<
+  PurchaseInvoicesListQuery,
+  'pageNumber' | 'pageSize' | 'search'
+>;
+
 export interface PurchaseInvoiceLineInput {
   productPublicId: string;
   productVariantPublicId?: string | null;

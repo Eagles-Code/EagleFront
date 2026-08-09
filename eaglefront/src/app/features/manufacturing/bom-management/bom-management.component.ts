@@ -152,30 +152,29 @@ export class BomManagementComponent {
             return EMPTY;
           }
           this.statsLoading.set(true);
-          const productId = this.productFilter().trim() || null;
-          return forkJoin({
-            all: this.bomsApi.listPaged({ pageNumber: 1, pageSize: 1, productPublicId: productId }),
-            approved: this.bomsApi.listPaged({
-              pageNumber: 1,
-              pageSize: 1,
-              productPublicId: productId,
-              status: BomStatus.Approved,
-            }),
-            draft: this.bomsApi.listPaged({
-              pageNumber: 1,
-              pageSize: 1,
-              productPublicId: productId,
-              status: BomStatus.Draft,
-            }),
-          }).pipe(finalize(() => this.statsLoading.set(false)));
+          const appliedStatus = this.parseStatusFilter();
+          const statsQueries: {
+            all?: ReturnType<BomsService['listPaged']>;
+            approved?: ReturnType<BomsService['listPaged']>;
+            draft?: ReturnType<BomsService['listPaged']>;
+          } = {
+            all: this.bomsApi.listPaged(this.buildStatsListQuery()),
+          };
+          if (appliedStatus === null || appliedStatus === BomStatus.Approved) {
+            statsQueries.approved = this.bomsApi.listPaged(this.buildStatsListQuery(BomStatus.Approved));
+          }
+          if (appliedStatus === null || appliedStatus === BomStatus.Draft) {
+            statsQueries.draft = this.bomsApi.listPaged(this.buildStatsListQuery(BomStatus.Draft));
+          }
+          return forkJoin(statsQueries).pipe(finalize(() => this.statsLoading.set(false)));
         }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: ({ all, approved, draft }) => {
-          this.statTotal.set(all.totalCount);
-          this.statApproved.set(approved.totalCount);
-          this.statDraft.set(draft.totalCount);
+        next: (counts) => {
+          this.statTotal.set(counts.all?.totalCount ?? 0);
+          this.statApproved.set(counts.approved?.totalCount ?? 0);
+          this.statDraft.set(counts.draft?.totalCount ?? 0);
         },
         error: () => {
           this.statTotal.set(null);
@@ -308,7 +307,7 @@ export class BomManagementComponent {
     this.searchDebounceId = setTimeout(() => {
       this.searchQuery.set(this.searchInput());
       this.pageIndex.set(0);
-      this.requestListLoad();
+      this.refreshData();
     }, 350);
   }
 
@@ -421,6 +420,17 @@ export class BomManagementComponent {
       return;
     }
     this.statsRequest.next();
+  }
+
+  private buildStatsListQuery(statusOverride?: BomStatusValue) {
+    return {
+      pageNumber: 1,
+      pageSize: 1,
+      search: this.searchQuery() || null,
+      productPublicId: this.productFilter().trim() || null,
+      status: statusOverride ?? this.parseStatusFilter(),
+      bomType: this.parseBomTypeFilter(),
+    };
   }
 
   private resolveListError(err: unknown): string {

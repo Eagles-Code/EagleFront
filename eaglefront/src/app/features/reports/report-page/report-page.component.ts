@@ -57,9 +57,11 @@ import {
 } from '../report-registry';
 import { OPERATIONAL_REPORT_BRANCH_STORAGE_KEY } from '../report-branch-context';
 import {
+  computeColumnTotals,
   extractReportSections,
   formatReportCell,
   getReportColumns,
+  sectionHasSummableFooter,
   type ReportColumn,
   type ReportTableSection,
 } from '../report-table.util';
@@ -329,6 +331,7 @@ export class ReportPageComponent extends BaseReportComponent {
     }
     const columnLabels = [...labelToKey.keys()];
     const rows: string[][] = [];
+    let lastFooterRow: string[] | null = null;
     for (const section of sections) {
       const title = this.sectionTitle(section);
       if (title) {
@@ -348,11 +351,16 @@ export class ReportPageComponent extends BaseReportComponent {
           }),
         );
       }
+      const footerRow = this.buildSectionFooterRow(section);
+      if (footerRow) {
+        lastFooterRow = footerRow;
+      }
     }
     return buildAccountingReportDocument({
       title: def ? this.i18n.translate(def.titleKey) : this.reportFileName,
       columns: columnLabels.map((header) => ({ header })),
       rows,
+      footerRow: lastFooterRow ?? undefined,
       locale: lang as 'ar' | 'en',
       fileName: this.reportFileName,
     });
@@ -360,6 +368,34 @@ export class ReportPageComponent extends BaseReportComponent {
 
   protected cellValue(row: Record<string, unknown>, col: ReportColumn): string {
     return formatReportCell(row[col.sourceKey], this.lang(), this.i18n.translate.bind(this.i18n), col.id);
+  }
+
+  protected showSectionFooter(section: ReportTableSection): boolean {
+    return sectionHasSummableFooter(section, this.sectionColumns(section));
+  }
+
+  protected sectionFooterTotals(section: ReportTableSection): Record<string, number | null> {
+    return computeColumnTotals(section.rows, this.sectionColumns(section));
+  }
+
+  protected footerCellValue(section: ReportTableSection, col: ReportColumn, colIndex: number): string {
+    if (colIndex === 0) {
+      return this.i18n.translate('reportsCommon.tableGrandTotal');
+    }
+    const totals = this.sectionFooterTotals(section);
+    const value = totals[col.id];
+    if (value === null || value === undefined) {
+      return '—';
+    }
+    return formatReportCell(value, this.lang(), this.i18n.translate.bind(this.i18n), col.id);
+  }
+
+  private buildSectionFooterRow(section: ReportTableSection): string[] | null {
+    if (!this.showSectionFooter(section)) {
+      return null;
+    }
+    const columns = this.sectionColumns(section);
+    return columns.map((col, index) => this.footerCellValue(section, col, index));
   }
 
   private loadLookups(): void {

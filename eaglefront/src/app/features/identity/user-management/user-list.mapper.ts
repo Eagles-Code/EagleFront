@@ -12,6 +12,7 @@ export interface UserManagementRow {
   phone: string;
   roles: RoleSummary[];
   isLocked: boolean;
+  isSystemUser: boolean;
   accountStatus: UserAccountStatus;
   lastLoginAt: string | null;
 }
@@ -59,6 +60,7 @@ export function mapUserListItemToRow(dto: UserListItemDto): UserManagementRow {
     phone: dto.phone,
     roles: mapRoles(dto.roles),
     isLocked: dto.isLocked,
+    isSystemUser: dto.isSystemUser ?? dto.userName.trim().toLowerCase() === 'admin',
     accountStatus: deriveAccountStatus(dto),
     lastLoginAt: dto.lastLoginAt,
   };

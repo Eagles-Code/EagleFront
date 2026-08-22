@@ -1,0 +1,116 @@
+// Isolated horizontal scroll for data tables — columns stay full width inside the wrapper
+@use 'mixins' as *;
+
+.app-table-scroll,
+.pws-table-wrap,
+.bm-table-scroll,
+.hr-table-wrap,
+.rep-table-wrap,
+.mtd-table-scroll,
+.mpo-table-scroll,
+.mbomf-table-wrap,
+.itf-table-wrap,
+.itf-table-scroll,
+.grn-table-scroll,
+.crm-table-scroll,
+.sim-table-wrap,
+.sid-table-wrap,
+.prf-table-wrap,
+.srf-table-wrap,
+.pf-table-scroll,
+.dbk-table-scroll,
+.lrm-table-scroll,
+.ltm-table-scroll,
+.jtm-table-scroll,
+.em-table-scroll,
+.ed-table-scroll,
+.dm-table-scroll,
+.ar-table-scroll,
+.am-table-scroll,
+.est-table-scroll,
+.edt-table-scroll,
+.itm-table-scroll,
+.itr-table-scroll,
+.itd-table-scroll,
+.um-table-scroll,
+[class$='-table-scroll'],
+[class$='-table-wrap'] {
+  @include eagle-table-scroll-wrap;
+}
+
+.hr-table-wrap,
+.fa-table-wrap,
+.cm-table-scroll,
+.pm-table-scroll,
+.plm-table-scroll,
+.al-table-scroll,
+.sim-table-wrap,
+.iob-table-scroll,
+.mrr-table-scroll,
+.mwc-table-scroll,
+.mbom-table-scroll,
+.jef-table-scroll,
+.crm-table-scroll {
+  @include eagle-table-scroll-wrap;
+}
+
+.app-table-card,
+.pws-card,
+.bm-table-card,
+.hr-table-card,
+.rep-table-card,
+.mtd-recent,
+.grn-table-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app-table,
+.bm-table {
+  @include eagle-data-table(48rem);
+}
+
+.iob-draft-card,
+.iob-form-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pws-table,
+.hr-table,
+.rep-table,
+.mtd-table,
+.mpo-table,
+.mbomf-table,
+.iob-table,
+.cm-table,
+.pm-table,
+.plm-table,
+.al-table,
+.sim-table,
+.um-table,
+.fa-table,
+.itf-table,
+.grn-table,
+.jef-table {
+  @include eagle-data-table(40rem);
+}
+
+.cm-table,
+.al-table,
+.plm-table,
+.iob-table {
+  @include eagle-data-table(48rem);
+}
+
+// Long-text cells: opt in with a modifier or data attribute
+.app-table__wrap,
+.iob-table__wrap,
+.pws-table__wrap,
+.pws-table__multiline,
+.hr-table__wrap,
+.bm-table__wrap,
+[data-table-cell='wrap'] {
+  white-space: normal;
+  min-width: 10rem;
+}

@@ -1,9 +1,38 @@
 export type ReportTranslateFn = (key: string) => string;
 export interface ReportTableSection {
+  /** Raw API property key when extracted from an object payload. */
+  key?: string;
   /** Localized title (already resolved) or empty for a single unnamed section. */
   title: string;
   rows: Record<string, unknown>[];
 }
+
+/** Column ids that should not be summed in footer rows. */
+const NON_SUMMABLE_COLUMN_IDS = new Set([
+  'runningbalance',
+  'balance',
+  'closingbalance',
+  'openingbalance',
+  'netbalance',
+  'utilizationpercent',
+  'variancepercent',
+  'percent',
+  'rate',
+  'winrate',
+  'depth',
+  'order',
+  'rowindex',
+]);
+
+/** Column ids that show the last row value in the footer instead of a sum. */
+const FINAL_VALUE_COLUMN_IDS = new Set([
+  'runningbalance',
+  'balance',
+  'closingbalance',
+  'netbalance',
+]);
+
+const TOTALS_SECTION_KEY_PREFIXES = ['totals'] as const;
 
 /** A resolved, display-ready column. */
 export interface ReportColumn {
@@ -87,6 +116,8 @@ const SECTION_LABELS: Record<string, { ar: string; en: string }> = {
   byTreasuryAccount: { ar: 'حسب حساب الخزينة', en: 'By treasury account' },
   byDepartment: { ar: 'حسب القسم', en: 'By department' },
   totalsByWarehouse: { ar: 'الإجماليات حسب المستودع', en: 'Totals by warehouse' },
+  totals: { ar: 'الإجماليات', en: 'Totals' },
+  summary: { ar: 'الملخص', en: 'Summary' },
   transfers: { ar: 'التحويلات', en: 'Transfers' },
   sessions: { ar: 'الجلسات', en: 'Sessions' },
   shifts: { ar: 'الورديات', en: 'Shifts' },
@@ -573,7 +604,96 @@ function appendNestedDetailSections(
 ): ReportTableSection[] {
   const allRows = sections.flatMap((s) => s.rows);
   const nested = extractNestedDetailSections(allRows, lang, translate);
-  return nested.length > 0 ? [...sections, ...nested] : sections;
+  return nested.length > 0 ? sortReportSections([...sections, ...nested]) : sortReportSections(sections);
+}
+
+function readNumericValue(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value;
+  }
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value.replace(/,/g, ''));
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+}
+
+export function isTotalsSectionKey(key: string | undefined): boolean {
+  if (!key) {
+    return false;
+  }
+  const normalized = normalizeColumnId(key);
+  if (normalized.startsWith('totals') || normalized.startsWith('totalby')) {
+    return true;
+  }
+  return TOTALS_SECTION_KEY_PREFIXES.some(
+    (prefix) => normalized === prefix || normalized.startsWith(prefix),
+  );
+}
+
+export function isTotalsSection(section: ReportTableSection): boolean {
+  return isTotalsSectionKey(section.key);
+}
+
+/** Detail sections first; API totals/summary sections last. */
+export function sortReportSections(sections: ReportTableSection[]): ReportTableSection[] {
+  if (sections.length <= 1) {
+    return sections;
+  }
+  const detail: ReportTableSection[] = [];
+  const totals: ReportTableSection[] = [];
+  for (const section of sections) {
+    if (isTotalsSection(section)) {
+      totals.push(section);
+    } else {
+      detail.push(section);
+    }
+  }
+  return [...detail, ...totals];
+}
+
+export function computeColumnTotals(
+  rows: Record<string, unknown>[],
+  columns: ReportColumn[],
+): Record<string, number | null> {
+  const totals: Record<string, number | null> = {};
+  if (rows.length === 0) {
+    return totals;
+  }
+  for (const col of columns) {
+    const id = normalizeColumnId(col.id);
+    if (!col.numeric || NON_SUMMABLE_COLUMN_IDS.has(id)) {
+      if (FINAL_VALUE_COLUMN_IDS.has(id)) {
+        const last = rows[rows.length - 1]?.[col.sourceKey];
+        totals[col.id] = readNumericValue(last);
+      } else {
+        totals[col.id] = null;
+      }
+      continue;
+    }
+    let sum = 0;
+    let hasValue = false;
+    for (const row of rows) {
+      const n = readNumericValue(row[col.sourceKey]);
+      if (n !== null) {
+        sum += n;
+        hasValue = true;
+      }
+    }
+    totals[col.id] = hasValue ? sum : null;
+  }
+  return totals;
+}
+
+export function sectionHasSummableFooter(
+  section: ReportTableSection,
+  columns: ReportColumn[],
+): boolean {
+  if (isTotalsSection(section) || section.rows.length === 0) {
+    return false;
+  }
+  const totals = computeColumnTotals(section.rows, columns);
+  return Object.values(totals).some((v) => v !== null);
 }
 
 export function extractReportSections(
@@ -586,7 +706,7 @@ export function extractReportSections(
     if (rows.length === 0) {
       return [];
     }
-    return appendNestedDetailSections([{ title: '', rows }], lang, translate);
+    return sortReportSections(appendNestedDetailSections([{ title: '', rows }], lang, translate));
   }
   if (!raw || typeof raw !== 'object') {
     return [];
@@ -597,12 +717,14 @@ export function extractReportSections(
   for (const [key, value] of Object.entries(obj)) {
     const rows = rowsFromArray(value);
     if (rows.length > 0) {
-      sections.push({ title: sectionLabel(key, lang, translate), rows });
+      sections.push({ key, title: sectionLabel(key, lang, translate), rows });
     }
   }
 
   if (sections.length === 1) {
-    return appendNestedDetailSections([{ title: '', rows: sections[0].rows }], lang, translate);
+    return sortReportSections(
+      appendNestedDetailSections([{ title: '', rows: sections[0].rows, key: sections[0].key }], lang, translate),
+    );
   }
   if (sections.length > 1) {
     return appendNestedDetailSections(sections, lang, translate);
@@ -610,7 +732,7 @@ export function extractReportSections(
 
   const summary = extractScalarSummary(obj);
   return summary.length > 0
-    ? appendNestedDetailSections([{ title: '', rows: summary }], lang, translate)
+    ? sortReportSections(appendNestedDetailSections([{ title: '', rows: summary }], lang, translate))
     : [];
 }
 

@@ -43,6 +43,7 @@ import {
   projectProgressClaimBillingMethodLabel,
   resolveProjectWorkspaceError,
 } from '../../../project.util';
+import { resolveSalesInvoiceError } from '../../../../../core/sales/sales-invoice-error.util';
 import { bilingualName, workspaceProjectPublicId } from '../../project-workspace-tab.util';
 import {
   PROJECT_WORKSPACE_FIELD_ERRORS,
@@ -107,6 +108,7 @@ export class ProjectBillingTabComponent {
     unitPublicId: ['', requiredNonEmptyGuidValidator()],
     retentionAmount: [0, [Validators.required, Validators.min(0)]],
     invoiceDate: [new Date().toISOString().slice(0, 10), Validators.required],
+    dueDate: [new Date().toISOString().slice(0, 10), Validators.required],
   });
 
   protected readonly billingMethods = [
@@ -276,11 +278,13 @@ export class ProjectBillingTabComponent {
   protected openPost(id: string): void {
     this.postClaimId = id;
     clearFormValidationReveal(this.showPostFieldErrors);
+    const today = new Date().toISOString().slice(0, 10);
     this.postForm.reset({
       serviceProductPublicId: this.products()[0]?.publicId ?? '',
       unitPublicId: this.units()[0]?.publicId ?? '',
       retentionAmount: 0,
-      invoiceDate: new Date().toISOString().slice(0, 10),
+      invoiceDate: today,
+      dueDate: today,
     });
     this.showPostModal.set(true);
   }
@@ -301,6 +305,7 @@ export class ProjectBillingTabComponent {
         unitPublicId: raw.unitPublicId,
         retentionAmount: raw.retentionAmount,
         invoiceDate: raw.invoiceDate,
+        dueDate: raw.dueDate,
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -309,7 +314,8 @@ export class ProjectBillingTabComponent {
           this.showPostModal.set(false);
           this.load();
         },
-        error: (err) => this.error.set(resolveProjectWorkspaceError(err, this.i18n)),
+        error: (err) =>
+          this.error.set(resolveSalesInvoiceError(err, this.i18n, 'projectWorkspace.errorGeneric')),
       });
   }
 

@@ -22,3 +22,11 @@ export function inventoryTransferFulfillmentStatusBadgeClass(
       return 'inv-transfer-status--unknown';
   }
 }
+
+/** Cancel is allowed only before or during receipt — not after full receive. */
+export function canCancelInventoryTransfer(status: InventoryTransferFulfillmentStatusValue): boolean {
+  return (
+    status === InventoryTransferFulfillmentStatus.InTransit ||
+    status === InventoryTransferFulfillmentStatus.PartiallyReceived
+  );
+}

@@ -1,4 +1,4 @@
-<div class="pws-page">
+<div class="pws-page subcontracts-page" [attr.data-locale]="lang()">
   @if (loading()) {
     <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
   } @else if (loadError()) {
@@ -7,98 +7,182 @@
     @if (actionError()) {
       <p class="pws-error pws-action-error">{{ actionError() }}</p>
     }
+
     <header class="pws-page-header">
       <div class="pws-page-header__text">
-        <h1 class="pws-page-header__title">{{ 'projectWorkspace.subcontractsTitle' | translate }}</h1>
-        <p class="pws-page-header__subtitle">{{ 'projectWorkspace.subcontractsCompliance' | translate }}</p>
+        <h1 class="pws-page-header__title">{{ 'projectWorkspace.subcontractsPageTitle' | translate }}</h1>
+        <p class="pws-page-header__subtitle">{{ 'projectWorkspace.subcontractsPageSubtitle' | translate }}</p>
       </div>
-      <div class="pws-page-header__actions">
-        <div class="pws-filter-pills">
-          <button
-            type="button"
-            class="pws-filter-pill"
-            [class.pws-filter-pill--active]="filter() === 'all'"
-            (click)="filter.set('all')"
-          >
-            {{ 'projectWorkspace.filterAll' | translate }}
-          </button>
-          <button
-            type="button"
-            class="pws-filter-pill"
-            [class.pws-filter-pill--active]="filter() === 'active'"
-            (click)="filter.set('active')"
-          >
-            {{ 'projectWorkspace.filterActive' | translate }}
-          </button>
-          <button
-            type="button"
-            class="pws-filter-pill"
-            [class.pws-filter-pill--active]="filter() === 'draft'"
-            (click)="filter.set('draft')"
-          >
-            {{ 'projectWorkspace.filterDraft' | translate }}
-          </button>
-          <button
-            type="button"
-            class="pws-filter-pill"
-            [class.pws-filter-pill--active]="filter() === 'completed'"
-            (click)="filter.set('completed')"
-          >
-            {{ 'projectWorkspace.filterCompleted' | translate }}
+      @if (canCreate()) {
+        <div class="pws-page-header__actions">
+          <button type="button" class="pws-btn pws-btn--primary" (click)="openCreate()">
+            <span class="material-symbols-outlined">add_circle</span>
+            {{ 'projectWorkspace.subcontractsNewAgreement' | translate }}
           </button>
         </div>
-        @if (canCreate()) {
-          <button type="button" class="pws-btn pws-btn--primary" (click)="openCreate()">
-            {{ 'projectWorkspace.actionAdd' | translate }}
-          </button>
-        }
-        @if (canCreateValuation()) {
-          <button type="button" class="pws-btn pws-btn--secondary" (click)="openValuationCreate()">
-            {{ 'projectWorkspace.actionAddValuation' | translate }}
-          </button>
-        }
-      </div>
+      }
     </header>
 
+    <div class="pws-stat-grid">
+      <article class="pws-stat-card">
+        <div class="pws-stat-card__row">
+          <div>
+            <p class="pws-stat-card__label">{{ 'projectWorkspace.subcontractsStatTotal' | translate }}</p>
+            <p class="pws-stat-card__value">{{ summary().totalCount }}</p>
+          </div>
+          <div class="pws-stat-card__icon">
+            <span class="material-symbols-outlined">description</span>
+          </div>
+        </div>
+      </article>
+      <article class="pws-stat-card">
+        <div class="pws-stat-card__row">
+          <div>
+            <p class="pws-stat-card__label">{{ 'projectWorkspace.subcontractsStatValue' | translate }}</p>
+            <p class="pws-stat-card__value">{{ summary().totalContractValue | number:'1.0-0' }}</p>
+            <p class="pws-stat-card__meta">
+              {{ 'projectWorkspace.subcontractsCommitted' | translate:{ pct: committedPercentLabel() } }}
+            </p>
+          </div>
+          <div class="pws-stat-card__icon">
+            <span class="material-symbols-outlined">payments</span>
+          </div>
+        </div>
+      </article>
+      <article class="pws-stat-card">
+        <div class="pws-stat-card__row">
+          <div>
+            <p class="pws-stat-card__label">{{ 'projectWorkspace.subcontractsStatDraft' | translate }}</p>
+            <p class="pws-stat-card__value">{{ summary().draftCount }}</p>
+            @if (summary().draftCount > 0) {
+              <p class="pws-stat-card__meta pws-stat-card__meta--warning">
+                {{ 'projectWorkspace.subcontractsDraftHint' | translate }}
+              </p>
+            }
+          </div>
+          <div class="pws-stat-card__icon">
+            <span class="material-symbols-outlined">hourglass_top</span>
+          </div>
+        </div>
+      </article>
+      <article class="pws-stat-card">
+        <div class="pws-stat-card__row">
+          <div>
+            <p class="pws-stat-card__label">{{ 'projectWorkspace.subcontractsStatSuppliers' | translate }}</p>
+            <p class="pws-stat-card__value">{{ summary().activeSupplierCount }}</p>
+          </div>
+          <div class="pws-stat-card__icon">
+            <span class="material-symbols-outlined">groups</span>
+          </div>
+        </div>
+      </article>
+    </div>
+
     <section class="pws-card">
+      <div class="pws-card__head subcontracts-table-head">
+        <h2 class="pws-card__title">{{ 'projectWorkspace.subcontractsActiveList' | translate }}</h2>
+        <div class="subcontracts-table-head__actions">
+          <div class="pws-filter-pills">
+            <button type="button" class="pws-filter-pill" [class.pws-filter-pill--active]="filter() === 'all'" (click)="setFilter('all')">
+              {{ 'projectWorkspace.filterAll' | translate }}
+            </button>
+            <button type="button" class="pws-filter-pill" [class.pws-filter-pill--active]="filter() === 'active'" (click)="setFilter('active')">
+              {{ 'projectWorkspace.filterActive' | translate }}
+            </button>
+            <button type="button" class="pws-filter-pill" [class.pws-filter-pill--active]="filter() === 'draft'" (click)="setFilter('draft')">
+              {{ 'projectWorkspace.filterDraft' | translate }}
+            </button>
+            <button type="button" class="pws-filter-pill" [class.pws-filter-pill--active]="filter() === 'completed'" (click)="setFilter('completed')">
+              {{ 'projectWorkspace.filterCompleted' | translate }}
+            </button>
+          </div>
+          <input
+            class="pws-input subcontracts-search"
+            type="search"
+            [placeholder]="'projectWorkspace.subcontractsSearch' | translate"
+            [value]="searchQuery()"
+            (input)="setSearch($any($event.target).value)"
+          />
+          <button type="button" class="pws-btn pws-btn--secondary pws-btn--sm" (click)="exportCsv()">
+            <span class="material-symbols-outlined">download</span>
+            {{ 'projectWorkspace.actionExport' | translate }}
+          </button>
+          @if (canCreateValuation()) {
+            <button type="button" class="pws-btn pws-btn--secondary pws-btn--sm" (click)="openValuationCreate()">
+              {{ 'projectWorkspace.actionAddValuation' | translate }}
+            </button>
+          }
+        </div>
+      </div>
+
       <div class="pws-table-wrap">
         <table class="pws-table subcontracts-table">
           <thead>
             <tr>
-              <th>{{ 'projectWorkspace.colId' | translate }}</th>
-              <th>{{ 'projectWorkspace.colStatus' | translate }}</th>
-              <th>{{ 'projectManagement.contractValue' | translate }}</th>
               <th>{{ 'projectWorkspace.colSupplier' | translate }}</th>
-              <th>{{ 'projectWorkspace.colCompliance' | translate }}</th>
+              <th>{{ 'projectWorkspace.fieldScopeDescription' | translate }}</th>
+              <th>{{ 'projectManagement.contractValue' | translate }}</th>
+              <th>{{ 'projectWorkspace.colStatus' | translate }}</th>
+              <th>{{ 'projectWorkspace.colDate' | translate }}</th>
               <th></th>
             </tr>
           </thead>
           <tbody>
-            @for (row of filtered(); track row.publicId) {
+            @for (row of pageSlice().slice; track row.publicId) {
               <tr>
-                <td>{{ row.documentNo || row.publicId }}</td>
+                <td>
+                  <div class="subcontracts-table__supplier">
+                    <span class="subcontracts-table__supplier-icon material-symbols-outlined">business</span>
+                    <div>
+                      <strong>{{ rowSupplierLabel(row) }}</strong>
+                      @if (row.supplierCode) {
+                        <small>{{ 'projectWorkspace.supplierRegNo' | translate }}: {{ row.supplierCode }}</small>
+                      }
+                    </div>
+                  </div>
+                </td>
+                <td class="subcontracts-table__scope">{{ row.description || '—' }}</td>
+                <td class="subcontracts-table__value">{{ row.contractValue | number:'1.0-2' }}</td>
                 <td>
                   <span class="pws-badge" [class]="statusBadgeClass(row.status)">
                     {{ statusLabel(row.status) }}
                   </span>
                 </td>
-                <td>{{ row.contractValue | number }}</td>
-                <td class="subcontracts-table__supplier">{{ rowSupplierLabel(row) }}</td>
-                <td>
-                  @let pct = compliancePercent(row);
-                  <div class="subcontracts-table__compliance">
-                    <div class="pws-progress">
-                      <div [class]="complianceBarClass(pct)" [style.width.%]="pct"></div>
-                    </div>
-                    <span class="subcontracts-table__compliance-label">{{ pct }}%</span>
-                  </div>
+                <td class="subcontracts-table__date">
+                  @if (row.createdAt) {
+                    {{ row.createdAt | date:'mediumDate':undefined:lang() }}
+                  } @else {
+                    —
+                  }
                 </td>
-                <td>
-                  <div class="pws-table__actions">
-                    @if (canApprove() && row.status === SubcontractStatus.Draft) {
-                      <button type="button" class="pws-btn pws-btn--secondary pws-btn--sm" (click)="activate(row.publicId)">
-                        {{ 'projectWorkspace.actionActivate' | translate }}
-                      </button>
+                <td class="subcontracts-table__actions">
+                  <div class="subcontracts-row-menu">
+                    <button
+                      type="button"
+                      class="pws-icon-btn"
+                      (click)="toggleMenu(row.publicId)"
+                      [attr.aria-label]="'projectWorkspace.actionMore' | translate"
+                    >
+                      <span class="material-symbols-outlined">more_vert</span>
+                    </button>
+                    @if (openMenuId() === row.publicId) {
+                      <div class="subcontracts-row-menu__panel" (click)="$event.stopPropagation()">
+                        @if (canApprove() && row.status === SubcontractStatus.Draft) {
+                          <button type="button" (click)="activate(row.publicId)">
+                            {{ 'projectWorkspace.actionActivate' | translate }}
+                          </button>
+                        }
+                        @if (canEdit() && row.status === SubcontractStatus.Draft) {
+                          <button type="button" (click)="openEdit(row)">
+                            {{ 'projectWorkspace.actionEdit' | translate }}
+                          </button>
+                        }
+                        @if (canDelete() && row.status === SubcontractStatus.Draft) {
+                          <button type="button" class="subcontracts-row-menu__danger" (click)="deleteAgreement(row.publicId)">
+                            {{ 'projectWorkspace.actionDelete' | translate }}
+                          </button>
+                        }
+                      </div>
                     }
                   </div>
                 </td>
@@ -109,6 +193,42 @@
           </tbody>
         </table>
       </div>
+
+      @if (filtered().length > pageSize) {
+        <footer class="subcontracts-pagination">
+          <p class="subcontracts-pagination__info">
+            {{ 'projectWorkspace.subcontractsPagination' | translate:{
+              from: pageSlice().from,
+              to: pageSlice().to,
+              total: filtered().length
+            } }}
+          </p>
+          <nav class="subcontracts-pagination__nav">
+            <button type="button" class="pws-btn pws-btn--secondary pws-btn--sm" [disabled]="pageSlice().idx <= 0" (click)="goPage(pageSlice().idx - 1)">
+              <span class="material-symbols-outlined">chevron_right</span>
+            </button>
+            @for (p of pageNumbers(); track p) {
+              <button
+                type="button"
+                class="pws-btn pws-btn--sm"
+                [class.pws-btn--primary]="p - 1 === pageSlice().idx"
+                [class.pws-btn--secondary]="p - 1 !== pageSlice().idx"
+                (click)="goPage(p - 1)"
+              >
+                {{ p }}
+              </button>
+            }
+            <button
+              type="button"
+              class="pws-btn pws-btn--secondary pws-btn--sm"
+              [disabled]="pageSlice().idx >= totalPages() - 1"
+              (click)="goPage(pageSlice().idx + 1)"
+            >
+              <span class="material-symbols-outlined">chevron_left</span>
+            </button>
+          </nav>
+        </footer>
+      }
     </section>
 
     <section class="pws-card">
@@ -161,58 +281,108 @@
     </section>
   }
 
-  @if (showModal()) {
-    <div class="pws-modal-backdrop" (click)="showModal.set(false)">
-      <div class="pws-modal" (click)="$event.stopPropagation()" [formGroup]="agreementForm">
-        <h3 class="pws-modal__title">{{ 'projectWorkspace.tabSubcontracts' | translate }}</h3>
-        <div class="pws-field">
-          <label>{{ 'projectWorkspace.fieldSupplier' | translate }}</label>
-          <select class="pws-input" formControlName="supplierPartnerPublicId" [disabled]="suppliers().length === 0">
-            @if (suppliers().length === 0) {
-              <option value="">{{ 'projectWorkspace.hintNoSuppliers' | translate }}</option>
-            } @else {
-              @for (s of suppliers(); track s.publicId) {
-                <option [value]="s.publicId">{{ supplierLabel(s) }}</option>
+  @if (showDrawer()) {
+    <div class="subcontracts-drawer-backdrop" (click)="closeDrawer()"></div>
+    <aside class="subcontracts-drawer" (click)="$event.stopPropagation()" [formGroup]="agreementForm">
+      <header class="subcontracts-drawer__head">
+        <div>
+          <h2>{{ (editingId() ? 'projectWorkspace.subcontractsEditTitle' : 'projectWorkspace.subcontractsCreateTitle') | translate }}</h2>
+          <p>{{ 'projectWorkspace.subcontractsCreateSubtitle' | translate }}</p>
+        </div>
+        <button type="button" class="pws-icon-btn" (click)="closeDrawer()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </header>
+
+      <div class="subcontracts-drawer__body">
+        <section class="subcontracts-drawer__section">
+          <h3>
+            <span class="material-symbols-outlined">corporate_fare</span>
+            {{ 'projectWorkspace.subcontractsSectionSupplier' | translate }}
+          </h3>
+          <div class="pws-field">
+            <label>{{ 'projectWorkspace.fieldSupplier' | translate }}</label>
+            <select class="pws-input" formControlName="supplierPartnerPublicId" [disabled]="suppliers().length === 0">
+              @if (suppliers().length === 0) {
+                <option value="">{{ 'projectWorkspace.hintNoSuppliers' | translate }}</option>
+              } @else {
+                @for (s of suppliers(); track s.publicId) {
+                  <option [value]="s.publicId">{{ supplierLabel(s) }}</option>
+                }
               }
-            }
-          </select>
-          <app-form-field-footer
-            [forceShow]="showAgreementFieldErrors()"
-            [control]="agreementForm.controls.supplierPartnerPublicId"
-            [errorKeys]="fieldErrors.guid"
-          />
-        </div>
-        <div class="pws-field">
-          <label>{{ 'projectWorkspace.fieldValue' | translate }}</label>
-          <input class="pws-input" type="number" min="0.01" step="0.01" formControlName="contractValue" />
-          <app-form-field-footer
-            [forceShow]="showAgreementFieldErrors()"
-            [control]="agreementForm.controls.contractValue"
-            [errorKeys]="fieldErrors.amount"
-          />
-        </div>
-        <div class="pws-field">
-          <label>{{ 'projectWorkspace.fieldRetentionPct' | translate }}</label>
-          <input class="pws-input" type="number" min="0" max="100" formControlName="retentionPercentage" />
-          <app-form-field-footer
-            [forceShow]="showAgreementFieldErrors()"
-            [control]="agreementForm.controls.retentionPercentage"
-            [errorKeys]="fieldErrors.retention"
-          />
-        </div>
+            </select>
+            <app-form-field-footer
+              [forceShow]="showAgreementFieldErrors()"
+              [control]="agreementForm.controls.supplierPartnerPublicId"
+              [errorKeys]="fieldErrors.guid"
+            />
+          </div>
+          <div class="subcontracts-drawer__grid">
+            <div class="pws-field">
+              <label>{{ 'projectWorkspace.fieldStartDate' | translate }}</label>
+              <input class="pws-input" type="date" formControlName="startDate" />
+            </div>
+            <div class="pws-field">
+              <label>{{ 'projectWorkspace.fieldEndDate' | translate }}</label>
+              <input class="pws-input" type="date" formControlName="endDate" />
+            </div>
+          </div>
+        </section>
+
+        <section class="subcontracts-drawer__section">
+          <h3>
+            <span class="material-symbols-outlined">description</span>
+            {{ 'projectWorkspace.subcontractsSectionScope' | translate }}
+          </h3>
+          <div class="pws-field">
+            <label>{{ 'projectWorkspace.fieldScopeDescription' | translate }}</label>
+            <textarea class="pws-input" rows="4" formControlName="description" [placeholder]="'projectWorkspace.fieldScopePlaceholder' | translate"></textarea>
+          </div>
+          <div class="pws-field">
+            <label>{{ 'projectWorkspace.fieldPaymentTerms' | translate }}</label>
+            <input class="pws-input" type="text" formControlName="paymentTerms" [placeholder]="'projectWorkspace.fieldPaymentTermsPlaceholder' | translate" />
+          </div>
+        </section>
+
+        <section class="subcontracts-drawer__section">
+          <h3>
+            <span class="material-symbols-outlined">payments</span>
+            {{ 'projectWorkspace.subcontractsSectionFinancial' | translate }}
+          </h3>
+          <div class="pws-field">
+            <label>{{ 'projectManagement.contractValue' | translate }}</label>
+            <input class="pws-input" type="number" min="0.01" step="0.01" formControlName="contractValue" />
+            <app-form-field-footer
+              [forceShow]="showAgreementFieldErrors()"
+              [control]="agreementForm.controls.contractValue"
+              [errorKeys]="fieldErrors.amount"
+            />
+          </div>
+          <div class="pws-field">
+            <label>{{ 'projectWorkspace.fieldRetentionPct' | translate }}</label>
+            <input class="pws-input" type="number" min="0" max="100" formControlName="retentionPercentage" />
+            <app-form-field-footer
+              [forceShow]="showAgreementFieldErrors()"
+              [control]="agreementForm.controls.retentionPercentage"
+              [errorKeys]="fieldErrors.retention"
+            />
+          </div>
+        </section>
+
         @if (actionError()) {
           <p class="pws-error">{{ actionError() }}</p>
         }
-        <div class="pws-modal__actions">
-          <button type="button" class="pws-btn pws-btn--secondary" (click)="showModal.set(false)">
-            {{ 'projectWorkspace.actionCancel' | translate }}
-          </button>
-          <button type="button" class="pws-btn pws-btn--primary" (click)="save()" [disabled]="suppliers().length === 0">
-            {{ 'projectWorkspace.actionSave' | translate }}
-          </button>
-        </div>
       </div>
-    </div>
+
+      <footer class="subcontracts-drawer__foot">
+        <button type="button" class="pws-btn pws-btn--secondary" (click)="closeDrawer()">
+          {{ 'projectWorkspace.actionCancel' | translate }}
+        </button>
+        <button type="button" class="pws-btn pws-btn--primary" (click)="save()" [disabled]="saving() || suppliers().length === 0">
+          {{ 'projectWorkspace.subcontractsSaveAgreement' | translate }}
+        </button>
+      </footer>
+    </aside>
   }
 
   @if (showValuationModal()) {
@@ -263,9 +433,6 @@
             [errorKeys]="{ required: fieldErrors.required.required, min: fieldErrors.minZero.min }"
           />
         </div>
-        @if (actionError()) {
-          <p class="pws-error">{{ actionError() }}</p>
-        }
         <div class="pws-modal__actions">
           <button type="button" class="pws-btn pws-btn--secondary" (click)="showValuationModal.set(false)">
             {{ 'projectWorkspace.actionCancel' | translate }}

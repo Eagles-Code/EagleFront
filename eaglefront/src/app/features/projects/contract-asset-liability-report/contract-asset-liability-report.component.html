@@ -1,0 +1,85 @@
+<div class="pws-page contract-balance-page" [attr.data-locale]="lang()">
+  <header class="pws-page-header">
+    <div class="pws-page-header__text">
+      <h1 class="pws-page-header__title">{{ 'projectContractBalance.pageTitle' | translate }}</h1>
+      <p class="pws-page-header__subtitle">{{ 'projectContractBalance.pageSubtitle' | translate }}</p>
+    </div>
+    <div class="pws-page-header__actions">
+      <button type="button" class="pws-btn pws-btn--outline" (click)="exportCsv()">
+        <span class="material-symbols-outlined">download</span>
+        {{ 'projectWorkspace.actionExport' | translate }}
+      </button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+  } @else if (loadError()) {
+    <p class="pws-error">{{ loadError() }}</p>
+  } @else {
+    <div class="pws-stat-grid">
+      <article class="pws-stat-card">
+        <p class="pws-stat-card__label">{{ 'projectContractBalance.statUnbilled' | translate }}</p>
+        <p class="pws-stat-card__value">{{ totals().unbilled | number:'1.0-0' }}</p>
+      </article>
+      <article class="pws-stat-card">
+        <p class="pws-stat-card__label">{{ 'projectContractBalance.statDeferred' | translate }}</p>
+        <p class="pws-stat-card__value">{{ totals().deferred | number:'1.0-0' }}</p>
+      </article>
+      <article class="pws-stat-card pws-stat-card--accent">
+        <p class="pws-stat-card__label">{{ 'projectContractBalance.statNet' | translate }}</p>
+        <p class="pws-stat-card__value">{{ totals().net | number:'1.0-0' }}</p>
+      </article>
+    </div>
+
+    <section class="pws-card">
+      <div class="pws-card__head">
+        <h2 class="pws-card__title">{{ 'projectContractBalance.tableTitle' | translate }}</h2>
+        <input
+          class="pws-input contract-balance-page__search"
+          type="search"
+          [placeholder]="'projectContractBalance.searchPlaceholder' | translate"
+          [value]="searchQuery()"
+          (input)="setSearch($any($event.target).value)"
+        />
+      </div>
+      <div class="pws-table-wrap">
+        <table class="pws-table">
+          <thead>
+            <tr>
+              <th>{{ 'projectContractBalance.colProject' | translate }}</th>
+              <th>{{ 'projectContractBalance.colContractValue' | translate }}</th>
+              <th>{{ 'projectContractBalance.colBilled' | translate }}</th>
+              <th>{{ 'projectContractBalance.colRecognized' | translate }}</th>
+              <th>{{ 'projectContractBalance.colAsset' | translate }}</th>
+              <th>{{ 'projectContractBalance.colLiability' | translate }}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of filteredRows(); track row.project.publicId) {
+              <tr>
+                <td>
+                  <strong>{{ projectLabel(row.project) }}</strong>
+                  <div class="contract-balance-page__code">{{ row.project.code }}</div>
+                </td>
+                <td>{{ row.project.contractValue | number:'1.0-2' }}</td>
+                <td>{{ row.billedAmount | number:'1.0-2' }}</td>
+                <td>{{ row.recognizedRevenue | number:'1.0-2' }}</td>
+                <td>{{ row.contractAsset | number:'1.0-2' }}</td>
+                <td class="contract-balance-page__negative">{{ row.contractLiability | number:'1.0-2' }}</td>
+                <td>
+                  <button type="button" class="pws-icon-btn" (click)="openProject(row.project.publicId)">
+                    <span class="material-symbols-outlined">open_in_new</span>
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

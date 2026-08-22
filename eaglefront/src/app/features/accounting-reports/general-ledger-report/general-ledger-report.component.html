@@ -114,6 +114,14 @@
               </tr>
             }
           </tbody>
+          <tfoot>
+            <tr class="rep-table__foot">
+              <td colspan="2">{{ 'generalLedgerReport.footerTotals' | translate }}</td>
+              <td class="rep-table__num">{{ formatMoney(totals().totalDebit) }}</td>
+              <td class="rep-table__num">{{ formatMoney(totals().totalCredit) }}</td>
+              <td class="rep-table__num">{{ formatMoney(totals().closing) }}</td>
+            </tr>
+          </tfoot>
         </table>
         <div class="app-pagination app-pagination--in-card">
           <span>{{ paginationLabel() }}</span>

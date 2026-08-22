@@ -55,7 +55,7 @@ import {
   selector: 'app-traceability-report',
   imports: [TranslatePipe, DecimalPipe, RouterLink],
   templateUrl: './traceability-report.component.html',
-  styleUrl: './traceability-report.component.scss',
+  styleUrls: ['../../accounting-reports/rep-shared.scss', './traceability-report.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TraceabilityReportComponent {
@@ -118,6 +118,14 @@ export class TraceabilityReportComponent {
       this.i18n.lang(),
       this.traceMovementFilter(),
     ),
+  );
+
+  protected readonly movementQtyTotal = computed(() =>
+    this.traceabilityMovementRows().reduce((sum, row) => sum + row.qty, 0),
+  );
+
+  protected readonly flatQtyTotal = computed(() =>
+    this.flatRows().reduce((sum, row) => sum + row.qty, 0),
   );
 
   protected readonly traceabilityAlerts = computed(() => buildTraceabilityAlerts(this.traceability()));

@@ -155,6 +155,10 @@
   &--outline {
     @include tr.tr-btn-outline;
   }
+
+  &--danger {
+    @include tr.tr-btn-danger;
+  }
 }
 
 .itd-banner {

@@ -1,0 +1,37 @@
+@use '../project-workspace/project-workspace-shared' as *;
+
+.subcontract-valuations-page__agreement-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pws-space-sm, 0.5rem);
+  margin-bottom: var(--pws-space-lg, 1.5rem);
+}
+
+.pws-stat-card--accent {
+  background: var(--pws-primary-container, #1a365d);
+  color: var(--pws-on-primary, #fff);
+
+  .pws-stat-card__label,
+  .pws-stat-card__hint {
+    color: color-mix(in srgb, var(--pws-on-primary, #fff) 80%, transparent);
+  }
+
+  .pws-stat-card__value {
+    color: var(--pws-on-primary, #fff);
+  }
+}
+
+.pws-stat-card__hint {
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--pws-on-surface-variant, #44474e);
+}
+
+@media (max-width: 720px) {
+  .subcontract-valuations-page__agreement-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: var(--space-xs);
+  }
+}

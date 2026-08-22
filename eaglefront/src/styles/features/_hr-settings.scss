@@ -658,3 +658,22 @@
     accent-color: var(--hr-primary);
   }
 }
+
+@media (max-width: 720px) {
+  .hsh-dialog-backdrop {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .hsh-dialog {
+    max-width: 100vw;
+    width: 100vw;
+    min-height: 100dvh;
+    border-radius: 0;
+    border-inline: none;
+  }
+
+  .hsh-form-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

@@ -195,7 +195,36 @@
               @if (isRowExpanded(row.line.publicId)) {
                 <tr class="bva-table__detail-row">
                   <td colspan="6">
-                    <p class="bva-table__detail-empty">{{ 'budgetVsActualReport.noSourceDetails' | translate }}</p>
+                    @if (sourceDetailsForLine(row.line.publicId).length === 0) {
+                      <p class="bva-table__detail-empty">{{ 'budgetVsActualReport.noSourceDetails' | translate }}</p>
+                    } @else {
+                      <div class="bva-source-details">
+                        <header class="bva-source-details__head">
+                          <h3 class="bva-source-details__title">
+                            {{ 'budgetVsActualReport.sourceDetailsTitle' | translate: { category: row.categoryLabel } }}
+                          </h3>
+                        </header>
+                        <div class="bva-source-details__grid bva-source-details__grid--head">
+                          <span>{{ 'budgetVsActualReport.sourceColType' | translate }}</span>
+                          <span>{{ 'budgetVsActualReport.sourceColReference' | translate }}</span>
+                          <span>{{ 'budgetVsActualReport.sourceColDate' | translate }}</span>
+                          <span>{{ 'budgetVsActualReport.sourceColCounterparty' | translate }}</span>
+                          <span>{{ 'budgetVsActualReport.sourceColAmount' | translate }}</span>
+                        </div>
+                        @for (source of sourceDetailsForLine(row.line.publicId); track source.id) {
+                          <div class="bva-source-details__grid">
+                            <span class="bva-source-details__type">
+                              <span class="material-symbols-outlined" translate="no">{{ source.icon }}</span>
+                              {{ source.typeKey | translate }}
+                            </span>
+                            <span class="bva-source-details__mono">{{ source.reference }}</span>
+                            <span class="bva-source-details__mono">{{ source.date }}</span>
+                            <span>{{ source.counterparty }}</span>
+                            <span class="bva-source-details__mono">{{ formatMoney(source.amount) }}</span>
+                          </div>
+                        }
+                      </div>
+                    }
                   </td>
                 </tr>
               }
@@ -207,7 +236,7 @@
           </tbody>
           @if (tableRows().length > 0) {
             <tfoot>
-              <tr class="bva-table__total-row">
+              <tr class="rep-table__foot bva-table__total-row">
                 <td>{{ 'budgetVsActualReport.totalRow' | translate }}</td>
                 <td>{{ formatMoney(tableTotals().planned) }}</td>
                 <td>{{ formatMoney(tableTotals().actual) }}</td>

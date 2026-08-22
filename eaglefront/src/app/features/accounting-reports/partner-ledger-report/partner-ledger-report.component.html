@@ -77,8 +77,10 @@
           </tbody>
           <tfoot>
             <tr class="rep-table__foot">
-              <td colspan="2">{{ 'partnerLedgerReport.openingBalance' | translate }}</td>
-              <td class="rep-table__num" colspan="3">{{ formatMoney(report.openingBalance) }}</td>
+              <td colspan="2">{{ 'reportsCommon.periodTotals' | translate }}</td>
+              <td class="rep-table__num">{{ formatMoney(report.totalDebit) }}</td>
+              <td class="rep-table__num">{{ formatMoney(report.totalCredit) }}</td>
+              <td class="rep-table__num">{{ formatMoney(report.closingBalance) }}</td>
             </tr>
           </tfoot>
         </table>

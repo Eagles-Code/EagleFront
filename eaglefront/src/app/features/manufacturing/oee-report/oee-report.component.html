@@ -211,6 +211,20 @@
                     </tr>
                   }
                 </tbody>
+                <tfoot>
+                  <tr class="rep-table__foot">
+                    <td colspan="2">{{ 'reportsCommon.tableGrandTotal' | translate }}</td>
+                    <td>
+                      @if (tableFooterUtilization() !== null) {
+                        {{ tableFooterUtilization()! | number: '1.0-0' }}%
+                      } @else {
+                        —
+                      }
+                    </td>
+                    <td>{{ d.summary.averageOeePercent | number: '1.1-1' }}%</td>
+                    <td></td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
 

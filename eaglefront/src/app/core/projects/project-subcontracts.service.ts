@@ -7,36 +7,41 @@ import type {
   ProjectSubcontractCreatePayload,
   ProjectSubcontractDetailDto,
   ProjectSubcontractListItemDto,
+  ProjectSubcontractSummaryDto,
   ProjectSubcontractUpdatePayload,
 } from '../models/project.model';
 import {
   normalizeProjectSubcontractDetail,
   normalizeProjectSubcontractList,
+  normalizeProjectSubcontractSummary,
 } from './project-dto-normalize';
 
 function projectBase(projectPublicId: string): string {
   return `projects/projects/${encodeURIComponent(projectPublicId)}`;
 }
 
-function toCreateBody(projectPublicId: string, p: ProjectSubcontractCreatePayload): Record<string, unknown> {
+function agreementPayloadFields(p: ProjectSubcontractCreatePayload | ProjectSubcontractUpdatePayload): Record<string, unknown> {
   return {
-    ProjectPublicId: projectPublicId,
     SupplierPartnerPublicId: p.supplierPartnerPublicId,
     ContractValue: p.contractValue,
     RetentionPercentage: p.retentionPercentage,
     RetentionReleaseDate: p.retentionReleaseDate || null,
+    StartDate: p.startDate || null,
+    EndDate: p.endDate || null,
+    PaymentTerms: p.paymentTerms?.trim() || null,
     Description: p.description?.trim() || null,
   };
 }
 
-function toUpdateBody(p: ProjectSubcontractUpdatePayload): Record<string, unknown> {
+function toCreateBody(projectPublicId: string, p: ProjectSubcontractCreatePayload): Record<string, unknown> {
   return {
-    SupplierPartnerPublicId: p.supplierPartnerPublicId,
-    ContractValue: p.contractValue,
-    RetentionPercentage: p.retentionPercentage,
-    RetentionReleaseDate: p.retentionReleaseDate || null,
-    Description: p.description?.trim() || null,
+    ProjectPublicId: projectPublicId,
+    ...agreementPayloadFields(p),
   };
+}
+
+function toUpdateBody(p: ProjectSubcontractUpdatePayload): Record<string, unknown> {
+  return agreementPayloadFields(p);
 }
 
 @Injectable({ providedIn: 'root' })
@@ -47,6 +52,12 @@ export class ProjectSubcontractsService {
     return this.http
       .get<ApiResponse<unknown>>(`${projectBase(projectPublicId)}/subcontract-agreements`)
       .pipe(map(unwrapApiResponse), map((raw) => normalizeProjectSubcontractList(raw)));
+  }
+
+  summary(projectPublicId: string): Observable<ProjectSubcontractSummaryDto> {
+    return this.http
+      .get<ApiResponse<unknown>>(`${projectBase(projectPublicId)}/subcontract-agreements/summary`)
+      .pipe(map(unwrapApiResponse), map((raw) => normalizeProjectSubcontractSummary(raw)));
   }
 
   getByPublicId(projectPublicId: string, publicId: string): Observable<ProjectSubcontractDetailDto> {

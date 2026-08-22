@@ -1,3 +1,4 @@
+@use '../../../styles/mixins' as *;
 @use '../../core/forms/form-controls' as form;
 
 .rep-page {
@@ -203,12 +204,11 @@
 }
 
 .rep-table-wrap {
-  overflow-x: auto;
+  @include eagle-table-scroll-wrap;
 }
 
 .rep-table {
-  width: 100%;
-  border-collapse: collapse;
+  @include eagle-data-table(40rem);
   font: var(--font-body-sm);
 }
 
@@ -400,4 +400,23 @@
 }
 .rep-indent-4 {
   padding-inline-start: 5rem;
+}
+
+@media (max-width: 720px) {
+  .rep-page {
+    padding-inline: var(--margin-mobile);
+  }
+
+  .rep-masthead__title {
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+  }
+
+  .rep-table-wrap {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .rep-filters {
+    padding: var(--space-md);
+  }
 }

@@ -1,4 +1,5 @@
-<div class="trr-page mpo-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
+<div class="trr-page mpo-page" [attr.data-locale]="i18n.lang()">
+    @if (hasViewPermission()) {
     <header class="trr-masthead mpo-masthead">
       <div>
         <p class="mpo-masthead__breadcrumb">{{ 'manufacturingTraceabilityReport.breadcrumb' | translate }}</p>
@@ -205,6 +206,15 @@
                       </tr>
                     }
                   </tbody>
+                  @if (traceabilityMovementRows().length > 0) {
+                    <tfoot>
+                      <tr class="rep-table__foot">
+                        <td colspan="2">{{ 'reportsCommon.tableGrandTotal' | translate }}</td>
+                        <td>{{ movementQtyTotal() | number: '1.2-4' }}</td>
+                        <td colspan="3"></td>
+                      </tr>
+                    </tfoot>
+                  }
                 </table>
               </div>
             </section>
@@ -235,6 +245,14 @@
                       </tr>
                     }
                   </tbody>
+                  @if (flatRows().length > 0) {
+                    <tfoot>
+                      <tr class="rep-table__foot">
+                        <td colspan="3">{{ 'reportsCommon.tableGrandTotal' | translate }}</td>
+                        <td>{{ flatQtyTotal() | number: '1.2-4' }}</td>
+                      </tr>
+                    </tfoot>
+                  }
                 </table>
               </div>
             </section>

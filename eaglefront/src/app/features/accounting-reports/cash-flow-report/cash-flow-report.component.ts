@@ -165,6 +165,10 @@ export class CashFlowReportComponent extends BaseReportComponent {
         { header: this.i18n.translate('cashFlowReport.colAmount'), align: 'end' },
       ],
       rows: d.lines.map((l) => [this.lineLabel(l.labelAr, l.labelEn), this.formatMoney(l.amount)]),
+      footerRow: [
+        this.i18n.translate('reportsCommon.tableGrandTotal'),
+        this.formatMoney(d.netCashChange),
+      ],
       locale: this.lang() as 'ar' | 'en',
       fileName: this.reportFileName,
     });

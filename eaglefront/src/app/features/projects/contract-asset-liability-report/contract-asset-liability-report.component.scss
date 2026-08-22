@@ -1,0 +1,28 @@
+@use '../project-workspace/project-workspace-shared' as *;
+
+.contract-balance-page__search {
+  max-width: 16rem;
+}
+
+.contract-balance-page__code {
+  font-size: 0.8125rem;
+  color: var(--pws-on-surface-variant, #44474e);
+}
+
+.contract-balance-page__negative {
+  color: var(--pws-error, #ba1a1a);
+  font-weight: 600;
+}
+
+.pws-stat-card--accent {
+  background: var(--pws-primary-container, #1a365d);
+  color: var(--pws-on-primary, #fff);
+
+  .pws-stat-card__label {
+    color: color-mix(in srgb, var(--pws-on-primary, #fff) 80%, transparent);
+  }
+
+  .pws-stat-card__value {
+    color: var(--pws-on-primary, #fff);
+  }
+}

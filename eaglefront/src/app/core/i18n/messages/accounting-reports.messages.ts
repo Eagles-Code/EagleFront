@@ -340,6 +340,8 @@ export const AR_ACCOUNTING_REPORTS_MESSAGES = {
     errorForbidden: 'تم رفض الوصول.',
     errorNetwork: 'تعذّر الاتصال بالخادم.',
     errorGeneric: 'حدث خطأ غير متوقع.',
+    tableGrandTotal: 'الإجمالي',
+    periodTotals: 'إجماليات الفترة',
   },
   documentAccountingMappingManagement: {
     pageTitle: 'ربط المستندات بالمحاسبة',
@@ -785,6 +787,8 @@ export const EN_ACCOUNTING_REPORTS_MESSAGES = {
     errorForbidden: 'Access denied.',
     errorNetwork: 'Could not reach the server.',
     errorGeneric: 'An unexpected error occurred.',
+    tableGrandTotal: 'Grand total',
+    periodTotals: 'Period totals',
   },
   documentAccountingMappingManagement: {
     pageTitle: 'Document accounting mappings',

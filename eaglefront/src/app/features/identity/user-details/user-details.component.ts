@@ -14,6 +14,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
+import { translateApiErrorCode } from '../../../core/api/translate-api-error-code.util';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
@@ -46,7 +47,8 @@ export class UserDetailsComponent {
   private readonly branchesApi = inject(BranchLookupService);
 
   protected readonly loading = signal(true);
-  protected readonly actionBusy = signal(false);  protected readonly row = signal<UserManagementRow | null>(null);
+  protected readonly actionBusy = signal(false);
+  protected readonly row = signal<UserManagementRow | null>(null);
   protected readonly summary = signal<UsersSummaryDto | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly branchSearch = signal('');
@@ -195,7 +197,7 @@ export class UserDetailsComponent {
   }
 
   protected confirmDisable(r: UserManagementRow): void {
-    if (!this.hasEditPermission() || r.accountStatus === 'inactive') {
+    if (!this.hasEditPermission() || r.accountStatus === 'inactive' || r.isSystemUser) {
       return;
     }
     if (!globalThis.confirm?.(this.i18n.translate('userDetails.confirmDisable'))) {
@@ -215,7 +217,8 @@ export class UserDetailsComponent {
   }
 
   private patchActive(r: UserManagementRow, isActive: boolean): void {
-    this.actionBusy.set(true);    const request$ = isActive
+    this.actionBusy.set(true);
+    const request$ = isActive
       ? this.usersApi.updateUser(r.publicId, {
           userName: r.userName,
           fullNameAr: r.fullNameAr,
@@ -240,7 +243,17 @@ export class UserDetailsComponent {
 
   private resolveError(err: unknown): string {
     if (err instanceof ApiBusinessError) {
-      return err.message;
+      for (const code of [err.code, err.message]) {
+        const fromCode = translateApiErrorCode(this.i18n, code ?? '', {
+          explicitKeys: { 'User.SystemProtected': 'userManagement.errorSystemProtected' },
+        });
+        if (fromCode) {
+          return fromCode;
+        }
+      }
+      if (err.message?.trim()) {
+        return err.message;
+      }
     }
     if (err instanceof HttpErrorResponse) {
       if (err.status === 403) {

@@ -390,6 +390,10 @@
     color: #dc2626;
   }
 
+  &--danger {
+    @include tr.tr-btn-danger;
+  }
+
   &--ghost {
     background: var(--color-surface-lowest);
     border: 1px solid tr.$tr-border;

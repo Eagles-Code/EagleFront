@@ -13,6 +13,8 @@ export interface UserListItemDto {
   phone: string;
   isActive: boolean;
   isLocked: boolean;
+  /** Seeded default administrator; cannot be deleted or deactivated. */
+  isSystemUser?: boolean;
   roles: string[] | RoleSummary[];
   lastLoginAt: string | null;
   /** When the API returns assigned branches for this user (e.g. GET user detail). */

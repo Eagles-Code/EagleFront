@@ -721,9 +721,17 @@ export interface ProjectSubcontractListItemDto {
   publicId: string;
   documentNo: string;
   supplierPartnerPublicId: string;
+  supplierCode: string;
   supplierNameAr: string;
   supplierNameEn: string;
   contractValue: number;
+  startDate: string | null;
+  endDate: string | null;
+  paymentTerms: string | null;
+  description: string | null;
+  createdAt: string | null;
+  billedAmount: number;
+  compliancePercent: number;
   status: ProjectSubcontractStatusValue;
 }
 
@@ -735,8 +743,19 @@ export interface ProjectSubcontractDetailDto {
   contractValue: number;
   retentionPercentage: number;
   retentionReleaseDate: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  paymentTerms: string | null;
   description: string | null;
   status: ProjectSubcontractStatusValue;
+}
+
+export interface ProjectSubcontractSummaryDto {
+  totalCount: number;
+  totalContractValue: number;
+  draftCount: number;
+  activeSupplierCount: number;
+  committedPercent: number;
 }
 
 export interface ProjectSubcontractCreatePayload {
@@ -744,6 +763,9 @@ export interface ProjectSubcontractCreatePayload {
   contractValue: number;
   retentionPercentage: number;
   retentionReleaseDate?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  paymentTerms?: string | null;
   description?: string | null;
 }
 
@@ -752,6 +774,9 @@ export interface ProjectSubcontractUpdatePayload {
   contractValue: number;
   retentionPercentage: number;
   retentionReleaseDate?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  paymentTerms?: string | null;
   description?: string | null;
 }
 
@@ -1053,6 +1078,23 @@ export interface ProjectCostCategoryDetailDto {
   nameEn: string;
   sortOrder: number;
   isActive: boolean;
+}
+
+/** `GET /api/projects/templates` */
+export interface ProjectTemplateListItemDto {
+  publicId: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  defaultBillingMethod: ProjectBillingMethodValue;
+  isActive: boolean;
+}
+
+export interface ProjectTemplatesListQuery {
+  pageNumber: number;
+  pageSize: number;
+  search?: string | null;
+  isActive?: boolean | null;
 }
 
 export interface ProjectCostCategoriesListQuery {

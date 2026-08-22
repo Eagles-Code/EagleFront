@@ -166,7 +166,9 @@
                     }
                   }
                 }
-                <tr class="fa-report-table__total-row">
+              </tbody>
+              <tfoot>
+                <tr class="rep-table__foot fa-report-table__total-row">
                   <td colspan="3" class="fa-report-table__total-label">
                     {{ 'fixedAssets.assetRegisterReport.grandTotal' | translate }} {{ grandTotalAssetsLabel() }}
                   </td>
@@ -175,7 +177,7 @@
                   <td class="fa-report-table__num"><span class="fa-mono">{{ formatMoney(grandTotals().bookValue) }}</span></td>
                   <td></td>
                 </tr>
-              </tbody>
+              </tfoot>
             </table>
           }
         </div>

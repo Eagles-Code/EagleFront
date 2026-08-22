@@ -15,6 +15,7 @@ import { Router } from '@angular/router';
 import { Subject, EMPTY, Subscription } from 'rxjs';
 import { finalize, switchMap } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
+import { translateApiErrorCode } from '../../../core/api/translate-api-error-code.util';
 import { AuthService } from '../../../core/auth/auth.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -154,7 +155,11 @@ export class UserManagementComponent {
   }
 
   protected canToggleActivity(row: UserManagementRow): boolean {
-    return this.hasEditPermission() && row.accountStatus !== 'locked';
+    return this.hasEditPermission() && row.accountStatus !== 'locked' && !row.isSystemUser;
+  }
+
+  protected canDeleteUser(row: UserManagementRow): boolean {
+    return this.hasDeletePermission() && !row.isSystemUser;
   }
 
   protected openView(row: UserManagementRow): void {
@@ -179,7 +184,7 @@ export class UserManagementComponent {
   }
 
   protected confirmDelete(row: UserManagementRow): void {
-    if (!this.hasDeletePermission()) {
+    if (!this.canDeleteUser(row)) {
       return;
     }
     const msg = this.i18n.translate('userManagement.confirmDelete');
@@ -286,6 +291,19 @@ export class UserManagementComponent {
   }
 
   private resolveActionError(err: unknown): string {
+    if (err instanceof ApiBusinessError) {
+      for (const code of [err.code, err.message]) {
+        const fromCode = translateApiErrorCode(this.i18n, code ?? '', {
+          explicitKeys: { 'User.SystemProtected': 'userManagement.errorSystemProtected' },
+        });
+        if (fromCode) {
+          return fromCode;
+        }
+      }
+      if (err.message?.trim()) {
+        return err.message;
+      }
+    }
     return this.resolveListError(err);
   }
 

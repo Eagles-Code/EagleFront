@@ -133,15 +133,15 @@
                 }
               </tbody>
               <tfoot>
-                <tr>
+                <tr class="rep-table__foot">
                   <td>{{ 'financialStatements.totalAssets' | translate }}</td>
                   <td class="rep-table__num">{{ formatMoney(bal.totalAssets) }}</td>
                 </tr>
-                <tr>
+                <tr class="rep-table__foot">
                   <td>{{ 'financialStatements.totalLiabilities' | translate }}</td>
                   <td class="rep-table__num rep-table__credit">{{ formatMoney(bal.totalLiabilities) }}</td>
                 </tr>
-                <tr>
+                <tr class="rep-table__foot">
                   <td>{{ 'financialStatements.totalEquity' | translate }}</td>
                   <td class="rep-table__num">{{ formatMoney(bal.totalEquity) }}</td>
                 </tr>

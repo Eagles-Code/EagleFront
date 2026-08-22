@@ -1,11 +1,36 @@
-<div class="shell" [attr.data-locale]="lang()">
-  <div class="shell-body">
-    <aside class="shell-sidebar surface-container" [attr.aria-label]="'shell.nav.aria' | translate">
-      <div class="shell-sidebar__brand">
-        <span class="title-sm">{{ 'shell.brand' | translate }}</span>
-      </div>
+<div
+  class="shell"
+  [attr.data-locale]="lang()"
+  [class.shell--rtl]="lang() === 'ar'"
+  [class.shell--nav-open]="mobileNavOpen()"
+>
+  @if (mobileNavOpen()) {
+    <button
+      type="button"
+      class="shell-drawer-backdrop"
+      (click)="closeMobileNav()"
+      [attr.aria-label]="'shell.toolbar.closeMenuAria' | translate"
+    ></button>
+  }
 
-      <nav class="shell-nav">
+  <aside
+    class="shell-sidebar surface-container"
+    [class.shell-sidebar--open]="mobileNavOpen()"
+    [attr.aria-label]="'shell.nav.aria' | translate"
+  >
+    <div class="shell-sidebar__brand">
+      <span class="title-sm">{{ 'shell.brand' | translate }}</span>
+      <button
+        type="button"
+        class="shell-sidebar__close"
+        (click)="closeMobileNav()"
+        [attr.aria-label]="'shell.toolbar.closeMenuAria' | translate"
+      >
+        <span class="material-symbols-outlined" translate="no">close</span>
+      </button>
+    </div>
+
+    <nav class="shell-nav">
         @for (section of sections; track section.id) {
           @if (hasVisibleItems(section)) {
             <div class="shell-nav__group">
@@ -27,6 +52,7 @@
                       [class.shell-nav__link--with-icon]="item.icon"
                       [class.is-active]="isNavItemActive(item)"
                       [routerLink]="item.path"
+                      (click)="closeMobileNav()"
                     >
                       @if (item.icon) {
                         <span class="material-symbols-outlined shell-nav__link-icon" translate="no">{{
@@ -65,10 +91,21 @@
           </button>
         }
       </div>
-    </aside>
+  </aside>
 
+  <div class="shell-body">
     <div class="shell-column">
       <header class="shell-toolbar surface-container">
+        <button
+          type="button"
+          class="shell-toolbar__icon-btn shell-toolbar__menu-btn"
+          (click)="toggleMobileNav()"
+          [attr.aria-expanded]="mobileNavOpen()"
+          [attr.aria-label]="'shell.toolbar.menuAria' | translate"
+        >
+          <span class="material-symbols-outlined" translate="no">menu</span>
+        </button>
+
         <p class="shell-toolbar__brand">{{ 'login.brand.title' | translate }}</p>
 
         <div class="shell-toolbar__search">
@@ -91,7 +128,8 @@
               routerLink="/app/profile"
               routerLinkActive="is-active"
               [routerLinkActiveOptions]="{ exact: true }"
-              [attr.aria-label]="'shell.toolbar.profileAria' | translate"
+              [attr.aria-label]="displayName(u)"
+              [attr.title]="displayName(u)"
               >{{ initials(u) }}</a
             >
           }
@@ -139,7 +177,7 @@
           </div>
           <button
             type="button"
-            class="shell-toolbar__icon-btn"
+            class="shell-toolbar__icon-btn shell-toolbar__logout"
             (click)="logout()"
             [attr.aria-label]="'shell.toolbar.logoutAria' | translate"
             [attr.title]="'shell.signOut' | translate"
@@ -156,7 +194,7 @@
             [attr.aria-label]="'shell.lang.toggleAria' | translate"
           >
             <span class="material-symbols-outlined" translate="no">language</span>
-            <span>{{ (lang() === 'ar' ? 'login.lang.ar' : 'login.lang.en') | translate }}</span>
+            <span class="shell-lang-toggle__label">{{ (lang() === 'ar' ? 'login.lang.ar' : 'login.lang.en') | translate }}</span>
           </button>
         </div>
       </header>

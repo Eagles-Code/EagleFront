@@ -25,7 +25,7 @@
             {{ 'userDetails.editUser' | translate }}
           </a>
         }
-        @if (hasEditPermission() && r.accountStatus === 'active') {
+        @if (hasEditPermission() && r.accountStatus === 'active' && !r.isSystemUser) {
           <button
             type="button"
             class="identity-btn identity-btn--outline"

@@ -1,7 +1,9 @@
 <div class="bm-page crm-opportunity-detail-page">
-  @if (!hasViewPermission()) {  } @else if (loading()) {
+  @if (!hasViewPermission()) {
+  } @else if (loading()) {
     <p class="crm-loading">{{ 'crm.common.loading' | translate }}</p>
-  } @else if (error()) {  } @else if (detail(); as d) {
+  } @else if (error()) {
+  } @else if (detail(); as d) {
     <header class="crm-hero surface-card">
       <div class="crm-hero__main">
         <p class="bm-masthead__breadcrumb">
@@ -143,6 +145,7 @@
           @if ((timeline()?.stageHistory?.length ?? 0) === 0) {
             <p>{{ 'crm.leadDetail.timelineEmpty' | translate }}</p>
           } @else {
+            <div class="bm-table-scroll">
             <table class="bm-table">
               <thead>
                 <tr>
@@ -168,6 +171,7 @@
                 }
               </tbody>
             </table>
+            </div>
           }
         </section>
       </div>

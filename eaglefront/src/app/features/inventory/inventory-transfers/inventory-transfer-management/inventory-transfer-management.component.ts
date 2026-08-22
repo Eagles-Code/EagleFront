@@ -33,8 +33,12 @@ import { PrintExportToolbarComponent } from '../../../../core/print-export/compo
 import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
 import { BaseReportComponent } from '../../../../core/reporting/base-report.component';
 import type { InventoryTransfersSummaryDto } from '../../../../core/inventory/inventory-transfer.model';
-import { inventoryTransferFulfillmentStatusBadgeClass } from '../../../../core/inventory/inventory-transfer-status.util';
+import {
+  canCancelInventoryTransfer,
+  inventoryTransferFulfillmentStatusBadgeClass,
+} from '../../../../core/inventory/inventory-transfer-status.util';
 import { InventoryTransfersService } from '../../../../core/inventory/inventory-transfers.service';
+import { resolveInventoryTransferError } from '../inventory-transfer-error.util';
 import type { WarehouseLookupItem } from '../../../../core/models/warehouse.model';
 import { WarehousesService } from '../../../../core/warehouses/warehouses.service';
 import type { InventoryTransfersSummaryQuery } from '../../../../core/inventory/inventory-transfer.model';
@@ -68,6 +72,7 @@ export class InventoryTransferManagementComponent extends BaseReportComponent {
   protected readonly pageSize = 10;
   protected readonly pageIndex = signal(0);
   protected readonly loading = signal(false);
+  protected readonly rowBusyPublicId = signal<string | null>(null);
   protected readonly rows = signal<InventoryTransferListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
@@ -248,6 +253,35 @@ export class InventoryTransferManagementComponent extends BaseReportComponent {
       return;
     }
     void this.router.navigate(['/app/inventory/transfers', row.publicId, 'receive']);
+  }
+
+  protected canCancelRow(row: InventoryTransferListItemDto): boolean {
+    return canCancelInventoryTransfer(row.fulfillmentStatus) && this.hasEditPermission();
+  }
+
+  protected cancelTransfer(row: InventoryTransferListItemDto, event: Event): void {
+    event.stopPropagation();
+    if (!this.canCancelRow(row) || this.rowBusyPublicId()) {
+      return;
+    }
+    const msg = this.i18n.translate('inventoryTransferManagement.confirmCancel');
+    if (!globalThis.confirm?.(msg)) {
+      return;
+    }
+    this.rowBusyPublicId.set(row.publicId);
+    this.transfersApi
+      .cancel(row.publicId)
+      .pipe(
+        finalize(() => this.rowBusyPublicId.set(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.toast.success(this.i18n.translate('inventoryTransferManagement.cancelSuccess'));
+          this.requestLoad();
+        },
+        error: (err: unknown) => this.error.set(resolveInventoryTransferError(err, this.i18n)),
+      });
   }
 
   protected printList(): void {

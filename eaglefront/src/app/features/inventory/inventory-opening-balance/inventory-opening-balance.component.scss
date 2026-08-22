@@ -1,7 +1,11 @@
+@use '../../../../styles/breakpoints' as *;
+@use '../../../../styles/mixins' as *;
+
 .iob-page {
   max-width: 90rem;
   margin-inline: auto;
   padding-block-end: var(--space-xl);
+  min-width: 0;
 }
 
 .iob-banner {
@@ -108,9 +112,15 @@
   grid-template-columns: minmax(16rem, 22rem) 1fr;
   gap: var(--space-lg);
   align-items: start;
+  min-width: 0;
 }
 
-@media (max-width: 56rem) {
+.iob-aside,
+.iob-main {
+  min-width: 0;
+}
+
+@include below($bp-lg) {
   .iob-layout {
     grid-template-columns: 1fr;
   }
@@ -224,8 +234,14 @@
   gap: var(--space-md);
 }
 
-@media (max-width: 40rem) {
-  .iob-form-grid {
+.iob-form-grid--batch-dates {
+  grid-template-columns: 1fr 1fr;
+  margin-top: var(--space-sm);
+}
+
+@include below($bp-md) {
+  .iob-form-grid,
+  .iob-form-grid--batch-dates {
     grid-template-columns: 1fr;
   }
 }
@@ -440,16 +456,17 @@
   cursor: pointer;
 }
 
-.iob-form-grid--batch-dates {
-  margin-top: var(--space-sm);
-}
-
 .iob-field__input--standalone {
   width: 100%;
   padding: var(--space-sm);
   border: 1px solid var(--color-outline-variant);
   border-radius: var(--radius-md);
   font: var(--font-body-md);
+}
+
+.iob-table__details {
+  min-width: 10rem;
+  white-space: normal;
 }
 
 .iob-table__details .iob-name-secondary {
@@ -502,12 +519,13 @@
 }
 
 .iob-table-scroll {
-  overflow-x: auto;
+  @include eagle-table-scroll-wrap;
+  margin-inline: calc(-1 * var(--space-xs));
+  padding-inline: var(--space-xs);
 }
 
 .iob-table {
-  width: 100%;
-  border-collapse: collapse;
+  @include eagle-data-table(48rem);
 }
 
 .iob-table th,
@@ -562,4 +580,37 @@
 
 .iob-icon-btn--danger {
   color: var(--color-error);
+}
+
+@include below($bp-md) {
+  .iob-form-card,
+  .iob-draft-card,
+  .iob-info-card {
+    padding: var(--space-md);
+  }
+
+  .iob-total-card {
+    padding: var(--space-lg);
+  }
+
+  .iob-total-card__value {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+
+  .iob-batch-mode {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-sm);
+  }
+
+  .iob-form-actions .iob-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .iob-suggestions,
+  .iob-suggestions-empty {
+    max-width: 100%;
+  }
 }

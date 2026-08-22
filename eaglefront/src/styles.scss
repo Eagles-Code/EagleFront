@@ -1,6 +1,7 @@
 /* Eagle design system — central entry point (Light + Dark via data-theme) */
 
 @use '@ngxpert/hot-toast/styles';
+@use 'styles/breakpoints';
 @use 'styles/theme';
 @use 'styles/tokens';
 @use 'styles/tokens-luminous';
@@ -9,6 +10,7 @@
 @use 'styles/tokens-amethyst';
 @use 'styles/base';
 @use 'styles/layout';
+@use 'styles/tables';
 @use 'styles/legacy-aliases';
 @use 'styles/badges';
 @use 'styles/utilities';
@@ -40,3 +42,4 @@
 @use 'styles/features/document-attachment';
 @use 'styles/features/settings-cards';
 @use 'styles/features/theme-gallery';
+@use 'styles/features/responsive-modules';

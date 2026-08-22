@@ -64,6 +64,19 @@ export class BudgetSummaryReportComponent extends BaseReportComponent {
     () => this.data()?.items.filter((i) => i.isOverBudget).length ?? 0,
   );
 
+  protected readonly tableTotals = computed(() => {
+    const items = this.data()?.items ?? [];
+    return items.reduce(
+      (acc, row) => ({
+        budget: acc.budget + (row.budget ?? 0),
+        committed: acc.committed + (row.committed ?? 0),
+        actual: acc.actual + (row.actual ?? 0),
+        available: acc.available + (row.available ?? 0),
+      }),
+      { budget: 0, committed: 0, actual: 0, available: 0 },
+    );
+  });
+
   constructor() {
     effect(() => {
       if (!this.hasViewPermission()) {
@@ -133,21 +146,36 @@ export class BudgetSummaryReportComponent extends BaseReportComponent {
 
   protected override buildPrintDocument(): PrintDocumentRequest {
     const report = this.data()!;
+    const totals = this.tableTotals();
     return buildAccountingReportDocument({
       title: this.i18n.translate('budgetSummaryReport.pageTitle'),
       subtitle: report.asOfDate,
       columns: [
         { header: this.i18n.translate('budgetSummaryReport.colCostCenter') },
         { header: this.i18n.translate('budgetSummaryReport.colBudget'), align: 'end' },
+        { header: this.i18n.translate('budgetSummaryReport.colCommitted'), align: 'end' },
         { header: this.i18n.translate('budgetSummaryReport.colActual'), align: 'end' },
         { header: this.i18n.translate('budgetSummaryReport.colAvailable'), align: 'end' },
+        { header: this.i18n.translate('budgetSummaryReport.colUtilization'), align: 'end' },
       ],
       rows: report.items.map((row) => [
         this.costCenterName(row.costCenterNameAr, row.costCenterNameEn),
         this.formatMoney(row.budget),
+        this.formatMoney(row.committed),
         this.formatMoney(row.actual),
         this.formatMoney(row.available),
+        row.utilizationPercent !== null ? `${row.utilizationPercent.toFixed(1)}%` : '—',
       ]),
+      footerRow: report.items.length
+        ? [
+            this.i18n.translate('reportsCommon.tableGrandTotal'),
+            this.formatMoney(totals.budget),
+            this.formatMoney(totals.committed),
+            this.formatMoney(totals.actual),
+            this.formatMoney(totals.available),
+            '',
+          ]
+        : undefined,
       locale: this.lang() as 'ar' | 'en',
       fileName: this.reportFileName,
     });

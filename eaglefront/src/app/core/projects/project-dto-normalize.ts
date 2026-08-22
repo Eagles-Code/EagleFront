@@ -41,6 +41,7 @@ import type {
   ProjectStatusValue,
   ProjectSubcontractDetailDto,
   ProjectSubcontractListItemDto,
+  ProjectSubcontractSummaryDto,
   ProjectSubcontractValuationDetailDto,
   ProjectSubcontractValuationListItemDto,
   ProjectSummaryDto,
@@ -48,6 +49,7 @@ import type {
   ProjectTaskDependencyListItemDto,
   ProjectTaskDetailDto,
   ProjectTaskListItemDto,
+  ProjectTemplateListItemDto,
   MyProjectTaskListItemDto,
   MyProjectTimesheetEntryDto,
   MyProjectTimesheetWeekDto,
@@ -882,9 +884,17 @@ export function normalizeProjectSubcontractListItem(raw: unknown): ProjectSubcon
     publicId: guidField(o, 'publicId', 'PublicId'),
     documentNo: str(o, 'documentNo', 'DocumentNo'),
     supplierPartnerPublicId: guidField(o, 'supplierPartnerPublicId', 'SupplierPartnerPublicId'),
+    supplierCode: str(o, 'supplierCode', 'SupplierCode'),
     supplierNameAr: str(o, 'supplierNameAr', 'SupplierNameAr'),
     supplierNameEn: str(o, 'supplierNameEn', 'SupplierNameEn'),
     contractValue: num(o, 'contractValue', 'ContractValue', 0),
+    startDate: strNull(o, 'startDate', 'StartDate'),
+    endDate: strNull(o, 'endDate', 'EndDate'),
+    paymentTerms: strNull(o, 'paymentTerms', 'PaymentTerms'),
+    description: strNull(o, 'description', 'Description'),
+    createdAt: strNull(o, 'createdAt', 'CreatedAt'),
+    billedAmount: num(o, 'billedAmount', 'BilledAmount', 0),
+    compliancePercent: num(o, 'compliancePercent', 'CompliancePercent', 0),
     status: parseApiEnum(
       pickField(o, 'status', 'Status'),
       PROJECT_SUBCONTRACT_STATUS_BY_NAME,
@@ -903,12 +913,26 @@ export function normalizeProjectSubcontractDetail(raw: unknown): ProjectSubcontr
     contractValue: num(o, 'contractValue', 'ContractValue', 0),
     retentionPercentage: num(o, 'retentionPercentage', 'RetentionPercentage', 0),
     retentionReleaseDate: strNull(o, 'retentionReleaseDate', 'RetentionReleaseDate'),
+    startDate: strNull(o, 'startDate', 'StartDate'),
+    endDate: strNull(o, 'endDate', 'EndDate'),
+    paymentTerms: strNull(o, 'paymentTerms', 'PaymentTerms'),
     description: strNull(o, 'description', 'Description'),
     status: parseApiEnum(
       pickField(o, 'status', 'Status'),
       PROJECT_SUBCONTRACT_STATUS_BY_NAME,
       ProjectSubcontractStatus.Draft,
     ),
+  };
+}
+
+export function normalizeProjectSubcontractSummary(raw: unknown): ProjectSubcontractSummaryDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    totalCount: num(o, 'totalCount', 'TotalCount', 0),
+    totalContractValue: num(o, 'totalContractValue', 'TotalContractValue', 0),
+    draftCount: num(o, 'draftCount', 'DraftCount', 0),
+    activeSupplierCount: num(o, 'activeSupplierCount', 'ActiveSupplierCount', 0),
+    committedPercent: num(o, 'committedPercent', 'CommittedPercent', 0),
   };
 }
 
@@ -1393,5 +1417,53 @@ export function normalizeProjectReport(raw: unknown): ProjectReportDto {
     columns: normalizeList(pickField(o, 'columns', 'Columns'), normalizeProjectReportColumn),
     rows: normalizeList(pickField(o, 'rows', 'Rows'), normalizeProjectReportRow),
     summaryCards: normalizeList(pickField(o, 'summaryCards', 'SummaryCards'), normalizeProjectReportSummaryCard),
+  };
+}
+
+function normalizeProjectTemplateListItem(raw: unknown): ProjectTemplateListItemDto {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return {
+    publicId: guidField(o, 'publicId', 'PublicId'),
+    code: str(o, 'code', 'Code'),
+    nameAr: str(o, 'nameAr', 'NameAr'),
+    nameEn: str(o, 'nameEn', 'NameEn'),
+    defaultBillingMethod: int(o, 'defaultBillingMethod', 'DefaultBillingMethod', 0) as ProjectTemplateListItemDto['defaultBillingMethod'],
+    isActive: bool(o, 'isActive', 'IsActive', true),
+  };
+}
+
+export function normalizePagedProjectTemplateResult(
+  raw: unknown,
+): PagedResult<ProjectTemplateListItemDto> {
+  if (Array.isArray(raw)) {
+    const items = raw.map((row) => normalizeProjectTemplateListItem(row));
+    return {
+      items,
+      pageNumber: 1,
+      pageSize: items.length || 10,
+      totalCount: items.length,
+      totalPages: items.length > 0 ? 1 : 0,
+    };
+  }
+
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const rawItems = o['items'] ?? o['Items'];
+  const items = Array.isArray(rawItems)
+    ? rawItems.map((row) => normalizeProjectTemplateListItem(row))
+    : [];
+
+  const pageSize = num(o, 'pageSize', 'PageSize', 10);
+  const totalCount = num(o, 'totalCount', 'TotalCount', items.length);
+  let totalPages = num(o, 'totalPages', 'TotalPages', 0);
+  if (totalPages <= 0 && pageSize > 0 && totalCount > 0) {
+    totalPages = Math.ceil(totalCount / pageSize);
+  }
+
+  return {
+    items,
+    pageNumber: num(o, 'pageNumber', 'PageNumber', 1),
+    pageSize,
+    totalCount,
+    totalPages,
   };
 }

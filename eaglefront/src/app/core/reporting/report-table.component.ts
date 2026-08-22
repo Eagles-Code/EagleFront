@@ -32,6 +32,20 @@ export interface ReportTableColumn {
             </tr>
           }
         </tbody>
+        @if (footerCells()?.length) {
+          <tfoot>
+            <tr class="report-table__foot">
+              @for (cell of footerCells()!; track $index) {
+                <td
+                  [class.text-end]="columns()[$index]?.align === 'end'"
+                  [class.text-center]="columns()[$index]?.align === 'center'"
+                >
+                  {{ cell }}
+                </td>
+              }
+            </tr>
+          </tfoot>
+        }
       </table>
     </div>
   `,
@@ -60,12 +74,18 @@ export interface ReportTableColumn {
     .text-center {
       text-align: center;
     }
+    .report-table__foot {
+      background: var(--color-primary, #1565c0);
+      color: var(--color-on-primary, #fff);
+      font-weight: 600;
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReportTableComponent {
   readonly columns = input<ReportTableColumn[]>([]);
   readonly rows = input<Record<string, string>[]>([]);
+  readonly footerCells = input<string[] | null>(null);
 
   protected cellValue(row: Record<string, string>, key: string): string {
     return row[key] ?? '';

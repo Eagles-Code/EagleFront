@@ -1,0 +1,173 @@
+<div class="pws-page project-settings-page" [attr.data-locale]="lang()">
+  <header class="pws-page-header">
+    <div class="pws-page-header__text">
+      <h1 class="pws-page-header__title">{{ 'projectSettings.pageTitle' | translate }}</h1>
+      <p class="pws-page-header__subtitle">{{ 'projectSettings.pageSubtitle' | translate }}</p>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+  } @else if (loadError()) {
+    <p class="pws-error">{{ loadError() }}</p>
+  } @else {
+    @if (actionError()) {
+      <p class="pws-error pws-action-error">{{ actionError() }}</p>
+    }
+
+    <div class="project-settings-page__layout">
+      <aside class="pws-card project-settings-page__nav">
+        <h2 class="pws-card__title">{{ 'projectSettings.sectionsTitle' | translate }}</h2>
+        <nav class="project-settings-page__tabs">
+          <button type="button" [class.is-active]="activeTab() === 'templates'" (click)="setTab('templates')">
+            <span class="material-symbols-outlined">category</span>
+            {{ 'projectSettings.tabTemplates' | translate }}
+          </button>
+          <button type="button" [class.is-active]="activeTab() === 'billing'" (click)="setTab('billing')">
+            <span class="material-symbols-outlined">receipt_long</span>
+            {{ 'projectSettings.tabBilling' | translate }}
+          </button>
+          <button type="button" [class.is-active]="activeTab() === 'categories'" (click)="setTab('categories')">
+            <span class="material-symbols-outlined">account_balance_wallet</span>
+            {{ 'projectSettings.tabCostCategories' | translate }}
+          </button>
+        </nav>
+      </aside>
+
+      <div class="project-settings-page__content">
+        @if (activeTab() === 'templates') {
+          <section class="pws-card">
+            <div class="pws-card__head">
+              <h2 class="pws-card__title">{{ 'projectSettings.tabTemplates' | translate }}</h2>
+            </div>
+            <div class="pws-table-wrap">
+              <table class="pws-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'projectSettings.colName' | translate }}</th>
+                    <th>{{ 'projectWorkspace.colId' | translate }}</th>
+                    <th>{{ 'projectSettings.colStatus' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of templates(); track row.publicId) {
+                    <tr>
+                      <td>{{ templateLabel(row) }}</td>
+                      <td>{{ row.code }}</td>
+                      <td>
+                        <span class="pws-badge" [class.pws-badge--success]="row.isActive" [class.pws-badge--muted]="!row.isActive">
+                          {{ row.isActive ? ('projectSettings.statusActive' | translate) : ('projectSettings.statusInactive' | translate) }}
+                        </span>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="3" class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        @if (activeTab() === 'billing') {
+          <section class="pws-card">
+            <div class="pws-card__head">
+              <h2 class="pws-card__title">{{ 'projectSettings.tabBilling' | translate }}</h2>
+              <p class="pws-page-header__subtitle">{{ 'projectSettings.billingHint' | translate }}</p>
+            </div>
+            <div class="project-settings-page__billing-grid">
+              @for (method of billingMethods; track method.value) {
+                <article class="project-settings-page__billing-card">
+                  <span class="material-symbols-outlined">{{ method.icon }}</span>
+                  <h3>{{ method.labelKey | translate }}</h3>
+                </article>
+              }
+            </div>
+          </section>
+        }
+
+        @if (activeTab() === 'categories') {
+          <section class="pws-card">
+            <div class="pws-card__head">
+              <h2 class="pws-card__title">{{ 'projectSettings.tabCostCategories' | translate }}</h2>
+              @if (canCreateCategories()) {
+                <button type="button" class="pws-btn pws-btn--primary" (click)="openCreateCategory()">
+                  {{ 'projectWorkspace.actionAdd' | translate }}
+                </button>
+              }
+            </div>
+            <div class="pws-table-wrap">
+              <table class="pws-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'projectSettings.colName' | translate }}</th>
+                    <th>{{ 'projectSettings.colSortOrder' | translate }}</th>
+                    <th>{{ 'projectSettings.colStatus' | translate }}</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of categories(); track row.publicId) {
+                    <tr>
+                      <td>{{ categoryLabel(row) }}</td>
+                      <td>{{ row.sortOrder }}</td>
+                      <td>
+                        <span class="pws-badge" [class.pws-badge--success]="row.isActive" [class.pws-badge--muted]="!row.isActive">
+                          {{ row.isActive ? ('projectSettings.statusActive' | translate) : ('projectSettings.statusInactive' | translate) }}
+                        </span>
+                      </td>
+                      <td>
+                        @if (canEditCategories()) {
+                          <div class="pws-table__actions">
+                            <button type="button" class="pws-btn pws-btn--sm pws-btn--secondary" (click)="openEditCategory(row)">
+                              {{ 'projectWorkspace.actionEdit' | translate }}
+                            </button>
+                            <button type="button" class="pws-btn pws-btn--sm pws-btn--outline" (click)="toggleCategoryActive(row)">
+                              {{ row.isActive ? ('projectSettings.deactivate' | translate) : ('projectSettings.activate' | translate) }}
+                            </button>
+                          </div>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="4" class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+      </div>
+    </div>
+  }
+
+  @if (showCategoryModal()) {
+    <div class="pws-modal-backdrop" (click)="showCategoryModal.set(false)">
+      <div class="pws-modal" (click)="$event.stopPropagation()" [formGroup]="categoryForm">
+        <h3 class="pws-modal__title">{{ (editingCategoryId() ? 'projectSettings.editCategory' : 'projectSettings.addCategory') | translate }}</h3>
+        <div class="pws-field">
+          <label>{{ 'projectForm.nameAr' | translate }}</label>
+          <input class="pws-input" formControlName="nameAr" />
+          <app-form-field-footer [forceShow]="showCategoryFieldErrors()" [control]="categoryForm.controls.nameAr" [errorKeys]="fieldErrors.required" />
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectForm.nameEn' | translate }}</label>
+          <input class="pws-input" formControlName="nameEn" />
+          <app-form-field-footer [forceShow]="showCategoryFieldErrors()" [control]="categoryForm.controls.nameEn" [errorKeys]="fieldErrors.required" />
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectSettings.colSortOrder' | translate }}</label>
+          <input class="pws-input" type="number" min="0" formControlName="sortOrder" />
+        </div>
+        <div class="pws-modal__actions">
+          <button type="button" class="pws-btn pws-btn--secondary" (click)="showCategoryModal.set(false)">
+            {{ 'projectWorkspace.actionCancel' | translate }}
+          </button>
+          <button type="button" class="pws-btn pws-btn--primary" (click)="saveCategory()">
+            {{ 'projectWorkspace.actionSave' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -75,6 +75,7 @@ export function normalizeUserListItem(raw: unknown): UserListItemDto {
     phone: str(o, 'phone', 'Phone'),
     isActive: bool(o, 'isActive', 'IsActive', true),
     isLocked: bool(o, 'isLocked', 'IsLocked', false),
+    isSystemUser: bool(o, 'isSystemUser', 'IsSystemUser', false),
     roles: normalizeUserRoles(o['roles'] ?? o['Roles']),
     lastLoginAt: str(o, 'lastLoginAt', 'LastLoginAt') || null,
     branchPublicIds: extractBranchPublicIds(o),

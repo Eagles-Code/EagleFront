@@ -19,7 +19,11 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { mapInventoryTransferDetailToDocument } from '../../../../core/inventory/inventory-transfer-print.mapper';
-import { inventoryTransferFulfillmentStatusBadgeClass } from '../../../../core/inventory/inventory-transfer-status.util';
+import {
+  canCancelInventoryTransfer,
+  inventoryTransferFulfillmentStatusBadgeClass,
+} from '../../../../core/inventory/inventory-transfer-status.util';
+import { resolveInventoryTransferError } from '../inventory-transfer-error.util';
 import {
   InventoryTransferFulfillmentStatus,
   type InventoryTransferDetailDto,
@@ -60,7 +64,9 @@ export class InventoryTransferDetailComponent extends BaseReportComponent {
     return code ? `inventory-transfer-${code}` : 'inventory-transfer';
   }
 
-  protected readonly loading = signal(true);  protected readonly row = signal<InventoryTransferDetailDto | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly cancelling = signal(false);
+  protected readonly row = signal<InventoryTransferDetailDto | null>(null);
 
   protected readonly publicId = computed(
     () => this.route.snapshot.paramMap.get('publicId') ?? '',
@@ -93,7 +99,17 @@ export class InventoryTransferDetailComponent extends BaseReportComponent {
 
   protected canReceive(): boolean {
     const r = this.row();
-    return !!r && r.canCurrentUserReceive && this.hasEditPermission();
+    return (
+      !!r &&
+      r.canCurrentUserReceive &&
+      this.hasEditPermission() &&
+      canCancelInventoryTransfer(r.fulfillmentStatus)
+    );
+  }
+
+  protected canCancel(): boolean {
+    const r = this.row();
+    return !!r && this.hasEditPermission() && canCancelInventoryTransfer(r.fulfillmentStatus);
   }
 
   protected showNotResponsibleHint(): boolean {
@@ -139,6 +155,31 @@ export class InventoryTransferDetailComponent extends BaseReportComponent {
       return '—';
     }
     return formatDisplayDate(dateLike, this.i18n.lang());
+  }
+
+  protected cancelTransfer(): void {
+    const r = this.row();
+    if (!r || !this.canCancel() || this.cancelling()) {
+      return;
+    }
+    const msg = this.i18n.translate('inventoryTransferDetail.confirmCancel');
+    if (!globalThis.confirm?.(msg)) {
+      return;
+    }
+    this.cancelling.set(true);
+    this.api
+      .cancel(r.publicId)
+      .pipe(
+        finalize(() => this.cancelling.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.toast.success(this.i18n.translate('inventoryTransferDetail.cancelSuccess'));
+          this.loadDetail();
+        },
+        error: (err) => this.error.set(resolveInventoryTransferError(err, this.i18n)),
+      });
   }
 
   protected printTransfer(): void {
@@ -189,7 +230,8 @@ export class InventoryTransferDetailComponent extends BaseReportComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);    this.api
+    this.loading.set(true);
+    this.api
       .getByPublicId(pid)
       .pipe(
         catchError((err) => {

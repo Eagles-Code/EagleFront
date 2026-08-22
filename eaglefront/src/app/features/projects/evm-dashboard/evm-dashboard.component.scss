@@ -1,0 +1,17 @@
+@use '../project-workspace/project-workspace-shared' as *;
+
+.evm-dashboard__metric {
+  font-size: 2rem;
+  font-weight: 700;
+  font-family: var(--pws-font-data, 'IBM Plex Sans', monospace);
+  color: var(--pws-primary, #002045);
+  margin: 0.5rem 0;
+}
+
+.evm-dashboard__chart {
+  min-height: 12rem;
+}
+
+.evm-dashboard__negative {
+  color: var(--pws-error, #ba1a1a);
+}

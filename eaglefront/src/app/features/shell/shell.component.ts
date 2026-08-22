@@ -1,10 +1,11 @@
-import { isPlatformBrowser } from '@angular/common';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   effect,
+  HostListener,
   inject,
   PLATFORM_ID,
   signal,
@@ -71,11 +72,13 @@ export class ShellComponent {
   private readonly chatHub = inject(ChatHubService);
   private readonly chatSound = inject(ChatSoundService);
   private readonly chat = inject(ChatService);
+  private readonly document = inject(DOCUMENT);
 
   protected readonly unreadNotifications = this.notifications.unreadCount;
   protected readonly unreadMessages = this.chat.unreadCount;
   protected readonly showNotifications = signal(false);
   protected readonly showMessages = signal(false);
+  protected readonly mobileNavOpen = signal(false);
 
   protected readonly sections = SHELL_NAV_SECTIONS;
   protected readonly user = this.auth.user;
@@ -115,11 +118,37 @@ export class ShellComponent {
       )
       .subscribe((e) => {
         this.currentUrl.set(e.urlAfterRedirects);
+        this.mobileNavOpen.set(false);
         const id = findSectionIdForUrl(e.urlAfterRedirects);
         if (id !== null) {
           this.expandSection(id);
         }
       });
+
+    effect((onCleanup) => {
+      if (!isPlatformBrowser(this.platformId)) {
+        return;
+      }
+      this.document.body.style.overflow = this.mobileNavOpen() ? 'hidden' : '';
+      onCleanup(() => {
+        this.document.body.style.overflow = '';
+      });
+    });
+  }
+
+  @HostListener('document:keydown.escape')
+  protected onEscapeKey(): void {
+    if (this.mobileNavOpen()) {
+      this.closeMobileNav();
+    }
+  }
+
+  protected toggleMobileNav(): void {
+    this.mobileNavOpen.update((open) => !open);
+  }
+
+  protected closeMobileNav(): void {
+    this.mobileNavOpen.set(false);
   }
 
   protected isSectionOpen(id: string): boolean {

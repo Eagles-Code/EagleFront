@@ -217,13 +217,11 @@ a.bm-btn--primary {
 }
 
 .bm-table-scroll {
-  overflow-x: auto;
+  @include eagle-table-scroll-wrap;
 }
 
 .bm-table {
-  width: 100%;
-  min-width: 48rem;
-  border-collapse: collapse;
+  @include eagle-data-table(48rem);
 }
 
 .bm-table th,

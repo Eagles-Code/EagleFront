@@ -1,0 +1,211 @@
+<div class="pws-page subcontract-valuations-page" [attr.data-locale]="lang()">
+  @if (loading()) {
+    <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+  } @else if (loadError()) {
+    <p class="pws-error">{{ loadError() }}</p>
+  } @else {
+    @if (actionError()) {
+      <p class="pws-error pws-action-error">{{ actionError() }}</p>
+    }
+
+    <header class="pws-page-header">
+      <div class="pws-page-header__text">
+        <h1 class="pws-page-header__title">{{ 'projectSubcontractValuations.pageTitle' | translate }}</h1>
+        <p class="pws-page-header__subtitle">
+          @if (selectedAgreement(); as agreement) {
+            {{ agreementLabel(agreement) }}
+          } @else {
+            {{ 'projectSubcontractValuations.pageSubtitle' | translate }}
+          }
+        </p>
+      </div>
+      <div class="pws-page-header__actions">
+        <button type="button" class="pws-btn pws-btn--outline" (click)="exportCsv()">
+          <span class="material-symbols-outlined">download</span>
+          {{ 'projectWorkspace.actionExport' | translate }}
+        </button>
+        @if (canCreate() && selectedAgreement()) {
+          <button type="button" class="pws-btn pws-btn--primary" (click)="openCreate()">
+            <span class="material-symbols-outlined">save</span>
+            {{ 'projectSubcontractValuations.saveValuation' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (activeAgreements().length > 0) {
+      <div class="subcontract-valuations-page__agreement-tabs">
+        @for (agreement of activeAgreements(); track agreement.publicId) {
+          <button
+            type="button"
+            class="pws-btn pws-btn--sm"
+            [class.pws-btn--primary]="selectedAgreement()?.publicId === agreement.publicId"
+            [class.pws-btn--outline]="selectedAgreement()?.publicId !== agreement.publicId"
+            (click)="selectAgreement(agreement.publicId)"
+          >
+            {{ agreementLabel(agreement) }}
+          </button>
+        }
+      </div>
+    }
+
+    <div class="pws-stat-grid">
+      <article class="pws-stat-card">
+        <p class="pws-stat-card__label">{{ 'projectSubcontractValuations.statContractTotal' | translate }}</p>
+        <p class="pws-stat-card__value">{{ contractValue() | number:'1.0-2' }}</p>
+      </article>
+      <article class="pws-stat-card">
+        <p class="pws-stat-card__label">{{ 'projectSubcontractValuations.statPrevious' | translate }}</p>
+        <p class="pws-stat-card__value">{{ previousValuationsTotal() | number:'1.0-2' }}</p>
+        <p class="pws-stat-card__hint">{{ 'projectSubcontractValuations.percentOfContract' | translate:{ pct: previousPercent() } }}</p>
+      </article>
+      <article class="pws-stat-card">
+        <p class="pws-stat-card__label">{{ 'projectSubcontractValuations.statCompliance' | translate }}</p>
+        <p class="pws-stat-card__value">{{ selectedAgreement()?.compliancePercent ?? 0 }}%</p>
+      </article>
+      <article class="pws-stat-card pws-stat-card--accent">
+        <p class="pws-stat-card__label">{{ 'projectSubcontractValuations.statNetDue' | translate }}</p>
+        <p class="pws-stat-card__value">{{ previousValuationsTotal() | number:'1.0-2' }}</p>
+      </article>
+    </div>
+
+    <section class="pws-card">
+      <div class="pws-card__head">
+        <h2 class="pws-card__title">{{ 'projectSubcontractValuations.valuationsList' | translate }}</h2>
+      </div>
+      <div class="pws-table-wrap">
+        <table class="pws-table">
+          <thead>
+            <tr>
+              <th>{{ 'projectWorkspace.colDate' | translate }}</th>
+              <th>{{ 'projectWorkspace.colStatus' | translate }}</th>
+              <th>{{ 'projectSubcontractValuations.colGross' | translate }}</th>
+              <th>{{ 'projectSubcontractValuations.colRetention' | translate }}</th>
+              <th>{{ 'projectSubcontractValuations.colNet' | translate }}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of agreementValuations(); track v.publicId) {
+              <tr>
+                <td>{{ v.valuationDate | date:'yyyy-MM-dd' }}</td>
+                <td>
+                  <span class="pws-badge" [class]="valuationStatusBadgeClass(v.status)">
+                    {{ valuationStatusLabel(v.status) }}
+                  </span>
+                </td>
+                <td>{{ v.grossAmount | number:'1.0-2' }}</td>
+                <td>{{ v.retentionAmount | number:'1.0-2' }}</td>
+                <td>{{ v.netAmount | number:'1.0-2' }}</td>
+                <td>
+                  <div class="pws-table__actions">
+                    @if (canApprove() && v.status === ValuationStatus.Draft) {
+                      <button type="button" class="pws-btn pws-btn--secondary pws-btn--sm" (click)="approveValuation(v.publicId)">
+                        {{ 'projectWorkspace.actionApprove' | translate }}
+                      </button>
+                    }
+                    @if (canApprove() && v.status === ValuationStatus.Approved) {
+                      <button type="button" class="pws-btn pws-btn--secondary pws-btn--sm" (click)="openPost(v.publicId)">
+                        {{ 'projectWorkspace.actionPost' | translate }}
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  @if (showModal()) {
+    <div class="pws-modal-backdrop" (click)="showModal.set(false)">
+      <div class="pws-modal" (click)="$event.stopPropagation()" [formGroup]="valuationForm">
+        <h3 class="pws-modal__title">{{ 'projectSubcontractValuations.createTitle' | translate }}</h3>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldAgreement' | translate }}</label>
+          <select class="pws-input" formControlName="agreementPublicId">
+            @for (a of activeAgreements(); track a.publicId) {
+              <option [value]="a.publicId">{{ agreementLabel(a) }}</option>
+            }
+          </select>
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.colDate' | translate }}</label>
+          <input class="pws-input" type="date" formControlName="valuationDate" />
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectSubcontractValuations.colGross' | translate }}</label>
+          <input class="pws-input" type="number" step="0.01" formControlName="grossAmount" />
+          <app-form-field-footer
+            [forceShow]="showValuationFieldErrors()"
+            [control]="valuationForm.controls.grossAmount"
+            [errorKeys]="fieldErrors.amount"
+          />
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectSubcontractValuations.colRetention' | translate }}</label>
+          <input class="pws-input" type="number" step="0.01" formControlName="retentionAmount" />
+        </div>
+        @if (actionError()) {
+          <p class="pws-error">{{ actionError() }}</p>
+        }
+        <div class="pws-modal__actions">
+          <button type="button" class="pws-btn pws-btn--secondary" (click)="showModal.set(false)">
+            {{ 'projectWorkspace.actionCancel' | translate }}
+          </button>
+          <button type="button" class="pws-btn pws-btn--primary" (click)="saveValuation()">
+            {{ 'projectWorkspace.actionSave' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (showPostModal()) {
+    <div class="pws-modal-backdrop" (click)="showPostModal.set(false)">
+      <div class="pws-modal" (click)="$event.stopPropagation()" [formGroup]="postForm">
+        <h3 class="pws-modal__title">{{ 'projectWorkspace.actionPost' | translate }}</h3>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldWarehouse' | translate }}</label>
+          <select class="pws-input" formControlName="warehousePublicId">
+            @for (w of warehouses(); track w.publicId) {
+              <option [value]="w.publicId">{{ lookupLabel(w.nameAr, w.nameEn, w.code) }}</option>
+            }
+          </select>
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldProduct' | translate }}</label>
+          <select class="pws-input" formControlName="serviceProductPublicId">
+            @for (p of products(); track p.publicId) {
+              <option [value]="p.publicId">{{ lookupLabel(p.nameAr, p.nameEn, p.code) }}</option>
+            }
+          </select>
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldUnit' | translate }}</label>
+          <select class="pws-input" formControlName="unitPublicId">
+            @for (u of units(); track u.publicId) {
+              <option [value]="u.publicId">{{ lookupLabel(u.nameAr, u.nameEn, u.code) }}</option>
+            }
+          </select>
+        </div>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.colDate' | translate }}</label>
+          <input class="pws-input" type="date" formControlName="invoiceDate" />
+        </div>
+        <div class="pws-modal__actions">
+          <button type="button" class="pws-btn pws-btn--secondary" (click)="showPostModal.set(false)">
+            {{ 'projectWorkspace.actionCancel' | translate }}
+          </button>
+          <button type="button" class="pws-btn pws-btn--primary" (click)="postValuation()">
+            {{ 'projectWorkspace.actionPost' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

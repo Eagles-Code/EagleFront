@@ -497,29 +497,50 @@ export class InventoryOpeningBalanceComponent {
     from(lines)
       .pipe(
         concatMap((line) =>
-          this.resolveLineForSave(line).pipe(
-            switchMap((resolved) =>
-              this.productsApi
-                .linkWarehouse(resolved.productPublicId, resolved.warehousePublicId)
-                .pipe(
-                  catchError(() => of(undefined)),
-                  switchMap(() =>
-                    this.openingApi.create({
-                      warehousePublicId: resolved.warehousePublicId,
-                      productPublicId: resolved.productPublicId,
-                      productVariantPublicId: resolved.productVariantPublicId,
-                      quantityBase: resolved.quantityBase,
-                      unitCost: resolved.unitCost,
-                      movementDate: resolved.movementDate,
-                      serialNumbers: resolved.serialNumbers,
-                      batchPublicId: resolved.batchPublicId,
-                    }),
+          this.preflightApi
+            .check({
+              warehousePublicId: line.warehousePublicId,
+              productPublicId: line.productPublicId,
+              productVariantPublicId: line.productVariantPublicId,
+              trackInventory: true,
+              hasSerial: (line.serialNumbers?.length ?? 0) > 0,
+              draftLines: [],
+            })
+            .pipe(
+              switchMap((issues) => {
+                const blocking = issues.find((i) => i.blocking);
+                if (blocking) {
+                  return of({
+                    line,
+                    ok: false as const,
+                    err: preflightIssueMessage(blocking.code, this.i18n),
+                  });
+                }
+                return this.resolveLineForSave(line).pipe(
+                  switchMap((resolved) =>
+                    this.productsApi
+                      .linkWarehouse(resolved.productPublicId, resolved.warehousePublicId)
+                      .pipe(
+                        catchError(() => of(undefined)),
+                        switchMap(() =>
+                          this.openingApi.create({
+                            warehousePublicId: resolved.warehousePublicId,
+                            productPublicId: resolved.productPublicId,
+                            productVariantPublicId: resolved.productVariantPublicId,
+                            quantityBase: resolved.quantityBase,
+                            unitCost: resolved.unitCost,
+                            movementDate: resolved.movementDate,
+                            serialNumbers: resolved.serialNumbers,
+                            batchPublicId: resolved.batchPublicId,
+                          }),
+                        ),
+                        map(() => ({ line, ok: true as const })),
+                        catchError((err: unknown) => of({ line, ok: false as const, err })),
+                      ),
                   ),
-                  map(() => ({ line, ok: true as const })),
-                  catchError((err: unknown) => of({ line, ok: false as const, err })),
-                ),
+                );
+              }),
             ),
-          ),
         ),
         toArray(),
         finalize(() => this.saving.set(false)),
@@ -536,6 +557,7 @@ export class InventoryOpeningBalanceComponent {
             this.draftLines.update((draft) =>
               draft.filter((l) => !okGroupKeys.has(openingBalanceDraftGroupKey(l))),
             );
+            this.refreshOpeningBalancePosted();
           }
           if (failed.length === 0) {
             this.success.set(this.i18n.translate('inventoryOpeningBalance.saveSuccess'));
@@ -549,8 +571,9 @@ export class InventoryOpeningBalanceComponent {
               }),
             );
           }
+          const firstErr = failed[0]?.err;
           const errParts = [
-            this.resolveError(failed[0]?.err),
+            typeof firstErr === 'string' ? firstErr : this.resolveError(firstErr),
             failed.length > 0
               ? this.i18n.translate('inventoryOpeningBalance.savePartialSerialHint')
               : '',

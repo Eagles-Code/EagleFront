@@ -131,6 +131,17 @@
     left: var(--space-sm);
     right: var(--space-sm);
     width: auto;
-    height: min(70vh, calc(100vh - 6rem));
+    height: min(75vh, calc(100dvh - 5rem));
+    bottom: calc(3.5rem + var(--space-md));
+  }
+
+  .ai-dock__footer {
+    left: var(--space-sm);
+    right: auto;
+  }
+
+  .ai-dock__fab {
+    width: 3rem;
+    height: 3rem;
   }
 }

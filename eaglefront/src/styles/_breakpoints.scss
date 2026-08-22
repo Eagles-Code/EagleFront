@@ -1,0 +1,26 @@
+// Standardized responsive breakpoints (align with shell split at 720px)
+$bp-sm: 480px;
+$bp-md: 720px;
+$bp-lg: 900px;
+$bp-xl: 1024px;
+$bp-2xl: 1100px;
+
+@mixin below($bp) {
+  @media (max-width: $bp) {
+    @content;
+  }
+}
+
+@mixin above($bp) {
+  @media (min-width: ($bp + 1)) {
+    @content;
+  }
+}
+
+:root {
+  --bp-sm: #{$bp-sm};
+  --bp-md: #{$bp-md};
+  --bp-lg: #{$bp-lg};
+  --bp-xl: #{$bp-xl};
+  --bp-2xl: #{$bp-2xl};
+}

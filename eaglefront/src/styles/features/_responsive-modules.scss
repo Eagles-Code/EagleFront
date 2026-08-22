@@ -1,0 +1,317 @@
+// Cross-module responsive utilities — applied globally after feature styles
+@use '../breakpoints' as *;
+
+// ── Page shells: prevent horizontal page overflow ──
+[class$='-page'],
+.hr-page--wide,
+.hsh-page__inner,
+.pws-page,
+.app-page {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.surface-card,
+[class$='-card'],
+[class*='-card--'],
+.bm-table-card,
+.hr-table-card,
+.crm-report-card,
+.crm-detail-card,
+.iob-form-card,
+.iob-draft-card,
+.iob-info-card {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@include below($bp-md) {
+  // ── Multi-column layouts → single column ──
+  .sqf-bento,
+  .sif-bento,
+  .itf-bento,
+  .grn-layout--split,
+  .alr-layout,
+  .alr-grid,
+  .hmp-header,
+  .hmp-form-grid,
+  .hmp-filters,
+  .hmp-grid,
+  .fa-dep-mini-stats,
+  .fa-dep-period-row,
+  .hsh-weekend-grid,
+  .itf-locations,
+  .itf-meta-row,
+  .itf-add-form__grid,
+  .sqf-footer-grid,
+  .sqf-lines-card .itf-add-form,
+  .crm-form__grid,
+  .crm-info-grid,
+  .ess-stats,
+  .mpd-stats,
+  .msd-stats {
+    grid-template-columns: 1fr !important;
+  }
+
+  .sqf-bento-grid--customer,
+  .sqf-bento-grid--2,
+  .sif-bento-grid--2,
+  .itf-form-grid--2,
+  .grn-form-grid,
+  .grn-form-grid--2,
+  .crm-form-grid,
+  .crm-form-grid--2,
+  .hsh-form-grid,
+  .hsh-form-grid--2,
+  .rep-filter-grid,
+  .rep-filter-grid--2,
+  .treasury-form-grid,
+  .treasury-form-grid--2,
+  .um-form-grid,
+  .um-form-grid--2,
+  .iob-form-grid,
+  .iob-form-grid--batch-dates,
+  .alr-grid,
+  .pf-form-grid,
+  .pf-form-grid--2,
+  .aee-form-grid,
+  .ehr-form-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .hr-bento--3,
+  .hr-bento--4 {
+    grid-template-columns: 1fr !important;
+  }
+
+  .sqf-bento-span-2,
+  .sif-bento-span-2,
+  .itf-span-2,
+  .grn-span-2 {
+    grid-column: span 1 !important;
+  }
+
+  // ── Titles ──
+  .pws-shell__title,
+  .pws-page-header__title,
+  .grn-title,
+  .itf-page-title,
+  .bm-masthead__title,
+  .crm-page-title,
+  .hr-page-head__title,
+  .hr-page-head h1,
+  .fa-title,
+  .fa-masthead__title,
+  .sim-title,
+  .mpo-masthead__title,
+  .iob-masthead__title,
+  .hmp-header h1,
+  .rep-masthead__title,
+  .cm-masthead__title,
+  .pm-masthead__title,
+  .um-masthead__title,
+  .app-masthead__title {
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+  }
+
+  // ── Mastheads / toolbars ──
+  .iob-masthead,
+  .grn-masthead,
+  .itf-top-bar,
+  .sim-masthead,
+  .mpo-masthead,
+  .fa-masthead,
+  .hr-page-head,
+  .rep-masthead,
+  .cm-masthead,
+  .pm-masthead,
+  .um-masthead,
+  .bm-masthead,
+  .app-masthead {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-md);
+  }
+
+  .iob-masthead__actions,
+  .grn-masthead__actions,
+  .grn-topbar__actions,
+  .itf-top-bar__actions,
+  .sim-masthead__actions,
+  .mpo-masthead__actions,
+  .fa-masthead__actions,
+  .hr-page-head__actions,
+  .rep-masthead__actions,
+  .cm-masthead__actions,
+  .pm-masthead__actions,
+  .um-masthead__actions,
+  .bm-masthead__actions,
+  .app-masthead__actions,
+  .crm-toolbar-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .iob-masthead__actions .iob-btn,
+  .grn-masthead__actions .grn-btn,
+  .grn-topbar__actions .grn-btn,
+  .sim-masthead__actions .sim-btn,
+  .mpo-masthead__actions .mpo-btn,
+  .fa-masthead__actions .fa-btn,
+  .hr-page-head__actions .hr-btn,
+  .rep-masthead__actions .rep-btn,
+  .cm-masthead__actions .cm-btn,
+  .pm-masthead__actions .pm-btn,
+  .um-masthead__actions .um-btn,
+  .bm-masthead__actions .bm-btn,
+  .app-masthead__actions .app-btn,
+  .app-masthead__actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .bm-toolbar,
+  .crm-toolbar,
+  .grn-topbar,
+  .itf-top-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .bm-toolbar__actions,
+  .crm-toolbar-actions,
+  .grn-topbar__actions,
+  .itf-top-bar__actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  // ── KPI / stat grids ──
+  .crm-kpi-grid,
+  .crm-stats-grid,
+  .settings-cards-grid,
+  .hsh-cards-grid,
+  .sim-stats,
+  .mpo-summary,
+  .fa-stat-grid,
+  .mtd-stats {
+    grid-template-columns: 1fr !important;
+  }
+
+  // ── Filters / search ──
+  .subcontracts-search,
+  .app-filter,
+  .app-search,
+  .bm-search,
+  .crm-search,
+  .pm-search,
+  .cm-search,
+  .sim-search,
+  .ltm-search,
+  .lrm-search,
+  .ha-filters label,
+  .work-entries-page__employee-field {
+    min-width: 0 !important;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  // ── Cards padding ──
+  .pws-card,
+  .surface-card,
+  .iob-form-card,
+  .iob-draft-card,
+  .iob-info-card,
+  .hr-table-card,
+  .crm-report-card {
+    padding: var(--space-md);
+  }
+
+  // ── Dialogs ──
+  .um-dialog,
+  .hsh-dialog,
+  .dbk-browse-dialog,
+  .mbcs-dialog,
+  .crm-schedule-modal,
+  .ha-modal,
+  .fa-menu-dialog {
+    width: calc(100vw - 2 * var(--margin-mobile)) !important;
+    max-width: 100vw !important;
+    margin: var(--margin-mobile);
+  }
+}
+
+@include below($bp-sm) {
+  .dashboard-home__chart-bars {
+    gap: var(--space-xs);
+  }
+
+  .dashboard-home__chart-bar-col {
+    max-width: 2.75rem;
+  }
+
+  .dashboard-home__chart-bar {
+    max-width: 2rem;
+  }
+
+  .dashboard-home__chart-bar-label {
+    font-size: 0.6875rem;
+    min-height: 2rem;
+  }
+}
+
+@include below($bp-lg) {
+  .crm-detail-layout,
+  .crm-detail-grid,
+  .rep-layout-sidebar,
+  .rep-layout--hub,
+  .rep-two-tables,
+  .sqf-bento,
+  .sif-bento {
+    grid-template-columns: 1fr !important;
+  }
+
+  .fa-detail-layout,
+  .fa-form-layout,
+  .iob-layout,
+  .alr-layout {
+    grid-template-columns: 1fr !important;
+  }
+
+  .pws-layout-sidebar,
+  .pws-layout-sidebar--reverse {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@include below($bp-xl) {
+  .mpod-layout,
+  .mpod-detail-grid,
+  .mwod-layout,
+  .mwod-detail-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+// Tablet: shell toolbar breathing room (721px – 900px)
+@include above($bp-md) {
+  @include below($bp-lg) {
+    .shell-toolbar {
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .shell-toolbar__search {
+      order: 3;
+      flex: 1 1 100%;
+    }
+
+    .shell-toolbar__search-wrap {
+      width: 100%;
+    }
+  }
+}

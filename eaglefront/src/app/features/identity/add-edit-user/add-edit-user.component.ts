@@ -65,7 +65,8 @@ export class AddEditUserComponent {
   protected readonly catalogLoading = signal(true);
   protected readonly userDetailLoading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly showFieldErrors = signal(false);  protected readonly rolesLoadFailed = signal(false);
+  protected readonly showFieldErrors = signal(false);
+  protected readonly rolesLoadFailed = signal(false);
   protected readonly branchesLoadFailed = signal(false);
   protected readonly branches = signal<BranchLookupItem[]>([]);
 
@@ -84,6 +85,7 @@ export class AddEditUserComponent {
 
   protected readonly isActive = signal(true);
   protected readonly isLocked = signal(false);
+  protected readonly isSystemUser = signal(false);
   protected readonly availableRoles = signal<RoleSummary[]>([]);
   protected readonly selectedRoleIds = signal<ReadonlySet<string>>(new Set());
   protected readonly selectedBranchIds = signal<ReadonlySet<string>>(new Set());
@@ -287,6 +289,9 @@ export class AddEditUserComponent {
   }
 
   protected onIsActive(checked: boolean): void {
+    if (this.isSystemUser() && !checked) {
+      return;
+    }
     this.isActive.set(checked);
   }
 
@@ -297,7 +302,8 @@ export class AddEditUserComponent {
   protected submit(): void {
     if (!this.hasSavePermission()) {
       return;
-    }    if (this.form.invalid) {
+    }
+    if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }
@@ -411,6 +417,7 @@ export class AddEditUserComponent {
     this.form.controls.userName.disable({ emitEvent: false });
     this.isActive.set(row.accountStatus !== 'inactive');
     this.isLocked.set(row.isLocked);
+    this.isSystemUser.set(row.isSystemUser);
     this.selectedRoleIds.set(this.resolveSelectedRolePublicIds(dto));
     const branchIds = dto.branchPublicIds;
     if (Array.isArray(branchIds) && branchIds.length) {

@@ -128,3 +128,29 @@
     color: var(--color-primary);
   }
 }
+
+@media (max-width: 720px) {
+  .chat-dock__footer {
+    left: var(--space-sm);
+    right: var(--space-sm);
+    max-width: none;
+    width: auto;
+  }
+
+  .chat-dock__tabs {
+    max-width: calc(100vw - 2 * var(--space-sm) - 3.5rem);
+  }
+
+  .chat-dock__windows {
+    left: var(--space-sm) !important;
+    right: var(--space-sm) !important;
+    max-width: none;
+    width: auto;
+  }
+
+  :host .chat-dock[data-locale='ar'] .chat-dock__windows,
+  :host .chat-dock[data-locale='en'] .chat-dock__windows {
+    right: var(--space-sm);
+    left: var(--space-sm);
+  }
+}

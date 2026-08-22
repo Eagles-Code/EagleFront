@@ -208,6 +208,18 @@
                 }
               }
             </tbody>
+            @if (filteredTableRows().length > 0) {
+              <tfoot>
+                <tr class="rep-table__foot">
+                  <td colspan="2">{{ 'reportsCommon.tableGrandTotal' | translate }}</td>
+                  <td>{{ tableTotals().workDaysPresent }}/{{ tableTotals().workDaysTotal }}</td>
+                  <td>{{ 'attendanceReports.delayMinutes' | translate: { minutes: tableTotals().delayMinutes } }}</td>
+                  <td>{{ tableTotals().excusedAbsent }}</td>
+                  <td>{{ tableTotals().unexcusedAbsent }}</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            }
           </table>
         </div>
         @if (filteredTableRows().length > 0) {

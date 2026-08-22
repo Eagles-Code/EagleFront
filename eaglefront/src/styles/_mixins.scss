@@ -1,7 +1,13 @@
+@use 'breakpoints' as *;
+
 @mixin eagle-page {
   max-width: 90rem;
   margin-inline: auto;
   padding-block-end: var(--space-xl);
+
+  @include below($bp-md) {
+    padding-inline: var(--margin-mobile);
+  }
 }
 
 @mixin eagle-masthead {
@@ -135,5 +141,49 @@
   .inv-transfer-status--unknown {
     background: var(--color-surface-container);
     color: var(--color-on-surface-variant);
+  }
+}
+
+@mixin form-grid($cols: 2, $gap: var(--space-md)) {
+  display: grid;
+  grid-template-columns: repeat($cols, minmax(0, 1fr));
+  gap: $gap;
+
+  @include below($bp-md) {
+    grid-template-columns: 1fr;
+  }
+}
+
+@mixin mobile-fullscreen-drawer {
+  @include below($bp-md) {
+    width: 100vw !important;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    inset-inline: 0;
+    top: 0;
+  }
+}
+
+@mixin eagle-table-scroll-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-gutter: stable;
+}
+
+@mixin eagle-data-table($min-width: 48rem) {
+  width: max-content;
+  min-width: max(100%, #{$min-width});
+  border-collapse: collapse;
+
+  th,
+  td {
+    white-space: nowrap;
   }
 }

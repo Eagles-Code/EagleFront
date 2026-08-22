@@ -53,7 +53,7 @@ interface OeeDisplayRow extends OeeWorkCenterRowDto {
   selector: 'app-oee-report',
   imports: [TranslatePipe, DecimalPipe],
   templateUrl: './oee-report.component.html',
-  styleUrl: './oee-report.component.scss',
+  styleUrls: ['../../accounting-reports/rep-shared.scss', './oee-report.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OeeReportComponent {
@@ -123,6 +123,15 @@ export class OeeReportComponent {
     const start = Math.max(1, current - 2);
     const end = Math.min(n, start + maxButtons - 1);
     return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+  });
+
+  protected readonly tableFooterUtilization = computed(() => {
+    const rows = this.displayRows();
+    if (rows.length === 0) {
+      return null;
+    }
+    const sum = rows.reduce((acc, row) => acc + row.utilizationPercent, 0);
+    return sum / rows.length;
   });
 
   protected readonly trendChartMax = computed(() =>

@@ -1,0 +1,30 @@
+<div class="pws-page project-scope-picker" [attr.data-locale]="lang()">
+  <header class="pws-page-header">
+    <div class="pws-page-header__text">
+      <h1 class="pws-page-header__title">{{ titleKey() | translate }}</h1>
+      <p class="pws-page-header__subtitle">{{ subtitleKey() | translate }}</p>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+  } @else if (loadError()) {
+    <p class="pws-error">{{ loadError() }}</p>
+  } @else {
+    <section class="pws-card project-scope-picker__card">
+      <label class="pws-field">
+        <span>{{ 'projectScopePicker.selectProject' | translate }}</span>
+        <select
+          class="pws-input"
+          [value]="selectedProjectId()"
+          (change)="onProjectChange($any($event.target).value)"
+        >
+          <option value="">{{ 'projectScopePicker.selectProjectPlaceholder' | translate }}</option>
+          @for (project of projectOptions(); track project.publicId) {
+            <option [value]="project.publicId">{{ projectLabel(project) }}</option>
+          }
+        </select>
+      </label>
+    </section>
+  }
+</div>

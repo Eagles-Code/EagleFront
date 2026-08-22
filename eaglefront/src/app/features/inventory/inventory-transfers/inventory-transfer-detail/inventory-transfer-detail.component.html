@@ -53,6 +53,17 @@
             {{ 'inventoryTransferDetail.actionReceive' | translate }}
           </a>
         }
+        @if (canCancel()) {
+          <button
+            type="button"
+            class="itd-btn itd-btn--danger"
+            [disabled]="loading() || cancelling()"
+            (click)="cancelTransfer()"
+          >
+            <span class="material-symbols-outlined" translate="no">cancel</span>
+            {{ 'inventoryTransferDetail.actionCancel' | translate }}
+          </button>
+        }
         @if (r.stockRequestPublicId) {
           <a
             class="itd-btn itd-btn--outline"

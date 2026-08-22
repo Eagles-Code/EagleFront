@@ -72,6 +72,14 @@
                   </tr>
                 }
               </tbody>
+              <tfoot>
+                <tr class="rep-table__foot">
+                  <td colspan="3">{{ 'reportsCommon.periodTotals' | translate }}</td>
+                  <td class="rep-num rep-mono">{{ formatMoney(r.periodDebit) }}</td>
+                  <td class="rep-num rep-mono">{{ formatMoney(r.periodCredit) }}</td>
+                  <td class="rep-num rep-mono">{{ formatMoney(r.closingBalance) }}</td>
+                </tr>
+              </tfoot>
             </table>
           </div>
           <footer class="app-pagination app-pagination--in-card">

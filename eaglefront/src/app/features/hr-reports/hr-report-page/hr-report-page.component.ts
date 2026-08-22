@@ -35,9 +35,11 @@ import {
 } from '../../../core/hr/hr-branch-context';
 import { hrReportsAppPath } from '../hr-reports.routes';
 import {
+  computeHrColumnTotals,
   extractHrReportSections,
   formatHrReportCell,
   hrReportColumnKeys,
+  hrSectionHasSummableFooter,
   type HrReportTableSection,
 } from '../hr-report.util';
 
@@ -226,6 +228,7 @@ export class HrReportPageComponent extends BaseReportComponent {
       ...new Set(sections.flatMap((section) => hrReportColumnKeys(section.rows))),
     ].sort();
     const rows: string[][] = [];
+    let lastFooterRow: string[] | null = null;
     for (const section of sections) {
       if (section.titleKey) {
         rows.push([
@@ -236,11 +239,16 @@ export class HrReportPageComponent extends BaseReportComponent {
       for (const row of section.rows) {
         rows.push(columns.map((col) => formatHrReportCell(row[col], this.lang())));
       }
+      const footerRow = this.buildSectionFooterRow(section);
+      if (footerRow) {
+        lastFooterRow = footerRow;
+      }
     }
     return buildAccountingReportDocument({
       title: this.i18n.translate(this.meta().titleKey),
       columns: columns.map((c) => ({ header: c })),
       rows,
+      footerRow: lastFooterRow ?? undefined,
       locale: this.lang() as 'ar' | 'en',
       fileName: this.reportFileName,
     });
@@ -248,6 +256,30 @@ export class HrReportPageComponent extends BaseReportComponent {
 
   protected cellValue(row: Record<string, unknown>, col: string): string {
     return formatHrReportCell(row[col], this.lang());
+  }
+
+  protected showSectionFooter(section: HrReportTableSection): boolean {
+    return hrSectionHasSummableFooter(section.rows, this.sectionColumns(section));
+  }
+
+  protected footerCellValue(section: HrReportTableSection, col: string, colIndex: number): string {
+    if (colIndex === 0) {
+      return this.i18n.translate('reportsCommon.tableGrandTotal');
+    }
+    const totals = computeHrColumnTotals(section.rows, this.sectionColumns(section));
+    const value = totals[col];
+    if (value === null || value === undefined) {
+      return '—';
+    }
+    return formatHrReportCell(value, this.lang());
+  }
+
+  private buildSectionFooterRow(section: HrReportTableSection): string[] | null {
+    const cols = this.sectionColumns(section);
+    if (!hrSectionHasSummableFooter(section.rows, cols)) {
+      return null;
+    }
+    return cols.map((col, index) => this.footerCellValue(section, col, index));
   }
 
   private buildRequest(branchId: string): Observable<unknown> {

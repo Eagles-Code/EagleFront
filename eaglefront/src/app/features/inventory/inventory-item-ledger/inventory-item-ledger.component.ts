@@ -52,7 +52,7 @@ const PRODUCT_SEARCH_DEBOUNCE_MS = 300;
   selector: 'app-inventory-item-ledger',
   imports: [TranslatePipe, RouterLink, PrintExportToolbarComponent],
   templateUrl: './inventory-item-ledger.component.html',
-  styleUrl: './inventory-item-ledger.component.scss',
+  styleUrls: ['../../accounting-reports/rep-shared.scss', './inventory-item-ledger.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventoryItemLedgerComponent extends BaseReportComponent {

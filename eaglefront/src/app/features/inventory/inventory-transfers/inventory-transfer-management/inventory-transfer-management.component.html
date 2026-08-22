@@ -109,6 +109,7 @@
               statusLabel(FulfillmentStatus.PartiallyReceived)
             }}</option>
             <option [value]="FulfillmentStatus.Received">{{ statusLabel(FulfillmentStatus.Received) }}</option>
+            <option [value]="FulfillmentStatus.Cancelled">{{ statusLabel(FulfillmentStatus.Cancelled) }}</option>
           </select>
           <button type="button" class="itm-btn itm-btn--primary itm-btn--compact" (click)="applyFilters()">
             {{ 'inventoryTransferManagement.applyFilters' | translate }}
@@ -179,6 +180,17 @@
                         [attr.title]="'inventoryTransferManagement.actionReceive' | translate"
                       >
                         <span class="material-symbols-outlined" translate="no">inventory_2</span>
+                      </button>
+                    }
+                    @if (canCancelRow(row)) {
+                      <button
+                        type="button"
+                        class="itm-icon-btn itm-icon-btn--danger"
+                        [disabled]="rowBusyPublicId() === row.publicId"
+                        (click)="cancelTransfer(row, $event)"
+                        [attr.title]="'inventoryTransferManagement.actionCancel' | translate"
+                      >
+                        <span class="material-symbols-outlined" translate="no">cancel</span>
                       </button>
                     }
                   </td>

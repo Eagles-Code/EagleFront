@@ -67,7 +67,7 @@ const REPORT_STATUS_OPTIONS: readonly FixedAssetStatusFilter[] = FIXED_ASSET_STA
   selector: 'app-asset-register-report',
   imports: [TranslatePipe],
   templateUrl: './asset-register-report.component.html',
-  styleUrl: './asset-register-report.component.scss',
+  styleUrls: ['../../accounting-reports/rep-shared.scss', './asset-register-report.component.scss'],
 })
 export class AssetRegisterReportComponent extends BaseReportComponent {
   protected readonly error = createToastErrorSignal();

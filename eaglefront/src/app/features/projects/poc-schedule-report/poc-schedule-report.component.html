@@ -1,0 +1,94 @@
+<div class="pws-page poc-schedule-page" [attr.data-locale]="lang()">
+  <header class="pws-page-header">
+    <div class="pws-page-header__text">
+      <h1 class="pws-page-header__title">{{ 'projectPocSchedule.pageTitle' | translate }}</h1>
+      <p class="pws-page-header__subtitle">{{ 'projectPocSchedule.pageSubtitle' | translate }}</p>
+    </div>
+    <div class="pws-page-header__actions">
+      <button type="button" class="pws-btn pws-btn--outline" (click)="exportCsv()">
+        <span class="material-symbols-outlined">table_view</span>
+        {{ 'projectWorkspace.actionExport' | translate }}
+      </button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+  } @else if (loadError()) {
+    <p class="pws-error">{{ loadError() }}</p>
+  } @else {
+    <div class="pws-stat-grid">
+      <article class="pws-stat-card">
+        <p class="pws-stat-card__label">{{ 'projectPocSchedule.statPlannedRevenue' | translate }}</p>
+        <p class="pws-stat-card__value">{{ totals().contractValue | number:'1.0-0' }}</p>
+      </article>
+      <article class="pws-stat-card">
+        <p class="pws-stat-card__label">{{ 'projectPocSchedule.statActualCost' | translate }}</p>
+        <p class="pws-stat-card__value">{{ totals().actualCost | number:'1.0-0' }}</p>
+      </article>
+      <article class="pws-stat-card">
+        <p class="pws-stat-card__label">{{ 'projectPocSchedule.statAvgCompletion' | translate }}</p>
+        <p class="pws-stat-card__value">{{ totals().avgCompletion }}%</p>
+      </article>
+      <article class="pws-stat-card">
+        <p class="pws-stat-card__label">{{ 'projectPocSchedule.statAvgMargin' | translate }}</p>
+        <p class="pws-stat-card__value">{{ totals().avgMargin }}%</p>
+      </article>
+    </div>
+
+    <section class="pws-card">
+      <div class="pws-card__head">
+        <h2 class="pws-card__title">{{ 'projectPocSchedule.tableTitle' | translate }}</h2>
+        <input
+          class="pws-input poc-schedule-page__search"
+          type="search"
+          [placeholder]="'projectPocSchedule.searchPlaceholder' | translate"
+          [value]="searchQuery()"
+          (input)="setSearch($any($event.target).value)"
+        />
+      </div>
+      <div class="pws-table-wrap">
+        <table class="pws-table">
+          <thead>
+            <tr>
+              <th>{{ 'projectPocSchedule.colProject' | translate }}</th>
+              <th>{{ 'projectPocSchedule.colContractValue' | translate }}</th>
+              <th>{{ 'projectPocSchedule.colCompletion' | translate }}</th>
+              <th>{{ 'projectPocSchedule.colRecognizedRevenue' | translate }}</th>
+              <th>{{ 'projectPocSchedule.colActualCost' | translate }}</th>
+              <th>{{ 'projectPocSchedule.colProfit' | translate }}</th>
+              <th>{{ 'projectPocSchedule.colEac' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of filteredRows(); track row.project.publicId) {
+              <tr>
+                <td>
+                  <div class="poc-schedule-page__project">
+                    <strong>{{ projectLabel(row.project) }}</strong>
+                    <span>{{ row.project.code }}</span>
+                  </div>
+                </td>
+                <td>{{ row.project.contractValue | number:'1.0-2' }}</td>
+                <td>
+                  <div class="poc-schedule-page__progress">
+                    <div class="poc-schedule-page__progress-bar">
+                      <span [style.width.%]="row.summary.completionPercentage"></span>
+                    </div>
+                    <span>{{ row.summary.completionPercentage | number:'1.0-1' }}%</span>
+                  </div>
+                </td>
+                <td>{{ row.recognizedRevenue | number:'1.0-2' }}</td>
+                <td>{{ row.summary.actualAmount | number:'1.0-2' }}</td>
+                <td [class.poc-schedule-page__negative]="row.profit < 0">{{ row.profit | number:'1.0-2' }}</td>
+                <td>{{ row.summary.estimateAtCompletion | number:'1.0-2' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="pws-empty">{{ 'projectWorkspace.empty' | translate }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

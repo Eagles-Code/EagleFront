@@ -493,3 +493,21 @@
   flex-wrap: wrap;
   gap: var(--space-sm);
 }
+
+@media (max-width: 720px) {
+  .tl-page,
+  .bm-page {
+    padding-inline: var(--margin-mobile);
+  }
+
+  .tl-masthead__title,
+  .bm-masthead__title {
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+  }
+
+  .tl-table-wrap,
+  .bm-table-scroll {
+    -webkit-overflow-scrolling: touch;
+  }
+}

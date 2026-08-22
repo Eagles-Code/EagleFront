@@ -1,5 +1,7 @@
 @use '../../app/features/inventory/inventory-transfers/transfer-design-tokens' as tr;
 
+@use '../breakpoints' as *;
+
 .itf-page {
   max-width: 75rem;
   margin-inline: auto;
@@ -563,5 +565,19 @@
 
   .itf-lines-footer {
     flex-direction: column;
+  }
+}
+
+@include below($bp-md) {
+  .itf-meta-row,
+  .itf-locations,
+  .itf-add-form__grid,
+  .itf-lines-footer {
+    grid-template-columns: 1fr;
+  }
+
+  .itf-lines-footer {
+    flex-direction: column;
+    align-items: stretch;
   }
 }

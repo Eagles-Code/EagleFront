@@ -1,5 +1,6 @@
 @use '../maintenance/work-orders/maintenance-shared' as mtx;
 @use '../inventory/inventory-transfers/transfer-design-tokens' as tr;
+@use '../../../styles/mixins' as *;
 
 .mtd-page.dashboard-home {
   @include mtx.mtx-page;
@@ -520,11 +521,11 @@
 }
 
 .mtd-table-scroll {
-  overflow-x: auto;
+  @include eagle-table-scroll-wrap;
 }
 
 .mtd-table {
-  width: 100%;
+  @include eagle-data-table(40rem);
   border-collapse: collapse;
 
   th,
@@ -594,6 +595,14 @@
 @media (max-width: 560px) {
   .mtd-stats {
     grid-template-columns: 1fr;
+  }
+
+  .mtd-page.dashboard-home {
+    padding-inline: var(--margin-mobile);
+  }
+
+  .mtd-masthead {
+    gap: var(--space-sm);
   }
 
   .dashboard-home__chart-bar-col {

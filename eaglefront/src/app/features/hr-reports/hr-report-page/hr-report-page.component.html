@@ -91,6 +91,15 @@
                   </tr>
                 }
               </tbody>
+              @if (showSectionFooter(section)) {
+                <tfoot>
+                  <tr class="rep-table__foot">
+                    @for (col of sectionColumns(section); track col; let colIndex = $index) {
+                      <td>{{ footerCellValue(section, col, colIndex) }}</td>
+                    }
+                  </tr>
+                </tfoot>
+              }
             </table>
           </div>
         }

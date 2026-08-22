@@ -1,3 +1,5 @@
+@use '../../../../../styles/breakpoints' as *;
+
 .pws-shell {
   max-width: 92rem;
   margin-inline: auto;
@@ -118,6 +120,22 @@
 
 .pws-shell__content {
   min-height: 20rem;
+}
+
+@include below($bp-md) {
+  .pws-shell {
+    padding-inline: var(--margin-mobile);
+  }
+
+  .pws-shell__title {
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+  }
+
+  .pws-shell__tabs {
+    margin-inline: calc(-1 * var(--margin-mobile));
+    padding-inline: var(--margin-mobile);
+  }
 }
 
 @import '../_project-workspace-shared.scss';

@@ -84,6 +84,105 @@ export const PROJECT_WORKSPACE_ROUTES: Routes = [
       ),
   },
   {
+    path: 'subcontract-agreements',
+    loadComponent: () =>
+      import('./project-scope-picker/project-scope-picker.component').then((m) => m.ProjectScopePickerComponent),
+    data: {
+      pickerTitleKey: 'projectWorkspace.subcontractsPageTitle',
+      pickerSubtitleKey: 'projectWorkspace.subcontractsPageSubtitle',
+      pickerBasePath: 'subcontract-agreements',
+    },
+  },
+  {
+    path: 'subcontract-agreements/:publicId',
+    loadComponent: () =>
+      import('./project-workspace/tabs/project-subcontracts-tab/project-subcontracts-tab.component').then(
+        (m) => m.ProjectSubcontractsTabComponent,
+      ),
+  },
+  {
+    path: 'change-orders',
+    loadComponent: () =>
+      import('./project-scope-picker/project-scope-picker.component').then((m) => m.ProjectScopePickerComponent),
+    data: {
+      pickerTitleKey: 'projectWorkspace.changeOrdersTitle',
+      pickerSubtitleKey: 'projectScopePicker.selectProjectHint',
+      pickerBasePath: 'change-orders',
+    },
+  },
+  {
+    path: 'change-orders/:publicId',
+    loadComponent: () =>
+      import('./project-workspace/tabs/project-change-orders-tab/project-change-orders-tab.component').then(
+        (m) => m.ProjectChangeOrdersTabComponent,
+      ),
+  },
+  {
+    path: 'subcontract-valuations',
+    loadComponent: () =>
+      import('./project-scope-picker/project-scope-picker.component').then((m) => m.ProjectScopePickerComponent),
+    data: {
+      pickerTitleKey: 'projectSubcontractValuations.pageTitle',
+      pickerSubtitleKey: 'projectScopePicker.selectProjectHint',
+      pickerBasePath: 'subcontract-valuations',
+    },
+  },
+  {
+    path: 'subcontract-valuations/:publicId',
+    loadComponent: () =>
+      import('./subcontract-valuations-page/subcontract-valuations-page.component').then(
+        (m) => m.SubcontractValuationsPageComponent,
+      ),
+  },
+  {
+    path: 'progress-billing',
+    loadComponent: () =>
+      import('./project-scope-picker/project-scope-picker.component').then((m) => m.ProjectScopePickerComponent),
+    data: {
+      pickerTitleKey: 'projectProgressBilling.pageTitle',
+      pickerSubtitleKey: 'projectScopePicker.selectProjectHint',
+      pickerBasePath: 'progress-billing',
+    },
+  },
+  {
+    path: 'progress-billing/:publicId',
+    loadComponent: () =>
+      import('./project-workspace/tabs/project-billing-tab/project-billing-tab.component').then(
+        (m) => m.ProjectBillingTabComponent,
+      ),
+  },
+  {
+    path: 'poc-schedule',
+    loadComponent: () =>
+      import('./poc-schedule-report/poc-schedule-report.component').then((m) => m.PocScheduleReportComponent),
+  },
+  {
+    path: 'evm',
+    loadComponent: () =>
+      import('./project-scope-picker/project-scope-picker.component').then((m) => m.ProjectScopePickerComponent),
+    data: {
+      pickerTitleKey: 'projectEvm.pageTitle',
+      pickerSubtitleKey: 'projectScopePicker.selectProjectHint',
+      pickerBasePath: 'evm',
+    },
+  },
+  {
+    path: 'evm/:publicId',
+    loadComponent: () => import('./evm-dashboard/evm-dashboard.component').then((m) => m.EvmDashboardComponent),
+  },
+  {
+    path: 'contract-asset-liability',
+    loadComponent: () =>
+      import('./contract-asset-liability-report/contract-asset-liability-report.component').then(
+        (m) => m.ContractAssetLiabilityReportComponent,
+      ),
+  },
+  {
+    path: 'project-settings',
+    loadComponent: () =>
+      import('./project-settings/project-settings.component').then((m) => m.ProjectSettingsComponent),
+  },
+  {
     path: ':publicId',
     loadComponent: () =>
       import('./project-workspace/project-workspace-shell/project-workspace-shell.component').then(

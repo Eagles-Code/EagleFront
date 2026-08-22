@@ -160,6 +160,15 @@ export class PartnerLedgerReportComponent extends BaseReportComponent {
         this.formatMoney(line.credit),
         this.formatMoney(line.balance),
       ]),
+      footerRow: report.lines.length
+        ? [
+            '',
+            this.i18n.translate('reportsCommon.periodTotals'),
+            this.formatMoney(report.totalDebit),
+            this.formatMoney(report.totalCredit),
+            this.formatMoney(report.closingBalance),
+          ]
+        : undefined,
       locale: this.lang() as 'ar' | 'en',
       fileName: this.reportFileName,
     });

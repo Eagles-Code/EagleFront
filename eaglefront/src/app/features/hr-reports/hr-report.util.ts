@@ -100,3 +100,67 @@ export function formatHrReportCell(value: unknown, lang: string): string {
   }
   return String(value);
 }
+
+const HR_NON_SUMMABLE_KEYS = new Set([
+  'rate',
+  'percent',
+  'percentage',
+  'utilizationpercent',
+  'winrate',
+  'balance',
+  'closingbalance',
+  'openingbalance',
+]);
+
+function normalizeHrKey(key: string): string {
+  return key.replace(/[^a-z0-9]/gi, '').toLowerCase();
+}
+
+function isNumericHrColumn(key: string, rows: Record<string, unknown>[]): boolean {
+  const normalized = normalizeHrKey(key);
+  if (HR_NON_SUMMABLE_KEYS.has(normalized)) {
+    return false;
+  }
+  let numericCount = 0;
+  for (const row of rows.slice(0, 50)) {
+    const value = row[key];
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      numericCount++;
+    }
+  }
+  return numericCount > 0;
+}
+
+export function computeHrColumnTotals(
+  rows: Record<string, unknown>[],
+  columns: string[],
+): Record<string, number | null> {
+  const totals: Record<string, number | null> = {};
+  for (const col of columns) {
+    if (!isNumericHrColumn(col, rows)) {
+      totals[col] = null;
+      continue;
+    }
+    let sum = 0;
+    let hasValue = false;
+    for (const row of rows) {
+      const value = row[col];
+      if (typeof value === 'number' && Number.isFinite(value)) {
+        sum += value;
+        hasValue = true;
+      }
+    }
+    totals[col] = hasValue ? sum : null;
+  }
+  return totals;
+}
+
+export function hrSectionHasSummableFooter(
+  rows: Record<string, unknown>[],
+  columns: string[],
+): boolean {
+  if (rows.length === 0) {
+    return false;
+  }
+  return Object.values(computeHrColumnTotals(rows, columns)).some((v) => v !== null);
+}

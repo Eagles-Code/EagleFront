@@ -210,6 +210,12 @@ export class InventoryTransfersService {
       .pipe(map(() => undefined));
   }
 
+  cancel(transferPublicId: string): Observable<void> {
+    return this.http
+      .post<ApiResponse<unknown>>(`inventory/transfers/${encodeURIComponent(transferPublicId)}/cancel`, {})
+      .pipe(map(() => undefined));
+  }
+
   receive(transferPublicId: string, payload: InventoryTransferReceivePayload): Observable<void> {
     const body = {
       receivedAtUtc: payload.receivedAtUtc ?? null,

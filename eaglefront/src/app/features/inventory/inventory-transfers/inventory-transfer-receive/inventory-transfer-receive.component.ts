@@ -19,9 +19,11 @@ import {
   type InventoryTransferLineDto,
 } from '../../../../core/inventory/inventory-transfer.model';
 import { authHasInventoryTransferEditPermission } from '../../../../core/inventory/inventory-transfer-permissions';
+import { canCancelInventoryTransfer } from '../../../../core/inventory/inventory-transfer-status.util';
 import { mergeTransferLinesWithSerialCache } from '../../../../core/inventory/inventory-transfer-serial-cache.util';
 import { InventoryTransfersService } from '../../../../core/inventory/inventory-transfers.service';
 import { InventoryDiscrepanciesService } from '../../../../core/inventory/inventory-discrepancies.service';
+import { resolveInventoryTransferError } from '../inventory-transfer-error.util';
 
 interface ReceiveLineState {
   line: InventoryTransferLineDto;
@@ -111,6 +113,11 @@ export class InventoryTransferReceiveComponent {
       return false;
     }
     return d.canCurrentUserReceive && this.hasPermission();
+  });
+
+  protected readonly canCancelTransfer = computed(() => {
+    const d = this.detail();
+    return !!d && this.hasPermission() && canCancelInventoryTransfer(d.fulfillmentStatus);
   });
 
   constructor() {
@@ -325,6 +332,28 @@ export class InventoryTransferReceiveComponent {
 
   protected cancel(): void {
     void this.router.navigate(['/app/inventory/transfers']);
+  }
+
+  protected cancelTransfer(): void {
+    const d = this.detail();
+    if (!d || !this.canCancelTransfer() || this.saving()) {
+      return;
+    }
+    const msg = this.i18n.translate('inventoryTransferReceive.confirmCancel');
+    if (!globalThis.confirm?.(msg)) {
+      return;
+    }
+    this.saving.set(true);
+    this.transfersApi
+      .cancel(d.publicId)
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: () => {
+          this.toast.success(this.i18n.translate('inventoryTransferReceive.cancelSuccess'));
+          void this.router.navigate(['/app/inventory/transfers', d.publicId]);
+        },
+        error: (err) => this.error.set(resolveInventoryTransferError(err, this.i18n)),
+      });
   }
 
   private load(publicId: string): void {

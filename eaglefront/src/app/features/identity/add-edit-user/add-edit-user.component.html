@@ -147,9 +147,18 @@
             <div class="app-toggle-row identity-field--span2">
               <span class="app-toggle-row__label">{{ 'userForm.fieldActive' | translate }}</span>
               <label class="app-switch">
-                <input type="checkbox" class="app-switch__input" [checked]="isActive()" (change)="onIsActive($any($event.target).checked)" />
+                <input
+                  type="checkbox"
+                  class="app-switch__input"
+                  [checked]="isActive()"
+                  [disabled]="isSystemUser()"
+                  (change)="onIsActive($any($event.target).checked)"
+                />
                 <span class="app-switch__track" aria-hidden="true"></span>
               </label>
+              @if (isSystemUser()) {
+                <p class="identity-card__hint">{{ 'userManagement.systemUserActiveHint' | translate }}</p>
+              }
             </div>
           </div>
         </section>

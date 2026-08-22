@@ -1,4 +1,7 @@
 // Theme-aware tokens — aliases defined in styles.scss (@mixin pws-enterprise-vars)
+@use '../breakpoints' as *;
+@use '../mixins' as *;
+
 $pws-primary: var(--pws-primary);
 $pws-primary-container: var(--pws-primary-container);
 $pws-on-primary: var(--pws-on-primary);
@@ -250,12 +253,11 @@ $pws-error-container: var(--pws-error-container);
 }
 
 .pws-table-wrap {
-  overflow-x: auto;
+  @include eagle-table-scroll-wrap;
 }
 
 .pws-table {
-  width: 100%;
-  border-collapse: collapse;
+  @include eagle-data-table(40rem);
   font: var(--font-body-sm);
 }
 
@@ -875,5 +877,36 @@ select.pws-input {
 
   .pws-progress {
     flex: 1;
+  }
+}
+
+.pws-form-grid,
+.pws-form-grid--2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+
+@include below($bp-md) {
+  .pws-form-grid,
+  .pws-form-grid--2 {
+    grid-template-columns: 1fr;
+  }
+
+  .pws-page-header__title {
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+  }
+
+  .pws-card {
+    padding: var(--space-md);
+  }
+
+  .pws-stat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pws-btn {
+    white-space: normal;
   }
 }

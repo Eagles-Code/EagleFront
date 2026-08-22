@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -17,6 +17,7 @@ import { PartnerType } from '../../../../../core/models/partner.model';
 import type { ProductLookupItem } from '../../../../../core/models/product.model';
 import type {
   ProjectSubcontractListItemDto,
+  ProjectSubcontractSummaryDto,
   ProjectSubcontractValuationListItemDto,
 } from '../../../../../core/models/project.model';
 import { ProjectDocumentWorkflowStatus, ProjectSubcontractStatus } from '../../../../../core/models/project.model';
@@ -48,9 +49,11 @@ import {
   retentionPercentValidator,
 } from '../../project-workspace-form.util';
 
+const PAGE_SIZE = 10;
+
 @Component({
   selector: 'app-project-subcontracts-tab',
-  imports: [TranslatePipe, DecimalPipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [TranslatePipe, DecimalPipe, DatePipe, ReactiveFormsModule, FormFieldFooterComponent],
   templateUrl: './project-subcontracts-tab.component.html',
   styleUrl: './project-subcontracts-tab.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,26 +73,43 @@ export class ProjectSubcontractsTabComponent {
   private readonly unitsApi = inject(UnitsService);
 
   protected readonly fieldErrors = PROJECT_WORKSPACE_FIELD_ERRORS;
+  protected readonly pageSize = PAGE_SIZE;
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly actionError = signal<string | null>(null);
   protected readonly rows = signal<ProjectSubcontractListItemDto[]>([]);
+  protected readonly summary = signal<ProjectSubcontractSummaryDto>({
+    totalCount: 0,
+    totalContractValue: 0,
+    draftCount: 0,
+    activeSupplierCount: 0,
+    committedPercent: 0,
+  });
   protected readonly valuations = signal<ProjectSubcontractValuationListItemDto[]>([]);
   protected readonly suppliers = signal<PartnerListItemDto[]>([]);
   protected readonly warehouses = signal<WarehouseLookupItem[]>([]);
   protected readonly products = signal<ProductLookupItem[]>([]);
   protected readonly units = signal<UnitLookupItem[]>([]);
   protected readonly filter = signal<'all' | 'active' | 'draft' | 'completed'>('all');
-  protected readonly showModal = signal(false);
+  protected readonly searchQuery = signal('');
+  protected readonly pageIndex = signal(0);
+  protected readonly showDrawer = signal(false);
+  protected readonly editingId = signal<string | null>(null);
   protected readonly showValuationModal = signal(false);
   protected readonly showPostModal = signal(false);
   protected readonly showAgreementFieldErrors = signal(false);
   protected readonly showValuationFieldErrors = signal(false);
   protected readonly showPostFieldErrors = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly openMenuId = signal<string | null>(null);
   protected postValuationId = '';
 
   protected readonly agreementForm = this.fb.group({
     supplierPartnerPublicId: ['', requiredNonEmptyGuidValidator()],
+    startDate: [''],
+    endDate: [''],
+    description: [''],
+    paymentTerms: [''],
     contractValue: [null as number | null, positiveAmountValidator()],
     retentionPercentage: [10, retentionPercentValidator()],
   });
@@ -110,21 +130,55 @@ export class ProjectSubcontractsTabComponent {
 
   protected readonly filtered = computed(() => {
     const f = this.filter();
-    const items = this.rows();
-    if (f === 'all') {
-      return items;
-    }
+    const q = this.searchQuery().trim().toLowerCase();
+    let items = this.rows();
     if (f === 'active') {
-      return items.filter((r) => r.status === ProjectSubcontractStatus.Active);
+      items = items.filter((r) => r.status === ProjectSubcontractStatus.Active);
+    } else if (f === 'draft') {
+      items = items.filter((r) => r.status === ProjectSubcontractStatus.Draft);
+    } else if (f === 'completed') {
+      items = items.filter((r) => r.status === ProjectSubcontractStatus.Completed);
     }
-    if (f === 'draft') {
-      return items.filter((r) => r.status === ProjectSubcontractStatus.Draft);
+    if (q) {
+      items = items.filter((row) => {
+        const name = bilingualName(this.i18n.lang(), row.supplierNameAr, row.supplierNameEn).toLowerCase();
+        return (
+          name.includes(q) ||
+          row.supplierCode.toLowerCase().includes(q) ||
+          (row.description ?? '').toLowerCase().includes(q) ||
+          row.documentNo.toLowerCase().includes(q)
+        );
+      });
     }
-    return items.filter((r) => r.status === ProjectSubcontractStatus.Completed);
+    return items;
   });
+
+  protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.filtered().length / PAGE_SIZE)));
+
+  protected readonly pageSlice = computed(() => {
+    const total = this.filtered().length;
+    const idx = Math.min(this.pageIndex(), Math.max(0, this.totalPages() - 1));
+    const slice = this.filtered().slice(idx * PAGE_SIZE, (idx + 1) * PAGE_SIZE);
+    if (total === 0) {
+      return { from: 0, to: 0, idx, slice };
+    }
+    return { from: idx * PAGE_SIZE + 1, to: Math.min(total, (idx + 1) * PAGE_SIZE), idx, slice };
+  });
+
+  protected readonly pageNumbers = computed(() =>
+    Array.from({ length: this.totalPages() }, (_, i) => i + 1),
+  );
+
+  protected readonly committedPercentLabel = computed(() =>
+    Math.round(this.summary().committedPercent).toString(),
+  );
 
   constructor() {
     this.load();
+  }
+
+  protected lang(): string {
+    return this.i18n.lang();
   }
 
   protected activeAgreements(): ProjectSubcontractListItemDto[] {
@@ -161,11 +215,11 @@ export class ProjectSubcontractsTabComponent {
       case ProjectSubcontractStatus.Completed:
         return 'pws-badge--info';
       case ProjectSubcontractStatus.Draft:
-        return 'pws-badge--muted';
+        return 'pws-badge--warning';
       case ProjectSubcontractStatus.Cancelled:
         return 'pws-badge--danger';
       default:
-        return 'pws-badge--warning';
+        return 'pws-badge--muted';
     }
   }
 
@@ -187,34 +241,6 @@ export class ProjectSubcontractsTabComponent {
     }
   }
 
-  protected compliancePercent(row: ProjectSubcontractListItemDto): number {
-    if (row.contractValue <= 0) {
-      return 0;
-    }
-    const billed = this.valuations()
-      .filter(
-        (v) =>
-          v.agreementPublicId === row.publicId &&
-          (v.status === ProjectDocumentWorkflowStatus.Approved ||
-            v.status === ProjectDocumentWorkflowStatus.Posted),
-      )
-      .reduce((sum, v) => sum + v.grossAmount, 0);
-    return Math.min(100, Math.round((billed / row.contractValue) * 100));
-  }
-
-  protected complianceBarClass(pct: number): string {
-    if (pct >= 100) {
-      return 'pws-progress__bar';
-    }
-    if (pct >= 75) {
-      return 'pws-progress__bar';
-    }
-    if (pct >= 50) {
-      return 'pws-progress__bar pws-progress__bar--warning';
-    }
-    return 'pws-progress__bar pws-progress__bar--danger';
-  }
-
   protected canCreate(): boolean {
     return authCanCreateOrEditProjectResource(
       this.auth,
@@ -225,6 +251,10 @@ export class ProjectSubcontractsTabComponent {
 
   protected canEdit(): boolean {
     return authHasProjectPermission(this.auth, PROJECT_SUBCONTRACT_PERMISSIONS.edit);
+  }
+
+  protected canDelete(): boolean {
+    return authHasProjectPermission(this.auth, PROJECT_SUBCONTRACT_PERMISSIONS.delete);
   }
 
   protected canApprove(): boolean {
@@ -239,23 +269,88 @@ export class ProjectSubcontractsTabComponent {
     );
   }
 
-  protected canEditValuation(): boolean {
-    return authHasProjectPermission(this.auth, PROJECT_SUBCONTRACT_VALUATION_PERMISSIONS.edit);
-  }
-
   protected canApproveValuation(): boolean {
     return authHasProjectPermission(this.auth, PROJECT_SUBCONTRACT_VALUATION_PERMISSIONS.approve);
   }
 
+  protected setFilter(value: 'all' | 'active' | 'draft' | 'completed'): void {
+    this.filter.set(value);
+    this.pageIndex.set(0);
+  }
+
+  protected setSearch(value: string): void {
+    this.searchQuery.set(value);
+    this.pageIndex.set(0);
+  }
+
+  protected goPage(index: number): void {
+    if (index < 0 || index >= this.totalPages()) {
+      return;
+    }
+    this.pageIndex.set(index);
+    this.openMenuId.set(null);
+  }
+
+  protected toggleMenu(id: string): void {
+    this.openMenuId.update((current) => (current === id ? null : id));
+  }
+
+  protected closeMenu(): void {
+    this.openMenuId.set(null);
+  }
+
   protected openCreate(): void {
+    this.editingId.set(null);
     clearFormValidationReveal(this.showAgreementFieldErrors);
     this.actionError.set(null);
     this.agreementForm.reset({
       supplierPartnerPublicId: this.suppliers()[0]?.publicId ?? '',
+      startDate: '',
+      endDate: '',
+      description: '',
+      paymentTerms: '',
       contractValue: null,
       retentionPercentage: 10,
     });
-    this.showModal.set(true);
+    this.showDrawer.set(true);
+  }
+
+  protected openEdit(row: ProjectSubcontractListItemDto): void {
+    if (row.status !== ProjectSubcontractStatus.Draft) {
+      return;
+    }
+    const projectPublicId = workspaceProjectPublicId(this.route);
+    if (!projectPublicId) {
+      return;
+    }
+    this.editingId.set(row.publicId);
+    clearFormValidationReveal(this.showAgreementFieldErrors);
+    this.actionError.set(null);
+    this.showDrawer.set(true);
+    this.closeMenu();
+    this.api
+      .getByPublicId(projectPublicId, row.publicId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (detail) => {
+          this.agreementForm.reset({
+            supplierPartnerPublicId: detail.supplierPartnerPublicId,
+            startDate: detail.startDate ?? '',
+            endDate: detail.endDate ?? '',
+            description: detail.description ?? '',
+            paymentTerms: detail.paymentTerms ?? '',
+            contractValue: detail.contractValue,
+            retentionPercentage: detail.retentionPercentage,
+          });
+        },
+        error: (err) => this.actionError.set(resolveProjectWorkspaceError(err, this.i18n)),
+      });
+  }
+
+  protected closeDrawer(): void {
+    this.showDrawer.set(false);
+    this.editingId.set(null);
+    clearFormValidationReveal(this.showAgreementFieldErrors);
   }
 
   protected openValuationCreate(): void {
@@ -292,18 +387,48 @@ export class ProjectSubcontractsTabComponent {
       return;
     }
     const raw = this.agreementForm.getRawValue();
+    const payload = {
+      supplierPartnerPublicId: raw.supplierPartnerPublicId ?? '',
+      contractValue: Number(raw.contractValue),
+      retentionPercentage: raw.retentionPercentage ?? 10,
+      startDate: raw.startDate?.trim() || null,
+      endDate: raw.endDate?.trim() || null,
+      paymentTerms: raw.paymentTerms?.trim() || null,
+      description: raw.description?.trim() || null,
+    };
+    const editId = this.editingId();
+    this.saving.set(true);
+    const req$ = editId
+      ? this.api.update(projectPublicId, editId, payload)
+      : this.api.create(projectPublicId, payload);
+
+    req$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.saving.set(false);
+        clearFormValidationReveal(this.showAgreementFieldErrors);
+        this.actionError.set(null);
+        this.closeDrawer();
+        this.load();
+      },
+      error: (err) => {
+        this.saving.set(false);
+        this.actionError.set(resolveProjectWorkspaceError(err, this.i18n));
+      },
+    });
+  }
+
+  protected deleteAgreement(id: string): void {
+    const projectPublicId = workspaceProjectPublicId(this.route);
+    if (!projectPublicId) {
+      return;
+    }
     this.api
-      .create(projectPublicId, {
-        supplierPartnerPublicId: raw.supplierPartnerPublicId ?? '',
-        contractValue: Number(raw.contractValue),
-        retentionPercentage: raw.retentionPercentage ?? 10,
-      })
+      .delete(projectPublicId, id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          clearFormValidationReveal(this.showAgreementFieldErrors);
           this.actionError.set(null);
-          this.showModal.set(false);
+          this.closeMenu();
           this.load();
         },
         error: (err) => this.actionError.set(resolveProjectWorkspaceError(err, this.i18n)),
@@ -334,6 +459,7 @@ export class ProjectSubcontractsTabComponent {
           this.actionError.set(null);
           this.showValuationModal.set(false);
           this.loadValuations();
+          this.loadSummaryAndAgreements();
         },
         error: (err) => this.actionError.set(resolveProjectWorkspaceError(err, this.i18n)),
       });
@@ -350,6 +476,7 @@ export class ProjectSubcontractsTabComponent {
       .subscribe({
         next: () => {
           this.actionError.set(null);
+          this.closeMenu();
           this.load();
         },
         error: (err) => this.actionError.set(resolveProjectWorkspaceError(err, this.i18n)),
@@ -368,6 +495,7 @@ export class ProjectSubcontractsTabComponent {
         next: () => {
           this.actionError.set(null);
           this.loadValuations();
+          this.loadSummaryAndAgreements();
         },
         error: (err) => this.actionError.set(resolveProjectWorkspaceError(err, this.i18n)),
       });
@@ -397,9 +525,39 @@ export class ProjectSubcontractsTabComponent {
           this.actionError.set(null);
           this.showPostModal.set(false);
           this.loadValuations();
+          this.loadSummaryAndAgreements();
         },
         error: (err) => this.actionError.set(resolveProjectWorkspaceError(err, this.i18n)),
       });
+  }
+
+  protected exportCsv(): void {
+    const headers = [
+      this.i18n.translate('projectWorkspace.colSupplier'),
+      this.i18n.translate('projectWorkspace.fieldScopeDescription'),
+      this.i18n.translate('projectManagement.contractValue'),
+      this.i18n.translate('projectWorkspace.colStatus'),
+      this.i18n.translate('projectWorkspace.colDate'),
+    ];
+    const lines = this.filtered().map((row) =>
+      [
+        this.rowSupplierLabel(row),
+        row.description ?? '',
+        String(row.contractValue),
+        this.statusLabel(row.status),
+        row.createdAt ?? '',
+      ]
+        .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+        .join(','),
+    );
+    const csv = '\uFEFF' + [headers.join(','), ...lines].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'subcontract-agreements.csv';
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   protected load(): void {
@@ -412,6 +570,7 @@ export class ProjectSubcontractsTabComponent {
     forkJoin({
       project: this.projectsApi.getByPublicId(projectPublicId),
       agreements: this.api.list(projectPublicId),
+      summary: this.api.summary(projectPublicId),
       valuations: this.valuationsApi.list(projectPublicId),
       suppliers: this.loadSuppliers(),
       products: this.productsApi.lookup(),
@@ -419,8 +578,9 @@ export class ProjectSubcontractsTabComponent {
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ project, agreements, valuations, suppliers, products, units }) => {
+        next: ({ project, agreements, summary, valuations, suppliers, products, units }) => {
           this.rows.set(agreements);
+          this.summary.set(summary);
           this.valuations.set(valuations);
           this.suppliers.set(suppliers);
           this.products.set(products);
@@ -438,6 +598,25 @@ export class ProjectSubcontractsTabComponent {
           this.loadError.set(resolveProjectWorkspaceError(err, this.i18n));
           this.loading.set(false);
         },
+      });
+  }
+
+  private loadSummaryAndAgreements(): void {
+    const projectPublicId = workspaceProjectPublicId(this.route);
+    if (!projectPublicId) {
+      return;
+    }
+    forkJoin({
+      agreements: this.api.list(projectPublicId),
+      summary: this.api.summary(projectPublicId),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ agreements, summary }) => {
+          this.rows.set(agreements);
+          this.summary.set(summary);
+        },
+        error: (err) => this.actionError.set(resolveProjectWorkspaceError(err, this.i18n)),
       });
   }
 

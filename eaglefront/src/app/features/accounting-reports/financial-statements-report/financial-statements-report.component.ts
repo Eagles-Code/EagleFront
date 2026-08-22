@@ -260,6 +260,10 @@ export class FinancialStatementsReportComponent extends BaseReportComponent {
         this.lineName(l.accountNameAr, l.accountNameEn),
         this.formatMoney(l.netAmount),
       ]),
+      footerRow: [
+        this.i18n.translate('financialStatements.netIncome'),
+        this.formatMoney(inc.netIncome),
+      ],
       locale: this.lang() as 'ar' | 'en',
       fileName: this.reportFileName,
     });

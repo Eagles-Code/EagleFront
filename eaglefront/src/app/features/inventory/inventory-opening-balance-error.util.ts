@@ -10,6 +10,7 @@ const PREFLIGHT_MESSAGE_KEYS: Record<OpeningBalancePreflightIssueCode, string> =
   noCounterpartAccount: 'inventoryOpeningBalance.errorNoCounterpartAccount',
   warehouseNotLinked: 'inventoryOpeningBalance.errorNotLinkedWarehouse',
   duplicateBalance: 'inventoryOpeningBalance.errorDuplicateOpeningBalance',
+  stockExists: 'inventoryOpeningBalance.errorStockExists',
 };
 
 function apiErrorCodeFromBody(body: unknown): string | null {

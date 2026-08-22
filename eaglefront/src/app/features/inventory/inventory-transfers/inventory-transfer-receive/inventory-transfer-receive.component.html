@@ -41,6 +41,17 @@
           <span class="material-symbols-outlined" translate="no">check_circle</span>
           {{ 'inventoryTransferReceive.confirm' | translate }}
         </button>
+        @if (canCancelTransfer()) {
+          <button
+            type="button"
+            class="itr-btn itr-btn--danger"
+            [disabled]="saving()"
+            (click)="cancelTransfer()"
+          >
+            <span class="material-symbols-outlined" translate="no">cancel</span>
+            {{ 'inventoryTransferReceive.actionCancelTransfer' | translate }}
+          </button>
+        }
       </div>
     </header>
 
@@ -266,6 +277,17 @@
         <span class="material-symbols-outlined" translate="no">save</span>
         {{ 'inventoryTransferReceive.finalConfirm' | translate }}
       </button>
+      @if (canCancelTransfer()) {
+        <button
+          type="button"
+          class="itr-btn itr-btn--danger"
+          [disabled]="saving()"
+          (click)="cancelTransfer()"
+        >
+          <span class="material-symbols-outlined" translate="no">cancel</span>
+          {{ 'inventoryTransferReceive.actionCancelTransfer' | translate }}
+        </button>
+      }
       <button type="button" class="itr-link" (click)="cancel()">
         {{ 'inventoryTransferReceive.cancel' | translate }}
       </button>

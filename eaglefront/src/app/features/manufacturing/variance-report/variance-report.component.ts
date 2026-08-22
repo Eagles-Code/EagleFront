@@ -58,7 +58,7 @@ interface ProductionVarianceDisplayRow extends ProductionVarianceReportRowDto {
   selector: 'app-variance-report',
   imports: [TranslatePipe, DecimalPipe, RouterLink],
   templateUrl: './variance-report.component.html',
-  styleUrl: './variance-report.component.scss',
+  styleUrls: ['../../accounting-reports/rep-shared.scss', './variance-report.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VarianceReportComponent {

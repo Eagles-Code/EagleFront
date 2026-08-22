@@ -70,6 +70,16 @@
               </tr>
             }
           </tbody>
+          <tfoot>
+            <tr class="rep-table__foot">
+              <td>{{ 'reportsCommon.tableGrandTotal' | translate }}</td>
+              <td class="rep-table__num">{{ formatMoney(tableTotals().budget) }}</td>
+              <td class="rep-table__num">{{ formatMoney(tableTotals().committed) }}</td>
+              <td class="rep-table__num">{{ formatMoney(tableTotals().actual) }}</td>
+              <td class="rep-table__num">{{ formatMoney(tableTotals().available) }}</td>
+              <td></td>
+            </tr>
+          </tfoot>
         </table>
         @if (!report.items.length) {
           <p>{{ 'budgetSummaryReport.noData' | translate }}</p>

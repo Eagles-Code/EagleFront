@@ -158,6 +158,18 @@
                 </tr>
               }
             </tbody>
+            @if (totals(); as t) {
+              <tfoot>
+                <tr class="rep-table__foot">
+                  <td colspan="2">{{ 'reportsCommon.periodTotals' | translate }}</td>
+                  <td class="stmt-table__num stmt-table__mono">{{ formatMoney(t.openingBalance) }}</td>
+                  <td class="stmt-table__num stmt-table__mono">{{ formatMoney(t.periodDebit) }}</td>
+                  <td class="stmt-table__num stmt-table__mono">{{ formatMoney(t.periodCredit) }}</td>
+                  <td class="stmt-table__num stmt-table__mono">{{ formatMoney(t.closingBalance) }}</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            }
           </table>
         </div>
       }

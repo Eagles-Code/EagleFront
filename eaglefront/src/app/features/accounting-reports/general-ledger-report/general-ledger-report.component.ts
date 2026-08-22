@@ -283,6 +283,15 @@ export class GeneralLedgerReportComponent extends BaseReportComponent {
         this.formatMoney(r.credit),
         this.formatMoney(r.runningBalance),
       ]),
+      footerRow: rows.length
+        ? [
+            '',
+            this.i18n.translate('generalLedgerReport.footerTotals'),
+            this.formatMoney(t.totalDebit),
+            this.formatMoney(t.totalCredit),
+            this.formatMoney(t.closing),
+          ]
+        : undefined,
       locale: this.lang() as 'ar' | 'en',
       fileName: this.reportFileName,
     });

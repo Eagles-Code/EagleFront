@@ -17,25 +17,34 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { forkJoin, of, switchMap } from 'rxjs';
+import { forkJoin, of, switchMap, type Observable } from 'rxjs';
 import { catchError, finalize, map } from 'rxjs/operators';
+import { AccountingReportsService } from '../../../core/accounting/accounting-reports.service';
+import { REPORT_VIEW_ALIASES } from '../../../core/accounting/report-permissions';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
 import { CurrencyLookupService } from '../../../core/currencies/currency-lookup.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import type { GeneralLedgerRowDto } from '../../../core/models/account.model';
 import type { CodeLookupItem } from '../../../core/models/code-lookup.model';
 import type {
   ProjectBudgetLineListItemDto,
   ProjectCostCategoryListItemDto,
   ProjectDetailDto,
   ProjectListItemDto,
+  ProjectSubcontractListItemDto,
+  ProjectSubcontractValuationListItemDto,
   ProjectSummaryDto,
   ProjectTimesheetDetailDto,
 } from '../../../core/models/project.model';
 import { ProjectTimesheetApprovalStatus } from '../../../core/models/project.model';
+import { PurchaseOrdersService } from '../../../core/purchases/purchase-orders.service';
+import { PURCHASE_ORDER_PERMISSIONS } from '../../../core/purchases/purchase-order-permissions';
 import { ProjectBudgetLinesService } from '../../../core/projects/project-budget-lines.service';
 import { ProjectCostCategoriesService } from '../../../core/projects/project-cost-categories.service';
+import { ProjectSubcontractsService } from '../../../core/projects/project-subcontracts.service';
+import { ProjectSubcontractValuationsService } from '../../../core/projects/project-subcontract-valuations.service';
 import {
   PROJECT_PERMISSIONS,
   PROJECT_SUMMARY_PERMISSIONS,
@@ -48,6 +57,12 @@ import { bilingualName, workspaceProjectPublicId } from '../project-workspace/pr
 import { projectDisplayName, resolveProjectWorkspaceError } from '../project.util';
 import { ChartThemeService } from '../../../core/dashboard/luminous/chart-theme.service';
 import { StyleVariantService } from '../../../core/theme/style-variant.service';
+import {
+  buildMonthlyActualMap,
+  buildSourceDetailsByLineId,
+  glDateRangeForBuckets,
+  type BudgetSourceTransaction,
+} from './budget-bva-source.util';
 
 type ChartJsModule = typeof import('chart.js');
 type ChartInstance = InstanceType<ChartJsModule['Chart']>;
@@ -84,10 +99,6 @@ function lastMonthBuckets(count: number, anchor: Date, lang: string): MonthBucke
   return buckets;
 }
 
-function timesheetCost(entry: ProjectTimesheetDetailDto): number {
-  return (entry.hours + entry.overtimeHours) * entry.costRate;
-}
-
 function varianceBarPercent(variance: number, planned: number): number {
   if (planned <= 0) {
     return variance < 0 ? 100 : 0;
@@ -100,7 +111,7 @@ function varianceBarPercent(variance: number, planned: number): number {
   selector: 'app-budget-vs-actual-committed-report',
   imports: [FormsModule, TranslatePipe, ProjectWorkspaceExportMenuComponent],
   templateUrl: './budget-vs-actual-committed-report.component.html',
-  styleUrl: './budget-vs-actual-committed-report.component.scss',
+  styleUrls: ['../../accounting-reports/rep-shared.scss', './budget-vs-actual-committed-report.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BudgetVsActualCommittedReportComponent {
@@ -114,6 +125,10 @@ export class BudgetVsActualCommittedReportComponent {
   private readonly budgetApi = inject(ProjectBudgetLinesService);
   private readonly categoriesApi = inject(ProjectCostCategoriesService);
   private readonly timesheetsApi = inject(ProjectTimesheetsService);
+  private readonly valuationsApi = inject(ProjectSubcontractValuationsService);
+  private readonly subcontractsApi = inject(ProjectSubcontractsService);
+  private readonly accountingReportsApi = inject(AccountingReportsService);
+  private readonly purchaseOrdersApi = inject(PurchaseOrdersService);
   private readonly currencyFormat = inject(CurrencyFormatService);
   private readonly currencyLookup = inject(CurrencyLookupService);
   private readonly platformId = inject(PLATFORM_ID);
@@ -139,6 +154,7 @@ export class BudgetVsActualCommittedReportComponent {
   protected readonly lines = signal<ProjectBudgetLineListItemDto[]>([]);
   protected readonly categories = signal<ProjectCostCategoryListItemDto[]>([]);
   protected readonly monthlyActualByKey = signal<Record<string, number>>({});
+  protected readonly sourceDetailsByLineId = signal<Record<string, BudgetSourceTransaction[]>>({});
   protected readonly expandedLineId = signal<string | null>(null);
   protected readonly currencies = signal<CodeLookupItem[]>([]);
 
@@ -244,18 +260,19 @@ export class BudgetVsActualCommittedReportComponent {
     if (rows.length === 0) {
       return { pct: 0, label: '—' };
     }
-    const top = [...rows].sort((a, b) => b.line.plannedAmount - a.line.plannedAmount)[0];
-    const total = rows.reduce((sum, row) => sum + row.line.plannedAmount, 0);
-    const pct = total > 0 ? Math.round((top.line.plannedAmount / total) * 100) : 0;
+    const sorted = [...rows].sort((a, b) => b.line.actualAmount - a.line.actualAmount);
+    const top = sorted[0];
+    const total = rows.reduce((sum, row) => sum + row.line.actualAmount, 0);
+    const pct = total > 0 ? Math.round((top.line.actualAmount / total) * 100) : 0;
     return { pct, label: top.categoryLabel };
   });
 
   protected readonly donutLegend = computed(() => {
-    const rows = this.tableRows();
-    const palette = ['#00091b', '#555f71', '#c4c6cf', '#74777f', '#aec7f5', '#86a0cd'];
+    const rows = [...this.tableRows()].sort((a, b) => b.line.actualAmount - a.line.actualAmount);
+    const palette = this.chartTheme.palette(3);
     return rows.slice(0, 3).map((row, index) => ({
       label: row.categoryLabel,
-      value: row.line.plannedAmount,
+      value: row.line.actualAmount,
       color: palette[index % palette.length],
     }));
   });
@@ -327,6 +344,10 @@ export class BudgetVsActualCommittedReportComponent {
     return this.expandedLineId() === publicId;
   }
 
+  protected sourceDetailsForLine(publicId: string): BudgetSourceTransaction[] {
+    return this.sourceDetailsByLineId()[publicId] ?? [];
+  }
+
   protected load(): void {
     const projectPublicId = this.projectPublicId();
     if (!projectPublicId || !this.hasViewPermission()) {
@@ -336,6 +357,10 @@ export class BudgetVsActualCommittedReportComponent {
     this.loading.set(true);
     this.error.set(null);
     this.expandedLineId.set(null);
+    this.sourceDetailsByLineId.set({});
+
+    const monthBuckets = lastMonthBuckets(MONTHLY_CHART_COUNT, new Date(), this.lang());
+    const glRange = glDateRangeForBuckets(monthBuckets);
 
     forkJoin({
       project: this.projectsApi.getByPublicId(projectPublicId),
@@ -344,37 +369,107 @@ export class BudgetVsActualCommittedReportComponent {
       categories: this.categoriesApi
         .listPaged({ pageNumber: 1, pageSize: 200, isActive: true })
         .pipe(map((p) => p.items)),
-      monthlyActual: this.timesheetsApi
-        .list(projectPublicId, { approvalStatus: ProjectTimesheetApprovalStatus.Approved })
-        .pipe(
-          switchMap((items) => {
-            if (items.length === 0) {
-              return of([] as ProjectTimesheetDetailDto[]);
-            }
-            return forkJoin(
-              items.map((item) =>
-                this.timesheetsApi.getByPublicId(projectPublicId, item.publicId).pipe(catchError(() => of(null))),
-              ),
-            ).pipe(map((details) => details.filter((d): d is ProjectTimesheetDetailDto => d !== null)));
-          }),
-          catchError(() => of([] as ProjectTimesheetDetailDto[])),
-        ),
+      timesheets: this.loadApprovedTimesheets(projectPublicId),
+      valuations: this.valuationsApi
+        .list(projectPublicId)
+        .pipe(catchError(() => of([] as ProjectSubcontractValuationListItemDto[]))),
+      agreements: this.subcontractsApi
+        .list(projectPublicId)
+        .pipe(catchError(() => of([] as ProjectSubcontractListItemDto[]))),
     })
       .pipe(
+        switchMap(({ project, summary, lines, categories, timesheets, valuations, agreements }) =>
+          forkJoin({
+            project: of(project),
+            summary: of(summary),
+            lines: of(lines),
+            categories: of(categories),
+            timesheets: of(timesheets),
+            valuations: of(valuations),
+            agreements: of(agreements),
+            glRows: this.loadGeneralLedgerRows(project, summary, glRange.from, glRange.to),
+            purchaseOrders: this.loadPurchaseOrders(project),
+          }),
+        ),
         finalize(() => this.loading.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: ({ project, summary, lines, categories, monthlyActual }) => {
+        next: ({ project, summary, lines, categories, timesheets, valuations, agreements, glRows, purchaseOrders }) => {
           this.project.set(project);
           this.summary.set(summary);
           this.lines.set(lines);
           this.categories.set(categories);
-          this.monthlyActualByKey.set(this.buildMonthlyActualMap(monthlyActual));
+          const sourceContext = {
+            lang: this.lang(),
+            timesheets,
+            valuations,
+            agreements,
+            glRows,
+            purchaseOrders,
+          };
+          this.sourceDetailsByLineId.set(buildSourceDetailsByLineId(lines, sourceContext));
+          this.monthlyActualByKey.set(buildMonthlyActualMap(monthBuckets, timesheets, valuations, glRows));
           this.scheduleCharts();
         },
         error: (err) => this.error.set(resolveProjectWorkspaceError(err, this.i18n)),
       });
+  }
+
+  private loadApprovedTimesheets(projectPublicId: string) {
+    return this.timesheetsApi.list(projectPublicId, { approvalStatus: ProjectTimesheetApprovalStatus.Approved }).pipe(
+      switchMap((items) => {
+        if (items.length === 0) {
+          return of([] as ProjectTimesheetDetailDto[]);
+        }
+        return forkJoin(
+          items.map((item) =>
+            this.timesheetsApi.getByPublicId(projectPublicId, item.publicId).pipe(catchError(() => of(null))),
+          ),
+        ).pipe(map((details) => details.filter((d): d is ProjectTimesheetDetailDto => d !== null)));
+      }),
+      catchError(() => of([] as ProjectTimesheetDetailDto[])),
+    );
+  }
+
+  private loadGeneralLedgerRows(
+    project: ProjectDetailDto | null,
+    summary: ProjectSummaryDto | null,
+    from: string,
+    to: string,
+  ): Observable<GeneralLedgerRowDto[]> {
+    const branchPublicId = project?.branchPublicId?.trim();
+    const costCenterPublicId = summary?.primaryCostCenterPublicId?.trim();
+    if (!branchPublicId || !costCenterPublicId || !this.hasGeneralLedgerPermission()) {
+      return of([]);
+    }
+    return this.accountingReportsApi
+      .getGeneralLedger(branchPublicId, from, to, null, costCenterPublicId)
+      .pipe(catchError(() => of([])));
+  }
+
+  private loadPurchaseOrders(project: ProjectDetailDto | null) {
+    const branchPublicId = project?.branchPublicId?.trim();
+    if (!branchPublicId || !this.hasPurchaseOrderPermission()) {
+      return of([]);
+    }
+    return this.purchaseOrdersApi
+      .listPaged({ pageNumber: 1, pageSize: 200, branchPublicId })
+      .pipe(
+        map((p) => p.items),
+        catchError(() => of([])),
+      );
+  }
+
+  private hasGeneralLedgerPermission(): boolean {
+    return REPORT_VIEW_ALIASES.some((p) => this.auth.hasPermission(p) || this.auth.tokenHasPermission(p));
+  }
+
+  private hasPurchaseOrderPermission(): boolean {
+    return (
+      this.auth.hasPermission(PURCHASE_ORDER_PERMISSIONS.view) ||
+      this.auth.tokenHasPermission(PURCHASE_ORDER_PERMISSIONS.view)
+    );
   }
 
   private loadProjectOptions(): void {
@@ -393,15 +488,6 @@ export class BudgetVsActualCommittedReportComponent {
         next: (items) => this.projectOptions.set(items),
         error: (err) => this.error.set(resolveProjectWorkspaceError(err, this.i18n)),
       });
-  }
-
-  private buildMonthlyActualMap(entries: ProjectTimesheetDetailDto[]): Record<string, number> {
-    const map: Record<string, number> = {};
-    for (const entry of entries) {
-      const key = entry.workDate.slice(0, 7);
-      map[key] = (map[key] ?? 0) + timesheetCost(entry);
-    }
-    return map;
   }
 
   private scheduleCharts(): void {
@@ -446,11 +532,10 @@ export class BudgetVsActualCommittedReportComponent {
         labels: buckets.map((bucket) => bucket.label),
         datasets: [
           {
-            ...this.chartTheme.barDataset(
-              budgetData,
-              2,
-              this.i18n.translate('budgetVsActualReport.chartBudget'),
-            ),
+            label: this.i18n.translate('budgetVsActualReport.chartBudget'),
+            data: budgetData,
+            backgroundColor: this.chartTheme.secondary(),
+            borderRadius: 6,
             stack: 'stack',
           },
           {
@@ -486,7 +571,7 @@ export class BudgetVsActualCommittedReportComponent {
       type: 'doughnut',
       data: {
         labels: rows.map((row) => row.categoryLabel),
-        datasets: [this.chartTheme.doughnutDataset(rows.map((row) => row.line.plannedAmount))],
+        datasets: [this.chartTheme.doughnutDataset(rows.map((row) => row.line.actualAmount))],
       },
       options: {
         ...this.chartTheme.doughnutOptions({ plugins: { legend: { display: false } } }),

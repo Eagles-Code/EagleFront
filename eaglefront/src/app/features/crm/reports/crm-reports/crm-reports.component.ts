@@ -34,7 +34,7 @@ import { formatCrmMoney, crmDisplayName } from '../../crm.util';
   selector: 'app-crm-reports',
   imports: [TranslatePipe],
   templateUrl: './crm-reports.component.html',
-  styleUrl: './crm-reports.component.scss',
+  styleUrls: ['../../../accounting-reports/rep-shared.scss', './crm-reports.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CrmReportsComponent {
@@ -162,6 +162,34 @@ export class CrmReportsComponent {
     return crmDisplayName(
       { nameAr: row.salesRepresentativeNameAr, nameEn: row.salesRepresentativeNameEn },
       this.lang(),
+    );
+  }
+
+  protected funnelTableTotals(): { count: number; totalValue: number; weightedValue: number } {
+    const stages = this.funnel()?.stages ?? [];
+    return stages.reduce(
+      (acc, row) => ({
+        count: acc.count + row.opportunityCount,
+        totalValue: acc.totalValue + row.totalEstimatedValue,
+        weightedValue: acc.weightedValue + row.weightedValue,
+      }),
+      { count: 0, totalValue: 0, weightedValue: 0 },
+    );
+  }
+
+  protected repTableTotals(): {
+    leadsCreated: number;
+    leadsConverted: number;
+    openOpportunities: number;
+  } {
+    const rows = this.repPerformance()?.rows ?? [];
+    return rows.reduce(
+      (acc, row) => ({
+        leadsCreated: acc.leadsCreated + row.leadsCreated,
+        leadsConverted: acc.leadsConverted + row.leadsConverted,
+        openOpportunities: acc.openOpportunities + row.openOpportunities,
+      }),
+      { leadsCreated: 0, leadsConverted: 0, openOpportunities: 0 },
     );
   }
 

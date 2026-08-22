@@ -52,7 +52,7 @@ import {
   selector: 'app-attendance-reports',
   imports: [TranslatePipe, PrintExportToolbarComponent],
   templateUrl: './attendance-reports.component.html',
-  styleUrls: ['./attendance-reports.component.scss', '../design/hr-design-shared.scss'],
+  styleUrls: ['./attendance-reports.component.scss', '../design/hr-design-shared.scss', '../../accounting-reports/rep-shared.scss'],
     host: { class: 'hr-theme--enterprise' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -150,6 +150,20 @@ export class AttendanceReportsComponent extends BaseReportComponent {
   protected readonly weeklyMax = computed(() => {
     const buckets = this.report()?.weeklyTrend ?? [];
     return Math.max(100, ...buckets.flatMap((b) => [b.actual, b.target]), 1);
+  });
+
+  protected readonly tableTotals = computed(() => {
+    const rows = this.filteredTableRows();
+    return rows.reduce(
+      (acc, row) => ({
+        workDaysPresent: acc.workDaysPresent + row.workDaysPresent,
+        workDaysTotal: acc.workDaysTotal + row.workDaysTotal,
+        delayMinutes: acc.delayMinutes + row.delayMinutes,
+        excusedAbsent: acc.excusedAbsent + row.excusedAbsent,
+        unexcusedAbsent: acc.unexcusedAbsent + row.unexcusedAbsent,
+      }),
+      { workDaysPresent: 0, workDaysTotal: 0, delayMinutes: 0, excusedAbsent: 0, unexcusedAbsent: 0 },
+    );
   });
 
   constructor() {
@@ -256,6 +270,7 @@ export class AttendanceReportsComponent extends BaseReportComponent {
 
   protected override buildPrintDocument(): PrintDocumentRequest {
     const rows = this.filteredTableRows();
+    const totals = this.tableTotals();
     const headers = [
       this.i18n.translate('attendanceReports.colEmployee'),
       this.i18n.translate('attendanceReports.colDepartment'),
@@ -279,6 +294,19 @@ export class AttendanceReportsComponent extends BaseReportComponent {
           this.i18n.translate(this.disciplineLabel(r.discipline)),
         ],
       })),
+      footerRow: rows.length
+        ? {
+            cells: [
+              '',
+              this.i18n.translate('reportsCommon.tableGrandTotal'),
+              `${totals.workDaysPresent}/${totals.workDaysTotal}`,
+              String(totals.delayMinutes),
+              String(totals.excusedAbsent),
+              String(totals.unexcusedAbsent),
+              '',
+            ],
+          }
+        : null,
       locale: this.i18n.lang(),
     });
   }

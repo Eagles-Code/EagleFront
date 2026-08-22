@@ -133,7 +133,7 @@
                     <button
                       type="button"
                       class="um-icon-btn um-icon-btn--ghost um-icon-btn--danger"
-                      [disabled]="rowActionsBlocked(row) || !hasDeletePermission()"
+                      [disabled]="rowActionsBlocked(row) || !canDeleteUser(row)"
                       (click)="confirmDelete(row)"
                       [attr.title]="'userManagement.actionDeleteAria' | translate"
                       [attr.aria-label]="'userManagement.actionDeleteAria' | translate"

@@ -260,6 +260,15 @@
             [errorKeys]="fieldErrors.required"
           />
         </div>
+        <div class="pws-field">
+          <label>{{ 'projectWorkspace.fieldDueDate' | translate }}</label>
+          <input type="date" formControlName="dueDate" />
+          <app-form-field-footer
+            [forceShow]="showPostFieldErrors()"
+            [control]="postForm.controls.dueDate"
+            [errorKeys]="fieldErrors.required"
+          />
+        </div>
         <div class="pws-modal__actions">
           <button type="button" class="pws-btn pws-btn--secondary" (click)="showPostModal.set(false)">
             {{ 'projectWorkspace.actionCancel' | translate }}

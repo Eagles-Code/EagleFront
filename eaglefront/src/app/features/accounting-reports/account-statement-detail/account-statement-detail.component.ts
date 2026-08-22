@@ -231,6 +231,16 @@ export class AccountStatementDetailComponent extends BaseReportComponent {
         this.formatMoney(line.credit),
         this.formatMoney(line.balance),
       ]),
+      footerRow: r.lines.length
+        ? [
+            '',
+            '',
+            this.i18n.translate('reportsCommon.periodTotals'),
+            this.formatMoney(r.periodDebit),
+            this.formatMoney(r.periodCredit),
+            this.formatMoney(r.closingBalance),
+          ]
+        : undefined,
       locale: this.lang() as 'ar' | 'en',
       fileName: this.reportFileName,
     });

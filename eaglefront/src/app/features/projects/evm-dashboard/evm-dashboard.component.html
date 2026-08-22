@@ -1,0 +1,50 @@
+<div class="pws-page evm-dashboard" [attr.data-locale]="lang()">
+  @if (loading()) {
+    <p class="pws-loading">{{ 'projectWorkspace.loading' | translate }}</p>
+  } @else if (loadError()) {
+    <p class="pws-error">{{ loadError() }}</p>
+  } @else if (metrics(); as m) {
+    <header class="pws-page-header">
+      <div class="pws-page-header__text">
+        <h1 class="pws-page-header__title">{{ 'projectEvm.pageTitle' | translate }}</h1>
+        <p class="pws-page-header__subtitle">{{ 'projectEvm.projectLabel' | translate }}: {{ projectTitle() }}</p>
+      </div>
+    </header>
+
+    <div class="pws-bento-grid">
+      <article class="pws-card pws-col-3">
+        <p class="pws-stat-card__label">{{ 'projectEvm.cpi' | translate }}</p>
+        <p class="evm-dashboard__metric">{{ m.cpi | number:'1.2-2' }}</p>
+        <span class="pws-badge" [class]="cpiBadgeClass(m.cpi)">{{ 'projectEvm.cpiHint' | translate }}</span>
+      </article>
+      <article class="pws-card pws-col-3">
+        <p class="pws-stat-card__label">{{ 'projectEvm.spi' | translate }}</p>
+        <p class="evm-dashboard__metric">{{ m.spi | number:'1.2-2' }}</p>
+        <span class="pws-badge" [class]="spiBadgeClass(m.spi)">{{ 'projectEvm.spiHint' | translate }}</span>
+      </article>
+      <article class="pws-card pws-col-6">
+        <h2 class="pws-card__title">{{ 'projectEvm.sCurveTitle' | translate }}</h2>
+        <div class="pws-chart-wrap evm-dashboard__chart">
+          <canvas #evmChartCanvas height="200"></canvas>
+        </div>
+      </article>
+
+      <article class="pws-card pws-col-3">
+        <p class="pws-stat-card__label">{{ 'projectEvm.cv' | translate }}</p>
+        <p class="evm-dashboard__metric" [class.evm-dashboard__negative]="m.cv < 0">{{ m.cv | number:'1.0-2' }}</p>
+      </article>
+      <article class="pws-card pws-col-3">
+        <p class="pws-stat-card__label">{{ 'projectEvm.sv' | translate }}</p>
+        <p class="evm-dashboard__metric" [class.evm-dashboard__negative]="m.sv < 0">{{ m.sv | number:'1.0-2' }}</p>
+      </article>
+      <article class="pws-card pws-col-3">
+        <p class="pws-stat-card__label">{{ 'projectEvm.eac' | translate }}</p>
+        <p class="evm-dashboard__metric">{{ m.eac | number:'1.0-2' }}</p>
+      </article>
+      <article class="pws-card pws-col-3">
+        <p class="pws-stat-card__label">{{ 'projectEvm.etc' | translate }}</p>
+        <p class="evm-dashboard__metric">{{ m.etc | number:'1.0-2' }}</p>
+      </article>
+    </div>
+  }
+</div>

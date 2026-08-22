@@ -1,4 +1,5 @@
-<div class="bm-page crm-reports-page">    @if (hasViewPermission()) {
+<div class="bm-page crm-reports-page">
+    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div>
         <p class="bm-masthead__breadcrumb">{{ 'crm.reports.breadcrumb' | translate }}</p>
@@ -80,6 +81,7 @@
 
       @if (activeTab() === 'funnel' && funnel(); as f) {
         <section class="surface-card crm-report-card">
+          <div class="bm-table-scroll">
           <table class="bm-table">
             <thead>
               <tr>
@@ -99,7 +101,18 @@
                 </tr>
               }
             </tbody>
+            @if (f.stages.length > 0) {
+              <tfoot>
+                <tr class="rep-table__foot">
+                  <td>{{ 'reportsCommon.tableGrandTotal' | translate }}</td>
+                  <td>{{ funnelTableTotals().count }}</td>
+                  <td>{{ money(funnelTableTotals().totalValue) }}</td>
+                  <td>{{ money(funnelTableTotals().weightedValue) }}</td>
+                </tr>
+              </tfoot>
+            }
           </table>
+          </div>
         </section>
       } @else if (activeTab() === 'forecast') {
         <section class="surface-card crm-report-card">
@@ -114,6 +127,7 @@
           @if ((repPerformance()?.rows?.length ?? 0) === 0) {
             <p>{{ 'crm.reports.emptyReps' | translate }}</p>
           } @else {
+            <div class="bm-table-scroll">
             <table class="bm-table">
               <thead>
                 <tr>
@@ -135,7 +149,17 @@
                   </tr>
                 }
               </tbody>
+              <tfoot>
+                <tr class="rep-table__foot">
+                  <td>{{ 'reportsCommon.tableGrandTotal' | translate }}</td>
+                  <td>{{ repTableTotals().leadsCreated }}</td>
+                  <td>{{ repTableTotals().leadsConverted }}</td>
+                  <td>{{ repTableTotals().openOpportunities }}</td>
+                  <td></td>
+                </tr>
+              </tfoot>
             </table>
+            </div>
           }
         </section>
       }

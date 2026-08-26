@@ -1,4 +1,5 @@
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { ToastService } from '../../../core/ui/toast.service';
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import { ChangeDetectionStrategy,
@@ -33,7 +34,9 @@ export type DocumentMappingStatusFilter = 'all' | 'active' | 'inactive';
 
 @Component({
   selector: 'app-document-accounting-mapping-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './document-accounting-mapping-management.component.html',
   styleUrl: './document-accounting-mapping-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,11 +78,6 @@ export class DocumentAccountingMappingManagementComponent {
     const from = idx * ps + 1;
     const to = Math.min(total, (idx + 1) * ps);
     return { from, to, idx, slice };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    return n <= 0 ? [] : Array.from({ length: n }, (_, i) => i + 1);
   });
 
   constructor() {

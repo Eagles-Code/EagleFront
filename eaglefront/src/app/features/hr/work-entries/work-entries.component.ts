@@ -1,4 +1,5 @@
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { ToastService } from '../../../core/ui/toast.service';
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import { ChangeDetectionStrategy,
@@ -41,7 +42,9 @@ import {
 
 @Component({
   selector: 'app-work-entries',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './work-entries.component.html',
   styleUrls: ['../payroll-shared.scss', './work-entries.component.scss'],
   host: { class: 'hr-theme--payroll' },
@@ -77,7 +80,6 @@ export class WorkEntriesComponent {
   protected readonly totalPages = signal(0);
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = 15;
-  protected readonly pageNumbers = computed(() => Array.from({ length: this.totalPages() }, (_, i) => i + 1));
   protected readonly conflictRows = computed(() => this.rows().filter((row) => row.state === 'conflict'));
 
   protected readonly filteredEmployees = computed(() => {

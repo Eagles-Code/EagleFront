@@ -1,8 +1,19 @@
-<div class="ha-page hr-enterprise-page">    @if (hasViewPermission()) {
+<div class="ha-page hr-enterprise-page">
+  @if (!hasViewPermission()) {
+    <div class="ha-banner ha-banner--warn">{{ 'hrApprovals.noPermission' | translate }}</div>
+  } @else {
     <app-hr-page-header
       [title]="'hrApprovals.pageTitle' | translate"
       [description]="'hrApprovals.pageSubtitle' | translate"
     />
+
+    @if (error()) {
+      <div class="ha-banner ha-banner--error">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="ha-banner ha-banner--success">{{ success() }}</div>
+    }
+
     <div class="hr-bento hr-bento--3">
       <app-hr-bento-card
         [label]="'hrApprovals.kpiTotalPending' | translate"
@@ -138,21 +149,13 @@
         <p style="margin: 0; font-size: 0.875rem">
           {{ 'hrApprovals.pagination' | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() } }}
         </p>
-        <nav style="display: flex; gap: 0.25rem">
-          <button type="button" class="hr-btn hr-btn--outline" [disabled]="pageIndex() <= 0 || loading()" (click)="goPage(pageIndex() - 1)">‹</button>
-          @for (p of pageNumbers(); track p) {
-            <button
-              type="button"
-              class="hr-btn hr-btn--outline"
-              [style.font-weight]="p === pageIndex() + 1 ? '700' : '400'"
-              [disabled]="loading()"
-              (click)="goPage(p - 1)"
-            >
-              {{ p }}
-            </button>
-          }
-          <button type="button" class="hr-btn hr-btn--outline" [disabled]="pageIndex() >= totalPages() - 1 || loading()" (click)="goPage(pageIndex() + 1)">›</button>
-        </nav>
+        <app-pagination-nav
+  [pageIndex]="pageIndex()"
+  [totalPages]="totalPages()"
+  [disabled]="loading() || totalCount() === 0"
+  [ariaLabelKey]="'hrApprovals.reject'"
+  (pageIndexChange)="goPage($event)"
+/>
       </footer>
     </div>
   }
@@ -163,7 +166,9 @@
     <div class="ha-modal surface-card" (click)="$event.stopPropagation()">
       <h2 class="ha-modal__title">{{ 'hrApprovals.rejectModalTitle' | translate }}</h2>
       <p class="ha-modal__subtitle">{{ row.employeeLabel }} — {{ row.typeLabel }}</p>
-      @if (rejectError()) {      }
+      @if (rejectError()) {
+        <div class="ha-banner ha-banner--error">{{ rejectError() }}</div>
+      }
       @if (row.source === 'hr-request') {
         <label class="ha-modal__field">
           <span>{{ 'hrApprovals.rejectReasonLabel' | translate }} *</span>

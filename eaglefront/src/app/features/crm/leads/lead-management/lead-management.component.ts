@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -39,7 +40,9 @@ import {
 
 @Component({
   selector: 'app-lead-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './lead-management.component.html',
   styleUrl: './lead-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -86,11 +89,6 @@ export class LeadManagementComponent {
       idx,
       slice: this.rows(),
     };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    return n <= 0 ? [] : Array.from({ length: n }, (_, i) => i + 1);
   });
 
   constructor() {

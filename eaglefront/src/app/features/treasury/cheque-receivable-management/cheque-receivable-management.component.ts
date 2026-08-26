@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { ChangeDetectionStrategy,
@@ -34,7 +35,9 @@ import {
 
 @Component({
   selector: 'app-cheque-receivable-management',
-  imports: [TranslatePipe, ReactiveFormsModule],
+  imports: [TranslatePipe, ReactiveFormsModule,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './cheque-receivable-management.component.html',
   styleUrl: './cheque-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,11 +86,6 @@ export class ChequeReceivableManagementComponent {
       idx,
       slice: this.rows(),
     };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    return n <= 0 ? [] : Array.from({ length: n }, (_, i) => i + 1);
   });
 
   constructor() {

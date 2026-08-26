@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { ChangeDetectionStrategy,
@@ -27,7 +28,9 @@ export type LeaveTypePaidFilter = 'all' | 'paid' | 'unpaid';
 
 @Component({
   selector: 'app-leave-type-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './leave-type-management.component.html',
   styleUrls: ['./leave-type-management.component.scss', '../design/hr-design-shared.scss'],
     host: { class: 'hr-theme--enterprise' },
@@ -72,14 +75,6 @@ export class LeaveTypeManagementComponent {
       idx,
       slice,
     };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    if (n <= 0) {
-      return [];
-    }
-    return Array.from({ length: n }, (_, i) => i + 1);
   });
 
   constructor() {

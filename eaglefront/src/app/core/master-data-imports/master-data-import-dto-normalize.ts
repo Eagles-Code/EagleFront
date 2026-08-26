@@ -1,12 +1,52 @@
+import { parseApiEnum, pickField } from '../api/parse-api-enum';
 import type {
   MasterDataImportBatchDetailDto,
+  MasterDataImportCommitState,
   MasterDataImportDocumentStatus,
   MasterDataImportLineDto,
   MasterDataImportLineStatus,
   MasterDataImportSummary,
   MasterDataImportUploadResultDto,
 } from '../models/master-data-import.model';
+import {
+  MD_COMMIT_FAILED,
+  MD_COMMIT_NONE,
+  MD_COMMIT_QUEUED,
+  MD_COMMIT_RUNNING,
+  MD_IMPORT_STATUS_CANCELLED,
+  MD_IMPORT_STATUS_DRAFT,
+  MD_IMPORT_STATUS_POSTED,
+  MD_LINE_ERROR,
+  MD_LINE_VALID,
+} from '../models/master-data-import.model';
 import { normalizeGuidString } from '../organizations/organization-dto-normalize';
+
+const IMPORT_STATUS: Record<string, MasterDataImportDocumentStatus> = {
+  Draft: MD_IMPORT_STATUS_DRAFT,
+  Posted: MD_IMPORT_STATUS_POSTED,
+  Cancelled: MD_IMPORT_STATUS_CANCELLED,
+  '1': MD_IMPORT_STATUS_DRAFT,
+  '4': MD_IMPORT_STATUS_POSTED,
+  '5': MD_IMPORT_STATUS_CANCELLED,
+};
+
+const LINE_STATUS: Record<string, MasterDataImportLineStatus> = {
+  Valid: MD_LINE_VALID,
+  Error: MD_LINE_ERROR,
+  '1': MD_LINE_VALID,
+  '2': MD_LINE_ERROR,
+};
+
+const COMMIT_STATE: Record<string, MasterDataImportCommitState> = {
+  None: MD_COMMIT_NONE,
+  Queued: MD_COMMIT_QUEUED,
+  Running: MD_COMMIT_RUNNING,
+  Failed: MD_COMMIT_FAILED,
+  '0': MD_COMMIT_NONE,
+  '1': MD_COMMIT_QUEUED,
+  '2': MD_COMMIT_RUNNING,
+  '3': MD_COMMIT_FAILED,
+};
 
 function str(o: Record<string, unknown>, camel: string, pascal: string): string {
   const v = o[camel] ?? o[pascal];
@@ -55,7 +95,11 @@ function normalizeLine(raw: unknown): MasterDataImportLineDto {
   return {
     publicId: normalizeGuidString(str(o, 'publicId', 'PublicId')),
     rowNumber: num(o, 'rowNumber', 'RowNumber', 0),
-    lineStatus: num(o, 'lineStatus', 'LineStatus', 1) as MasterDataImportLineStatus,
+    lineStatus: parseApiEnum(
+      pickField(o, 'lineStatus', 'LineStatus'),
+      LINE_STATUS,
+      MD_LINE_VALID,
+    ),
     displayFields: normalizeDisplayFields(o['displayFields'] ?? o['DisplayFields']),
     errorMessage: strNull(o, 'errorMessage', 'ErrorMessage'),
     errorCode: strNull(o, 'errorCode', 'ErrorCode'),
@@ -71,7 +115,7 @@ export function normalizeMasterDataImportBatchDetail(raw: unknown): MasterDataIm
   return {
     publicId: normalizeGuidString(str(o, 'publicId', 'PublicId')),
     entityType: num(o, 'entityType', 'EntityType', 0),
-    status: num(o, 'status', 'Status', 1) as MasterDataImportDocumentStatus,
+    status: parseApiEnum(pickField(o, 'status', 'Status'), IMPORT_STATUS, MD_IMPORT_STATUS_DRAFT),
     sourceFileName: strNull(o, 'sourceFileName', 'SourceFileName'),
     summaryJson: strNull(o, 'summaryJson', 'SummaryJson'),
     branchPublicId: branchPid ? normalizeGuidString(branchPid) : null,
@@ -79,6 +123,14 @@ export function normalizeMasterDataImportBatchDetail(raw: unknown): MasterDataIm
     hasErrors: bool(o, 'hasErrors', 'HasErrors'),
     errorRowNumbers: errorRowsRaw.map((n) => Number(n)).filter((n) => Number.isFinite(n)),
     lines: linesRaw.map(normalizeLine),
+    commitState: parseApiEnum(
+      pickField(o, 'commitState', 'CommitState'),
+      COMMIT_STATE,
+      MD_COMMIT_NONE,
+    ),
+    commitErrorMessage: strNull(o, 'commitErrorMessage', 'CommitErrorMessage'),
+    commitStartedAt: strNull(o, 'commitStartedAt', 'CommitStartedAt'),
+    commitCompletedAt: strNull(o, 'commitCompletedAt', 'CommitCompletedAt'),
   };
 }
 

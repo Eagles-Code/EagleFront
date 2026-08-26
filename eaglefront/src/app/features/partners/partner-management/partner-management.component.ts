@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -35,7 +36,9 @@ import {
 
 @Component({
   selector: 'app-partner-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './partner-management.component.html',
   styleUrl: './partner-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -88,14 +91,6 @@ export class PartnerManagementComponent {
       idx,
       slice: this.rows(),
     };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    if (n <= 0) {
-      return [];
-    }
-    return Array.from({ length: n }, (_, i) => i + 1);
   });
 
   constructor() {

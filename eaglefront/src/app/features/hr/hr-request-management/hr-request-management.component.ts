@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal, effect } from '@angular/core';
@@ -25,7 +26,9 @@ import {
 
 @Component({
   selector: 'app-hr-request-management',
-  imports: [TranslatePipe, HrBentoCardComponent],
+  imports: [TranslatePipe, HrBentoCardComponent,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './hr-request-management.component.html',
   styleUrls: ['./hr-request-management.component.scss'],
   host: { class: 'hr-theme--enterprise' },
@@ -78,7 +81,6 @@ export class HrRequestManagementComponent {
   protected readonly permissionCount = signal(0);
   protected readonly pendingCount = computed(() => this.summary().pendingApproval);
   protected readonly totalAmount = computed(() => this.rows().reduce((sum, row) => sum + (row.amount ?? 0), 0));
-  protected readonly pageNumbers = computed(() => Array.from({ length: this.totalPages() }, (_, i) => i + 1));
   protected readonly pageSlice = computed(() => {
     const total = this.totalCount();
     const idx = this.pageIndex();

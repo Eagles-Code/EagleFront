@@ -1,4 +1,5 @@
 import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { ChangeDetectionStrategy,
@@ -35,7 +36,9 @@ import {
 
 @Component({
   selector: 'app-hr-approvals',
-  imports: [TranslatePipe, HrPageHeaderComponent, HrBentoCardComponent, HrFilterBarComponent],
+  imports: [TranslatePipe, HrPageHeaderComponent, HrBentoCardComponent, HrFilterBarComponent,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './hr-approvals.component.html',
   styleUrl: './hr-approvals.component.scss',
   host: { class: 'hr-theme--enterprise' },
@@ -114,7 +117,6 @@ export class HrApprovalsComponent {
     const start = idx * this.pageSize;
     return this.filteredRows().slice(start, start + this.pageSize);
   });
-  protected readonly pageNumbers = computed(() => Array.from({ length: this.totalPages() }, (_, i) => i + 1));
   protected readonly pageSlice = computed(() => {
     const total = this.totalCount();
     const idx = this.pageIndex();

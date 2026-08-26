@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { ChangeDetectionStrategy,
@@ -44,7 +45,9 @@ import { InvoicePaymentPickerModalComponent } from './invoice-payment-picker-mod
 
 @Component({
   selector: 'app-invoice-payment-management',
-  imports: [TranslatePipe, DecimalPipe, InvoicePaymentPickerModalComponent],
+  imports: [TranslatePipe, DecimalPipe, InvoicePaymentPickerModalComponent,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './invoice-payment-management.component.html',
   styleUrl: './invoice-payment-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -117,11 +120,6 @@ export class InvoicePaymentManagementComponent {
     const from = idx * this.pageSize + 1;
     const to = Math.min(total, (idx + 1) * this.pageSize);
     return { from, to, idx, slice };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    return n <= 0 ? [] : Array.from({ length: n }, (_, i) => i + 1);
   });
 
   constructor() {

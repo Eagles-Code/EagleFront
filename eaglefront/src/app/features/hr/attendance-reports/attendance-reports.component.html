@@ -235,34 +235,12 @@
                       }
               }}
             </p>
-            <nav class="app-pagination__nav">
-              <button
-                type="button"
-                class="app-pagination__btn"
-                [disabled]="tablePageIndex() <= 0"
-                (click)="goTablePage(tablePageIndex() - 1)"
-              >
-                {{ 'attendanceReports.paginationPrev' | translate }}
-              </button>
-              @for (p of tablePageNumbers(); track p) {
-                <button
-                  type="button"
-                  class="app-pagination__btn"
-                  [class.app-pagination__btn--active]="tablePageIndex() === p - 1"
-                  (click)="goTablePage(p - 1)"
-                >
-                  {{ p }}
-                </button>
-              }
-              <button
-                type="button"
-                class="app-pagination__btn"
-                [disabled]="tablePageIndex() >= tableTotalPages() - 1"
-                (click)="goTablePage(tablePageIndex() + 1)"
-              >
-                {{ 'attendanceReports.paginationNext' | translate }}
-              </button>
-            </nav>
+            <app-pagination-nav
+              [pageIndex]="tablePageIndex()"
+              [totalPages]="tableTotalPages()"
+              [disabled]="false"
+              (pageIndexChange)="goTablePage($event)"
+            />
           </footer>
         }
       </div>

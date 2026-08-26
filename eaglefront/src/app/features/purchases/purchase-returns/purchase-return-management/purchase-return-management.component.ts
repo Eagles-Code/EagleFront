@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../../core/ui/app-pagination-nav.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
@@ -56,7 +57,9 @@ const SUPPLIER_SEARCH_DEBOUNCE_MS = 300;
 
 @Component({
   selector: 'app-purchase-return-management',
-  imports: [TranslatePipe, PrintExportToolbarComponent, DecimalPipe, RouterLink],
+  imports: [TranslatePipe, PrintExportToolbarComponent, DecimalPipe, RouterLink,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './purchase-return-management.component.html',
   styleUrl: './purchase-return-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -116,14 +119,6 @@ export class PurchaseReturnManagementComponent extends BaseReportComponent {
   });
 
   protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.totalCount() / this.pageSize)));
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    const current = this.pageSlice().idx + 1;
-    const start = Math.max(1, current - 2);
-    const end = Math.min(n, start + 4);
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-  });
 
   protected readonly reasonBreakdown = computed(() => this.summary()?.reasonBreakdown ?? []);
 

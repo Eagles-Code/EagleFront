@@ -1,4 +1,5 @@
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
@@ -50,7 +51,7 @@ import {
 
 @Component({
   selector: 'app-attendance-reports',
-  imports: [TranslatePipe, PrintExportToolbarComponent],
+  imports: [TranslatePipe, PrintExportToolbarComponent, AppPaginationNavComponent],
   templateUrl: './attendance-reports.component.html',
   styleUrls: ['./attendance-reports.component.scss', '../design/hr-design-shared.scss', '../../accounting-reports/rep-shared.scss'],
     host: { class: 'hr-theme--enterprise' },
@@ -314,11 +315,6 @@ export class AttendanceReportsComponent extends BaseReportComponent {
   protected goTablePage(p: number): void {
     const max = Math.max(0, this.tableTotalPages() - 1);
     this.tablePageIndex.set(Math.max(0, Math.min(max, p)));
-  }
-
-  protected tablePageNumbers(): number[] {
-    const n = this.tableTotalPages();
-    return Array.from({ length: n }, (_, i) => i + 1);
   }
 
   private ensureUserThenLoad(): void {

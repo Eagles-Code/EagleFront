@@ -13,6 +13,13 @@
     </div>
   </div>
 
+  @if (error()) {
+    <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="prm-banner prm-banner--ok" role="status">{{ success() }}</div>
+  }
+
   @if (showForm()) {
     <form class="surface-card salary-rules-page__form" [formGroup]="form" (ngSubmit)="save()">
       <div class="salary-rules-page__form-head">
@@ -205,8 +212,8 @@
                 <td class="hr-mono">{{ row.code }}</td>
                 <td>{{ row.name }}</td>
                 <td>{{ row.categoryCode || row.categoryName }}</td>
-                <td>{{ conditionTypeLabel(row.conditionType) }}</td>
-                <td>{{ amountTypeLabel(row.amountType) }}</td>
+                <td>{{ row.conditionType }}</td>
+                <td>{{ row.amountType }}</td>
                 <td>{{ (row.appearsOnPayslip ? 'payrollSetup.common.yes' : 'payrollSetup.common.no') | translate }}</td>
                 <td class="prm-table__actions">
                   <button type="button" class="prm-icon-btn" (click)="openEdit(row)" [attr.aria-label]="'payrollSetup.common.edit' | translate">
@@ -224,13 +231,13 @@
     </div>
   </div>
 
-  @if (totalPages() > 1) {
-    <div class="prm-pagination" [attr.aria-label]="'payrollSetup.common.pagination' | translate">
-      @for (page of pageNumbers(); track page) {
-        <button type="button" class="prm-page-btn" [class.prm-page-btn--active]="pageIndex() === page - 1" (click)="goToPage(page - 1)">
-          {{ page }}
-        </button>
-      }
-    </div>
-  }
+  <div class="prm-pagination">
+    <app-pagination-nav
+      [pageIndex]="pageIndex()"
+      [totalPages]="totalPages()"
+      [disabled]="loading()"
+      [ariaLabelKey]="'payrollSetup.common.edit'"
+      (pageIndexChange)="goToPage($event + 1)"
+    />
+  </div>
 </div>

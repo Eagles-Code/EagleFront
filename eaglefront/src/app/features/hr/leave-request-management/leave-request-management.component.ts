@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { ChangeDetectionStrategy,
@@ -38,7 +39,9 @@ type LeaveRequestTab = 'all' | 'mine' | 'pending' | 'archive';
 
 @Component({
   selector: 'app-leave-request-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './leave-request-management.component.html',
   styleUrls: ['./leave-request-management.component.scss', '../design/hr-design-shared.scss'],
     host: { class: 'hr-theme--enterprise' },
@@ -104,11 +107,6 @@ export class LeaveRequestManagementComponent {
       idx,
       slice,
     };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    return n > 0 ? Array.from({ length: n }, (_, i) => i + 1) : [];
   });
 
   protected readonly pendingCount = computed(() => this.rows().filter((row) => row.status === LEAVE_REQUEST_PENDING).length);

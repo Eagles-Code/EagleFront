@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { ChangeDetectionStrategy,
@@ -45,7 +46,9 @@ type StatusTab = 'all' | 'draft' | 'posted' | 'cancelled';
 
 @Component({
   selector: 'app-attendance-import-management',
-  imports: [TranslatePipe, RouterLink],
+  imports: [TranslatePipe, RouterLink,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './attendance-import-management.component.html',
   styleUrls: ['./attendance-import-management.component.scss', '../design/hr-design-shared.scss'],
     host: { class: 'hr-theme--enterprise' },
@@ -87,21 +90,6 @@ export class AttendanceImportManagementComponent {
     const from = idx * ps + 1;
     const to = Math.min(total, (idx + 1) * ps);
     return { from, to, idx };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    if (n <= 0) {
-      return [];
-    }
-    const maxButtons = 7;
-    if (n <= maxButtons) {
-      return Array.from({ length: n }, (_, i) => i + 1);
-    }
-    const current = this.pageSlice().idx + 1;
-    const start = Math.max(1, current - 2);
-    const end = Math.min(n, start + maxButtons - 1);
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
   });
 
   constructor() {

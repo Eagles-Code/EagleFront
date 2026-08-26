@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
@@ -25,7 +26,9 @@ import { RolesService } from '../../../core/roles/roles.service';
 
 @Component({
   selector: 'app-role-management',
-  imports: [TranslatePipe, DecimalPipe],
+  imports: [TranslatePipe, DecimalPipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './role-management.component.html',
   styleUrl: './role-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -140,14 +143,6 @@ export class RoleManagementComponent {
     const from = idx * ps + 1;
     const to = Math.min(total, (idx + 1) * ps);
     return { from, to, idx, slice };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    if (n <= 0) {
-      return [];
-    }
-    return Array.from({ length: n }, (_, i) => i + 1);
   });
 
   protected rowActionsBlocked(row: RoleListItemDto): boolean {

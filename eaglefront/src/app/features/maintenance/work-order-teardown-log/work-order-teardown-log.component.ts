@@ -1,4 +1,5 @@
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
@@ -64,7 +65,9 @@ type TabKey = 'fault' | 'teardown' | 'parts' | 'photos';
 
 @Component({
   selector: 'app-work-order-teardown-log',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, DecimalPipe, DocumentAttachmentsSectionComponent],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, DecimalPipe, DocumentAttachmentsSectionComponent,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './work-order-teardown-log.component.html',
   styleUrls: ['./work-order-teardown-log.component.scss', '../work-orders/_maintenance-badges.scss', '../../mro/_mro-badges.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -134,10 +137,6 @@ export class WorkOrderTeardownLogComponent {
 
   protected readonly totalPages = computed(() =>
     Math.max(1, Math.ceil(this.filteredLines().length / this.pageSize)),
-  );
-
-  protected readonly pageNumbers = computed(() =>
-    Array.from({ length: this.totalPages() }, (_, i) => i + 1),
   );
 
   protected readonly paginationLabel = computed(() => {

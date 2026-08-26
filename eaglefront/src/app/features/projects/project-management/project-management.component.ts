@@ -1,4 +1,5 @@
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
@@ -43,7 +44,9 @@ export type ProjectStatusFilter = '' | `${ProjectStatusValue}`;
 
 @Component({
   selector: 'app-project-management',
-  imports: [TranslatePipe, RouterLink, DecimalPipe],
+  imports: [TranslatePipe, RouterLink, DecimalPipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './project-management.component.html',
   styleUrl: './project-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -93,14 +96,6 @@ export class ProjectManagementComponent {
     const from = idx * ps + 1;
     const to = Math.min(total, (idx + 1) * ps);
     return { from, to, idx, slice };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    if (n <= 0) {
-      return [];
-    }
-    return Array.from({ length: n }, (_, i) => i + 1);
   });
 
   protected readonly statusOptions = [

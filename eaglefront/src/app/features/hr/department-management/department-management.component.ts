@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { ChangeDetectionStrategy,
@@ -30,7 +31,9 @@ export type DepartmentStatusFilter = 'all' | 'active' | 'inactive';
 
 @Component({
   selector: 'app-department-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './department-management.component.html',
   styleUrls: ['./department-management.component.scss', '../design/hr-design-shared.scss'],
     host: { class: 'hr-theme--enterprise' },
@@ -80,14 +83,6 @@ export class DepartmentManagementComponent {
     const from = idx * ps + 1;
     const to = Math.min(total, (idx + 1) * ps);
     return { from, to, idx, slice };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    if (n <= 0) {
-      return [];
-    }
-    return Array.from({ length: n }, (_, i) => i + 1);
   });
 
   protected readonly hasActiveFilters = computed(() => {

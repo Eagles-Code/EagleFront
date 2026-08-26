@@ -1,4 +1,5 @@
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
@@ -57,7 +58,9 @@ import {
 
 @Component({
   selector: 'app-attendance-management',
-  imports: [TranslatePipe, RouterLink, PrintExportToolbarComponent],
+  imports: [TranslatePipe, RouterLink, PrintExportToolbarComponent,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './attendance-management.component.html',
   styleUrls: ['./attendance-management.component.scss', '../design/hr-design-shared.scss'],
     host: { class: 'hr-theme--enterprise' },
@@ -147,14 +150,6 @@ export class AttendanceManagementComponent extends BaseReportComponent {
     const from = idx * ps + 1;
     const to = Math.min(total, (idx + 1) * ps);
     return { from, to, idx, slice };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.effectiveTotalPages();
-    if (n <= 0) {
-      return [];
-    }
-    return Array.from({ length: n }, (_, i) => i + 1);
   });
 
   constructor() {

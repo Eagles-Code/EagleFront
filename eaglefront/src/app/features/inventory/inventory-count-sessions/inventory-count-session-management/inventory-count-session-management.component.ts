@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../../core/ui/app-pagination-nav.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
@@ -40,7 +41,9 @@ type StatusTab = 'all' | 'open' | 'posted';
 
 @Component({
   selector: 'app-inventory-count-session-management',
-  imports: [TranslatePipe, PrintExportToolbarComponent],
+  imports: [TranslatePipe, PrintExportToolbarComponent,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './inventory-count-session-management.component.html',
   styleUrl: './inventory-count-session-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -81,21 +84,6 @@ export class InventoryCountSessionManagementComponent extends BaseReportComponen
     const from = idx * ps + 1;
     const to = Math.min(total, (idx + 1) * ps);
     return { from, to, idx };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    if (n <= 0) {
-      return [];
-    }
-    const maxButtons = 7;
-    if (n <= maxButtons) {
-      return Array.from({ length: n }, (_, i) => i + 1);
-    }
-    const current = this.pageSlice().idx + 1;
-    const start = Math.max(1, current - 2);
-    const end = Math.min(n, start + maxButtons - 1);
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
   });
 
   constructor() {

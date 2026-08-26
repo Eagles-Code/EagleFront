@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../../core/ui/app-pagination-nav.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
@@ -49,7 +50,9 @@ import {
 
 @Component({
   selector: 'app-purchase-invoice-management',
-  imports: [TranslatePipe, PrintExportToolbarComponent, DecimalPipe],
+  imports: [TranslatePipe, PrintExportToolbarComponent, DecimalPipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './purchase-invoice-management.component.html',
   styleUrl: './purchase-invoice-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -104,14 +107,6 @@ export class PurchaseInvoiceManagementComponent extends BaseReportComponent {
   });
 
   protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.totalCount() / this.pageSize)));
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    const current = this.pageSlice().idx + 1;
-    const start = Math.max(1, current - 2);
-    const end = Math.min(n, start + 4);
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-  });
 
   constructor() {
     effect(() => {

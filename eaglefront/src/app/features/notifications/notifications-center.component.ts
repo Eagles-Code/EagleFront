@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../core/ui/app-pagination-nav.component';
 import { ToastService } from '../../core/ui/toast.service';
 import {
   ChangeDetectionStrategy,
@@ -29,7 +30,9 @@ import {
 
 @Component({
   selector: 'app-notifications-center',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './notifications-center.component.html',
   styleUrl: './notifications-center.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -74,14 +77,6 @@ export class NotificationsCenterComponent {
     const from = idx * ps + 1;
     const to = Math.min(total, (idx + 1) * ps);
     return { from, to, idx, slice };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    if (n <= 0) {
-      return [];
-    }
-    return Array.from({ length: n }, (_, i) => i + 1);
   });
 
   constructor() {

@@ -1,4 +1,5 @@
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -60,7 +61,9 @@ interface MrpShortageDisplayRow extends MrpShortageRowDto {
 
 @Component({
   selector: 'app-mrp-shortage-dashboard',
-  imports: [TranslatePipe, DecimalPipe, RouterLink, LumKpiCardComponent, LumBarChartComponent],
+  imports: [TranslatePipe, DecimalPipe, RouterLink, LumKpiCardComponent, LumBarChartComponent,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './mrp-shortage-dashboard.component.html',
   styleUrl: './mrp-shortage-dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -130,20 +133,9 @@ export class MrpShortageDashboardComponent {
     return { from, to, idx, slice };
   });
 
-  protected readonly pageNumbers = computed(() => {
-    const n = this.dashboard()?.items.totalPages ?? 0;
-    if (n <= 0) {
-      return [];
-    }
-    const maxButtons = 7;
-    if (n <= maxButtons) {
-      return Array.from({ length: n }, (_, i) => i + 1);
-    }
-    const current = this.pageSlice().idx + 1;
-    const start = Math.max(1, current - 2);
-    const end = Math.min(n, start + maxButtons - 1);
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-  });
+  protected readonly totalPages = computed(
+    () => this.dashboard()?.items.totalPages ?? 0,
+  );
 
   protected readonly forecastChartMax = computed(() =>
     mrpShortageForecastChartMax(this.dashboard()?.weeklyForecast ?? []),

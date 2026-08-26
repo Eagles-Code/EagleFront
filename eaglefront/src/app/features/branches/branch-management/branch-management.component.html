@@ -187,38 +187,13 @@
             | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
         }}
       </p>
-      <nav class="app-pagination__nav" [attr.aria-label]="'branchManagement.paginationNav' | translate">
-        <button
-          type="button"
-          class="app-pagination__btn"
-          [disabled]="totalCount() === 0 || pageSlice().idx <= 0 || loading()"
-          (click)="goPage(pageSlice().idx - 1)"
-          [attr.aria-label]="'branchManagement.paginationPrev' | translate"
-        >
-          <span class="material-symbols-outlined" translate="no">chevron_left</span>
-        </button>
-        @for (p of pageNumbers(); track p) {
-          <button
-            type="button"
-            class="app-pagination__btn"
-            [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
-            [disabled]="loading()"
-            (click)="goPage(p - 1)"
-            [attr.aria-label]="'branchManagement.paginationPage' | translate: { page: p }"
-          >
-            {{ p }}
-          </button>
-        }
-        <button
-          type="button"
-          class="app-pagination__btn"
-          [disabled]="totalCount() === 0 || pageSlice().idx >= totalPages() - 1 || loading()"
-          (click)="goPage(pageSlice().idx + 1)"
-          [attr.aria-label]="'branchManagement.paginationNext' | translate"
-        >
-          <span class="material-symbols-outlined" translate="no">chevron_right</span>
-        </button>
-      </nav>
+      <app-pagination-nav
+  [pageIndex]="pageSlice().idx"
+  [totalPages]="totalPages()"
+  [disabled]="loading() || totalCount() === 0"
+  [ariaLabelKey]="'branchManagement.paginationNav'"
+  (pageIndexChange)="goPage($event)"
+/>
     </div>
   }
 </div>

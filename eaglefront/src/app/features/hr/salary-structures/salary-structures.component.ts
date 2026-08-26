@@ -1,4 +1,5 @@
 import { createToastErrorSignal, createToastSuccessSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { ToastService } from '../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -13,7 +14,9 @@ import type { PayrollCrudRow, SalaryRuleDto, SalaryStructureDto, SalaryStructure
 import { translateSalaryRuleAmountType, translateSalaryRuleConditionType } from '../payroll.util';
 @Component({
   selector: 'app-salary-structures',
-  imports: [ReactiveFormsModule, FormFieldFooterComponent, TranslatePipe],
+  imports: [ReactiveFormsModule, FormFieldFooterComponent, TranslatePipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './salary-structures.component.html',
   styleUrls: ['../payroll-shared.scss', './salary-structures.component.scss'],
   host: { class: 'hr-theme--payroll' },
@@ -47,8 +50,6 @@ export class SalaryStructuresComponent {
     structureTypePublicId: ['', Validators.required],
     name: ['', Validators.required],
   });
-
-  protected readonly pageNumbers = computed(() => Array.from({ length: this.totalPages() }, (_, i) => i + 1));
 
   constructor() {
     this.refresh

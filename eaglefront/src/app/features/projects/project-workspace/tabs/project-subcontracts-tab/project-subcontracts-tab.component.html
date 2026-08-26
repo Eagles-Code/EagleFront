@@ -203,30 +203,13 @@
               total: filtered().length
             } }}
           </p>
-          <nav class="subcontracts-pagination__nav">
-            <button type="button" class="pws-btn pws-btn--secondary pws-btn--sm" [disabled]="pageSlice().idx <= 0" (click)="goPage(pageSlice().idx - 1)">
-              <span class="material-symbols-outlined">chevron_right</span>
-            </button>
-            @for (p of pageNumbers(); track p) {
-              <button
-                type="button"
-                class="pws-btn pws-btn--sm"
-                [class.pws-btn--primary]="p - 1 === pageSlice().idx"
-                [class.pws-btn--secondary]="p - 1 !== pageSlice().idx"
-                (click)="goPage(p - 1)"
-              >
-                {{ p }}
-              </button>
-            }
-            <button
-              type="button"
-              class="pws-btn pws-btn--secondary pws-btn--sm"
-              [disabled]="pageSlice().idx >= totalPages() - 1"
-              (click)="goPage(pageSlice().idx + 1)"
-            >
-              <span class="material-symbols-outlined">chevron_left</span>
-            </button>
-          </nav>
+          <app-pagination-nav
+            [pageIndex]="pageSlice().idx"
+            [totalPages]="totalPages()"
+            [disabled]="loading()"
+            [ariaLabelKey]="'projectWorkspace.actionMore'"
+            (pageIndexChange)="goPage($event)"
+          />
         </footer>
       }
     </section>

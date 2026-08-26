@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { ChangeDetectionStrategy,
@@ -32,7 +33,9 @@ import {
 
 @Component({
   selector: 'app-public-holiday-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './public-holiday-management.component.html',
   styleUrls: ['../leave-type-management/leave-type-management.component.scss', '../design/hr-design-shared.scss'],
     host: { class: 'hr-theme--enterprise' },
@@ -92,11 +95,6 @@ export class PublicHolidayManagementComponent {
       idx,
       slice,
     };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    return n > 0 ? Array.from({ length: n }, (_, i) => i + 1) : [];
   });
 
   constructor() {

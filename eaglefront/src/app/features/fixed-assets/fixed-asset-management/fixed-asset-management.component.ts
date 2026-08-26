@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
@@ -46,7 +47,9 @@ import {
 @Component({
   selector: 'app-fixed-asset-management',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './fixed-asset-management.component.html',
   styleUrl: './fixed-asset-management.component.scss',
 })
@@ -97,16 +100,6 @@ export class FixedAssetManagementComponent extends BaseReportComponent {
   protected readonly showingTo = computed(() => {
     if (!this.totalCount()) return 0;
     return Math.min(this.totalCount(), (this.pageIndex() + 1) * this.pageSize);
-  });
-  protected readonly pageNumbers = computed(() => {
-    const total = this.totalPages();
-    const current = this.pageIndex() + 1;
-    const start = Math.max(1, current - 2);
-    const end = Math.min(total, start + 4);
-    const adjustedStart = Math.max(1, end - 4);
-    const pages: number[] = [];
-    for (let page = adjustedStart; page <= end; page += 1) pages.push(page);
-    return pages;
   });
   protected readonly menuLayerOpen = computed(() => this.addMenuOpen() || this.rowMenuId() !== null);
 

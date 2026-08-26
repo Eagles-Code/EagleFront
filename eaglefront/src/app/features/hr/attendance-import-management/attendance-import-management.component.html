@@ -137,35 +137,13 @@
                 | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
             }}
           </p>
-          <nav class="app-pagination__nav" [attr.aria-label]="'attendanceManagement.paginationNav' | translate">
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageIndex() <= 0 || loading()"
-              (click)="prevPage()"
-            >
-              {{ 'attendanceManagement.paginationPrev' | translate }}
-            </button>
-            @for (p of pageNumbers(); track p) {
-              <button
-                type="button"
-                class="app-pagination__btn"
-                [class.app-pagination__btn--active]="pageIndex() === p - 1"
-                [disabled]="loading()"
-                (click)="goPage(p - 1)"
-              >
-                {{ p }}
-              </button>
-            }
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageIndex() >= totalPages() - 1 || loading()"
-              (click)="nextPage()"
-            >
-              {{ 'attendanceManagement.paginationNext' | translate }}
-            </button>
-          </nav>
+          <app-pagination-nav
+  [pageIndex]="pageIndex()"
+  [totalPages]="totalPages()"
+  [disabled]="loading()"
+  [ariaLabelKey]="'attendanceManagement.paginationNav'"
+  (pageIndexChange)="goPage($event)"
+/>
         </footer>
       }
     </div>

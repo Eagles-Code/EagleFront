@@ -6,9 +6,10 @@
       <p class="work-entries-page__description">{{ 'payrollSetup.workEntries.description' | translate }}</p>
     </div>
   </div>
-  @if (needsBranchSelection()) {  }
 
-  @if (payrollRunFilter()) {  }
+  @if (error()) {
+    <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
+  }
 
   @if (conflictRows().length > 0) {
     <section class="surface-card work-entries-page__conflicts" [attr.aria-label]="'payrollSetup.runDetails.conflicts' | translate">
@@ -29,15 +30,6 @@
   }
 
   <form class="surface-card work-entries-page__filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
-    <label class="prm-field">
-      <span class="prm-field__label">{{ 'payrollSetup.workEntries.filterBranch' | translate }}</span>
-      <select class="prm-input work-entries-page__control" [value]="branchFilter()" (change)="onBranchChange($any($event.target).value)">
-        <option value="">{{ 'payrollSetup.workEntries.selectBranch' | translate }}</option>
-        @for (branch of branches(); track branch.publicId) {
-          <option [value]="branch.publicId">{{ branchLabel(branch.publicId) }}</option>
-        }
-      </select>
-    </label>
     <label class="prm-field work-entries-page__employee-field">
       <span class="prm-field__label">{{ 'payrollSetup.workEntries.employee' | translate }}</span>
       <div class="work-entries-page__employee-search">
@@ -142,16 +134,7 @@
           @if (loading()) {
             <tr><td colspan="6">{{ 'payrollSetup.common.loading' | translate }}</td></tr>
           } @else if (rows().length === 0) {
-            <tr>
-              <td colspan="6" class="work-entries-page__empty">
-                <p>{{ emptyMessageKey() | translate }}</p>
-                @if (!needsBranchSelection() && !hasActiveFilters() && !payrollRunFilter()) {
-                  <a class="prm-btn prm-btn--outline work-entries-page__action-btn" [routerLink]="hrPayrollAppPath('runs')">
-                    {{ 'payrollSetup.workEntries.goToRuns' | translate }}
-                  </a>
-                }
-              </td>
-            </tr>
+            <tr><td colspan="6" class="work-entries-page__empty">{{ 'payrollSetup.workEntries.empty' | translate }}</td></tr>
           } @else {
             @for (row of rows(); track row.publicId) {
               <tr>
@@ -177,13 +160,13 @@
     </div>
   </div>
 
-  @if (totalPages() > 1) {
-    <div class="prm-pagination" [attr.aria-label]="'payrollSetup.common.pagination' | translate">
-      @for (page of pageNumbers(); track page) {
-        <button type="button" class="prm-page-btn" [class.prm-page-btn--active]="pageIndex() === page - 1" (click)="goToPage(page - 1)">
-          {{ page }}
-        </button>
-      }
-    </div>
-  }
+  <div class="prm-pagination">
+    <app-pagination-nav
+      [pageIndex]="pageIndex()"
+      [totalPages]="totalPages()"
+      [disabled]="loading()"
+      [ariaLabelKey]="'payrollSetup.runDetails.conflicts'"
+      (pageIndexChange)="goToPage($event + 1)"
+    />
+  </div>
 </div>

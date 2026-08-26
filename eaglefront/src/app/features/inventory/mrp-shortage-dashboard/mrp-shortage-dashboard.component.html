@@ -183,35 +183,13 @@
                 | translate: { from: pageSlice().from, to: pageSlice().to, total: dashboard()?.items?.totalCount ?? 0 }
             }}
           </p>
-          <nav class="app-pagination__nav" [attr.aria-label]="'inventoryMrpShortageDashboard.paginationAria' | translate">
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageSlice().idx <= 0 || loading()"
-              (click)="goToPage(pageSlice().idx)"
-            >
-              <span class="material-symbols-outlined" translate="no">chevron_right</span>
-            </button>
-            @for (p of pageNumbers(); track p) {
-              <button
-                type="button"
-                class="app-pagination__btn"
-                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
-                [disabled]="loading()"
-                (click)="goToPage(p)"
-              >
-                {{ p }}
-              </button>
-            }
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageSlice().idx + 1 >= (dashboard()?.items?.totalPages ?? 0) || loading()"
-              (click)="goToPage(pageSlice().idx + 2)"
-            >
-              <span class="material-symbols-outlined" translate="no">chevron_left</span>
-            </button>
-          </nav>
+          <app-pagination-nav
+  [pageIndex]="pageSlice().idx"
+  [totalPages]="totalPages()"
+  [disabled]="loading()"
+  [ariaLabelKey]="'inventoryMrpShortageDashboard.paginationAria'"
+  (pageIndexChange)="goToPage($event + 1)"
+/>
         </div>
       </div>
 

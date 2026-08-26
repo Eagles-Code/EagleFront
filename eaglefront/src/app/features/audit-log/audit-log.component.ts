@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../core/ui/toast-feedback.util';
 import { ToastService } from '../../core/ui/toast.service';
 import { ChangeDetectionStrategy,
@@ -36,7 +37,9 @@ import { UsersService } from '../../core/users/users.service';
 
 @Component({
   selector: 'app-audit-log',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './audit-log.component.html',
   styleUrl: './audit-log.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -90,17 +93,6 @@ export class AuditLogComponent {
     const from = idx * ps + 1;
     const to = Math.min(total, (idx + 1) * ps);
     return { from, to, idx, slice };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    if (n <= 0) {
-      return [];
-    }
-    const current = this.pageSlice().idx + 1;
-    const start = Math.max(1, current - 2);
-    const end = Math.min(n, start + 4);
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
   });
 
   constructor() {

@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, effect } from '@angular/core';
@@ -15,7 +16,9 @@ import { RfqsService } from '../../../../core/purchases/rfqs.service';
 
 @Component({
   selector: 'app-rfq-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './rfq-management.component.html',
   styleUrl: './rfq-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,14 +47,6 @@ export class RfqManagementComponent {
     const from = idx * ps + 1;
     const to = Math.min(total, (idx + 1) * ps);
     return { from, to, idx };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    const current = this.pageSlice().idx + 1;
-    const start = Math.max(1, current - 2);
-    const end = Math.min(n, start + 4);
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
   });
 
   constructor() {

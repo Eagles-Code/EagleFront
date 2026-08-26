@@ -11,6 +11,14 @@ export type MasterDataImportLineStatus = 1 | 2;
 export const MD_LINE_VALID: MasterDataImportLineStatus = 1;
 export const MD_LINE_ERROR: MasterDataImportLineStatus = 2;
 
+/** MasterDataImportCommitState: None=0, Queued=1, Running=2, Failed=3 */
+export type MasterDataImportCommitState = 0 | 1 | 2 | 3;
+
+export const MD_COMMIT_NONE: MasterDataImportCommitState = 0;
+export const MD_COMMIT_QUEUED: MasterDataImportCommitState = 1;
+export const MD_COMMIT_RUNNING: MasterDataImportCommitState = 2;
+export const MD_COMMIT_FAILED: MasterDataImportCommitState = 3;
+
 export interface MasterDataImportSummary {
   totalRows: number;
   validCount: number;
@@ -37,6 +45,10 @@ export interface MasterDataImportBatchDetailDto {
   hasErrors: boolean;
   errorRowNumbers: number[];
   lines: MasterDataImportLineDto[];
+  commitState: MasterDataImportCommitState;
+  commitErrorMessage: string | null;
+  commitStartedAt: string | null;
+  commitCompletedAt: string | null;
 }
 
 export interface MasterDataImportUploadResultDto {

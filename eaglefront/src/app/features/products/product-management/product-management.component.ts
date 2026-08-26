@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -34,7 +35,9 @@ import { bilingualLabel, localizedPair, productDisplayName, productLogoSrc } fro
 
 @Component({
   selector: 'app-product-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './product-management.component.html',
   styleUrl: './product-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -121,14 +124,6 @@ export class ProductManagementComponent {
       idx,
       slice: this.rows(),
     };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    if (n <= 0) {
-      return [];
-    }
-    return Array.from({ length: n }, (_, i) => i + 1);
   });
 
   constructor() {

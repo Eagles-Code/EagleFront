@@ -1,4 +1,5 @@
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -51,7 +52,9 @@ interface OeeDisplayRow extends OeeWorkCenterRowDto {
 
 @Component({
   selector: 'app-oee-report',
-  imports: [TranslatePipe, DecimalPipe],
+  imports: [TranslatePipe, DecimalPipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './oee-report.component.html',
   styleUrls: ['../../accounting-reports/rep-shared.scss', './oee-report.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -110,20 +113,9 @@ export class OeeReportComponent {
     return { from, to, idx, slice };
   });
 
-  protected readonly pageNumbers = computed(() => {
-    const n = this.dashboard()?.items.totalPages ?? 0;
-    if (n <= 0) {
-      return [];
-    }
-    const maxButtons = 7;
-    if (n <= maxButtons) {
-      return Array.from({ length: n }, (_, i) => i + 1);
-    }
-    const current = this.pageSlice().idx + 1;
-    const start = Math.max(1, current - 2);
-    const end = Math.min(n, start + maxButtons - 1);
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-  });
+  protected readonly totalPages = computed(
+    () => this.dashboard()?.items.totalPages ?? 0,
+  );
 
   protected readonly tableFooterUtilization = computed(() => {
     const rows = this.displayRows();

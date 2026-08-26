@@ -222,34 +222,12 @@
             'purchaseOrderManagement.pagination'
               | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
           }}</span>
-          <nav class="app-pagination__nav" aria-label="ترقيم الصفحات">
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageSlice().idx <= 0"
-              (click)="goPage(pageSlice().idx)"
-            >
-              <span class="material-symbols-outlined" translate="no">chevron_left</span>
-            </button>
-            @for (p of pageNumbers(); track p) {
-              <button
-                type="button"
-                class="app-pagination__btn"
-                [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
-                (click)="goPage(p)"
-              >
-                {{ p }}
-              </button>
-            }
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageSlice().idx >= totalPages() - 1"
-              (click)="goPage(pageSlice().idx + 2)"
-            >
-              <span class="material-symbols-outlined" translate="no">chevron_right</span>
-            </button>
-          </nav>
+          <app-pagination-nav
+  [pageIndex]="pageSlice().idx"
+  [totalPages]="totalPages()"
+  [disabled]="false"
+  (pageIndexChange)="goPage($event)"
+/>
         </footer>
       }
     </section>

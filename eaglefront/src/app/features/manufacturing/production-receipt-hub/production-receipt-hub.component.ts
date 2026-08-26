@@ -1,4 +1,5 @@
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -41,7 +42,9 @@ type ReceivableStatusFilter =
 
 @Component({
   selector: 'app-production-receipt-hub',
-  imports: [TranslatePipe, DecimalPipe],
+  imports: [TranslatePipe, DecimalPipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './production-receipt-hub.component.html',
   styleUrl: './production-receipt-hub.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -88,14 +91,6 @@ export class ProductionReceiptHubComponent {
       idx,
       slice: this.rows(),
     };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    if (n <= 0) {
-      return [];
-    }
-    return Array.from({ length: n }, (_, i) => i + 1);
   });
 
   constructor() {

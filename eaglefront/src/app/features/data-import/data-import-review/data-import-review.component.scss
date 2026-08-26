@@ -18,7 +18,96 @@
 .di-error-cell {
   color: var(--color-error, #b3261e);
   font: var(--font-body-sm);
-  max-width: 18rem;
+  min-width: 14rem;
+  max-width: 22rem;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.di-error-details {
+  margin: 0 0 var(--space-md);
+}
+
+.di-error-details__title {
+  margin: 0 0 var(--space-sm);
+  font: var(--font-label-sm);
+  font-weight: 700;
+}
+
+.di-error-details__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.di-error-details__item {
+  display: grid;
+  grid-template-columns: minmax(5rem, auto) 1fr;
+  gap: var(--space-sm);
+  align-items: start;
+  padding: var(--space-xs) 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-error, #b3261e) 20%, transparent);
+}
+
+.di-error-details__row {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.di-error-details__msg {
+  color: var(--color-error, #b3261e);
+  font: var(--font-body-sm);
+}
+
+.di-table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-bottom: 1px solid var(--color-outline-variant);
+}
+
+.di-table-toolbar__hint {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.am-btn--sm {
+  min-height: 2rem;
+  padding: 0 var(--space-md);
+  font: var(--font-label-sm);
+}
+
+.di-col-row,
+.am-table th.di-col-row,
+.am-table td.di-col-row {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 2;
+  background: var(--color-surface, #fff);
+  box-shadow: 2px 0 6px color-mix(in srgb, var(--color-on-surface, #000) 8%, transparent);
+}
+
+.di-col-error,
+.am-table th.di-col-error,
+.am-table td.di-col-error {
+  position: sticky;
+  inset-inline-end: 0;
+  z-index: 2;
+  background: var(--color-surface, #fff);
+  box-shadow: -2px 0 6px color-mix(in srgb, var(--color-on-surface, #000) 8%, transparent);
+}
+
+.di-row--error .di-col-row,
+.di-row--error .di-col-error {
+  background: color-mix(in srgb, var(--color-error, #b3261e) 8%, white);
+}
+
+.am-table th.di-col-error {
+  background: var(--color-surface-container-low, #f5f7fa);
 }
 
 .am-btn--outline {

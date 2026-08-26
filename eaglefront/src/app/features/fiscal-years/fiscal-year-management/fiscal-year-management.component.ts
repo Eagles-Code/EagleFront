@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
@@ -44,7 +45,9 @@ import {
 
 @Component({
   selector: 'app-fiscal-year-management',
-  imports: [DecimalPipe, TranslatePipe, FiscalYearPeriodChangeLogComponent, PrintExportToolbarComponent],
+  imports: [DecimalPipe, TranslatePipe, FiscalYearPeriodChangeLogComponent, PrintExportToolbarComponent,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './fiscal-year-management.component.html',
   styleUrl: './fiscal-year-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -103,14 +106,6 @@ export class FiscalYearManagementComponent extends BaseReportComponent {
       return 0;
     }
     return Math.round((this.closedPeriodsCount() / total) * 100);
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.listTotalPages();
-    if (n <= 0) {
-      return [];
-    }
-    return Array.from({ length: n }, (_, i) => i + 1);
   });
 
   protected readonly pageSlice = computed(() => {

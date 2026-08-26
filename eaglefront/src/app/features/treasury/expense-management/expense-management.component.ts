@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -44,7 +45,9 @@ import {
 
 @Component({
   selector: 'app-expense-management',
-  imports: [TranslatePipe, ExpenseDetailsModalComponent],
+  imports: [TranslatePipe, ExpenseDetailsModalComponent,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './expense-management.component.html',
   styleUrl: './expense-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -97,11 +100,6 @@ export class ExpenseManagementComponent {
     const from = idx * ps + 1;
     const to = Math.min(total, (idx + 1) * ps);
     return { from, to, idx, slice };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    return n <= 0 ? [] : Array.from({ length: n }, (_, i) => i + 1);
   });
 
   constructor() {

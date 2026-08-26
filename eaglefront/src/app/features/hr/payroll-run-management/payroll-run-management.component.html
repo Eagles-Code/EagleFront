@@ -1,4 +1,7 @@
-<div class="prm-page hr-payroll-list">    @if (hasViewPermission()) {
+<div class="prm-page hr-payroll-list">
+  @if (!hasViewPermission()) {
+    <div class="prm-banner prm-banner--warn" role="status">{{ 'payrollManagement.noPermission' | translate }}</div>
+  } @else {
     <div class="hr-page-head">
       <div>
         <nav class="hr-page-head__crumb">
@@ -19,7 +22,13 @@
         </button>
       </div>
     </div>
-    @if (needsBranchSelection()) {    }
+
+    @if (error()) {
+      <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
+    }
+    @if (needsBranchSelection()) {
+      <div class="prm-banner prm-banner--warn" role="status">{{ 'payrollManagement.branchRequired' | translate }}</div>
+    }
 
     <div class="hr-bento">
       <app-hr-bento-card
@@ -128,13 +137,15 @@
           </tbody>
         </table>
       </div>
-      @if (totalPages() > 1) {
-        <nav class="app-pagination app-pagination--in-card" [attr.aria-label]="'payrollManagement.paginationAria' | translate">
-          @for (p of pageNumbers(); track p) {
-            <button type="button" class="hr-btn hr-btn--outline" [disabled]="p - 1 === pageIndex()" (click)="goToPage(p)">{{ p }}</button>
-          }
-        </nav>
-      }
+      <div class="prm-pagination">
+        <app-pagination-nav
+          [pageIndex]="pageIndex()"
+          [totalPages]="totalPages()"
+          [disabled]="loading()"
+          [ariaLabelKey]="'payrollManagement.paginationAria'"
+          (pageIndexChange)="goToPage($event + 1)"
+        />
+      </div>
     </div>
   }
 </div>

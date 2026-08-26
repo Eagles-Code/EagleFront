@@ -395,6 +395,19 @@ div[class$='-field'] textarea[rows],
   color: inherit;
 }
 
+.app-pagination__ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--control-height-compact);
+  min-height: var(--control-height-compact);
+  padding: 0 var(--space-xs);
+  font: var(--font-label-md);
+  color: var(--color-on-surface-variant);
+  user-select: none;
+  pointer-events: none;
+}
+
 /* Theme toggle (shared component) */
 .app-theme-toggle {
   display: inline-flex;

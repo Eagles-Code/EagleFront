@@ -1,4 +1,5 @@
 import { createToastSuccessSignal, createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../../core/ui/app-pagination-nav.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
@@ -52,7 +53,9 @@ import {
 
 @Component({
   selector: 'app-sales-invoice-management',
-  imports: [TranslatePipe, PrintExportToolbarComponent, DecimalPipe],
+  imports: [TranslatePipe, PrintExportToolbarComponent, DecimalPipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './sales-invoice-management.component.html',
   styleUrls: [
     '../../_sales-badges.scss',
@@ -118,14 +121,6 @@ export class SalesInvoiceManagementComponent extends BaseReportComponent {
   protected readonly postableOnPage = computed(() =>
     this.rows().filter((row) => this.canPostRow(row)),
   );
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    const current = this.pageSlice().idx + 1;
-    const start = Math.max(1, current - 2);
-    const end = Math.min(n, start + 4);
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-  });
 
   constructor() {
     effect(() => {

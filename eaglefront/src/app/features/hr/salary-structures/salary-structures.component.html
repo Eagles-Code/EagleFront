@@ -12,6 +12,14 @@
       </button>
     </div>
   </div>
+
+  @if (error()) {
+    <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="prm-banner prm-banner--ok" role="status">{{ success() }}</div>
+  }
+
   @if (showForm()) {
     <form class="surface-card prm-form salary-structures-page__form" [formGroup]="form" (ngSubmit)="save()">
       <h2>{{ (editingId() ? 'payrollSetup.structures.editForm' : 'payrollSetup.structures.addForm') | translate }}</h2>
@@ -77,7 +85,7 @@
                     <button type="button" class="prm-icon-btn" (click)="openEdit(row)" [attr.aria-label]="'payrollSetup.common.edit' | translate">
                       <span class="material-symbols-outlined" translate="no">edit</span>
                     </button>
-                    <button type="button" class="prm-icon-btn prm-icon-btn--danger" (click)="deleteRow(row)" [attr.aria-label]="'payrollSetup.common.delete' | translate">
+                    <button type="button" class="prm-icon-btn prm-icon-btn--danger" (click)="deleteRow(row)" [attr.aria-label]="'payrollSetup.common.deleted' | translate">
                       <span class="material-symbols-outlined" translate="no">delete</span>
                     </button>
                   </td>
@@ -123,8 +131,8 @@
                     <td class="hr-mono">{{ rule.code }}</td>
                     <td>{{ rule.name }}</td>
                     <td>{{ rule.categoryCode || rule.categoryName }}</td>
-                    <td>{{ conditionTypeLabel(rule.conditionType) }}</td>
-                    <td>{{ amountTypeLabel(rule.amountType) }}</td>
+                    <td>{{ rule.conditionType }}</td>
+                    <td>{{ rule.amountType }}</td>
                     <td>{{ (rule.appearsOnPayslip ? 'payrollSetup.common.yes' : 'payrollSetup.common.no') | translate }}</td>
                   </tr>
                 }
@@ -138,18 +146,13 @@
     </section>
   </div>
 
-  @if (totalPages() > 1) {
-    <div class="prm-pagination" [attr.aria-label]="'payrollSetup.common.pagination' | translate">
-      @for (page of pageNumbers(); track page) {
-        <button
-          type="button"
-          class="prm-page-btn"
-          [class.prm-page-btn--active]="pageIndex() === page - 1"
-          (click)="goToPage(page - 1)"
-        >
-          {{ page }}
-        </button>
-      }
-    </div>
-  }
+  <div class="prm-pagination">
+    <app-pagination-nav
+      [pageIndex]="pageIndex()"
+      [totalPages]="totalPages()"
+      [disabled]="loading()"
+      [ariaLabelKey]="'payrollSetup.structures.openRules'"
+      (pageIndexChange)="goToPage($event + 1)"
+    />
+  </div>
 </div>

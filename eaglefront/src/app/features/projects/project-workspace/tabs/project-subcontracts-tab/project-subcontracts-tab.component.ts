@@ -1,4 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { AppPaginationNavComponent } from '../../../../../core/ui/app-pagination-nav.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -53,7 +54,9 @@ const PAGE_SIZE = 10;
 
 @Component({
   selector: 'app-project-subcontracts-tab',
-  imports: [TranslatePipe, DecimalPipe, DatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [TranslatePipe, DecimalPipe, DatePipe, ReactiveFormsModule, FormFieldFooterComponent,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './project-subcontracts-tab.component.html',
   styleUrl: './project-subcontracts-tab.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -164,10 +167,6 @@ export class ProjectSubcontractsTabComponent {
     }
     return { from: idx * PAGE_SIZE + 1, to: Math.min(total, (idx + 1) * PAGE_SIZE), idx, slice };
   });
-
-  protected readonly pageNumbers = computed(() =>
-    Array.from({ length: this.totalPages() }, (_, i) => i + 1),
-  );
 
   protected readonly committedPercentLabel = computed(() =>
     Math.round(this.summary().committedPercent).toString(),

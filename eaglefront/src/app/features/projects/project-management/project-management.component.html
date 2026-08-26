@@ -171,29 +171,13 @@
     </section>
 
     @if (totalPages() > 1) {
-      <nav class="pm-pagination" [attr.aria-label]="'projectManagement.paginationNav' | translate">
-        <button type="button" class="pm-page-btn" [disabled]="pageIndex() <= 0" (click)="goPage(pageIndex() - 1)">
-          {{ 'projectManagement.paginationPrev' | translate }}
-        </button>
-        @for (p of pageNumbers(); track p) {
-          <button
-            type="button"
-            class="pm-page-btn"
-            [class.pm-page-btn--active]="p - 1 === pageIndex()"
-            (click)="goPage(p - 1)"
-          >
-            {{ p }}
-          </button>
-        }
-        <button
-          type="button"
-          class="pm-page-btn"
-          [disabled]="pageIndex() >= totalPages() - 1"
-          (click)="goPage(pageIndex() + 1)"
-        >
-          {{ 'projectManagement.paginationNext' | translate }}
-        </button>
-      </nav>
+      <app-pagination-nav
+  [pageIndex]="pageIndex()"
+  [totalPages]="totalPages()"
+  [disabled]="loading()"
+  [ariaLabelKey]="'projectManagement.paginationNav'"
+  (pageIndexChange)="goPage($event)"
+/>
     }
 
     <button

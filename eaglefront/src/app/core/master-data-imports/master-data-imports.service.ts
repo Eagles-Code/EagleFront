@@ -45,13 +45,13 @@ export class MasterDataImportsService {
       .pipe(map(unwrapApiResponse), map((raw) => normalizeMasterDataImportBatchDetail(raw)));
   }
 
-  commit(entityType: DataImportEntityRoute, batchPublicId: string): Observable<void> {
+  commit(entityType: DataImportEntityRoute, batchPublicId: string): Observable<MasterDataImportBatchDetailDto> {
     return this.http
       .post<ApiResponse<unknown>>(
         `${this.base}/${encodeURIComponent(entityType)}/${encodeURIComponent(batchPublicId)}/commit`,
         {},
       )
-      .pipe(map(unwrapApiResponse), map(() => undefined));
+      .pipe(map(unwrapApiResponse), map((raw) => normalizeMasterDataImportBatchDetail(raw)));
   }
 
   cancel(entityType: DataImportEntityRoute, batchPublicId: string): Observable<void> {

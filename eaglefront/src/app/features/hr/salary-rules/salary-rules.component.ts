@@ -1,4 +1,5 @@
 import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { ToastService } from '../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -23,7 +24,9 @@ type RuleTab = 'general' | 'condition' | 'amount' | 'accounting' | 'payslip';
 
 @Component({
   selector: 'app-salary-rules',
-  imports: [ReactiveFormsModule, FormFieldFooterComponent, TranslatePipe],
+  imports: [ReactiveFormsModule, FormFieldFooterComponent, TranslatePipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './salary-rules.component.html',
   styleUrls: ['../payroll-shared.scss', './salary-rules.component.scss'],
   host: { class: 'hr-theme--payroll' },
@@ -69,8 +72,6 @@ export class SalaryRulesComponent {
     creditAccountPublicId: [''],
     appearsOnPayslip: [true],
   });
-
-  protected readonly pageNumbers = computed(() => Array.from({ length: this.totalPages() }, (_, i) => i + 1));
 
   protected conditionTypeLabel(type: SalaryRuleConditionType): string {
     return translateSalaryRuleConditionType(this.i18n, type);

@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { ChangeDetectionStrategy,
@@ -31,7 +32,9 @@ export type ExpenseCategoryStatusFilter = 'all' | 'active' | 'inactive';
 
 @Component({
   selector: 'app-expense-category-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './expense-category-management.component.html',
   styleUrl: './expense-category-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -82,14 +85,6 @@ export class ExpenseCategoryManagementComponent {
     const from = idx * ps + 1;
     const to = Math.min(total, (idx + 1) * ps);
     return { from, to, idx, slice };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    if (n <= 0) {
-      return [];
-    }
-    return Array.from({ length: n }, (_, i) => i + 1);
   });
 
   protected readonly lastUpdateLabel = computed(() => {

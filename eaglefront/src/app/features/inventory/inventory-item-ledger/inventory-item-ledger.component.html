@@ -286,34 +286,12 @@
             'inventoryItemLedger.pagination'
               | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
           }}</span>
-          <div class="app-pagination__nav">
-            <button
-              type="button"
-              class="iil-btn iil-btn--ghost"
-              [disabled]="pageSlice().idx === 0"
-              (click)="goPage(pageSlice().idx - 1)"
-            >
-              ‹
-            </button>
-            @for (p of pageNumbers(); track p) {
-              <button
-                type="button"
-                class="iil-btn iil-btn--ghost"
-                [class.iil-btn--active]="p === pageSlice().idx + 1"
-                (click)="goPage(p - 1)"
-              >
-                {{ p }}
-              </button>
-            }
-            <button
-              type="button"
-              class="iil-btn iil-btn--ghost"
-              [disabled]="pageSlice().idx >= totalPages() - 1"
-              (click)="goPage(pageSlice().idx + 1)"
-            >
-              ›
-            </button>
-          </div>
+          <app-pagination-nav
+  [pageIndex]="pageSlice().idx"
+  [totalPages]="totalPages()"
+  [disabled]="false"
+  (pageIndexChange)="goPage($event)"
+/>
         </nav>
       }
     </section>

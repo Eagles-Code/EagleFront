@@ -151,24 +151,12 @@
       </div>
 
       <div class="fa-pagination">
-        <div class="fa-pagination__pages">
-          <button type="button" class="fa-page-btn" [disabled]="pageIndex() === 0" (click)="goPage(pageIndex())">
-            <span class="material-symbols-outlined" translate="no">chevron_right</span>
-          </button>
-          @for (page of pageNumbers(); track page) {
-            <button
-              type="button"
-              class="fa-page-btn"
-              [class.fa-page-btn--active]="pageIndex() + 1 === page"
-              (click)="goPage(page)"
-            >
-              {{ page }}
-            </button>
-          }
-          <button type="button" class="fa-page-btn" [disabled]="pageIndex() + 1 >= totalPages()" (click)="goPage(pageIndex() + 2)">
-            <span class="material-symbols-outlined" translate="no">chevron_left</span>
-          </button>
-        </div>
+        <app-pagination-nav
+  [pageIndex]="pageIndex()"
+  [totalPages]="totalPages()"
+  [disabled]="false"
+  (pageIndexChange)="goPage($event + 1)"
+/>
         <div class="fa-pagination__size">
           <span>{{ 'fixedAssets.categoryManagement.rowsPerPage' | translate }}</span>
           <select class="fa-select" [value]="pageSize()" (change)="onPageSizeChange($any($event.target).value)">

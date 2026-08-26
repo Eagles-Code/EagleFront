@@ -197,36 +197,13 @@
                     }
             }}
           </p>
-          <nav class="app-pagination__nav" [attr.aria-label]="'attendanceManagement.paginationNav' | translate">
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageIndex() <= 0 || loading()"
-              (click)="goPage(pageIndex() - 1)"
-            >
-              {{ 'attendanceManagement.paginationPrev' | translate }}
-            </button>
-            @for (p of pageNumbers(); track p) {
-              <button
-                type="button"
-                class="app-pagination__btn"
-                [class.app-pagination__btn--active]="pageIndex() === p - 1"
-                [disabled]="loading()"
-                (click)="goPage(p - 1)"
-                [attr.aria-label]="'attendanceManagement.paginationPage' | translate: { page: p }"
-              >
-                {{ p }}
-              </button>
-            }
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageIndex() >= effectiveTotalPages() - 1 || loading()"
-              (click)="goPage(pageIndex() + 1)"
-            >
-              {{ 'attendanceManagement.paginationNext' | translate }}
-            </button>
-          </nav>
+          <app-pagination-nav
+  [pageIndex]="pageIndex()"
+  [totalPages]="totalPages()"
+  [disabled]="loading()"
+  [ariaLabelKey]="'attendanceManagement.paginationNav'"
+  (pageIndexChange)="goPage($event)"
+/>
         </footer>
       }
     </div>

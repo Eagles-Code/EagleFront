@@ -14,11 +14,11 @@
       @if (batch(); as b) {
         @if (isDraft() && hasImportPermission(cfg)) {
           <div class="am-masthead__actions">
-            <button type="button" class="am-btn am-btn--outline" [disabled]="acting()" (click)="cancelBatch()">
+            <button type="button" class="am-btn am-btn--outline" [disabled]="acting() || commitPolling() || isCommitInProgress()" (click)="cancelBatch()">
               {{ 'dataImport.cancelBatch' | translate }}
             </button>
             @if (canCommit()) {
-              <button type="button" class="am-btn am-btn--primary" [disabled]="acting()" (click)="requestCommit()">
+              <button type="button" class="am-btn am-btn--primary" [disabled]="acting() || commitPolling()" (click)="requestCommit()">
                 <span class="material-symbols-outlined" translate="no">save</span>
                 {{ 'dataImport.commitAll' | translate }}
               </button>
@@ -39,6 +39,32 @@
             {{ 'dataImport.confirmYes' | translate }}
           </button>
         </div>
+      </div>
+    }
+
+    @if (isCommitInProgress()) {
+      <div class="surface-card am-banner am-banner--info" role="status">
+        <p class="am-banner__note">{{ 'dataImport.commitInProgress' | translate }}</p>
+      </div>
+    }
+
+    @if (isCommitFailed()) {
+      <div class="surface-card am-banner am-banner--error" role="alert">
+        <p class="am-banner__note">{{ commitFailedMessage() }}</p>
+        @if (canCommit()) {
+          <button type="button" class="am-btn am-btn--primary" [disabled]="acting()" (click)="retryCommit()">
+            {{ 'dataImport.commitRetry' | translate }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (isPosted()) {
+      <div class="surface-card am-banner am-banner--success" role="status">
+        <p class="am-banner__note">{{ 'dataImport.commitSuccess' | translate }}</p>
+        <button type="button" class="am-btn am-btn--outline" (click)="reUpload()">
+          {{ 'dataImport.backToWizard' | translate }}
+        </button>
       </div>
     }
 
@@ -64,6 +90,19 @@
           <div class="am-banner am-banner--error di-error-banner">
             <p class="am-banner__note">{{ 'dataImport.errorsBanner' | translate }}</p>
             <p class="di-error-rows">{{ 'dataImport.errorRows' | translate }}: {{ errorRowsText() }}</p>
+            @if (errorLineDetails().length > 0) {
+              <div class="di-error-details">
+                <p class="di-error-details__title">{{ 'dataImport.errorDetailsTitle' | translate }}</p>
+                <ul class="di-error-details__list">
+                  @for (item of errorLineDetails(); track item.rowNumber) {
+                    <li class="di-error-details__item">
+                      <span class="di-error-details__row">{{ 'dataImport.colRow' | translate }} {{ item.rowNumber }}</span>
+                      <span class="di-error-details__msg">{{ item.message }}</span>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
             <button type="button" class="am-btn am-btn--primary" (click)="reUpload()">
               {{ 'dataImport.reUpload' | translate }}
             </button>
@@ -72,34 +111,48 @@
       </div>
 
       <div class="surface-card am-table-card">
+        @if (b.hasErrors) {
+          <div class="di-table-toolbar">
+            <button type="button" class="am-btn am-btn--outline am-btn--sm" (click)="toggleErrorsOnly()">
+              {{
+                (showErrorsOnly() ? 'dataImport.showAllRows' : 'dataImport.showErrorsOnly') | translate
+              }}
+            </button>
+            @if (showErrorsOnly()) {
+              <span class="di-table-toolbar__hint">{{ 'dataImport.showingErrorsOnly' | translate }}</span>
+            }
+          </div>
+        }
         <div class="am-table-scroll">
           <table class="am-table">
             <thead>
               <tr>
-                <th scope="col">{{ 'dataImport.colRow' | translate }}</th>
+                <th scope="col" class="di-col-row">{{ 'dataImport.colRow' | translate }}</th>
                 @for (col of cfg.displayFieldKeys; track col) {
                   <th scope="col">{{ ('dataImport.fields.' + col) | translate }}</th>
                 }
-                <th scope="col">{{ 'dataImport.colError' | translate }}</th>
+                <th scope="col" class="di-col-error">{{ 'dataImport.colError' | translate }}</th>
               </tr>
             </thead>
             <tbody>
-              @if (b.lines.length === 0) {
+              @if (visibleLines().length === 0) {
                 <tr>
                   <td [attr.colspan]="cfg.displayFieldKeys.length + 2" class="am-table__empty">
                     {{ 'dataImport.emptyLines' | translate }}
                   </td>
                 </tr>
               }
-              @for (line of b.lines; track line.publicId) {
-                <tr [class.di-row--error]="line.lineStatus === MD_LINE_ERROR">
-                  <td>{{ line.rowNumber }}</td>
+              @for (line of visibleLines(); track line.publicId) {
+                <tr [class.di-row--error]="isErrorLine(line)">
+                  <td class="di-col-row">{{ line.rowNumber }}</td>
                   @for (col of cfg.displayFieldKeys; track col) {
                     <td>{{ displayValue(line.displayFields, col) }}</td>
                   }
-                  <td class="di-error-cell">
-                    @if (line.lineStatus === MD_LINE_ERROR) {
+                  <td class="di-error-cell di-col-error">
+                    @if (isErrorLine(line)) {
                       {{ lineError(line) }}
+                    } @else {
+                      —
                     }
                   </td>
                 </tr>

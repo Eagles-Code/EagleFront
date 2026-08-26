@@ -12,6 +12,14 @@
       </button>
     </div>
   </div>
+
+  @if (error()) {
+    <div class="prm-banner prm-banner--error" role="alert">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="prm-banner prm-banner--ok" role="status">{{ success() }}</div>
+  }
+
   <div class="surface-card payroll-setup-page__toolbar">
     <label class="prm-field payroll-setup-page__search">
       <span class="prm-field__label">{{ 'payrollSetup.common.search' | translate }}</span>
@@ -125,18 +133,13 @@
     </div>
   </div>
 
-  @if (totalPages() > 1) {
-    <div class="prm-pagination" [attr.aria-label]="'payrollSetup.common.pagination' | translate">
-      @for (page of pageNumbers(); track page) {
-        <button
-          type="button"
-          class="prm-page-btn"
-          [class.prm-page-btn--active]="pageIndex() === page - 1"
-          (click)="goToPage(page - 1)"
-        >
-          {{ page }}
-        </button>
-      }
-    </div>
-  }
+  <div class="prm-pagination">
+    <app-pagination-nav
+      [pageIndex]="pageIndex()"
+      [totalPages]="totalPages()"
+      [disabled]="loading()"
+      [ariaLabelKey]="'payrollSetup.common.edit'"
+      (pageIndexChange)="goToPage($event + 1)"
+    />
+  </div>
 </div>

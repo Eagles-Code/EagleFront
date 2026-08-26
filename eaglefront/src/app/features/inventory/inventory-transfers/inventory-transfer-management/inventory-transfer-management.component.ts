@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../../core/ui/app-pagination-nav.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
@@ -45,7 +46,9 @@ import type { InventoryTransfersSummaryQuery } from '../../../../core/inventory/
 
 @Component({
   selector: 'app-inventory-transfer-management',
-  imports: [NgClass, TranslatePipe, PrintExportToolbarComponent],
+  imports: [NgClass, TranslatePipe, PrintExportToolbarComponent,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './inventory-transfer-management.component.html',
   styleUrl: './inventory-transfer-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -95,21 +98,6 @@ export class InventoryTransferManagementComponent extends BaseReportComponent {
     const from = idx * ps + 1;
     const to = Math.min(total, (idx + 1) * ps);
     return { from, to, idx, slice };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    if (n <= 0) {
-      return [];
-    }
-    const maxButtons = 7;
-    if (n <= maxButtons) {
-      return Array.from({ length: n }, (_, i) => i + 1);
-    }
-    const current = this.pageSlice().idx + 1;
-    const start = Math.max(1, current - 2);
-    const end = Math.min(n, start + maxButtons - 1);
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
   });
 
   protected readonly inTransitRows = computed(() =>

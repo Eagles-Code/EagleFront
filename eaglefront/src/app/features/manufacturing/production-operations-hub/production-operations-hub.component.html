@@ -1,4 +1,9 @@
-<div class="mpo-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
+<div class="mpo-page" [attr.data-locale]="i18n.lang()">
+  @if (!hasViewPermission()) {
+    <div class="mpo-banner mpo-banner--warn" role="status">
+      {{ 'manufacturingProductionOperationsHub.noPermission' | translate }}
+    </div>
+  } @else {
     <header class="mpo-masthead">
       <div>
         <p class="mpo-masthead__breadcrumb">{{ 'manufacturingProductionOperationsHub.breadcrumb' | translate }}</p>
@@ -6,6 +11,11 @@
         <p class="mpo-masthead__subtitle">{{ 'manufacturingProductionOperationsHub.subtitle' | translate }}</p>
       </div>
     </header>
+
+    @if (error()) {
+      <div class="mpo-banner mpo-banner--error" role="alert">{{ error() }}</div>
+    }
+
     <section class="surface-card mpo-table-card" [class.mpo-table-card--busy]="loading()">
       <div class="mpo-toolbar">
         <label class="mpo-search">
@@ -100,20 +110,14 @@
       </div>
 
       @if (totalPages() > 1) {
-        <footer class="mpo-pagination">
-          <span>{{ 'manufacturingProductionOperationsHub.pagination' | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() } }}</span>
-          <div class="mpo-pagination__pages">
-            @for (page of pageNumbers(); track page) {
-              <button
-                type="button"
-                class="mpo-page-btn"
-                [class.mpo-page-btn--active]="pageSlice().idx + 1 === page"
-                (click)="goToPage(page)"
-              >
-                {{ page }}
-              </button>
-            }
-          </div>
+        <footer class="mpo-table-card__footer">
+          <p>{{ 'manufacturingProductionOperationsHub.pagination' | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() } }}</p>
+          <app-pagination-nav
+            [pageIndex]="pageSlice().idx"
+            [totalPages]="totalPages()"
+            [disabled]="loading() || totalCount() === 0"
+            (pageIndexChange)="goToPage($event + 1)"
+          />
         </footer>
       }
     </section>

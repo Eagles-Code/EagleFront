@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
@@ -19,7 +20,9 @@ import { GoodsReceiptsService } from '../../../../core/purchases/goods-receipts.
 
 @Component({
   selector: 'app-goods-receipt-management',
-  imports: [TranslatePipe, DecimalPipe],
+  imports: [TranslatePipe, DecimalPipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './goods-receipt-management.component.html',
   styleUrl: './goods-receipt-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,14 +53,6 @@ export class GoodsReceiptManagementComponent {
     const from = idx * ps + 1;
     const to = Math.min(total, (idx + 1) * ps);
     return { from, to, idx };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    const current = this.pageSlice().idx + 1;
-    const start = Math.max(1, current - 2);
-    const end = Math.min(n, start + 4);
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
   });
 
   constructor() {

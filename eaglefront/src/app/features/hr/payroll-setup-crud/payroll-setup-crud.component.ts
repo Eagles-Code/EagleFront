@@ -1,4 +1,5 @@
 import { createToastErrorSignal, createToastSuccessSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { ToastService } from '../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -122,7 +123,9 @@ export const PAYROLL_CRUD_CONFIGS: Record<string, PayrollCrudConfig> = {
 
 @Component({
   selector: 'app-payroll-setup-crud',
-  imports: [ReactiveFormsModule, FormFieldFooterComponent, TranslatePipe],
+  imports: [ReactiveFormsModule, FormFieldFooterComponent, TranslatePipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './payroll-setup-crud.component.html',
   styleUrls: ['../payroll-shared.scss', './payroll-setup-crud.component.scss'],
   host: { class: 'hr-theme--payroll' },
@@ -153,8 +156,6 @@ export class PayrollSetupCrudComponent {
   protected readonly showForm = signal(false);
   protected readonly showFieldErrors = signal(false);
   protected readonly form = signal(this.createForm(this.config().fields));
-
-  protected readonly pageNumbers = computed(() => Array.from({ length: this.totalPages() }, (_, i) => i + 1));
 
   constructor() {
     this.route.data.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {

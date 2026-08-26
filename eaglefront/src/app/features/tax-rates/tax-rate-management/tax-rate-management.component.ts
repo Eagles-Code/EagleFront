@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -23,7 +24,9 @@ import { TaxRatesService } from '../../../core/tax-rates/tax-rates.service';
 
 @Component({
   selector: 'app-tax-rate-management',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe,
+    AppPaginationNavComponent,
+  ],
   templateUrl: './tax-rate-management.component.html',
   styleUrl: './tax-rate-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -195,14 +198,6 @@ export class TaxRateManagementComponent {
     const from = idx * ps + 1;
     const to = Math.min(total, (idx + 1) * ps);
     return { from, to, idx, slice };
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const n = this.totalPages();
-    if (n <= 0) {
-      return [];
-    }
-    return Array.from({ length: n }, (_, i) => i + 1);
   });
 
   protected rowActionsBlocked(row: TaxRateListItemDto): boolean {

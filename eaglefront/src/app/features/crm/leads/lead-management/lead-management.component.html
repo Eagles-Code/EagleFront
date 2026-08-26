@@ -149,34 +149,12 @@
       @if (totalCount() > 0) {
         <div class="app-pagination app-pagination--in-card">
           <p>{{ 'crm.leads.pagination' | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() } }}</p>
-          <nav class="app-pagination__nav">
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageSlice().idx === 0"
-              (click)="goPage(pageSlice().idx - 1)"
-            >
-              <span class="material-symbols-outlined" translate="no">chevron_left</span>
-            </button>
-            @for (p of pageNumbers(); track p) {
-              <button
-                type="button"
-                class="app-pagination__btn"
-                [class.app-pagination__btn--active]="p - 1 === pageSlice().idx"
-                (click)="goPage(p - 1)"
-              >
-                {{ p }}
-              </button>
-            }
-            <button
-              type="button"
-              class="app-pagination__btn"
-              [disabled]="pageSlice().idx >= totalPages() - 1"
-              (click)="goPage(pageSlice().idx + 1)"
-            >
-              <span class="material-symbols-outlined" translate="no">chevron_right</span>
-            </button>
-          </nav>
+          <app-pagination-nav
+  [pageIndex]="pageSlice().idx"
+  [totalPages]="totalPages()"
+  [disabled]="false"
+  (pageIndexChange)="goPage($event)"
+/>
         </div>
       }
     </section>

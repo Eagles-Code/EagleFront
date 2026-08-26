@@ -198,35 +198,13 @@
                   | translate: { from: pageSlice().from, to: pageSlice().to, total: listTotalCount() }
               }}
             </p>
-            <nav class="app-pagination__nav" [attr.aria-label]="'fiscalYearManagement.paginationNav' | translate">
-              <button
-                type="button"
-                class="app-pagination__btn"
-                [disabled]="listTotalCount() === 0 || pageSlice().idx <= 0 || loading()"
-                (click)="goPage(pageSlice().idx - 1)"
-              >
-                {{ 'fiscalYearManagement.paginationPrev' | translate }}
-              </button>
-              @for (p of pageNumbers(); track p) {
-                <button
-                  type="button"
-                  class="app-pagination__btn"
-                  [class.app-pagination__btn--active]="p === pageSlice().idx + 1"
-                  [disabled]="loading()"
-                  (click)="goPage(p - 1)"
-                >
-                  {{ p }}
-                </button>
-              }
-              <button
-                type="button"
-                class="app-pagination__btn"
-                [disabled]="listTotalCount() === 0 || pageSlice().idx >= listTotalPages() - 1 || loading()"
-                (click)="goPage(pageSlice().idx + 1)"
-              >
-                {{ 'fiscalYearManagement.paginationNext' | translate }}
-              </button>
-            </nav>
+            <app-pagination-nav
+  [pageIndex]="pageSlice().idx"
+  [totalPages]="listTotalPages()"
+  [disabled]="loading()"
+  [ariaLabelKey]="'fiscalYearManagement.paginationNav'"
+  (pageIndexChange)="goPage($event)"
+/>
           </div>
         </section>
       </div>

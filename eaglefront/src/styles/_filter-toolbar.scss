@@ -269,7 +269,7 @@ $filter-search-max: 32rem;
 }
 
 .am-field--wide {
-  flex: 1 1 $filter-search-min;
+  flex: 1 1;
   min-width: $filter-search-min;
   max-width: $filter-search-max;
 }
@@ -438,7 +438,6 @@ label.ud-branch-search:has(> .app-filter-search-wrap:only-child) {
 
 @include below($bp-md) {
   .app-filter-search-wrap {
-    flex: 1 1 100%;
     min-width: 0;
     max-width: 100%;
   }

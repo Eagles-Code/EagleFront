@@ -2,16 +2,18 @@
   display: block;
 }
 
-.hr-enterprise-page {
-  max-width: 75rem;
-  margin: 0 auto;
+.hrq-page {
+  max-width: var(--hr-page-max-width, 75rem);
+  margin-inline: auto;
+  padding-block-end: var(--space-xl);
 }
 
 .hrq-banner {
   padding: 0.75rem 1rem;
-  border-radius: 0.5rem;
-  margin-bottom: 1rem;
-  font-size: 0.875rem;
+  border-radius: var(--hr-radius-card, 0.5rem);
+  margin-bottom: var(--space-md);
+  font: var(--font-body-sm);
+  font-weight: 600;
 }
 
 .hrq-banner--warn {
@@ -24,52 +26,64 @@
   color: var(--hr-error);
 }
 
-.text-center {
-  text-align: center;
+.hrq-table-card--busy {
+  opacity: 0.72;
+  pointer-events: none;
 }
 
-.hrq-quick-actions {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.75rem;
-  margin: 1rem 0;
+.hrq-table-card__meta {
+  margin: 0;
+  font: var(--font-body-sm);
+  color: var(--hr-on-surface-variant);
 
-  button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.45rem;
-    min-height: 2.75rem;
-    border: 1px solid var(--hr-card-border, var(--hr-card-border));
-    border-radius: var(--hr-radius-card, 0.5rem);
-    background: var(--hr-surface-container-lowest, var(--hr-surface-container-lowest));
+  strong {
     color: var(--hr-primary);
-    font: inherit;
-    font-weight: 600;
-    font-size: 0.875rem;
-    cursor: pointer;
-    box-shadow: var(--hr-shadow-card);
-
-    &:disabled {
-      cursor: not-allowed;
-      opacity: 0.55;
-    }
-
-    &:hover:not(:disabled) {
-      border-color: var(--hr-primary);
-      background: var(--hr-surface-container-low, var(--hr-surface-container-low));
-    }
   }
 }
 
-.hrq-filters {
-  padding: var(--space-lg);
-  margin-bottom: var(--space-md);
-  // layout: styles/_filter-toolbar.scss
+.hrq-employee {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.hrq-name-btn {
+  display: block;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.hrq-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.hrq-empty {
+  text-align: center;
+  color: var(--hr-on-surface-variant);
+  font-weight: 600;
+}
+
+.hrq-pagination__summary {
+  margin: 0;
+  font: var(--font-body-sm);
+  color: var(--hr-on-surface-variant);
 }
 
 @media (max-width: 900px) {
-  .hrq-quick-actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .hrq-table-card__meta {
+    width: 100%;
   }
 }

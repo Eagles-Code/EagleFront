@@ -1,26 +1,49 @@
-<div class="hrq-page" [attr.data-locale]="i18n.lang()">
+<div class="hrq-page hr-page hr-enterprise-page" [attr.data-locale]="i18n.lang()">
   @if (!hasViewPermission()) {
-    <div class="hrq-banner hrq-banner--warn">{{ i18n.lang() === 'en' ? 'You do not have permission to view HR requests.' : 'ليس لديك صلاحية عرض طلبات الموارد البشرية.' }}</div>
+    <div class="hrq-banner hrq-banner--warn" role="status">{{ 'hrRequests.noPermission' | translate }}</div>
   } @else {
-    <header class="surface-card hrq-header">
-      <div>
-        <p class="hrq-kicker">{{ i18n.lang() === 'en' ? 'Human resources' : 'الموارد البشرية' }}</p>
-        <h1>{{ i18n.lang() === 'en' ? 'HR requests' : 'طلبات الموارد البشرية' }}</h1>
-        <p>{{ i18n.lang() === 'en' ? 'Manage loans, missions, overtime, permissions, adjustments, allowances, certificates, and shift changes.' : 'إدارة السلف والمأموريات والعمل الإضافي والاستئذانات والتسويات والبدلات والشهادات وتغيير الورديات.' }}</p>
-      </div>
-      <button type="button" class="hrq-btn hrq-btn--primary" [disabled]="!hasCreatePermission()" (click)="openCreate()">
-        <span class="material-symbols-outlined" translate="no">add</span>
-        {{ i18n.lang() === 'en' ? 'New request' : 'طلب جديد' }}
-      </button>
-    </header>
+    <app-hr-page-header
+      [title]="'hrRequests.pageTitle' | translate"
+      [description]="'hrRequests.pageDescription' | translate"
+      [primaryLabel]="'hrRequests.newRequest' | translate"
+      [primaryDisabled]="!hasCreatePermission()"
+      (primaryClick)="openCreate()"
+    />
 
     @if (error()) {
-      <div class="hrq-banner hrq-banner--error">{{ error() }}</div>
+      <div class="hrq-banner hrq-banner--error" role="alert">{{ error() }}</div>
     }
 
-    <section class="surface-card hrq-filters">
-      <label>
-        <span>{{ i18n.lang() === 'en' ? 'Search' : 'بحث' }}</span>
+    <div class="hr-bento hr-bento--4">
+      <app-hr-bento-card
+        [label]="'hrRequests.kpiLoan' | translate"
+        [value]="loanCount()"
+        icon="payments"
+        variant="enterprise-loan"
+      />
+      <app-hr-bento-card
+        [label]="'hrRequests.kpiMission' | translate"
+        [value]="missionCount()"
+        icon="flight_takeoff"
+        variant="enterprise-mission"
+      />
+      <app-hr-bento-card
+        [label]="'hrRequests.kpiOvertime' | translate"
+        [value]="overtimeCount()"
+        icon="schedule"
+        variant="enterprise-overtime"
+      />
+      <app-hr-bento-card
+        [label]="'hrRequests.kpiPermission' | translate"
+        [value]="permissionCount()"
+        icon="logout"
+        variant="enterprise-permission"
+      />
+    </div>
+
+    <div class="hr-filter-panel">
+      <div class="hr-filter-panel__search">
+        <span class="hr-filter-panel__label">{{ i18n.lang() === 'en' ? 'Search' : 'بحث' }}</span>
         <div class="app-filter-search-wrap">
           <span class="material-symbols-outlined" translate="no">search</span>
           <input
@@ -28,117 +51,152 @@
             class="app-filter-control"
             [value]="search()"
             (input)="search.set($any($event.target).value)"
-            [placeholder]="i18n.lang() === 'en' ? 'Employee, title, reason...' : 'موظف، عنوان، سبب...'"
+            [placeholder]="'hrRequests.searchPlaceholder' | translate"
           />
         </div>
-      </label>
+      </div>
       <label>
-        <span>{{ i18n.lang() === 'en' ? 'Type' : 'نوع الطلب' }}</span>
+        <span class="hr-filter-panel__label">{{ 'hrRequests.colType' | translate }}</span>
         <select class="app-filter-control" [value]="typeFilter()" (change)="typeFilter.set($any($event.target).value)">
-          <option value="">{{ i18n.lang() === 'en' ? 'All types' : 'كل الأنواع' }}</option>
+          <option value="">{{ 'hrRequests.allTypes' | translate }}</option>
           @for (type of requestTypes; track type) {
             <option [value]="type">{{ typeLabel(type) }}</option>
           }
         </select>
       </label>
       <label>
-        <span>{{ i18n.lang() === 'en' ? 'Status' : 'الحالة' }}</span>
+        <span class="hr-filter-panel__label">{{ 'hrRequests.colStatus' | translate }}</span>
         <select class="app-filter-control" [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
-          <option value="">{{ i18n.lang() === 'en' ? 'All statuses' : 'كل الحالات' }}</option>
+          <option value="">{{ 'hrRequests.allStatuses' | translate }}</option>
           @for (status of statuses; track status) {
             <option [value]="status">{{ statusLabel(status) }}</option>
           }
         </select>
       </label>
       <label>
-        <span>{{ 'hrRequests.dateFrom' | translate }}</span>
+        <span class="hr-filter-panel__label">{{ 'hrRequests.dateFrom' | translate }}</span>
         <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" />
       </label>
       <label>
-        <span>{{ 'hrRequests.dateTo' | translate }}</span>
+        <span class="hr-filter-panel__label">{{ 'hrRequests.dateTo' | translate }}</span>
         <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" />
       </label>
-      <div class="hrq-filters__actions">
-        <button type="button" class="hrq-btn hrq-btn--secondary" [disabled]="loading()" (click)="applyFilters()">
-          {{ i18n.lang() === 'en' ? 'Apply' : 'تطبيق' }}
-        </button>
-        <button type="button" class="hrq-link-btn" [disabled]="loading()" (click)="clearFilters()">
-          {{ i18n.lang() === 'en' ? 'Clear' : 'مسح' }}
-        </button>
-      </div>
-    </section>
+      <button type="button" class="hr-btn hr-btn--secondary" [disabled]="loading()" (click)="applyFilters()">
+        {{ i18n.lang() === 'en' ? 'Apply' : 'تطبيق' }}
+      </button>
+      <button type="button" class="hr-btn hr-btn--outline" [disabled]="loading()" (click)="clearFilters()">
+        {{ i18n.lang() === 'en' ? 'Clear' : 'مسح' }}
+      </button>
+    </div>
 
-    <section class="surface-card hrq-table-card" [class.hrq-table-card--busy]="loading()">
-      <div class="hrq-table-scroll">
-        <table class="hrq-table">
+    <div class="hr-table-card" [class.hrq-table-card--busy]="loading()">
+      <div class="hr-table-card__header">
+        <h2>{{ 'hrRequests.tableTitle' | translate }}</h2>
+        <p class="hrq-table-card__meta">
+          {{ i18n.lang() === 'en' ? 'Pending' : 'بانتظار الموافقة' }}: <strong>{{ pendingCount() }}</strong>
+        </p>
+      </div>
+      <div class="hr-table-wrap">
+        <table class="hr-table">
           <thead>
             <tr>
-              <th>{{ i18n.lang() === 'en' ? 'Employee' : 'الموظف' }}</th>
-              <th>{{ i18n.lang() === 'en' ? 'Request type' : 'نوع الطلب' }}</th>
+              <th>{{ 'hrRequests.colEmployee' | translate }}</th>
+              <th>{{ 'hrRequests.colType' | translate }}</th>
               <th>{{ i18n.lang() === 'en' ? 'Title' : 'العنوان' }}</th>
-              <th>{{ i18n.lang() === 'en' ? 'Amount' : 'المبلغ' }}</th>
-              <th>{{ i18n.lang() === 'en' ? 'Status' : 'الحالة' }}</th>
+              <th class="text-center">{{ 'hrRequests.colAmount' | translate }}</th>
+              <th class="text-center">{{ 'hrRequests.colStatus' | translate }}</th>
               <th>{{ i18n.lang() === 'en' ? 'Created' : 'تاريخ الإنشاء' }}</th>
-              <th class="hrq-table__actions">{{ i18n.lang() === 'en' ? 'Actions' : 'الإجراءات' }}</th>
+              <th>{{ 'hrRequests.colActions' | translate }}</th>
             </tr>
           </thead>
           <tbody>
             @if (loading() && rows().length === 0) {
-              <tr><td colspan="7" class="hrq-empty">{{ i18n.lang() === 'en' ? 'Loading...' : 'جاري التحميل...' }}</td></tr>
+              <tr><td colspan="7">{{ 'hrRequests.loading' | translate }}</td></tr>
             }
             @if (!loading() && rows().length === 0) {
-              <tr><td colspan="7" class="hrq-empty">{{ i18n.lang() === 'en' ? 'No HR requests found.' : 'لا توجد طلبات موارد بشرية.' }}</td></tr>
+              <tr><td colspan="7" class="hrq-empty">{{ 'hrRequests.empty' | translate }}</td></tr>
             }
             @for (row of rows(); track row.publicId) {
               <tr>
                 <td>
                   <div class="hrq-employee">
-                    <span class="hrq-avatar">{{ initials(row) }}</span>
-                    <button type="button" class="hrq-name-btn" (click)="openDetails(row)">
-                      <strong>{{ displayName(row) }}</strong>
-                      <span>{{ row.employeeCode }}</span>
-                    </button>
+                    <span class="hr-employee-avatar">{{ initials(row) }}</span>
+                    <div>
+                      <button type="button" class="hrq-name-btn hr-employee-cell__name" (click)="openDetails(row)">
+                        {{ displayName(row) }}
+                      </button>
+                      <div class="hr-employee-cell__meta">{{ row.employeeCode }}</div>
+                    </div>
                   </div>
                 </td>
-                <td><strong>{{ typeLabel(row.requestType) }}</strong></td>
+                <td>
+                  <span [class]="requestTypeCellClass(row.requestType)">
+                    <span class="material-symbols-outlined" translate="no">{{ requestTypeIcon(row.requestType) }}</span>
+                    {{ typeLabel(row.requestType) }}
+                  </span>
+                </td>
                 <td>{{ row.title || '—' }}</td>
-                <td class="hrq-mono">{{ row.amount ?? '—' }}</td>
-                <td><span [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span></td>
-                <td class="hrq-mono">{{ formatDate(row.createdAt) }}</td>
-                <td class="hrq-table__actions">
-                  <button type="button" class="hrq-icon-btn" (click)="openDetails(row)" [disabled]="busyId() === row.publicId">
-                    <span class="material-symbols-outlined" translate="no">visibility</span>
-                  </button>
-                  <button type="button" class="hrq-icon-btn hrq-icon-btn--success" (click)="approve(row)" [disabled]="!canApproveAct(row)">
-                    <span class="material-symbols-outlined" translate="no">check_circle</span>
-                  </button>
-                  <button type="button" class="hrq-icon-btn hrq-icon-btn--danger" (click)="reject(row)" [disabled]="!canApproveAct(row)">
-                    <span class="material-symbols-outlined" translate="no">cancel</span>
-                  </button>
-                  <button type="button" class="hrq-icon-btn" (click)="cancel(row)" [disabled]="!canCancelAct(row)">
-                    <span class="material-symbols-outlined" translate="no">block</span>
-                  </button>
+                <td class="hr-mono text-center">{{ row.amount ?? '—' }}</td>
+                <td class="text-center">
+                  <span [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span>
+                </td>
+                <td class="hr-mono">{{ formatDate(row.createdAt) }}</td>
+                <td>
+                  <div class="hrq-actions">
+                    <button
+                      type="button"
+                      class="hr-icon-action"
+                      (click)="openDetails(row)"
+                      [disabled]="busyId() === row.publicId"
+                      [attr.aria-label]="i18n.lang() === 'en' ? 'View' : 'عرض'"
+                    >
+                      <span class="material-symbols-outlined" translate="no">visibility</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="hr-icon-action hr-icon-action--success"
+                      (click)="approve(row)"
+                      [disabled]="!canApproveAct(row)"
+                      [attr.aria-label]="'hrRequests.approve' | translate"
+                    >
+                      <span class="material-symbols-outlined" translate="no">check_circle</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="hr-icon-action hr-icon-action--danger"
+                      (click)="reject(row)"
+                      [disabled]="!canApproveAct(row)"
+                      [attr.aria-label]="i18n.lang() === 'en' ? 'Reject' : 'رفض'"
+                    >
+                      <span class="material-symbols-outlined" translate="no">cancel</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="hr-icon-action"
+                      (click)="cancel(row)"
+                      [disabled]="!canCancelAct(row)"
+                      [attr.aria-label]="i18n.lang() === 'en' ? 'Cancel' : 'إلغاء'"
+                    >
+                      <span class="material-symbols-outlined" translate="no">block</span>
+                    </button>
+                  </div>
                 </td>
               </tr>
             }
           </tbody>
         </table>
       </div>
-      <footer class="hrq-pagination">
-        <p>{{ pageSlice().from }} - {{ pageSlice().to }} / {{ totalCount() }}</p>
+      <footer class="app-pagination app-pagination--in-card">
+        <p class="hrq-pagination__summary">
+          {{ pageSlice().from }} - {{ pageSlice().to }} / {{ totalCount() }}
+        </p>
         <app-pagination-nav
-  [pageIndex]="pageIndex()"
-  [totalPages]="totalPages()"
-  [disabled]="loading() || totalCount() === 0"
-  (pageIndexChange)="goPage($event)"
-/>
+          [pageIndex]="pageIndex()"
+          [totalPages]="totalPages()"
+          [disabled]="loading() || totalCount() === 0"
+          (pageIndexChange)="goPage($event)"
+        />
       </footer>
-    </section>
-
-    <section class="hrq-stats">
-      <article class="surface-card"><span class="material-symbols-outlined" translate="no">pending_actions</span><p>{{ i18n.lang() === 'en' ? 'Pending' : 'بانتظار الموافقة' }}</p><strong>{{ pendingCount() }}</strong></article>
-      <article class="surface-card"><span class="material-symbols-outlined" translate="no">receipt_long</span><p>{{ i18n.lang() === 'en' ? 'Visible requests' : 'الطلبات المعروضة' }}</p><strong>{{ rows().length }}</strong></article>
-      <article class="surface-card"><span class="material-symbols-outlined" translate="no">payments</span><p>{{ i18n.lang() === 'en' ? 'Total amount' : 'إجمالي المبالغ' }}</p><strong>{{ totalAmount() }}</strong></article>
-    </section>
+    </div>
   }
 </div>

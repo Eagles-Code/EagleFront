@@ -6,6 +6,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, comput
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { HrBentoCardComponent } from '../design/hr-bento-card/hr-bento-card.component';
+import { HrPageHeaderComponent } from '../design/hr-page-header/hr-page-header.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Subject, finalize, switchMap } from 'rxjs';
@@ -31,7 +32,9 @@ import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input
   selector: 'app-hr-request-management',
   imports: [
     FormsModule,
-    TranslatePipe, HrBentoCardComponent,
+    TranslatePipe,
+    HrBentoCardComponent,
+    HrPageHeaderComponent,
     AppPaginationNavComponent,
     AppDateInputComponent,
   ],

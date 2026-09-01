@@ -9544,8 +9544,8 @@ export const AR_MESSAGES = {
     newRun: 'تشغيل راتب جديد',
   },
   hrRequests: {
-    pageTitle: 'ملخص طلبات الموظفين',
-    pageDescription: 'مراجعة ومعالجة الطلبات الإدارية الواردة',
+    pageTitle: 'طلبات الموارد البشرية',
+    pageDescription: 'إدارة السلف والمأموريات والعمل الإضافي والاستئذانات والتسويات والبدلات والشهادات وتغيير الورديات.',
     export: 'تصدير التقرير',
     newRequest: 'طلب جديد',
     kpiLoan: 'طلبات القروض',
@@ -21340,8 +21340,8 @@ export const EN_MESSAGES = {
     newRun: 'New payroll run',
   },
   hrRequests: {
-    pageTitle: 'Employee requests summary',
-    pageDescription: 'Review and process incoming HR requests',
+    pageTitle: 'HR requests',
+    pageDescription: 'Manage loans, missions, overtime, permissions, adjustments, allowances, certificates, and shift changes.',
     export: 'Export report',
     newRequest: 'New request',
     kpiLoan: 'Loan requests',

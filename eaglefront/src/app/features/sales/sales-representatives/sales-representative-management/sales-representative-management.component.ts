@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { DecimalFormatPipe } from '../../../../core/currency';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
@@ -17,7 +18,9 @@ import {
 
 @Component({
   selector: 'app-sales-representative-management',
-  imports: [TranslatePipe, DecimalPipe, FormsModule],
+  imports: [TranslatePipe, DecimalPipe, FormsModule,
+    DecimalFormatPipe,
+  ],
   templateUrl: './sales-representative-management.component.html',
   styleUrl: './sales-representative-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

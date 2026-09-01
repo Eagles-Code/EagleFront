@@ -36,6 +36,8 @@ import {
   formatAttendanceTime,
   parseAttendanceDateTime,
 } from '../attendance.util';
+import { FormsModule } from '@angular/forms';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 import {
   formatImportSummary,
   importSourceLabelKey,
@@ -56,7 +58,7 @@ export interface DeviceCodeLinkRow {
 
 @Component({
   selector: 'app-attendance-import-review',
-  imports: [TranslatePipe, RouterLink],
+  imports: [TranslatePipe, RouterLink, FormsModule, AppDateInputComponent],
   templateUrl: './attendance-import-review.component.html',
   styleUrls: ['./attendance-import-review.component.scss', '../design/hr-design-shared.scss'],
     host: { class: 'hr-theme--enterprise' },

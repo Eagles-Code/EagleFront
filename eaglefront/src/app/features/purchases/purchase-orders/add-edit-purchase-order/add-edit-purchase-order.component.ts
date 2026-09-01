@@ -1,3 +1,4 @@
+import { CurrencyAmountPipe } from '../../../../core/currency';
 import { createToastSuccessSignal, createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
@@ -10,7 +11,7 @@ import { ChangeDetectionStrategy,
   computed,
   inject,
   signal, effect } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators, type AbstractControl } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
@@ -22,6 +23,7 @@ import {
   forkJoin,
   map,
   of,
+  startWith,
   switchMap,
 } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -30,6 +32,7 @@ import { CostCentersService } from '../../../../core/accounting/cost-centers.ser
 import { CurrencyLookupService } from '../../../../core/currencies/currency-lookup.service';
 import { TaxRatesService } from '../../../../core/tax-rates/tax-rates.service';
 import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
+import { AppDateInputComponent } from '../../../../core/forms';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { BranchListItemDto } from '../../../../core/models/branch.model';
@@ -109,7 +112,9 @@ function newLocalLineId(): string {
 
 @Component({
   selector: 'app-add-edit-purchase-order',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, FormFieldFooterComponent],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, FormFieldFooterComponent, AppDateInputComponent,
+    CurrencyAmountPipe,
+  ],
   templateUrl: './add-edit-purchase-order.component.html',
   styleUrls: [
     '../../../inventory/inventory-transfers/_inventory-document-form.scss',
@@ -150,7 +155,8 @@ export class AddEditPurchaseOrderComponent {
   protected readonly saving = signal(false);
   protected readonly posting = signal(false);
   protected readonly uploadBusy = signal(false);
-  protected readonly addingLine = signal(false);  protected readonly isCreate = signal(true);
+  protected readonly addingLine = signal(false);
+  protected readonly isCreate = signal(true);
   protected readonly orderPublicId = signal<string | null>(null);
   protected readonly documentNo = signal('');
   protected readonly rowVersion = signal<string | null>(null);
@@ -265,6 +271,11 @@ export class AddEditPurchaseOrderComponent {
     notesAr: [''],
     notesEn: [''],
   });
+
+  protected readonly orderDateValue = toSignal(
+    this.form.controls.orderDate.valueChanges.pipe(startWith(this.form.controls.orderDate.value)),
+    { initialValue: this.form.controls.orderDate.value },
+  );
 
   protected readonly filteredProductSuggestions = computed(() => {
     const q = this.productSearch().trim();
@@ -427,7 +438,8 @@ export class AddEditPurchaseOrderComponent {
     input.value = '';
     if (!pid || !file || !this.canUploadAttachments()) return;
 
-    this.uploadBusy.set(true);    this.api
+    this.uploadBusy.set(true);
+    this.api
       .uploadAttachment(pid, file, file.name)
       .pipe(finalize(() => this.uploadBusy.set(false)))
       .subscribe({
@@ -626,7 +638,8 @@ export class AddEditPurchaseOrderComponent {
     }
 
     this.saving.set(true);
-    if (thenPost) this.posting.set(true);    const afterSave = (publicId: string) => {
+    if (thenPost) this.posting.set(true);
+    const afterSave = (publicId: string) => {
       this.isDirty.set(false);
       this.orderPublicId.set(publicId);
       if (thenPost) {
@@ -945,7 +958,8 @@ export class AddEditPurchaseOrderComponent {
   }
 
   private loadAndApplyPurchaseRequest(publicId: string): void {
-    this.loadingPurchaseRequest.set(true);    this.purchaseRequestsApi
+    this.loadingPurchaseRequest.set(true);
+    this.purchaseRequestsApi
       .getByPublicId(publicId)
       .pipe(finalize(() => this.loadingPurchaseRequest.set(false)))
       .subscribe({

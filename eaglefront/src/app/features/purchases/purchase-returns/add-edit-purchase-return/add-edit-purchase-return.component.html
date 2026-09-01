@@ -182,8 +182,8 @@
                             <span class="prf-muted">—</span>
                           }
                         </td>
-                        <td class="prf-table__num">{{ line.receivedQty | number: '1.2-2' }}</td>
-                        <td class="prf-table__num">{{ line.returnableQty | number: '1.2-2' }}</td>
+                        <td class="prf-table__num">{{ line.receivedQty | decimalFormat }}</td>
+                        <td class="prf-table__num">{{ line.returnableQty | decimalFormat }}</td>
                         <td class="prf-table__num">
                           <input
                             type="number"
@@ -196,8 +196,8 @@
                             (input)="onReturnQtyChange(line.id, $any($event.target).value)"
                           />
                         </td>
-                        <td class="prf-table__num">{{ line.unitCost | number: '1.2-2' }}</td>
-                        <td class="prf-table__num">{{ line.netLineTotal | number: '1.2-2' }}</td>
+                        <td class="prf-table__num">{{ line.unitCost | currencyAmountOnly }}</td>
+                        <td class="prf-table__num">{{ line.netLineTotal | currencyAmountOnly }}</td>
                       </tr>
                     }
                   </tbody>
@@ -216,23 +216,23 @@
             <div class="prf-totals">
               <div class="prf-totals__row">
                 <span>{{ 'purchaseReturnForm.subTotal' | translate }}</span>
-                <strong>{{ totals().subTotal | number: '1.2-2' }}</strong>
+                <strong>{{ totals().subTotal | currencyAmountOnly }}</strong>
               </div>
               <div class="prf-totals__row">
                 <span>{{ 'purchaseReturnForm.discount' | translate }}</span>
-                <strong>{{ totals().discountAmount | number: '1.2-2' }}</strong>
+                <strong>{{ totals().discountAmount | currencyAmountOnly }}</strong>
               </div>
               <div class="prf-totals__row">
                 <span>{{ 'purchaseReturnForm.tax' | translate }}</span>
-                <strong>{{ totals().taxAmount | number: '1.2-2' }}</strong>
+                <strong>{{ totals().taxAmount | currencyAmountOnly }}</strong>
               </div>
               <div class="prf-totals__row">
                 <span>{{ 'purchaseReturnForm.netTotal' | translate }}</span>
-                <strong>{{ totals().netTotal | number: '1.2-2' }}</strong>
+                <strong>{{ totals().netTotal | currencyAmountOnly }}</strong>
               </div>
               <div class="prf-totals__row prf-totals__row--hero">
                 <span>{{ 'purchaseReturnForm.refundTotal' | translate }}</span>
-                <strong>{{ totals().refundAmount | number: '1.2-2' }} {{ currencyCode() }}</strong>
+                <strong>{{ totals().refundAmount | currencyAmount:currencyCode() }}</strong>
               </div>
               @if (!isCashSettlement()) {
                 <p class="prf-credit-note">{{ 'purchaseReturnForm.creditRefundNote' | translate }}</p>

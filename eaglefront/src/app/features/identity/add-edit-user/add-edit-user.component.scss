@@ -86,29 +86,7 @@
 }
 
 .aeu-branch-search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
   max-width: min(100%, 22rem);
-  padding-inline: var(--space-sm);
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-lowest);
-}
-
-.aeu-branch-search .material-symbols-outlined {
-  color: var(--color-on-surface-variant);
-  font-size: 1.25rem;
-}
-
-.aeu-branch-search__input {
-  flex: 1;
-  min-width: 0;
-  min-height: 2.5rem;
-  border: none;
-  background: transparent;
-  color: var(--color-on-surface);
-  font: var(--font-body-md);
 }
 
 .aeu-page-btn:disabled {

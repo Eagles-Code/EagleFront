@@ -31,6 +31,8 @@ import type { BranchLookupItem } from '../../../core/models/branch-lookup.model'
 import type { WarehouseLookupItem } from '../../../core/models/warehouse.model';
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 import { resolveTeardownOrderError } from '../../../core/mro/teardown-order-error.util';
+import { FormsModule } from '@angular/forms';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 import {
   formatTeardownDate,
   teardownOrderReasonLabel,
@@ -40,7 +42,7 @@ import {
 
 @Component({
   selector: 'app-teardown-order-management',
-  imports: [TranslatePipe, RouterLink,
+  imports: [TranslatePipe, RouterLink, FormsModule, AppDateInputComponent,
     AppPaginationNavComponent,
   ],
   templateUrl: './teardown-order-management.component.html',

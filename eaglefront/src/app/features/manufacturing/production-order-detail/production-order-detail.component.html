@@ -287,7 +287,7 @@
                     @for (row of byProducts(); track row.publicId) {
                       <tr [class.mpod-row--editing]="editingByProductId() === row.publicId">
                         <td>{{ componentName(row) }}</td>
-                        <td class="mpod-mono">{{ row.plannedQty | number: '1.2-2' }}</td>
+                        <td class="mpod-mono">{{ row.plannedQty | decimalFormat }}</td>
                         <td>{{ row.unitCode || '—' }}</td>
                         <td>
                           <span class="mpod-cost-share" [class.mpod-cost-share--zero]="row.costSharePercentage <= 0">
@@ -388,7 +388,7 @@
               <span class="material-symbols-outlined" translate="no">monitoring</span>
               <div>
                 <span>{{ 'manufacturingProductionOrderDetail.totalCostRecoveryRatio' | translate }}</span>
-                <strong>{{ totalCostSharePercent() | number: '1.2-2' }}%</strong>
+                <strong>{{ totalCostSharePercent() | currencyAmountOnly }}%</strong>
               </div>
             </article>
           </div>
@@ -558,9 +558,9 @@
               <section class="surface-card mpod-trace-movements">
                 <div class="mpod-trace-movements__head">
                   <h4>{{ 'manufacturingProductionOrderDetail.traceMovementTitle' | translate }}</h4>
-                  <label class="mpod-trace-filter">
-                    <span>{{ 'manufacturingProductionOrderDetail.traceFilterStatus' | translate }}</span>
-                    <select [value]="traceMovementFilter()" (change)="setTraceMovementFilter($any($event.target).value)">
+                  <label class="mpod-field">
+                    <span class="mpod-field__label">{{ 'manufacturingProductionOrderDetail.traceFilterStatus' | translate }}</span>
+                    <select class="app-filter-control" [value]="traceMovementFilter()" (change)="setTraceMovementFilter($any($event.target).value)">
                       <option value="all">{{ 'manufacturingProductionOrderDetail.traceFilterAll' | translate }}</option>
                       <option value="completed">{{ 'manufacturingProductionOrderDetail.traceStatusCompleted' | translate }}</option>
                       <option value="pending">{{ 'manufacturingProductionOrderDetail.traceStatusPending' | translate }}</option>

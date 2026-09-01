@@ -151,16 +151,6 @@
   color: var(--color-on-surface-variant);
 }
 
-.am-select {
-  min-height: 2.5rem;
-  padding-inline: var(--space-sm);
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  font: var(--font-body-md);
-  color: var(--color-on-surface);
-}
-
 .am-icon-btn {
   display: inline-grid;
   place-items: center;

@@ -1,3 +1,4 @@
+import { FormsModule } from '@angular/forms';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { ToastService } from '../../../core/ui/toast.service';
@@ -28,6 +29,8 @@ import {
   authHasProductionOrderViewPermission,
 } from '../../../core/manufacturing/production-order-permissions';
 import { ProductionOrdersService } from '../../../core/manufacturing/production-orders.service';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
+import { normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
 import {
   canReceiveProduction,
   formatProductionOrderDate,
@@ -42,8 +45,11 @@ type ReceivableStatusFilter =
 
 @Component({
   selector: 'app-production-receipt-hub',
-  imports: [TranslatePipe, DecimalPipe,
+  imports: [
+    FormsModule,
+    TranslatePipe, DecimalPipe,
     AppPaginationNavComponent,
+    AppDateInputComponent,
   ],
   templateUrl: './production-receipt-hub.component.html',
   styleUrl: './production-receipt-hub.component.scss',
@@ -67,6 +73,10 @@ export class ProductionReceiptHubComponent {
 
   protected readonly searchInput = signal('');
   protected readonly searchQuery = signal('');
+  protected readonly draftFromDate = signal('');
+  protected readonly draftToDate = signal('');
+  protected readonly appliedFromDate = signal('');
+  protected readonly appliedToDate = signal('');
   protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
@@ -113,6 +123,8 @@ export class ProductionReceiptHubComponent {
               pageSize: this.pageSize,
               search: this.searchQuery() || null,
               status: this.statusFilter(),
+              fromDate: this.appliedFromDate().trim() || null,
+              toDate: this.appliedToDate().trim() || null,
             })
             .pipe(finalize(() => this.loading.set(false)));
         }),
@@ -174,6 +186,26 @@ export class ProductionReceiptHubComponent {
 
   protected refresh(): void {
     this.listRequest.next();
+  }
+
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
+  protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
+this.appliedFromDate.set(this.draftFromDate());
+    this.appliedToDate.set(this.draftToDate());
+    this.pageIndex.set(0);
+    this.refresh();
   }
 
   protected goToPage(page: number): void {

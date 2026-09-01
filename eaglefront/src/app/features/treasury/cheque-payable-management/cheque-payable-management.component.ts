@@ -10,7 +10,7 @@ import { ChangeDetectionStrategy,
   inject,
   signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { EMPTY, Subject } from 'rxjs';
 import { finalize, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -23,6 +23,8 @@ import {
   authHasChequePermission,
 } from '../../../core/treasury/cheques-permissions';
 import { ChequesService } from '../../../core/treasury/cheques.service';
+import { dateRangeToUtc, normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 import type { BankAccountLedgerLookupDto } from '../../../core/models/ledger-dimension.model';
 import { formatMoney } from '../../partners/partner.util';
 import {
@@ -35,8 +37,10 @@ import {
 
 @Component({
   selector: 'app-cheque-payable-management',
-  imports: [TranslatePipe, ReactiveFormsModule,
+  imports: [
+    TranslatePipe, FormsModule, ReactiveFormsModule,
     AppPaginationNavComponent,
+    AppDateInputComponent,
   ],
   templateUrl: './cheque-payable-management.component.html',
   styleUrl: './cheque-management.component.scss',
@@ -60,7 +64,12 @@ export class ChequePayableManagementComponent {
 
   protected readonly pageSize = 10;
   protected readonly pageIndex = signal(0);
-  protected readonly loading = signal(false);  protected readonly rows = signal<ChequeListItemDto[]>([]);
+  protected readonly draftFromDate = signal('');
+  protected readonly draftToDate = signal('');
+  protected readonly appliedFromDate = signal('');
+  protected readonly appliedToDate = signal('');
+  protected readonly loading = signal(false);
+  protected readonly rows = signal<ChequeListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly banks = signal<BankAccountLedgerLookupDto[]>([]);
@@ -101,11 +110,14 @@ export class ChequePayableManagementComponent {
             return EMPTY;
           }
           this.loading.set(true);
+          const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
           return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,
               direction: NoteInstrumentDirection.Payable,
+              fromUtc,
+              toUtc,
             })
             .pipe(finalize(() => this.loading.set(false)));
         }),
@@ -162,7 +174,28 @@ export class ChequePayableManagementComponent {
   }
 
   protected refresh(): void {
-    this.pageIndex.set(0);    this.listRequest.next();
+    this.pageIndex.set(0);
+    this.listRequest.next();
+  }
+
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
+  protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
+    this.appliedFromDate.set(this.draftFromDate());
+    this.appliedToDate.set(this.draftToDate());
+    this.pageIndex.set(0);
+    this.listRequest.next();
   }
 
   protected goPage(p: number): void {

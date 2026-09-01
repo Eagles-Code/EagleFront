@@ -61,7 +61,7 @@
           <p class="sqm-stat-card__label">{{
             (hasActiveFilters() ? 'salesQuotationManagement.statFilteredValue' : 'salesQuotationManagement.statTotalValue') | translate
           }}</p>
-          <p class="sqm-stat-card__value">{{ summary()?.totalValue ?? 0 | number: '1.2-2' }}</p>
+          <p class="sqm-stat-card__value">{{ summary()?.totalValue ?? 0 | currencyAmountOnly }}</p>
         </div>
       </article>
     </section>
@@ -80,10 +80,10 @@
             </button>
           }
         </div>
-        <div class="sqm-table-toolbar__filters">
-          <span class="sqm-filters__label">{{ 'salesQuotationManagement.filterBy' | translate }}</span>
+        <div class="app-filter-bar">
+          <span class="app-filter-bar__label">{{ 'salesQuotationManagement.filterBy' | translate }}</span>
           <select
-            class="sqm-select"
+            class="app-filter-control"
             [value]="draftBranchId()"
             (change)="draftBranchId.set($any($event.target).value)"
           >
@@ -92,23 +92,11 @@
               <option [value]="b.publicId">{{ branchLabel(b) }}</option>
             }
           </select>
-          <input
-            type="date"
-            class="sqm-input"
-            [value]="draftFromDate()"
-            (change)="draftFromDate.set($any($event.target).value)"
-            [attr.aria-label]="'salesQuotationManagement.dateFrom' | translate"
-          />
-          <input
-            type="date"
-            class="sqm-input"
-            [value]="draftToDate()"
-            (change)="draftToDate.set($any($event.target).value)"
-            [attr.aria-label]="'salesQuotationManagement.dateTo' | translate"
-          />
+          <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" [attr.aria-label]="'salesQuotationManagement.dateFrom' | translate" />
+          <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" [attr.aria-label]="'salesQuotationManagement.dateTo' | translate" />
           <input
             type="search"
-            class="sqm-input sqm-input--search"
+            class="app-filter-control"
             [value]="draftSearch()"
             (input)="draftSearch.set($any($event.target).value)"
             [attr.placeholder]="'salesQuotationManagement.searchPlaceholder' | translate"
@@ -149,7 +137,7 @@
                     </div>
                   </td>
                   <td>{{ formatDate(row.validUntil) }}</td>
-                  <td>{{ row.netTotal | number: '1.2-2' }} {{ row.currencyCode }}</td>
+                  <td>{{ row.netTotal | currencyAmount:row.currencyCode }}</td>
                   <td>
                     <span class="sqm-badge" [class]="displayStatusClass(row)">{{ displayStatusLabel(row) }}</span>
                   </td>

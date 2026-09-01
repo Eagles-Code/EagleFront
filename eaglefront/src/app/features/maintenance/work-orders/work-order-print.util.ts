@@ -1,5 +1,10 @@
 import type { I18nService } from '../../../core/i18n/i18n.service';
 import type { LocaleId } from '../../../core/i18n/locale.util';
+import {
+  formatPrintCellAmount,
+  formatPrintTotalAmount,
+  type PrintMoneyOptions,
+} from '../../../core/currency/money-format.util';
 import type { MaintenanceWorkOrderDetailDto } from '../../../core/maintenance/maintenance-work-order.model';
 import { mapTabularReportToDocument } from '../../../core/print-export/mappers/tabular-report.mapper';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
@@ -59,10 +64,14 @@ function buildPartsSupplementaryHtml(
   detail: MaintenanceWorkOrderDetailDto,
   i18n: I18nService,
   lang: LocaleId,
+  moneyOptions?: PrintMoneyOptions,
 ): string {
   if (detail.parts.length === 0) {
     return '';
   }
+
+  const fmtCell = (value: number) => formatPrintCellAmount(value, lang, moneyOptions);
+  const fmtTotal = (value: number) => formatPrintTotalAmount(value, detail.currencyCode, lang, moneyOptions);
 
   const sectionTitle = i18n.translate('maintenanceWorkOrderDetail.printSectionParts');
   const hasAnySerial = detail.parts.some((line) => (line.serialNumbers?.length ?? 0) > 0);
@@ -94,14 +103,14 @@ function buildPartsSupplementaryHtml(
             lang === 'en' ? line.productNameEn : line.productNameAr,
             line.serialNumbers?.join(' · ') || '—',
             String(line.qty),
-            line.unitPrice.toFixed(2),
-            line.lineTotal.toFixed(2),
+            fmtCell(line.unitPrice),
+            fmtCell(line.lineTotal),
           ]
         : [
             lang === 'en' ? line.productNameEn : line.productNameAr,
             String(line.qty),
-            line.unitPrice.toFixed(2),
-            line.lineTotal.toFixed(2),
+            fmtCell(line.unitPrice),
+            fmtCell(line.lineTotal),
           ];
       const tds = cells
         .map((value, colIndex) => {
@@ -114,7 +123,7 @@ function buildPartsSupplementaryHtml(
     .join('');
 
   const subtotalLabel = i18n.translate('maintenanceWorkOrderDetail.partsSubTotal');
-  const subtotalValue = `${detail.partsSubTotal.toFixed(2)} ${detail.currencyCode}`;
+  const subtotalValue = fmtTotal(detail.partsSubTotal);
 
   return `
 <div class="print-supplementary-section">
@@ -132,6 +141,7 @@ function buildPartsSupplementaryHtml(
 export function buildMaintenanceWorkOrderPrintDocument(
   detail: MaintenanceWorkOrderDetailDto,
   i18n: I18nService,
+  moneyOptions?: PrintMoneyOptions,
 ): PrintDocumentRequest {
   const lang = i18n.lang() as LocaleId;
   const deviceRows = buildDeviceInfoRows(detail, i18n, lang);
@@ -160,6 +170,6 @@ export function buildMaintenanceWorkOrderPrintDocument(
       locale: lang,
       documentKind: 'maintenance-work-order',
     }),
-    supplementaryHtml: buildPartsSupplementaryHtml(detail, i18n, lang) || null,
+    supplementaryHtml: buildPartsSupplementaryHtml(detail, i18n, lang, moneyOptions) || null,
   };
 }

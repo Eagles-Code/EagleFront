@@ -19,6 +19,8 @@ export interface FixedAssetsListQuery {
   assetCategoryPublicId?: string | null;
   costCenterPublicId?: string | null;
   status?: FixedAssetStatusValue | null;
+  fromUtc?: string | null;
+  toUtc?: string | null;
 }
 
 export interface FixedAssetListItemDto {

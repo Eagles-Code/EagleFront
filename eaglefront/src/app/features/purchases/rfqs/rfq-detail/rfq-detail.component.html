@@ -72,7 +72,7 @@
                     {{ productName(item) }}
                     <div class="grn-muted">{{ item.productCode }}</div>
                   </td>
-                  <td>{{ item.qty | number: '1.2-2' }}</td>
+                  <td>{{ item.qty | decimalFormat }}</td>
                 </tr>
               }
             </tbody>
@@ -99,7 +99,7 @@
                 @for (q of d.quotations; track q.publicId) {
                   <tr [class.rfq-winner]="q.isWinner">
                     <td>{{ supplierName(q) }}</td>
-                    <td>{{ q.totalNet | number: '1.2-2' }}</td>
+                    <td>{{ q.totalNet | decimalFormat }}</td>
                     <td>{{ q.leadTimeDays ?? '—' }}</td>
                     <td>
                       @if (canSelectWinner() && !q.isWinner) {

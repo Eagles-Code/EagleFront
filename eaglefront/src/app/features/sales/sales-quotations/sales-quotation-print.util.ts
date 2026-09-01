@@ -1,6 +1,11 @@
 import type { I18nService } from '../../../core/i18n/i18n.service';
 import type { LocaleId } from '../../../core/i18n/locale.util';
 import type { ProductsService } from '../../../core/products/products.service';
+import {
+  formatPrintCellAmount,
+  formatPrintTotalAmount,
+  type PrintMoneyOptions,
+} from '../../../core/currency/money-format.util';
 import { mapTabularReportToDocument } from '../../../core/print-export/mappers/tabular-report.mapper';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
 import type { SalesQuotationDetailDto } from '../../../core/sales/sales-quotation.model';
@@ -42,8 +47,11 @@ export function buildSalesQuotationPrintDocument(
   detail: SalesQuotationDetailDto,
   i18n: I18nService,
   context: SalesQuotationPrintContext = {},
+  moneyOptions?: PrintMoneyOptions,
 ): PrintDocumentRequest {
   const lang = i18n.lang() as LocaleId;
+  const fmtCell = (value: number) => formatPrintCellAmount(value, lang, moneyOptions);
+  const fmtTotal = (value: number) => formatPrintTotalAmount(value, detail.currencyCode, lang, moneyOptions);
   const branchName = lang === 'en' ? detail.branchNameEn : detail.branchNameAr;
   const warehouseName = lang === 'en' ? detail.warehouseNameEn : detail.warehouseNameAr;
   const customerName = (lang === 'en' ? detail.customerNameEn : detail.customerNameAr) || '—';
@@ -104,16 +112,16 @@ export function buildSalesQuotationPrintDocument(
             String(index + 1).padStart(2, '0'),
             logo ?? '—',
             lineProductName(line, lang),
-            line.unitPrice.toFixed(2),
+            fmtCell(line.unitPrice),
             String(line.qty),
-            line.netLineTotal.toFixed(2),
+            fmtCell(line.netLineTotal),
           ],
         };
       }),
       totals: [
         {
           label: i18n.translate('salesQuotationForm.netTotal'),
-          value: `${detail.netTotal.toFixed(2)} ${detail.currencyCode}`,
+          value: fmtTotal(detail.netTotal),
           emphasize: true,
         },
       ],

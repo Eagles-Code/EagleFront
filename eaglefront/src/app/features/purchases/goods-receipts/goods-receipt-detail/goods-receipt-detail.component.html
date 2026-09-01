@@ -79,9 +79,9 @@
                       <div class="grn-muted">{{ line.productCode }}</div>
                     </td>
                     <td>{{ i18n.lang() === 'en' ? line.unitNameEn : line.unitNameAr }}</td>
-                    <td>{{ line.qty | number: '1.2-2' }}</td>
-                    <td>{{ line.pendingInvoiceQty | number: '1.2-2' }}</td>
-                    <td>{{ line.lineCost | number: '1.2-2' }}</td>
+                    <td>{{ line.qty | decimalFormat }}</td>
+                    <td>{{ line.pendingInvoiceQty | decimalFormat }}</td>
+                    <td>{{ line.lineCost | currencyAmountOnly }}</td>
                   </tr>
                 }
               </tbody>

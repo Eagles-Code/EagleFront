@@ -52,6 +52,8 @@ export const AR_FIXED_ASSETS_MESSAGES = {
       acquisitionCost: 'تكلفة الاقتناء',
       bookValue: 'القيمة الدفترية',
       accumulatedDepreciation: 'مجمع الإهلاك',
+      dateFrom: 'من تاريخ',
+      dateTo: 'إلى تاريخ',
       actions: 'إجراءات',
     },
     categoryManagement: {
@@ -458,6 +460,8 @@ export const EN_FIXED_ASSETS_MESSAGES = {
       acquisitionCost: 'Acquisition cost',
       bookValue: 'Book value',
       accumulatedDepreciation: 'Accumulated depreciation',
+      dateFrom: 'From date',
+      dateTo: 'To date',
       actions: 'Actions',
     },
     categoryManagement: {

@@ -28,11 +28,11 @@
         <div class="msd-filters__grid">
           <label class="msd-field">
             <span class="msd-field__label">{{ 'inventoryMrpShortageDashboard.filterSearchLabel' | translate }}</span>
-            <div class="msd-field__control-wrap">
+            <div class="app-filter-search-wrap">
               <span class="material-symbols-outlined msd-field__icon" translate="no">search</span>
               <input
                 type="search"
-                class="msd-field__input"
+                class="app-filter-control"
                 [value]="searchInput()"
                 (input)="onSearchInput($any($event.target).value)"
                 [attr.placeholder]="'inventoryMrpShortageDashboard.filterSearchPlaceholder' | translate"
@@ -43,7 +43,7 @@
           <label class="msd-field">
             <span class="msd-field__label">{{ 'inventoryMrpShortageDashboard.filterWarehouseLabel' | translate }}</span>
             <select
-              class="msd-select"
+              class="app-filter-control"
               [value]="warehouseFilter()"
               (change)="onWarehouseChange($any($event.target).value)"
             >
@@ -59,7 +59,7 @@
           <label class="msd-field">
             <span class="msd-field__label">{{ 'inventoryMrpShortageDashboard.filterStatusLabel' | translate }}</span>
             <select
-              class="msd-select"
+              class="app-filter-control"
               [value]="shortageStatusFilter()"
               (change)="onShortageStatusChange($any($event.target).value)"
             >

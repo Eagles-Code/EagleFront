@@ -147,14 +147,16 @@
           {{ 'userDetails.branchesTitle' | translate }}
         </h2>
         <label class="ud-branch-search">
-          <span class="material-symbols-outlined" translate="no">search</span>
-          <input
-            type="search"
-            class="ud-branch-search__input"
-            [value]="branchSearch()"
-            (input)="onBranchSearch($any($event.target).value)"
-            [attr.placeholder]="'userDetails.branchFilterPlaceholder' | translate"
-          />
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined" translate="no">search</span>
+            <input
+              type="search"
+              class="app-filter-control"
+              [value]="branchSearch()"
+              (input)="onBranchSearch($any($event.target).value)"
+              [attr.placeholder]="'userDetails.branchFilterPlaceholder' | translate"
+            />
+          </div>
         </label>
       </div>
       <p class="identity-card__hint">{{ 'userDetails.branchesApiHint' | translate }}</p>

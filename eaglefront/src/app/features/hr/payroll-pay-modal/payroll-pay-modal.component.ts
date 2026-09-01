@@ -13,6 +13,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { AppDateInputComponent } from '../../../core/forms';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { PayrollRunsService } from '../../../core/hr/payroll-runs.service';
 import { BankAccountsLookupService } from '../../../core/treasury/bank-accounts-lookup.service';
@@ -25,7 +26,7 @@ import { resolvePayrollError, todayInputDateValue } from '../payroll.util';
 
 @Component({
   selector: 'app-payroll-pay-modal',
-  imports: [ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent],
+  imports: [ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent, AppDateInputComponent],
   templateUrl: './payroll-pay-modal.component.html',
   styleUrls: ['../payroll-shared.scss'],
   host: { class: 'hr-theme--payroll' },

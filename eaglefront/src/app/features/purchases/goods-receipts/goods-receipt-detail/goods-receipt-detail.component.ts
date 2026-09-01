@@ -1,4 +1,6 @@
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { CurrencyAmountOnlyPipe } from '../../../../core/currency';
+import { DecimalFormatPipe } from '../../../../core/currency';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
@@ -19,7 +21,11 @@ import { DocumentStatus } from '../../../../core/purchases/purchase-order.model'
 
 @Component({
   selector: 'app-goods-receipt-detail',
-  imports: [TranslatePipe, DecimalPipe, RouterLink],
+  imports: [TranslatePipe, DecimalPipe, RouterLink,
+    DecimalFormatPipe,
+  
+    CurrencyAmountOnlyPipe,
+  ],
   templateUrl: './goods-receipt-detail.component.html',
   styleUrl: './goods-receipt-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

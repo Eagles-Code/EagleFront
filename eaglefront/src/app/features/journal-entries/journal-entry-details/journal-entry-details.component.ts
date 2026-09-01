@@ -1,3 +1,4 @@
+import { CurrencyAmountOnlyPipe } from '../../../core/currency';
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
@@ -23,6 +24,7 @@ import { PartnersForJournalService } from '../../../core/partners/partners-for-j
 import { BankAccountsLookupService } from '../../../core/treasury/bank-accounts-lookup.service';
 import { SafesLookupService } from '../../../core/treasury/safes-lookup.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
 import { mapTabularReportToDocument } from '../../../core/print-export/mappers/tabular-report.mapper';
 import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintColumnDefinition, PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
@@ -57,7 +59,9 @@ import {
 
 @Component({
   selector: 'app-journal-entry-details',
-  imports: [DecimalPipe, RouterLink, TranslatePipe, PrintExportToolbarComponent],
+  imports: [DecimalPipe, RouterLink, TranslatePipe, PrintExportToolbarComponent,
+    CurrencyAmountOnlyPipe,
+  ],
   templateUrl: './journal-entry-details.component.html',
   styleUrl: './journal-entry-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,6 +80,7 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly currencyFormat = inject(CurrencyFormatService);
 
   protected override readonly resourceCode = 'accounting.journal';
 
@@ -88,7 +93,8 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
   protected readonly JournalEntryPurpose = JournalEntryPurpose;
   protected readonly canReverseJournalEntry = canReverseJournalEntry;
   protected readonly loading = signal(true);
-  protected readonly busy = signal(false);  protected readonly entry = signal<JournalEntryDetailDto | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly entry = signal<JournalEntryDetailDto | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly costCenters = signal<CostCenterLookupDto[]>([]);
   protected readonly currencies = signal<CodeLookupItem[]>([]);
@@ -400,7 +406,7 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
       if (flags.bank) {
         cells.push(this.lineBank(line));
       }
-      cells.push(line.debit.toFixed(2), line.credit.toFixed(2));
+      cells.push(this.currencyFormat.formatAmount(line.debit), this.currencyFormat.formatAmount(line.credit));
       return { cells };
     });
     const balancedNote = this.isBalanced()
@@ -412,8 +418,8 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
       columns,
       rows,
       totals: [
-        { label: this.i18n.translate('journalEntryDetails.totalDebit'), value: this.totalDebit().toFixed(2) },
-        { label: this.i18n.translate('journalEntryDetails.totalCredit'), value: `${this.totalCredit().toFixed(2)}${balancedNote}` },
+        { label: this.i18n.translate('journalEntryDetails.totalDebit'), value: this.currencyFormat.formatAmount(this.totalDebit()) },
+        { label: this.i18n.translate('journalEntryDetails.totalCredit'), value: `${this.currencyFormat.formatAmount(this.totalCredit())}${balancedNote}` },
       ],
       locale: this.lang() as 'ar' | 'en',
     });
@@ -455,7 +461,8 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
     if (!confirm(this.i18n.translate('journalEntryDetails.confirmReverse'))) {
       return;
     }
-    this.busy.set(true);    this.journalApi
+    this.busy.set(true);
+    this.journalApi
       .reverse(detail.publicId, toApiDateTime(todayInputDateValue()))
       .pipe(
         catchError((err) => {
@@ -506,7 +513,8 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);    this.journalApi
+    this.loading.set(true);
+    this.journalApi
       .getByPublicId(publicId)
       .pipe(
         catchError((err) => {
@@ -526,7 +534,8 @@ export class JournalEntryDetailsComponent extends BaseReportComponent {
   }
 
   private runAction(action: () => ReturnType<JournalEntriesService['post']>, onSuccess: () => void): void {
-    this.busy.set(true);    action()
+    this.busy.set(true);
+    action()
       .pipe(
         map(() => true),
         catchError((err) => {

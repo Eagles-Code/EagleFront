@@ -80,6 +80,8 @@ export interface StockRequestsListQuery {
   warehousePublicId?: string | null;
   status?: StockRequestStatusValue | null;
   linkableOnly?: boolean;
+  fromUtc?: string | null;
+  toUtc?: string | null;
 }
 
 export type StockRequestsSummaryQuery = Omit<

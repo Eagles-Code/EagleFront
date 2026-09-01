@@ -11,11 +11,11 @@
       <div class="ibm-filters__grid">
         <label class="ibm-field ibm-field--search">
           <span class="ibm-field__label">{{ 'inventoryBalanceManagement.filterSearchLabel' | translate }}</span>
-          <div class="ibm-field__control-wrap">
+          <div class="app-filter-search-wrap">
             <span class="material-symbols-outlined ibm-field__icon" translate="no">search</span>
             <input
               type="search"
-              class="ibm-field__input"
+              class="app-filter-control"
               [value]="draftProductSearch()"
               (input)="onDraftProductSearchInput($any($event.target).value)"
               (focus)="productPickerOpen.set(true)"
@@ -54,7 +54,7 @@
         <label class="ibm-field">
           <span class="ibm-field__label">{{ 'inventoryBalanceManagement.filterWarehouseLabel' | translate }}</span>
           <select
-            class="ibm-select"
+            class="app-filter-control"
             [value]="draftWarehouseId()"
             (change)="onDraftWarehouseChange($any($event.target).value)"
             [attr.aria-label]="'inventoryBalanceManagement.filterWarehouseLabel' | translate"

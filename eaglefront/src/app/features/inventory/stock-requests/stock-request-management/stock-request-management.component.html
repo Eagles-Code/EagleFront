@@ -61,10 +61,10 @@
 
     <section class="itm-table-panel">
       <div class="itm-table-toolbar">
-        <div class="itm-table-toolbar__filters">
-          <span class="itm-filters__label">{{ 'stockRequestManagement.filterBy' | translate }}</span>
+        <div class="app-filter-bar">
+          <span class="app-filter-bar__label">{{ 'stockRequestManagement.filterBy' | translate }}</span>
           <select
-            class="itm-select"
+            class="app-filter-control"
             [value]="draftWarehouseId()"
             (change)="draftWarehouseId.set($any($event.target).value)"
           >
@@ -74,7 +74,7 @@
             }
           </select>
           <select
-            class="itm-select"
+            class="app-filter-control"
             [value]="draftStatus()"
             (change)="draftStatus.set($any($event.target).value)"
           >
@@ -88,6 +88,8 @@
               statusLabel(StockRequestStatus.TransferCreated)
             }}</option>
           </select>
+          <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" [attr.aria-label]="'stockRequestManagement.dateFrom' | translate" />
+          <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" [attr.aria-label]="'stockRequestManagement.dateTo' | translate" />
           <button type="button" class="itm-btn itm-btn--primary itm-btn--compact" (click)="applyFilters()">
             {{ 'stockRequestManagement.applyFilters' | translate }}
           </button>

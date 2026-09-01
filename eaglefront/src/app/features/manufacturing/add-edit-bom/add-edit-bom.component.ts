@@ -10,17 +10,19 @@ import { ChangeDetectionStrategy,
   computed,
   inject,
   signal, effect } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
-import { catchError, finalize, switchMap } from 'rxjs/operators';
+import {catchError, finalize, switchMap, startWith } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
+import { AppDateInputComponent } from '../../../core/forms';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { revealFormValidationErrors } from '../../../core/forms/reveal-form-validation.util';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type {
   BomCloneState,
@@ -89,7 +91,9 @@ function newLocalId(): string {
 
 @Component({
   selector: 'app-add-edit-bom',
-  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, DecimalPipe],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, DecimalPipe,
+    AppDateInputComponent,
+  ],
   templateUrl: './add-edit-bom.component.html',
   styleUrl: './add-edit-bom.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -103,6 +107,7 @@ export class AddEditBomComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
   protected readonly i18n = inject(I18nService);
+  private readonly currencyFormat = inject(CurrencyFormatService);
   private readonly auth = inject(AuthService);
   private readonly bomsApi = inject(BomsService);
   private readonly productsApi = inject(ProductsService);
@@ -165,6 +170,11 @@ export class AddEditBomComponent {
     effectiveTo: [''],
     isActive: [true],
   });
+
+  protected readonly effectiveFromValue = toSignal(
+    this.form.controls.effectiveFrom.valueChanges.pipe(startWith(this.form.controls.effectiveFrom.value)),
+    { initialValue: this.form.controls.effectiveFrom.value },
+  );
 
   protected readonly isReadOnly = computed(() => {
     const d = this.detail();
@@ -675,7 +685,7 @@ export class AddEditBomComponent {
   }
 
   protected formatMoney(value: number): string {
-    return `${value.toFixed(2)} ${this.i18n.translate('manufacturingBomForm.currencySuffix')}`;
+    return this.currencyFormat.format(value);
   }
 
   private bootstrap(): void {

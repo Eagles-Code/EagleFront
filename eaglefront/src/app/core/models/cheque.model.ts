@@ -49,6 +49,8 @@ export interface ChequesListQuery {
   pageSize: number;
   direction?: NoteInstrumentDirectionValue | null;
   status?: NoteInstrumentStatusValue | null;
+  fromUtc?: string | null;
+  toUtc?: string | null;
 }
 
 export interface ChequeSettlementPayload {

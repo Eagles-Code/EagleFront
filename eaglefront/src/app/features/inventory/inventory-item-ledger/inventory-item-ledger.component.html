@@ -1,4 +1,5 @@
-<div class="iil-page">    @if (hasViewPermission()) {
+<div class="iil-page">
+    @if (hasViewPermission()) {
     <header class="iil-masthead">
       <div class="iil-masthead__intro">
         <h1 class="iil-masthead__title">{{ 'inventoryItemLedger.pageTitle' | translate }}</h1>
@@ -20,11 +21,11 @@
       <div class="iil-filters__grid">
         <label class="iil-field iil-field--search">
           <span class="iil-field__label">{{ 'inventoryItemLedger.filterProductLabel' | translate }}</span>
-          <div class="iil-field__control-wrap">
+          <div class="app-filter-search-wrap">
             <span class="material-symbols-outlined iil-field__icon" translate="no">inventory_2</span>
             <input
               type="search"
-              class="iil-field__input"
+              class="app-filter-control"
               [value]="draftProductSearch()"
               (input)="onDraftProductSearchInput($any($event.target).value)"
               (focus)="productPickerOpen.set(true)"
@@ -58,7 +59,7 @@
         <label class="iil-field">
           <span class="iil-field__label">{{ 'inventoryItemLedger.filterWarehouseLabel' | translate }}</span>
           <select
-            class="iil-select"
+            class="app-filter-control"
             [value]="draftWarehouseId()"
             (change)="onDraftWarehouseChange($any($event.target).value)"
           >
@@ -71,12 +72,12 @@
 
         <label class="iil-field">
           <span class="iil-field__label">{{ 'inventoryItemLedger.filterFromLabel' | translate }}</span>
-          <input type="date" class="iil-input" [value]="draftFromDate()" (input)="draftFromDate.set($any($event.target).value)" />
+          <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" />
         </label>
 
         <label class="iil-field">
           <span class="iil-field__label">{{ 'inventoryItemLedger.filterToLabel' | translate }}</span>
-          <input type="date" class="iil-input" [value]="draftToDate()" (input)="draftToDate.set($any($event.target).value)" />
+          <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" />
         </label>
 
         <div class="iil-filters__action">

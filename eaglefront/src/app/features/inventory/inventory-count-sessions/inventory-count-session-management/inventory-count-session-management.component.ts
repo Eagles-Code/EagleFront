@@ -1,3 +1,4 @@
+import { FormsModule } from '@angular/forms';
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import { AppPaginationNavComponent } from '../../../../core/ui/app-pagination-nav.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -36,13 +37,18 @@ import type { InventoryCountSessionsSummaryDto } from '../../../../core/inventor
 import { InventoryCountSessionsService } from '../../../../core/inventory/inventory-count-sessions.service';
 import { resolveInventoryCountSessionError } from '../inventory-count-session-error.util';
 import type { InventoryCountSessionsSummaryQuery } from '../../../../core/inventory/inventory-count-session.model';
+import { dateRangeToUtc, normalizeFilterDateRange } from '../../../../core/ui/management-summary.util';
+import { AppDateInputComponent } from '../../../../core/forms/inputs/app-date-input.component';
 
 type StatusTab = 'all' | 'open' | 'posted';
 
 @Component({
   selector: 'app-inventory-count-session-management',
-  imports: [TranslatePipe, PrintExportToolbarComponent,
+  imports: [
+    FormsModule,
+    TranslatePipe, PrintExportToolbarComponent,
     AppPaginationNavComponent,
+    AppDateInputComponent,
   ],
   templateUrl: './inventory-count-session-management.component.html',
   styleUrl: './inventory-count-session-management.component.scss',
@@ -73,6 +79,10 @@ export class InventoryCountSessionManagementComponent extends BaseReportComponen
   protected readonly totalPages = signal(0);
   protected readonly summary = signal<InventoryCountSessionsSummaryDto | null>(null);
   protected readonly statusTab = signal<StatusTab>('all');
+  protected readonly draftFromDate = signal('');
+  protected readonly draftToDate = signal('');
+  protected readonly appliedFromDate = signal('');
+  protected readonly appliedToDate = signal('');
 
   protected readonly pageSlice = computed(() => {
     const total = this.totalCount();
@@ -108,11 +118,14 @@ export class InventoryCountSessionManagementComponent extends BaseReportComponen
           } else if (tab === 'posted') {
             status = InventoryCountDocumentStatus.Posted;
           }
+          const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
           return this.sessionsApi
             .listPaged({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,
               status,
+              fromUtc,
+              toUtc,
             })
             .pipe(finalize(() => this.loading.set(false)));
         }),
@@ -168,6 +181,26 @@ export class InventoryCountSessionManagementComponent extends BaseReportComponen
 
   protected setTab(tab: StatusTab): void {
     this.statusTab.set(tab);
+    this.pageIndex.set(0);
+    this.requestLoad();
+  }
+
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
+  protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
+    this.appliedFromDate.set(this.draftFromDate());
+    this.appliedToDate.set(this.draftToDate());
     this.pageIndex.set(0);
     this.requestLoad();
   }
@@ -257,7 +290,8 @@ export class InventoryCountSessionManagementComponent extends BaseReportComponen
     } else if (tab === 'posted') {
       status = InventoryCountDocumentStatus.Posted;
     }
-    return { status };
+    const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
+    return { status, fromUtc, toUtc };
   }
 
   private refreshSummary(): void {

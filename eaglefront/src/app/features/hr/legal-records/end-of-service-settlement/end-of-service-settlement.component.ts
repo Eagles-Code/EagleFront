@@ -1,10 +1,10 @@
-import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, of, switchMap } from 'rxjs';
+import { AppDateInputComponent } from '../../../../core/forms/inputs/app-date-input.component';
 import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
 import { EmployeesService } from '../../../../core/hr/employees.service';
 import { HrLegalRecordsService } from '../../../../core/hr/hr-legal-records.service';
@@ -13,6 +13,7 @@ import { mapTabularReportToDocument } from '../../../../core/print-export/mapper
 import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
 import { BaseReportComponent } from '../../../../core/reporting/base-report.component';
+import { CurrencyFormatService } from '../../../../core/currency/currency-format.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import {
@@ -28,7 +29,7 @@ import { leavingReasonLabelKey, resolveLegalRecordError } from '../legal-record.
 
 @Component({
   selector: 'app-end-of-service-settlement',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, HrPageHeaderComponent, DecimalPipe, FormFieldFooterComponent, PrintExportToolbarComponent],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, HrPageHeaderComponent, FormFieldFooterComponent, PrintExportToolbarComponent, AppDateInputComponent],
   templateUrl: './end-of-service-settlement.component.html',
   styleUrl: './end-of-service-settlement.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,6 +45,7 @@ export class EndOfServiceSettlementComponent extends BaseReportComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
+  private readonly currencyFormat = inject(CurrencyFormatService);
 
   protected override readonly resourceCode = 'hr.disciplinary';
 
@@ -77,10 +79,23 @@ export class EndOfServiceSettlementComponent extends BaseReportComponent {
       this.loadDetail(id);
     }
     this.loadEmployees();
+    this.form.controls.endOfServiceDate.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.recalculate());
   }
 
   protected lineDescription(item: EndOfServiceLineItemDto): string {
     return this.i18n.lang() === 'en' ? item.descriptionEn : item.descriptionAr;
+  }
+
+  protected formatMoney(value: number): string {
+    return this.currencyFormat.format(value);
+  }
+
+  protected amountColumnHeader(): string {
+    return this.i18n.translate('legal.eos.colAmount', {
+      currency: this.currencyFormat.defaultCurrencyCode() ?? '',
+    });
   }
 
   protected recalculate(): void {
@@ -132,22 +147,22 @@ export class EndOfServiceSettlementComponent extends BaseReportComponent {
         { label: this.i18n.translate('legal.eos.employee'), value: employeeLabel },
         { label: this.i18n.translate('legal.eos.leavingReason'), value: this.i18n.translate(this.leavingReasonLabelKey(Number(this.form.controls.leavingReason.value))) },
         { label: this.i18n.translate('legal.eos.endDate'), value: this.form.controls.endOfServiceDate.value },
-        { label: this.i18n.translate('legal.eos.netDue'), value: `${preview.netAmount.toFixed(2)} SAR` },
+        { label: this.i18n.translate('legal.eos.netDue'), value: this.formatMoney(preview.netAmount) },
       ],
       columns: [
         { key: 'description', header: this.i18n.translate('legal.eos.colDescription'), order: 0, visible: true },
-        { key: 'amount', header: this.i18n.translate('legal.eos.colAmount'), order: 1, visible: true, align: 'end' },
+        { key: 'amount', header: this.amountColumnHeader(), order: 1, visible: true, align: 'end' },
       ],
       rows: preview.lineItems.map((item) => ({
         cells: [
           this.lineDescription(item),
-          `${item.isDeduction ? '(' : ''}${item.amount.toFixed(2)}${item.isDeduction ? ')' : ''}`,
+          `${item.isDeduction ? '(' : ''}${this.currencyFormat.formatAmount(item.amount)}${item.isDeduction ? ')' : ''}`,
         ],
       })),
       totals: [
-        { label: this.i18n.translate('legal.eos.totalEntitlements'), value: preview.totalEntitlements.toFixed(2) },
-        { label: this.i18n.translate('legal.eos.totalDeductions'), value: preview.totalDeductions.toFixed(2) },
-        { label: this.i18n.translate('legal.eos.netDue'), value: preview.netAmount.toFixed(2), emphasize: true },
+        { label: this.i18n.translate('legal.eos.totalEntitlements'), value: this.currencyFormat.formatAmount(preview.totalEntitlements) },
+        { label: this.i18n.translate('legal.eos.totalDeductions'), value: this.currencyFormat.formatAmount(preview.totalDeductions) },
+        { label: this.i18n.translate('legal.eos.netDue'), value: this.currencyFormat.formatAmount(preview.netAmount), emphasize: true },
       ],
       locale: this.i18n.lang(),
     });

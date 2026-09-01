@@ -15,10 +15,12 @@ import {
   viewChild,
   effect,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AppDateInputComponent } from '../../../../../core/forms';
 import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
+import { startWith } from 'rxjs/operators';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { FormFieldFooterComponent } from '../../../../../core/forms/form-field-footer.component';
 import {
@@ -58,7 +60,9 @@ type ChartInstance = InstanceType<ChartJsModule['Chart']>;
 
 @Component({
   selector: 'app-project-billing-tab',
-  imports: [TranslatePipe, DecimalPipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [TranslatePipe, DecimalPipe, ReactiveFormsModule, FormFieldFooterComponent,
+    AppDateInputComponent,
+  ],
   templateUrl: './project-billing-tab.component.html',
   styleUrl: './project-billing-tab.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -110,6 +114,11 @@ export class ProjectBillingTabComponent {
     invoiceDate: [new Date().toISOString().slice(0, 10), Validators.required],
     dueDate: [new Date().toISOString().slice(0, 10), Validators.required],
   });
+
+  protected readonly invoiceDateValue = toSignal(
+    this.postForm.controls.invoiceDate.valueChanges.pipe(startWith(this.postForm.controls.invoiceDate.value)),
+    { initialValue: this.postForm.controls.invoiceDate.value },
+  );
 
   protected readonly billingMethods = [
     ProjectProgressClaimBillingMethod.Milestone,

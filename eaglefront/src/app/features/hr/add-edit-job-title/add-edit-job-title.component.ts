@@ -15,7 +15,7 @@ import { of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
-import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../core/forms/entity-name.validators';
 import { DepartmentsService } from '../../../core/hr/departments.service';
 import {
   JOB_TITLE_PERMISSIONS,
@@ -62,8 +62,8 @@ export class AddEditJobTitleComponent {
   protected readonly form = this.fb.nonNullable.group({
     code: [{ value: '', disabled: true }],
     departmentPublicId: ['', Validators.required],
-    nameAr: ['', arabicNameValidators()],
-    nameEn: ['', englishNameValidators()],
+    nameAr: ['', entityNameValidators()],
+    nameEn: ['', entityNameValidators()],
     isActive: [true],
   });
 

@@ -103,6 +103,8 @@ export interface PosShiftsListQuery {
   pageSize: number;
   status?: ShiftStatusValue | null;
   descending?: boolean;
+  fromUtc?: string | null;
+  toUtc?: string | null;
 }
 
 export interface SalesLineAvailableQtyDto {

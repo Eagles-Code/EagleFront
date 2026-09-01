@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { DecimalFormatPipe } from '../../../../core/currency';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
@@ -22,7 +23,9 @@ import { RfqsService } from '../../../../core/purchases/rfqs.service';
 
 @Component({
   selector: 'app-rfq-detail',
-  imports: [TranslatePipe, DecimalPipe, RouterLink, FormsModule],
+  imports: [TranslatePipe, DecimalPipe, RouterLink, FormsModule,
+    DecimalFormatPipe,
+  ],
   templateUrl: './rfq-detail.component.html',
   styleUrl: './rfq-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

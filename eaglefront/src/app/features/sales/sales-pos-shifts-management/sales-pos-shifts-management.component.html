@@ -1,4 +1,5 @@
-<div class="spsm-page" [attr.data-locale]="i18n.lang()">    @if (hasPermission()) {
+<div class="spsm-page" [attr.data-locale]="i18n.lang()">
+    @if (hasPermission()) {
     <header class="spsm-header">
       <div>
         <h1>{{ 'salesPosShifts.pageTitle' | translate }}</h1>
@@ -36,6 +37,13 @@
             {{ 'salesPosShifts.filterClosed' | translate }}
           </button>
         </div>
+        <div class="app-filter-bar">
+          <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" [attr.aria-label]="'salesPosShifts.dateFrom' | translate" />
+          <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" [attr.aria-label]="'salesPosShifts.dateTo' | translate" />
+          <button type="button" class="spsm-btn" (click)="applyFilters()">
+            {{ 'salesPosShifts.applyFilters' | translate }}
+          </button>
+        </div>
       </div>
 
       @if (loading()) {
@@ -65,7 +73,7 @@
                   <td>{{ cashierLabel(row) }}</td>
                   <td>{{ row.openedAt | date: 'short' }}</td>
                   <td>{{ row.closedAt ? (row.closedAt | date: 'short') : '—' }}</td>
-                  <td>{{ row.openingBalance | number: '1.2-2' }}</td>
+                  <td>{{ row.openingBalance | currencyAmount }}</td>
                   <td>{{ statusLabel(row.status) }}</td>
                   <td>
                     @if (row.status === ShiftStatus.Open) {

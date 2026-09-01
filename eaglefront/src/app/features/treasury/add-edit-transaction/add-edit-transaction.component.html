@@ -84,7 +84,7 @@
                 <label class="aet-field">
                   <span class="aet-field__label">{{ 'addEditTransaction.date' | translate }}</span>
                   <div class="aet-select-wrap aet-select-wrap--date">
-                    <input class="aet-control aet-control--date" type="date" formControlName="transactionDate" [readOnly]="isReadOnly()" />
+                    <app-date-input class="aet-control aet-control--date" formControlName="transactionDate" />
                   </div>
                 </label>
 

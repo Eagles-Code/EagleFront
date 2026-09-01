@@ -1,0 +1,92 @@
+.app-date-calendar {
+  min-width: 17.5rem;
+  padding: var(--space-sm);
+  background: var(--color-surface-lowest);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-elev-2);
+}
+
+.app-date-calendar__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-sm);
+}
+
+.app-date-calendar__title {
+  font: var(--font-label-bold);
+  color: var(--color-on-surface);
+}
+
+.app-date-calendar__nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  border-radius: var(--radius-default);
+  background: transparent;
+  color: var(--color-on-surface-variant);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-surface-container);
+    color: var(--color-primary);
+  }
+}
+
+.app-date-calendar__weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin-bottom: var(--space-xs);
+  text-align: center;
+  font: var(--font-label-bold);
+  font-size: 0.7rem;
+  color: var(--color-on-surface-variant);
+}
+
+.app-date-calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.app-date-calendar__day {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  border: none;
+  border-radius: var(--radius-default);
+  background: transparent;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  }
+
+  &--muted {
+    color: color-mix(in srgb, var(--color-on-surface-variant) 65%, transparent);
+  }
+
+  &--today {
+    border: 1px solid var(--color-primary);
+  }
+
+  &--selected {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+}

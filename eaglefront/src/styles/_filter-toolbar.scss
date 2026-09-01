@@ -1,0 +1,453 @@
+@use '../app/core/forms/form-controls' as form;
+@use 'breakpoints' as *;
+
+// Loaded last in styles.scss — unified list-page filter toolbars (product-management pattern).
+
+$filter-control-w: 14rem;
+$filter-control-w-wide: 14rem;
+$filter-search-min: 14rem;
+$filter-search-max: 32rem;
+
+@mixin filter-toolbar-row {
+  display: flex !important;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--space-md);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+// Product-management style: label + control inside one bordered inline shell.
+@mixin list-filter-shell {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-sm);
+  flex: 0 0 auto;
+  min-height: var(--control-height);
+  padding-inline: var(--space-md);
+  border: var(--control-border);
+  border-radius: var(--control-radius);
+  background-color: var(--filter-control-bg);
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-outline-variant));
+  }
+
+  &:focus-within {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: var(--control-focus-ring);
+    background-color: var(--filter-control-bg);
+  }
+
+  > span:not(.material-symbols-outlined),
+  > [class*='__label'],
+  > [class*='-field__label'] {
+    font: var(--font-body-sm);
+    color: var(--color-on-surface-variant);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  > .material-symbols-outlined {
+    flex-shrink: 0;
+    font-size: 1.25rem;
+    line-height: 1;
+    color: var(--color-on-surface-variant);
+    pointer-events: none;
+  }
+
+  select,
+  input[type='search'],
+  input[type='text'],
+  input:not([type]),
+  textarea,
+  .app-filter-control,
+  app-date-input.app-filter-control {
+    flex: 1 1 auto;
+    min-width: 5rem;
+    width: auto !important;
+    max-width: none !important;
+    min-height: unset !important;
+    height: auto;
+    border: none !important;
+    outline: none;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    font: var(--font-body-md);
+    color: var(--color-on-surface);
+  }
+
+  input[type='search'],
+  input[type='text'],
+  input:not([type]),
+  textarea {
+    cursor: text;
+  }
+
+  select,
+  select.app-filter-control {
+    cursor: pointer;
+    padding-inline-end: 1.75rem !important;
+    background-image: form.$eagle-select-chevron;
+    background-repeat: no-repeat;
+    background-size: 0.75rem;
+    background-position: calc(100% - 0.35rem) center;
+  }
+
+  app-date-input.app-filter-control {
+    display: block;
+    overflow: visible;
+    width: auto !important;
+    min-width: 5rem !important;
+    max-width: none !important;
+  }
+}
+
+@mixin list-search-shell {
+  @include list-filter-shell;
+  flex: 1 1 $filter-search-min;
+  min-width: $filter-search-min;
+  max-width: $filter-search-max;
+}
+
+@mixin filter-search-shell-input {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  min-height: 0 !important;
+  height: auto;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  background: transparent !important;
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+  cursor: text;
+
+  &::placeholder {
+    color: color-mix(in srgb, var(--color-on-surface-variant) 72%, transparent);
+  }
+
+  &:focus {
+    outline: none;
+    box-shadow: none !important;
+  }
+
+  &:disabled {
+    background: transparent !important;
+    color: var(--color-disabled-fg);
+    cursor: not-allowed;
+  }
+}
+
+// ─── Filter row containers (horizontal toolbar like product management) ───────
+.app-filter-bar,
+.pm-toolbar,
+.bm-toolbar,
+.um-toolbar,
+.sm-toolbar,
+.ecm-toolbar,
+.trm-toolbar,
+.sqm-toolbar,
+.wm-toolbar,
+.dm-toolbar,
+.jtm-toolbar,
+.nc-toolbar,
+.rp-toolbar,
+.grn-filters,
+.mis-filters,
+.tx-filters__row,
+.tx-filters__dates,
+.hrq-filters,
+.ha-filters,
+.hr-filter-panel,
+.mro-list-filters,
+.hmp-filters,
+.ltm-toolbar,
+.mro-rc-toolbar,
+.mro-inv-toolbar,
+.em-filters,
+.em-filters__row,
+[class*='-filter-bar']:not([class*='__label']) {
+  @include filter-toolbar-row;
+}
+
+[class*='-filters__grid']:not(.rep-filters__grid--report):not(.stmt-filters__grid) {
+  @include filter-toolbar-row;
+}
+
+// Product-management reference aliases
+.pm-filter,
+.bm-filter {
+  @include list-filter-shell;
+}
+
+.pm-search,
+.bm-search {
+  @include list-search-shell;
+}
+
+.pm-filter span,
+.bm-filter span {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+  white-space: nowrap;
+}
+
+.pm-search .material-symbols-outlined,
+.bm-search .material-symbols-outlined {
+  color: var(--color-on-surface-variant);
+  font-size: 1.25rem;
+}
+
+[class*='filters__label'],
+.app-filter-bar__label {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+  white-space: nowrap;
+}
+
+.grn-filters,
+.mis-filters,
+[class*='-table-toolbar']:not([class*='__']),
+[class*='-toolbar']:not([class*='__']):not([class*='toolbar-actions']) {
+  padding: var(--space-md) var(--space-lg);
+  box-sizing: border-box;
+}
+
+.surface-card[class*='-filters'],
+[class*='-table-panel'],
+[class*='-table-toolbar'] {
+  box-sizing: border-box;
+}
+
+[class*='-table-scroll'],
+[class*='-table-wrap'] {
+  overflow-x: auto;
+}
+
+// ─── Inline filter shells (grid fields, HR filters, etc.) ─────────────────────
+[class*='-filters__grid']:not(.rep-filters__grid--report):not(.stmt-filters__grid) {
+  > [class*='-field'],
+  > label,
+  > .rep-field {
+    @include list-filter-shell;
+
+    .app-filter-search-wrap {
+      min-width: 0;
+      min-height: unset;
+      padding: 0;
+      border: none !important;
+      box-shadow: none !important;
+      background: transparent !important;
+    }
+  }
+}
+
+.hrq-filters > label,
+.ha-filters > label,
+.hr-filter-panel > label,
+.mro-list-filters > label,
+.hmp-filters > label,
+.tx-filters__row > [class*='-field'],
+.tx-filters__field,
+.am-filters__row > .am-field {
+  @include list-filter-shell;
+}
+
+.am-field--wide {
+  flex: 1 1 $filter-search-min;
+  min-width: $filter-search-min;
+  max-width: $filter-search-max;
+}
+
+// ─── Search shell (icon + input in one bordered control) ─────────────────────
+.app-filter-search-wrap {
+  @include list-search-shell;
+
+  > input,
+  > input.app-filter-control {
+    @include filter-search-shell-input;
+  }
+
+  > [class*='-field__clear'] {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border: none;
+    background: transparent;
+    color: var(--color-on-surface-variant);
+    cursor: pointer;
+    padding: 0;
+  }
+}
+
+// Wrapper labels that only contain a search shell — don't create a second box
+label[class*='toolbar__search']:has(> .app-filter-search-wrap:only-child),
+label.em-filters__search:has(> .app-filter-search-wrap:only-child),
+label[class*='filters__search']:has(> .app-filter-search-wrap:only-child),
+label.ltm-search:has(> .app-filter-search-wrap:only-child),
+label.mro-rc-search:has(> .app-filter-search-wrap:only-child),
+label.mro-inv-search:has(> .app-filter-search-wrap:only-child),
+label.legal-table-search:has(> .app-filter-search-wrap:only-child),
+label.ar-table-card__search:has(> .app-filter-search-wrap:only-child),
+label.aeu-branch-search:has(> .app-filter-search-wrap:only-child),
+label.ud-branch-search:has(> .app-filter-search-wrap:only-child) {
+  display: contents;
+}
+
+// Autocomplete / suggestions
+[class*='-field'][class*='--search'],
+[class*='-product-search'],
+[class*='-customer-filter'],
+[class*='-supplier-filter'],
+.srm-customer-filter,
+.prm-supplier-filter,
+.app-filter-search-wrap {
+  position: relative;
+  overflow: visible;
+  z-index: 1;
+}
+
+[class*='-suggestions'] {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + var(--space-xs));
+  z-index: 50;
+  margin: 0;
+  padding: var(--space-xs);
+  list-style: none;
+  background: var(--color-surface-lowest);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  max-height: 14rem;
+  overflow: auto;
+}
+
+[class*='-suggestions__item'],
+[class*='-suggestions'] > li > button {
+  width: 100%;
+  text-align: start;
+  padding: var(--space-sm) var(--space-md);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: var(--font-body-md);
+  cursor: pointer;
+  color: var(--color-on-surface);
+
+  &:hover {
+    background: var(--color-surface-container);
+  }
+}
+
+// ─── Standalone filter controls in toolbars (selects without inline label) ───
+.app-filter-bar,
+[class*='-toolbar'],
+[class*='-filters__grid']:not(.rep-filters__grid--report):not(.stmt-filters__grid),
+.em-filters,
+.em-filters__row {
+  > select.app-filter-control,
+  > .app-filter-control:not(.app-filter-search-wrap),
+  > app-date-input.app-filter-control,
+  > button.app-filter-control {
+    flex: 0 0 auto;
+    width: $filter-control-w !important;
+    min-width: $filter-control-w !important;
+    max-width: $filter-control-w-wide !important;
+  }
+
+  .app-date-range {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    gap: var(--space-xs);
+    max-width: none;
+  }
+}
+
+.em-filters {
+  padding: var(--space-md) var(--space-lg);
+  margin-bottom: var(--space-md);
+}
+
+.em-filters__search .app-filter-search-wrap {
+  width: auto;
+}
+
+.ha-filters__search .app-filter-search-wrap,
+.mro-list-filters__search .app-filter-search-wrap,
+.hr-filter-panel__search .app-filter-search-wrap {
+  @include list-search-shell;
+  width: auto;
+}
+
+[class*='-filters__action'],
+[class*='-filters__actions'],
+[class*='-filters__grid'] > [class*='-filters__action'],
+[class*='-filters__grid'] > [class*='-filters__actions'] {
+  flex: 0 0 auto;
+  align-self: center;
+}
+
+// ─── Sidebar / stacked report filters (full width, contained) ────────────────
+.rh-filters [class*='-filters__grid'],
+.rep-filters__grid--report,
+.stmt-filters__grid {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: var(--space-md);
+
+  > label,
+  > .rep-field,
+  > [class*='-field'] {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: 100%;
+    padding: 0;
+    border: none;
+    background: transparent;
+
+    .app-filter-control,
+    app-date-input.app-filter-control,
+    .app-filter-search-wrap {
+      width: 100% !important;
+      min-width: $filter-control-w !important;
+      max-width: 100% !important;
+      border: var(--control-border);
+      background-color: var(--filter-control-bg);
+    }
+  }
+}
+
+@include below($bp-md) {
+  .app-filter-search-wrap {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  [class*='-filters__grid']:not(.rep-filters__grid--report):not(.stmt-filters__grid) {
+    > select.app-filter-control,
+    > .app-filter-control {
+      min-width: 0 !important;
+      max-width: 100% !important;
+    }
+  }
+}

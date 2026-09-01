@@ -86,7 +86,7 @@
                     </div>
                   }
                   <span class="pos-product__name">{{ productLabel(p) }}</span>
-                  <span class="pos-product__price app-accent-pill">{{ p.salePrice | number: '1.2-2' }}</span>
+                  <span class="pos-product__price app-accent-pill">{{ p.salePrice | currencyAmount }}</span>
                 </button>
               }
             </div>
@@ -167,7 +167,7 @@
                       </label>
                       <div class="pos-line__total">
                         <span>{{ 'salesPos.lineTotal' | translate }}</span>
-                        <strong>{{ line.netLineTotal | number: '1.2-2' }}</strong>
+                        <strong>{{ line.netLineTotal | currencyAmount }}</strong>
                       </div>
                     </div>
                   </div>
@@ -330,19 +330,19 @@
           </div>
 
           <div class="pos-totals">
-            <div><span>{{ 'salesPos.subTotal' | translate }}</span><span>{{ totals().subTotal | number: '1.2-2' }}</span></div>
+            <div><span>{{ 'salesPos.subTotal' | translate }}</span><span>{{ totals().subTotal | currencyAmount }}</span></div>
             @if (includeTax()) {
-              <div><span>{{ 'salesPos.tax' | translate }}</span><span>{{ totals().taxAmount | number: '1.2-2' }}</span></div>
+              <div><span>{{ 'salesPos.tax' | translate }}</span><span>{{ totals().taxAmount | currencyAmount }}</span></div>
             }
             @if (headerDiscount() > 0) {
-              <div><span>{{ 'salesInvoiceForm.totalDiscount' | translate }}</span><span>-{{ headerDiscount() | number: '1.2-2' }}</span></div>
+              <div><span>{{ 'salesInvoiceForm.totalDiscount' | translate }}</span><span>-{{ headerDiscount() | currencyAmount }}</span></div>
             }
             @if (isDelivery()) {
-              <div><span>{{ 'salesPos.deliveryFee' | translate }}</span><span>{{ totals().extraAmount | number: '1.2-2' }}</span></div>
+              <div><span>{{ 'salesPos.deliveryFee' | translate }}</span><span>{{ totals().extraAmount | currencyAmount }}</span></div>
             }
             <div class="pos-totals__net">
               <span>{{ 'salesPos.netTotal' | translate }}</span>
-              <strong>{{ totals().netTotal | number: '1.2-2' }} {{ currencyCode() }}</strong>
+              <strong>{{ totals().netTotal | currencyAmount:currencyCode() }}</strong>
             </div>
           </div>
 

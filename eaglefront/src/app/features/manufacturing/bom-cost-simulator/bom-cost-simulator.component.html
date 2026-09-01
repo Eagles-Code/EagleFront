@@ -1,15 +1,18 @@
-<div class="mbcs-page mpo-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
+<div class="mbcs-page mpo-page" [attr.data-locale]="i18n.lang()">
+    @if (hasViewPermission()) {
     <header class="mbcs-masthead mpo-masthead">
       <div>
         <p class="mpo-masthead__breadcrumb">{{ 'manufacturingBomCostSimulator.breadcrumb' | translate }}</p>
         <h1 class="mpo-masthead__title">{{ 'manufacturingBomCostSimulator.pageTitle' | translate }}</h1>
         <p class="mbcs-masthead__subtitle">{{ 'manufacturingBomCostSimulator.subtitle' | translate }}</p>
       </div>
-      <div class="mbcs-controls mpo-masthead__actions">
+    </header>
+    <section class="surface-card mbcs-filters">
+      <div class="mbcs-filters__grid">
         <label class="mbcs-field">
           <span class="mbcs-field__label">{{ 'manufacturingBomCostSimulator.selectBom' | translate }}</span>
           <select
-            class="mbcs-select"
+            class="app-filter-control"
             [ngModel]="selectedBomPublicId()"
             (ngModelChange)="onBomChange($event)"
           >
@@ -20,10 +23,10 @@
             }
           </select>
         </label>
-        <label class="mbcs-field mbcs-field--qty">
+        <label class="mbcs-field">
           <span class="mbcs-field__label">{{ 'manufacturingBomCostSimulator.quantity' | translate }}</span>
           <input
-            class="mbcs-input"
+            class="app-filter-control"
             type="number"
             min="0.0001"
             step="any"
@@ -32,12 +35,15 @@
             (change)="refresh()"
           />
         </label>
-        <button type="button" class="mbcs-btn mbcs-btn--primary" [disabled]="loading()" (click)="refresh()">
-          <span class="material-symbols-outlined" translate="no">refresh</span>
-          {{ 'manufacturingBomCostSimulator.refresh' | translate }}
-        </button>
+        <div class="mbcs-filters__action">
+          <button type="button" class="mbcs-btn mbcs-btn--primary" [disabled]="loading()" (click)="refresh()">
+            <span class="material-symbols-outlined" translate="no">refresh</span>
+            {{ 'manufacturingBomCostSimulator.refresh' | translate }}
+          </button>
+        </div>
       </div>
-    </header>    @if (savedSimulations().length > 0) {
+    </section>
+    @if (savedSimulations().length > 0) {
       <section class="mbcs-saved surface-card">
         <label class="mbcs-field mbcs-field--saved">
           <span class="mbcs-field__label">{{ 'manufacturingBomCostSimulator.savedSimulations' | translate }}</span>
@@ -45,7 +51,7 @@
             <option value="">{{ 'manufacturingBomCostSimulator.savedSimulationsPlaceholder' | translate }}</option>
             @for (item of savedSimulations(); track item.publicId) {
               <option [value]="item.publicId">
-                {{ item.name || formatMoney(item.totalCost, i18n) }} — {{ item.createdAt | date: 'short' }}
+                {{ item.name || formatMoney(item.totalCost) }} — {{ item.createdAt | date: 'short' }}
               </option>
             }
           </select>
@@ -63,7 +69,7 @@
           </div>
           <div>
             <p class="mpd-kpi__label">{{ 'manufacturingBomCostSimulator.kpiMaterialCost' | translate }}</p>
-            <p class="mpd-kpi__value">{{ formatMoney(d.totalMaterialCost, i18n) }}</p>
+            <p class="mpd-kpi__value">{{ formatMoney(d.totalMaterialCost) }}</p>
             @if (d.materialCostTrendPercent !== null) {
               <p [class]="trendClass(d.materialCostTrendPercent)">
                 {{ formatPercent(d.materialCostTrendPercent, i18n) }}
@@ -78,7 +84,7 @@
           </div>
           <div>
             <p class="mpd-kpi__label">{{ 'manufacturingBomCostSimulator.kpiOperationsCost' | translate }}</p>
-            <p class="mpd-kpi__value">{{ formatMoney(operationsTotal(), i18n) }}</p>
+            <p class="mpd-kpi__value">{{ formatMoney(operationsTotal()) }}</p>
             <p class="mbcs-kpi__hint">{{ 'manufacturingBomCostSimulator.operationsStableHint' | translate }}</p>
           </div>
         </article>
@@ -101,11 +107,11 @@
           </div>
           <div>
             <p class="mpd-kpi__label">{{ 'manufacturingBomCostSimulator.kpiTotalCost' | translate }}</p>
-            <p class="mpd-kpi__value">{{ formatMoney(d.totalCost, i18n) }}</p>
+            <p class="mpd-kpi__value">{{ formatMoney(d.totalCost) }}</p>
             @if (suggestedSalePrice(); as sale) {
               <p class="mbcs-kpi__hint">
                 {{ 'manufacturingBomCostSimulator.suggestedSalePrice' | translate }}:
-                {{ formatMoney(sale, i18n) }}
+                {{ formatMoney(sale) }}
               </p>
             }
           </div>
@@ -147,8 +153,8 @@
                       <span class="mbcs-table__code">{{ line.componentProductCode }}</span>
                     </td>
                     <td>{{ line.qty | number: '1.0-4' }}</td>
-                    <td>{{ formatMoney(line.unitCost, i18n) }}</td>
-                    <td><strong>{{ formatMoney(line.extendedCost, i18n) }}</strong></td>
+                    <td>{{ formatMoney(line.unitCost) }}</td>
+                    <td><strong>{{ formatMoney(line.extendedCost) }}</strong></td>
                     <td>
                       <span [class]="inventoryBadgeClass(line.inventoryStatus)">{{ inventoryLabel(line) }}</span>
                     </td>
@@ -159,7 +165,7 @@
           </div>
           <footer class="mbcs-panel__footer">
             <span>{{ 'manufacturingBomCostSimulator.materialsTotal' | translate }}</span>
-            <strong>{{ formatMoney(d.totalMaterialCost, i18n) }}</strong>
+            <strong>{{ formatMoney(d.totalMaterialCost) }}</strong>
           </footer>
         </section>
 
@@ -180,16 +186,16 @@
                       {{ op.plannedHours | number: '1.1-2' }}
                       {{ 'manufacturingBomCostSimulator.hoursSuffix' | translate }}
                       ×
-                      {{ formatMoney(op.hourlyLaborRate + op.hourlyOverheadRate, i18n) }}
+                      {{ formatMoney(op.hourlyLaborRate + op.hourlyOverheadRate) }}
                     </p>
                   </div>
-                  <strong>{{ formatMoney(op.totalOperationCost, i18n) }}</strong>
+                  <strong>{{ formatMoney(op.totalOperationCost) }}</strong>
                 </article>
               }
             </div>
             <footer class="mbcs-panel__footer">
               <span>{{ 'manufacturingBomCostSimulator.operationsTotal' | translate }}</span>
-              <strong>{{ formatMoney(operationsTotal(), i18n) }}</strong>
+              <strong>{{ formatMoney(operationsTotal()) }}</strong>
             </footer>
           </section>
 
@@ -222,10 +228,10 @@
           <section class="mbcs-final surface-card">
             <p class="mbcs-final__eyebrow">{{ 'manufacturingBomCostSimulator.finalEyebrow' | translate }}</p>
             <h3>{{ 'manufacturingBomCostSimulator.finalTitle' | translate }}</h3>
-            <p class="mbcs-final__value">{{ formatMoney(d.totalCost, i18n) }}</p>
+            <p class="mbcs-final__value">{{ formatMoney(d.totalCost) }}</p>
             <p class="mbcs-final__meta">
               {{ 'manufacturingBomCostSimulator.unitCostHint' | translate }}:
-              {{ formatMoney(d.unitCostPerFinishedGood, i18n) }}
+              {{ formatMoney(d.unitCostPerFinishedGood) }}
             </p>
             <p class="mbcs-final__meta">{{ d.lastUpdatedAt | date: 'medium' }}</p>
             <label class="mbcs-field">

@@ -6,7 +6,7 @@ import { finalize } from 'rxjs';
 import { ApiBusinessError } from '../../../../core/errors/api-business.error';
 import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
 import { revealFormValidationErrors } from '../../../../core/forms/reveal-form-validation.util';
-import { arabicNameValidators, englishNameValidators } from '../../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../../core/forms/entity-name.validators';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { ProductVariantDetailDto } from '../../../../core/models/product.model';
@@ -44,8 +44,8 @@ export class ProductVariationsTabComponent {
 
   protected readonly addForm = this.fb.nonNullable.group({
     code: ['', Validators.required],
-    nameAr: ['', arabicNameValidators()],
-    nameEn: ['', englishNameValidators()],
+    nameAr: ['', entityNameValidators()],
+    nameEn: ['', entityNameValidators()],
     barcode: [''],
     sku: [''],
     size: [''],

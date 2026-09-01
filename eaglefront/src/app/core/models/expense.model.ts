@@ -90,6 +90,8 @@ export interface ExpensesListQuery {
   pageSize: number;
   branchPublicId?: string | null;
   status?: DocumentStatusValue | null;
+  fromUtc?: string | null;
+  toUtc?: string | null;
 }
 
 export interface PostExpensePayload {

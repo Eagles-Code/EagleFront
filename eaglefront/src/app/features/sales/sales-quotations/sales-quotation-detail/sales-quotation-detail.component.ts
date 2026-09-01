@@ -1,4 +1,5 @@
 import {createToastErrorSignal, createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
+import { DecimalFormatPipe } from '../../../../core/currency';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
@@ -48,7 +49,9 @@ import {
 
 @Component({
   selector: 'app-sales-quotation-detail',
-  imports: [RouterLink, TranslatePipe, DecimalPipe, PrintExportToolbarComponent],
+  imports: [RouterLink, TranslatePipe, DecimalPipe, PrintExportToolbarComponent,
+    DecimalFormatPipe,
+  ],
   templateUrl: './sales-quotation-detail.component.html',
   styleUrl: './sales-quotation-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

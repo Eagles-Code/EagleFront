@@ -79,18 +79,30 @@
               }
               <p class="acs-card__desc">{{ 'accountingSettings.purchasePostHint' | translate }}</p>
               <p class="acs-card__desc">{{ 'accountingSettings.payrollPostHint' | translate }}</p>
-              <label class="acs-editable-field">
-                <span class="acs-editable-field__label">{{ 'accountingSettings.payrollExpenseAccount' | translate }}</span>
-                <select
-                  class="acs-select"
-                  formControlName="payrollExpenseAccountPublicId"
-                  [disabled]="autoPostTogglesDisabled()"
-                >
-                  <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
-                  @for (a of accounts(); track a.publicId) {
-                    <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+              <label class="acs-account-field">
+                <span class="acs-account-field__label">{{ 'accountingSettings.payrollExpenseAccount' | translate }}</span>
+                <div class="acs-account-field__box">
+                  <select
+                    class="acs-account-field__select"
+                    formControlName="payrollExpenseAccountPublicId"
+                    [disabled]="autoPostTogglesDisabled()"
+                  >
+                    <option value="">{{ 'accountingSettings.accountNone' | translate }}</option>
+                    @for (a of accounts(); track a.publicId) {
+                      <option [value]="a.publicId">{{ accountLabel(a) }}</option>
+                    }
+                  </select>
+                  @if (selectedAccountLabel('payrollExpenseAccountPublicId'); as lbl) {
+                    <span class="acs-account-field__display">{{ lbl }}</span>
+                  } @else {
+                    <span class="acs-account-field__placeholder">{{
+                      'accountingSettings.accountNone' | translate
+                    }}</span>
                   }
-                </select>
+                  <span class="material-symbols-outlined acs-account-field__chevron" translate="no"
+                    >expand_more</span
+                  >
+                </div>
               </label>
             </section>
 

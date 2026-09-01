@@ -1,4 +1,5 @@
-<div class="sqm-page">    @if (hasViewPermission()) {
+<div class="sqm-page">
+    @if (hasViewPermission()) {
     <header class="sqm-masthead">
       <div class="sqm-masthead__intro">
         <h1 class="sqm-masthead__title">{{ 'sequenceManagement.pageTitle' | translate }}</h1>
@@ -64,15 +65,15 @@
         <span class="material-symbols-outlined sqm-toolbar__search-icon" translate="no">search</span>
         <input
           type="search"
-          class="sqm-toolbar__search-input"
+          class="app-filter-control"
           [value]="searchInput()"
           (input)="onSearchInput($any($event.target).value)"
           [attr.placeholder]="'sequenceManagement.searchPlaceholder' | translate"
         />
       </label>
-      <div class="sqm-toolbar__filters">
+      <div class="app-filter-bar">
         <select
-          class="sqm-select"
+          class="app-filter-control"
           [value]="entityFilter()"
           (change)="onEntityChange($any($event.target).value)"
           [attr.aria-label]="'sequenceManagement.filterEntity' | translate"
@@ -83,7 +84,7 @@
           }
         </select>
         <select
-          class="sqm-select"
+          class="app-filter-control"
           [value]="branchFilter()"
           (change)="onBranchChange($any($event.target).value)"
           [attr.aria-label]="'sequenceManagement.filterBranch' | translate"

@@ -22,6 +22,8 @@ export interface InventoryBatchesListQuery {
   warehousePublicId?: string | null;
   productPublicId?: string | null;
   includeInactive?: boolean;
+  expiryFromUtc?: string | null;
+  expiryToUtc?: string | null;
 }
 
 export interface InventoryBatchCreatePayload {

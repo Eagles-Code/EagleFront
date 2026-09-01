@@ -13,7 +13,6 @@ import {
   type MaintenanceWorkOrderTeardownLogLineDto,
   type MaintenanceWorkOrderTeardownLogSummaryDto,
   type OpenMaintenanceWorkOrderBySerialDto,
-  type SerialInventoryTimelineItemDto,
 } from './maintenance-work-order.model';
 import { parseTeardownOrderStatus } from '../mro/teardown-order-dto-normalize';
 import {
@@ -333,24 +332,6 @@ export function normalizeOpenBySerial(raw: unknown): OpenMaintenanceWorkOrderByS
     workOrderPublicId: str(r['workOrderPublicId'] ?? r['WorkOrderPublicId']),
     workOrderNo: str(r['workOrderNo'] ?? r['WorkOrderNo']),
   };
-}
-
-export function normalizeSerialTimeline(raw: unknown): SerialInventoryTimelineItemDto[] {
-  const list = (raw ?? []) as unknown[];
-  return list.map((item) => {
-    const r = (item ?? {}) as Record<string, unknown>;
-    return {
-      occurredAt: str(r['occurredAt'] ?? r['OccurredAt']),
-      eventType: str(r['eventType'] ?? r['EventType']),
-      titleAr: str(r['titleAr'] ?? r['TitleAr']),
-      titleEn: str(r['titleEn'] ?? r['TitleEn']),
-      documentNo: (r['documentNo'] ?? r['DocumentNo']) as string | null | undefined,
-      referencePublicId: (r['referencePublicId'] ?? r['ReferencePublicId']) as string | null | undefined,
-      serialStatus: (r['serialStatus'] ?? r['SerialStatus']) as number | null | undefined,
-      movementType: (r['movementType'] ?? r['MovementType']) as number | null | undefined,
-      referenceEntityType: (r['referenceEntityType'] ?? r['ReferenceEntityType']) as number | null | undefined,
-    };
-  });
 }
 
 const PART_CONDITION_BY_NAME: Record<string, TeardownPartConditionValue> = {

@@ -35,10 +35,12 @@ import { currentYearDateRange } from '../report-date.util';
 import { formatReportError } from '../report-errors.util';
 import { ReportCurrencyService } from '../report-currency.service';
 import { ReportFilterStateService } from '../report-filter-state.service';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
+import { normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
 
 @Component({
   selector: 'app-reports-hub',
-  imports: [DecimalPipe, FormsModule, RouterLink, TranslatePipe, PrintExportToolbarComponent],
+  imports: [DecimalPipe, FormsModule, RouterLink, TranslatePipe, PrintExportToolbarComponent, AppDateInputComponent],
   templateUrl: './reports-hub.component.html',
   styleUrls: ['../rep-shared.scss', './reports-hub.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -168,6 +170,16 @@ export class ReportsHubComponent extends BaseReportComponent {
       return selected;
     }
     return this.tokenStore.getBranchPublicId() ?? '';
+  }
+
+  protected onFilterFromChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.filterTo());
+    this.filterFrom.set(next.from);
+    this.filterTo.set(next.to);
+  }
+
+  protected onFilterToChange(value: string): void {
+    this.filterTo.set(value);
   }
 
   protected branchLabel(id: string): string {

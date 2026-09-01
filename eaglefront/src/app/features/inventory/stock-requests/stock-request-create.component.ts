@@ -15,6 +15,7 @@ import { FormBuilder, ReactiveFormsModule, Validators, type AbstractControl } fr
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY, Subject, catchError, debounceTime, finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { AppDateInputComponent } from '../../../core/forms';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -48,7 +49,9 @@ interface DraftLine {
 
 @Component({
   selector: 'app-stock-request-create',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, FormFieldFooterComponent],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, FormFieldFooterComponent,
+    AppDateInputComponent,
+  ],
   templateUrl: './stock-request-create.component.html',
   styleUrls: [
     '../inventory-transfers/_inventory-document-form.scss',

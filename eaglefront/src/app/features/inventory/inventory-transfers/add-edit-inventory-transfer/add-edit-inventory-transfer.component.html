@@ -1,5 +1,6 @@
 <div class="itf-page">
-  @if (!canAccessPage()) {  } @else {
+  @if (!canAccessPage()) {
+  } @else {
     <div class="itf-top-bar">
       <nav class="itf-breadcrumb" aria-label="مسار التنقل">
         <a routerLink="/app/inventory-warehouses">{{ 'inventoryTransferForm.breadcrumbWarehouses' | translate }}</a>
@@ -24,7 +25,8 @@
       <h1 class="itf-page-title">{{ 'inventoryTransferForm.pageTitle' | translate }}</h1>
       <p class="itf-page-subtitle">{{ 'inventoryTransferForm.pageSubtitle' | translate }}</p>
     </header>
-    @if (hasUnsavedChanges() && !loading()) {    }
+    @if (hasUnsavedChanges() && !loading()) {
+    }
 
     @if (loading()) {
       <p class="itf-loading">{{ 'inventoryTransferForm.loading' | translate }}</p>
@@ -81,7 +83,7 @@
           <div class="itf-meta-row">
             <label class="itf-field">
               <span>{{ 'inventoryTransferForm.transferDate' | translate }}</span>
-              <input type="date" formControlName="transferDate" />
+              <app-date-input formControlName="transferDate" />
               <app-form-field-footer
                 [forceShow]="showFieldErrors()"
                 [control]="form.controls.transferDate"
@@ -281,6 +283,11 @@
                       [forceShow]="showFieldErrors()"
                       [errorKeys]="lineDraftSerialErrorKeys"
                     />
+                    <app-serial-verify-panel
+                      [messageKey]="serialLookupKey()"
+                      [messageParams]="serialLookupParams()"
+                      [variant]="serialLookupVariant()"
+                    />
                   </label>
                   <label class="itf-field">
                     <span>{{ 'inventoryTransferForm.colQty' | translate }}</span>
@@ -473,12 +480,12 @@
               <span class="itf-shipping-stat-row__label">{{ 'inventoryTransferForm.shippingCost' | translate }}</span>
               <div class="itf-shipping-stat-row__value">
                 <input type="number" formControlName="shippingCostEstimate" min="0" step="0.01" />
-                <span class="itf-currency">SAR</span>
+                <span class="itf-currency">{{ currencySuffix() }}</span>
               </div>
             </div>
             <div class="itf-shipping-stat-row">
               <span class="itf-shipping-stat-row__label">{{ 'inventoryTransferForm.expectedArrival' | translate }}</span>
-              <input type="date" class="itf-shipping-date" formControlName="expectedArrivalUtc" />
+              <app-date-input class="itf-shipping-date" formControlName="expectedArrivalUtc" [min]="transferDateValue()" />
             </div>
           </div>
           <div class="app-toggle-row itf-check">

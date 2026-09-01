@@ -1,3 +1,4 @@
+import { FormsModule } from '@angular/forms';
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
@@ -22,10 +23,16 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { ScheduleActivityModalComponent } from '../../shared/schedule-activity-modal/schedule-activity-modal.component';
 import { activityTypeBadgeClass, activityTypeLabel, formatCrmDate } from '../../crm.util';
+import { dateRangeToUtc, normalizeFilterDateRange } from '../../../../core/ui/management-summary.util';
+import { AppDateInputComponent } from '../../../../core/forms/inputs/app-date-input.component';
 
 @Component({
   selector: 'app-activities-list',
-  imports: [TranslatePipe, RouterLink, ScheduleActivityModalComponent],
+  imports: [
+    FormsModule,
+    TranslatePipe, RouterLink, ScheduleActivityModalComponent,
+    AppDateInputComponent,
+  ],
   templateUrl: './activities-list.component.html',
   styleUrl: './activities-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,9 +51,14 @@ export class ActivitiesListComponent {
   protected readonly pageIndex = signal(0);
   protected readonly completedFilter = signal<string>('all');
   protected readonly typeFilter = signal<string>('all');
+  protected readonly draftFromDate = signal('');
+  protected readonly draftToDate = signal('');
+  protected readonly appliedFromDate = signal('');
+  protected readonly appliedToDate = signal('');
   protected readonly showScheduleModal = signal(false);
 
-  protected readonly loading = signal(false);  protected readonly rows = signal<CrmActivityListItemDto[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly rows = signal<CrmActivityListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
 
@@ -69,12 +81,15 @@ export class ActivitiesListComponent {
           this.loading.set(true);
           const completed = this.completedFilter();
           const type = this.typeFilter();
+          const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
           return this.activitiesApi
             .listPaged({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,
               activityType: type === 'all' ? null : (Number(type) as CrmActivityListItemDto['activityType']),
               isCompleted: completed === 'all' ? null : completed === 'done',
+              dueFromUtc: fromUtc,
+              dueToUtc: toUtc,
             })
             .pipe(finalize(() => this.loading.set(false)));
         }),
@@ -161,6 +176,26 @@ export class ActivitiesListComponent {
   }
 
   protected onFilterChange(): void {
+    this.pageIndex.set(0);
+    this.refresh();
+  }
+
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
+  protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
+    this.appliedFromDate.set(this.draftFromDate());
+    this.appliedToDate.set(this.draftToDate());
     this.pageIndex.set(0);
     this.refresh();
   }

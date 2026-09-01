@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { CurrencyAmountPipe } from '../../../../core/currency';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
@@ -99,7 +100,9 @@ function todayDateInput(): string {
 
 @Component({
   selector: 'app-add-edit-sales-return',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, DocumentAttachmentsSectionComponent],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, DocumentAttachmentsSectionComponent,
+    CurrencyAmountPipe,
+  ],
   templateUrl: './add-edit-sales-return.component.html',
   styleUrls: [
     '../../../inventory/inventory-transfers/_inventory-document-form.scss',

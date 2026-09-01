@@ -64,6 +64,8 @@ export interface LeadsListQuery {
   status?: LeadStatusValue | null;
   sourceType?: LeadSourceTypeValue | null;
   ownerSalesRepresentativePublicId?: string | null;
+  followUpFromUtc?: string | null;
+  followUpToUtc?: string | null;
 }
 
 export interface LeadCreatePayload {

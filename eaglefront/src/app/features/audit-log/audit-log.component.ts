@@ -1,3 +1,4 @@
+import { FormsModule } from '@angular/forms';
 import { createToastErrorSignal } from '../../core/ui/transient-message.util';
 import { AppPaginationNavComponent } from '../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../core/ui/toast-feedback.util';
@@ -34,11 +35,18 @@ import type { UserListItemDto } from '../../core/models/users.model';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { UsersService } from '../../core/users/users.service';
+import { SequencesService } from '../../core/sequences/sequences.service';
+import type { SequenceEntityLookupItem } from '../../core/models/sequence.model';
+import { AppDateInputComponent } from '../../core/forms/inputs/app-date-input.component';
+import { normalizeFilterDateRange } from '../../core/ui/management-summary.util';
 
 @Component({
   selector: 'app-audit-log',
-  imports: [TranslatePipe,
+  imports: [
+    FormsModule,
+    TranslatePipe,
     AppPaginationNavComponent,
+    AppDateInputComponent,
   ],
   templateUrl: './audit-log.component.html',
   styleUrl: './audit-log.component.scss',
@@ -53,6 +61,7 @@ export class AuditLogComponent {
   private readonly api = inject(AuditLogService);
   private readonly branchesApi = inject(BranchLookupService);
   private readonly usersApi = inject(UsersService);
+  private readonly sequencesApi = inject(SequencesService);
   private readonly i18n = inject(I18nService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly listRequest = new Subject<void>();
@@ -67,6 +76,7 @@ export class AuditLogComponent {
   protected readonly totalPages = signal(0);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly users = signal<UserListItemDto[]>([]);
+  protected readonly entities = signal<SequenceEntityLookupItem[]>([]);
 
   protected readonly draftFromDate = signal('');
   protected readonly draftToDate = signal('');
@@ -156,6 +166,10 @@ export class AuditLogComponent {
   protected userLabel(user: UserListItemDto): string {
     const name = this.lang() === 'en' ? user.fullNameEn : user.fullNameAr;
     return name?.trim() || user.userName;
+  }
+
+  protected entityLabel(entity: SequenceEntityLookupItem): string {
+    return this.lang() === 'en' ? entity.nameEn : entity.nameAr;
   }
 
   protected actionLabelKey(actionType: AuditActionType): string {
@@ -254,7 +268,20 @@ export class AuditLogComponent {
       });
   }
 
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
   protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
     this.appliedFromDate.set(this.draftFromDate());
     this.appliedToDate.set(this.draftToDate());
     this.appliedBranchPublicId.set(this.draftBranchPublicId());
@@ -316,6 +343,13 @@ export class AuditLogComponent {
       .subscribe({
         next: (pr) => this.users.set(pr.items ?? []),
         error: () => this.users.set([]),
+      });
+    this.sequencesApi
+      .getEntities()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (items) => this.entities.set(items ?? []),
+        error: () => this.entities.set([]),
       });
   }
 }

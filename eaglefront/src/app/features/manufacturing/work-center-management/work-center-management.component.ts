@@ -19,6 +19,7 @@ import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { WorkCenterImportResultDto, WorkCenterListItemDto } from '../../../core/manufacturing/work-center.model';
 import {
@@ -45,6 +46,7 @@ export class WorkCenterManagementComponent {
   protected readonly error = createToastErrorSignal();
   private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
+  private readonly currencyFormat = inject(CurrencyFormatService);
   private readonly auth = inject(AuthService);
   private readonly workCentersApi = inject(WorkCentersService);
   private readonly branchLookup = inject(BranchLookupService);
@@ -194,7 +196,7 @@ export class WorkCenterManagementComponent {
 
   protected combinedCostRate(row: WorkCenterListItemDto): string {
     const total = (row.hourlyLaborRate ?? 0) + (row.hourlyOverheadRate ?? 0);
-    return `${total.toFixed(2)} ${this.i18n.translate('manufacturingWorkCenterManagement.currencySuffix')}`;
+    return this.currencyFormat.format(total);
   }
 
   protected rowActionsBlocked(row: WorkCenterListItemDto): boolean {

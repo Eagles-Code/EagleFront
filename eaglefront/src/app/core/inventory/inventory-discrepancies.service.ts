@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { extractApiList, unwrapApiResponse } from '../api/unwrap-api-response';
@@ -7,14 +7,28 @@ import {
   normalizeDiscrepancyDetail,
   normalizeDiscrepancyListItem,
 } from './inventory-discrepancy-dto-normalize';
-import type { DiscrepancyDetailDto, DiscrepancyListItemDto } from './inventory-discrepancy.model';
+import type {
+  DiscrepanciesListQuery,
+  DiscrepancyDetailDto,
+  DiscrepancyListItemDto,
+} from './inventory-discrepancy.model';
 
 @Injectable({ providedIn: 'root' })
 export class InventoryDiscrepanciesService {
   private readonly http = inject(HttpClient);
 
-  list(): Observable<DiscrepancyListItemDto[]> {
-    return this.http.get<ApiResponse<unknown>>('inventory/discrepancies').pipe(
+  list(query: DiscrepanciesListQuery = {}): Observable<DiscrepancyListItemDto[]> {
+    let params = new HttpParams();
+    if (query.status != null) {
+      params = params.set('Status', String(query.status));
+    }
+    if (query.fromUtc?.trim()) {
+      params = params.set('FromUtc', query.fromUtc.trim());
+    }
+    if (query.toUtc?.trim()) {
+      params = params.set('ToUtc', query.toUtc.trim());
+    }
+    return this.http.get<ApiResponse<unknown>>('inventory/discrepancies', { params }).pipe(
       map((res) => extractApiList<unknown>(res).map(normalizeDiscrepancyListItem)),
     );
   }

@@ -142,30 +142,6 @@
   }
 }
 
-.sim-toolbar__filters {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  flex-wrap: wrap;
-}
-
-.sim-filters__label {
-  font: var(--font-body-sm);
-  color: tr.$tr-muted;
-  white-space: nowrap;
-}
-
-.sim-control {
-  min-height: 2.5rem;
-  min-width: 9rem;
-  border: 1px solid tr.$tr-border;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-lowest);
-  padding: 0 0.65rem;
-  font: var(--font-body-sm);
-  color: var(--color-on-surface);
-}
-
 .sim-table-wrap {
   overflow-x: auto;
 }

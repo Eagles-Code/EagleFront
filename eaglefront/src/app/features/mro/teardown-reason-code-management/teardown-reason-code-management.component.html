@@ -25,13 +25,16 @@
     <section class="mro-rc-panel">
       <div class="mro-rc-toolbar">
         <label class="mro-rc-search">
-          <span class="material-symbols-outlined" translate="no">search</span>
-          <input
-            type="search"
-            [value]="searchInput()"
-            (input)="onSearchInput($any($event.target).value)"
-            [placeholder]="'teardownReasonCodeManagement.searchPlaceholder' | translate"
-          />
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined" translate="no">search</span>
+            <input
+              type="search"
+              class="app-filter-control"
+              [value]="searchInput()"
+              (input)="onSearchInput($any($event.target).value)"
+              [placeholder]="'teardownReasonCodeManagement.searchPlaceholder' | translate"
+            />
+          </div>
         </label>
       </div>
 

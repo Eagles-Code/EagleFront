@@ -63,6 +63,12 @@ export class CrmLeadsService {
     if (query.ownerSalesRepresentativePublicId?.trim()) {
       params = params.set('OwnerSalesRepresentativePublicId', query.ownerSalesRepresentativePublicId.trim());
     }
+    if (query.followUpFromUtc?.trim()) {
+      params = params.set('FollowUpFromUtc', query.followUpFromUtc.trim());
+    }
+    if (query.followUpToUtc?.trim()) {
+      params = params.set('FollowUpToUtc', query.followUpToUtc.trim());
+    }
     return this.http.get<ApiResponse<unknown>>(this.base, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizePagedLeadResult(raw)),

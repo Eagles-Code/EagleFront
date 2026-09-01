@@ -5,7 +5,8 @@
     <span class="mwoc-breadcrumb__current">{{ 'maintenanceWorkOrderForm.breadcrumbCurrent' | translate }}</span>
   </nav>
 
-  @if (!canCreate()) {  } @else if (loading()) {
+  @if (!canCreate()) {
+  } @else if (loading()) {
     <p class="mwoc-loading">{{ 'maintenanceWorkOrderForm.loading' | translate }}</p>
   } @else {
     <header class="mwoc-masthead">
@@ -14,9 +15,17 @@
         <p class="mwoc-subtitle">{{ 'maintenanceWorkOrderForm.pageSubtitle' | translate }}</p>
       </div>
     </header>
-    @if (openWorkOrderWarning()) {    }
-    @if (serialInStockWarning()) {    }
-    @if (verifyMessage()) {    }
+    @if (openWorkOrderWarning()) {
+    }
+    @if (serialInStockWarning()) {
+    }
+    <app-serial-verify-panel
+      [messageKey]="serialLookupKey()"
+      [messageParams]="serialLookupParams()"
+      [variant]="serialLookupVariant()"
+    />
+    @if (verifyMessage()) {
+    }
 
     <form class="mwoc-form" [formGroup]="form" (ngSubmit)="save()">
       <section class="mwoc-card">

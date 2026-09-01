@@ -72,7 +72,7 @@
             </div>
             <div><dt>{{ 'salesReturnDetail.reason' | translate }}</dt><dd>{{ returnReason(d) }}</dd></div>
             <div><dt>{{ 'salesReturnDetail.currency' | translate }}</dt><dd>{{ d.currencyCode }}</dd></div>
-            <div><dt>{{ 'salesReturnDetail.refundAmount' | translate }}</dt><dd>{{ d.refundAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+            <div><dt>{{ 'salesReturnDetail.refundAmount' | translate }}</dt><dd>{{ d.refundAmount | currencyAmount:d.currencyCode }}</dd></div>
           </dl>
         </section>
 
@@ -102,11 +102,11 @@
                         <small>{{ line.productCode }}</small>
                       </td>
                       <td>{{ lineUnitName(line) }}</td>
-                      <td>{{ line.qty | number: '1.2-2' }}</td>
-                      <td>{{ line.unitPrice | number: '1.2-2' }}</td>
-                      <td>{{ line.discountAmount | number: '1.2-2' }}</td>
-                      <td>{{ line.taxAmount | number: '1.2-2' }}</td>
-                      <td class="srd-line-price">{{ line.netLineTotal | number: '1.2-2' }}</td>
+                      <td>{{ line.qty | decimalFormat }}</td>
+                      <td>{{ line.unitPrice | currencyAmountOnly }}</td>
+                      <td>{{ line.discountAmount | currencyAmountOnly }}</td>
+                      <td>{{ line.taxAmount | currencyAmountOnly }}</td>
+                      <td class="srd-line-price">{{ line.netLineTotal | currencyAmountOnly }}</td>
                     </tr>
                   }
                 </tbody>
@@ -120,24 +120,24 @@
             <div class="srd-totals-hero__content">
               <div class="srd-totals__row">
                 <span>{{ 'salesReturnForm.subTotal' | translate }}</span>
-                <strong>{{ d.subTotal | number: '1.2-2' }}</strong>
+                <strong>{{ d.subTotal | currencyAmountOnly }}</strong>
               </div>
               <div class="srd-totals__row">
                 <span>{{ 'salesReturnForm.discount' | translate }}</span>
-                <strong>{{ d.discountAmount | number: '1.2-2' }}</strong>
+                <strong>{{ d.discountAmount | currencyAmountOnly }}</strong>
               </div>
               <div class="srd-totals__row">
                 <span>{{ 'salesReturnForm.tax' | translate }}</span>
-                <strong>{{ d.taxAmount | number: '1.2-2' }}</strong>
+                <strong>{{ d.taxAmount | currencyAmountOnly }}</strong>
               </div>
               <p class="srd-totals-hero__label">{{ 'salesReturnForm.netTotal' | translate }}</p>
               <p class="srd-totals-hero__amount">
-                {{ d.netTotal | number: '1.2-2' }}
+                {{ d.netTotal | currencyAmountOnly }}
                 <span class="srd-totals-hero__currency">{{ d.currencyCode }}</span>
               </p>
               <div class="srd-totals__row srd-totals__row--muted">
                 <span>{{ 'salesReturnDetail.refundAmount' | translate }}</span>
-                <strong>{{ d.refundAmount | number: '1.2-2' }}</strong>
+                <strong>{{ d.refundAmount | currencyAmountOnly }}</strong>
               </div>
             </div>
           </section>

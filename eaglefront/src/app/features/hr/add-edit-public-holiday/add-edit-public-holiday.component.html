@@ -1,5 +1,6 @@
 <div class="aelt-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {  } @else {
+  @if (!canAccessPage()) {
+  } @else {
     <div class="aelt-shell">
       <aside class="aelt-aside">
         <div class="aelt-actions">
@@ -82,7 +83,7 @@
                   [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameAr"
                   [maxLength]="250"
-                  [errorKeys]="{ required: 'forms.validation.required', arabicOnly: 'forms.validation.arabicOnly' }"
+                  [errorKeys]="{ required: 'forms.validation.required', entityNameStartLetter: 'forms.validation.entityNameStartLetter' }"
                 />
               </label>
 
@@ -93,13 +94,13 @@
                   [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameEn"
                   [maxLength]="250"
-                  [errorKeys]="{ required: 'forms.validation.required', englishOnly: 'forms.validation.englishOnly' }"
+                  [errorKeys]="{ required: 'forms.validation.required', entityNameStartLetter: 'forms.validation.entityNameStartLetter' }"
                 />
               </label>
 
               <label class="aelt-field">
                 <span class="aelt-field__label">{{ 'publicHolidayForm.fromDate' | translate }} *</span>
-                <input type="date" class="aelt-input" formControlName="fromDate" />
+                <app-date-input class="aelt-input" formControlName="fromDate" />
                 <app-form-field-footer
                   [forceShow]="showFieldErrors()"
                   [control]="form.controls.fromDate"
@@ -109,7 +110,7 @@
 
               <label class="aelt-field">
                 <span class="aelt-field__label">{{ 'publicHolidayForm.toDate' | translate }} *</span>
-                <input type="date" class="aelt-input" formControlName="toDate" />
+                <app-date-input class="aelt-input" formControlName="toDate" [min]="fromDateValue()" />
                 <app-form-field-footer
                   [forceShow]="showFieldErrors()"
                   [control]="form.controls.toDate"

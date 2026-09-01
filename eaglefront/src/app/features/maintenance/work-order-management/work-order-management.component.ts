@@ -1,3 +1,4 @@
+import { FormsModule } from '@angular/forms';
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
@@ -38,6 +39,8 @@ import {
   workOrderStatusLabel,
 } from '../work-orders/work-order.util';
 import type { MaintenanceWorkOrdersSummaryQuery } from '../../../core/maintenance/maintenance-work-order.model';
+import { dateRangeToUtc, normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 
 export type WorkOrderStatusFilter = '' | 'open' | 'inProgress' | 'ready' | 'closed';
 
@@ -50,8 +53,11 @@ const STATUS_FILTER_MAP: Record<Exclude<WorkOrderStatusFilter, ''>, MaintenanceW
 
 @Component({
   selector: 'app-work-order-management',
-  imports: [TranslatePipe, DecimalPipe,
+  imports: [
+    FormsModule,
+    TranslatePipe, DecimalPipe,
     AppPaginationNavComponent,
+    AppDateInputComponent,
   ],
   templateUrl: './work-order-management.component.html',
   styleUrls: ['./work-order-management.component.scss', '../work-orders/_maintenance-badges.scss'],
@@ -88,6 +94,20 @@ export class WorkOrderManagementComponent {
   protected readonly appliedStatusFilter = signal<WorkOrderStatusFilter>('');
   protected readonly draftSearch = signal('');
   protected readonly appliedSearch = signal('');
+  protected readonly draftFromDate = signal('');
+  protected readonly draftToDate = signal('');
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
+  protected readonly appliedFromDate = signal('');
+  protected readonly appliedToDate = signal('');
 
   protected readonly pageSlice = computed(() => {
     const total = this.totalCount();
@@ -125,12 +145,15 @@ export class WorkOrderManagementComponent {
           this.loading.set(true);
           const filter = this.appliedStatusFilter();
           const status = filter ? STATUS_FILTER_MAP[filter] : undefined;
+          const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
           return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,
               status,
               search: this.appliedSearch().trim() || undefined,
+              fromUtc: fromUtc ?? undefined,
+              toUtc: toUtc ?? undefined,
             })
             .pipe(finalize(() => this.loading.set(false)));
         }),
@@ -209,6 +232,8 @@ export class WorkOrderManagementComponent {
 
   protected applySearch(): void {
     this.appliedSearch.set(this.draftSearch().trim());
+    this.appliedFromDate.set(this.draftFromDate());
+    this.appliedToDate.set(this.draftToDate());
     this.pageIndex.set(0);
     this.requestLoad();
   }
@@ -261,9 +286,12 @@ export class WorkOrderManagementComponent {
     const filter = this.appliedStatusFilter();
     const status = filter ? STATUS_FILTER_MAP[filter] : undefined;
     const search = this.appliedSearch().trim();
+    const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
     return {
       status,
       search: search || undefined,
+      fromUtc: fromUtc ?? undefined,
+      toUtc: toUtc ?? undefined,
     };
   }
 

@@ -10,12 +10,13 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
-import { finalize } from 'rxjs/operators';
+import { finalize, startWith } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { AppDateInputComponent } from '../../../../core/forms';
 import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
 import {
   EMPLOYEE_CONTRACT_PERMISSIONS,
@@ -49,7 +50,7 @@ import {
 
 @Component({
   selector: 'app-employee-salaries-tab',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppDateInputComponent],
   templateUrl: './employee-salaries-tab.component.html',
   styleUrls: ['./employee-salaries-tab.component.scss', '../../design/hr-design-shared.scss'],
     host: { class: 'hr-theme--payroll' },
@@ -111,6 +112,11 @@ export class EmployeeSalariesTabComponent {
     transportationAllowance: [0, Validators.min(0)],
     isActive: [true],
   });
+
+  protected readonly startDateValue = toSignal(
+    this.form.controls.startDate.valueChanges.pipe(startWith(this.form.controls.startDate.value)),
+    { initialValue: this.form.controls.startDate.value },
+  );
 
   constructor() {
     effect(() => {

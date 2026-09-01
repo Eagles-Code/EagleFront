@@ -33,6 +33,9 @@ import { AiAssistantDockComponent } from '../ai-assistant/ai-assistant-dock/ai-a
 import { MessageDropdownComponent } from '../chat/message-dropdown.component';
 import { PrintPreviewDialogComponent } from '../../core/print-export/components/print-preview-dialog/print-preview-dialog.component';
 import { TimesheetTimerFloatComponent } from '../projects/timesheet-timer-float/timesheet-timer-float.component';
+import { GlobalSearchService } from '../../core/global-search/global-search.service';
+import type { GlobalSearchResult } from '../../core/global-search/global-search.types';
+import { GlobalSearchPanelComponent } from './global-search-panel/global-search-panel.component';
 import {
   SHELL_NAV_SECTIONS,
   findSectionIdForUrl,
@@ -55,6 +58,7 @@ import {
     AiAssistantDockComponent,
     TimesheetTimerFloatComponent,
     ThemeToggleComponent,
+    GlobalSearchPanelComponent,
   ],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
@@ -73,12 +77,21 @@ export class ShellComponent {
   private readonly chatSound = inject(ChatSoundService);
   private readonly chat = inject(ChatService);
   private readonly document = inject(DOCUMENT);
+  private readonly globalSearch = inject(GlobalSearchService);
+
+  private searchDebounceId?: ReturnType<typeof setTimeout>;
+  private searchRequestId = 0;
 
   protected readonly unreadNotifications = this.notifications.unreadCount;
   protected readonly unreadMessages = this.chat.unreadCount;
   protected readonly showNotifications = signal(false);
   protected readonly showMessages = signal(false);
   protected readonly mobileNavOpen = signal(false);
+  protected readonly searchInput = signal('');
+  protected readonly searchQuery = signal('');
+  protected readonly showSearchPanel = signal(false);
+  protected readonly searchLoading = signal(false);
+  protected readonly searchResult = signal<GlobalSearchResult | null>(null);
 
   protected readonly sections = SHELL_NAV_SECTIONS;
   protected readonly user = this.auth.user;
@@ -119,11 +132,18 @@ export class ShellComponent {
       .subscribe((e) => {
         this.currentUrl.set(e.urlAfterRedirects);
         this.mobileNavOpen.set(false);
+        this.closeSearchPanel();
         const id = findSectionIdForUrl(e.urlAfterRedirects);
         if (id !== null) {
           this.expandSection(id);
         }
       });
+
+    this.destroyRef.onDestroy(() => {
+      if (this.searchDebounceId) {
+        clearTimeout(this.searchDebounceId);
+      }
+    });
 
     effect((onCleanup) => {
       if (!isPlatformBrowser(this.platformId)) {
@@ -138,9 +158,64 @@ export class ShellComponent {
 
   @HostListener('document:keydown.escape')
   protected onEscapeKey(): void {
+    if (this.showSearchPanel()) {
+      this.closeSearchPanel();
+      return;
+    }
     if (this.mobileNavOpen()) {
       this.closeMobileNav();
     }
+  }
+
+  protected onSearchInput(value: string): void {
+    this.searchInput.set(value);
+    this.showSearchPanel.set(true);
+    if (this.searchDebounceId) {
+      clearTimeout(this.searchDebounceId);
+    }
+    this.searchDebounceId = setTimeout(() => {
+      this.runSearch(value);
+    }, 300);
+  }
+
+  protected onSearchFocus(): void {
+    this.showSearchPanel.set(true);
+    if (this.searchInput().trim()) {
+      this.runSearch(this.searchInput());
+    }
+  }
+
+  protected closeSearchPanel(): void {
+    this.showSearchPanel.set(false);
+  }
+
+  private runSearch(value: string): void {
+    const term = value.trim();
+    this.searchQuery.set(term);
+    if (!term) {
+      this.searchLoading.set(false);
+      this.searchResult.set(null);
+      return;
+    }
+
+    const requestId = ++this.searchRequestId;
+    this.searchLoading.set(true);
+    this.globalSearch.search(term).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (result) => {
+        if (requestId !== this.searchRequestId) {
+          return;
+        }
+        this.searchResult.set(result);
+        this.searchLoading.set(false);
+      },
+      error: () => {
+        if (requestId !== this.searchRequestId) {
+          return;
+        }
+        this.searchResult.set({ sections: [] });
+        this.searchLoading.set(false);
+      },
+    });
   }
 
   protected toggleMobileNav(): void {

@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { CurrencyAmountOnlyPipe } from '../../../core/currency';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
@@ -58,7 +59,9 @@ export interface LedgerTableRow extends GeneralLedgerRowDto {
 
 @Component({
   selector: 'app-account-details',
-  imports: [TranslatePipe, RouterLink, DecimalPipe],
+  imports: [TranslatePipe, RouterLink, DecimalPipe,
+    CurrencyAmountOnlyPipe,
+  ],
   templateUrl: './account-details.component.html',
   styleUrl: './account-details.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -139,46 +139,7 @@
   margin-bottom: var(--space-lg);
 }
 
-.wm-toolbar__search {
-  flex: 1 1 12rem;
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  min-width: 0;
-}
-
-.wm-toolbar__search-icon {
-  color: var(--color-on-surface-variant);
-  font-size: 1.25rem;
-}
-
-.wm-toolbar__search-input {
-  flex: 1;
-  min-width: 0;
-  min-height: 2.5rem;
-  padding-inline: var(--space-sm);
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  font: var(--font-body-md);
-}
-
-.wm-toolbar__filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-md);
-}
-
-.wm-select {
-  min-height: 2.5rem;
-  padding-inline: var(--space-sm);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-outline-variant);
-  background: var(--color-surface);
-  font: var(--font-body-md);
-  min-width: 10rem;
-}
+// toolbar search layout: styles/_filter-toolbar.scss
 
 .wm-toggle {
   display: inline-flex;
@@ -407,6 +368,20 @@
 .wm-cost-badge--fifo {
   background: color-mix(in srgb, #6b4fa0 14%, transparent);
   color: #6b4fa0;
+}
+
+.wm-usage-badge {
+  display: inline-block;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  font: var(--font-label-sm);
+  background: color-mix(in srgb, var(--text-secondary) 12%, transparent);
+  color: var(--text-secondary);
+}
+
+.wm-usage-badge--maintenance {
+  background: color-mix(in srgb, #c2410c 14%, transparent);
+  color: #c2410c;
 }
 
 .wm-name-btn {

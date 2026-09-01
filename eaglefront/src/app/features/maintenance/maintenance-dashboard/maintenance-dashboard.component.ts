@@ -1,3 +1,4 @@
+import { CurrencyAmountPipe } from '../../../core/currency';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe, isPlatformBrowser } from '@angular/common';
@@ -47,7 +48,9 @@ type ChartInstance = InstanceType<ChartJsModule['Chart']>;
 
 @Component({
   selector: 'app-maintenance-dashboard',
-  imports: [RouterLink, TranslatePipe, DecimalPipe, LumKpiCardComponent],
+  imports: [RouterLink, TranslatePipe, DecimalPipe, LumKpiCardComponent,
+    CurrencyAmountPipe,
+  ],
   templateUrl: './maintenance-dashboard.component.html',
   styleUrls: ['./maintenance-dashboard.component.scss', '../work-orders/_maintenance-badges.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

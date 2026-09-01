@@ -7,21 +7,22 @@ import { ChangeDetectionStrategy,
   computed,
   inject,
   signal, effect } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { revealFormValidationErrors, clearFormValidationReveal } from '../../../core/forms/reveal-form-validation.util';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { of } from 'rxjs';
 import type { Observable } from 'rxjs';
-import { catchError, finalize, map, switchMap, tap } from 'rxjs/operators';
+import {catchError, finalize, map, switchMap, tap, startWith } from 'rxjs/operators';
 import { ReportCurrencyService } from '../../accounting-reports/report-currency.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { CostCentersService } from '../../../core/accounting/cost-centers.service';
 import { CurrencyLookupService } from '../../../core/currencies/currency-lookup.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
+import { AppDateInputComponent } from '../../../core/forms';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
-import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../core/forms/entity-name.validators';
 import { EmployeesService } from '../../../core/hr/employees.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -43,7 +44,9 @@ import { resolveProjectFormError } from '../project.util';
 
 @Component({
   selector: 'app-add-edit-project',
-  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, RouterLink],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, RouterLink,
+    AppDateInputComponent,
+  ],
   templateUrl: './add-edit-project.component.html',
   styleUrl: './add-edit-project.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -93,8 +96,8 @@ export class AddEditProjectComponent {
 
   protected readonly form = this.fb.nonNullable.group({
     code: [{ value: '', disabled: true }],
-    nameAr: ['', arabicNameValidators()],
-    nameEn: ['', englishNameValidators()],
+    nameAr: ['', entityNameValidators()],
+    nameEn: ['', entityNameValidators()],
     description: [''],
     plannedStartDate: [''],
     plannedEndDate: [''],
@@ -110,6 +113,16 @@ export class AddEditProjectComponent {
     actualEndDate: [''],
     completionPercentage: [0, [Validators.required, Validators.min(0), Validators.max(100)]],
   });
+
+  protected readonly actualStartDateValue = toSignal(
+    this.form.controls.actualStartDate.valueChanges.pipe(startWith(this.form.controls.actualStartDate.value)),
+    { initialValue: this.form.controls.actualStartDate.value },
+  );
+
+  protected readonly plannedStartDateValue = toSignal(
+    this.form.controls.plannedStartDate.valueChanges.pipe(startWith(this.form.controls.plannedStartDate.value)),
+    { initialValue: this.form.controls.plannedStartDate.value },
+  );
 
   protected readonly pageTitleKey = computed(() =>
     this.isCreate() ? 'projectForm.pageTitleCreate' : 'projectForm.pageTitleEdit',

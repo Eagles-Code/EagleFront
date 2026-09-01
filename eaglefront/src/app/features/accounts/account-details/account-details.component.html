@@ -80,7 +80,7 @@
               <dt>{{ 'accountDetails.fieldBalance' | translate }}</dt>
               <dd>
                 @if (netBalance() !== null) {
-                  {{ netBalance() | number: '1.2-2' }}
+                  {{ netBalance() | currencyAmountOnly }}
                   @if (linkedCurrencyCode(); as code) {
                     <span class="cad-balance-currency">{{ code }}</span>
                   }
@@ -117,9 +117,9 @@
                   <tr>
                     <td>{{ formatEntryDate(row.entryDate) }}</td>
                     <td>{{ row.documentNo }}</td>
-                    <td>{{ row.debit | number: '1.2-2' }}</td>
-                    <td class="cad-table__credit">{{ row.credit | number: '1.2-2' }}</td>
-                    <td>{{ row.runningBalance | number: '1.2-2' }}</td>
+                    <td>{{ row.debit | currencyAmountOnly }}</td>
+                    <td class="cad-table__credit">{{ row.credit | currencyAmountOnly }}</td>
+                    <td>{{ row.runningBalance | currencyAmountOnly }}</td>
                   </tr>
                 }
               </tbody>

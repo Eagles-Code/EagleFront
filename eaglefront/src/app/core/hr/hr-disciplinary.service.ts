@@ -14,13 +14,28 @@ export interface DisciplinaryRow {
   reason: string;
 }
 
+export interface HrDisciplinaryListQuery {
+  pageNumber: number;
+  pageSize: number;
+  fromUtc?: string | null;
+  toUtc?: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class HrDisciplinaryService {
   private readonly http = inject(HttpClient);
   private readonly base = 'hr/disciplinary-actions';
 
-  list(pageNumber: number, pageSize: number): Observable<PagedResult<DisciplinaryRow>> {
-    const params = new HttpParams().set('PageNumber', String(pageNumber)).set('PageSize', String(pageSize));
+  list(query: HrDisciplinaryListQuery): Observable<PagedResult<DisciplinaryRow>> {
+    let params = new HttpParams()
+      .set('PageNumber', String(query.pageNumber))
+      .set('PageSize', String(query.pageSize));
+    if (query.fromUtc?.trim()) {
+      params = params.set('FromUtc', query.fromUtc.trim());
+    }
+    if (query.toUtc?.trim()) {
+      params = params.set('ToUtc', query.toUtc.trim());
+    }
     return this.http.get<ApiResponse<unknown>>(this.base, { params }).pipe(map(unwrapApiResponse), map((raw) => this.page(raw)));
   }
 

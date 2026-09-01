@@ -61,14 +61,7 @@
 }
 
 .msd-filters__grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-md);
-  align-items: end;
-
-  @media (max-width: 900px) {
-    grid-template-columns: 1fr;
-  }
+  // layout: styles/_filter-toolbar.scss
 }
 
 .msd-field {
@@ -89,33 +82,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-lowest);
-  padding-inline: var(--space-sm);
 }
 
 .msd-field__icon {
   color: var(--color-on-surface-variant);
-}
-
-.msd-field__input,
-.msd-select {
-  width: 100%;
-  min-height: 2.75rem;
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-lowest);
-  padding-inline: var(--space-md);
-  font: var(--font-body-md);
-  color: var(--color-on-surface);
-}
-
-.msd-field__input {
-  border: none;
-  background: transparent;
-  padding-inline: 0;
-  outline: none;
 }
 
 .msd-kpis {

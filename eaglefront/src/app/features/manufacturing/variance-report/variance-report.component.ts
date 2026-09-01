@@ -1,4 +1,5 @@
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { DecimalFormatPipe } from '../../../core/currency';
 import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
@@ -18,6 +19,8 @@ import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
+import { DisplayFormatService } from '../../../core/format/display-format.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import {
   authHasManufacturingReportExportPermission,
@@ -59,6 +62,8 @@ interface ProductionVarianceDisplayRow extends ProductionVarianceReportRowDto {
   selector: 'app-variance-report',
   imports: [TranslatePipe, DecimalPipe, RouterLink,
     AppPaginationNavComponent,
+  
+    DecimalFormatPipe,
   ],
   templateUrl: './variance-report.component.html',
   styleUrls: ['../../accounting-reports/rep-shared.scss', './variance-report.component.scss'],
@@ -68,6 +73,8 @@ export class VarianceReportComponent {
   protected readonly error = createToastErrorSignal();
   private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
+  private readonly currencyFormat = inject(CurrencyFormatService);
+  private readonly displayFormat = inject(DisplayFormatService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly api = inject(ManufacturingReportsService);
@@ -140,10 +147,22 @@ export class VarianceReportComponent {
   protected readonly trendBarHeight = productionVarianceTrendBarHeight;
   protected readonly percentBadgeClass = productionVariancePercentBadgeClass;
   protected readonly percentArrow = productionVariancePercentArrow;
-  protected readonly formatCostAmount = formatProductionCostAmount;
-  protected readonly formatCostVariance = formatProductionCostVarianceAmount;
   protected readonly varianceClass = productionCostVarianceClass;
   protected readonly insightKey = productionVarianceInsightKey;
+
+  private readonly costFormatCtx = computed(() => ({
+    lang: this.i18n.lang(),
+    currencyCode: this.currencyFormat.defaultCurrencyCode(),
+    fractionDigits: this.displayFormat.numberDecimalPlaces(),
+  }));
+
+  protected formatCostAmount(value: number): string {
+    return formatProductionCostAmount(value, this.costFormatCtx());
+  }
+
+  protected formatCostVariance(value: number): string {
+    return formatProductionCostVarianceAmount(value, this.costFormatCtx());
+  }
 
   constructor() {
     effect(() => {

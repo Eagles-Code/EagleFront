@@ -184,7 +184,7 @@
         </div>
         <div class="pws-field">
           <label>{{ 'projectWorkspace.fieldDate' | translate }}</label>
-          <input type="date" formControlName="claimDate" />
+          <app-date-input formControlName="claimDate" />
           <app-form-field-footer
             [forceShow]="showCreateFieldErrors()"
             [control]="createForm.controls.claimDate"
@@ -253,7 +253,7 @@
         </div>
         <div class="pws-field">
           <label>{{ 'projectWorkspace.fieldInvoiceDate' | translate }}</label>
-          <input type="date" formControlName="invoiceDate" />
+          <app-date-input formControlName="invoiceDate" />
           <app-form-field-footer
             [forceShow]="showPostFieldErrors()"
             [control]="postForm.controls.invoiceDate"
@@ -262,7 +262,7 @@
         </div>
         <div class="pws-field">
           <label>{{ 'projectWorkspace.fieldDueDate' | translate }}</label>
-          <input type="date" formControlName="dueDate" />
+          <app-date-input formControlName="dueDate" [min]="invoiceDateValue()" />
           <app-form-field-footer
             [forceShow]="showPostFieldErrors()"
             [control]="postForm.controls.dueDate"

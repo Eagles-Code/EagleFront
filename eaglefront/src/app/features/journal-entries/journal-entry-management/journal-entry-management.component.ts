@@ -1,5 +1,6 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
+import { DecimalFormatPipe } from '../../../core/currency';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
@@ -28,6 +29,7 @@ import {
   JournalEntryPurpose,
   type JournalEntryListItemDto,
 } from '../../../core/models/journal-entry.model';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 import {
   branchLookupLabel,
   canReverseJournalEntry,
@@ -43,6 +45,9 @@ import {
   selector: 'app-journal-entry-management',
   imports: [DecimalPipe, FormsModule, TranslatePipe,
     AppPaginationNavComponent,
+    AppDateInputComponent,
+  
+    DecimalFormatPipe,
   ],
   templateUrl: './journal-entry-management.component.html',
   styleUrl: './journal-entry-management.component.scss',

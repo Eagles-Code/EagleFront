@@ -30,6 +30,8 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import { branchLookupLabel } from '../../journal-entries/journal-entry.utils';
 import { currentYearDateRange } from '../../accounting-reports/report-date.util';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
+import { normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
 import { formatReportError } from '../../accounting-reports/report-errors.util';
 import {
   readStoredHrBranch,
@@ -68,7 +70,7 @@ import {
 
 @Component({
   selector: 'app-report-page',
-  imports: [FormsModule, RouterLink, TranslatePipe, PrintExportToolbarComponent, ReportHeaderComponent],
+  imports: [FormsModule, RouterLink, TranslatePipe, PrintExportToolbarComponent, ReportHeaderComponent, AppDateInputComponent],
   templateUrl: './report-page.component.html',
   styleUrls: ['../../accounting-reports/rep-shared.scss', '../reports-shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -241,6 +243,26 @@ export class ReportPageComponent extends BaseReportComponent {
       this.loadWarehouses(branchId);
       this.loadSafes(branchId);
     }
+  }
+
+  protected onFilterFromChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.filterTo());
+    this.filterFrom.set(next.from);
+    this.filterTo.set(next.to);
+  }
+
+  protected onFilterToChange(value: string): void {
+    this.filterTo.set(value);
+  }
+
+  protected onFilterRejectionFromChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.filterRejectionTo());
+    this.filterRejectionFrom.set(next.from);
+    this.filterRejectionTo.set(next.to);
+  }
+
+  protected onFilterRejectionToChange(value: string): void {
+    this.filterRejectionTo.set(value);
   }
 
   protected runReport(): void {

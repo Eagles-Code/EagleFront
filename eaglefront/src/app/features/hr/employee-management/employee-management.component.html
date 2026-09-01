@@ -30,20 +30,9 @@
       </div>
     </header>
     <div class="surface-card em-filters">
-      <label class="em-filters__search">
-        <span class="material-symbols-outlined em-filters__search-icon" translate="no">search</span>
-        <input
-          type="search"
-          class="em-filters__search-input"
-          [value]="searchInput()"
-          (input)="onSearchInput($any($event.target).value)"
-          [attr.placeholder]="'employeeManagement.searchPlaceholder' | translate"
-          [attr.aria-label]="'employeeManagement.searchPlaceholder' | translate"
-        />
-      </label>
-      <div class="em-filters__row">
+      <label class="bm-filter">
+        <span>{{ 'employeeManagement.filterBranch' | translate }}</span>
         <select
-          class="em-select"
           [value]="branchFilter()"
           (change)="onBranchChange($any($event.target).value)"
           [attr.aria-label]="'employeeManagement.filterBranch' | translate"
@@ -53,8 +42,10 @@
             <option [value]="b.publicId">{{ i18n.lang() === 'en' ? b.nameEn : b.nameAr }}</option>
           }
         </select>
+      </label>
+      <label class="bm-filter">
+        <span>{{ 'employeeManagement.filterDepartment' | translate }}</span>
         <select
-          class="em-select"
           [value]="departmentFilter()"
           (change)="onDepartmentChange($any($event.target).value)"
           [attr.aria-label]="'employeeManagement.filterDepartment' | translate"
@@ -64,8 +55,10 @@
             <option [value]="d.publicId">{{ i18n.lang() === 'en' ? d.nameEn : d.nameAr }}</option>
           }
         </select>
+      </label>
+      <label class="bm-filter">
+        <span>{{ 'employeeManagement.filterStatus' | translate }}</span>
         <select
-          class="em-select"
           [value]="statusFilter()"
           (change)="onStatusChange($any($event.target).value)"
           [attr.aria-label]="'employeeManagement.filterStatus' | translate"
@@ -78,21 +71,31 @@
           <option value="5">{{ 'employeeManagement.statusTerminated' | translate }}</option>
           <option value="6">{{ 'employeeManagement.statusResigned' | translate }}</option>
         </select>
-        @if (hasActiveFilters()) {
-          <button type="button" class="em-link-btn" (click)="clearFilters()">
-            {{ 'employeeManagement.clearFilters' | translate }}
-          </button>
-        }
-        <button
-          type="button"
-          class="em-icon-btn"
-          [disabled]="loading()"
-          (click)="refresh()"
-          [attr.aria-label]="'employeeManagement.refreshAria' | translate"
-        >
-          <span class="material-symbols-outlined" [class.em-spin]="loading()" translate="no">refresh</span>
+      </label>
+      <label class="bm-search">
+        <span class="material-symbols-outlined" translate="no">search</span>
+        <input
+          type="search"
+          [value]="searchInput()"
+          (input)="onSearchInput($any($event.target).value)"
+          [attr.placeholder]="'employeeManagement.searchPlaceholder' | translate"
+          [attr.aria-label]="'employeeManagement.searchPlaceholder' | translate"
+        />
+      </label>
+      @if (hasActiveFilters()) {
+        <button type="button" class="em-link-btn" (click)="clearFilters()">
+          {{ 'employeeManagement.clearFilters' | translate }}
         </button>
-      </div>
+      }
+      <button
+        type="button"
+        class="em-icon-btn"
+        [disabled]="loading()"
+        (click)="refresh()"
+        [attr.aria-label]="'employeeManagement.refreshAria' | translate"
+      >
+        <span class="material-symbols-outlined" [class.em-spin]="loading()" translate="no">refresh</span>
+      </button>
     </div>
 
     <div class="surface-card em-table-card" [class.em-table-card--busy]="loading()">

@@ -52,24 +52,26 @@
         </section>
       </div>
 
-      <section class="surface-card mbr-table-card" [class.mbr-table-card--busy]="saving()">
-        <div class="mbr-toolbar">
-          <h2>{{ 'manufacturingRouting.operationsTitle' | translate }}</h2>
-          <div class="mbr-toolbar__actions">
-            <label class="mbr-filter">
-              <span>{{ 'manufacturingRouting.colStatus' | translate }}</span>
-              <select [value]="statusFilter()" (change)="onStatusFilterChange($any($event.target).value)">
-                <option value="">{{ 'manufacturingRouting.allStatuses' | translate }}</option>
-                <option [value]="RoutingOperationStatus.Active">{{ 'manufacturingRouting.statusActive' | translate }}</option>
-                <option [value]="RoutingOperationStatus.UnderReview">{{ 'manufacturingRouting.statusUnderReview' | translate }}</option>
-              </select>
-            </label>
+      <div class="surface-card mbr-filters">
+        <h2 class="mbr-filters__head">{{ 'manufacturingRouting.operationsTitle' | translate }}</h2>
+        <div class="mbr-filters__grid">
+          <label class="mbr-field">
+            <span class="mbr-field__label">{{ 'manufacturingRouting.colStatus' | translate }}</span>
+            <select class="app-filter-control" [value]="statusFilter()" (change)="onStatusFilterChange($any($event.target).value)">
+              <option value="">{{ 'manufacturingRouting.allStatuses' | translate }}</option>
+              <option [value]="RoutingOperationStatus.Active">{{ 'manufacturingRouting.statusActive' | translate }}</option>
+              <option [value]="RoutingOperationStatus.UnderReview">{{ 'manufacturingRouting.statusUnderReview' | translate }}</option>
+            </select>
+          </label>
+          <div class="mbr-filters__action">
             <button type="button" class="mbr-icon-btn" [disabled]="loading()" (click)="refresh()">
               <span class="material-symbols-outlined" [class.mbr-spin]="loading()" translate="no">refresh</span>
             </button>
           </div>
         </div>
+      </div>
 
+      <section class="surface-card mbr-table-card" [class.mbr-table-card--busy]="saving()">
         <div class="mbr-table-wrap">
           <table class="mbr-table">
             <thead>

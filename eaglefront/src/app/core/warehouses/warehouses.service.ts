@@ -29,11 +29,12 @@ function toWarehouseCreateBody(p: WarehouseCreatePayload): Record<string, unknow
     NameEn: p.nameEn,
     IsDefault: p.isDefault ?? false,
     CostingMethod: p.costingMethod ?? 1,
+    UsageType: p.usageType ?? 1,
   };
 }
 
 function toWarehouseUpdateBody(p: WarehouseUpdatePayload): Record<string, unknown> {
-  return {
+  const body: Record<string, unknown> = {
     Code: p.code.trim(),
     BranchPublicId: p.branchPublicId,
     NameAr: p.nameAr,
@@ -42,6 +43,10 @@ function toWarehouseUpdateBody(p: WarehouseUpdatePayload): Record<string, unknow
     CostingMethod: p.costingMethod,
     IsActive: p.isActive,
   };
+  if (p.usageType !== undefined) {
+    body['UsageType'] = p.usageType;
+  }
+  return body;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -85,6 +90,12 @@ export class WarehousesService {
     }
     if (query.includeInactive !== undefined && query.includeInactive !== null) {
       params = params.set('includeInactive', String(query.includeInactive));
+    }
+    if (query.usageType !== undefined && query.usageType !== null) {
+      params = params.set('usageType', String(query.usageType));
+    }
+    if (query.excludeFromCount) {
+      params = params.set('excludeFromCount', 'true');
     }
     return this.fetchLookup('warehouses/lookup', params).pipe(
       catchError((err: unknown) => {

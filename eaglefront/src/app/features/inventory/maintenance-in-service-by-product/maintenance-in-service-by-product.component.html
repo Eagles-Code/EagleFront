@@ -1,0 +1,135 @@
+<div class="minv-page">
+  @if (hasViewPermission()) {
+    <header class="minv-masthead">
+      <div class="minv-masthead__intro">
+        <h1 class="minv-masthead__title">{{ 'maintenanceInServiceByProduct.pageTitle' | translate }}</h1>
+        <p class="minv-masthead__breadcrumb">{{ 'maintenanceInServiceByProduct.breadcrumb' | translate }}</p>
+        <p class="minv-masthead__description">{{ 'maintenanceInServiceByProduct.pageDescription' | translate }}</p>
+      </div>
+    </header>
+
+    <div class="minv-kpi" role="group">
+      <div class="surface-card minv-kpi-card">
+        <div class="minv-kpi-card__icon minv-kpi-card__icon--primary">
+          <span class="material-symbols-outlined" translate="no">category</span>
+        </div>
+        <div class="minv-kpi-card__text">
+          <span class="minv-kpi-card__label">{{ 'maintenanceInServiceByProduct.statRows' | translate }}</span>
+          <span class="minv-kpi-card__value">{{ statRows() }}</span>
+        </div>
+      </div>
+      <div class="surface-card minv-kpi-card">
+        <div class="minv-kpi-card__icon minv-kpi-card__icon--transit">
+          <span class="material-symbols-outlined" translate="no">inventory</span>
+        </div>
+        <div class="minv-kpi-card__text">
+          <span class="minv-kpi-card__label">{{ 'maintenanceInServiceByProduct.statQuantity' | translate }}</span>
+          <span class="minv-kpi-card__value">{{ statQuantity() }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="surface-card minv-filters">
+      <div class="minv-filters__grid">
+        <label class="minv-field">
+          <span class="minv-field__label">{{ 'maintenanceInServiceByProduct.filterBranchLabel' | translate }}</span>
+          <select class="app-filter-control" [value]="draftBranchId()" (change)="onDraftBranchChange($any($event.target).value)">
+            <option value="">{{ 'maintenanceInServiceByProduct.filterBranchAll' | translate }}</option>
+            @for (b of branches(); track b.publicId) {
+              <option [value]="b.publicId">{{ branchOptionLabel(b) }}</option>
+            }
+          </select>
+        </label>
+        <label class="minv-field">
+          <span class="minv-field__label">{{ 'maintenanceInServiceByProduct.filterWarehouseLabel' | translate }}</span>
+          <select class="app-filter-control" [value]="draftWarehouseId()" (change)="onDraftWarehouseChange($any($event.target).value)">
+            <option value="">{{ 'maintenanceInServiceByProduct.filterWarehouseAll' | translate }}</option>
+            @for (w of warehouses(); track w.publicId) {
+              <option [value]="w.publicId">{{ warehouseOptionLabel(w) }}</option>
+            }
+          </select>
+        </label>
+        <label class="minv-field minv-field--search">
+          <span class="minv-field__label">{{ 'maintenanceInServiceByProduct.filterProductLabel' | translate }}</span>
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined minv-field__icon" translate="no">search</span>
+            <input
+              type="search"
+              class="app-filter-control"
+              [value]="draftProductSearch()"
+              (input)="onDraftProductSearchInput($any($event.target).value)"
+              (focus)="productPickerOpen.set(true)"
+              (blur)="closeProductPicker()"
+              autocomplete="off"
+            />
+          </div>
+          @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
+            <ul class="minv-suggestions" role="listbox">
+              @for (p of filteredProductSuggestions(); track p.publicId) {
+                <li role="option">
+                  <button type="button" class="minv-suggestions__item" (mousedown)="$event.preventDefault(); selectProduct(p)">
+                    {{ productOptionLabel(p) }}
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </label>
+      </div>
+      <div class="minv-filters__actions">
+        <button type="button" class="minv-btn minv-btn--primary" (click)="applyFilters()">
+          {{ 'maintenanceInServiceByProduct.filterApply' | translate }}
+        </button>
+      </div>
+    </div>
+
+    <div class="surface-card minv-table-wrap">
+      @if (loading()) {
+        <p class="minv-empty">{{ 'maintenanceInServiceByProduct.loading' | translate }}</p>
+      } @else if (rows().length === 0) {
+        <p class="minv-empty">{{ 'maintenanceInServiceByProduct.empty' | translate }}</p>
+      } @else {
+        <table class="minv-table">
+          <thead>
+            <tr>
+              <th>{{ 'maintenanceInServiceByProduct.colProduct' | translate }}</th>
+              <th>{{ 'maintenanceInServiceByProduct.colCode' | translate }}</th>
+              <th>{{ 'maintenanceInServiceByProduct.colBranch' | translate }}</th>
+              <th>{{ 'maintenanceInServiceByProduct.colWarehouse' | translate }}</th>
+              <th>{{ 'maintenanceInServiceByProduct.colQuantity' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track rowKey(row)) {
+              <tr>
+                <td>{{ localizedName(row.productNameAr, row.productNameEn) }}</td>
+                <td>{{ row.productCode }}</td>
+                <td>{{ localizedName(row.branchNameAr, row.branchNameEn) }}</td>
+                <td>{{ localizedName(row.warehouseNameAr, row.warehouseNameEn) }}</td>
+                <td><strong>{{ row.quantityInService }}</strong></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+
+    @if (totalCount() > 0) {
+      <div class="app-pagination app-pagination--in-card">
+        <p class="app-pagination__summary">
+          {{
+            'maintenanceInServiceByProduct.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}
+        </p>
+        <app-pagination-nav
+          [pageIndex]="pageSlice().idx"
+          [totalPages]="totalPages()"
+          [disabled]="loading()"
+          [ariaLabelKey]="'maintenanceInServiceByProduct.paginationNav'"
+          (pageIndexChange)="goPage($event)"
+        />
+      </div>
+    }
+  }
+</div>

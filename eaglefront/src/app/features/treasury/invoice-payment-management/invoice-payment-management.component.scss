@@ -1,5 +1,4 @@
 @use '../shared/treasury-list';
-@use '../shared/treasury-field-controls' as tfc;
 
 :host {
   display: block;
@@ -25,17 +24,7 @@
 }
 
 .tx-filters__row {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-md);
-
-  @media (min-width: 48rem) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  @media (min-width: 64rem) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+  // layout: styles/_filter-toolbar.scss
 }
 
 .tx-filters__field {
@@ -53,25 +42,6 @@
 
 .tx-filters__control-wrap {
   width: 100%;
-}
-
-.tx-filters__select,
-.tx-filters__date {
-  @include tfc.treasury-control-base;
-  font: var(--font-body-sm);
-  background: var(--color-surface-container-low);
-}
-
-.tx-filters__select {
-  @include tfc.treasury-select-addon;
-  @include tfc.treasury-select-arrow-rtl;
-}
-
-.tx-filters__select:focus,
-.tx-filters__date:focus {
-  outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 16%, transparent);
 }
 
 .ipm-filters__actions {

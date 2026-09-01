@@ -3,6 +3,7 @@ import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.c
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal, effect } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { HrBentoCardComponent } from '../design/hr-bento-card/hr-bento-card.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -23,11 +24,16 @@ import {
   hrRequestTypeLabel,
   resolveHrRequestError,
 } from '../hr-request.util';
+import { dateRangeToUtc, normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 
 @Component({
   selector: 'app-hr-request-management',
-  imports: [TranslatePipe, HrBentoCardComponent,
+  imports: [
+    FormsModule,
+    TranslatePipe, HrBentoCardComponent,
     AppPaginationNavComponent,
+    AppDateInputComponent,
   ],
   templateUrl: './hr-request-management.component.html',
   styleUrls: ['./hr-request-management.component.scss'],
@@ -54,6 +60,10 @@ export class HrRequestManagementComponent {
   protected readonly search = signal('');
   protected readonly typeFilter = signal('');
   protected readonly statusFilter = signal(String(HR_REQUEST_STATUS.pendingApproval));
+  protected readonly draftFromDate = signal('');
+  protected readonly draftToDate = signal('');
+  protected readonly appliedFromDate = signal('');
+  protected readonly appliedToDate = signal('');
   protected readonly busyId = signal<string | null>(null);
 
   protected readonly requestTypes: HrRequestType[] = [
@@ -102,6 +112,7 @@ export class HrRequestManagementComponent {
       .pipe(
         switchMap(() => {
           this.loading.set(true);
+          const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
           return this.api
             .list({
               pageNumber: this.pageIndex() + 1,
@@ -109,6 +120,8 @@ export class HrRequestManagementComponent {
               requestType: this.toType(this.typeFilter()),
               status: this.toStatus(this.statusFilter()),
               search: this.search(),
+              fromUtc,
+              toUtc,
             })
             .pipe(finalize(() => this.loading.set(false)));
         }),
@@ -135,10 +148,13 @@ export class HrRequestManagementComponent {
 
   private buildSummaryQuery(): HrRequestsSummaryQuery {
     const search = this.search().trim();
+    const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
     return {
       requestType: this.toType(this.typeFilter()),
       status: this.toStatus(this.statusFilter()),
       search: search || undefined,
+      fromUtc,
+      toUtc,
     };
   }
 
@@ -214,7 +230,22 @@ export class HrRequestManagementComponent {
     void this.router.navigate(['/app/hr/requests', row.publicId]);
   }
 
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
   protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
+    this.appliedFromDate.set(this.draftFromDate());
+    this.appliedToDate.set(this.draftToDate());
     this.pageIndex.set(0);
     this.refresh();
   }
@@ -223,6 +254,10 @@ export class HrRequestManagementComponent {
     this.search.set('');
     this.typeFilter.set('');
     this.statusFilter.set('');
+    this.draftFromDate.set('');
+    this.draftToDate.set('');
+    this.appliedFromDate.set('');
+    this.appliedToDate.set('');
     this.pageIndex.set(0);
     this.refresh();
   }

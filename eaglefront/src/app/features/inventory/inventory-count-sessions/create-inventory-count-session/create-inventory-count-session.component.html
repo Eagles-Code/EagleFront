@@ -56,6 +56,7 @@
           [forceShow]="showFieldErrors()"
           [errorKeys]="{ required: 'forms.validation.required' }"
         />
+        <p class="ics-create__hint">{{ 'inventoryCountSessionCreate.maintenanceWarehouseExcluded' | translate }}</p>
       </label>
 
       <label>
@@ -82,7 +83,7 @@
 
       <label>
         <span>{{ 'inventoryCountSessionCreate.countDate' | translate }}</span>
-        <input type="date" formControlName="countDate" />
+        <app-date-input formControlName="countDate" />
         <app-form-field-footer
           [forceShow]="showFieldErrors()"
           [control]="form.controls.countDate"

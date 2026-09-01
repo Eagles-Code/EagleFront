@@ -60,12 +60,14 @@
     <div class="hr-filter-panel">
       <div class="hr-filter-panel__search">
         <span class="hr-filter-panel__label">{{ 'payrollManagement.quickSearch' | translate }}</span>
-        <span class="material-symbols-outlined" translate="no">search</span>
-        <input type="search" [placeholder]="'payrollManagement.searchPlaceholder' | translate" disabled />
+        <div class="app-filter-search-wrap">
+          <span class="material-symbols-outlined" translate="no">search</span>
+          <input type="search" class="app-filter-control" [placeholder]="'payrollManagement.searchPlaceholder' | translate" disabled />
+        </div>
       </div>
       <label>
         <span class="hr-filter-panel__label">{{ 'payrollManagement.filterBranch' | translate }}</span>
-        <select [value]="branchFilter()" (change)="onBranchChange($any($event.target).value)">
+        <select class="app-filter-control" [value]="branchFilter()" (change)="onBranchChange($any($event.target).value)">
           <option value="">{{ 'payrollManagement.selectBranch' | translate }}</option>
           @for (b of branches(); track b.publicId) {
             <option [value]="b.publicId">{{ branchLabel(b.publicId) }}</option>
@@ -74,7 +76,7 @@
       </label>
       <label>
         <span class="hr-filter-panel__label">{{ 'payrollManagement.filterStatus' | translate }}</span>
-        <select [value]="statusFilter()" (change)="onStatusFilterChange($any($event.target).value)">
+        <select class="app-filter-control" [value]="statusFilter()" (change)="onStatusFilterChange($any($event.target).value)">
           <option value="all">{{ 'payrollManagement.filterAll' | translate }}</option>
           <option value="1">{{ 'employeePayrollHistory.statusDraft' | translate }}</option>
           <option value="2">{{ 'employeePayrollHistory.statusProcessing' | translate }}</option>
@@ -82,6 +84,17 @@
           <option value="4">{{ 'employeePayrollHistory.statusCancelled' | translate }}</option>
         </select>
       </label>
+      <label>
+        <span class="hr-filter-panel__label">{{ 'payrollManagement.dateFrom' | translate }}</span>
+        <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" />
+      </label>
+      <label>
+        <span class="hr-filter-panel__label">{{ 'payrollManagement.dateTo' | translate }}</span>
+        <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" />
+      </label>
+      <button type="button" class="hr-btn hr-btn--secondary" [disabled]="loading()" (click)="applyFilters()">
+        {{ 'payrollManagement.applyFilters' | translate }}
+      </button>
       <button type="button" class="hr-icon-action" [disabled]="loading()" (click)="refresh()" [attr.title]="'payrollManagement.refresh' | translate">
         <span class="material-symbols-outlined" [class.prm-spin]="loading()" translate="no">refresh</span>
       </button>

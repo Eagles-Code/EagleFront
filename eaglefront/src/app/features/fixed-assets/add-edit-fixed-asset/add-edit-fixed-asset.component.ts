@@ -17,8 +17,9 @@ import { resolveApiError } from '../../../core/api/resolve-api-error.util';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
 import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
+import { AppDateInputComponent } from '../../../core/forms';
 import { FormFieldComponent } from '../../../core/forms/form-field.component';
-import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../core/forms/entity-name.validators';
 import { AssetCategoriesService } from '../../../core/fixed-assets/asset-categories.service';
 import {
   DepreciationMethod,
@@ -54,7 +55,9 @@ interface LinkedAccountLabels {
 @Component({
   selector: 'app-add-edit-fixed-asset',
   standalone: true,
-  imports: [TranslatePipe, ReactiveFormsModule, FormFieldComponent],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldComponent,
+    AppDateInputComponent,
+  ],
   templateUrl: './add-edit-fixed-asset.component.html',
   styleUrl: './add-edit-fixed-asset.component.scss',
 })
@@ -63,12 +66,14 @@ export class AddEditFixedAssetComponent {
   private readonly toast = inject(ToastService);
   protected readonly nameArFieldErrorKeys = {
     required: 'fixedAssets.assetForm.validation.nameArRequired',
-    arabicOnly: 'forms.validation.arabicOnly',
+    entityNameStartLetter: 'forms.validation.entityNameStartLetter',
+    maxlength: 'forms.validation.maxLength',
   } as const;
 
   protected readonly nameEnFieldErrorKeys = {
     required: 'fixedAssets.assetForm.validation.nameEnRequired',
-    englishOnly: 'forms.validation.englishOnly',
+    entityNameStartLetter: 'forms.validation.entityNameStartLetter',
+    maxlength: 'forms.validation.maxLength',
   } as const;
 
   protected readonly categoryFieldErrorKeys = {
@@ -137,8 +142,8 @@ export class AddEditFixedAssetComponent {
   protected readonly currencySuffixLabel = computed(() => this.currencyFormat.defaultCurrencyLabel());
 
   protected readonly form = this.fb.nonNullable.group({
-    nameAr: ['', arabicNameValidators()],
-    nameEn: ['', englishNameValidators()],
+    nameAr: ['', entityNameValidators()],
+    nameEn: ['', entityNameValidators()],
     branchPublicId: ['', Validators.required],
     assetCategoryPublicId: ['', Validators.required],
     costCenterPublicId: ['', Validators.required],

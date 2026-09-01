@@ -1,5 +1,10 @@
 import type { I18nService } from '../../../core/i18n/i18n.service';
 import type { LocaleId } from '../../../core/i18n/locale.util';
+import {
+  formatPrintCellAmount,
+  formatPrintTotalAmount,
+  type PrintMoneyOptions,
+} from '../../../core/currency/money-format.util';
 import { mapTabularReportToDocument } from '../../../core/print-export/mappers/tabular-report.mapper';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
 import type { PurchaseOrderDetailDto } from '../../../core/purchases/purchase-order.model';
@@ -11,8 +16,11 @@ import {
 export function buildPurchaseOrderPrintDocument(
   detail: PurchaseOrderDetailDto,
   i18n: I18nService,
+  moneyOptions?: PrintMoneyOptions,
 ): PrintDocumentRequest {
   const lang = i18n.lang() as LocaleId;
+  const fmtCell = (value: number) => formatPrintCellAmount(value, lang, moneyOptions);
+  const fmtTotal = (value: number) => formatPrintTotalAmount(value, detail.currencyCode, lang, moneyOptions);
   const branchName = lang === 'en' ? detail.branchNameEn : detail.branchNameAr;
   const warehouseName = lang === 'en' ? detail.warehouseNameEn : detail.warehouseNameAr;
   const supplierName = (lang === 'en' ? detail.supplierNameEn : detail.supplierNameAr) || '—';
@@ -73,28 +81,28 @@ export function buildPurchaseOrderPrintDocument(
         `${lang === 'en' ? line.productNameEn : line.productNameAr} (${line.productCode})`,
         lang === 'en' ? line.unitNameEn : line.unitNameAr,
         String(line.qty),
-        line.unitCost.toFixed(2),
-        line.discountAmount.toFixed(2),
-        line.taxAmount.toFixed(2),
-        line.netLineTotal.toFixed(2),
+        fmtCell(line.unitCost),
+        fmtCell(line.discountAmount),
+        fmtCell(line.taxAmount),
+        fmtCell(line.netLineTotal),
       ],
     })),
     totals: [
       {
         label: i18n.translate('purchaseOrderForm.subTotal'),
-        value: `${detail.subTotal.toFixed(2)} ${detail.currencyCode}`,
+        value: fmtTotal(detail.subTotal),
       },
       {
         label: i18n.translate('purchaseOrderForm.discount'),
-        value: `${detail.discountAmount.toFixed(2)} ${detail.currencyCode}`,
+        value: fmtTotal(detail.discountAmount),
       },
       {
         label: i18n.translate('purchaseOrderForm.tax'),
-        value: `${detail.taxAmount.toFixed(2)} ${detail.currencyCode}`,
+        value: fmtTotal(detail.taxAmount),
       },
       {
         label: i18n.translate('purchaseOrderForm.netTotal'),
-        value: `${detail.netTotal.toFixed(2)} ${detail.currencyCode}`,
+        value: fmtTotal(detail.netTotal),
       },
     ],
     locale: lang,

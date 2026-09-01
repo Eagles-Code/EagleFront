@@ -49,6 +49,8 @@ export interface PayrollRunsListQuery {
   pageSize: number;
   branchPublicId: string;
   status?: PayrollRunStatus | null;
+  fromUtc?: string | null;
+  toUtc?: string | null;
 }
 
 export interface PayrollItemsListQuery {

@@ -14,6 +14,7 @@ import {
   authHasMissionTierPermission,
 } from '../../../../core/hr/hr-settings-permissions';
 import { I18nService } from '../../../../core/i18n/i18n.service';
+import { CurrencyFormatService } from '../../../../core/currency/currency-format.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import {
   MissionLocationType,
@@ -52,6 +53,7 @@ export class HrSettingsOvertimeTabComponent {
   private readonly tiers = inject(HrMissionAllowanceTiersService);
   private readonly auth = inject(AuthService);
   private readonly i18n = inject(I18nService);
+  private readonly currencyFormat = inject(CurrencyFormatService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(true);
@@ -139,6 +141,12 @@ export class HrSettingsOvertimeTabComponent {
 
   protected tierLabel(row: MissionAllowanceTierDto): string {
     return this.i18n.lang() === 'ar' ? row.jobGradeLabelAr : row.jobGradeLabelEn;
+  }
+
+  protected colAllowanceLabel(): string {
+    return this.i18n.translate('hrSettingsOvertime.colAllowance', {
+      currency: this.currencyFormat.defaultCurrencyCode() ?? '',
+    });
   }
 
   protected accLabel(row: MissionAllowanceTierDto): string {

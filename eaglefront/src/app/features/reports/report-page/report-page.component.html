@@ -1,5 +1,6 @@
 <div class="rep-page" [attr.data-locale]="lang()">
-  @if (!hasViewPermission()) {  } @else if (definition(); as def) {
+  @if (!hasViewPermission()) {
+  } @else if (definition(); as def) {
     <div class="rep-masthead rep-masthead--split">
       <p><a class="rep-link" [routerLink]="hubPath">{{ 'reports.backToHub' | translate }}</a></p>
       <div class="rep-masthead__row">
@@ -31,7 +32,7 @@
         @if (hasFilter('branch')) {
           <label class="rep-field">
             <span class="rep-field__label">{{ 'reports.filterBranch' | translate }}</span>
-            <select class="rep-field__control" [ngModel]="filterBranchId()" (ngModelChange)="onBranchChange($event)">
+            <select class="app-filter-control" [ngModel]="filterBranchId()" (ngModelChange)="onBranchChange($event)">
               <option value="">{{ 'reports.selectBranch' | translate }}</option>
               @for (b of branches(); track b.publicId) {
                 <option [value]="b.publicId">{{ branchLabel(b.publicId) }}</option>
@@ -42,33 +43,33 @@
         @if (hasFilter('dateRange')) {
           <label class="rep-field">
             <span class="rep-field__label">{{ 'reports.filterFrom' | translate }}</span>
-            <input type="date" class="rep-field__control" [ngModel]="filterFrom()" (ngModelChange)="filterFrom.set($event)" />
+            <app-date-input class="app-filter-control" [ngModel]="filterFrom()" (ngModelChange)="onFilterFromChange($event)" />
           </label>
           <label class="rep-field">
             <span class="rep-field__label">{{ 'reports.filterTo' | translate }}</span>
-            <input type="date" class="rep-field__control" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
+            <app-date-input class="app-filter-control" [min]="filterFrom()" [ngModel]="filterTo()" (ngModelChange)="onFilterToChange($event)" />
           </label>
         }
         @if (hasFilter('asOf')) {
           <label class="rep-field">
             <span class="rep-field__label">{{ 'reports.filterAsOf' | translate }}</span>
-            <input type="date" class="rep-field__control" [ngModel]="filterAsOf()" (ngModelChange)="filterAsOf.set($event)" />
+            <app-date-input class="app-filter-control" [ngModel]="filterAsOf()" (ngModelChange)="filterAsOf.set($event)" />
           </label>
         }
         @if (hasFilter('rejectionDateRange')) {
           <label class="rep-field">
             <span class="rep-field__label">{{ 'reports.filterRejectionFrom' | translate }}</span>
-            <input type="date" class="rep-field__control" [ngModel]="filterRejectionFrom()" (ngModelChange)="filterRejectionFrom.set($event)" />
+            <app-date-input class="app-filter-control" [ngModel]="filterRejectionFrom()" (ngModelChange)="onFilterRejectionFromChange($event)" />
           </label>
           <label class="rep-field">
             <span class="rep-field__label">{{ 'reports.filterRejectionTo' | translate }}</span>
-            <input type="date" class="rep-field__control" [ngModel]="filterRejectionTo()" (ngModelChange)="filterRejectionTo.set($event)" />
+            <app-date-input class="app-filter-control" [min]="filterRejectionFrom()" [ngModel]="filterRejectionTo()" (ngModelChange)="onFilterRejectionToChange($event)" />
           </label>
         }
         @if (hasFilter('warehouse')) {
           <label class="rep-field">
             <span class="rep-field__label">{{ 'reports.filterWarehouse' | translate }}</span>
-            <select class="rep-field__control" [ngModel]="filterWarehouseId()" (ngModelChange)="filterWarehouseId.set($event)">
+            <select class="app-filter-control" [ngModel]="filterWarehouseId()" (ngModelChange)="filterWarehouseId.set($event)">
               <option value="">{{ 'reports.allWarehouses' | translate }}</option>
               @for (w of warehouses(); track w.publicId) {
                 <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
@@ -79,7 +80,7 @@
         @if (hasFilter('currency')) {
           <label class="rep-field">
             <span class="rep-field__label">{{ 'reports.filterCurrency' | translate }}</span>
-            <select class="rep-field__control" [ngModel]="filterCurrencyId()" (ngModelChange)="filterCurrencyId.set($event)">
+            <select class="app-filter-control" [ngModel]="filterCurrencyId()" (ngModelChange)="filterCurrencyId.set($event)">
               <option value="">{{ 'reports.selectCurrency' | translate }}</option>
               @for (c of currencies(); track c.publicId) {
                 <option [value]="c.publicId">{{ currencyLabel(c) }}</option>
@@ -90,7 +91,7 @@
         @if (hasFilter('partner')) {
           <label class="rep-field">
             <span class="rep-field__label">{{ 'reports.filterPartner' | translate }}</span>
-            <select class="rep-field__control" [ngModel]="filterPartnerId()" (ngModelChange)="filterPartnerId.set($event)">
+            <select class="app-filter-control" [ngModel]="filterPartnerId()" (ngModelChange)="filterPartnerId.set($event)">
               <option value="">{{ 'reports.selectPartner' | translate }}</option>
               @for (p of partners(); track p.publicId) {
                 <option [value]="p.publicId">{{ partnerLabel(p) }}</option>
@@ -101,7 +102,7 @@
         @if (hasFilter('category')) {
           <label class="rep-field">
             <span class="rep-field__label">{{ 'reports.filterCategory' | translate }}</span>
-            <select class="rep-field__control" [ngModel]="filterCategoryId()" (ngModelChange)="filterCategoryId.set($event)">
+            <select class="app-filter-control" [ngModel]="filterCategoryId()" (ngModelChange)="filterCategoryId.set($event)">
               <option value="">{{ 'reports.allCategories' | translate }}</option>
               @for (c of categories(); track c.publicId) {
                 <option [value]="c.publicId">{{ categoryLabel(c) }}</option>
@@ -112,7 +113,7 @@
         @if (hasFilter('safe')) {
           <label class="rep-field">
             <span class="rep-field__label">{{ 'reports.filterSafe' | translate }}</span>
-            <select class="rep-field__control" [ngModel]="filterSafeId()" (ngModelChange)="filterSafeId.set($event)">
+            <select class="app-filter-control" [ngModel]="filterSafeId()" (ngModelChange)="filterSafeId.set($event)">
               <option value="">{{ 'reports.allSafes' | translate }}</option>
               @for (s of safes(); track s.publicId) {
                 <option [value]="s.publicId">{{ safeLabel(s) }}</option>
@@ -123,7 +124,7 @@
         @if (hasFilter('bankAccount')) {
           <label class="rep-field">
             <span class="rep-field__label">{{ 'reports.filterBankAccount' | translate }}</span>
-            <select class="rep-field__control" [ngModel]="filterBankAccountId()" (ngModelChange)="filterBankAccountId.set($event)">
+            <select class="app-filter-control" [ngModel]="filterBankAccountId()" (ngModelChange)="filterBankAccountId.set($event)">
               <option value="">{{ 'reports.allBankAccounts' | translate }}</option>
               @for (b of bankAccounts(); track b.publicId) {
                 <option [value]="b.publicId">{{ bankAccountLabel(b) }}</option>
@@ -134,13 +135,13 @@
         @if (hasFilter('top')) {
           <label class="rep-field">
             <span class="rep-field__label">{{ 'reports.filterTop' | translate }}</span>
-            <input type="number" class="rep-field__control" min="1" max="100" [ngModel]="filterTop()" (ngModelChange)="filterTop.set(+$event)" />
+            <input type="number" class="app-filter-control" min="1" max="100" [ngModel]="filterTop()" (ngModelChange)="filterTop.set(+$event)" />
           </label>
         }
         @if (hasFilter('sortBy')) {
           <label class="rep-field">
             <span class="rep-field__label">{{ 'reports.filterSortBy' | translate }}</span>
-            <select class="rep-field__control" [ngModel]="filterSortBy()" (ngModelChange)="filterSortBy.set($event)">
+            <select class="app-filter-control" [ngModel]="filterSortBy()" (ngModelChange)="filterSortBy.set($event)">
               <option value="Revenue">{{ 'reports.sortByRevenue' | translate }}</option>
               <option value="Quantity">{{ 'reports.sortByQuantity' | translate }}</option>
             </select>
@@ -167,7 +168,7 @@
             <span class="rep-field__label">{{ 'reports.filterMinDays' | translate }}</span>
             <input
               type="number"
-              class="rep-field__control"
+              class="app-filter-control"
               min="1"
               max="3650"
               [ngModel]="filterMinDaysWithoutMovement()"
@@ -178,13 +179,13 @@
         @if (hasFilter('sessionId')) {
           <label class="rep-field">
             <span class="rep-field__label">{{ 'reports.filterSessionId' | translate }}</span>
-            <input type="text" class="rep-field__control" [ngModel]="filterSessionId()" (ngModelChange)="filterSessionId.set($event)" />
+            <input type="text" class="app-filter-control" [ngModel]="filterSessionId()" (ngModelChange)="filterSessionId.set($event)" />
           </label>
         }
         @if (hasFilter('groupBy')) {
           <label class="rep-field">
             <span class="rep-field__label">{{ 'reports.filterGroupBy' | translate }}</span>
-            <select class="rep-field__control" [ngModel]="filterGroupBy()" (ngModelChange)="filterGroupBy.set($event)">
+            <select class="app-filter-control" [ngModel]="filterGroupBy()" (ngModelChange)="filterGroupBy.set($event)">
               <option value="Category">{{ 'reports.groupByCategory' | translate }}</option>
               <option value="Brand">{{ 'reports.groupByBrand' | translate }}</option>
             </select>
@@ -195,7 +196,7 @@
             <span class="rep-field__label">{{ 'reports.filterProductTerm' | translate }}</span>
             <input
               type="text"
-              class="rep-field__control"
+              class="app-filter-control"
               [placeholder]="'reports.filterProductTermHint' | translate"
               [ngModel]="filterProductTerm()"
               (ngModelChange)="filterProductTerm.set($event)"
@@ -207,7 +208,7 @@
             <span class="rep-field__label">{{ 'reports.filterSerial' | translate }}</span>
             <input
               type="text"
-              class="rep-field__control"
+              class="app-filter-control"
               [placeholder]="'reports.filterSerialHint' | translate"
               [ngModel]="filterSerial()"
               (ngModelChange)="filterSerial.set($event)"
@@ -222,7 +223,8 @@
       </div>
     </section>
 
-    @if (needsBranchSelection()) {    }
+    @if (needsBranchSelection()) {
+    }
     @if (hasReportRows()) {
       @for (section of reportSections(); track $index) {
         @if (section.rows.length > 0) {

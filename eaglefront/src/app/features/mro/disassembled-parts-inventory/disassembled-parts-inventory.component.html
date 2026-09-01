@@ -18,13 +18,16 @@
     <section class="mro-inv-panel">
       <div class="mro-inv-toolbar">
         <label class="mro-inv-search">
-          <span class="material-symbols-outlined" translate="no">search</span>
-          <input
-            type="search"
-            [value]="searchInput()"
-            (input)="onSearch($any($event.target).value)"
-            [placeholder]="'disassembledPartsInventory.searchPlaceholder' | translate"
-          />
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined" translate="no">search</span>
+            <input
+              type="search"
+              class="app-filter-control"
+              [value]="searchInput()"
+              (input)="onSearch($any($event.target).value)"
+              [placeholder]="'disassembledPartsInventory.searchPlaceholder' | translate"
+            />
+          </div>
         </label>
       </div>
 

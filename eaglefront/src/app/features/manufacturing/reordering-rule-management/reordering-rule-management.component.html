@@ -40,38 +40,43 @@
       </section>
     </div>
 
-    <section class="surface-card mrr-table-card" [class.mrr-table-card--busy]="loading()">
-      <div class="mrr-toolbar">
-        <label class="mrr-search">
-          <span class="material-symbols-outlined" translate="no">search</span>
-          <input
-            type="search"
-            [value]="searchInput()"
-            (input)="onSearchInput($any($event.target).value)"
-            [attr.placeholder]="'manufacturingReorderingRules.searchPlaceholder' | translate"
-          />
+    <div class="surface-card mrr-filters">
+      <div class="mrr-filters__grid">
+        <label class="mrr-field mrr-field--search">
+          <span class="mrr-field__label">{{ 'manufacturingReorderingRules.searchPlaceholder' | translate }}</span>
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined" translate="no">search</span>
+            <input
+              type="search"
+              class="app-filter-control"
+              [value]="searchInput()"
+              (input)="onSearchInput($any($event.target).value)"
+              [attr.placeholder]="'manufacturingReorderingRules.searchPlaceholder' | translate"
+              [attr.aria-label]="'manufacturingReorderingRules.searchPlaceholder' | translate"
+            />
+          </div>
         </label>
-        <div class="mrr-toolbar__actions">
-          <label class="mrr-filter">
-            <span>{{ 'manufacturingReorderingRules.productFilter' | translate }}</span>
-            <select [value]="productFilter()" (change)="onProductFilterChange($any($event.target).value)">
-              <option value="">{{ 'manufacturingReorderingRules.allProducts' | translate }}</option>
-              @for (p of products(); track p.publicId) {
-                <option [value]="p.publicId">{{ i18n.lang() === 'en' ? p.nameEn : p.nameAr }}</option>
-              }
-            </select>
-          </label>
-          <label class="mrr-filter">
-            <span>{{ 'manufacturingReorderingRules.warehouseFilter' | translate }}</span>
-            <select [value]="warehouseFilter()" (change)="onWarehouseFilterChange($any($event.target).value)">
-              <option value="">{{ 'manufacturingReorderingRules.allWarehouses' | translate }}</option>
-              @for (w of warehouses(); track w.publicId) {
-                <option [value]="w.publicId">{{ i18n.lang() === 'en' ? w.nameEn : w.nameAr }}</option>
-              }
-            </select>
-          </label>
+        <label class="mrr-field">
+          <span class="mrr-field__label">{{ 'manufacturingReorderingRules.productFilter' | translate }}</span>
+          <select class="app-filter-control" [value]="productFilter()" (change)="onProductFilterChange($any($event.target).value)">
+            <option value="">{{ 'manufacturingReorderingRules.allProducts' | translate }}</option>
+            @for (p of products(); track p.publicId) {
+              <option [value]="p.publicId">{{ i18n.lang() === 'en' ? p.nameEn : p.nameAr }}</option>
+            }
+          </select>
+        </label>
+        <label class="mrr-field">
+          <span class="mrr-field__label">{{ 'manufacturingReorderingRules.warehouseFilter' | translate }}</span>
+          <select class="app-filter-control" [value]="warehouseFilter()" (change)="onWarehouseFilterChange($any($event.target).value)">
+            <option value="">{{ 'manufacturingReorderingRules.allWarehouses' | translate }}</option>
+            @for (w of warehouses(); track w.publicId) {
+              <option [value]="w.publicId">{{ i18n.lang() === 'en' ? w.nameEn : w.nameAr }}</option>
+            }
+          </select>
+        </label>
+        <div class="mrr-field">
+          <span class="mrr-field__label">{{ 'manufacturingReorderingRules.includeInactive' | translate }}</span>
           <div class="app-toggle-row mrr-toggle">
-            <span class="app-toggle-row__label">{{ 'manufacturingReorderingRules.includeInactive' | translate }}</span>
             <label class="app-switch">
               <input
                 type="checkbox"
@@ -82,12 +87,16 @@
               <span class="app-switch__track" aria-hidden="true"></span>
             </label>
           </div>
+        </div>
+        <div class="mrr-filters__action">
           <button type="button" class="mrr-icon-btn" [disabled]="loading()" (click)="refresh()">
             <span class="material-symbols-outlined" [class.mrr-spin]="loading()" translate="no">refresh</span>
           </button>
         </div>
       </div>
+    </div>
 
+    <section class="surface-card mrr-table-card" [class.mrr-table-card--busy]="loading()">
       <div class="mrr-table-scroll">
         <table class="mrr-table">
           <thead>
@@ -118,8 +127,8 @@
                   </div>
                 </td>
                 <td>{{ displayWarehouse(row) }}</td>
-                <td class="mrr-table__mono">{{ row.minQty | number: '1.2-2' }}</td>
-                <td class="mrr-table__mono">{{ row.maxQty | number: '1.2-2' }}</td>
+                <td class="mrr-table__mono">{{ row.minQty | decimalFormat }}</td>
+                <td class="mrr-table__mono">{{ row.maxQty | decimalFormat }}</td>
                 <td>
                   <span
                     class="mrr-pill"

@@ -1231,6 +1231,13 @@ export const routes: Routes = [
           ).then((m) => m.InventoryWriteOffManagementComponent),
       },
       {
+        path: 'inventory/transfer-lines',
+        loadComponent: () =>
+          import(
+            './features/inventory/inventory-transfer-lines/inventory-transfer-lines-management/inventory-transfer-lines-management.component'
+          ).then((m) => m.InventoryTransferLinesManagementComponent),
+      },
+      {
         path: 'inventory/transfers/new',
         loadComponent: () =>
           import(
@@ -1344,6 +1351,34 @@ export const routes: Routes = [
           import(
             './features/inventory/inventory-serial-management/inventory-serial-management.component'
           ).then((m) => m.InventorySerialManagementComponent),
+      },
+      {
+        path: 'inventory/maintenance-history',
+        loadComponent: () =>
+          import(
+            './features/inventory/maintenance-inventory-history/maintenance-inventory-history.component'
+          ).then((m) => m.MaintenanceInventoryHistoryComponent),
+      },
+      {
+        path: 'inventory/maintenance-in-service-products',
+        loadComponent: () =>
+          import(
+            './features/inventory/maintenance-in-service-by-product/maintenance-in-service-by-product.component'
+          ).then((m) => m.MaintenanceInServiceByProductComponent),
+      },
+      {
+        path: 'inventory/maintenance-in-service-serials',
+        loadComponent: () =>
+          import(
+            './features/inventory/maintenance-in-service-by-serial/maintenance-in-service-by-serial.component'
+          ).then((m) => m.MaintenanceInServiceBySerialComponent),
+      },
+      {
+        path: 'inventory/serial-trace',
+        loadComponent: () =>
+          import('./features/inventory/inventory-serial-trace/inventory-serial-trace.component').then(
+            (m) => m.InventorySerialTraceComponent,
+          ),
       },
       {
         path: 'inventory-warehouses',

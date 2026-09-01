@@ -1,3 +1,4 @@
+import { FormsModule } from '@angular/forms';
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { I18nService } from '../../../core/i18n/i18n.service';
@@ -44,6 +45,9 @@ import { normalizeGuidString } from '../../../core/organizations/organization-dt
 import { ProductsService } from '../../../core/products/products.service';
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 import { ReportCurrencyService } from '../../accounting-reports/report-currency.service';
+import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
+import { normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
 
 interface ChartDayBucket {
   label: string;
@@ -53,8 +57,11 @@ interface ChartDayBucket {
 
 @Component({
   selector: 'app-inventory-movement-management',
-  imports: [TranslatePipe, RouterLink, PrintExportToolbarComponent,
+  imports: [
+    FormsModule,
+    TranslatePipe, RouterLink, PrintExportToolbarComponent,
     AppPaginationNavComponent,
+    AppDateInputComponent,
   ],
   templateUrl: './inventory-movement-management.component.html',
   styleUrl: './inventory-movement-management.component.scss',
@@ -77,6 +84,7 @@ export class InventoryMovementManagementComponent extends BaseReportComponent {
 
   private readonly route = inject(ActivatedRoute);
   private readonly reportCurrency = inject(ReportCurrencyService);
+  private readonly currencyFormat = inject(CurrencyFormatService);
 
   private readonly loadRequest = new Subject<void>();
 
@@ -95,7 +103,8 @@ export class InventoryMovementManagementComponent extends BaseReportComponent {
   protected readonly appliedFromDate = signal('');
   protected readonly appliedToDate = signal('');
 
-  protected readonly loading = signal(false);  protected readonly warnManyProducts = signal(false);
+  protected readonly loading = signal(false);
+  protected readonly warnManyProducts = signal(false);
   protected readonly productCountLoaded = signal(0);
   protected readonly mergedRows = signal<InventoryMovementListItemDto[]>([]);
 
@@ -254,7 +263,8 @@ export class InventoryMovementManagementComponent extends BaseReportComponent {
             this.productCountLoaded.set(0);
             return EMPTY;
           }
-          this.loading.set(true);          return this.aggregator
+          this.loading.set(true);
+          return this.aggregator
             .loadMovements({
               warehousePublicId: wh,
               productPublicId: this.appliedProductId() || null,
@@ -330,15 +340,20 @@ export class InventoryMovementManagementComponent extends BaseReportComponent {
     this.productPickerOpen.set(false);
   }
 
-  protected onDraftFromDate(value: string): void {
-    this.draftFromDate.set(value);
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
   }
 
-  protected onDraftToDate(value: string): void {
+  protected onDraftToDateChange(value: string): void {
     this.draftToDate.set(value);
   }
 
   protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
     if (!this.draftWarehouseId().trim()) {
       this.error.set(this.i18n.translate('inventoryMovementManagement.errorWarehouseRequired'));
       return;
@@ -393,7 +408,7 @@ export class InventoryMovementManagementComponent extends BaseReportComponent {
       this.i18n.translate('inventoryMovementManagement.colWarehouse'),
       this.i18n.translate('inventoryMovementManagement.colProduct'),
       this.i18n.translate('inventoryMovementManagement.colQty'),
-      this.i18n.translate('inventoryMovementManagement.colCost'),
+      this.colCostHeader(),
     ];
     return mapListRowsToDocument({
       title: this.i18n.translate('inventoryMovementManagement.pageTitle'),
@@ -406,7 +421,7 @@ export class InventoryMovementManagementComponent extends BaseReportComponent {
           r.warehouseLabel,
           r.productLabel,
           String(r.qty),
-          String(r.unitCost),
+          this.formatMoney(r.unitCost),
         ],
       })),
       locale: this.i18n.lang(),
@@ -429,8 +444,14 @@ export class InventoryMovementManagementComponent extends BaseReportComponent {
     return prefix + qty.toLocaleString(locale, { maximumFractionDigits: 2 });
   }
 
+  protected colCostHeader(): string {
+    return this.i18n.translate('inventoryMovementManagement.colCost', {
+      currency: this.currencyFormat.currencySuffix(),
+    });
+  }
+
   protected formatMoney(amount: number): string {
-    return this.reportCurrency.formatAmount(amount, this.i18n.lang());
+    return this.currencyFormat.formatAmount(amount);
   }
 
   protected formatDate(iso: string | null): string {

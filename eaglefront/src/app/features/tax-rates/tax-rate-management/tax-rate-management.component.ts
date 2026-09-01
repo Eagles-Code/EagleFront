@@ -21,6 +21,7 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { TaxRateListItemDto } from '../../../core/models/tax-rate.model';
 import { TaxApplicationType } from '../../../core/models/tax-rate.model';
 import { TaxRatesService } from '../../../core/tax-rates/tax-rates.service';
+import { DisplayFormatService } from '../../../core/format/display-format.service';
 
 @Component({
   selector: 'app-tax-rate-management',
@@ -37,6 +38,7 @@ export class TaxRateManagementComponent {
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly taxApi = inject(TaxRatesService);
+  private readonly displayFormat = inject(DisplayFormatService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
 
@@ -218,7 +220,7 @@ export class TaxRateManagementComponent {
   }
 
   protected formatRate(rate: number): string {
-    return `${rate.toFixed(2)}%`;
+    return `${this.displayFormat.formatDecimal(rate)}%`;
   }
 
   protected isInclusive(row: TaxRateListItemDto): boolean {

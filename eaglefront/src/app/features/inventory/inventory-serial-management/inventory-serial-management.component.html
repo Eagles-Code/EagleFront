@@ -68,11 +68,11 @@
       <div class="ism-filters__grid">
         <label class="ism-field ism-field--search">
           <span class="ism-field__label">{{ 'inventorySerialManagement.filterSearchLabel' | translate }}</span>
-          <div class="ism-field__control-wrap">
+          <div class="app-filter-search-wrap">
             <span class="material-symbols-outlined ism-field__icon" translate="no">search</span>
             <input
               type="search"
-              class="ism-field__input"
+              class="app-filter-control"
               [value]="draftProductSearch()"
               (input)="onDraftProductSearchInput($any($event.target).value)"
               (focus)="productPickerOpen.set(true)"
@@ -112,7 +112,7 @@
           <span class="ism-field__label">{{ 'inventorySerialManagement.filterSerialLabel' | translate }}</span>
           <input
             type="text"
-            class="ism-select"
+            class="app-filter-control"
             [value]="draftSerialNo()"
             (input)="onDraftSerialNoInput($any($event.target).value)"
             [attr.placeholder]="'inventorySerialManagement.filterSerialPlaceholder' | translate"
@@ -122,7 +122,7 @@
         <label class="ism-field">
           <span class="ism-field__label">{{ 'inventorySerialManagement.filterStatusLabel' | translate }}</span>
           <select
-            class="ism-select"
+            class="app-filter-control"
             [value]="draftStatus()"
             (change)="onDraftStatusChange($any($event.target).value)"
           >
@@ -145,7 +145,7 @@
         <label class="ism-field">
           <span class="ism-field__label">{{ 'inventorySerialManagement.filterWarehouseLabel' | translate }}</span>
           <select
-            class="ism-select"
+            class="app-filter-control"
             [value]="draftWarehouseId()"
             (change)="onDraftWarehouseChange($any($event.target).value)"
           >

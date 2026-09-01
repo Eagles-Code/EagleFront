@@ -85,10 +85,7 @@
 }
 
 .ipm-modal__search {
-  @include field.treasury-control-base;
-  @include field.treasury-search-addon;
-  font: var(--font-body-sm);
-  background: var(--color-surface-container-low);
+  width: 100%;
 }
 
 .ipm-modal__list {

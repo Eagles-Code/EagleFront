@@ -21,7 +21,7 @@ import { FixedAssetsService } from '../../../core/fixed-assets/fixed-assets.serv
 import type { FixedAssetListItemDto } from '../../../core/fixed-assets/fixed-asset.model';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
-import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../core/forms/entity-name.validators';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { resolveWorkCenterErrorKey } from '../../../core/manufacturing/work-center-error.util';
@@ -73,8 +73,8 @@ export class AddEditWorkCenterComponent {
   protected readonly form = this.fb.nonNullable.group({
     branchPublicId: ['', [Validators.required]],
     code: [{ value: '', disabled: true }],
-    nameAr: ['', arabicNameValidators()],
-    nameEn: ['', englishNameValidators()],
+    nameAr: ['', entityNameValidators()],
+    nameEn: ['', entityNameValidators()],
     hourlyLaborRate: [0, [Validators.required, Validators.min(0)]],
     hourlyOverheadRate: [0, [Validators.required, Validators.min(0)]],
     capacityHoursPerDay: [8, [Validators.required, Validators.min(0.1), Validators.max(24)]],

@@ -1,0 +1,47 @@
+@if (open()) {
+  <div
+    class="global-search-panel surface-card"
+    role="listbox"
+    [attr.aria-label]="'shell.toolbar.searchAria' | translate"
+  >
+    <div class="global-search-panel__body">
+      @if (loading()) {
+        <p class="global-search-panel__muted">{{ 'shell.search.loading' | translate }}</p>
+      } @else if (!query().trim()) {
+        <p class="global-search-panel__muted">{{ 'shell.search.typeToSearch' | translate }}</p>
+      } @else if (!(result()?.sections?.length)) {
+        <p class="global-search-panel__muted">{{ 'shell.search.empty' | translate }}</p>
+      } @else {
+        @for (section of result()!.sections; track trackSection($index, section)) {
+          <div class="global-search-panel__section">
+            <h3 class="global-search-panel__section-title">{{ section.sectionKey | translate }}</h3>
+            <ul class="global-search-panel__list">
+              @for (hit of section.hits; track trackHit($index, hit)) {
+                <li class="global-search-panel__item">
+                  <button
+                    type="button"
+                    class="global-search-panel__item-btn"
+                    role="option"
+                    (click)="onHitClick(hit)"
+                  >
+                    @if (hit.icon) {
+                      <span class="material-symbols-outlined global-search-panel__item-icon" translate="no">
+                        {{ hit.icon }}
+                      </span>
+                    }
+                    <span class="global-search-panel__item-text">
+                      <strong class="global-search-panel__item-title">{{ hit.title }}</strong>
+                      @if (hit.subtitle) {
+                        <span class="global-search-panel__item-subtitle">{{ hit.subtitle }}</span>
+                      }
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      }
+    </div>
+  </div>
+}

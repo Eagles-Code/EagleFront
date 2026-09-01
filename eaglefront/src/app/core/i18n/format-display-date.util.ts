@@ -1,10 +1,21 @@
 import type { LocaleId } from './locale.util';
+import { formatIsoDate, type DateFormatKey } from '../format/display-format.util';
 
-/** Long calendar date for UI (uses browser Intl; safe without Angular locale bundles). */
-export function formatDisplayDate(iso: string | null | undefined, lang: LocaleId): string {
+/** Calendar date for UI. Uses user dateFormat when provided; otherwise long month name. */
+export function formatDisplayDate(
+  iso: string | null | undefined,
+  lang: LocaleId,
+  dateFormat?: DateFormatKey,
+): string {
   if (!iso?.trim()) {
     return '—';
   }
+
+  if (dateFormat) {
+    const formatted = formatIsoDate(iso, dateFormat);
+    return formatted || iso;
+  }
+
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) {
     return iso;

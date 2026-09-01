@@ -96,8 +96,15 @@
       <div class="hr-table-card__header">
         <h2>{{ 'legal.hub.recentRecords' | translate }}</h2>
         <label class="legal-table-search">
-          <span class="material-symbols-outlined" translate="no">search</span>
-          <input type="search" [placeholder]="'legal.hub.search' | translate" (input)="onSearch($any($event.target).value)" />
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined" translate="no">search</span>
+            <input
+              type="search"
+              class="app-filter-control"
+              [placeholder]="'legal.hub.search' | translate"
+              (input)="onSearch($any($event.target).value)"
+            />
+          </div>
         </label>
       </div>
       <div class="hr-table-wrap">

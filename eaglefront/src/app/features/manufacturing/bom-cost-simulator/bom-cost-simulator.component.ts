@@ -17,6 +17,8 @@ import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
+import { DisplayFormatService } from '../../../core/format/display-format.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { BomStatus } from '../../../core/manufacturing/bom.model';
 import type {
@@ -64,6 +66,8 @@ export class BomCostSimulatorComponent {
   protected readonly error = createToastErrorSignal();
   private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
+  private readonly currencyFormat = inject(CurrencyFormatService);
+  private readonly displayFormat = inject(DisplayFormatService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly bomsApi = inject(BomsService);
@@ -106,7 +110,6 @@ export class BomCostSimulatorComponent {
   );
 
   protected readonly localizedName = bomCostSimulatorLocalizedName;
-  protected readonly formatMoney = bomCostSimulatorFormatMoney;
   protected readonly formatPercent = bomCostSimulatorFormatPercent;
   protected readonly trendClass = bomCostSimulatorTrendClass;
   protected readonly inventoryBadgeClass = bomCostSimulatorInventoryBadgeClass;
@@ -115,6 +118,16 @@ export class BomCostSimulatorComponent {
   protected readonly insightClass = bomCostSimulatorInsightClass;
   protected readonly insightText = bomCostSimulatorInsightText;
   protected readonly bomLabel = bomCostSimulatorBomLabel;
+
+  private readonly costFormatCtx = computed(() => ({
+    lang: this.i18n.lang(),
+    currencyCode: this.currencyFormat.defaultCurrencyCode(),
+    fractionDigits: this.displayFormat.numberDecimalPlaces(),
+  }));
+
+  protected formatMoney(value: number): string {
+    return bomCostSimulatorFormatMoney(value, this.costFormatCtx());
+  }
 
   constructor() {
     effect(() => {

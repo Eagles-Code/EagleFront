@@ -2,11 +2,12 @@ import { createToastErrorSignal } from '../../../core/ui/transient-message.util'
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, effect } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs/operators';
+import { finalize, startWith } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
+import { AppDateInputComponent } from '../../../core/forms';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
@@ -26,7 +27,7 @@ import { firstDayOfMonthInput, lastDayOfMonthInput, resolvePayrollError } from '
 
 @Component({
   selector: 'app-add-edit-payroll-run',
-  imports: [RouterLink, ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent],
+  imports: [RouterLink, ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent, AppDateInputComponent],
   templateUrl: './add-edit-payroll-run.component.html',
   styleUrls: ['../payroll-shared.scss', './add-edit-payroll-run.component.scss'],
   host: { class: 'hr-theme--payroll' },
@@ -44,7 +45,8 @@ export class AddEditPayrollRunComponent {
   private readonly api = inject(PayrollRunsService);
   private readonly branchLookup = inject(BranchLookupService);
 
-  protected readonly saving = signal(false);  protected readonly showFieldErrors = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly showFieldErrors = signal(false);
   protected readonly branches = signal<BranchLookupItem[]>([]);
 
   protected readonly form = this.fb.nonNullable.group({
@@ -53,6 +55,11 @@ export class AddEditPayrollRunComponent {
     periodEnd: [lastDayOfMonthInput(), Validators.required],
     notes: [''],
   });
+
+  protected readonly periodStartValue = toSignal(
+    this.form.controls.periodStart.valueChanges.pipe(startWith(this.form.controls.periodStart.value)),
+    { initialValue: this.form.controls.periodStart.value },
+  );
 
   constructor() {
     effect(() => {
@@ -110,7 +117,8 @@ export class AddEditPayrollRunComponent {
       this.error.set(this.i18n.translate('payrollForm.validationPeriodOrder'));
       return;
     }
-    this.saving.set(true);    const branchId = raw.branchPublicId.trim();
+    this.saving.set(true);
+    const branchId = raw.branchPublicId.trim();
     writeStoredHrBranch(PAYROLL_LIST_BRANCH_STORAGE_KEY, branchId);
     this.tokenStore.setBranchPublicId(branchId);
     this.api

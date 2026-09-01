@@ -103,6 +103,14 @@
             {{ 'inventoryCountSessionManagement.tabPosted' | translate }}
           </button>
         </div>
+        <div class="app-filter-bar">
+          <span class="app-filter-bar__label">{{ 'inventoryCountSessionManagement.filterBy' | translate }}</span>
+          <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" [attr.aria-label]="'inventoryCountSessionManagement.dateFrom' | translate" />
+          <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" [attr.aria-label]="'inventoryCountSessionManagement.dateTo' | translate" />
+          <button type="button" class="itm-btn itm-btn--primary itm-btn--compact" (click)="applyFilters()">
+            {{ 'inventoryCountSessionManagement.applyFilters' | translate }}
+          </button>
+        </div>
       </div>
 
       @if (loading()) {

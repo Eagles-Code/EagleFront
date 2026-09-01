@@ -43,7 +43,7 @@
         </div>
         <div class="legal-field">
           <label>{{ 'legal.warning.date' | translate }}</label>
-          <input type="date" formControlName="actionDate" />
+          <app-date-input formControlName="actionDate" />
           <app-form-field-footer
             [forceShow]="showFieldErrors()"
             [control]="form.controls.actionDate"

@@ -1,4 +1,5 @@
-<div class="mpo-page">    @if (hasViewPermission()) {
+<div class="mpo-page">
+    @if (hasViewPermission()) {
     <header class="mpo-masthead">
       <div>
         <p class="mpo-masthead__breadcrumb">{{ 'manufacturingProductionOrderManagement.breadcrumb' | translate }}</p>
@@ -43,67 +44,79 @@
       </section>
     </div>
 
-    <section class="surface-card mpo-table-card" [class.mpo-table-card--busy]="loading()">
-      <div class="mpo-toolbar">
-        <label class="mpo-search">
-          <span class="material-symbols-outlined" translate="no">search</span>
-          <input
-            type="search"
-            [value]="searchInput()"
-            (input)="onSearchInput($any($event.target).value)"
-            [attr.placeholder]="'manufacturingProductionOrderManagement.searchPlaceholder' | translate"
-          />
+    <div class="surface-card mpo-filters">
+      <div class="mpo-filters__grid">
+        <label class="mpo-field mpo-field--search">
+          <span class="mpo-field__label">{{ 'manufacturingProductionOrderManagement.searchPlaceholder' | translate }}</span>
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined" translate="no">search</span>
+            <input
+              type="search"
+              class="app-filter-control"
+              [value]="searchInput()"
+              (input)="onSearchInput($any($event.target).value)"
+              [attr.placeholder]="'manufacturingProductionOrderManagement.searchPlaceholder' | translate"
+              [attr.aria-label]="'manufacturingProductionOrderManagement.searchPlaceholder' | translate"
+            />
+          </div>
         </label>
-        <div class="mpo-toolbar__actions">
-          <label class="mpo-filter">
-            <span>{{ 'manufacturingProductionOrderManagement.branchFilter' | translate }}</span>
-            <select [value]="branchFilter()" (change)="onBranchFilterChange($any($event.target).value)">
-              <option value="">{{ 'manufacturingProductionOrderManagement.allBranches' | translate }}</option>
-              @for (b of branches(); track b.publicId) {
-                <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+        <label class="mpo-field">
+          <span class="mpo-field__label">{{ 'manufacturingProductionOrderManagement.branchFilter' | translate }}</span>
+          <select class="app-filter-control" [value]="branchFilter()" (change)="onBranchFilterChange($any($event.target).value)">
+            <option value="">{{ 'manufacturingProductionOrderManagement.allBranches' | translate }}</option>
+            @for (b of branches(); track b.publicId) {
+              <option [value]="b.publicId">{{ branchLabel(b) }}</option>
+            }
+          </select>
+        </label>
+        <label class="mpo-field">
+          <span class="mpo-field__label">{{ 'manufacturingProductionOrderManagement.productFilter' | translate }}</span>
+          <select class="app-filter-control" [value]="productFilter()" (change)="onProductFilterChange($any($event.target).value)">
+            <option value="">{{ 'manufacturingProductionOrderManagement.allProducts' | translate }}</option>
+            @for (p of products(); track p.publicId) {
+              <option [value]="p.publicId">{{ productLabel(p) }}</option>
+            }
+          </select>
+        </label>
+        <label class="mpo-field">
+          <span class="mpo-field__label">{{ 'manufacturingProductionOrderManagement.statusFilter' | translate }}</span>
+          <select class="app-filter-control" [value]="statusFilter()" (change)="onStatusFilterChange($any($event.target).value)">
+            <option value="">{{ 'manufacturingProductionOrderManagement.allStatuses' | translate }}</option>
+            @for (filter of statusFilters; track filter) {
+              @if (filter !== 'all') {
+                <option [value]="filter">{{ statusFilterKey(filter) | translate }}</option>
               }
-            </select>
-          </label>
-          <label class="mpo-filter">
-            <span>{{ 'manufacturingProductionOrderManagement.productFilter' | translate }}</span>
-            <select [value]="productFilter()" (change)="onProductFilterChange($any($event.target).value)">
-              <option value="">{{ 'manufacturingProductionOrderManagement.allProducts' | translate }}</option>
-              @for (p of products(); track p.publicId) {
-                <option [value]="p.publicId">{{ productLabel(p) }}</option>
-              }
-            </select>
-          </label>
-          <label class="mpo-filter">
-            <span>{{ 'manufacturingProductionOrderManagement.statusFilter' | translate }}</span>
-            <select [value]="statusFilter()" (change)="onStatusFilterChange($any($event.target).value)">
-              <option value="">{{ 'manufacturingProductionOrderManagement.allStatuses' | translate }}</option>
-              @for (filter of statusFilters; track filter) {
-                @if (filter !== 'all') {
-                  <option [value]="filter">{{ statusFilterKey(filter) | translate }}</option>
-                }
-              }
-            </select>
-          </label>
-          <input
-            type="date"
-            class="mpo-input"
-            [value]="fromDateFilter()"
-            (change)="onFromDateChange($any($event.target).value)"
+            }
+          </select>
+        </label>
+        <label class="mpo-field">
+          <span class="mpo-field__label">{{ 'manufacturingProductionOrderManagement.dateFrom' | translate }}</span>
+          <app-date-input
+            class="app-filter-control"
+            [ngModel]="fromDateFilter()"
+            (ngModelChange)="onFromDateChange($event)"
             [attr.aria-label]="'manufacturingProductionOrderManagement.dateFrom' | translate"
           />
-          <input
-            type="date"
-            class="mpo-input"
-            [value]="toDateFilter()"
-            (change)="onToDateChange($any($event.target).value)"
+        </label>
+        <label class="mpo-field">
+          <span class="mpo-field__label">{{ 'manufacturingProductionOrderManagement.dateTo' | translate }}</span>
+          <app-date-input
+            class="app-filter-control"
+            [min]="fromDateFilter()"
+            [ngModel]="toDateFilter()"
+            (ngModelChange)="onToDateChange($event)"
             [attr.aria-label]="'manufacturingProductionOrderManagement.dateTo' | translate"
           />
+        </label>
+        <div class="mpo-filters__action">
           <button type="button" class="mpo-icon-btn" [disabled]="loading()" (click)="refresh()">
             <span class="material-symbols-outlined" [class.mpo-spin]="loading()" translate="no">refresh</span>
           </button>
         </div>
       </div>
+    </div>
 
+    <section class="surface-card mpo-table-card" [class.mpo-table-card--busy]="loading()">
       <div class="mpo-table-scroll">
         <table class="mpo-table">
           <thead>

@@ -8,7 +8,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
-import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../core/forms/entity-name.validators';
 import {
   LEAVE_TYPE_PERMISSIONS,
   authHasLeaveTypePermission,
@@ -48,8 +48,8 @@ export class AddEditLeaveTypeComponent {
 
   protected readonly form = this.fb.nonNullable.group({
     code: [{ value: '', disabled: true }],
-    nameAr: ['', arabicNameValidators()],
-    nameEn: ['', englishNameValidators()],
+    nameAr: ['', entityNameValidators()],
+    nameEn: ['', entityNameValidators()],
     annualBalanceDays: [21, [Validators.required, Validators.min(0), Validators.max(365)]],
     isPaid: [true],
     isActive: [true],

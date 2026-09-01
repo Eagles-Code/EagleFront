@@ -50,11 +50,11 @@
         <dl class="jed-summary-card__stats">
           <div>
             <dt>{{ 'journalEntryDetails.totalDebit' | translate }}</dt>
-            <dd>{{ totalDebit() | number: '1.2-2' }}</dd>
+            <dd>{{ totalDebit() | currencyAmountOnly }}</dd>
           </div>
           <div>
             <dt>{{ 'journalEntryDetails.totalCredit' | translate }}</dt>
-            <dd>{{ totalCredit() | number: '1.2-2' }}</dd>
+            <dd>{{ totalCredit() | currencyAmountOnly }}</dd>
           </div>
         </dl>
         @if (isBalanced()) {
@@ -192,8 +192,8 @@
                 @if (printColumnFlags()?.bank) {
                   <td>{{ lineBank(line) }}</td>
                 }
-                <td class="jed-num">{{ line.debit | number: '1.2-2' }}</td>
-                <td class="jed-num">{{ line.credit | number: '1.2-2' }}</td>
+                <td class="jed-num">{{ line.debit | currencyAmountOnly }}</td>
+                <td class="jed-num">{{ line.credit | currencyAmountOnly }}</td>
               </tr>
             }
           </tbody>
@@ -201,8 +201,8 @@
       </div>
       <p class="jed-lines__footer">
         {{ 'journalEntryDetails.linesCount' | translate: { count: e.lines.length } }}
-        · {{ 'journalEntryDetails.totalDebit' | translate }}: {{ totalDebit() | number: '1.2-2' }}
-        · {{ 'journalEntryDetails.totalCredit' | translate }}: {{ totalCredit() | number: '1.2-2' }}
+        · {{ 'journalEntryDetails.totalDebit' | translate }}: {{ totalDebit() | currencyAmountOnly }}
+        · {{ 'journalEntryDetails.totalCredit' | translate }}: {{ totalCredit() | currencyAmountOnly }}
       </p>
     </section>
 

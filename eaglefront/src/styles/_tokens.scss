@@ -56,6 +56,7 @@
   --control-radius: var(--radius-default);
   --control-border: 1px solid var(--color-outline-variant);
   --control-bg: var(--color-surface-container-low);
+  --filter-control-bg: var(--color-surface-lowest);
   --control-focus-ring: 0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent);
   --form-field-gap: var(--space-xs);
   --form-footer-gap: var(--space-xs);

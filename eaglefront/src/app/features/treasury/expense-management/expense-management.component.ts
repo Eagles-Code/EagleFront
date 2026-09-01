@@ -1,3 +1,4 @@
+import { FormsModule } from '@angular/forms';
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
@@ -27,6 +28,8 @@ import {
   authHasExpensePermission,
 } from '../../../core/treasury/expenses-permissions';
 import { ExpensesService } from '../../../core/treasury/expenses.service';
+import { dateRangeToUtc, normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 import { ExpenseDetailsModalComponent } from '../expense-details-modal/expense-details-modal.component';
 import { formatMoney } from '../../partners/partner.util';
 import {
@@ -45,8 +48,11 @@ import {
 
 @Component({
   selector: 'app-expense-management',
-  imports: [TranslatePipe, ExpenseDetailsModalComponent,
+  imports: [
+    FormsModule,
+    TranslatePipe, ExpenseDetailsModalComponent,
     AppPaginationNavComponent,
+    AppDateInputComponent,
   ],
   templateUrl: './expense-management.component.html',
   styleUrl: './expense-management.component.scss',
@@ -74,6 +80,10 @@ export class ExpenseManagementComponent {
   protected readonly pageSize = 10;
   protected readonly branchFilter = signal('');
   protected readonly statusFilter = signal<ExpenseStatusFilter>('all');
+  protected readonly draftFromDate = signal('');
+  protected readonly draftToDate = signal('');
+  protected readonly appliedFromDate = signal('');
+  protected readonly appliedToDate = signal('');
   protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
@@ -116,12 +126,15 @@ export class ExpenseManagementComponent {
             return EMPTY;
           }
           this.loading.set(true);
+          const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
           return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,
               branchPublicId: this.branchFilter() || null,
               status: listQueryFromExpenseStatusFilter(this.statusFilter()),
+              fromUtc,
+              toUtc,
             })
             .pipe(finalize(() => this.loading.set(false)));
         }),
@@ -308,9 +321,33 @@ export class ExpenseManagementComponent {
     this.refreshData();
   }
 
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
+  protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
+    this.appliedFromDate.set(this.draftFromDate());
+    this.appliedToDate.set(this.draftToDate());
+    this.pageIndex.set(0);
+    this.refreshData();
+  }
+
   protected refresh(): void {
     this.branchFilter.set('');
     this.statusFilter.set('all');
+    this.draftFromDate.set('');
+    this.draftToDate.set('');
+    this.appliedFromDate.set('');
+    this.appliedToDate.set('');
     this.pageIndex.set(0);
     this.refreshData();
   }
@@ -378,11 +415,14 @@ export class ExpenseManagementComponent {
   }
 
   private buildStatsListQuery(status: DocumentStatusValue) {
+    const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
     return {
       pageNumber: 1,
       pageSize: 1,
       branchPublicId: this.branchFilter() || null,
       status,
+      fromUtc,
+      toUtc,
     };
   }
 }

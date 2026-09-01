@@ -30,26 +30,16 @@
       <div class="al-filters__grid">
         <label class="al-field">
           <span class="al-field__label">{{ 'auditLog.filterFrom' | translate }}</span>
-          <input
-            type="date"
-            class="al-input"
-            [value]="draftFromDate()"
-            (change)="draftFromDate.set($any($event.target).value)"
-          />
+          <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" />
         </label>
         <label class="al-field">
           <span class="al-field__label">{{ 'auditLog.filterTo' | translate }}</span>
-          <input
-            type="date"
-            class="al-input"
-            [value]="draftToDate()"
-            (change)="draftToDate.set($any($event.target).value)"
-          />
+          <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" />
         </label>
         <label class="al-field">
           <span class="al-field__label">{{ 'auditLog.filterBranch' | translate }}</span>
           <select
-            class="al-select"
+            class="app-filter-control"
             [value]="draftBranchPublicId()"
             (change)="draftBranchPublicId.set($any($event.target).value)"
           >
@@ -62,7 +52,7 @@
         <label class="al-field">
           <span class="al-field__label">{{ 'auditLog.filterUser' | translate }}</span>
           <select
-            class="al-select"
+            class="app-filter-control"
             [value]="draftUserPublicId()"
             (change)="draftUserPublicId.set($any($event.target).value)"
           >
@@ -75,7 +65,7 @@
         <label class="al-field">
           <span class="al-field__label">{{ 'auditLog.filterAction' | translate }}</span>
           <select
-            class="al-select"
+            class="app-filter-control"
             [value]="draftActionType()"
             (change)="draftActionType.set($any($event.target).value)"
           >
@@ -87,13 +77,16 @@
         </label>
         <label class="al-field">
           <span class="al-field__label">{{ 'auditLog.filterEntityName' | translate }}</span>
-          <input
-            type="search"
-            class="al-input"
+          <select
+            class="app-filter-control"
             [value]="draftEntityName()"
-            (input)="draftEntityName.set($any($event.target).value)"
-            [attr.placeholder]="'auditLog.filterEntityNamePlaceholder' | translate"
-          />
+            (change)="draftEntityName.set($any($event.target).value)"
+          >
+            <option value="">{{ 'auditLog.filterEntityNameAll' | translate }}</option>
+            @for (entity of entities(); track entity.entityName) {
+              <option [value]="entity.entityName">{{ entityLabel(entity) }}</option>
+            }
+          </select>
         </label>
       </div>
       <div class="al-filters__actions">

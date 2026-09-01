@@ -12,7 +12,7 @@ import { BranchLookupService } from '../../../core/branches/branch-lookup.servic
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
-import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../core/forms/entity-name.validators';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
@@ -56,8 +56,8 @@ export class AddEditPriceListComponent {
 
   protected readonly form = this.fb.nonNullable.group({
     code: [{ value: '', disabled: true }],
-    nameAr: ['', arabicNameValidators()],
-    nameEn: ['', englishNameValidators()],
+    nameAr: ['', entityNameValidators()],
+    nameEn: ['', entityNameValidators()],
     priceType: [PriceType.Retail, Validators.required],
     branchPublicId: [''],
     isDefault: [false],

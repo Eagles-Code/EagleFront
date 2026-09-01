@@ -4,7 +4,8 @@
     <p class="iwo-masthead__description">{{ 'inventoryWriteOffs.subtitle' | translate }}</p>
   </header>
 
-  @if (error(); as err) {  }
+  @if (error(); as err) {
+  }
 
   <form class="surface-card iwo-form" [formGroup]="form" (ngSubmit)="create()">
     <app-form-field label="inventoryWriteOffs.warehouse" [control]="form.controls.warehousePublicId">
@@ -65,6 +66,16 @@
   </form>
 
   <div class="surface-card iwo-table-wrap">
+    <div class="iwo-filters">
+      <div class="app-filter-bar">
+        <span class="app-filter-bar__label">{{ 'inventoryWriteOffs.filterBy' | translate }}</span>
+        <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" [attr.aria-label]="'inventoryWriteOffs.dateFrom' | translate" />
+        <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" [attr.aria-label]="'inventoryWriteOffs.dateTo' | translate" />
+        <button type="button" class="btn btn-sm btn-primary" (click)="applyFilters()">
+          {{ 'inventoryWriteOffs.applyFilters' | translate }}
+        </button>
+      </div>
+    </div>
     @if (loading()) {
       <p>{{ 'inventoryWriteOffs.loading' | translate }}</p>
     } @else {

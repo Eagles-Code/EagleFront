@@ -29,10 +29,11 @@ import type { CostCenterLookupDto } from '../../../core/models/cost-center.model
 import { accountingReportsAppPath } from '../accounting-reports.routes';
 import { formatReportError } from '../report-errors.util';
 import { ReportCurrencyService } from '../report-currency.service';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 
 @Component({
   selector: 'app-budget-summary-report',
-  imports: [DecimalPipe, FormsModule, RouterLink, TranslatePipe, PrintExportToolbarComponent],
+  imports: [DecimalPipe, FormsModule, RouterLink, TranslatePipe, PrintExportToolbarComponent, AppDateInputComponent],
   templateUrl: './budget-summary-report.component.html',
   styleUrls: ['../rep-shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

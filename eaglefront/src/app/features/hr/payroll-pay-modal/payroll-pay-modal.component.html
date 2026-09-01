@@ -4,7 +4,7 @@
     <form [formGroup]="form" (ngSubmit)="submit()">
       <label class="prm-field">
         <span class="prm-field__label">{{ 'payrollDetails.payDate' | translate }} *</span>
-        <input type="date" class="prm-input" formControlName="paymentDate" style="width: 100%" />
+        <app-date-input class="prm-input" formControlName="paymentDate" style="width: 100%" />
         <app-form-field-footer
           [forceShow]="showFieldErrors()"
           [control]="form.controls.paymentDate"

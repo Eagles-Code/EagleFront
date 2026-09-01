@@ -82,12 +82,12 @@
             <span class="material-symbols-outlined fyd-summary-card__icon" translate="no">account_balance</span>
             <h2 class="fyd-summary-card__title">{{ 'fiscalYearDetails.cardBalanceTitle' | translate }}</h2>
             <p class="fyd-summary-card__balance">
-              {{ fin.currentBalance | number: '1.2-2' }}
+              {{ formatBalance(fin.currentBalance) }}
               <span class="fyd-summary-card__currency">{{ defaultCurrencySuffix() }}</span>
             </p>
             <p class="fyd-summary-card__hint">
               {{ 'fiscalYearDetails.cardBalanceOpening' | translate }}:
-              {{ fin.openingBalance | number: '1.2-2' }}
+              {{ formatBalance(fin.openingBalance) }}
             </p>
           } @else {
             <span class="material-symbols-outlined fyd-summary-card__icon" translate="no">account_balance</span>

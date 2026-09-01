@@ -1,357 +1,291 @@
-.ibm-page {
+@use '../inventory-transfers/transfer-design-tokens' as tr;
+
+.ibatch-page {
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-block-end: var(--space-xl);
   display: grid;
-  gap: 1.1rem;
+  gap: var(--space-lg);
   direction: rtl;
 }
 
-.ibm-masthead {
+.ibatch-masthead {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1rem 1.25rem;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  padding: var(--space-lg);
 }
 
-.ibm-masthead__intro {
+.ibatch-masthead__intro {
   display: grid;
-  gap: 0.2rem;
+  gap: var(--space-xs);
 }
 
-.ibm-title {
+.ibatch-masthead__title {
   margin: 0;
-  font-size: 2rem;
+  font: var(--font-headline-md);
+  color: tr.$tr-navy;
 }
 
-.ibm-subtitle {
-  margin: 0.25rem 0 0;
-  color: #64748b;
+.ibatch-masthead__description {
+  margin: 0;
+  font: var(--font-body-md);
+  color: tr.$tr-muted;
 }
 
-.ibm-stats {
+.ibatch-banner {
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-md);
+  font: var(--font-body-md);
+}
+
+.ibatch-banner--warn {
+  background: var(--color-warning-container);
+  color: var(--color-on-warning-container);
+}
+
+.ibatch-banner--error {
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+}
+
+.ibatch-stats {
   display: grid;
-  grid-template-columns: 1.2fr 1fr 1.25fr 1fr;
-  gap: 0.85rem;
+  grid-template-columns: minmax(16rem, 22rem);
+  gap: var(--space-md);
 }
 
-.ibm-stat-card {
-  border-radius: 0.8rem;
-  padding: 1rem;
+.ibatch-stat-card {
+  @include tr.tr-card;
   display: flex;
   align-items: center;
-  gap: 0.8rem;
+  gap: var(--space-md);
+  padding: var(--space-lg);
 }
 
-.ibm-stat-card--main {
-  background: #0d2d5f;
-  color: #fff;
+.ibatch-stat-card--total {
+  background: tr.$tr-navy;
+  color: var(--color-on-primary);
+  border-color: tr.$tr-navy;
 }
 
-.ibm-stat-card__icon {
+.ibatch-stat-card__icon {
   width: 2.5rem;
   height: 2.5rem;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-md);
   background: rgb(255 255 255 / 16%);
   display: grid;
   place-items: center;
+  flex-shrink: 0;
 }
 
-.ibm-stat-card__label {
+.ibatch-stat-card__label {
   margin: 0;
+  font: var(--font-label-sm);
   opacity: 0.88;
 }
 
-.ibm-stat-card__value {
-  margin: 0.15rem 0 0;
-  font-size: 1.95rem;
+.ibatch-stat-card__value {
+  margin: var(--space-xs) 0 0;
+  font: var(--font-headline-md);
   font-weight: 800;
 }
 
-.ibm-filter-card {
-  border-radius: 0.8rem;
-  padding: 0.75rem 0.9rem;
-  display: grid;
-  gap: 0.5rem;
+.ibatch-filters {
+  // shared: styles/features/_inventory-filter-panel.scss
 }
 
-.ibm-filter-card__title {
-  margin: 0;
-  color: #334155;
-  font-weight: 600;
-}
-
-.ibm-filter-card select {
-  min-height: 2.5rem;
-  border: 1px solid #d7dee7;
-  border-radius: 0.5rem;
-  padding: 0 0.7rem;
-}
-
-.ibm-toggle {
-  background: #f1f5f9;
-  border-radius: 0.6rem;
-  padding: 0.2rem;
+.ibatch-toggle {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.3rem;
+  gap: var(--space-xs);
+  padding: var(--space-xs);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container);
+  border: 1px solid tr.$tr-border;
 }
 
-.ibm-toggle__btn {
-  border: 0;
+.ibatch-toggle__btn {
+  border: none;
   background: transparent;
-  border-radius: 0.5rem;
-  min-height: 2.15rem;
-  font-weight: 600;
-  color: #475569;
+  border-radius: var(--radius-sm);
+  min-height: var(--control-height);
+  font: var(--font-label-md);
+  color: tr.$tr-muted;
   cursor: pointer;
+
+  &--active {
+    background: tr.$tr-navy;
+    color: var(--color-on-primary);
+  }
 }
 
-.ibm-toggle__btn--active {
-  background: #0b2a59;
-  color: #fff;
+.ibatch-btn {
+  @include tr.tr-btn-outline;
+  min-height: var(--control-height);
+
+  &--primary {
+    @include tr.tr-btn-primary;
+  }
 }
 
-.ibm-search {
-  position: relative;
-  display: flex;
-  align-items: center;
+.ibatch-table-wrap {
+  @include tr.tr-card;
+  padding: 0;
+  overflow: visible;
 }
 
-.ibm-search > span {
-  position: absolute;
-  inset-inline-start: 0.55rem;
-  color: #94a3b8;
+.ibatch-table-wrap__head {
+  padding: var(--space-md) var(--space-lg);
+  border-block-end: 1px solid tr.$tr-border;
+
+  h2 {
+    margin: 0;
+    font: var(--font-title-sm);
+    color: tr.$tr-navy;
+  }
 }
 
-.ibm-search input {
-  width: 100%;
-  min-height: 2.4rem;
-  border: 1px solid #d7dee7;
-  border-radius: 0.5rem;
-  padding-inline: 2.25rem 2rem;
+.ibatch-table-scroll {
+  overflow-x: auto;
 }
 
-.ibm-search button {
-  position: absolute;
-  inset-inline-end: 0.35rem;
-  border: 0;
-  background: transparent;
-  color: #64748b;
-  cursor: pointer;
-}
-
-.ibm-suggestions {
-  list-style: none;
-  margin: 0;
-  padding: 0.25rem;
-  border: 1px solid #d7dee7;
-  border-radius: 0.5rem;
-  max-height: 12rem;
-  overflow: auto;
-  background: #fff;
-}
-
-.ibm-suggestions button {
-  width: 100%;
-  text-align: start;
-  border: 0;
-  background: transparent;
-  padding: 0.4rem 0.45rem;
-  border-radius: 0.35rem;
-}
-
-.ibm-suggestions button:hover {
-  background: #eff6ff;
-}
-
-.ibm-actions-row {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.ibm-check {
-  align-self: center;
-  display: flex !important;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.ibm-table-wrap {
-  overflow: auto;
-  border-radius: 0.9rem;
-}
-
-.ibm-table-wrap__head {
-  border-bottom: 1px solid #e2e8f0;
-  padding: 0.85rem 1rem;
-}
-
-.ibm-table-wrap__head h2 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.ibm-table {
+.ibatch-table {
   width: 100%;
   border-collapse: collapse;
+  font: var(--font-body-sm);
+
+  th,
+  td {
+    padding: var(--space-md) var(--space-lg);
+    text-align: start;
+    border-block-end: 1px solid tr.$tr-border;
+    vertical-align: middle;
+  }
+
+  th {
+    background: tr.$tr-surface;
+    color: tr.$tr-muted;
+    font: var(--font-label-bold);
+    white-space: nowrap;
+  }
 }
 
-.ibm-table th,
-.ibm-table td {
-  border-bottom: 1px solid #e2e8f0;
-  padding: 0.82rem 0.75rem;
-  text-align: start;
-  vertical-align: middle;
-}
-
-.ibm-table th {
-  background: #f8fafc;
-  color: #475569;
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-
-.ibm-empty {
+.ibatch-empty {
   text-align: center;
-  color: #64748b;
+  color: tr.$tr-muted;
+  padding: var(--space-xl) !important;
 }
 
-.ibm-status-active {
-  color: #fff;
-  background: #0b2a59;
-  border-radius: 999px;
-  padding: 0.22rem 0.55rem;
-  font-size: 0.8rem;
+.ibatch-status {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-full);
+  font: var(--font-label-sm);
+
+  &--active {
+    background: tr.$tr-navy;
+    color: var(--color-on-primary);
+  }
+
+  &--inactive {
+    background: var(--color-surface-container-high);
+    color: tr.$tr-muted;
+  }
 }
 
-.ibm-status-inactive {
-  color: #64748b;
-  background: #e2e8f0;
-  border-radius: 999px;
-  padding: 0.22rem 0.55rem;
-  font-size: 0.8rem;
-}
-
-.ibm-pages {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.ibm-page-active {
-  font-weight: 700;
-}
-
-.ibm-icon-btn {
-  border: 1px solid #cbd5e1;
-  background: #fff;
-  border-radius: 0.4rem;
+.ibatch-icon-btn {
   width: 2rem;
   height: 2rem;
+  border: 1px solid tr.$tr-border;
+  background: var(--color-surface-lowest);
+  border-radius: var(--radius-sm);
   display: grid;
   place-items: center;
+  cursor: pointer;
+  color: tr.$tr-muted;
+
+  &:hover {
+    color: tr.$tr-navy;
+    background: tr.$tr-surface;
+  }
 }
 
-.ibm-btn {
-  min-height: 2.4rem;
-  padding: 0 0.85rem;
-  border-radius: 0.5rem;
-  border: 1px solid #cbd5e1;
-  display: inline-flex;
-  gap: 0.35rem;
+.ibatch-pagination {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  color: tr.$tr-muted;
+  font: var(--font-body-sm);
 }
 
-.ibm-btn--primary {
-  background: #0b2a59;
-  color: #fff;
-  border-color: #0b2a59;
-}
-
-.ibm-btn--large {
-  min-height: 2.7rem;
-  padding-inline: 1.1rem;
-}
-
-.ibm-btn--secondary {
-  background: #fff;
-}
-
-.ibm-banner {
-  border-radius: 0.5rem;
-  padding: 0.75rem 1rem;
-}
-
-.ibm-banner--warn {
-  background: #fffbeb;
-  color: #92400e;
-}
-
-.ibm-banner--error {
-  background: #fef2f2;
-  color: #991b1b;
-}
-
-.ibm-bottom {
+.ibatch-bottom {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.85rem;
+  gap: var(--space-md);
 }
 
-.ibm-bottom-card {
-  border-radius: 0.8rem;
-  padding: 0.9rem 1rem;
+.ibatch-bottom-card {
+  @include tr.tr-card;
+  padding: var(--space-lg);
+
+  h3 {
+    margin: 0 0 var(--space-md);
+    font: var(--font-title-sm);
+    color: tr.$tr-navy;
+  }
 }
 
-.ibm-bottom-card h3 {
-  margin: 0 0 0.6rem;
-  font-size: 1rem;
+.ibatch-distribution p {
+  margin: var(--space-xs) 0;
+  color: tr.$tr-muted;
+  font: var(--font-body-sm);
 }
 
-.ibm-distribution p {
-  margin: 0.2rem 0;
-  color: #475569;
-}
-
-.ibm-progress {
-  height: 0.7rem;
-  border-radius: 999px;
-  background: #e2e8f0;
+.ibatch-progress {
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-container-high);
   overflow: hidden;
-  margin: 0.45rem 0;
+  margin: var(--space-sm) 0;
 }
 
-.ibm-progress__active {
+.ibatch-progress__bar {
   height: 100%;
-  background: #0b2a59;
+  background: tr.$tr-navy;
+  border-radius: inherit;
 }
 
-.ibm-expiry-list {
+.ibatch-expiry-list {
   margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-sm);
 }
 
-.ibm-expiry-list li {
-  border-inline-start: 3px solid #fb923c;
-  background: #fff7ed;
-  border-radius: 0.3rem;
-  padding: 0.45rem 0.6rem;
+.ibatch-expiry-list li {
+  border-inline-start: 3px solid var(--color-warning);
+  background: var(--color-warning-container);
+  border-radius: var(--radius-sm);
+  padding: var(--space-sm) var(--space-md);
   display: grid;
-  gap: 0.2rem;
+  gap: var(--space-xs);
 }
 
-.ibm-muted {
+.ibatch-muted {
   margin: 0;
-  color: #64748b;
+  color: tr.$tr-muted;
+  font: var(--font-body-sm);
 }
 
-@media (max-width: 1120px) {
-  .ibm-stats {
-    grid-template-columns: 1fr;
-  }
-
-  .ibm-bottom {
+@media (max-width: 900px) {
+  .ibatch-stats,
+  .ibatch-bottom {
     grid-template-columns: 1fr;
   }
 }

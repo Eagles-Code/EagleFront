@@ -30,6 +30,8 @@ export interface HrRequestListQuery {
   status?: HrRequestStatus | null;
   employeePublicId?: string | null;
   search?: string | null;
+  fromUtc?: string | null;
+  toUtc?: string | null;
 }
 
 export type HrRequestsSummaryQuery = Omit<HrRequestListQuery, 'pageNumber' | 'pageSize'>;

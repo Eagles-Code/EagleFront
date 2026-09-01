@@ -37,7 +37,7 @@
           </label>
           <label class="jef-field">
             <span class="jef-field__label">{{ 'journalEntryForm.fieldEntryDate' | translate }}</span>
-            <input class="jef-field__control" type="date" formControlName="entryDate" (change)="onEntryDateChange()" />
+            <app-date-input class="jef-field__control" formControlName="entryDate" />
             <app-form-field-footer
               [forceShow]="showFieldErrors()"
               [control]="headerForm.controls.entryDate"
@@ -248,15 +248,15 @@
             <tfoot>
               <tr class="jef-totals-row">
                 <td [attr.colspan]="lineTableLabelColspan()">{{ totalsLabel() }}</td>
-                <td class="jef-num">{{ totalDebit() | number: '1.2-2' }}</td>
-                <td class="jef-num">{{ totalCredit() | number: '1.2-2' }}</td>
+                <td class="jef-num">{{ totalDebit() | decimalFormat }}</td>
+                <td class="jef-num">{{ totalCredit() | decimalFormat }}</td>
                 <td class="jef-col-action"></td>
               </tr>
               @if (showBaseCurrencyTotals()) {
                 <tr class="jef-totals-row jef-totals-row--base">
                   <td [attr.colspan]="lineTableLabelColspan()">{{ baseCurrencyTotalsLabel() }}</td>
-                  <td class="jef-num">{{ totalFunctionalDebit() | number: '1.2-2' }}</td>
-                  <td class="jef-num">{{ totalFunctionalCredit() | number: '1.2-2' }}</td>
+                  <td class="jef-num">{{ totalFunctionalDebit() | decimalFormat }}</td>
+                  <td class="jef-num">{{ totalFunctionalCredit() | decimalFormat }}</td>
                   <td class="jef-col-action">
                     @if (isBalanced()) {
                       <span class="jef-balanced">
@@ -293,7 +293,7 @@
       <div class="jef-bottom">
         <section class="jef-diff-card" [attr.aria-label]="'journalEntryForm.differenceTitle' | translate">
           <h3 class="jef-diff-card__title">{{ 'journalEntryForm.differenceTitle' | translate }}</h3>
-          <p class="jef-diff-card__value">{{ difference() | number: '1.2-2' }}</p>
+          <p class="jef-diff-card__value">{{ difference() | decimalFormat }}</p>
           <p class="jef-diff-card__status">{{ 'journalEntryForm.statusDraft' | translate }}</p>
         </section>
 

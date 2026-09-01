@@ -1,4 +1,5 @@
-<div class="imm-page">    @if (hasViewPermission()) {
+<div class="imm-page">
+    @if (hasViewPermission()) {
     <header class="imm-masthead">
       <div class="imm-masthead__intro">
         <h1 class="imm-masthead__title">{{ 'inventoryMovementManagement.pageTitle' | translate }}</h1>
@@ -6,14 +7,15 @@
         <p class="imm-masthead__description">{{ 'inventoryMovementManagement.pageDescription' | translate }}</p>
       </div>
     </header>
-    @if (warnManyProducts()) {    }
+    @if (warnManyProducts()) {
+    }
 
     <div class="surface-card imm-filters">
       <div class="imm-filters__grid">
         <label class="imm-field">
           <span class="imm-field__label">{{ 'inventoryMovementManagement.filterWarehouseLabel' | translate }}</span>
           <select
-            class="imm-select"
+            class="app-filter-control"
             [value]="draftWarehouseId()"
             (change)="onDraftWarehouseChange($any($event.target).value)"
             [attr.aria-label]="'inventoryMovementManagement.filterWarehouseLabel' | translate"
@@ -27,11 +29,11 @@
 
         <label class="imm-field imm-field--search">
           <span class="imm-field__label">{{ 'inventoryMovementManagement.filterProductLabel' | translate }}</span>
-          <div class="imm-field__control-wrap">
+          <div class="app-filter-search-wrap">
             <span class="material-symbols-outlined imm-field__icon" translate="no">search</span>
             <input
               type="search"
-              class="imm-field__input"
+              class="app-filter-control"
               [value]="draftProductSearch()"
               (input)="onDraftProductSearchInput($any($event.target).value)"
               (focus)="productPickerOpen.set(true)"
@@ -64,22 +66,12 @@
 
         <label class="imm-field">
           <span class="imm-field__label">{{ 'inventoryMovementManagement.filterFromLabel' | translate }}</span>
-          <input
-            type="date"
-            class="imm-select"
-            [value]="draftFromDate()"
-            (change)="onDraftFromDate($any($event.target).value)"
-          />
+          <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" />
         </label>
 
         <label class="imm-field">
           <span class="imm-field__label">{{ 'inventoryMovementManagement.filterToLabel' | translate }}</span>
-          <input
-            type="date"
-            class="imm-select"
-            [value]="draftToDate()"
-            (change)="onDraftToDate($any($event.target).value)"
-          />
+          <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" />
         </label>
 
         <div class="imm-filters__action">
@@ -157,7 +149,7 @@
               <th scope="col">{{ 'inventoryMovementManagement.colWarehouse' | translate }}</th>
               <th scope="col">{{ 'inventoryMovementManagement.colProduct' | translate }}</th>
               <th scope="col">{{ 'inventoryMovementManagement.colQty' | translate }}</th>
-              <th scope="col">{{ 'inventoryMovementManagement.colCost' | translate }}</th>
+              <th scope="col">{{ colCostHeader() }}</th>
             </tr>
           </thead>
           <tbody>

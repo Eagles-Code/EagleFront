@@ -10,6 +10,7 @@ import {
   type RfqDetailDto,
   type RfqItemDto,
   type RfqListItemDto,
+  type RfqsListQuery,
   type RfqStatusValue,
   type RfqSupplierDto,
   type SupplierQuotationDto,
@@ -156,10 +157,12 @@ export class RfqsService {
   private readonly http = inject(HttpClient);
   private readonly base = 'purchases/rfqs';
 
-  listPaged(pageNumber: number, pageSize: number): Observable<PagedResult<RfqListItemDto>> {
-    const params = new HttpParams()
-      .set('PageNumber', String(pageNumber))
-      .set('PageSize', String(pageSize));
+  listPaged(query: RfqsListQuery): Observable<PagedResult<RfqListItemDto>> {
+    let params = new HttpParams()
+      .set('PageNumber', String(query.pageNumber))
+      .set('PageSize', String(query.pageSize));
+    if (query.fromUtc?.trim()) params = params.set('FromUtc', query.fromUtc.trim());
+    if (query.toUtc?.trim()) params = params.set('ToUtc', query.toUtc.trim());
     return this.http.get<ApiResponse<unknown>>(this.base, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => {
@@ -168,7 +171,7 @@ export class RfqsService {
         return {
           items: itemsRaw.map(normalizeListItem),
           pageNumber: num(o, 'pageNumber', 'PageNumber', 1),
-          pageSize: num(o, 'pageSize', 'PageSize', pageSize),
+          pageSize: num(o, 'pageSize', 'PageSize', query.pageSize),
           totalCount: num(o, 'totalCount', 'TotalCount', 0),
           totalPages: num(o, 'totalPages', 'TotalPages', 0),
         };

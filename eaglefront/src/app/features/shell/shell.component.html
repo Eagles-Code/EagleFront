@@ -112,11 +112,25 @@
           <label class="shell-toolbar__search-wrap">
             <span class="material-symbols-outlined shell-toolbar__search-icon" translate="no">search</span>
             <input
+              #searchInputEl
               type="search"
               class="shell-toolbar__search-input"
-              disabled
+              [value]="searchInput()"
+              (input)="onSearchInput($any($event.target).value)"
+              (focus)="onSearchFocus()"
               [attr.placeholder]="'shell.toolbar.searchPlaceholder' | translate"
               [attr.aria-label]="'shell.toolbar.searchAria' | translate"
+              [attr.aria-expanded]="showSearchPanel()"
+              aria-autocomplete="list"
+              aria-controls="global-search-panel"
+            />
+            <app-global-search-panel
+              id="global-search-panel"
+              [open]="showSearchPanel()"
+              [query]="searchQuery()"
+              [loading]="searchLoading()"
+              [result]="searchResult()"
+              (closed)="closeSearchPanel()"
             />
           </label>
         </div>

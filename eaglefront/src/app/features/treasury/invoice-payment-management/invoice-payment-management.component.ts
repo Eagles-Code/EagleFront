@@ -41,11 +41,13 @@ import {
   paymentMethodLabelKey,
   resolveInvoicePaymentError,
 } from '../invoice-payment.util';
+import { FormsModule } from '@angular/forms';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 import { InvoicePaymentPickerModalComponent } from './invoice-payment-picker-modal.component';
 
 @Component({
   selector: 'app-invoice-payment-management',
-  imports: [TranslatePipe, DecimalPipe, InvoicePaymentPickerModalComponent,
+  imports: [TranslatePipe, DecimalPipe, FormsModule, AppDateInputComponent, InvoicePaymentPickerModalComponent,
     AppPaginationNavComponent,
   ],
   templateUrl: './invoice-payment-management.component.html',

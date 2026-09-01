@@ -18,7 +18,7 @@ import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { InventoryBatchesService } from '../../../../core/inventory/inventory-batches.service';
 import type { InventoryBatchListItemDto } from '../../../../core/inventory/inventory-batch.model';
 import { InventorySerialStatus } from '../../../../core/inventory/inventory-serial.model';
-import { InventorySerialsService } from '../../../../core/inventory/inventory-serials.service';
+import { SerialLookupService } from '../../../../core/inventory/serial-lookup.service';
 import type {
   SalesLineTrackingProductInfo,
   SalesLineTrackingResult,
@@ -48,7 +48,7 @@ export class SalesLineTrackingModalComponent {
   private readonly fb = inject(FormBuilder);
   protected readonly i18n = inject(I18nService);
   private readonly batchesApi = inject(InventoryBatchesService);
-  private readonly serialsApi = inject(InventorySerialsService);
+  private readonly serialLookup = inject(SerialLookupService);
 
   protected readonly batchesLoading = signal(false);
   protected readonly batches = signal<InventoryBatchListItemDto[]>([]);
@@ -264,19 +264,14 @@ export class SalesLineTrackingModalComponent {
     if (!wh || !sn) {
       return of(false);
     }
-    return this.serialsApi
-      .listPaged({
-        pageNumber: 1,
-        pageSize: 10,
+    return this.serialLookup
+      .lookup(sn, {
         warehousePublicId: wh,
         productPublicId,
-        serialNo: sn,
         status: InventorySerialStatus.InStock,
       })
       .pipe(
-        map((page) =>
-          (page.items ?? []).some((row) => row.serialNo.trim().toLowerCase() === sn.toLowerCase()),
-        ),
+        map((result) => result.found && result.exactMatch?.status === InventorySerialStatus.InStock),
         catchError(() => of(false)),
       );
   }

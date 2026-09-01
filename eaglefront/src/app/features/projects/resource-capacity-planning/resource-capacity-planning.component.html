@@ -287,7 +287,7 @@
               [class.rcp-field--invalid]="showFieldValidation(allocationForm.controls.startDate)"
             >
               <span>{{ 'resourceCapacityPlanning.startDate' | translate }}</span>
-              <input type="date" formControlName="startDate" />
+              <app-date-input formControlName="startDate" />
               <app-form-field-footer
                 [control]="allocationForm.controls.startDate"
                 [errorKeys]="allocationFieldErrors.startDate"
@@ -295,7 +295,7 @@
             </label>
             <label class="rcp-field" [class.rcp-field--invalid]="showDateRangeValidation()">
               <span>{{ 'resourceCapacityPlanning.endDate' | translate }}</span>
-              <input type="date" formControlName="endDate" />
+              <app-date-input formControlName="endDate" [min]="startDateValue()" />
               <app-form-field-footer
                 [control]="allocationForm"
                 [errorKeys]="allocationFieldErrors.dateRange"

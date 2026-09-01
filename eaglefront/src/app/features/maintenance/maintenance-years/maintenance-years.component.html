@@ -28,7 +28,7 @@
         </article>
         <article class="myr-stat">
           <p class="myr-stat__label">{{ 'maintenanceYears.statPartsValue' | translate }}</p>
-          <p class="myr-stat__value">{{ yearRevenue() | number: '1.2-2' }}</p>
+          <p class="myr-stat__value">{{ yearRevenue() | currencyAmount }}</p>
         </article>
       </section>
 
@@ -63,7 +63,7 @@
                   <td>
                     <span class="mwo-badge" [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span>
                   </td>
-                  <td>{{ row.partsTotal | number: '1.2-2' }}</td>
+                  <td>{{ row.partsTotal | currencyAmount }}</td>
                   <td class="myr-actions" (click)="$event.stopPropagation()">
                     <button
                       type="button"

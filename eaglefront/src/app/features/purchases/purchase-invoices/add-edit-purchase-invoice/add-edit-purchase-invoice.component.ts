@@ -1,3 +1,4 @@
+import { CurrencyAmountPipe } from '../../../../core/currency';
 import { createToastSuccessSignal, createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
@@ -45,6 +46,12 @@ import { CostCentersService } from '../../../../core/accounting/cost-centers.ser
 import { CurrencyLookupService } from '../../../../core/currencies/currency-lookup.service';
 import { TaxRatesService } from '../../../../core/tax-rates/tax-rates.service';
 import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
+import {
+  AppDateInputComponent,
+  AppDecimalInputComponent,
+  dateNotBeforeValidator,
+  decimalAmountValidators,
+} from '../../../../core/forms';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { BranchListItemDto } from '../../../../core/models/branch.model';
@@ -115,6 +122,7 @@ import { InventorySerialStatus } from '../../../../core/inventory/inventory-seri
 import { hasDuplicateSerialNumbers } from '../../../../core/util/parse-serial-numbers';
 import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
 import { ReportCurrencyService } from '../../../accounting-reports/report-currency.service';
+import { CurrencyFormatService } from '../../../../core/currency/currency-format.service';
 import {
   calcDocumentTotals,
   calcPurchaseOrderLineAmounts,
@@ -172,7 +180,11 @@ function newLocalLineId(): string {
     TranslatePipe,
     DecimalPipe,
     FormFieldFooterComponent,
+    AppDateInputComponent,
+    AppDecimalInputComponent,
     DocumentAttachmentsSectionComponent,
+  
+    CurrencyAmountPipe,
   ],
   templateUrl: './add-edit-purchase-invoice.component.html',
   styleUrls: [
@@ -208,6 +220,7 @@ export class AddEditPurchaseInvoiceComponent {
   private readonly currencyLookup = inject(CurrencyLookupService);
   private readonly taxRatesApi = inject(TaxRatesService);
   private readonly reportCurrency = inject(ReportCurrencyService);
+  private readonly currencyFormat = inject(CurrencyFormatService);
   private readonly safesApi = inject(SafesLookupService);
   private readonly safesBalanceApi = inject(SafesService);
   private readonly banksApi = inject(BankAccountsLookupService);
@@ -224,7 +237,8 @@ export class AddEditPurchaseInvoiceComponent {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly posting = signal(false);
-  protected readonly addingLine = signal(false);  protected readonly isCreate = signal(true);
+  protected readonly addingLine = signal(false);
+  protected readonly isCreate = signal(true);
   protected readonly invoicePublicId = signal<string | null>(null);
   protected readonly documentNo = signal('');
   protected readonly rowVersion = signal<string | null>(null);
@@ -294,30 +308,37 @@ export class AddEditPurchaseInvoiceComponent {
     PurchaseInvoicePaymentMethod.Cash,
   );
 
-  protected readonly form = this.fb.nonNullable.group({
-    purchaseOrderPublicId: [''],
-    branchPublicId: ['', Validators.required],
-    warehousePublicId: ['', Validators.required],
-    invoiceDate: [this.todayIso(), Validators.required],
-    dueDate: [''],
-    supplierInvoiceNo: [''],
-    settlementTerms: [PurchaseSettlementTerms.Cash as PurchaseSettlementTermsValue, Validators.required],
-    paidAmount: [0, [Validators.min(0)]],
-    paymentMethod: [PurchaseInvoicePaymentMethod.Cash as PurchaseInvoicePaymentMethodValue, Validators.required],
-    paymentSafePublicId: [''],
-    paymentBankAccountPublicId: [''],
-    paymentElectronicWalletPublicId: [''],
-    paymentInstrumentNo: [''],
-    exchangeRate: [1, [Validators.required, Validators.min(0.0001)]],
-    currencyPublicId: [''],
-    costCenterPublicId: [''],
-    notesAr: [''],
-    notesEn: [''],
-  });
+  protected readonly form = this.fb.nonNullable.group(
+    {
+      purchaseOrderPublicId: [''],
+      branchPublicId: ['', Validators.required],
+      warehousePublicId: ['', Validators.required],
+      invoiceDate: [this.todayIso(), Validators.required],
+      dueDate: [''],
+      supplierInvoiceNo: [''],
+      settlementTerms: [PurchaseSettlementTerms.Cash as PurchaseSettlementTermsValue, Validators.required],
+      paidAmount: [0, decimalAmountValidators(0)],
+      paymentMethod: [PurchaseInvoicePaymentMethod.Cash as PurchaseInvoicePaymentMethodValue, Validators.required],
+      paymentSafePublicId: [''],
+      paymentBankAccountPublicId: [''],
+      paymentElectronicWalletPublicId: [''],
+      paymentInstrumentNo: [''],
+      exchangeRate: [1, [Validators.required, Validators.min(0.0001)]],
+      currencyPublicId: [''],
+      costCenterPublicId: [''],
+      notesAr: [''],
+      notesEn: [''],
+    },
+    { validators: [dateNotBeforeValidator('invoiceDate', 'dueDate')] },
+  );
 
   protected readonly paidAmount = toSignal(
     this.form.controls.paidAmount.valueChanges.pipe(startWith(this.form.controls.paidAmount.value)),
     { initialValue: 0 },
+  );
+  protected readonly invoiceDateValue = toSignal(
+    this.form.controls.invoiceDate.valueChanges.pipe(startWith(this.form.controls.invoiceDate.value)),
+    { initialValue: this.form.controls.invoiceDate.value },
   );
   protected readonly isCashSettlement = computed(
     () => this.settlementTerms() === PurchaseSettlementTerms.Cash,
@@ -435,8 +456,8 @@ export class AddEditPurchaseInvoiceComponent {
     productPublicId: ['', Validators.required],
     unitPublicId: ['', Validators.required],
     qty: [1, [Validators.required, Validators.min(0.0001)]],
-    unitCost: [0, [Validators.required, Validators.min(0)]],
-    discountAmount: [0, [Validators.min(0)]],
+    unitCost: [0, decimalAmountValidators(0, true)],
+    discountAmount: [0, decimalAmountValidators(0)],
   });
 
   constructor() {
@@ -616,7 +637,8 @@ export class AddEditPurchaseInvoiceComponent {
   protected onAttachmentUpload(file: File): void {
     const pid = this.invoicePublicId();
     if (!pid || !this.canUploadAttachments()) return;
-    this.attachmentUploadBusy.set(true);    this.api
+    this.attachmentUploadBusy.set(true);
+    this.api
       .uploadAttachment(pid, file, file.name)
       .pipe(
         finalize(() => this.attachmentUploadBusy.set(false)),
@@ -631,7 +653,8 @@ export class AddEditPurchaseInvoiceComponent {
   protected onAttachmentDelete(attachmentPublicId: string): void {
     const pid = this.invoicePublicId();
     if (!pid || !this.canUploadAttachments()) return;
-    this.attachmentUploadBusy.set(true);    this.api
+    this.attachmentUploadBusy.set(true);
+    this.api
       .deleteAttachment(pid, attachmentPublicId)
       .pipe(
         finalize(() => this.attachmentUploadBusy.set(false)),
@@ -1227,7 +1250,8 @@ export class AddEditPurchaseInvoiceComponent {
 
     const wasCreate = this.isCreate();
     this.saving.set(true);
-    if (thenPost) this.posting.set(true);    this.validateSerialsNotRegistered()
+    if (thenPost) this.posting.set(true);
+    this.validateSerialsNotRegistered()
       .pipe(
         switchMap((ok) => {
           if (!ok) {
@@ -1295,7 +1319,8 @@ export class AddEditPurchaseInvoiceComponent {
 
   private executePost(publicId: string): void {
     this.saving.set(false);
-    this.posting.set(true);    this.api
+    this.posting.set(true);
+    this.api
       .post(publicId, this.buildPostPayload())
       .pipe(
         finalize(() => {
@@ -1334,8 +1359,8 @@ export class AddEditPurchaseInvoiceComponent {
     if (safe.currentBalance + 0.0001 < paid) {
       this.error.set(
         this.i18n.translate('purchaseInvoiceErrors.insufficientCashWithAmounts', {
-          balance: safe.currentBalance.toFixed(2),
-          required: paid.toFixed(2),
+          balance: this.currencyFormat.formatAmount(safe.currentBalance),
+          required: this.currencyFormat.formatAmount(paid),
           currency: safe.currencyCode?.trim() || this.currencyCode(),
         }),
       );
@@ -1446,8 +1471,15 @@ export class AddEditPurchaseInvoiceComponent {
     if (this.remainingAmount() <= 0) {
       return true;
     }
-    if (!this.form.controls.dueDate.value?.trim()) {
+    const dueDate = this.form.controls.dueDate.value?.trim() ?? '';
+    if (!dueDate) {
       this.error.set(this.i18n.translate('purchaseInvoiceForm.validationDueDateRequired'));
+      this.revealFieldErrors();
+      return false;
+    }
+    const invoiceDate = this.form.controls.invoiceDate.value?.trim() ?? '';
+    if (invoiceDate && dueDate < invoiceDate) {
+      this.error.set(this.i18n.translate('forms.validation.dateNotBefore'));
       this.revealFieldErrors();
       return false;
     }
@@ -1631,6 +1663,19 @@ export class AddEditPurchaseInvoiceComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((method) => {
         this.paymentMethod.set(method);
+      });
+
+    this.form.controls.paidAmount.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        const paid = Number(value) || 0;
+        if (
+          !this.isCashSettlement() &&
+          paid > 0.0001 &&
+          this.paymentMethod() === PurchaseInvoicePaymentMethod.Cash
+        ) {
+          this.refreshSafesLookup();
+        }
       });
 
     this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.markDirty());
@@ -2051,7 +2096,8 @@ export class AddEditPurchaseInvoiceComponent {
 
   private loadAndApplyPurchaseOrder(publicId: string): void {
     this.loadingPurchaseOrder.set(true);
-    this.syncPurchaseOrderDisabledState();    this.purchaseOrdersApi
+    this.syncPurchaseOrderDisabledState();
+    this.purchaseOrdersApi
       .getByPublicId(publicId)
       .pipe(finalize(() => {
         this.loadingPurchaseOrder.set(false);

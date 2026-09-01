@@ -79,31 +79,7 @@
 
 .ltm-search {
   flex: 1 1 18rem;
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
   min-width: 0;
-}
-
-.ltm-search__icon {
-  color: var(--color-on-surface-variant);
-  font-size: 1.25rem;
-}
-
-.ltm-search__input,
-.ltm-select {
-  min-height: 2.5rem;
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  font: var(--font-body-md);
-  color: var(--color-on-surface);
-}
-
-.ltm-search__input {
-  flex: 1;
-  min-width: 0;
-  padding-inline: var(--space-sm);
 }
 
 .ltm-toolbar__actions {
@@ -126,7 +102,18 @@
 
 .ltm-select {
   min-width: 8rem;
+  min-height: 2.5rem;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+}
+
+.ltm-filter .ltm-select {
+  min-height: unset;
   border: none;
+  background: transparent;
 }
 
 .ltm-icon-btn {

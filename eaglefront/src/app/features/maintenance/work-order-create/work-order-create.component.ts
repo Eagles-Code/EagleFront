@@ -23,6 +23,7 @@ import {
 } from 'rxjs';
 import { InventorySerialStatus } from '../../../core/inventory/inventory-serial.model';
 import { InventorySerialsService } from '../../../core/inventory/inventory-serials.service';
+import { SerialLookupService } from '../../../core/inventory/serial-lookup.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CostCentersService } from '../../../core/accounting/cost-centers.service';
 import type { CostCenterLookupDto } from '../../../core/models/cost-center.model';
@@ -30,6 +31,7 @@ import { BranchLookupService } from '../../../core/branches/branch-lookup.servic
 import { ReportCurrencyService } from '../../accounting-reports/report-currency.service';
 import { CurrencyLookupService } from '../../../core/currencies/currency-lookup.service';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
+import { SerialVerifyPanelComponent } from '../../../shared/serial-verify-panel/serial-verify-panel.component';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
@@ -37,7 +39,7 @@ import type { CodeLookupItem } from '../../../core/models/code-lookup.model';
 import { PartnerType, type PartnerListItemDto } from '../../../core/models/partner.model';
 import type { WarehouseLookupItem } from '../../../core/models/warehouse.model';
 import { authHasMaintenanceWorkOrderCreatePermission } from '../../../core/maintenance/maintenance-work-order-permissions';
-import type { SerialInventoryTimelineItemDto } from '../../../core/maintenance/maintenance-work-order.model';
+import type { SerialInventoryTimelineItemDto } from '../../../core/inventory/inventory-serial.model';
 import { MaintenanceWorkOrdersService } from '../../../core/maintenance/maintenance-work-orders.service';
 import {
   filterOpeningBalanceProducts,
@@ -57,7 +59,7 @@ const SERIAL_VERIFY_DEBOUNCE_MS = 400;
 
 @Component({
   selector: 'app-work-order-create',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, FormFieldFooterComponent],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, FormFieldFooterComponent, SerialVerifyPanelComponent],
   templateUrl: './work-order-create.component.html',
   styleUrl: './work-order-create.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -68,6 +70,7 @@ export class WorkOrderCreateComponent {
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(MaintenanceWorkOrdersService);
   private readonly serialsApi = inject(InventorySerialsService);
+  private readonly serialLookup = inject(SerialLookupService);
   private readonly branchLookup = inject(BranchLookupService);
   private readonly warehousesApi = inject(WarehousesService);
   private readonly partnersApi = inject(PartnersService);
@@ -106,6 +109,10 @@ export class WorkOrderCreateComponent {
   protected readonly openWorkOrderWarning = signal<string | null>(null);
   protected readonly serialInStockWarning = signal<string | null>(null);
   protected readonly verifyMessage = signal<string | null>(null);
+
+  protected readonly serialLookupKey = signal<string | null>(null);
+  protected readonly serialLookupParams = signal<Record<string, string>>({});
+  protected readonly serialLookupVariant = signal<'info' | 'ok' | 'warn'>('info');
 
   protected readonly form = this.fb.nonNullable.group({
     branchPublicId: ['', Validators.required],
@@ -238,6 +245,9 @@ export class WorkOrderCreateComponent {
           this.openWorkOrderWarning.set(null);
           this.serialInStockWarning.set(null);
           this.verifyMessage.set(null);
+          this.serialLookupKey.set(null);
+          this.serialLookupParams.set({});
+          this.serialLookupVariant.set('info');
           this.serialTimeline.set([]);
           if (!productId || !serialNo) {
             this.verifying.set(false);
@@ -246,30 +256,36 @@ export class WorkOrderCreateComponent {
           this.verifying.set(true);
           return forkJoin({
             open: this.api.getOpenBySerial(productId, serialNo).pipe(catchError(() => of(null))),
-            timeline: this.api.getSerialTimeline(productId, serialNo).pipe(catchError(() => of([]))),
-            inStock: this.serialsApi
-              .listPaged({
-                pageNumber: 1,
-                pageSize: 10,
-                productPublicId: productId,
-                serialNo,
-                status: InventorySerialStatus.InStock,
-              })
-              .pipe(
-                map((page) =>
-                  (page.items ?? []).some(
-                    (row) => row.serialNo.trim().toLowerCase() === serialNo.toLowerCase(),
-                  ),
-                ),
-                catchError(() => of(false)),
-              ),
+            timeline: this.serialsApi.getTimeline(productId, serialNo).pipe(catchError(() => of([]))),
+            lookup: this.serialLookup.lookup(serialNo, { productPublicId: productId }).pipe(catchError(() => of(null))),
           }).pipe(finalize(() => this.verifying.set(false)));
         }),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(({ open, timeline, inStock }) => {
+      .subscribe(({ open, timeline, lookup }) => {
         this.serialTimeline.set(timeline);
+        const inStock = lookup?.exactMatches.some((row) => row.status === InventorySerialStatus.InStock) ?? false;
+        if (lookup) {
+          if (lookup.found && lookup.exactMatch) {
+            const statusKey =
+              lookup.exactMatch.status === InventorySerialStatus.ReturnedForService
+                ? 'inventorySerialManagement.statusReturnedForService'
+                : lookup.exactMatch.status === InventorySerialStatus.Sold
+                  ? 'inventorySerialManagement.statusSold'
+                  : 'inventorySerialManagement.statusInStock';
+            this.serialLookupKey.set('serialLookup.found');
+            this.serialLookupParams.set({ status: this.i18n.translate(statusKey) });
+            this.serialLookupVariant.set('ok');
+          } else {
+            this.serialLookupKey.set('serialLookup.notFound');
+            this.serialLookupParams.set({});
+            this.serialLookupVariant.set('info');
+          }
+        }
         if (inStock) {
+          this.serialLookupKey.set('serialLookup.inStockRejected');
+          this.serialLookupParams.set({});
+          this.serialLookupVariant.set('warn');
           this.serialInStockWarning.set(
             this.i18n.translate('maintenanceWorkOrderForm.serialInStockRejected'),
           );
@@ -431,6 +447,12 @@ export class WorkOrderCreateComponent {
     this.warehousesApi
       .lookup({ branchPublicId, includeInactive: false })
       .pipe(catchError(() => of([])), takeUntilDestroyed(this.destroyRef))
-      .subscribe((items) => this.warehouses.set(items));
+      .subscribe((items) => {
+        this.warehouses.set(items);
+        const defaultWarehouse = items[0];
+        if (defaultWarehouse) {
+          this.form.patchValue({ warehousePublicId: defaultWarehouse.publicId }, { emitEvent: false });
+        }
+      });
   }
 }

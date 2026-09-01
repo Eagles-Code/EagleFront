@@ -68,10 +68,13 @@
           }
         </div>
         <div class="mwo-table-toolbar__search">
+          <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" [attr.aria-label]="'maintenanceWorkOrderManagement.dateFrom' | translate" />
+          <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" [attr.aria-label]="'maintenanceWorkOrderManagement.dateTo' | translate" />
           <label class="mwo-search">
             <span class="material-symbols-outlined" translate="no">search</span>
             <input
               type="search"
+              class="app-filter-control"
               [value]="draftSearch()"
               (input)="draftSearch.set($any($event.target).value)"
               (keydown)="onSearchKeydown($event)"

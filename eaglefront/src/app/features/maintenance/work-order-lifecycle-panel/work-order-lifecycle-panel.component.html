@@ -44,9 +44,9 @@
           <div class="mwo-lifecycle__panel">
             @if (workOrder().latestQuotation; as q) {
               <dl class="mwo-lifecycle__dl">
-                <div><dt>{{ 'maintenanceLifecycle.labor' | translate }}</dt><dd>{{ q.laborAmount | number:'1.2-2' }}</dd></div>
-                <div><dt>{{ 'maintenanceLifecycle.parts' | translate }}</dt><dd>{{ q.partsAmount | number:'1.2-2' }}</dd></div>
-                <div><dt>{{ 'maintenanceLifecycle.net' | translate }}</dt><dd>{{ q.netAmount | number:'1.2-2' }}</dd></div>
+                <div><dt>{{ 'maintenanceLifecycle.labor' | translate }}</dt><dd>{{ q.laborAmount | currencyAmount }}</dd></div>
+                <div><dt>{{ 'maintenanceLifecycle.parts' | translate }}</dt><dd>{{ q.partsAmount | currencyAmount }}</dd></div>
+                <div><dt>{{ 'maintenanceLifecycle.net' | translate }}</dt><dd>{{ q.netAmount | currencyAmount }}</dd></div>
               </dl>
             }
             @if (hasEdit()) {
@@ -102,8 +102,8 @@
               @for (line of workOrder().laborLines; track line.publicId) {
                 <tr>
                   <td>{{ line.description }}</td>
-                  <td>{{ line.hours | number:'1.2-2' }}</td>
-                  <td>{{ line.lineTotal | number:'1.2-2' }}</td>
+                  <td>{{ line.hours | decimalFormat }}</td>
+                  <td>{{ line.lineTotal | currencyAmount }}</td>
                   @if (hasEdit()) {
                     <td><button type="button" class="mwo-lifecycle__btn mwo-lifecycle__btn--secondary" (click)="removeLabor(line.publicId)">×</button></td>
                   }

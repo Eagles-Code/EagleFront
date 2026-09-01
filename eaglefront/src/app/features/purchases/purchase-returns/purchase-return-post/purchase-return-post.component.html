@@ -13,7 +13,7 @@
       </div>
       <div class="prp-hero-total">
         <span>{{ 'purchaseReturnPost.refundTotal' | translate }}</span>
-        <strong>{{ d.refundAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+        <strong>{{ d.refundAmount | currencyAmount:d.currencyCode }}</strong>
       </div>
     </header>
     <div class="prp-layout">
@@ -48,8 +48,8 @@
                       <strong>{{ line.accountCode }}</strong>
                       <span>{{ accountName(line) }}</span>
                     </td>
-                    <td class="prp-table__num">{{ line.debit | number: '1.2-2' }}</td>
-                    <td class="prp-table__num">{{ line.credit | number: '1.2-2' }}</td>
+                    <td class="prp-table__num">{{ line.debit | currencyAmountOnly }}</td>
+                    <td class="prp-table__num">{{ line.credit | currencyAmountOnly }}</td>
                   </tr>
                 }
               </tbody>
@@ -57,8 +57,8 @@
                 <tfoot>
                   <tr>
                     <th>{{ 'purchaseReturnPost.totals' | translate }}</th>
-                    <th class="prp-table__num">{{ p.totalDebit | number: '1.2-2' }}</th>
-                    <th class="prp-table__num">{{ p.totalCredit | number: '1.2-2' }}</th>
+                    <th class="prp-table__num">{{ p.totalDebit | currencyAmountOnly }}</th>
+                    <th class="prp-table__num">{{ p.totalCredit | currencyAmountOnly }}</th>
                   </tr>
                 </tfoot>
               }
@@ -80,8 +80,8 @@
           <div><dt>{{ 'purchaseReturnPost.returnDate' | translate }}</dt><dd>{{ formatDate(d.returnDate, i18n.lang()) }}</dd></div>
           <div><dt>{{ 'purchaseReturnPost.settlementTerms' | translate }}</dt><dd>{{ settlementTermsLabel(d) }}</dd></div>
           <div><dt>{{ 'purchaseReturnPost.reason' | translate }}</dt><dd>{{ returnReason(d) }}</dd></div>
-          <div><dt>{{ 'purchaseReturnPost.netTotal' | translate }}</dt><dd>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
-          <div><dt>{{ 'purchaseReturnPost.refundTotal' | translate }}</dt><dd>{{ d.refundAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+          <div><dt>{{ 'purchaseReturnPost.netTotal' | translate }}</dt><dd>{{ d.netTotal | currencyAmount:d.currencyCode }}</dd></div>
+          <div><dt>{{ 'purchaseReturnPost.refundTotal' | translate }}</dt><dd>{{ d.refundAmount | currencyAmount:d.currencyCode }}</dd></div>
         </dl>
 
         @if (isCashRefund()) {

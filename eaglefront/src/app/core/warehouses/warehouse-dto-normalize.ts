@@ -4,7 +4,7 @@ import type {
   WarehouseListItemDto,
   WarehouseLookupItem,
 } from '../models/warehouse.model';
-import { WarehouseCostingMethod, type WarehouseCostingMethodValue } from '../models/warehouse.model';
+import { WarehouseCostingMethod, WarehouseUsageType, type WarehouseCostingMethodValue, type WarehouseUsageTypeValue } from '../models/warehouse.model';
 import { normalizeGuidString } from '../organizations/organization-dto-normalize';
 
 function str(o: Record<string, unknown>, camel: string, pascal: string): string {
@@ -41,6 +41,21 @@ function costingMethod(o: Record<string, unknown>): WarehouseCostingMethodValue 
   return WarehouseCostingMethod.WeightedAverage;
 }
 
+function usageType(o: Record<string, unknown>): WarehouseUsageTypeValue {
+  const v = o['usageType'] ?? o['UsageType'];
+  if (v === null || v === undefined) {
+    return WarehouseUsageType.General;
+  }
+  const n = typeof v === 'number' ? v : Number(v);
+  if (n === WarehouseUsageType.Maintenance) {
+    return WarehouseUsageType.Maintenance;
+  }
+  if (n === WarehouseUsageType.Parts) {
+    return WarehouseUsageType.Parts;
+  }
+  return WarehouseUsageType.General;
+}
+
 export function normalizeWarehouseListItem(raw: unknown): WarehouseListItemDto {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const branchPid =
@@ -54,6 +69,7 @@ export function normalizeWarehouseListItem(raw: unknown): WarehouseListItemDto {
     nameEn: str(o, 'nameEn', 'NameEn'),
     isDefault: bool(o, 'isDefault', 'IsDefault', false),
     costingMethod: costingMethod(o),
+    usageType: usageType(o),
     isActive: bool(o, 'isActive', 'IsActive', true),
   };
 }
@@ -72,6 +88,7 @@ export function normalizeWarehouseLookupItem(raw: unknown): WarehouseLookupItem 
     nameAr: str(o, 'nameAr', 'NameAr'),
     nameEn: str(o, 'nameEn', 'NameEn'),
     branchPublicId: branchPid || '',
+    usageType: usageType(o),
   };
 }
 
@@ -133,6 +150,7 @@ export function lookupItemToListItem(item: WarehouseLookupItem): WarehouseListIt
     nameEn: item.nameEn,
     isDefault: false,
     costingMethod: WarehouseCostingMethod.WeightedAverage,
+    usageType: item.usageType ?? WarehouseUsageType.General,
     isActive: true,
   };
 }

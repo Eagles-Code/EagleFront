@@ -1,3 +1,4 @@
+import { CurrencyAmountPipe } from '../../../../core/currency';
 import { createToastSuccessSignal, createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
@@ -28,6 +29,7 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { BranchesService } from '../../../../core/branches/branches.service';
 import { CurrencyLookupService } from '../../../../core/currencies/currency-lookup.service';
 import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
+import { AppDateInputComponent } from '../../../../core/forms';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { BranchListItemDto } from '../../../../core/models/branch.model';
@@ -103,7 +105,9 @@ function newLocalLineId(): string {
 
 @Component({
   selector: 'app-add-edit-sales-quotation',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, FormFieldFooterComponent],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, FormFieldFooterComponent, AppDateInputComponent,
+    CurrencyAmountPipe,
+  ],
   templateUrl: './add-edit-sales-quotation.component.html',
   styleUrls: [
     '../../../inventory/inventory-transfers/_inventory-document-form.scss',
@@ -142,7 +146,8 @@ export class AddEditSalesQuotationComponent {
   protected readonly saving = signal(false);
   protected readonly posting = signal(false);
   protected readonly uploadBusy = signal(false);
-  protected readonly addingLine = signal(false);  protected readonly isCreate = signal(true);
+  protected readonly addingLine = signal(false);
+  protected readonly isCreate = signal(true);
   protected readonly quotationPublicId = signal<string | null>(null);
   protected readonly documentNo = signal('');
   protected readonly rowVersion = signal<string | null>(null);
@@ -372,7 +377,8 @@ export class AddEditSalesQuotationComponent {
     input.value = '';
     if (!pid || !file || !this.canUploadAttachments()) return;
 
-    this.uploadBusy.set(true);    this.api
+    this.uploadBusy.set(true);
+    this.api
       .uploadAttachment(pid, file, file.name)
       .pipe(finalize(() => this.uploadBusy.set(false)))
       .subscribe({
@@ -546,7 +552,8 @@ export class AddEditSalesQuotationComponent {
     }
 
     this.saving.set(true);
-    if (thenPost) this.posting.set(true);    const afterSave = (publicId: string) => {
+    if (thenPost) this.posting.set(true);
+    const afterSave = (publicId: string) => {
       this.isDirty.set(false);
       this.quotationPublicId.set(publicId);
       if (thenPost) {

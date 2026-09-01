@@ -30,13 +30,13 @@ $treasury-amount-prefix-space: 2.75rem;
 }
 
 @mixin treasury-select-arrow-rtl {
+  :dir(rtl) &,
   [dir='rtl'] &,
   :host-context([dir='rtl']) &,
   :host-context([data-locale='ar']) &,
+  :host-context(:dir(rtl)) &,
   [data-locale='ar'] & {
-    background-position:
-      1.35rem calc(50% + 0.1rem),
-      1rem calc(50% + 0.1rem);
+    @include form.eagle-form-select-rules-rtl;
   }
 }
 

@@ -1,4 +1,5 @@
-<div class="bm-page">    @if (hasViewPermission()) {
+<div class="bm-page">
+    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div class="bm-masthead__intro">
         <h1 class="bm-masthead__title">{{ 'branchManagement.pageTitle' | translate }}</h1>
@@ -53,16 +54,16 @@
         <span class="material-symbols-outlined bm-toolbar__search-icon" translate="no">search</span>
         <input
           type="search"
-          class="bm-toolbar__search-input"
+          class="app-filter-control"
           [value]="searchInput()"
           (input)="onSearchInput($any($event.target).value)"
           [attr.placeholder]="'branchManagement.searchPlaceholder' | translate"
           [attr.aria-label]="'branchManagement.searchPlaceholder' | translate"
         />
       </label>
-      <div class="bm-toolbar__filters">
+      <div class="app-filter-bar">
         <select
-          class="bm-select"
+          class="app-filter-control"
           [value]="organizationFilter()"
           (change)="onOrganizationChange($any($event.target).value)"
           [attr.aria-label]="'branchManagement.filterOrg' | translate"

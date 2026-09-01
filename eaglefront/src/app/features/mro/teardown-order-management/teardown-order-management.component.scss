@@ -27,19 +27,14 @@
 }
 
 .mro-list-filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-  gap: var(--space-md);
   padding: var(--space-md);
   border-bottom: 1px solid tr.$tr-border;
   align-items: end;
+  // layout: styles/_filter-toolbar.scss
 
-  label {
-    @include mro.mro-field;
-  }
-
-  &__search {
-    grid-column: span 2;
+  label > span:first-child {
+    font: var(--font-label-md);
+    color: tr.$tr-muted;
   }
 }
 

@@ -35,3 +35,10 @@ export interface InventoryWriteOffCreatePayload {
   notesEn?: string | null;
   serialNumbers?: string[] | null;
 }
+
+export interface InventoryWriteOffsListQuery {
+  branchPublicId?: string | null;
+  warehousePublicId?: string | null;
+  fromUtc?: string | null;
+  toUtc?: string | null;
+}

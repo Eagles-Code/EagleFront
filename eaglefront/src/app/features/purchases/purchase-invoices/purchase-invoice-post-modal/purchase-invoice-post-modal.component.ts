@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CurrencyAmountPipe } from '../../../../core/currency';
 import { DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
@@ -51,7 +52,9 @@ export interface PurchaseInvoicePostConfirm {
 
 @Component({
   selector: 'app-purchase-invoice-post-modal',
-  imports: [ReactiveFormsModule, TranslatePipe, DecimalPipe, FormFieldFooterComponent],
+  imports: [ReactiveFormsModule, TranslatePipe, DecimalPipe, FormFieldFooterComponent,
+    CurrencyAmountPipe,
+  ],
   templateUrl: './purchase-invoice-post-modal.component.html',
   styleUrl: './purchase-invoice-post-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

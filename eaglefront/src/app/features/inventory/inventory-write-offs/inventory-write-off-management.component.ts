@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { catchError, of } from 'rxjs';
 import { FormFieldComponent } from '../../../core/forms/form-field.component';
 import { I18nService } from '../../../core/i18n/i18n.service';
@@ -19,12 +19,17 @@ import {
   type InventoryWriteOffListItemDto,
 } from '../../../core/inventory/inventory-write-off.model';
 import { InventoryWriteOffsService } from '../../../core/inventory/inventory-write-offs.service';
+import { dateRangeToUtc, normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 import { ProductsService } from '../../../core/products/products.service';
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 
 @Component({
   selector: 'app-inventory-write-off-management',
-  imports: [ReactiveFormsModule, TranslatePipe, FormFieldComponent, DatePipe],
+  imports: [
+    FormsModule, ReactiveFormsModule, TranslatePipe, FormFieldComponent, DatePipe,
+    AppDateInputComponent,
+  ],
   templateUrl: './inventory-write-off-management.component.html',
   styleUrl: './inventory-write-off-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +48,10 @@ export class InventoryWriteOffManagementComponent {
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly WriteOffType = InventoryWriteOffType;
+  protected readonly draftFromDate = signal('');
+  protected readonly draftToDate = signal('');
+  protected readonly appliedFromDate = signal('');
+  protected readonly appliedToDate = signal('');
 
   protected readonly form = this.fb.nonNullable.group({
     warehousePublicId: ['', Validators.required],
@@ -127,8 +136,9 @@ export class InventoryWriteOffManagementComponent {
 
   protected reload(): void {
     this.loading.set(true);
+    const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
     this.api
-      .list()
+      .list({ fromUtc, toUtc })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (rows) => {
@@ -140,6 +150,25 @@ export class InventoryWriteOffManagementComponent {
           this.loading.set(false);
         },
       });
+  }
+
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
+  protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
+this.appliedFromDate.set(this.draftFromDate());
+    this.appliedToDate.set(this.draftToDate());
+    this.reload();
   }
 
   protected create(): void {

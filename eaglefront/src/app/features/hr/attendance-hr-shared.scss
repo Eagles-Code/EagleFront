@@ -185,7 +185,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
-  min-width: 10rem;
 }
 
 .am-field--wide {
@@ -196,17 +195,6 @@
 .am-field__label {
   font: var(--font-label-sm);
   color: var(--color-on-surface-variant);
-}
-
-.am-select,
-.am-field__control {
-  min-height: 2.5rem;
-  padding-inline: var(--space-sm);
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  font: var(--font-body-md);
-  width: 100%;
 }
 
 .am-icon-btn {

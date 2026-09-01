@@ -178,8 +178,8 @@
                             <span class="srf-muted">—</span>
                           }
                         </td>
-                        <td class="srf-table__num">{{ line.soldQty | number: '1.2-2' }}</td>
-                        <td class="srf-table__num">{{ line.returnableQty | number: '1.2-2' }}</td>
+                        <td class="srf-table__num">{{ line.soldQty | currencyAmount }}</td>
+                        <td class="srf-table__num">{{ line.returnableQty | currencyAmount }}</td>
                         <td class="srf-table__num">
                           <input
                             type="number"
@@ -192,8 +192,8 @@
                             (input)="onReturnQtyChange(line.id, $any($event.target).value)"
                           />
                         </td>
-                        <td class="srf-table__num">{{ line.unitPrice | number: '1.2-2' }}</td>
-                        <td class="srf-table__num">{{ line.netLineTotal | number: '1.2-2' }}</td>
+                        <td class="srf-table__num">{{ line.unitPrice | currencyAmount }}</td>
+                        <td class="srf-table__num">{{ line.netLineTotal | currencyAmount }}</td>
                       </tr>
                     }
                   </tbody>
@@ -209,19 +209,19 @@
             <div class="srf-totals">
               <div class="srf-totals__row">
                 <span>{{ 'salesReturnForm.subTotal' | translate }}</span>
-                <strong>{{ totals().subTotal | number: '1.2-2' }}</strong>
+                <strong>{{ totals().subTotal | currencyAmount }}</strong>
               </div>
               <div class="srf-totals__row">
                 <span>{{ 'salesReturnForm.discount' | translate }}</span>
-                <strong>{{ totals().discountAmount | number: '1.2-2' }}</strong>
+                <strong>{{ totals().discountAmount | currencyAmount }}</strong>
               </div>
               <div class="srf-totals__row">
                 <span>{{ 'salesReturnForm.tax' | translate }}</span>
-                <strong>{{ totals().taxAmount | number: '1.2-2' }}</strong>
+                <strong>{{ totals().taxAmount | currencyAmount }}</strong>
               </div>
               <div class="srf-totals__row srf-totals__row--hero">
                 <span>{{ 'salesReturnForm.refundTotal' | translate }}</span>
-                <strong>{{ totals().refundAmount | number: '1.2-2' }} {{ currencyCode() }}</strong>
+                <strong>{{ totals().refundAmount | currencyAmount:currencyCode() }}</strong>
               </div>
             </div>
           </section>

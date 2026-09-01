@@ -19,6 +19,27 @@
   gap: var(--space-sm);
 }
 
+.mpd-filters {
+  padding: var(--space-lg);
+  margin-bottom: var(--space-lg);
+  overflow: visible;
+}
+
+.mpd-filters__grid {
+  // layout: styles/_filter-toolbar.scss
+}
+
+.mpd-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.mpd-field__label {
+  font: var(--font-label);
+  color: var(--color-on-surface-variant);
+}
+
 .mpd-periods {
   display: inline-flex;
   flex-wrap: wrap;

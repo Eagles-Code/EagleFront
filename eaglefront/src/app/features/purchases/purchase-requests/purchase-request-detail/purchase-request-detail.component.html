@@ -64,7 +64,7 @@
             <div><dt>{{ 'purchaseRequestDetail.supplier' | translate }}</dt><dd>{{ supplierName(d) }}</dd></div>
             <div><dt>{{ 'purchaseRequestDetail.costCenter' | translate }}</dt><dd>{{ costCenterName(d) }}</dd></div>
             <div><dt>{{ 'purchaseRequestDetail.requestedBy' | translate }}</dt><dd>{{ d.requestedByName }}</dd></div>
-            <div><dt>{{ 'purchaseRequestDetail.netTotal' | translate }}</dt><dd>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+            <div><dt>{{ 'purchaseRequestDetail.netTotal' | translate }}</dt><dd>{{ d.netTotal | currencyAmount:d.currencyCode }}</dd></div>
           </dl>
           @if (d.notesAr || d.notesEn) {
             <div class="prd-notes">
@@ -100,20 +100,20 @@
                         <small>{{ line.productCode }}</small>
                       </td>
                       <td>{{ lineUnitName(line) }}</td>
-                      <td>{{ line.qty | number: '1.2-2' }}</td>
-                      <td>{{ line.unitCost | number: '1.2-2' }}</td>
-                      <td>{{ line.lineTotal | number: '1.2-2' }}</td>
-                      <td>{{ line.taxAmount | number: '1.2-2' }}</td>
-                      <td>{{ line.netLineTotal | number: '1.2-2' }}</td>
+                      <td>{{ line.qty | decimalFormat }}</td>
+                      <td>{{ line.unitCost | decimalFormat }}</td>
+                      <td>{{ line.lineTotal | decimalFormat }}</td>
+                      <td>{{ line.taxAmount | decimalFormat }}</td>
+                      <td>{{ line.netLineTotal | decimalFormat }}</td>
                     </tr>
                   }
                 </tbody>
                 <tfoot>
                   <tr>
                     <td colspan="4">{{ 'purchaseRequestForm.subTotal' | translate }}</td>
-                    <td>{{ d.subTotal | number: '1.2-2' }}</td>
-                    <td>{{ d.taxAmount | number: '1.2-2' }}</td>
-                    <td>{{ d.netTotal | number: '1.2-2' }}</td>
+                    <td>{{ d.subTotal | decimalFormat }}</td>
+                    <td>{{ d.taxAmount | decimalFormat }}</td>
+                    <td>{{ d.netTotal | decimalFormat }}</td>
                   </tr>
                 </tfoot>
               </table>
@@ -225,23 +225,23 @@
           <div class="prd-budget__stats">
             <div>
               <span>{{ 'purchaseRequestDetail.annualBudget' | translate }}</span>
-              <strong>{{ budget.annualBudget ?? 0 | number: '1.2-2' }}</strong>
+              <strong>{{ budget.annualBudget ?? 0 | decimalFormat }}</strong>
             </div>
             <div>
               <span>{{ 'purchaseRequestDetail.committed' | translate }}</span>
-              <strong>{{ budget.committedAmount ?? 0 | number: '1.2-2' }}</strong>
+              <strong>{{ budget.committedAmount ?? 0 | decimalFormat }}</strong>
             </div>
             <div>
               <span>{{ 'purchaseRequestDetail.actual' | translate }}</span>
-              <strong>{{ budget.actualAmount ?? 0 | number: '1.2-2' }}</strong>
+              <strong>{{ budget.actualAmount ?? 0 | decimalFormat }}</strong>
             </div>
             <div>
               <span>{{ 'purchaseRequestDetail.available' | translate }}</span>
-              <strong>{{ budget.availableBudget ?? 0 | number: '1.2-2' }}</strong>
+              <strong>{{ budget.availableBudget ?? 0 | decimalFormat }}</strong>
             </div>
             <div>
               <span>{{ 'purchaseRequestDetail.requestAmount' | translate }}</span>
-              <strong>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+              <strong>{{ d.netTotal | currencyAmount:d.currencyCode }}</strong>
             </div>
           </div>
         </footer>

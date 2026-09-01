@@ -62,7 +62,7 @@
               <tr>
                 <th>{{ 'hrSettingsOvertime.colGrade' | translate }}</th>
                 <th>{{ 'hrSettingsOvertime.colLocation' | translate }}</th>
-                <th>{{ 'hrSettingsOvertime.colAllowance' | translate }}</th>
+                <th>{{ colAllowanceLabel() }}</th>
                 <th>{{ 'hrSettingsOvertime.colAccommodation' | translate }}</th>
                 <th></th>
               </tr>
@@ -159,7 +159,7 @@
           </select>
         </div>
         <div class="hsh-dialog__field">
-          <label>{{ 'hrSettingsOvertime.colAllowance' | translate }}</label>
+          <label>{{ colAllowanceLabel() }}</label>
           <input type="number" formControlName="dailyAllowanceAmount" />
         </div>
         <div class="hsh-dialog__field">

@@ -1,4 +1,5 @@
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { CurrencyAmountPipe } from '../../../../core/currency';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
@@ -60,7 +61,9 @@ import {
 
 @Component({
   selector: 'app-sales-invoice-post',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe,
+    CurrencyAmountPipe,
+  ],
   templateUrl: './sales-invoice-post.component.html',
   styleUrls: [
     './sales-invoice-post.component.scss',

@@ -1,0 +1,276 @@
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
+import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { ToastService } from '../../../core/ui/toast.service';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { EMPTY, Subject, catchError, finalize, forkJoin, of, switchMap } from 'rxjs';
+import { ApiBusinessError } from '../../../core/errors/api-business.error';
+import { AuthService } from '../../../core/auth/auth.service';
+import { BranchesService } from '../../../core/branches/branches.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import type { MaintenanceInServiceBySerialDto } from '../../../core/maintenance/maintenance-inventory.model';
+import { MaintenanceInventoryService } from '../../../core/maintenance/maintenance-inventory.service';
+import { authHasMaintenanceWorkOrderViewPermission } from '../../../core/maintenance/maintenance-work-order-permissions';
+import type { BranchListItemDto } from '../../../core/models/branch.model';
+import type { ProductLookupItem } from '../../../core/models/product.model';
+import type { WarehouseLookupItem } from '../../../core/models/warehouse.model';
+import { ProductsService } from '../../../core/products/products.service';
+import { WarehousesService } from '../../../core/warehouses/warehouses.service';
+import { formatWorkOrderDate } from '../../maintenance/work-orders/work-order.util';
+
+@Component({
+  selector: 'app-maintenance-in-service-by-serial',
+  imports: [TranslatePipe, RouterLink, AppPaginationNavComponent],
+  templateUrl: './maintenance-in-service-by-serial.component.html',
+  styleUrl: '../maintenance-inventory-filter.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class MaintenanceInServiceBySerialComponent {
+  protected readonly error = createToastErrorSignal();
+  private readonly toast = inject(ToastService);
+  protected readonly i18n = inject(I18nService);
+  private readonly auth = inject(AuthService);
+  private readonly api = inject(MaintenanceInventoryService);
+  private readonly branchesApi = inject(BranchesService);
+  private readonly warehousesApi = inject(WarehousesService);
+  private readonly productsApi = inject(ProductsService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly listRequest = new Subject<void>();
+
+  protected readonly pageSize = 10;
+  protected readonly pageIndex = signal(0);
+  protected readonly loading = signal(false);
+
+  protected readonly draftBranchId = signal('');
+  protected readonly draftWarehouseId = signal('');
+  protected readonly draftProductId = signal('');
+  protected readonly draftProductSearch = signal('');
+  protected readonly draftSerialNo = signal('');
+  protected readonly productPickerOpen = signal(false);
+
+  protected readonly appliedBranchId = signal('');
+  protected readonly appliedWarehouseId = signal('');
+  protected readonly appliedProductId = signal('');
+  protected readonly appliedSerialNo = signal('');
+
+  protected readonly rows = signal<MaintenanceInServiceBySerialDto[]>([]);
+  protected readonly totalCount = signal(0);
+  protected readonly totalPages = signal(0);
+
+  protected readonly branches = signal<BranchListItemDto[]>([]);
+  protected readonly warehouses = signal<WarehouseLookupItem[]>([]);
+  protected readonly products = signal<ProductLookupItem[]>([]);
+
+  protected readonly statTotal = computed(() => this.totalCount());
+  protected readonly statAvgDays = computed(() => {
+    const items = this.rows();
+    if (items.length === 0) {
+      return 0;
+    }
+    return Math.round(items.reduce((s, r) => s + r.daysInMaintenance, 0) / items.length);
+  });
+
+  protected readonly filteredProductSuggestions = computed(() => {
+    const q = this.draftProductSearch().trim().toLowerCase();
+    const list = this.products();
+    if (!q) {
+      return list.slice(0, 12);
+    }
+    return list
+      .filter((p) => `${p.code} ${p.nameAr} ${p.nameEn}`.toLowerCase().includes(q))
+      .slice(0, 12);
+  });
+
+  protected readonly pageSlice = computed(() => {
+    const total = this.totalCount();
+    const idx = this.pageIndex();
+    const ps = this.pageSize;
+    if (total === 0) {
+      return { from: 0, to: 0, idx };
+    }
+    return { from: idx * ps + 1, to: Math.min(total, (idx + 1) * ps), idx };
+  });
+
+  constructor() {
+    effect(() => {
+      if (!this.hasViewPermission()) {
+        toastPermissionWarning(
+          this.toast,
+          this.i18n.translate('maintenanceInServiceBySerial.noPermission'),
+          'maintenance-in-service-serial-perm',
+        );
+      }
+    });
+
+    this.listRequest
+      .pipe(
+        switchMap(() => {
+          if (!this.hasViewPermission()) {
+            return EMPTY;
+          }
+          this.loading.set(true);
+          return this.api
+            .listInServiceBySerial({
+              pageNumber: this.pageIndex() + 1,
+              pageSize: this.pageSize,
+              branchPublicId: this.appliedBranchId() || null,
+              warehousePublicId: this.appliedWarehouseId() || null,
+              productPublicId: this.appliedProductId() || null,
+              serialNo: this.appliedSerialNo() || null,
+            })
+            .pipe(finalize(() => this.loading.set(false)));
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (pr) => {
+          this.rows.set(pr.items ?? []);
+          this.totalCount.set(pr.totalCount ?? 0);
+          this.totalPages.set(pr.totalPages ?? 0);
+        },
+        error: (err: unknown) => {
+          this.rows.set([]);
+          this.totalCount.set(0);
+          this.totalPages.set(0);
+          this.error.set(this.resolveError(err));
+        },
+      });
+
+    afterNextRender(() => this.ensureUserThenLoad());
+  }
+
+  protected hasViewPermission(): boolean {
+    return authHasMaintenanceWorkOrderViewPermission(this.auth);
+  }
+
+  protected applyFilters(): void {
+    this.appliedBranchId.set(this.draftBranchId());
+    this.appliedWarehouseId.set(this.draftWarehouseId());
+    this.appliedProductId.set(this.draftProductId());
+    this.appliedSerialNo.set(this.draftSerialNo().trim());
+    this.pageIndex.set(0);
+    this.requestListLoad();
+  }
+
+  protected goPage(p: number): void {
+    const max = Math.max(0, this.totalPages() - 1);
+    this.pageIndex.set(Math.max(0, Math.min(max, p)));
+    this.requestListLoad();
+  }
+
+  protected localizedName(ar: string, en: string): string {
+    return this.i18n.lang() === 'en' ? en || ar : ar || en;
+  }
+
+  protected formatDate(iso: string | null): string {
+    return formatWorkOrderDate(this.i18n, iso);
+  }
+
+  protected rowKey(row: MaintenanceInServiceBySerialDto): string {
+    return row.serialPublicId || row.serialNo;
+  }
+
+  protected onDraftBranchChange(value: string): void {
+    this.draftBranchId.set(value);
+  }
+
+  protected onDraftWarehouseChange(value: string): void {
+    this.draftWarehouseId.set(value);
+  }
+
+  protected onDraftSerialNoInput(value: string): void {
+    this.draftSerialNo.set(value);
+  }
+
+  protected onDraftProductSearchInput(value: string): void {
+    this.draftProductSearch.set(value);
+    this.draftProductId.set('');
+    this.productPickerOpen.set(true);
+  }
+
+  protected selectProduct(p: ProductLookupItem): void {
+    this.draftProductId.set(p.publicId);
+    this.draftProductSearch.set(this.productOptionLabel(p));
+    this.productPickerOpen.set(false);
+  }
+
+  protected closeProductPicker(): void {
+    this.productPickerOpen.set(false);
+  }
+
+  protected productOptionLabel(p: ProductLookupItem): string {
+    const name = this.i18n.lang() === 'en' ? p.nameEn : p.nameAr;
+    return p.code ? `${name} (${p.code})` : name;
+  }
+
+  protected branchOptionLabel(b: BranchListItemDto): string {
+    const name = this.i18n.lang() === 'en' ? b.nameEn : b.nameAr;
+    return b.code ? `${name} (${b.code})` : name;
+  }
+
+  protected warehouseOptionLabel(w: WarehouseLookupItem): string {
+    const name = this.i18n.lang() === 'en' ? w.nameEn : w.nameAr;
+    return w.code ? `${name} (${w.code})` : name;
+  }
+
+  private ensureUserThenLoad(): void {
+    forkJoin({
+      branches: this.branchesApi
+        .listPaged({ pageNumber: 1, pageSize: 200, includeInactive: false })
+        .pipe(catchError(() => of({ items: [] as BranchListItemDto[] }))),
+      warehouses: this.warehousesApi.lookup({ includeInactive: false }).pipe(catchError(() => of([]))),
+      products: this.productsApi.lookup({ includeInactive: false }).pipe(catchError(() => of([]))),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ branches, warehouses, products }) => {
+        this.branches.set(branches.items ?? []);
+        this.warehouses.set(warehouses);
+        this.products.set(products);
+      });
+
+    const loadData = () => {
+      if (this.hasViewPermission()) {
+        this.requestListLoad();
+      }
+    };
+    const u = this.auth.user();
+    if (u?.permissions?.length) {
+      loadData();
+      return;
+    }
+    this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: loadData,
+      error: loadData,
+    });
+  }
+
+  private requestListLoad(): void {
+    if (!this.hasViewPermission()) {
+      return;
+    }
+    this.listRequest.next();
+  }
+
+  private resolveError(err: unknown): string {
+    if (err instanceof ApiBusinessError) {
+      return err.message;
+    }
+    if (err instanceof HttpErrorResponse && err.status === 403) {
+      return this.i18n.translate('maintenanceInServiceBySerial.errorForbidden');
+    }
+    return this.i18n.translate('login.errors.network');
+  }
+}

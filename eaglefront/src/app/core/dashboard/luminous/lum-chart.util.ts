@@ -1,3 +1,6 @@
+import type { LocaleId } from '../../i18n/locale.util';
+import { formatDecimalValue } from '../../format/display-format.util';
+
 export interface LumChartBar {
   label: string;
   value: number;
@@ -6,6 +9,11 @@ export interface LumChartBar {
 export interface LumGroupedBar {
   label: string;
   values: number[];
+}
+
+/** Locale-aware numeric label for chart KPIs and axis values. */
+export function lumFormatValue(value: number, decimalPlaces: number, lang: LocaleId): string {
+  return formatDecimalValue(value, decimalPlaces, lang);
 }
 
 export function lumBarHeightPercent(bars: LumChartBar[], value: number): number {

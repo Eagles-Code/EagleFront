@@ -17,11 +17,15 @@ import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
+import { emailValidators } from '../../../core/forms/email.validators';
+import { FORM_VALIDATION } from '../../../core/forms/form-validation.keys';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import {
   optionalArabicNameValidators,
   optionalEnglishNameValidators,
 } from '../../../core/forms/locale-text.validators';
+import { optionalPhoneValidators } from '../../../core/forms/phone.validators';
+import { usernameValidators } from '../../../core/forms/username.validators';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { LocaleId } from '../../../core/i18n/locale.util';
@@ -94,10 +98,21 @@ export class AddEditUserComponent {
   protected readonly branchPage = signal(0);
   protected readonly branchPageSize = 8;
 
+  protected readonly usernameFieldErrorKeys = {
+    required: 'userForm.validation.userNameRequired',
+    usernameStartLetter: 'forms.validation.usernameStartLetter',
+    maxlength: 'forms.validation.maxLength',
+  };
+  protected readonly emailFieldErrorKeys = {
+    required: 'userForm.validation.emailRequired',
+    email: 'userForm.validation.emailInvalid',
+  };
+  protected readonly phoneFieldErrorKeys = FORM_VALIDATION.phone;
+
   protected readonly form = this.fb.nonNullable.group({
-    userName: ['', [Validators.required]],
+    userName: ['', usernameValidators()],
     password: [''],
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', emailValidators()],
     phone: [''],
     fullNameAr: ['', optionalArabicNameValidators()],
     fullNameEn: ['', optionalEnglishNameValidators()],
@@ -155,6 +170,12 @@ export class AddEditUserComponent {
   });
 
   constructor() {
+    effect(() => {
+      const country = this.auth.user()?.systemUiPreferences?.defaultCountryCode;
+      this.form.controls.phone.setValidators(optionalPhoneValidators(country));
+      this.form.controls.phone.updateValueAndValidity({ emitEvent: false });
+    });
+
     effect(() => {
       if (!this.hasSavePermission()) {
         toastPermissionWarning(this.toast, this.i18n.translate('userForm.noCreatePermission'), 'add-edit-user-perm-0');

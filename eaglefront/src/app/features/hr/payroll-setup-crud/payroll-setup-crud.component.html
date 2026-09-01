@@ -23,13 +23,16 @@
   <div class="surface-card payroll-setup-page__toolbar">
     <label class="prm-field payroll-setup-page__search">
       <span class="prm-field__label">{{ 'payrollSetup.common.search' | translate }}</span>
-      <input
-        type="search"
-        class="prm-input"
-        [value]="searchInput()"
-        (input)="onSearch($any($event.target).value)"
-        [placeholder]="'payrollSetup.common.searchPlaceholder' | translate"
-      />
+      <div class="app-filter-search-wrap">
+        <span class="material-symbols-outlined" translate="no">search</span>
+        <input
+          type="search"
+          class="app-filter-control"
+          [value]="searchInput()"
+          (input)="onSearch($any($event.target).value)"
+          [placeholder]="'payrollSetup.common.searchPlaceholder' | translate"
+        />
+      </div>
     </label>
   </div>
 

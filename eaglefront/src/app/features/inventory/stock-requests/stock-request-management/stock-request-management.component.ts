@@ -1,3 +1,4 @@
+import { FormsModule } from '@angular/forms';
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import { AppPaginationNavComponent } from '../../../../core/ui/app-pagination-nav.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -35,11 +36,16 @@ import type { WarehouseLookupItem } from '../../../../core/models/warehouse.mode
 import { WarehousesService } from '../../../../core/warehouses/warehouses.service';
 import { resolveStockRequestError } from '../stock-request-error.util';
 import type { StockRequestsSummaryQuery } from '../../../../core/inventory/stock-request.model';
+import { dateRangeToUtc, normalizeFilterDateRange } from '../../../../core/ui/management-summary.util';
+import { AppDateInputComponent } from '../../../../core/forms/inputs/app-date-input.component';
 
 @Component({
   selector: 'app-stock-request-management',
-  imports: [TranslatePipe, PrintExportToolbarComponent,
+  imports: [
+    FormsModule,
+    TranslatePipe, PrintExportToolbarComponent,
     AppPaginationNavComponent,
+    AppDateInputComponent,
   ],
   templateUrl: './stock-request-management.component.html',
   styleUrl: './stock-request-management.component.scss',
@@ -74,8 +80,12 @@ export class StockRequestManagementComponent extends BaseReportComponent {
   protected readonly warehouses = signal<WarehouseLookupItem[]>([]);
   protected readonly draftWarehouseId = signal('');
   protected readonly draftStatus = signal<string>('');
+  protected readonly draftFromDate = signal('');
+  protected readonly draftToDate = signal('');
   protected readonly appliedWarehouseId = signal('');
   protected readonly appliedStatus = signal<StockRequestStatusValue | null>(null);
+  protected readonly appliedFromDate = signal('');
+  protected readonly appliedToDate = signal('');
 
   protected readonly pageSlice = computed(() => {
     const total = this.totalCount();
@@ -105,12 +115,15 @@ export class StockRequestManagementComponent extends BaseReportComponent {
             return EMPTY;
           }
           this.loading.set(true);
+          const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
           return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,
               warehousePublicId: this.appliedWarehouseId() || null,
               status: this.appliedStatus(),
+              fromUtc,
+              toUtc,
             })
             .pipe(finalize(() => this.loading.set(false)));
         }),
@@ -180,10 +193,25 @@ export class StockRequestManagementComponent extends BaseReportComponent {
     }
   }
 
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
   protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
     const s = this.draftStatus();
     this.appliedWarehouseId.set(this.draftWarehouseId());
     this.appliedStatus.set(s ? (Number(s) as StockRequestStatusValue) : null);
+    this.appliedFromDate.set(this.draftFromDate());
+    this.appliedToDate.set(this.draftToDate());
     this.pageIndex.set(0);
     this.requestLoad();
   }
@@ -255,9 +283,12 @@ export class StockRequestManagementComponent extends BaseReportComponent {
   }
 
   private buildSummaryQuery(): StockRequestsSummaryQuery {
+    const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
     return {
       warehousePublicId: this.appliedWarehouseId() || null,
       status: this.appliedStatus(),
+      fromUtc,
+      toUtc,
     };
   }
 

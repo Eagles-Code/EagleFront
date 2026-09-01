@@ -158,36 +158,30 @@
   pointer-events: none;
 }
 
-.mbr-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-md);
-  padding: var(--space-md) var(--space-lg);
-  border-bottom: 1px solid var(--color-outline-variant);
+.mbr-filters {
+  padding: var(--space-lg);
+  margin-bottom: var(--space-lg);
+  overflow: visible;
 }
 
-.mbr-toolbar h2 {
-  margin: 0;
+.mbr-filters__head {
+  margin: 0 0 var(--space-md);
   font: var(--font-title-sm);
 }
 
-.mbr-toolbar__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
+.mbr-filters__grid {
+  // layout: styles/_filter-toolbar.scss
 }
 
-.mbr-filter {
+.mbr-field {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--space-xs);
-  font: var(--font-body-sm);
 }
 
-.mbr-filter select {
-  min-width: 9rem;
+.mbr-field__label {
+  font: var(--font-label);
+  color: var(--color-on-surface-variant);
 }
 
 .mbr-icon-btn {

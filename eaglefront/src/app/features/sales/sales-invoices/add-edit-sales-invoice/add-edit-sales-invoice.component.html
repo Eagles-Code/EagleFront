@@ -1,5 +1,6 @@
 <div class="sales-invoice-screen itf-page sif-page">
-  @if (!canAccessPage()) {  } @else {
+  @if (!canAccessPage()) {
+  } @else {
     <nav class="itf-breadcrumb" aria-label="مسار التنقل">
       <a routerLink="/app/sales/invoices">{{ 'salesInvoiceForm.breadcrumbList' | translate }}</a>
       <span class="material-symbols-outlined itf-breadcrumb__chevron" translate="no">chevron_left</span>
@@ -30,7 +31,8 @@
         </button>
       </div>
     </div>
-    @if (hasUnsavedChanges() && !loading()) {    }
+    @if (hasUnsavedChanges() && !loading()) {
+    }
 
     @if (loading()) {
       <p class="itf-loading">{{ 'salesInvoiceForm.loading' | translate }}</p>
@@ -104,18 +106,18 @@
                 </div>
                 <label class="itf-field">
                   <span>{{ 'salesInvoiceForm.invoiceDate' | translate }}</span>
-                  <input type="date" formControlName="invoiceDate" />
+                  <app-date-input formControlName="invoiceDate" />
                 </label>
                 <label class="itf-field">
                   <span>{{ 'salesInvoiceForm.dueDate' | translate }}@if (!isCashSettlement()) { *}</span>
-                  <input type="date" formControlName="dueDate" [disabled]="isCashSettlement()" />
+                  <app-date-input formControlName="dueDate" [min]="invoiceDateValue()" />
                 </label>
               </div>
 
               @if (!isCashSettlement()) {
                 <label class="itf-field">
                   <span>{{ 'salesInvoiceForm.paidAmount' | translate }}</span>
-                  <input type="number" min="0" step="0.01" formControlName="paidAmount" />
+                  <app-decimal-input formControlName="paidAmount" [min]="0" />
                 </label>
               }
 
@@ -303,7 +305,7 @@
                         <td>
                           <span class="sif-tax-pill">{{ lineTaxLabel() }}</span>
                         </td>
-                        <td>{{ line.netLineTotal | number: '1.2-2' }}</td>
+                        <td>{{ line.netLineTotal | currencyAmount }}</td>
                         <td>
                           <button type="button" class="itf-remove" (click)="removeLine(line)">
                             <span class="material-symbols-outlined" translate="no">delete</span>
@@ -325,27 +327,27 @@
             <div class="sif-totals-panel">
               <div class="sif-totals-row">
                 <span>{{ 'salesInvoiceForm.subTotalBeforeTax' | translate }}</span>
-                <strong>{{ totals().subTotal | number: '1.2-2' }} {{ currencyCode() }}</strong>
+                <strong>{{ totals().subTotal | currencyAmount:currencyCode() }}</strong>
               </div>
               <div class="sif-totals-row">
                 <span>{{ 'salesInvoiceForm.totalDiscount' | translate }}</span>
-                <input type="number" min="0" step="0.01" formControlName="headerDiscount" />
+                <app-decimal-input formControlName="headerDiscount" [min]="0" />
               </div>
               @if (includeTax()) {
                 <div class="sif-totals-row">
                   <span>{{ 'salesInvoiceForm.vatAmount' | translate: { rate: taxRateLabel() } }}</span>
-                  <strong>{{ totals().taxAmount | number: '1.2-2' }} {{ currencyCode() }}</strong>
+                  <strong>{{ totals().taxAmount | currencyAmount:currencyCode() }}</strong>
                 </div>
               }
               @if (isDeliveryOn() && totals().extraAmount > 0) {
                 <div class="sif-totals-row">
                   <span>{{ 'salesInvoiceForm.deliveryFee' | translate }}</span>
-                  <strong>{{ totals().extraAmount | number: '1.2-2' }} {{ currencyCode() }}</strong>
+                  <strong>{{ totals().extraAmount | currencyAmount:currencyCode() }}</strong>
                 </div>
               }
               <div class="sif-totals-grand">
                 <span>{{ 'salesInvoiceForm.grandTotal' | translate }}</span>
-                <strong>{{ totals().netTotal | number: '1.2-2' }} {{ currencyCode() }}</strong>
+                <strong>{{ totals().netTotal | currencyAmount:currencyCode() }}</strong>
               </div>
             </div>
           </section>
@@ -464,7 +466,7 @@
                   <div class="sif-delivery-fields">
                     <label class="itf-field">
                       <span>{{ 'salesInvoiceForm.deliveryFee' | translate }}</span>
-                      <input type="number" min="0" step="0.01" formControlName="deliveryFee" />
+                      <app-decimal-input formControlName="deliveryFee" [min]="0" />
                     </label>
                     <label class="itf-field itf-field--select">
                       <span>{{ 'salesInvoiceForm.driver' | translate }}</span>

@@ -71,11 +71,11 @@
               <div class="doc-att-payment-summary__rows">
                 <div>
                   <span>{{ 'salesInvoiceDetail.paidAmount' | translate }}</span>
-                  <strong>{{ d.paidAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+                  <strong>{{ d.paidAmount | currencyAmount:d.currencyCode }}</strong>
                 </div>
                 <div>
                   <span>{{ 'salesInvoiceDetail.remainingAmount' | translate }}</span>
-                  <strong>{{ d.remainingAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+                  <strong>{{ d.remainingAmount | currencyAmount:d.currencyCode }}</strong>
                 </div>
               </div>
             </div>
@@ -103,7 +103,7 @@
               <div><dt>{{ 'salesInvoiceForm.delivery' | translate }}</dt><dd>{{ 'salesInvoiceForm.deliveryYes' | translate }}</dd></div>
             }
             @if (d.extraAmount > 0) {
-              <div><dt>{{ 'salesInvoiceForm.deliveryFee' | translate }}</dt><dd>{{ d.extraAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+              <div><dt>{{ 'salesInvoiceForm.deliveryFee' | translate }}</dt><dd>{{ d.extraAmount | currencyAmount:d.currencyCode }}</dd></div>
             }
           </dl>
           @if (d.notesAr || d.notesEn) {
@@ -146,11 +146,11 @@
                         <small>{{ line.productCode }}</small>
                       </td>
                       <td>{{ lineUnitName(line) }}</td>
-                      <td>{{ line.qty | number: '1.2-2' }}</td>
-                      <td>{{ line.unitPrice | number: '1.2-2' }}</td>
-                      <td>{{ line.discountAmount | number: '1.2-2' }}</td>
-                      <td>{{ line.taxAmount | number: '1.2-2' }}</td>
-                      <td class="sid-line-price">{{ line.netLineTotal | number: '1.2-2' }}</td>
+                      <td>{{ line.qty | decimalFormat }}</td>
+                      <td>{{ line.unitPrice | currencyAmountOnly }}</td>
+                      <td>{{ line.discountAmount | currencyAmountOnly }}</td>
+                      <td>{{ line.taxAmount | currencyAmountOnly }}</td>
+                      <td class="sid-line-price">{{ line.netLineTotal | currencyAmountOnly }}</td>
                       @if (hasSerialColumns(d)) {
                         <td>{{ line.serialNumbers?.join(', ') || '—' }}</td>
                       }
@@ -171,34 +171,34 @@
             <div class="sid-totals-hero__content">
               <div class="sid-totals__row">
                 <span>{{ 'salesInvoiceForm.subTotal' | translate }}</span>
-                <strong>{{ d.subTotal | number: '1.2-2' }}</strong>
+                <strong>{{ d.subTotal | currencyAmountOnly }}</strong>
               </div>
               <div class="sid-totals__row">
                 <span>{{ 'salesInvoiceForm.discount' | translate }}</span>
-                <strong>{{ d.discountAmount | number: '1.2-2' }}</strong>
+                <strong>{{ d.discountAmount | currencyAmountOnly }}</strong>
               </div>
               <div class="sid-totals__row">
                 <span>{{ 'salesInvoiceForm.tax' | translate }}</span>
-                <strong>{{ d.taxAmount | number: '1.2-2' }}</strong>
+                <strong>{{ d.taxAmount | currencyAmountOnly }}</strong>
               </div>
               @if (d.extraAmount > 0) {
                 <div class="sid-totals__row">
                   <span>{{ 'salesInvoiceForm.deliveryFee' | translate }}</span>
-                  <strong>{{ d.extraAmount | number: '1.2-2' }}</strong>
+                  <strong>{{ d.extraAmount | currencyAmountOnly }}</strong>
                 </div>
               }
               <p class="sid-totals-hero__label">{{ 'salesInvoiceForm.netTotal' | translate }}</p>
               <p class="sid-totals-hero__amount">
-                {{ d.netTotal | number: '1.2-2' }}
+                {{ d.netTotal | currencyAmountOnly }}
                 <span class="sid-totals-hero__currency">{{ d.currencyCode }}</span>
               </p>
               <div class="sid-totals__row sid-totals__row--muted">
                 <span>{{ 'salesInvoiceDetail.paidAmount' | translate }}</span>
-                <strong>{{ d.paidAmount | number: '1.2-2' }}</strong>
+                <strong>{{ d.paidAmount | currencyAmountOnly }}</strong>
               </div>
               <div class="sid-totals__row sid-totals__row--muted">
                 <span>{{ 'salesInvoiceDetail.remainingAmount' | translate }}</span>
-                <strong>{{ d.remainingAmount | number: '1.2-2' }}</strong>
+                <strong>{{ d.remainingAmount | currencyAmountOnly }}</strong>
               </div>
             </div>
           </section>

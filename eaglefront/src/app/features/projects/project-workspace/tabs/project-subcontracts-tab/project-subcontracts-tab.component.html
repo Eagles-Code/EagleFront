@@ -303,11 +303,11 @@
           <div class="subcontracts-drawer__grid">
             <div class="pws-field">
               <label>{{ 'projectWorkspace.fieldStartDate' | translate }}</label>
-              <input class="pws-input" type="date" formControlName="startDate" />
+              <app-date-input class="pws-input" formControlName="startDate" />
             </div>
             <div class="pws-field">
               <label>{{ 'projectWorkspace.fieldEndDate' | translate }}</label>
-              <input class="pws-input" type="date" formControlName="endDate" />
+              <app-date-input class="pws-input" formControlName="endDate" [min]="startDateValue()" />
             </div>
           </div>
         </section>
@@ -391,7 +391,7 @@
         </div>
         <div class="pws-field">
           <label>{{ 'projectWorkspace.fieldDate' | translate }}</label>
-          <input class="pws-input" type="date" formControlName="valuationDate" />
+          <app-date-input class="pws-input" formControlName="valuationDate" />
           <app-form-field-footer
             [forceShow]="showValuationFieldErrors()"
             [control]="valuationForm.controls.valuationDate"
@@ -478,7 +478,7 @@
         </div>
         <div class="pws-field">
           <label>{{ 'projectWorkspace.fieldInvoiceDate' | translate }}</label>
-          <input type="date" formControlName="invoiceDate" />
+          <app-date-input formControlName="invoiceDate" />
           <app-form-field-footer
             [forceShow]="showPostFieldErrors()"
             [control]="postForm.controls.invoiceDate"

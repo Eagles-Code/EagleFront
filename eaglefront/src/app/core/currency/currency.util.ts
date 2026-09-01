@@ -84,6 +84,23 @@ export function formatReportMoney(
   }).format(value);
 }
 
+export interface MoneyFormatContext {
+  lang: string;
+  currencyCode?: string | null;
+  fractionDigits?: number;
+}
+
+/** Amount only (no currency symbol) — for table cells and line items. */
+export function formatMoneyAmountOnly(value: number, ctx: Pick<MoneyFormatContext, 'lang' | 'fractionDigits'>): string {
+  const digits = ctx.fractionDigits ?? 2;
+  return formatReportMoney(value, ctx.lang, null, digits);
+}
+
+/** Full money with currency code when available. */
+export function formatMoneyWithCurrency(value: number, ctx: MoneyFormatContext): string {
+  return formatReportMoney(value, ctx.lang, ctx.currencyCode ?? null, ctx.fractionDigits ?? 2);
+}
+
 export function resolveAccountCurrencyCode(
   account: Pick<AccountChartRowDto, 'currencyCode' | 'currencyPublicId'> | undefined,
   lookupByKey: ReadonlyMap<string, CodeLookupItem>,

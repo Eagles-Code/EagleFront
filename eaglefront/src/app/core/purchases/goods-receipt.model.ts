@@ -1,5 +1,13 @@
 import type { DocumentStatusValue } from './purchase-order.model';
 
+export interface GoodsReceiptsListQuery {
+  pageNumber: number;
+  pageSize: number;
+  purchaseOrderPublicId?: string;
+  fromUtc?: string | null;
+  toUtc?: string | null;
+}
+
 export interface GoodsReceiptListItemDto {
   publicId: string;
   documentNo: string;

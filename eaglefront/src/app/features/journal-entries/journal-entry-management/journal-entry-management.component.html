@@ -41,7 +41,7 @@
           <div class="jem-filters__grid">
             <label class="jem-field">
               <span class="jem-field__label">{{ 'journalEntryManagement.filterBranch' | translate }}</span>
-              <select class="jem-field__control" [ngModel]="filterBranchId()" (ngModelChange)="filterBranchId.set($event)">
+              <select class="app-filter-control" [ngModel]="filterBranchId()" (ngModelChange)="filterBranchId.set($event)">
                 <option value="">{{ 'journalEntryManagement.filterBranchAll' | translate }}</option>
                 @for (b of branches(); track b.publicId) {
                   <option [value]="b.publicId">{{ branchName(b.publicId) }}</option>
@@ -50,7 +50,7 @@
             </label>
             <label class="jem-field">
               <span class="jem-field__label">{{ 'journalEntryManagement.filterStatus' | translate }}</span>
-              <select class="jem-field__control" [ngModel]="filterStatus()" (ngModelChange)="filterStatus.set($event)">
+              <select class="app-filter-control" [ngModel]="filterStatus()" (ngModelChange)="filterStatus.set($event)">
                 <option value="">{{ 'journalEntryManagement.filterStatusAll' | translate }}</option>
                 <option [value]="JournalEntryStatus.Draft">{{ 'journalEntryManagement.status.1' | translate }}</option>
                 <option [value]="JournalEntryStatus.Posted">{{ 'journalEntryManagement.status.2' | translate }}</option>
@@ -60,11 +60,11 @@
             </label>
             <label class="jem-field">
               <span class="jem-field__label">{{ 'journalEntryManagement.filterFrom' | translate }}</span>
-              <input type="date" class="jem-field__control" [ngModel]="filterFrom()" (ngModelChange)="filterFrom.set($event)" />
+              <app-date-input class="app-filter-control" [ngModel]="filterFrom()" (ngModelChange)="filterFrom.set($event)" />
             </label>
             <label class="jem-field">
               <span class="jem-field__label">{{ 'journalEntryManagement.filterTo' | translate }}</span>
-              <input type="date" class="jem-field__control" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
+              <app-date-input class="app-filter-control" [min]="filterFrom()" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
             </label>
             <div class="jem-filters__actions">
               <button type="button" class="jem-btn jem-btn--primary" [disabled]="loading()" (click)="applyFilters()">
@@ -103,8 +103,8 @@
                       <td class="jem-table__doc">{{ row.documentNo }}</td>
                       <td>{{ formatDate(row.entryDate) }}</td>
                       <td>{{ branchName(row.branchPublicId) }}</td>
-                      <td class="jem-table__num">{{ row.totalDebit | number: '1.2-2' }}</td>
-                      <td class="jem-table__num">{{ row.totalCredit | number: '1.2-2' }}</td>
+                      <td class="jem-table__num">{{ row.totalDebit | decimalFormat }}</td>
+                      <td class="jem-table__num">{{ row.totalCredit | decimalFormat }}</td>
                       <td>
                         @if (row.entryPurpose === JournalEntryPurpose.Reversal) {
                           <span class="jem-badge jem-badge--reversed">{{

@@ -37,6 +37,8 @@ import { currentYearDateRange } from '../report-date.util';
 import { formatReportError } from '../report-errors.util';
 import { ReportCurrencyService } from '../report-currency.service';
 import { ReportFilterStateService } from '../report-filter-state.service';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
+import { normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
 import {
   buildFlatTrialBalanceRows,
   buildHierarchicalTrialBalanceRows,
@@ -54,6 +56,7 @@ import {
     ReportHeaderComponent,
     ReportFilterSectionComponent,
     ReportSummaryComponent,
+    AppDateInputComponent,
   ],
   templateUrl: './trial-balance-report.component.html',
   styleUrls: ['../rep-shared.scss'],
@@ -155,6 +158,16 @@ export class TrialBalanceReportComponent extends BaseReportComponent {
 
   protected formatMoney(n: number, currencyCode?: string | null): string {
     return this.reportCurrency.formatAmount(n, this.lang(), currencyCode);
+  }
+
+  protected onFilterFromChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.filterTo());
+    this.filterFrom.set(next.from);
+    this.filterTo.set(next.to);
+  }
+
+  protected onFilterToChange(value: string): void {
+    this.filterTo.set(value);
   }
 
   protected currencyNoteLabel(): string {

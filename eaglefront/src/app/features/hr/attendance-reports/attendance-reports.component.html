@@ -155,13 +155,16 @@
         <header class="ar-table-card__head">
           <h3 class="ar-table-card__title">{{ 'attendanceReports.tableTitle' | translate }}</h3>
           <label class="ar-table-card__search">
-            <span class="material-symbols-outlined" translate="no">search</span>
-            <input
-              type="search"
-              [value]="tableSearch()"
-              (input)="onTableSearch($any($event.target).value)"
-              [attr.placeholder]="'attendanceReports.searchPlaceholder' | translate"
-            />
+            <div class="app-filter-search-wrap">
+              <span class="material-symbols-outlined" translate="no">search</span>
+              <input
+                type="search"
+                class="app-filter-control"
+                [value]="tableSearch()"
+                (input)="onTableSearch($any($event.target).value)"
+                [attr.placeholder]="'attendanceReports.searchPlaceholder' | translate"
+              />
+            </div>
           </label>
         </header>
         <div class="ar-table-scroll">

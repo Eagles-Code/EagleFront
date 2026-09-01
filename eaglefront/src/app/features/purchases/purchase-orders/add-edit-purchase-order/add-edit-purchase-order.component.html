@@ -95,7 +95,7 @@
               </label>
               <label class="itf-field">
                 <span>{{ 'purchaseOrderForm.orderDate' | translate }}</span>
-                <input type="date" formControlName="orderDate" />
+                <app-date-input formControlName="orderDate" />
                 <app-form-field-footer
                   [forceShow]="showFieldErrors()"
                   [control]="form.controls.orderDate"
@@ -104,7 +104,7 @@
               </label>
               <label class="itf-field">
                 <span>{{ 'purchaseOrderForm.expectedDeliveryDate' | translate }}</span>
-                <input type="date" formControlName="expectedDeliveryDate" />
+                <app-date-input formControlName="expectedDeliveryDate" [min]="orderDateValue()" />
               </label>
               <label class="itf-field">
                 <span>{{ 'purchaseOrderForm.currency' | translate }}</span>
@@ -286,20 +286,20 @@
                         </td>
                         <td>
                           @if (lineFieldsLocked()) {
-                            {{ line.unitCost | number: '1.2-2' }}
+                            {{ line.unitCost | currencyAmount }}
                           } @else {
                             <input class="itf-serial-input" type="number" min="0" step="any" [value]="line.unitCost" (blur)="onLineUnitCostBlur(line, $any($event.target).value)" />
                           }
                         </td>
                         <td>
                           @if (lineFieldsLocked()) {
-                            {{ line.discountAmount | number: '1.2-2' }}
+                            {{ line.discountAmount | currencyAmount }}
                           } @else {
                             <input class="itf-serial-input" type="number" min="0" step="any" [value]="line.discountAmount" (blur)="onLineDiscountBlur(line, $any($event.target).value)" />
                           }
                         </td>
-                        <td>{{ line.taxAmount | number: '1.2-2' }}</td>
-                        <td class="itf-balance">{{ line.netLineTotal | number: '1.2-2' }}</td>
+                        <td>{{ line.taxAmount | currencyAmount }}</td>
+                        <td class="itf-balance">{{ line.netLineTotal | currencyAmount }}</td>
                         <td>
                           <button type="button" class="itf-remove" (click)="removeLine(line)">
                             <span class="material-symbols-outlined" translate="no">delete</span>
@@ -344,21 +344,21 @@
             </label>
             <div class="pof-totals__row">
               <span>{{ 'purchaseOrderForm.subTotal' | translate }}</span>
-              <strong>{{ totals().subTotal | number: '1.2-2' }} {{ currencyCode() }}</strong>
+              <strong>{{ totals().subTotal | currencyAmount:currencyCode() }}</strong>
             </div>
             <div class="pof-totals__row">
               <span>{{ 'purchaseOrderForm.discount' | translate }}</span>
-              <strong>{{ totals().discountAmount | number: '1.2-2' }} {{ currencyCode() }}</strong>
+              <strong>{{ totals().discountAmount | currencyAmount:currencyCode() }}</strong>
             </div>
             @if (includeTax()) {
               <div class="pof-totals__row">
                 <span>{{ 'purchaseOrderForm.vat' | translate: { rate: effectiveTaxRatePercent() } }}</span>
-                <strong>{{ totals().taxAmount | number: '1.2-2' }} {{ currencyCode() }}</strong>
+                <strong>{{ totals().taxAmount | currencyAmount:currencyCode() }}</strong>
               </div>
             }
             <div class="pof-totals__row pof-totals__row--net">
               <span>{{ 'purchaseOrderForm.netTotal' | translate }}</span>
-              <strong>{{ totals().netTotal | number: '1.2-2' }} {{ currencyCode() }}</strong>
+              <strong>{{ totals().netTotal | currencyAmount:currencyCode() }}</strong>
             </div>
           </section>
 

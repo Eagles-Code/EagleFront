@@ -13,7 +13,7 @@
       </div>
       <div class="sip-hero-total">
         <span>{{ 'salesInvoicePost.invoiceTotal' | translate }}</span>
-        <strong>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+        <strong>{{ d.netTotal | currencyAmount:d.currencyCode }}</strong>
       </div>
     </header>
     <div class="sip-layout">
@@ -23,9 +23,9 @@
           <div><dt>{{ 'salesInvoicePost.customer' | translate }}</dt><dd>{{ customerName(d) }}</dd></div>
           <div><dt>{{ 'salesInvoicePost.invoiceDate' | translate }}</dt><dd>{{ formatDate(d.invoiceDate, i18n.lang()) }}</dd></div>
           <div><dt>{{ 'salesInvoicePost.settlementTerms' | translate }}</dt><dd>{{ settlementLabel(d) }}</dd></div>
-          <div><dt>{{ 'salesInvoicePost.netTotal' | translate }}</dt><dd>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
-          <div><dt>{{ 'salesInvoicePost.paidAmount' | translate }}</dt><dd>{{ d.paidAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
-          <div><dt>{{ 'salesInvoicePost.remainingAmount' | translate }}</dt><dd>{{ d.remainingAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+          <div><dt>{{ 'salesInvoicePost.netTotal' | translate }}</dt><dd>{{ d.netTotal | currencyAmount:d.currencyCode }}</dd></div>
+          <div><dt>{{ 'salesInvoicePost.paidAmount' | translate }}</dt><dd>{{ d.paidAmount | currencyAmount:d.currencyCode }}</dd></div>
+          <div><dt>{{ 'salesInvoicePost.remainingAmount' | translate }}</dt><dd>{{ d.remainingAmount | currencyAmount:d.currencyCode }}</dd></div>
         </dl>
       </section>
 
@@ -119,15 +119,15 @@
         <div class="sip-verify" [class.sip-verify--ok]="isBalanced()" [class.sip-verify--warn]="!isBalanced()">
           <div class="sip-verify__row">
             <span>{{ 'salesInvoicePost.collectAtPost' | translate }}</span>
-            <strong>{{ paymentDueAtPost() | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+            <strong>{{ paymentDueAtPost() | currencyAmount:d.currencyCode }}</strong>
           </div>
           <div class="sip-verify__row">
             <span>{{ 'salesInvoicePost.distributedTotal' | translate }}</span>
-            <strong>{{ distributedTotal() | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+            <strong>{{ distributedTotal() | currencyAmount:d.currencyCode }}</strong>
           </div>
           <div class="sip-verify__row">
             <span>{{ 'salesInvoicePost.difference' | translate }}</span>
-            <strong>{{ remainingToDistribute() | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+            <strong>{{ remainingToDistribute() | currencyAmount:d.currencyCode }}</strong>
           </div>
         </div>
         }

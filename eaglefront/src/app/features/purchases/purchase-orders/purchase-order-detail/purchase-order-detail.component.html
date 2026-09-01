@@ -77,7 +77,7 @@
             <div><dt>{{ 'purchaseOrderDetail.expectedDeliveryDate' | translate }}</dt><dd>{{ formatDate(d.expectedDeliveryDate, i18n.lang()) }}</dd></div>
             <div><dt>{{ 'purchaseOrderDetail.supplier' | translate }}</dt><dd>{{ supplierName(d) }}</dd></div>
             <div><dt>{{ 'purchaseOrderDetail.currency' | translate }}</dt><dd>{{ d.currencyCode }} ({{ d.exchangeRate }})</dd></div>
-            <div><dt>{{ 'purchaseOrderDetail.netTotal' | translate }}</dt><dd>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+            <div><dt>{{ 'purchaseOrderDetail.netTotal' | translate }}</dt><dd>{{ d.netTotal | currencyAmount:d.currencyCode }}</dd></div>
           </dl>
           @if (d.notesAr || d.notesEn) {
             <div class="pod-notes">
@@ -106,19 +106,19 @@
           <div class="pod-progress__grid">
             <div class="pod-progress__metric">
               <span>{{ 'purchaseOrderDetail.orderedQty' | translate }}</span>
-              <strong>{{ d.orderedQty ?? 0 | number: '1.2-2' }}</strong>
+              <strong>{{ d.orderedQty ?? 0 | decimalFormat }}</strong>
             </div>
             <div class="pod-progress__metric">
               <span>{{ 'purchaseOrderDetail.receivedQty' | translate }}</span>
-              <strong>{{ d.receivedQty ?? 0 | number: '1.2-2' }}</strong>
+              <strong>{{ d.receivedQty ?? 0 | decimalFormat }}</strong>
             </div>
             <div class="pod-progress__metric">
               <span>{{ 'purchaseOrderDetail.invoicedQty' | translate }}</span>
-              <strong>{{ d.invoicedQty ?? 0 | number: '1.2-2' }}</strong>
+              <strong>{{ d.invoicedQty ?? 0 | decimalFormat }}</strong>
             </div>
             <div class="pod-progress__metric">
               <span>{{ 'purchaseOrderDetail.remainingToInvoice' | translate }}</span>
-              <strong>{{ d.remainingToInvoice ?? 0 | number: '1.2-2' }}</strong>
+              <strong>{{ d.remainingToInvoice ?? 0 | decimalFormat }}</strong>
             </div>
           </div>
           <div class="pod-progress__bar-wrap" role="progressbar" [attr.aria-valuenow]="d.progressPercent ?? 0" aria-valuemin="0" aria-valuemax="100">
@@ -154,19 +154,19 @@
                         <small>{{ line.productCode }}</small>
                       </td>
                       <td>{{ lineUnitName(line) }}</td>
-                      <td>{{ line.qty | number: '1.2-2' }}</td>
-                      <td>{{ line.receivedQty ?? 0 | number: '1.2-2' }}</td>
-                      <td>{{ line.invoicedQty ?? 0 | number: '1.2-2' }}</td>
-                      <td>{{ line.remainingToInvoice ?? 0 | number: '1.2-2' }}</td>
-                      <td>{{ line.unitCost | number: '1.2-2' }}</td>
-                      <td>{{ line.netLineTotal | number: '1.2-2' }}</td>
+                      <td>{{ line.qty | decimalFormat }}</td>
+                      <td>{{ line.receivedQty ?? 0 | decimalFormat }}</td>
+                      <td>{{ line.invoicedQty ?? 0 | decimalFormat }}</td>
+                      <td>{{ line.remainingToInvoice ?? 0 | decimalFormat }}</td>
+                      <td>{{ line.unitCost | currencyAmountOnly }}</td>
+                      <td>{{ line.netLineTotal | currencyAmountOnly }}</td>
                     </tr>
                   }
                 </tbody>
                 <tfoot>
                   <tr>
                     <td colspan="7">{{ 'purchaseOrderForm.subTotal' | translate }}</td>
-                    <td>{{ d.netTotal | number: '1.2-2' }}</td>
+                    <td>{{ d.netTotal | currencyAmountOnly }}</td>
                   </tr>
                 </tfoot>
               </table>
@@ -179,19 +179,19 @@
             <h2>{{ 'purchaseOrderDetail.sectionTotals' | translate }}</h2>
             <div class="pod-totals__row">
               <span>{{ 'purchaseOrderForm.subTotal' | translate }}</span>
-              <strong>{{ d.subTotal | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+              <strong>{{ d.subTotal | currencyAmount:d.currencyCode }}</strong>
             </div>
             <div class="pod-totals__row">
               <span>{{ 'purchaseOrderForm.discount' | translate }}</span>
-              <strong>{{ d.discountAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+              <strong>{{ d.discountAmount | currencyAmount:d.currencyCode }}</strong>
             </div>
             <div class="pod-totals__row">
               <span>{{ 'purchaseOrderForm.tax' | translate }}</span>
-              <strong>{{ d.taxAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+              <strong>{{ d.taxAmount | currencyAmount:d.currencyCode }}</strong>
             </div>
             <div class="pod-totals__row pod-totals__row--net">
               <span>{{ 'purchaseOrderForm.netTotal' | translate }}</span>
-              <strong>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+              <strong>{{ d.netTotal | currencyAmount:d.currencyCode }}</strong>
             </div>
           </section>
 

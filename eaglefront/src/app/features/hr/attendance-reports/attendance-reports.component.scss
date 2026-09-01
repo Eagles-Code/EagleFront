@@ -326,18 +326,7 @@
 }
 
 .ar-table-card__search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
   min-width: 14rem;
-}
-
-.ar-table-card__search input {
-  flex: 1;
-  min-height: 2.25rem;
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-sm);
-  padding-inline: var(--space-sm);
 }
 
 .ar-table-scroll {

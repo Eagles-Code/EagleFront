@@ -1,3 +1,4 @@
+import { FormsModule } from '@angular/forms';
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
@@ -24,6 +25,8 @@ import {
   authHasTransactionPermission,
 } from '../../../core/treasury/transactions-permissions';
 import { TransactionsService } from '../../../core/treasury/transactions.service';
+import { dateRangeToUtc, normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 import { formatMoney } from '../../partners/partner.util';
 import type { TransactionTypeFilter } from '../../../core/models/transaction.model';
 import {
@@ -49,8 +52,11 @@ import {
 
 @Component({
   selector: 'app-transaction-management',
-  imports: [TranslatePipe, RouterLink,
+  imports: [
+    FormsModule,
+    TranslatePipe, RouterLink,
     AppPaginationNavComponent,
+    AppDateInputComponent,
   ],
   templateUrl: './transaction-management.component.html',
   styleUrl: './transaction-management.component.scss',
@@ -89,6 +95,10 @@ export class TransactionManagementComponent {
   protected readonly statusFilter = signal<TransactionStatusFilter>('all');
   protected readonly typeFilter = signal<TransactionTypeFilter>('all');
   protected readonly searchFilter = signal('');
+  protected readonly draftFromDate = signal('');
+  protected readonly draftToDate = signal('');
+  protected readonly appliedFromDate = signal('');
+  protected readonly appliedToDate = signal('');
   protected readonly pageIndex = signal(0);
 
   protected readonly loading = signal(false);
@@ -136,6 +146,7 @@ export class TransactionManagementComponent {
             return EMPTY;
           }
           this.loading.set(true);
+          const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
           return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,
@@ -143,6 +154,8 @@ export class TransactionManagementComponent {
               branchPublicId: this.branchFilter() || null,
               status: listQueryFromTransactionStatusFilter(this.statusFilter()),
               search: this.searchFilter() || null,
+              fromUtc,
+              toUtc,
             })
             .pipe(finalize(() => this.loading.set(false)));
         }),
@@ -256,6 +269,26 @@ export class TransactionManagementComponent {
 
   protected onSearchInput(value: string): void {
     this.searchFilter.set(value);
+    this.pageIndex.set(0);
+    this.refresh();
+  }
+
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
+  protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
+    this.appliedFromDate.set(this.draftFromDate());
+    this.appliedToDate.set(this.draftToDate());
     this.pageIndex.set(0);
     this.refresh();
   }

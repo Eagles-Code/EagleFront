@@ -1,15 +1,17 @@
 import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, effect } from '@angular/core';import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, effect } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs/operators';
+import { finalize, startWith } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
+import { AppDateInputComponent } from '../../../core/forms';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { clearFormValidationReveal, revealFormValidationErrors } from '../../../core/forms/reveal-form-validation.util';
-import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../core/forms/entity-name.validators';
 import {
   PUBLIC_HOLIDAY_PERMISSIONS,
   authHasPublicHolidayPermission,
@@ -32,7 +34,7 @@ function toDateAfterFromValidator(control: AbstractControl): ValidationErrors | 
 
 @Component({
   selector: 'app-add-edit-public-holiday',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppDateInputComponent],
   templateUrl: './add-edit-public-holiday.component.html',
   styleUrls: ['./add-edit-public-holiday.component.scss', '../design/hr-design-shared.scss'],
     host: { class: 'hr-theme--enterprise' },
@@ -54,21 +56,27 @@ export class AddEditPublicHolidayComponent {
   protected readonly lang = this.i18n.lang;
   protected readonly detailLoading = signal(false);
   protected readonly showFieldErrors = signal(false);
-  protected readonly saving = signal(false);  protected readonly branches = signal<BranchLookupItem[]>([]);
+  protected readonly saving = signal(false);
+  protected readonly branches = signal<BranchLookupItem[]>([]);
 
   protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
     branchPublicId: [''],
-    nameAr: ['', arabicNameValidators()],
-    nameEn: ['', englishNameValidators()],
+    nameAr: ['', entityNameValidators()],
+    nameEn: ['', entityNameValidators()],
     fromDate: ['', Validators.required],
     toDate: ['', [Validators.required, toDateAfterFromValidator]],
     isPaid: [true],
     isActive: [true],
   });
   private readonly formValue = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+
+  protected readonly fromDateValue = toSignal(
+    this.form.controls.fromDate.valueChanges.pipe(startWith(this.form.controls.fromDate.value)),
+    { initialValue: this.form.controls.fromDate.value },
+  );
 
   protected readonly pageTitleKey = computed(() =>
     this.isCreate() ? 'publicHolidayForm.pageTitleCreate' : 'publicHolidayForm.pageTitleEdit',
@@ -172,7 +180,8 @@ export class AddEditPublicHolidayComponent {
   protected save(): void {
     if (!this.hasSavePermission()) {
       return;
-    }    if (this.form.invalid) {
+    }
+    if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }

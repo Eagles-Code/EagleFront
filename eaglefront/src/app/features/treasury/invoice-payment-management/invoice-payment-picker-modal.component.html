@@ -32,13 +32,16 @@
         </button>
       </div>
 
-      <input
-        class="ipm-modal__search"
-        type="search"
-        [value]="search()"
-        (input)="onSearchChange($any($event.target).value)"
-        [placeholder]="'invoicePaymentManagement.pickerSearch' | translate"
-      />
+      <div class="app-filter-search-wrap ipm-modal__search">
+        <span class="material-symbols-outlined" translate="no">search</span>
+        <input
+          type="search"
+          class="app-filter-control"
+          [value]="search()"
+          (input)="onSearchChange($any($event.target).value)"
+          [placeholder]="'invoicePaymentManagement.pickerSearch' | translate"
+        />
+      </div>
       @if (loading()) {
         <p class="ipm-modal__loading">{{ 'expenseManagement.loading' | translate }}</p>
       } @else {
@@ -48,7 +51,7 @@
               <button type="button" class="ipm-modal__item" (click)="select(row)">
                 <strong class="ipm-modal__item-no">#{{ row.documentNo }}</strong>
                 <span class="ipm-modal__item-partner">{{ row.partnerName }}</span>
-                <span class="ipm-modal__item-amount">{{ row.remainingAmount | number: '1.2-2' }} {{ row.currencyCode }}</span>
+                <span class="ipm-modal__item-amount">{{ row.remainingAmount | currencyAmount:row.currencyCode }}</span>
               </button>
             </li>
           } @empty {

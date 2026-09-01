@@ -272,7 +272,7 @@
         </div>
         <div class="pws-field">
           <label>{{ 'projectWorkspace.fieldDate' | translate }}</label>
-          <input class="pws-input" type="date" formControlName="workDate" />
+          <app-date-input class="pws-input" formControlName="workDate" />
           <app-form-field-footer
             [forceShow]="showFieldErrors()"
             [control]="createForm.controls.workDate"

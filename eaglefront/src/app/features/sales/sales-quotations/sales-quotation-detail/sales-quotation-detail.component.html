@@ -113,8 +113,8 @@
                         <strong>{{ lineProductName(line) }}</strong>
                         <small>{{ line.productCode }}</small>
                       </td>
-                      <td>{{ line.qty | number: '1.2-2' }}</td>
-                      <td class="sqd-line-price">{{ line.unitPrice | number: '1.2-2' }}</td>
+                      <td>{{ line.qty | decimalFormat }}</td>
+                      <td class="sqd-line-price">{{ line.unitPrice | decimalFormat }}</td>
                     </tr>
                   }
                 </tbody>
@@ -184,7 +184,7 @@
             <div class="sqd-totals-hero__glow" aria-hidden="true"></div>
             <div class="sqd-totals-hero__content">
               <span class="sqd-totals-hero__label">{{ 'salesQuotationForm.netTotal' | translate }}</span>
-              <strong class="sqd-totals-hero__amount">{{ d.netTotal | number: '1.2-2' }}</strong>
+              <strong class="sqd-totals-hero__amount">{{ d.netTotal | decimalFormat }}</strong>
               <span class="sqd-totals-hero__currency">{{ d.currencyCode }}</span>
             </div>
           </aside>

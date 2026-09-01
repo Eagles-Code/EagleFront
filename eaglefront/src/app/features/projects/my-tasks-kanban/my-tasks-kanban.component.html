@@ -28,13 +28,13 @@
 
     @if (showFilters()) {
       <div class="pws-filter-bar my-tasks-kanban__filters">
-        <select class="pws-input" [value]="filterStatus()" (change)="onFilterStatusChange($any($event.target).value)">
+        <select class="app-filter-control" [value]="filterStatus()" (change)="onFilterStatusChange($any($event.target).value)">
           <option value="all">{{ 'projectWorkspace.filterAll' | translate }}</option>
           @for (s of taskStatuses; track s) {
             <option [value]="s">{{ statusLabel(s) }}</option>
           }
         </select>
-        <select class="pws-input" [value]="filterPriority()" (change)="onFilterPriorityChange($any($event.target).value)">
+        <select class="app-filter-control" [value]="filterPriority()" (change)="onFilterPriorityChange($any($event.target).value)">
           <option value="all">{{ 'projectWorkspace.filterAll' | translate }}</option>
           @for (p of taskPriorities; track p) {
             <option [value]="p">{{ priorityLabel(p) }}</option>

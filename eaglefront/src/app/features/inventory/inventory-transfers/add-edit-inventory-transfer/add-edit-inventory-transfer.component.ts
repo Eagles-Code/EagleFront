@@ -10,7 +10,7 @@ import { ChangeDetectionStrategy,
   computed,
   inject,
   signal, effect } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators, type AbstractControl } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
@@ -26,9 +26,9 @@ import {
   toArray,
   throwError,
 } from 'rxjs';
-import { catchError, debounceTime, finalize, map, skip } from 'rxjs/operators';
+import {catchError, debounceTime, finalize, map, skip, startWith } from 'rxjs/operators';
 import { InventorySerialStatus } from '../../../../core/inventory/inventory-serial.model';
-import { InventorySerialsService } from '../../../../core/inventory/inventory-serials.service';
+import { SerialLookupService } from '../../../../core/inventory/serial-lookup.service';
 import {
   filterOpeningBalanceProducts,
   findExactOpeningBalanceProduct,
@@ -71,9 +71,13 @@ import type { WarehouseLookupItem } from '../../../../core/models/warehouse.mode
 import { ProductsService } from '../../../../core/products/products.service';
 import { UnitsService } from '../../../../core/units/units.service';
 import { WarehousesService } from '../../../../core/warehouses/warehouses.service';
+import { CurrencyFormatService } from '../../../../core/currency/currency-format.service';
+import { AppDateInputComponent } from '../../../../core/forms';
 import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
+import { SerialVerifyPanelComponent } from '../../../../shared/serial-verify-panel/serial-verify-panel.component';
 
 const PRODUCT_SEARCH_DEBOUNCE_MS = 300;
+const SERIAL_LOOKUP_DEBOUNCE_MS = 350;
 const STOCK_REQUEST_SEARCH_DEBOUNCE_MS = 300;
 const PRODUCT_CATALOG_PAGE_SIZE = 200;
 const SERIAL_PRODUCT_QTY = 1;
@@ -95,7 +99,9 @@ function isLocalLineId(publicId: string): boolean {
 
 @Component({
   selector: 'app-add-edit-inventory-transfer',
-  imports: [TranslatePipe, ReactiveFormsModule, RouterLink, DecimalPipe, FormFieldFooterComponent],
+  imports: [TranslatePipe, ReactiveFormsModule, RouterLink, DecimalPipe, FormFieldFooterComponent, SerialVerifyPanelComponent,
+    AppDateInputComponent,
+  ],
   templateUrl: './add-edit-inventory-transfer.component.html',
   styleUrl: './add-edit-inventory-transfer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -111,6 +117,8 @@ export class AddEditInventoryTransferComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
   protected readonly i18n = inject(I18nService);
+  private readonly currencyFormat = inject(CurrencyFormatService);
+  protected readonly currencySuffix = computed(() => this.currencyFormat.currencySuffix());
   private readonly auth = inject(AuthService);
   private readonly transfersApi = inject(InventoryTransfersService);
   private readonly warehousesApi = inject(WarehousesService);
@@ -118,16 +126,18 @@ export class AddEditInventoryTransferComponent {
   private readonly unitsApi = inject(UnitsService);
   private readonly balancesApi = inject(InventoryBalancesService);
   private readonly batchesApi = inject(InventoryBatchesService);
-  private readonly serialsApi = inject(InventorySerialsService);
+  private readonly serialLookup = inject(SerialLookupService);
   private readonly stockRequestsApi = inject(StockRequestsService);
 
   private readonly productSearchRequest = new Subject<string>();
   private readonly stockRequestSearchRequest = new Subject<string>();
+  private readonly serialLookupRequest = new Subject<void>();
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly posting = signal(false);
-  protected readonly addingLine = signal(false);  protected readonly isCreate = signal(true);
+  protected readonly addingLine = signal(false);
+  protected readonly isCreate = signal(true);
   protected readonly transferPublicId = signal<string | null>(null);
   protected readonly referenceCode = signal('');
   protected readonly lines = signal<InventoryTransferLineDto[]>([]);
@@ -145,6 +155,9 @@ export class AddEditInventoryTransferComponent {
   protected readonly draftBatches = signal<InventoryBatchListItemDto[]>([]);
   protected readonly batchesLoading = signal(false);
   protected readonly draftSerialNo = signal('');
+  protected readonly serialLookupKey = signal<string | null>(null);
+  protected readonly serialLookupParams = signal<Record<string, string>>({});
+  protected readonly serialLookupVariant = signal<'info' | 'ok' | 'warn'>('info');
   protected readonly draftBatchPublicId = signal('');
   protected readonly draftUnitPublicId = signal('');
   protected readonly draftQty = signal('1');
@@ -220,6 +233,11 @@ export class AddEditInventoryTransferComponent {
     shippingCostEstimate: [null as number | null],
     hasTransportInsurance: [false],
   });
+
+  protected readonly transferDateValue = toSignal(
+    this.form.controls.transferDate.valueChanges.pipe(startWith(this.form.controls.transferDate.value)),
+    { initialValue: this.form.controls.transferDate.value },
+  );
 
   protected readonly totalItems = computed(() => this.lines().length);
   protected readonly totalQty = computed(() => this.lines().reduce((s, l) => s + l.expectedQty, 0));
@@ -338,6 +356,44 @@ export class AddEditInventoryTransferComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((items) => this.apiProductHints.set(items));
+
+    this.serialLookupRequest
+      .pipe(
+        debounceTime(SERIAL_LOOKUP_DEBOUNCE_MS),
+        switchMap(() => {
+          this.serialLookupKey.set(null);
+          this.serialLookupParams.set({});
+          this.serialLookupVariant.set('info');
+          const serialNo = this.draftSerialNo().trim();
+          const productId = this.productId().trim();
+          const wh = this.fromWarehouseId().trim();
+          if (!serialNo || !productId || !wh || !this.requiresSerialTracking()) {
+            return EMPTY;
+          }
+          return this.serialLookup
+            .lookup(serialNo, {
+              productPublicId: productId,
+              warehousePublicId: wh,
+              status: InventorySerialStatus.InStock,
+            })
+            .pipe(catchError(() => of(null)));
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((lookup) => {
+        if (!lookup) {
+          return;
+        }
+        if (lookup.found && lookup.exactMatch?.status === InventorySerialStatus.InStock) {
+          this.serialLookupKey.set('serialLookup.inSourceWarehouse');
+          this.serialLookupParams.set({});
+          this.serialLookupVariant.set('ok');
+        } else {
+          this.serialLookupKey.set('serialLookup.notInSourceWarehouse');
+          this.serialLookupParams.set({});
+          this.serialLookupVariant.set('warn');
+        }
+      });
 
     this.stockRequestSearchRequest
       .pipe(
@@ -698,6 +754,7 @@ export class AddEditInventoryTransferComponent {
     this.clearControlError(this.lineDraft.controls.serialNo, 'required');
     this.clearControlError(this.lineDraft.controls.serialNo, 'serialDuplicate');
     this.clearControlError(this.lineDraft.controls.serialNo, 'serialInvalid');
+    this.serialLookupRequest.next();
   }
 
   protected onDraftBatchChange(value: string): void {
@@ -879,19 +936,14 @@ export class AddEditInventoryTransferComponent {
     if (!wh || !sn) {
       return of(false);
     }
-    return this.serialsApi
-      .listPaged({
-        pageNumber: 1,
-        pageSize: 10,
+    return this.serialLookup
+      .lookup(sn, {
         warehousePublicId: wh,
         productPublicId,
-        serialNo: sn,
         status: InventorySerialStatus.InStock,
       })
       .pipe(
-        map((page) =>
-          (page.items ?? []).some((row) => row.serialNo.trim().toLowerCase() === sn.toLowerCase()),
-        ),
+        map((result) => result.found && result.exactMatch?.status === InventorySerialStatus.InStock),
         catchError(() => of(false)),
       );
   }
@@ -1015,7 +1067,8 @@ export class AddEditInventoryTransferComponent {
       this.error.set(this.i18n.translate('inventoryTransferForm.errorSerialMissingBeforeSave'));
       return;
     }
-    this.saving.set(true);    this.persistAllToServer()
+    this.saving.set(true);
+    this.persistAllToServer()
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: () => {
@@ -1047,7 +1100,8 @@ export class AddEditInventoryTransferComponent {
       this.error.set(this.i18n.translate('inventoryTransferForm.errorSerialMissingBeforePost'));
       return;
     }
-    this.posting.set(true);    this.persistAllToServer()
+    this.posting.set(true);
+    this.persistAllToServer()
       .pipe(
         switchMap((pid) => this.transfersApi.getByPublicId(pid)),
         switchMap((detail) => {

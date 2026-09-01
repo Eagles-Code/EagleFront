@@ -1,4 +1,5 @@
-<div class="bm-page">    @if (hasViewPermission()) {
+<div class="bm-page">
+    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div class="bm-masthead__intro">
         <h1 class="bm-masthead__title">{{ 'invoicePaymentManagement.pageTitle' | translate }}</h1>
@@ -83,7 +84,7 @@
           <span class="tx-filters__label">{{ 'invoicePaymentManagement.filterMethod' | translate }}</span>
           <div class="tx-filters__control-wrap">
             <select
-              class="tx-filters__select"
+              class="app-filter-control"
               [value]="paymentMethodFilter()"
               (change)="onPaymentMethodChange($any($event.target).value)"
             >
@@ -98,7 +99,7 @@
           <span class="tx-filters__label">{{ 'invoicePaymentManagement.filterBranch' | translate }}</span>
           <div class="tx-filters__control-wrap">
             <select
-              class="tx-filters__select"
+              class="app-filter-control"
               [value]="branchFilter()"
               (change)="onBranchChange($any($event.target).value)"
             >
@@ -111,25 +112,20 @@
         </label>
         <label class="tx-filters__field">
           <span class="tx-filters__label">{{ 'invoicePaymentManagement.filterFrom' | translate }}</span>
-          <div class="tx-filters__control-wrap">
-            <input
-              type="date"
-              class="tx-filters__date"
-              [value]="dateFrom()"
-              (input)="dateFrom.set($any($event.target).value); reload()"
-            />
-          </div>
+          <app-date-input
+            class="app-filter-control"
+            [ngModel]="dateFrom()"
+            (ngModelChange)="dateFrom.set($event); reload()"
+          />
         </label>
         <label class="tx-filters__field">
           <span class="tx-filters__label">{{ 'invoicePaymentManagement.filterTo' | translate }}</span>
-          <div class="tx-filters__control-wrap">
-            <input
-              type="date"
-              class="tx-filters__date"
-              [value]="dateTo()"
-              (input)="dateTo.set($any($event.target).value); reload()"
-            />
-          </div>
+          <app-date-input
+            class="app-filter-control"
+            [min]="dateFrom()"
+            [ngModel]="dateTo()"
+            (ngModelChange)="dateTo.set($event); reload()"
+          />
         </label>
       </div>
       <div class="ipm-filters__actions">

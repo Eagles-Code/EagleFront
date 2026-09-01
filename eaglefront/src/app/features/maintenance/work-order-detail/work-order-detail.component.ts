@@ -1,4 +1,5 @@
 import {createToastErrorSignal, createTransientMessageSignal } from '../../../core/ui/transient-message.util';
+import { CurrencyAmountPipe } from '../../../core/currency';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
@@ -66,7 +67,9 @@ const MAX_VOUCHER_SIZE_BYTES = 5 * 1024 * 1024;
 
 @Component({
   selector: 'app-work-order-detail',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, DecimalPipe, WorkOrderLifecyclePanelComponent],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, DecimalPipe, WorkOrderLifecyclePanelComponent,
+    CurrencyAmountPipe,
+  ],
   templateUrl: './work-order-detail.component.html',
   styleUrls: ['./work-order-detail.component.scss', '../work-orders/_maintenance-badges.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

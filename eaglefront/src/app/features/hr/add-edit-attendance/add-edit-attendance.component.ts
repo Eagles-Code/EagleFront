@@ -14,6 +14,7 @@ import { EMPTY, Observable, of } from 'rxjs';
 import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
+import { AppDateInputComponent } from '../../../core/forms';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import {
   clearFormValidationReveal,
@@ -45,7 +46,7 @@ import {
 
 @Component({
   selector: 'app-add-edit-attendance',
-  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [RouterLink, TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, AppDateInputComponent],
   templateUrl: './add-edit-attendance.component.html',
   styleUrls: ['./add-edit-attendance.component.scss', '../design/hr-design-shared.scss'],
     host: { class: 'hr-theme--enterprise' },
@@ -68,7 +69,8 @@ export class AddEditAttendanceComponent {
   protected readonly catalogLoading = signal(true);
   protected readonly detailLoading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly showFieldErrors = signal(false);  protected readonly isCreate = signal(true);
+  protected readonly showFieldErrors = signal(false);
+  protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
   protected readonly branches = signal<BranchLookupItem[]>([]);
   protected readonly employees = signal<EmployeeLookupItemDto[]>([]);
@@ -182,7 +184,8 @@ export class AddEditAttendanceComponent {
       notes: v.notes.trim() || null,
     };
 
-    this.saving.set(true);    const onSuccess = () => {
+    this.saving.set(true);
+    const onSuccess = () => {
       this.success.set(this.i18n.translate('attendanceForm.saveSuccess'));
       const branch = v.branchPublicId.trim();
       const listRange = defaultAttendanceListDateRange();

@@ -27,12 +27,14 @@ import type {
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import { defaultAttendanceDateRange, pickDefaultBranchPublicId } from '../attendance.util';
 import { resolveAttendanceImportError } from '../attendance-import.util';
+import { FormsModule } from '@angular/forms';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 
 type ImportTab = 'excel' | 'zkt';
 
 @Component({
   selector: 'app-attendance-import-wizard',
-  imports: [TranslatePipe, RouterLink],
+  imports: [TranslatePipe, RouterLink, FormsModule, AppDateInputComponent],
   templateUrl: './attendance-import-wizard.component.html',
   styleUrls: ['./attendance-import-wizard.component.scss', '../design/hr-design-shared.scss'],
     host: { class: 'hr-theme--enterprise' },

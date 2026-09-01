@@ -39,7 +39,8 @@
         </div>
       }
     </header>
-    @if (!isReadOnly() && hasLocalDraft()) {    }
+    @if (!isReadOnly() && hasLocalDraft()) {
+    }
 
     <section class="ice-info-cards">
       <article>
@@ -126,10 +127,10 @@
                 <td>{{ line.productCode }}</td>
                 <td>{{ productName(line) }}</td>
                 <td>{{ unitName(line) }}</td>
-                <td>{{ line.systemQty | number: '1.2-2' }}</td>
+                <td>{{ line.systemQty | decimalFormat }}</td>
                 <td>
                   @if (isReadOnly()) {
-                    {{ line.countedQty == null ? '—' : (line.countedQty | number: '1.2-2') }}
+                    {{ line.countedQty == null ? '—' : (line.countedQty | decimalFormat) }}
                   } @else {
                     <input
                       type="number"
@@ -143,7 +144,7 @@
                   }
                 </td>
                 <td [class.ice-diff--neg]="line.differenceQty < 0" [class.ice-diff--pos]="line.differenceQty > 0">
-                  {{ line.countedQty == null ? '—' : (line.differenceQty | number: '1.2-2') }}
+                  {{ line.countedQty == null ? '—' : (line.differenceQty | decimalFormat) }}
                 </td>
                 <td>
                   <span class="ice-line-badge" [class]="lineStatusClass(st)">{{

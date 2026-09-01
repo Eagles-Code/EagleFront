@@ -81,7 +81,7 @@
                     <td>{{ formatDate(row.createdAt) }}</td>
                     <td>{{ localizedName(row.deviceProductNameAr, row.deviceProductNameEn) }}</td>
                     <td><span class="mwo-badge" [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span></td>
-                    <td>{{ row.partsTotal | number: '1.2-2' }}</td>
+                    <td>{{ row.partsTotal | currencyAmount }}</td>
                   </tr>
                 }
               </tbody>
@@ -282,7 +282,7 @@
                         statusLabel(row.status)
                       }}</span>
                     </td>
-                    <td>{{ row.partsTotal | number: '1.2-2' }}</td>
+                    <td>{{ row.partsTotal | currencyAmount }}</td>
                   </tr>
                 }
               </tbody>

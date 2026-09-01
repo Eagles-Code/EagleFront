@@ -1,4 +1,5 @@
 import { createToastSuccessSignal, createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { DecimalFormatPipe } from '../../../../core/currency';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import {
@@ -66,7 +67,9 @@ const LINE_PAGE_SIZE = 10;
 
 @Component({
   selector: 'app-inventory-count-session-execute',
-  imports: [TranslatePipe, RouterLink, DecimalPipe],
+  imports: [TranslatePipe, RouterLink, DecimalPipe,
+    DecimalFormatPipe,
+  ],
   templateUrl: './inventory-count-session-execute.component.html',
   styleUrl: './inventory-count-session-execute.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

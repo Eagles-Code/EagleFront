@@ -28,6 +28,8 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { LeaveTypeLookupItemDto } from '../../../core/models/leave-type.model';
 import type { EmployeeLookupItemDto } from '../../../core/models/employee.model';
+import { FormsModule } from '@angular/forms';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 import {
   formatLeaveRequestDate,
   leaveRequestStatusBadgeClass,
@@ -39,7 +41,7 @@ type LeaveRequestTab = 'all' | 'mine' | 'pending' | 'archive';
 
 @Component({
   selector: 'app-leave-request-management',
-  imports: [TranslatePipe,
+  imports: [TranslatePipe, FormsModule, AppDateInputComponent,
     AppPaginationNavComponent,
   ],
   templateUrl: './leave-request-management.component.html',
@@ -68,7 +70,8 @@ export class LeaveRequestManagementComponent {
   protected readonly toDate = signal('');
   protected readonly pageIndex = signal(0);
 
-  protected readonly loading = signal(false);  protected readonly rows = signal<LeaveRequestListItemDto[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly rows = signal<LeaveRequestListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
@@ -128,7 +131,8 @@ export class LeaveRequestManagementComponent {
           if (!this.hasViewPermission() || !branchPublicId) {
             return EMPTY;
           }
-          this.loading.set(true);          return this.api
+          this.loading.set(true);
+          return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,

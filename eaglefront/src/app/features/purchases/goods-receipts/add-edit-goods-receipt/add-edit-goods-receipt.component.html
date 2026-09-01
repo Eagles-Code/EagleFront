@@ -106,8 +106,8 @@
                     <div class="grn-muted">{{ line.productCode }}</div>
                   </td>
                   <td>{{ unitName(line) }}</td>
-                  <td>{{ line.orderedQty | number: '1.2-2' }}</td>
-                  <td>{{ line.remainingQty | number: '1.2-2' }}</td>
+                  <td>{{ line.orderedQty | decimalFormat }}</td>
+                  <td>{{ line.remainingQty | decimalFormat }}</td>
                   <td>
                     <input
                       type="number"

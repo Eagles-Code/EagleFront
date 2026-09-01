@@ -19,11 +19,8 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
-import {
-  arabicNameValidators,
-  codeValidators,
-  englishNameValidators,
-} from '../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../core/forms/entity-name.validators';
+import { codeValidators } from '../../../core/forms/locale-text.validators';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
@@ -74,8 +71,8 @@ export class AddEditSequenceComponent {
   protected readonly form = this.fb.nonNullable.group({
     code: ['', codeValidators()],
     entityName: ['', [Validators.required]],
-    nameAr: ['', arabicNameValidators()],
-    nameEn: ['', englishNameValidators()],
+    nameAr: ['', entityNameValidators()],
+    nameEn: ['', entityNameValidators()],
     branchPublicId: [''],
     currentValue: [1, [Validators.required, Validators.min(0)]],
     incrementBy: [1, [Validators.required, Validators.min(1)]],

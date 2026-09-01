@@ -16,7 +16,8 @@ import { AccountsService } from '../../../core/accounting/accounts.service';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { FormFieldComponent } from '../../../core/forms/form-field.component';
-import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../core/forms/entity-name.validators';
+import { FORM_VALIDATION } from '../../../core/forms/form-validation.keys';
 import { AssetCategoriesService } from '../../../core/fixed-assets/asset-categories.service';
 import { DepreciationMethod, type DepreciationMethodValue } from '../../../core/fixed-assets/asset-category.model';
 import {
@@ -48,6 +49,7 @@ interface AccountFieldConfig {
 })
 export class AddEditAssetCategoryComponent {
   protected readonly error = createToastErrorSignal();
+  protected readonly entityNameFieldErrorKeys = FORM_VALIDATION.entityName;
   private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
   private readonly fb = inject(FormBuilder);
@@ -61,7 +63,8 @@ export class AddEditAssetCategoryComponent {
   protected readonly DepreciationMethod = DepreciationMethod;
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly showFieldErrors = signal(false);  protected readonly accounts = signal<AccountLookupDto[]>([]);
+  protected readonly showFieldErrors = signal(false);
+  protected readonly accounts = signal<AccountLookupDto[]>([]);
   protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
   protected readonly activeAccountPicker = signal<AccountFieldKey | null>(null);
@@ -97,8 +100,8 @@ export class AddEditAssetCategoryComponent {
   });
 
   protected readonly form = this.fb.nonNullable.group({
-    nameAr: ['', arabicNameValidators()],
-    nameEn: ['', englishNameValidators()],
+    nameAr: ['', entityNameValidators()],
+    nameEn: ['', entityNameValidators()],
     depreciationMethod: [DepreciationMethod.StraightLine as DepreciationMethodValue, Validators.required],
     defaultUsefulLifeMonths: [60, [Validators.required, Validators.min(1)]],
     assetAccountPublicId: ['', Validators.required],
@@ -201,7 +204,8 @@ export class AddEditAssetCategoryComponent {
       accumulatedDepreciationAccountPublicId: raw.accumulatedDepreciationAccountPublicId,
       depreciationExpenseAccountPublicId: raw.depreciationExpenseAccountPublicId,
     };
-    this.saving.set(true);    const done = finalize(() => this.saving.set(false));
+    this.saving.set(true);
+    const done = finalize(() => this.saving.set(false));
     const onDone = {
       next: () => void this.router.navigateByUrl('/app/fixed-assets/categories'),
       error: (err: unknown) => this.error.set(this.resolveError(err)),

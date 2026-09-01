@@ -18,7 +18,7 @@ import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
-import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../core/forms/entity-name.validators';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { FiscalYearDetailDto } from '../../../core/models/fiscal-year.model';
@@ -71,8 +71,8 @@ export class AddEditFiscalYearComponent {
   protected readonly form = this.fb.nonNullable.group(
     {
       code: [{ value: '', disabled: true }],
-      nameAr: ['', arabicNameValidators()],
-      nameEn: ['', englishNameValidators()],
+      nameAr: ['', entityNameValidators()],
+      nameEn: ['', entityNameValidators()],
       startDate: ['', [Validators.required]],
       endDate: ['', [Validators.required]],
     },

@@ -22,7 +22,7 @@
         </h2>
         <label class="ep-field">
           <span class="ep-field__label">{{ 'expensePost.paymentDate' | translate }}</span>
-          <input class="ep-input" type="date" formControlName="paymentDate" />
+          <app-date-input class="ep-input" formControlName="paymentDate" />
         </label>
         <app-payment-method-fields
           [form]="paymentForm"

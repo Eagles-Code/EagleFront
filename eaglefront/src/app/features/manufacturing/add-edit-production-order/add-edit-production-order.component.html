@@ -47,12 +47,12 @@
 
           <label class="mpof-field">
             <span>{{ 'manufacturingProductionOrderForm.plannedStartDate' | translate }}</span>
-            <input type="date" formControlName="plannedStartDate" />
+            <app-date-input formControlName="plannedStartDate" />
           </label>
 
           <label class="mpof-field">
             <span>{{ 'manufacturingProductionOrderForm.plannedEndDate' | translate }}</span>
-            <input type="date" formControlName="plannedEndDate" />
+            <app-date-input formControlName="plannedEndDate" [min]="plannedStartDateValue()" />
           </label>
 
           <label class="mpof-field">

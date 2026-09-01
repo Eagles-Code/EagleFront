@@ -41,6 +41,8 @@ export class FixedAssetsService {
     }
     if (query.costCenterPublicId?.trim()) params = params.set('CostCenterPublicId', query.costCenterPublicId.trim());
     if (query.status != null) params = params.set('Status', String(query.status));
+    if (query.fromUtc?.trim()) params = params.set('FromUtc', query.fromUtc.trim());
+    if (query.toUtc?.trim()) params = params.set('ToUtc', query.toUtc.trim());
     return this.http.get<ApiResponse<unknown>>(this.base, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizePagedFixedAssetResult(raw)),

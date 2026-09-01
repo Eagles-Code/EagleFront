@@ -46,117 +46,11 @@
 }
 
 .imm-filters {
-  padding: var(--space-lg);
-  margin-bottom: var(--space-lg);
+  // shared: styles/features/_inventory-filter-panel.scss
 }
 
 .imm-filters__grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(10rem, 1fr)) auto;
-  gap: var(--space-md);
-  align-items: end;
-}
-
-@media (max-width: 64rem) {
-  .imm-filters__grid {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-@media (max-width: 40rem) {
-  .imm-filters__grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.imm-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  position: relative;
-}
-
-.imm-field__label {
-  font: var(--font-label-md);
-  color: var(--color-on-surface-variant);
-}
-
-.imm-field__control-wrap {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-lowest);
-  padding-inline: var(--space-sm);
-}
-
-.imm-field__icon {
-  color: var(--color-on-surface-variant);
-  font-size: 1.25rem;
-}
-
-.imm-field__input {
-  flex: 1;
-  min-height: 2.75rem;
-  border: none;
-  background: transparent;
-  font: var(--font-body-md);
-  outline: none;
-}
-
-.imm-field__clear {
-  display: grid;
-  place-items: center;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-}
-
-.imm-select {
-  min-height: 2.75rem;
-  padding-inline: var(--space-sm);
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-lowest);
-  font: var(--font-body-md);
-  width: 100%;
-}
-
-.imm-suggestions {
-  position: absolute;
-  inset-inline: 0;
-  top: calc(100% + 0.25rem);
-  z-index: 10;
-  margin: 0;
-  padding: var(--space-xs);
-  list-style: none;
-  background: var(--color-surface-lowest);
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-md);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
-  max-height: 14rem;
-  overflow: auto;
-}
-
-.imm-suggestions__item {
-  width: 100%;
-  text-align: start;
-  padding: var(--space-sm) var(--space-md);
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  font: var(--font-body-md);
-  cursor: pointer;
-}
-
-.imm-suggestions__item:hover {
-  background: var(--color-surface-container);
-}
-
-.imm-filters__action {
-  display: flex;
-  align-items: flex-end;
+  // layout: styles/_filter-toolbar.scss
 }
 
 .imm-btn {

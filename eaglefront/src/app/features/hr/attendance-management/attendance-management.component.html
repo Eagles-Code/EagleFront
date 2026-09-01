@@ -1,4 +1,5 @@
-<div class="am-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
+<div class="am-page" [attr.data-locale]="i18n.lang()">
+    @if (hasViewPermission()) {
     <header class="am-masthead">
       <div class="am-masthead__intro">
         <h1 class="am-masthead__title">{{ 'attendanceManagement.pageTitle' | translate }}</h1>
@@ -36,15 +37,17 @@
         </button>
       </div>
     </header>
-    @if (warnTruncated()) {    }
-    @if (leaveMergeCount() > 0) {    }
+    @if (warnTruncated()) {
+    }
+    @if (leaveMergeCount() > 0) {
+    }
 
     <div class="surface-card am-filters">
       <div class="am-filters__row">
         <label class="am-field">
           <span class="am-field__label">{{ 'attendanceManagement.filterBranchRequired' | translate }}</span>
           <select
-            class="am-select"
+            class="app-filter-control"
             [value]="draftBranch()"
             (change)="onDraftBranchChange($any($event.target).value)"
             required
@@ -59,26 +62,25 @@
         </label>
         <label class="am-field">
           <span class="am-field__label">{{ 'attendanceManagement.filterFrom' | translate }}</span>
-          <input
-            type="date"
-            class="am-select"
-            [value]="draftFrom()"
-            (change)="onDraftFromChange($any($event.target).value)"
+          <app-date-input
+            class="app-filter-control"
+            [ngModel]="draftFrom()"
+            (ngModelChange)="onDraftFromChange($event)"
           />
         </label>
         <label class="am-field">
           <span class="am-field__label">{{ 'attendanceManagement.filterTo' | translate }}</span>
-          <input
-            type="date"
-            class="am-select"
-            [value]="draftTo()"
-            (change)="onDraftToChange($any($event.target).value)"
+          <app-date-input
+            class="app-filter-control"
+            [min]="draftFrom()"
+            [ngModel]="draftTo()"
+            (ngModelChange)="onDraftToChange($event)"
           />
         </label>
         <label class="am-field">
           <span class="am-field__label">{{ 'attendanceManagement.filterStatus' | translate }}</span>
           <select
-            class="am-select"
+            class="app-filter-control"
             [value]="draftStatus()"
             (change)="onDraftStatusChange($any($event.target).value)"
           >

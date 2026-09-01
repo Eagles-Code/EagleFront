@@ -1,4 +1,5 @@
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { DecimalFormatPipe } from '../../../core/currency';
 import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
@@ -43,6 +44,8 @@ import { WarehousesService } from '../../../core/warehouses/warehouses.service';
   selector: 'app-reordering-rule-management',
   imports: [TranslatePipe, DecimalPipe,
     AppPaginationNavComponent,
+  
+    DecimalFormatPipe,
   ],
   templateUrl: './reordering-rule-management.component.html',
   styleUrl: './reordering-rule-management.component.scss',

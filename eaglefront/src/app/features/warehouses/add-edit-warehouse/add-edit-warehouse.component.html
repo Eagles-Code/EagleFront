@@ -1,5 +1,6 @@
 <div class="awf-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {  } @else {
+  @if (!canAccessPage()) {
+  } @else {
     <header class="awf-masthead">
       <div class="awf-masthead__intro">
         <p class="awf-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
@@ -111,7 +112,7 @@
                   [maxLength]="250"
                   [errorKeys]="{
                     required: 'warehouseForm.validation.nameArRequired',
-                    arabicOnly: 'forms.validation.arabicOnly',
+                    entityNameStartLetter: 'forms.validation.entityNameStartLetter',
                     maxlength: 'forms.validation.maxLength'
                   }"
                 />
@@ -133,7 +134,7 @@
                   [maxLength]="250"
                   [errorKeys]="{
                     required: 'warehouseForm.validation.nameEnRequired',
-                    englishOnly: 'forms.validation.englishOnly',
+                    entityNameStartLetter: 'forms.validation.entityNameStartLetter',
                     maxlength: 'forms.validation.maxLength'
                   }"
                 />

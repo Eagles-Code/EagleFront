@@ -18,24 +18,7 @@
   margin-bottom: var(--space-lg);
 }
 
-.rp-toolbar__search {
-  flex: 1 1 16rem;
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  min-width: 0;
-}
-
-.rp-toolbar__input {
-  flex: 1;
-  min-height: var(--control-height);
-  border-radius: var(--control-radius);
-  border: var(--control-border);
-  padding-inline: var(--space-md);
-  background: var(--color-surface-lowest);
-  color: var(--color-on-surface);
-  font: var(--font-body-md);
-}
+// toolbar search layout: styles/_filter-toolbar.scss
 
 .rp-layout {
   display: grid;

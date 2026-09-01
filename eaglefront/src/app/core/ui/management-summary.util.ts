@@ -1,14 +1,24 @@
 import { HttpParams } from '@angular/common/http';
+import { clampDateRangeTo } from '../forms/validation-rules';
 
 /** Build UTC range strings from local date inputs (YYYY-MM-DD). */
 export function dateRangeToUtc(fromDate: string, toDate: string): {
   fromUtc: string | null;
   toUtc: string | null;
 } {
+  const clamped = clampDateRangeTo(fromDate, toDate);
   return {
-    fromUtc: fromDate?.trim() ? `${fromDate.trim()}T00:00:00Z` : null,
-    toUtc: toDate?.trim() ? `${toDate.trim()}T23:59:59Z` : null,
+    fromUtc: clamped.from?.trim() ? `${clamped.from.trim()}T00:00:00Z` : null,
+    toUtc: clamped.to?.trim() ? `${clamped.to.trim()}T23:59:59Z` : null,
   };
+}
+
+/** Normalize draft filter dates: to cannot be before from. */
+export function normalizeFilterDateRange(fromDate: string, toDate: string): {
+  from: string;
+  to: string;
+} {
+  return clampDateRangeTo(fromDate, toDate);
 }
 
 /** Whether any date-range filter is actively applied. */

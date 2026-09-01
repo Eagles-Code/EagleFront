@@ -193,32 +193,7 @@
 }
 
 .legal-table-search {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
   min-width: 12rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--hr-outline-variant, var(--hr-outline-variant));
-  border-radius: 0.5rem;
-  background: var(--hr-surface-container, #ebeef0);
-
-  input {
-    border: none;
-    background: transparent;
-    flex: 1;
-    font-size: 0.875rem;
-    outline: none;
-    min-width: 0;
-
-    &::placeholder {
-      color: var(--hr-on-surface-variant, var(--hr-on-surface-variant));
-    }
-  }
-
-  .material-symbols-outlined {
-    font-size: 1.125rem;
-    color: var(--hr-on-surface-variant, var(--hr-on-surface-variant));
-  }
 }
 
 .hr-table-card {

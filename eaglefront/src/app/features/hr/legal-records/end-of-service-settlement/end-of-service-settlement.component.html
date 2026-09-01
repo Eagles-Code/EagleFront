@@ -20,9 +20,9 @@
     <aside>
       <div class="legal-sidebar-card legal-sidebar-card--primary">
         <h3>{{ 'legal.eos.netDue' | translate }}</h3>
-        <p class="legal-net-value">{{ (preview()?.netAmount ?? 0) | number:'1.2-2' }} SAR</p>
-        <p>{{ 'legal.eos.totalEntitlements' | translate }}: {{ (preview()?.totalEntitlements ?? 0) | number:'1.2-2' }}</p>
-        <p>{{ 'legal.eos.totalDeductions' | translate }}: {{ (preview()?.totalDeductions ?? 0) | number:'1.2-2' }}</p>
+        <p class="legal-net-value">{{ formatMoney(preview()?.netAmount ?? 0) }}</p>
+        <p>{{ 'legal.eos.totalEntitlements' | translate }}: {{ formatMoney(preview()?.totalEntitlements ?? 0) }}</p>
+        <p>{{ 'legal.eos.totalDeductions' | translate }}: {{ formatMoney(preview()?.totalDeductions ?? 0) }}</p>
       </div>
     </aside>
 
@@ -60,7 +60,7 @@
           </div>
           <div class="legal-field">
             <label>{{ 'legal.eos.endDate' | translate }}</label>
-            <input type="date" formControlName="endOfServiceDate" (change)="recalculate()" />
+            <app-date-input formControlName="endOfServiceDate" />
             <app-form-field-footer
               [forceShow]="showFieldErrors()"
               [control]="form.controls.endOfServiceDate"
@@ -83,14 +83,14 @@
             <thead>
               <tr>
                 <th>{{ 'legal.eos.colDescription' | translate }}</th>
-                <th>{{ 'legal.eos.colAmount' | translate }}</th>
+                <th>{{ amountColumnHeader() }}</th>
               </tr>
             </thead>
             <tbody>
               @for (item of p.lineItems; track $index) {
                 <tr [class.text-danger]="item.isDeduction">
                   <td>{{ lineDescription(item) }}</td>
-                  <td class="hr-mono">{{ item.isDeduction ? '(' : '' }}{{ item.amount | number:'1.2-2' }}{{ item.isDeduction ? ')' : '' }}</td>
+                  <td class="hr-mono">{{ item.isDeduction ? '(' : '' }}{{ formatMoney(item.amount) }}{{ item.isDeduction ? ')' : '' }}</td>
                 </tr>
               }
             </tbody>

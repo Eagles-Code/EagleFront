@@ -20,7 +20,7 @@ import { BranchLookupService } from '../../../core/branches/branch-lookup.servic
 import { CurrencyLookupService } from '../../../core/currencies/currency-lookup.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
-import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../core/forms/entity-name.validators';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
@@ -67,8 +67,8 @@ export class AddEditSafeComponent {
   protected readonly form = this.fb.nonNullable.group({
     code: [{ value: '', disabled: true }],
     branchPublicId: ['', [Validators.required]],
-    nameAr: ['', arabicNameValidators()],
-    nameEn: ['', englishNameValidators()],
+    nameAr: ['', entityNameValidators()],
+    nameEn: ['', entityNameValidators()],
     currencyPublicId: ['', [Validators.required]],
     openingBalance: [0, [Validators.min(0)]],
     isMain: [false],

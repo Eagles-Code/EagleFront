@@ -54,7 +54,7 @@ import type { SalesInvoiceDetailDto } from '../../../core/sales/sales-invoice.mo
 import type { PurchaseInvoiceDetailDto } from '../../../core/purchases/purchase-invoice.model';
 import { DocumentStatus as SalesDocumentStatus } from '../../../core/sales/sales-invoice.model';
 import { DocumentStatus as PurchaseDocumentStatus } from '../../../core/purchases/purchase-invoice.model';
-import { formatMoney } from '../../partners/partner.util';
+import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
 import {
   formatInvoicePaymentDate,
   paymentMethodIcon,
@@ -94,6 +94,7 @@ export class RecordInvoicePaymentComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
   protected readonly i18n = inject(I18nService);
+  private readonly currencyFormat = inject(CurrencyFormatService);
   private readonly auth = inject(AuthService);
   private readonly paymentsApi = inject(InvoicePaymentsService);
   private readonly salesApi = inject(SalesInvoicesService);
@@ -188,8 +189,11 @@ export class RecordInvoicePaymentComponent {
   }
 
   protected money(value: number, code?: string): string {
-    const formatted = formatMoney(value, this.i18n.lang());
-    return code ? `${formatted} ${code}` : formatted;
+    return this.currencyFormat.format(value, code?.trim() || undefined);
+  }
+
+  protected formatAmountOnly(value: number): string {
+    return this.currencyFormat.formatAmount(value);
   }
 
   protected partnerName(d: InvoiceDetail): string {

@@ -69,50 +69,57 @@
       </section>
     </div>
 
-    <section class="surface-card mbom-table-card" [class.mbom-table-card--busy]="loading()">
-      <div class="mbom-toolbar">
-        <label class="mbom-search">
-          <span class="material-symbols-outlined" translate="no">search</span>
-          <input
-            type="search"
-            [value]="searchInput()"
-            (input)="onSearchInput($any($event.target).value)"
-            [attr.placeholder]="'manufacturingBomManagement.searchPlaceholder' | translate"
-          />
+    <div class="surface-card mbom-filters">
+      <div class="mbom-filters__grid">
+        <label class="mbom-field mbom-field--search">
+          <span class="mbom-field__label">{{ 'manufacturingBomManagement.searchPlaceholder' | translate }}</span>
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined" translate="no">search</span>
+            <input
+              type="search"
+              class="app-filter-control"
+              [value]="searchInput()"
+              (input)="onSearchInput($any($event.target).value)"
+              [attr.placeholder]="'manufacturingBomManagement.searchPlaceholder' | translate"
+              [attr.aria-label]="'manufacturingBomManagement.searchPlaceholder' | translate"
+            />
+          </div>
         </label>
-        <div class="mbom-toolbar__actions">
-          <label class="mbom-filter">
-            <span>{{ 'manufacturingBomManagement.productFilter' | translate }}</span>
-            <select [value]="productFilter()" (change)="onProductFilterChange($any($event.target).value)">
-              <option value="">{{ 'manufacturingBomManagement.allProducts' | translate }}</option>
-              @for (p of products(); track p.publicId) {
-                <option [value]="p.publicId">{{ i18n.lang() === 'en' ? p.nameEn : p.nameAr }}</option>
-              }
-            </select>
-          </label>
-          <label class="mbom-filter">
-            <span>{{ 'manufacturingBomManagement.statusFilter' | translate }}</span>
-            <select [value]="statusFilter()" (change)="onStatusFilterChange($any($event.target).value)">
-              <option value="">{{ 'manufacturingBomManagement.allStatuses' | translate }}</option>
-              <option [value]="BomStatus.Draft">{{ 'manufacturingBomManagement.statusDraft' | translate }}</option>
-              <option [value]="BomStatus.Approved">{{ 'manufacturingBomManagement.statusApproved' | translate }}</option>
-              <option [value]="BomStatus.Obsolete">{{ 'manufacturingBomManagement.statusObsolete' | translate }}</option>
-            </select>
-          </label>
-          <label class="mbom-filter">
-            <span>{{ 'manufacturingBomManagement.typeFilter' | translate }}</span>
-            <select [value]="bomTypeFilter()" (change)="onBomTypeFilterChange($any($event.target).value)">
-              <option value="">{{ 'manufacturingBomManagement.allTypes' | translate }}</option>
-              <option value="1">{{ 'manufacturingBomManagement.typeProduction' | translate }}</option>
-              <option value="2">{{ 'manufacturingBomManagement.typeKit' | translate }}</option>
-            </select>
-          </label>
+        <label class="mbom-field">
+          <span class="mbom-field__label">{{ 'manufacturingBomManagement.productFilter' | translate }}</span>
+          <select class="app-filter-control" [value]="productFilter()" (change)="onProductFilterChange($any($event.target).value)">
+            <option value="">{{ 'manufacturingBomManagement.allProducts' | translate }}</option>
+            @for (p of products(); track p.publicId) {
+              <option [value]="p.publicId">{{ i18n.lang() === 'en' ? p.nameEn : p.nameAr }}</option>
+            }
+          </select>
+        </label>
+        <label class="mbom-field">
+          <span class="mbom-field__label">{{ 'manufacturingBomManagement.statusFilter' | translate }}</span>
+          <select class="app-filter-control" [value]="statusFilter()" (change)="onStatusFilterChange($any($event.target).value)">
+            <option value="">{{ 'manufacturingBomManagement.allStatuses' | translate }}</option>
+            <option [value]="BomStatus.Draft">{{ 'manufacturingBomManagement.statusDraft' | translate }}</option>
+            <option [value]="BomStatus.Approved">{{ 'manufacturingBomManagement.statusApproved' | translate }}</option>
+            <option [value]="BomStatus.Obsolete">{{ 'manufacturingBomManagement.statusObsolete' | translate }}</option>
+          </select>
+        </label>
+        <label class="mbom-field">
+          <span class="mbom-field__label">{{ 'manufacturingBomManagement.typeFilter' | translate }}</span>
+          <select class="app-filter-control" [value]="bomTypeFilter()" (change)="onBomTypeFilterChange($any($event.target).value)">
+            <option value="">{{ 'manufacturingBomManagement.allTypes' | translate }}</option>
+            <option value="1">{{ 'manufacturingBomManagement.typeProduction' | translate }}</option>
+            <option value="2">{{ 'manufacturingBomManagement.typeKit' | translate }}</option>
+          </select>
+        </label>
+        <div class="mbom-filters__action">
           <button type="button" class="mbom-icon-btn" [disabled]="loading()" (click)="refresh()">
             <span class="material-symbols-outlined" [class.mbom-spin]="loading()" translate="no">refresh</span>
           </button>
         </div>
       </div>
+    </div>
 
+    <section class="surface-card mbom-table-card" [class.mbom-table-card--busy]="loading()">
       <div class="mbom-table-scroll">
         <table class="mbom-table">
           <thead>

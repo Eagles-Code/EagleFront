@@ -1,3 +1,4 @@
+import { FormsModule } from '@angular/forms';
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
@@ -25,10 +26,16 @@ import {
   authHasInventoryDiscrepancyViewPermission,
 } from '../../../core/inventory/inventory-discrepancy-permissions';
 import { InventoryDiscrepanciesService } from '../../../core/inventory/inventory-discrepancies.service';
+import { dateRangeToUtc, normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 
 @Component({
   selector: 'app-inventory-discrepancy-management',
-  imports: [RouterLink, TranslatePipe],
+  imports: [
+    FormsModule,
+    RouterLink, TranslatePipe,
+    AppDateInputComponent,
+  ],
   templateUrl: './inventory-discrepancy-management.component.html',
   styleUrl: './inventory-discrepancy-management.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,18 +50,16 @@ export class InventoryDiscrepancyManagementComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
 
-  protected readonly loading = signal(false);  protected readonly rows = signal<DiscrepancyListItemDto[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly rows = signal<DiscrepancyListItemDto[]>([]);
   protected readonly draftStatus = signal('');
   protected readonly appliedStatus = signal<InventoryDiscrepancyStatusValue | null>(null);
+  protected readonly draftFromDate = signal('');
+  protected readonly draftToDate = signal('');
+  protected readonly appliedFromDate = signal('');
+  protected readonly appliedToDate = signal('');
 
-  protected readonly filteredRows = computed(() => {
-    const status = this.appliedStatus();
-    const all = this.rows();
-    if (!status) {
-      return all;
-    }
-    return all.filter((r) => r.status === status);
-  });
+  protected readonly filteredRows = computed(() => this.rows());
 
   protected readonly summary = computed(() => {
     const all = this.rows();
@@ -116,9 +121,25 @@ export class InventoryDiscrepancyManagementComponent {
     return Number.isNaN(d.getTime()) ? value : d.toLocaleString(this.i18n.lang() === 'ar' ? 'ar-EG' : 'en-GB');
   }
 
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
   protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
     const raw = this.draftStatus();
     this.appliedStatus.set(raw ? (Number(raw) as InventoryDiscrepancyStatusValue) : null);
+    this.appliedFromDate.set(this.draftFromDate());
+    this.appliedToDate.set(this.draftToDate());
+    this.load();
   }
 
   protected openDiscrepancy(row: DiscrepancyListItemDto): void {
@@ -129,8 +150,14 @@ export class InventoryDiscrepancyManagementComponent {
     if (!this.hasViewPermission()) {
       return;
     }
-    this.loading.set(true);    this.api
-      .list()
+    this.loading.set(true);
+    const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
+    this.api
+      .list({
+        status: this.appliedStatus(),
+        fromUtc,
+        toUtc,
+      })
       .pipe(finalize(() => this.loading.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (list) => this.rows.set(list),

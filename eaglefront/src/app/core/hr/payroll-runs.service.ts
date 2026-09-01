@@ -92,6 +92,12 @@ export class PayrollRunsService {
     if (query.status !== undefined && query.status !== null) {
       params = params.set('status', String(query.status));
     }
+    if (query.fromUtc?.trim()) {
+      params = params.set('FromUtc', query.fromUtc.trim());
+    }
+    if (query.toUtc?.trim()) {
+      params = params.set('ToUtc', query.toUtc.trim());
+    }
     return this.http.get<ApiResponse<unknown>>(this.base, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizePagedPayrollRunResult(raw)),

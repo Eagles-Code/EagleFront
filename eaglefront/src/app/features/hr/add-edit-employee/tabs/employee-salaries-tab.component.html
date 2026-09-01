@@ -194,7 +194,7 @@
         </label>
         <label class="est-field">
           <span>{{ 'employeeContracts.startDate' | translate }}</span>
-          <input class="est-input" type="date" formControlName="startDate" />
+          <app-date-input class="est-input" formControlName="startDate" />
           <app-form-field-footer
             [forceShow]="showFieldErrors()"
             [control]="form.controls.startDate"
@@ -204,7 +204,7 @@
         </label>
         <label class="est-field">
           <span>{{ 'employeeContracts.endDate' | translate }}</span>
-          <input class="est-input" type="date" formControlName="endDate" />
+          <app-date-input class="est-input" formControlName="endDate" [min]="startDateValue()" />
         </label>
         <label class="est-field est-field--highlight">
           <span>{{ 'payrollSetup.contracts.salaryStructure' | translate }}</span>

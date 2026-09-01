@@ -1,4 +1,5 @@
 import { ToastService } from '../../../core/ui/toast.service';
+import { CurrencyAmountPipe } from '../../../core/currency';
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import {
   ChangeDetectionStrategy,
@@ -38,7 +39,9 @@ interface PickerRow {
 
 @Component({
   selector: 'app-invoice-payment-picker-modal',
-  imports: [FormsModule, TranslatePipe, DecimalPipe],
+  imports: [FormsModule, TranslatePipe, DecimalPipe,
+    CurrencyAmountPipe,
+  ],
   templateUrl: './invoice-payment-picker-modal.component.html',
   styleUrl: './invoice-payment-picker-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

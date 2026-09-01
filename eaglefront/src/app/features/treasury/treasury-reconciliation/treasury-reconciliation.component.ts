@@ -28,6 +28,7 @@ import {
 } from '../../../core/treasury/transactions-permissions';
 import { TransactionsService } from '../../../core/treasury/transactions.service';
 import { currentYearDateRange } from '../../accounting-reports/report-date.util';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 import { resolveApiError } from '../../../core/api/resolve-api-error.util';
 
 function instrumentTypeFilter(item: TreasuryCashReconciliationItemDto): CashInstrumentTypeFilter {
@@ -43,7 +44,7 @@ function instrumentTypeFilter(item: TreasuryCashReconciliationItemDto): CashInst
 
 @Component({
   selector: 'app-treasury-reconciliation',
-  imports: [DecimalPipe, DatePipe, FormsModule, TranslatePipe],
+  imports: [DecimalPipe, DatePipe, FormsModule, TranslatePipe, AppDateInputComponent],
   templateUrl: './treasury-reconciliation.component.html',
   styleUrl: './treasury-reconciliation.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

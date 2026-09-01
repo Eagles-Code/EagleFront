@@ -1,5 +1,5 @@
 import { ToastService } from '../../../core/ui/toast.service';
-import { DecimalPipe } from '@angular/common';
+import { CurrencyAmountPipe, DecimalFormatPipe } from '../../../core/currency';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -53,7 +53,10 @@ type LifecycleTab =
 
 @Component({
   selector: 'app-work-order-lifecycle-panel',
-  imports: [TranslatePipe, ReactiveFormsModule, DecimalPipe, DocumentAttachmentsSectionComponent],
+  imports: [TranslatePipe, ReactiveFormsModule, DocumentAttachmentsSectionComponent,
+    DecimalFormatPipe,
+    CurrencyAmountPipe,
+  ],
   templateUrl: './work-order-lifecycle-panel.component.html',
   styleUrls: ['./work-order-lifecycle-panel.component.scss', '../work-orders/_maintenance-badges.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

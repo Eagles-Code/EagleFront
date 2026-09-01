@@ -1,4 +1,5 @@
-<div class="rep-page" [attr.data-locale]="lang()">    @if (hasViewPermission()) {
+<div class="rep-page" [attr.data-locale]="lang()">
+    @if (hasViewPermission()) {
     <header class="rep-masthead">
       <div>
         <p><a class="rep-link" [routerLink]="hubPath">{{ 'reportsCommon.backToHub' | translate }}</a></p>
@@ -20,7 +21,7 @@
       <div class="rep-filters__grid" style="grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr))">
         <label class="rep-field">
           <span class="rep-field__label">{{ 'generalLedgerReport.account' | translate }}</span>
-          <select class="rep-field__control" [ngModel]="filterAccountId()" (ngModelChange)="filterAccountId.set($event)">
+          <select class="app-filter-control" [ngModel]="filterAccountId()" (ngModelChange)="filterAccountId.set($event)">
             <option value="">{{ 'generalLedgerReport.accountPlaceholder' | translate }}</option>
             @for (a of accounts(); track a.publicId) {
               <option [value]="a.publicId">{{ accountLabel(a) }}</option>
@@ -29,7 +30,7 @@
         </label>
         <label class="rep-field">
           <span class="rep-field__label">{{ 'generalLedgerReport.branch' | translate }}</span>
-          <select class="rep-field__control" [ngModel]="filterBranchId()" (ngModelChange)="filterBranchId.set($event)">
+          <select class="app-filter-control" [ngModel]="filterBranchId()" (ngModelChange)="filterBranchId.set($event)">
             @for (b of branches(); track b.publicId) {
               <option [value]="b.publicId">{{ branchLabel(b.publicId) }}</option>
             }
@@ -37,15 +38,15 @@
         </label>
         <label class="rep-field">
           <span class="rep-field__label">{{ 'generalLedgerReport.from' | translate }}</span>
-          <input type="date" class="rep-field__control" [ngModel]="filterFrom()" (ngModelChange)="filterFrom.set($event)" />
+          <app-date-input class="app-filter-control" [ngModel]="filterFrom()" (ngModelChange)="onFilterFromChange($event)" />
         </label>
         <label class="rep-field">
           <span class="rep-field__label">{{ 'generalLedgerReport.to' | translate }}</span>
-          <input type="date" class="rep-field__control" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
+          <app-date-input class="app-filter-control" [min]="filterFrom()" [ngModel]="filterTo()" (ngModelChange)="onFilterToChange($event)" />
         </label>
         <label class="rep-field">
           <span class="rep-field__label">{{ 'reportsHub.costCenter' | translate }}</span>
-          <select class="rep-field__control" [ngModel]="filterCostCenterId()" (ngModelChange)="filterCostCenterId.set($event)">
+          <select class="app-filter-control" [ngModel]="filterCostCenterId()" (ngModelChange)="filterCostCenterId.set($event)">
             <option value="">{{ 'reportsHub.costCenterAll' | translate }}</option>
             @for (cc of costCenters(); track cc.publicId) {
               <option [value]="cc.publicId">{{ costCenterLabel(cc) }}</option>

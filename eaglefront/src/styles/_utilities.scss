@@ -114,6 +114,19 @@ input.app-input[type='password'] {
   @include form.eagle-form-control-base;
 }
 
+.app-date-input > .app-input {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+
+  &:hover,
+  &:focus {
+    border: none;
+    box-shadow: none;
+    background: transparent;
+  }
+}
+
 .app-input--compact,
 .app-select--compact {
   @include form.eagle-form-control-compact;
@@ -127,11 +140,108 @@ input.app-input[type='password'] {
   @include form.eagle-form-select-rules;
 }
 
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.app-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.app-filter-control {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: 14rem;
+  min-width: 14rem;
+  max-width: 14rem;
+  min-height: var(--control-height);
+  padding: 0.625rem var(--space-md);
+  border: var(--control-border);
+  border-radius: var(--control-radius);
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+  background-color: var(--filter-control-bg);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+
+  // Search inputs inside .app-filter-search-wrap / toolbar search shells
+  // are styled by styles/_filter-toolbar.scss (filter-search-shell-input).
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-outline-variant));
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: var(--control-focus-ring);
+    background-color: var(--filter-control-bg);
+  }
+
+  &:disabled {
+    background-color: var(--color-surface-container);
+    color: var(--color-disabled-fg);
+    cursor: not-allowed;
+  }
+}
+
+select.app-filter-control {
+  @include form.eagle-form-select-rules;
+  padding-block: 0.625rem;
+  padding-inline-end: 2.75rem;
+  padding-inline-start: var(--space-md);
+}
+
+input.app-filter-control[type='search'] {
+  cursor: text;
+
+  &:read-only {
+    background-color: var(--filter-control-bg);
+    color: var(--color-on-surface);
+    cursor: text;
+  }
+}
+
+app-date-input.app-filter-control {
+  display: inline-block;
+  vertical-align: middle;
+  flex: 0 0 auto;
+  width: 14rem;
+  min-width: 14rem;
+  max-width: 14rem;
+  border: none;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  overflow: hidden;
+  height: auto;
+}
+
+.app-date-overlay-backdrop {
+  background: transparent;
+}
+
+:dir(rtl) .app-select,
+:dir(rtl) select.app-filter-control,
 [dir='rtl'] .app-select,
-html[lang|='ar'] .app-select {
-  background-position:
-    1.35rem calc(50% + 0.1rem),
-    1rem calc(50% + 0.1rem);
+[dir='rtl'] select.app-filter-control,
+html[lang|='ar'] .app-select,
+html[lang|='ar'] select.app-filter-control,
+[data-locale='ar'] .app-select,
+[data-locale='ar'] select.app-filter-control {
+  @include form.eagle-form-select-rules-rtl;
 }
 
 .pws-page {
@@ -170,9 +280,8 @@ html[lang|='ar'] .app-select {
     }
   }
 
-  .pws-filter-bar select.pws-input {
+  .pws-filter-bar select.app-filter-control {
     width: auto;
-    min-width: 8rem;
   }
 }
 

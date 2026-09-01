@@ -1,4 +1,5 @@
-<div class="rep-page stmt-page" [attr.data-locale]="lang()">    @if (hasViewPermission()) {
+<div class="rep-page stmt-page" [attr.data-locale]="lang()">
+    @if (hasViewPermission()) {
     <header class="stmt-masthead">
       <div class="stmt-masthead__intro">
         <p><a class="rep-link" [routerLink]="hubPath">{{ 'reportsCommon.backToHub' | translate }}</a></p>
@@ -26,7 +27,7 @@
           <span class="stmt-field__label">{{ 'accountStatements.parentAccount' | translate }}</span>
           <div class="stmt-select-wrap">
             <select
-              class="stmt-field__control"
+              class="app-filter-control"
               [ngModel]="filterParentAccountId()"
               (ngModelChange)="onParentChange($event)"
             >
@@ -42,7 +43,7 @@
         </label>
         <label class="stmt-field">
           <span class="stmt-field__label">{{ 'accountStatements.branch' | translate }}</span>
-          <select class="stmt-field__control" [ngModel]="filterBranchId()" (ngModelChange)="filterBranchId.set($event)">
+          <select class="app-filter-control" [ngModel]="filterBranchId()" (ngModelChange)="filterBranchId.set($event)">
             @for (b of branches(); track b.publicId) {
               <option [value]="b.publicId">{{ branchLabel(b.publicId) }}</option>
             }
@@ -50,11 +51,11 @@
         </label>
         <label class="stmt-field">
           <span class="stmt-field__label">{{ 'accountStatements.from' | translate }}</span>
-          <input type="date" class="stmt-field__control" [ngModel]="filterFrom()" (ngModelChange)="filterFrom.set($event)" />
+          <app-date-input class="app-filter-control" [ngModel]="filterFrom()" (ngModelChange)="onFilterFromChange($event)" />
         </label>
         <label class="stmt-field">
           <span class="stmt-field__label">{{ 'accountStatements.to' | translate }}</span>
-          <input type="date" class="stmt-field__control" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
+          <app-date-input class="app-filter-control" [min]="filterFrom()" [ngModel]="filterTo()" (ngModelChange)="onFilterToChange($event)" />
         </label>
       </div>
       <div class="stmt-filters__footer">
@@ -87,7 +88,8 @@
       </aside>
     }
 
-    @if (!filterParentAccountId()) {    } @else if (totals(); as t) {
+    @if (!filterParentAccountId()) {
+    } @else if (totals(); as t) {
       <div class="stmt-stat-row">
         <div class="stmt-stat-card">
           <h3 class="stmt-stat-card__label">{{ 'accountStatements.opening' | translate }}</h3>

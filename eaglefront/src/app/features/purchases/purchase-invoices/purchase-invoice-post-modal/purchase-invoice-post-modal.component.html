@@ -22,14 +22,14 @@
 
     <div class="pipm-amount">
       <span class="pipm-amount__label">{{ 'purchaseInvoicePostModal.netTotalLabel' | translate }}</span>
-      <strong class="pipm-amount__value">{{ netTotal() | number: '1.2-2' }} {{ currencyCode() }}</strong>
+      <strong class="pipm-amount__value">{{ netTotal() | currencyAmount:currencyCode() }}</strong>
     </div>
 
     <form class="pipm-form" [formGroup]="form" (ngSubmit)="confirm()">
       @if (requiresPayment()) {
         <div class="pipm-amount pipm-amount--paid">
           <span class="pipm-amount__label">{{ 'purchaseInvoicePostModal.paymentAmountLabel' | translate }}</span>
-          <strong class="pipm-amount__value">{{ paymentAmount() | number: '1.2-2' }} {{ currencyCode() }}</strong>
+          <strong class="pipm-amount__value">{{ paymentAmount() | currencyAmount:currencyCode() }}</strong>
         </div>
 
         <fieldset class="pipm-field pipm-field--full">

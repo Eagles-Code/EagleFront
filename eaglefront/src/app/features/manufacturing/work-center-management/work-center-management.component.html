@@ -49,29 +49,34 @@
       </section>
     </div>
 
-    <section class="surface-card mwc-table-card" [class.mwc-table-card--busy]="loading()">
-      <div class="mwc-toolbar">
-        <label class="mwc-search">
-          <span class="material-symbols-outlined" translate="no">search</span>
-          <input
-            type="search"
-            [value]="searchInput()"
-            (input)="onSearchInput($any($event.target).value)"
-            [attr.placeholder]="'manufacturingWorkCenterManagement.searchPlaceholder' | translate"
-          />
+    <div class="surface-card mwc-filters">
+      <div class="mwc-filters__grid">
+        <label class="mwc-field mwc-field--search">
+          <span class="mwc-field__label">{{ 'manufacturingWorkCenterManagement.searchPlaceholder' | translate }}</span>
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined" translate="no">search</span>
+            <input
+              type="search"
+              class="app-filter-control"
+              [value]="searchInput()"
+              (input)="onSearchInput($any($event.target).value)"
+              [attr.placeholder]="'manufacturingWorkCenterManagement.searchPlaceholder' | translate"
+              [attr.aria-label]="'manufacturingWorkCenterManagement.searchPlaceholder' | translate"
+            />
+          </div>
         </label>
-        <div class="mwc-toolbar__actions">
-          <label class="mwc-filter">
-            <span>{{ 'manufacturingWorkCenterManagement.branchFilter' | translate }}</span>
-            <select [value]="branchFilter()" (change)="onBranchFilterChange($any($event.target).value)">
-              <option value="">{{ 'manufacturingWorkCenterManagement.allBranches' | translate }}</option>
-              @for (b of branches(); track b.publicId) {
-                <option [value]="b.publicId">{{ i18n.lang() === 'en' ? b.nameEn : b.nameAr }}</option>
-              }
-            </select>
-          </label>
+        <label class="mwc-field">
+          <span class="mwc-field__label">{{ 'manufacturingWorkCenterManagement.branchFilter' | translate }}</span>
+          <select class="app-filter-control" [value]="branchFilter()" (change)="onBranchFilterChange($any($event.target).value)">
+            <option value="">{{ 'manufacturingWorkCenterManagement.allBranches' | translate }}</option>
+            @for (b of branches(); track b.publicId) {
+              <option [value]="b.publicId">{{ i18n.lang() === 'en' ? b.nameEn : b.nameAr }}</option>
+            }
+          </select>
+        </label>
+        <div class="mwc-field">
+          <span class="mwc-field__label">{{ 'manufacturingWorkCenterManagement.includeInactive' | translate }}</span>
           <div class="app-toggle-row mwc-toggle">
-            <span class="app-toggle-row__label">{{ 'manufacturingWorkCenterManagement.includeInactive' | translate }}</span>
             <label class="app-switch">
               <input
                 type="checkbox"
@@ -82,12 +87,16 @@
               <span class="app-switch__track" aria-hidden="true"></span>
             </label>
           </div>
+        </div>
+        <div class="mwc-filters__action">
           <button type="button" class="mwc-icon-btn" [disabled]="loading()" (click)="refresh()">
             <span class="material-symbols-outlined" [class.mwc-spin]="loading()" translate="no">refresh</span>
           </button>
         </div>
       </div>
+    </div>
 
+    <section class="surface-card mwc-table-card" [class.mwc-table-card--busy]="loading()">
       <div class="mwc-table-scroll">
         <table class="mwc-table">
           <thead>

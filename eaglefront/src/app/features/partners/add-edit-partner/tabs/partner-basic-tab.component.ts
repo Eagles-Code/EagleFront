@@ -19,7 +19,7 @@ import {
   clearFormValidationReveal,
   revealFormValidationErrors,
 } from '../../../../core/forms/reveal-form-validation.util';
-import { arabicNameValidators, englishNameValidators } from '../../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../../core/forms/entity-name.validators';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { AccountChartRowDto } from '../../../../core/models/account.model';
@@ -101,8 +101,8 @@ export class PartnerBasicTabComponent {
 
   protected readonly form = this.fb.nonNullable.group({
     partnerType: [PartnerType.Customer as PartnerTypeValue],
-    nameAr: ['', arabicNameValidators()],
-    nameEn: ['', englishNameValidators()],
+    nameAr: ['', entityNameValidators()],
+    nameEn: ['', entityNameValidators()],
     countryPublicId: [''],
     ledgerAccountPublicId: [''],
     ledgerCurrencyPublicId: [''],

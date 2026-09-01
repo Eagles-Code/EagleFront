@@ -59,49 +59,52 @@
     </div>
 
     <div class="bm-toolbar surface-card">
-      <label class="bm-toolbar__search">
-        <span class="material-symbols-outlined bm-toolbar__search-icon" translate="no">search</span>
+      <div class="app-filter-bar">
+        <label class="bm-filter">
+          <span>{{ 'electronicWalletManagement.filterCurrency' | translate }}</span>
+          <select
+            [value]="currencyFilter()"
+            (change)="onCurrencyChange($any($event.target).value)"
+            [attr.aria-label]="'electronicWalletManagement.filterCurrency' | translate"
+          >
+            <option value="">{{ 'electronicWalletManagement.filterCurrencyAll' | translate }}</option>
+            @for (c of currencies(); track c.publicId) {
+              <option [value]="c.publicId">{{ i18n.lang() === 'en' ? c.nameEn : c.nameAr }} ({{ c.code }})</option>
+            }
+          </select>
+        </label>
+        <label class="bm-filter">
+          <span>{{ 'electronicWalletManagement.filterStatus' | translate }}</span>
+          <select
+            [value]="statusFilter()"
+            (change)="onStatusChange($any($event.target).value)"
+            [attr.aria-label]="'electronicWalletManagement.filterStatus' | translate"
+          >
+            <option value="all">{{ 'electronicWalletManagement.filterStatusAll' | translate }}</option>
+            <option value="active">{{ 'electronicWalletManagement.filterStatusActive' | translate }}</option>
+            <option value="inactive">{{ 'electronicWalletManagement.filterStatusInactive' | translate }}</option>
+          </select>
+        </label>
+      </div>
+      <label class="bm-search">
+        <span class="material-symbols-outlined" translate="no">search</span>
         <input
           type="search"
-          class="bm-toolbar__search-input"
           [value]="searchInput()"
           (input)="onSearchInput($any($event.target).value)"
           [attr.placeholder]="'electronicWalletManagement.searchPlaceholder' | translate"
           [attr.aria-label]="'electronicWalletManagement.searchPlaceholder' | translate"
         />
       </label>
-      <div class="bm-toolbar__filters">
-        <select
-          class="bm-select"
-          [value]="currencyFilter()"
-          (change)="onCurrencyChange($any($event.target).value)"
-          [attr.aria-label]="'electronicWalletManagement.filterCurrency' | translate"
-        >
-          <option value="">{{ 'electronicWalletManagement.filterCurrencyAll' | translate }}</option>
-          @for (c of currencies(); track c.publicId) {
-            <option [value]="c.publicId">{{ i18n.lang() === 'en' ? c.nameEn : c.nameAr }} ({{ c.code }})</option>
-          }
-        </select>
-        <select
-          class="bm-select"
-          [value]="statusFilter()"
-          (change)="onStatusChange($any($event.target).value)"
-          [attr.aria-label]="'electronicWalletManagement.filterStatus' | translate"
-        >
-          <option value="all">{{ 'electronicWalletManagement.filterStatusAll' | translate }}</option>
-          <option value="active">{{ 'electronicWalletManagement.filterStatusActive' | translate }}</option>
-          <option value="inactive">{{ 'electronicWalletManagement.filterStatusInactive' | translate }}</option>
-        </select>
-        <button
-          type="button"
-          class="bm-icon-btn"
-          [disabled]="loading()"
-          (click)="refresh()"
-          [attr.aria-label]="'electronicWalletManagement.refreshAria' | translate"
-        >
-          <span class="material-symbols-outlined" [class.bm-spin]="loading()" translate="no">refresh</span>
-        </button>
-      </div>
+      <button
+        type="button"
+        class="bm-icon-btn"
+        [disabled]="loading()"
+        (click)="refresh()"
+        [attr.aria-label]="'electronicWalletManagement.refreshAria' | translate"
+      >
+        <span class="material-symbols-outlined" [class.bm-spin]="loading()" translate="no">refresh</span>
+      </button>
     </div>
 
     <div class="surface-card bm-table-card" [class.bm-table-card--busy]="loading()">

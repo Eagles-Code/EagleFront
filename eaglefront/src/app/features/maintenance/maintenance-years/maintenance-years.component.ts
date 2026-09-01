@@ -1,4 +1,5 @@
 import { DecimalPipe } from '@angular/common';
+import { CurrencyAmountPipe } from '../../../core/currency';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, effect } from '@angular/core';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
@@ -22,7 +23,9 @@ import type { MaintenanceWorkOrderStatusValue } from '../../../core/maintenance/
 
 @Component({
   selector: 'app-maintenance-years',
-  imports: [TranslatePipe, DecimalPipe],
+  imports: [TranslatePipe, DecimalPipe,
+    CurrencyAmountPipe,
+  ],
   templateUrl: './maintenance-years.component.html',
   styleUrls: ['./maintenance-years.component.scss', '../work-orders/_maintenance-badges.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

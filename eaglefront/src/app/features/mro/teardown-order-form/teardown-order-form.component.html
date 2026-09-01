@@ -80,13 +80,17 @@
 
           @if (!readOnly() && productPickerOpen()) {
             <div class="mro-part-search">
-              <input
-                type="search"
-                [value]="productSearch()"
-                (input)="onProductSearchInput($any($event.target).value)"
-                (blur)="onProductSearchBlur()"
-                [placeholder]="'teardownOrderForm.partSearchPlaceholder' | translate"
-              />
+              <div class="app-filter-search-wrap">
+                <span class="material-symbols-outlined" translate="no">search</span>
+                <input
+                  type="search"
+                  class="app-filter-control"
+                  [value]="productSearch()"
+                  (input)="onProductSearchInput($any($event.target).value)"
+                  (blur)="onProductSearchBlur()"
+                  [placeholder]="'teardownOrderForm.partSearchPlaceholder' | translate"
+                />
+              </div>
               @if (filteredProductSuggestions().length > 0) {
                 <ul class="mro-suggest">
                   @for (p of filteredProductSuggestions(); track p.publicId) {

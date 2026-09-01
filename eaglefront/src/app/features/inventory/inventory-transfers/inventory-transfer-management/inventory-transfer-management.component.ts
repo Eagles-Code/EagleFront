@@ -1,3 +1,4 @@
+import { FormsModule } from '@angular/forms';
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import { AppPaginationNavComponent } from '../../../../core/ui/app-pagination-nav.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -43,11 +44,16 @@ import { resolveInventoryTransferError } from '../inventory-transfer-error.util'
 import type { WarehouseLookupItem } from '../../../../core/models/warehouse.model';
 import { WarehousesService } from '../../../../core/warehouses/warehouses.service';
 import type { InventoryTransfersSummaryQuery } from '../../../../core/inventory/inventory-transfer.model';
+import { dateRangeToUtc, normalizeFilterDateRange } from '../../../../core/ui/management-summary.util';
+import { AppDateInputComponent } from '../../../../core/forms/inputs/app-date-input.component';
 
 @Component({
   selector: 'app-inventory-transfer-management',
-  imports: [NgClass, TranslatePipe, PrintExportToolbarComponent,
+  imports: [
+    FormsModule,
+    NgClass, TranslatePipe, PrintExportToolbarComponent,
     AppPaginationNavComponent,
+    AppDateInputComponent,
   ],
   templateUrl: './inventory-transfer-management.component.html',
   styleUrl: './inventory-transfer-management.component.scss',
@@ -86,6 +92,10 @@ export class InventoryTransferManagementComponent extends BaseReportComponent {
   protected readonly draftStatus = signal<string>('');
   protected readonly appliedWarehouseId = signal('');
   protected readonly appliedStatus = signal<InventoryTransferFulfillmentStatusValue | null>(null);
+  protected readonly draftFromDate = signal('');
+  protected readonly draftToDate = signal('');
+  protected readonly appliedFromDate = signal('');
+  protected readonly appliedToDate = signal('');
 
   protected readonly pageSlice = computed(() => {
     const total = this.totalCount();
@@ -123,12 +133,15 @@ export class InventoryTransferManagementComponent extends BaseReportComponent {
             return EMPTY;
           }
           this.loading.set(true);
+          const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
           return this.transfersApi
             .listPaged({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,
               warehousePublicId: this.appliedWarehouseId() || null,
               status: this.appliedStatus(),
+              fromUtc: fromUtc ?? undefined,
+              toUtc: toUtc ?? undefined,
             })
             .pipe(finalize(() => this.loading.set(false)));
         }),
@@ -186,10 +199,25 @@ export class InventoryTransferManagementComponent extends BaseReportComponent {
     return inventoryTransferFulfillmentStatusBadgeClass(status);
   }
 
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
   protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
     const s = this.draftStatus();
     this.appliedWarehouseId.set(this.draftWarehouseId());
     this.appliedStatus.set(s ? (Number(s) as InventoryTransferFulfillmentStatusValue) : null);
+    this.appliedFromDate.set(this.draftFromDate());
+    this.appliedToDate.set(this.draftToDate());
     this.pageIndex.set(0);
     this.requestLoad();
   }
@@ -309,9 +337,12 @@ export class InventoryTransferManagementComponent extends BaseReportComponent {
   }
 
   private buildSummaryQuery(): InventoryTransfersSummaryQuery {
+    const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
     return {
       warehousePublicId: this.appliedWarehouseId() || null,
       status: this.appliedStatus(),
+      fromUtc: fromUtc ?? undefined,
+      toUtc: toUtc ?? undefined,
     };
   }
 

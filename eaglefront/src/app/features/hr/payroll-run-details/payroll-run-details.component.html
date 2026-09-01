@@ -78,7 +78,7 @@
         <form class="surface-card prm-form" [formGroup]="draftForm" (ngSubmit)="saveDraft()">
           <label class="prm-field">
             <span class="prm-field__label">{{ 'payrollForm.periodStart' | translate }}</span>
-            <input type="date" class="prm-input" formControlName="periodStart" />
+            <app-date-input class="prm-input" formControlName="periodStart" />
             <app-form-field-footer
               [forceShow]="showFieldErrors()"
               [control]="draftForm.controls.periodStart"
@@ -88,7 +88,7 @@
           </label>
           <label class="prm-field">
             <span class="prm-field__label">{{ 'payrollForm.periodEnd' | translate }}</span>
-            <input type="date" class="prm-input" formControlName="periodEnd" />
+            <app-date-input class="prm-input" formControlName="periodEnd" [min]="periodStartValue()" />
             <app-form-field-footer
               [forceShow]="showFieldErrors()"
               [control]="draftForm.controls.periodEnd"

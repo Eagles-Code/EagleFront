@@ -15,6 +15,7 @@ import { catchError, concatMap, finalize, forkJoin, from, last, map, of } from '
 import { CostCentersService } from '../../../core/accounting/cost-centers.service';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
+import { AppDateInputComponent } from '../../../core/forms';
 import { FormFieldComponent } from '../../../core/forms/form-field.component';
 import type {
   AssetTransferHistoryItemDto,
@@ -46,7 +47,9 @@ interface TransferDraftState {
 
 @Component({
   selector: 'app-transfer-asset',
-  imports: [TranslatePipe, ReactiveFormsModule, FormFieldComponent, RouterLink],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldComponent, RouterLink,
+    AppDateInputComponent,
+  ],
   templateUrl: './transfer-asset.component.html',
   styleUrl: './transfer-asset.component.scss',
 })

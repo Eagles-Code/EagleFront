@@ -10,12 +10,14 @@
   color: var(--color-on-surface-variant);
 }
 
-.mbcs-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-sm);
-  min-width: min(100%, 20rem);
+.mbcs-filters {
+  padding: var(--space-lg);
+  margin-bottom: var(--space-lg);
+  overflow: visible;
+}
+
+.mbcs-filters__grid {
+  // layout: styles/_filter-toolbar.scss
 }
 
 .mbcs-field {

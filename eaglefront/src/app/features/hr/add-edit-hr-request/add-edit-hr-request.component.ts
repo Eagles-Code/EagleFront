@@ -13,13 +13,15 @@ import { HrRequestsService } from '../../../core/hr/hr-requests.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import type { EmployeeLookupItemDto } from '../../../core/models/employee.model';
 import { HR_REQUEST_TYPE, type HrRequestPayload, type HrRequestType } from '../../../core/models/hr-request.model';
+import { FormsModule } from '@angular/forms';
+import { AppDateInputComponent } from '../../../core/forms';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { RouterLink } from '@angular/router';
 import { hrRequestTypeLabel, resolveHrRequestError } from '../hr-request.util';
 
 @Component({
   selector: 'app-add-edit-hr-request',
-  imports: [TranslatePipe, RouterLink],
+  imports: [TranslatePipe, RouterLink, FormsModule, AppDateInputComponent],
   templateUrl: './add-edit-hr-request.component.html',
   styleUrls: ['./add-edit-hr-request.component.scss'],
   host: { class: 'hr-theme--enterprise' },
@@ -50,7 +52,8 @@ export class AddEditHrRequestComponent {
   protected readonly employees = signal<EmployeeLookupItemDto[]>([]);
   protected readonly loading = signal(true);
   protected readonly submitting = signal(false);
-  protected readonly savingDraft = signal(false);  protected readonly validationHint = signal<string | null>(null);
+  protected readonly savingDraft = signal(false);
+  protected readonly validationHint = signal<string | null>(null);
   protected readonly touched = signal(false);
   protected readonly editPublicId = signal<string | null>(null);
 
@@ -227,7 +230,8 @@ export class AddEditHrRequestComponent {
       this.savingDraft.set(true);
     } else {
       this.submitting.set(true);
-    }    this.api
+    }
+    this.api
       .create({
         requestType: this.requestType(),
         employeePublicId: this.employeePublicId(),

@@ -17,7 +17,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { revealFormValidationErrors } from '../../../core/forms/reveal-form-validation.util';
-import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../core/forms/entity-name.validators';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { AccountChartRowDto, AccountLookupDto } from '../../../core/models/account.model';
@@ -77,8 +77,8 @@ export class AddEditExpenseCategoryComponent {
 
   protected readonly form = this.fb.nonNullable.group({
     code: [{ value: '', disabled: true }],
-    nameAr: ['', arabicNameValidators()],
-    nameEn: ['', englishNameValidators()],
+    nameAr: ['', entityNameValidators()],
+    nameEn: ['', entityNameValidators()],
     defaultExpenseAccountPublicId: ['', [Validators.required]],
     isActive: [true],
   });

@@ -26,8 +26,7 @@
         <app-form-field-footer
           [forceShow]="showFieldErrors()"
           [control]="form.controls.personalMobile"
-          [maxLength]="20"
-          [errorKeys]="{ maxlength: 'forms.validation.maxLength' }"
+          [errorKeys]="phoneFieldErrorKeys"
         />
       </label>
       <label class="ect-field">
@@ -92,8 +91,7 @@
         <app-form-field-footer
           [forceShow]="showFieldErrors()"
           [control]="form.controls.emergencyPhone"
-          [maxLength]="20"
-          [errorKeys]="{ maxlength: 'forms.validation.maxLength' }"
+          [errorKeys]="phoneFieldErrorKeys"
         />
       </label>
     </div>

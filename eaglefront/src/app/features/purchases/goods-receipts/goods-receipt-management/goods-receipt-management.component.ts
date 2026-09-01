@@ -4,6 +4,8 @@ import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util'
 import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, effect } from '@angular/core';
+import { DecimalFormatPipe } from '../../../../core/currency';
+import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Subject, catchError, finalize, of, switchMap } from 'rxjs';
@@ -17,11 +19,18 @@ import {
   authHasGoodsReceiptViewPermission,
 } from '../../../../core/purchases/goods-receipt-permissions';
 import { GoodsReceiptsService } from '../../../../core/purchases/goods-receipts.service';
+import { dateRangeToUtc, normalizeFilterDateRange } from '../../../../core/ui/management-summary.util';
+import { AppDateInputComponent } from '../../../../core/forms/inputs/app-date-input.component';
 
 @Component({
   selector: 'app-goods-receipt-management',
-  imports: [TranslatePipe, DecimalPipe,
+  imports: [
+    FormsModule,
+    TranslatePipe, DecimalPipe,
     AppPaginationNavComponent,
+    AppDateInputComponent,
+  
+    DecimalFormatPipe,
   ],
   templateUrl: './goods-receipt-management.component.html',
   styleUrl: './goods-receipt-management.component.scss',
@@ -37,11 +46,16 @@ export class GoodsReceiptManagementComponent {
   protected readonly i18n = inject(I18nService);
   protected readonly DocumentStatus = DocumentStatus;
 
-  protected readonly loading = signal(false);  protected readonly rows = signal<GoodsReceiptListItemDto[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly rows = signal<GoodsReceiptListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = 10;
   private readonly reload$ = new Subject<void>();
+  protected readonly draftFromDate = signal('');
+  protected readonly draftToDate = signal('');
+  protected readonly appliedFromDate = signal('');
+  protected readonly appliedToDate = signal('');
 
   protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.totalCount() / this.pageSize)));
 
@@ -65,7 +79,16 @@ export class GoodsReceiptManagementComponent {
     this.reload$
       .pipe(
         switchMap(() => {
-          this.loading.set(true);          return this.api.listPaged(this.pageIndex() + 1, this.pageSize).pipe(
+          this.loading.set(true);
+          const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
+          return this.api
+            .listPaged({
+              pageNumber: this.pageIndex() + 1,
+              pageSize: this.pageSize,
+              fromUtc,
+              toUtc,
+            })
+            .pipe(
             catchError(() => {
               this.error.set(this.i18n.translate('goodsReceiptManagement.loadError'));
               return of({ items: [], pageNumber: 1, pageSize: this.pageSize, totalCount: 0, totalPages: 0 });
@@ -116,6 +139,26 @@ export class GoodsReceiptManagementComponent {
 
   protected goPage(p: number): void {
     this.pageIndex.set(Math.max(0, p - 1));
+    this.reload$.next();
+  }
+
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
+  protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
+    this.appliedFromDate.set(this.draftFromDate());
+    this.appliedToDate.set(this.draftToDate());
+    this.pageIndex.set(0);
     this.reload$.next();
   }
 

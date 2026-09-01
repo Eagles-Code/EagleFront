@@ -120,11 +120,6 @@
 .mro-part-search {
   position: relative;
   margin-bottom: var(--space-md);
-
-  input {
-    @include mro.mro-control;
-    width: 100%;
-  }
 }
 
 .mro-suggest {

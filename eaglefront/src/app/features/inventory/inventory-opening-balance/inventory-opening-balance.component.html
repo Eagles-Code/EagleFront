@@ -110,11 +110,9 @@
 
             <label class="iob-field">
               <span class="iob-field__label">{{ 'inventoryOpeningBalance.fieldDate' | translate }}</span>
-              <input
-                type="date"
-                class="iob-select"
-                [value]="movementDate()"
-                (change)="onMovementDateChange($any($event.target).value)"
+              <app-date-input
+                [ngModel]="movementDate()"
+                (ngModelChange)="onMovementDateChange($event)"
               />
             </label>
 
@@ -237,20 +235,17 @@
                   <div class="iob-form-grid iob-form-grid--batch-dates">
                     <label class="iob-field">
                       <span class="iob-field__label">{{ 'inventoryOpeningBalance.fieldProductionDate' | translate }}</span>
-                      <input
-                        type="date"
-                        class="iob-select"
-                        [value]="batchProductionDate()"
-                        (change)="onBatchProductionDateChange($any($event.target).value)"
+                      <app-date-input
+                        [ngModel]="batchProductionDate()"
+                        (ngModelChange)="onBatchProductionDateChange($event)"
                       />
                     </label>
                     <label class="iob-field">
                       <span class="iob-field__label">{{ 'inventoryOpeningBalance.fieldExpiryDate' | translate }}</span>
-                      <input
-                        type="date"
-                        class="iob-select"
-                        [value]="batchExpiryDate()"
-                        (change)="onBatchExpiryDateChange($any($event.target).value)"
+                      <app-date-input
+                        [min]="batchProductionDate()"
+                        [ngModel]="batchExpiryDate()"
+                        (ngModelChange)="onBatchExpiryDateChange($event)"
                       />
                     </label>
                   </div>
@@ -280,6 +275,11 @@
                   />
                 </div>
                 <p class="iob-field-hint">{{ 'inventoryOpeningBalance.serialQtyLockedHint' | translate }}</p>
+                <app-serial-verify-panel
+                  [messageKey]="serialLookupKey()"
+                  [messageParams]="serialLookupParams()"
+                  [variant]="serialLookupVariant()"
+                />
                 <p class="iob-field-hint">{{ 'inventoryOpeningBalance.serialPasteHint' | translate }}</p>
               </label>
 

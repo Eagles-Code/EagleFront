@@ -8,13 +8,17 @@
       <form class="mro-search-form" [formGroup]="form" (ngSubmit)="search()">
         <label class="mro-product-search">
           <span>{{ 'serialGenealogy.product' | translate }} *</span>
-          <input
-            type="search"
-            [value]="productSearch()"
-            (input)="onProductSearchInput($any($event.target).value)"
-            (blur)="onProductSearchBlur()"
-            [placeholder]="'serialGenealogy.productPlaceholder' | translate"
-          />
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined" translate="no">search</span>
+            <input
+              type="search"
+              class="app-filter-control"
+              [value]="productSearch()"
+              (input)="onProductSearchInput($any($event.target).value)"
+              (blur)="onProductSearchBlur()"
+              [placeholder]="'serialGenealogy.productPlaceholder' | translate"
+            />
+          </div>
           @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
             <ul class="mro-suggest">
               @for (p of filteredProductSuggestions(); track p.publicId) {

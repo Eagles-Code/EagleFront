@@ -8,13 +8,6 @@
         <p class="lum-dash-hero__sub">{{ 'manufacturingProductionPerformanceDashboard.subtitle' | translate }}</p>
       </div>
       <div class="lum-dash-hero__actions">
-        <div class="mpd-periods" role="tablist">
-          @for (period of periods; track period) {
-            <button type="button" class="mpd-period" [class.mpd-period--active]="activePeriod() === period" (click)="setPeriod(period)">
-              {{ periodLabel(period) }}
-            </button>
-          }
-        </div>
         @if (hasExportPermission()) {
           <button type="button" class="lum-dash-btn lum-dash-btn--ghost" [disabled]="loading() || !dashboard()" (click)="exportReport()">
             {{ 'manufacturingProductionPerformanceDashboard.exportReport' | translate }}
@@ -25,6 +18,20 @@
         </button>
       </div>
     </header>
+    <section class="surface-card mpd-filters">
+      <div class="mpd-filters__grid">
+        <label class="mpd-field">
+          <span class="mpd-field__label">{{ 'manufacturingVarianceReport.filterPeriodLabel' | translate }}</span>
+          <div class="mpd-periods" role="tablist">
+            @for (period of periods; track period) {
+              <button type="button" class="mpd-period" [class.mpd-period--active]="activePeriod() === period" (click)="setPeriod(period)">
+                {{ periodLabel(period) }}
+              </button>
+            }
+          </div>
+        </label>
+      </div>
+    </section>
     @if (loading() && !dashboard()) {
       <p class="lum-loading">{{ 'manufacturingProductionPerformanceDashboard.loading' | translate }}</p>
     } @else if (dashboard(); as d) {
@@ -109,19 +116,6 @@
         <p class="mpd-masthead__subtitle">{{ 'manufacturingProductionPerformanceDashboard.subtitle' | translate }}</p>
       </div>
       <div class="mpd-masthead__actions mpo-masthead__actions">
-        <div class="mpd-periods" role="tablist">
-          @for (period of periods; track period) {
-            <button
-              type="button"
-              class="mpd-period"
-              [class.mpd-period--active]="activePeriod() === period"
-              (click)="setPeriod(period)"
-            >
-              <span class="material-symbols-outlined" translate="no">calendar_month</span>
-              {{ periodLabel(period) }}
-            </button>
-          }
-        </div>
         @if (hasExportPermission()) {
           <button type="button" class="mpd-btn mpd-btn--primary mpo-btn mpo-btn--primary" [disabled]="loading() || !dashboard()" (click)="exportReport()">
             <span class="material-symbols-outlined" translate="no">download</span>
@@ -133,6 +127,26 @@
         </button>
       </div>
     </header>
+    <section class="surface-card mpd-filters">
+      <div class="mpd-filters__grid">
+        <label class="mpd-field">
+          <span class="mpd-field__label">{{ 'manufacturingVarianceReport.filterPeriodLabel' | translate }}</span>
+          <div class="mpd-periods" role="tablist">
+            @for (period of periods; track period) {
+              <button
+                type="button"
+                class="mpd-period"
+                [class.mpd-period--active]="activePeriod() === period"
+                (click)="setPeriod(period)"
+              >
+                <span class="material-symbols-outlined" translate="no">calendar_month</span>
+                {{ periodLabel(period) }}
+              </button>
+            }
+          </div>
+        </label>
+      </div>
+    </section>
     @if (loading() && !dashboard()) {
       <p class="mpd-loading">{{ 'manufacturingProductionPerformanceDashboard.loading' | translate }}</p>
     } @else if (dashboard(); as d) {

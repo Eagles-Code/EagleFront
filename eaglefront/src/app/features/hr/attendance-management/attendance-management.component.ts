@@ -43,6 +43,8 @@ import type { JobTitleLookupItemDto } from '../../../core/models/job-title.model
 import type { LeaveRequestListItemDto } from '../../../core/models/leave-request.model';
 import { normalizeDateOnlyField } from '../../../core/hr/attendance-dto-normalize';
 import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
+import { FormsModule } from '@angular/forms';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 import {
   attendanceEmployeeName,
   attendanceInitials,
@@ -58,7 +60,7 @@ import {
 
 @Component({
   selector: 'app-attendance-management',
-  imports: [TranslatePipe, RouterLink, PrintExportToolbarComponent,
+  imports: [TranslatePipe, RouterLink, FormsModule, AppDateInputComponent, PrintExportToolbarComponent,
     AppPaginationNavComponent,
   ],
   templateUrl: './attendance-management.component.html',

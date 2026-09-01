@@ -10,7 +10,6 @@ import {
   normalizeMaintenanceWorkOrderTeardownLog,
   normalizeOpenBySerial,
   normalizePagedMaintenanceWorkOrders,
-  normalizeSerialTimeline,
   parseMaintenanceWorkOrderStatus,
 } from './maintenance-work-order-dto-normalize';
 
@@ -83,7 +82,6 @@ import type {
   MaintenanceWorkOrdersListQuery,
   OpenMaintenanceWorkOrderBySerialDto,
   PatchMaintenanceWorkOrderTeardownLogLinePayload,
-  SerialInventoryTimelineItemDto,
   MaintenanceWorkOrdersSummaryQuery,
 } from './maintenance-work-order.model';
 
@@ -102,6 +100,8 @@ export class MaintenanceWorkOrdersService {
     if (query.customerPartnerPublicId) params = params.set('CustomerPartnerPublicId', query.customerPartnerPublicId);
     if (query.status != null) params = params.set('Status', String(query.status));
     if (query.serialNo?.trim()) params = params.set('SerialNo', query.serialNo.trim());
+    if (query.fromUtc?.trim()) params = params.set('FromUtc', query.fromUtc.trim());
+    if (query.toUtc?.trim()) params = params.set('ToUtc', query.toUtc.trim());
     return this.http.get<ApiResponse<unknown>>(this.base, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizePagedMaintenanceWorkOrders(raw)),
@@ -118,6 +118,8 @@ export class MaintenanceWorkOrdersService {
         CustomerPartnerPublicId: query.customerPartnerPublicId?.trim(),
         Status: query.status,
         SerialNo: query.serialNo?.trim(),
+        FromUtc: query.fromUtc?.trim(),
+        ToUtc: query.toUtc?.trim(),
       });
     }
     return this.http.get<ApiResponse<unknown>>(`${this.base}/summary`, { params }).pipe(
@@ -172,13 +174,6 @@ export class MaintenanceWorkOrdersService {
     return this.http
       .get<ApiResponse<unknown>>(`${this.base}/open-by-serial`, { params })
       .pipe(map(unwrapApiResponse), map((raw) => normalizeOpenBySerial(raw)));
-  }
-
-  getSerialTimeline(productPublicId: string, serialNo: string): Observable<SerialInventoryTimelineItemDto[]> {
-    const params = new HttpParams().set('ProductPublicId', productPublicId).set('SerialNo', serialNo);
-    return this.http
-      .get<ApiResponse<unknown>>('inventory/serials/timeline', { params })
-      .pipe(map(unwrapApiResponse), map((raw) => normalizeSerialTimeline(raw)));
   }
 
   create(payload: CreateMaintenanceWorkOrderPayload): Observable<string> {
@@ -358,6 +353,8 @@ export class MaintenanceWorkOrdersService {
     if (query.search?.trim()) params = params.set('Search', query.search.trim());
     if (query.branchPublicId) params = params.set('BranchPublicId', query.branchPublicId);
     if (query.status != null) params = params.set('Status', String(query.status));
+    if (query.fromUtc?.trim()) params = params.set('FromUtc', query.fromUtc.trim());
+    if (query.toUtc?.trim()) params = params.set('ToUtc', query.toUtc.trim());
     return this.http.get(`${this.base}/export`, { params, responseType: 'blob' });
   }
 

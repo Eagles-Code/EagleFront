@@ -84,6 +84,12 @@ export class InventoryBatchesService {
     if (query.includeInactive !== undefined) {
       params = params.set('IncludeInactive', String(query.includeInactive));
     }
+    if (query.expiryFromUtc?.trim()) {
+      params = params.set('ExpiryFromUtc', query.expiryFromUtc.trim());
+    }
+    if (query.expiryToUtc?.trim()) {
+      params = params.set('ExpiryToUtc', query.expiryToUtc.trim());
+    }
     return this.http.get<ApiResponse<unknown>>('inventory/batches', { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizePagedInventoryBatchResult(raw)),

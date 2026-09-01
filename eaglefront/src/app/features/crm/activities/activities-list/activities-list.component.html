@@ -1,4 +1,5 @@
-<div class="bm-page">    @if (hasViewPermission()) {
+<div class="bm-page">
+    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div>
         <p class="bm-masthead__breadcrumb">{{ 'crm.activities.breadcrumb' | translate }}</p>
@@ -14,11 +15,11 @@
         <a routerLink="../calendar" class="bm-btn bm-btn--secondary">{{ 'crm.activities.calendarView' | translate }}</a>
       </div>
     </header>
-    <section class="surface-card bm-table-card" [class.bm-table-card--busy]="loading()">
-      <div class="bm-toolbar">
-        <label class="bm-filter">
-          <span>{{ 'crm.activities.filterType' | translate }}</span>
-          <select [value]="typeFilter()" (change)="typeFilter.set($any($event.target).value); onFilterChange()">
+    <div class="surface-card crm-filters">
+      <div class="crm-filters__grid">
+        <label class="crm-field">
+          <span class="crm-field__label">{{ 'crm.activities.filterType' | translate }}</span>
+          <select class="app-filter-control" [value]="typeFilter()" (change)="typeFilter.set($any($event.target).value); onFilterChange()">
             <option value="all">{{ 'crm.leads.filterAll' | translate }}</option>
             <option [value]="CrmActivityType.Call">{{ 'crm.activityType.call' | translate }}</option>
             <option [value]="CrmActivityType.Meeting">{{ 'crm.activityType.meeting' | translate }}</option>
@@ -28,16 +29,30 @@
             <option [value]="CrmActivityType.Reminder">{{ 'crm.activityType.reminder' | translate }}</option>
           </select>
         </label>
-        <label class="bm-filter">
-          <span>{{ 'crm.activities.filterStatus' | translate }}</span>
-          <select [value]="completedFilter()" (change)="completedFilter.set($any($event.target).value); onFilterChange()">
+        <label class="crm-field">
+          <span class="crm-field__label">{{ 'crm.activities.filterStatus' | translate }}</span>
+          <select class="app-filter-control" [value]="completedFilter()" (change)="completedFilter.set($any($event.target).value); onFilterChange()">
             <option value="all">{{ 'crm.leads.filterAll' | translate }}</option>
             <option value="open">{{ 'crm.activities.statusOpen' | translate }}</option>
             <option value="done">{{ 'crm.activities.statusDone' | translate }}</option>
           </select>
         </label>
+        <label class="crm-field">
+          <span class="crm-field__label">{{ 'crm.activities.dateFrom' | translate }}</span>
+          <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" />
+        </label>
+        <label class="crm-field">
+          <span class="crm-field__label">{{ 'crm.activities.dateTo' | translate }}</span>
+          <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" />
+        </label>
+        <div class="crm-filters__action">
+          <button type="button" class="bm-btn bm-btn--secondary" (click)="applyFilters()">
+            {{ 'crm.activities.applyFilters' | translate }}
+          </button>
+        </div>
       </div>
-
+    </div>
+    <section class="surface-card bm-table-card" [class.bm-table-card--busy]="loading()">
       <div class="bm-table-scroll">
         <table class="bm-table">
           <thead>

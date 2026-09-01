@@ -1,4 +1,5 @@
-<div class="rep-page" [attr.data-locale]="lang()">    @if (hasViewPermission()) {
+<div class="rep-page" [attr.data-locale]="lang()">
+    @if (hasViewPermission()) {
     <header class="rep-masthead">
       <div>
         <p><a class="rep-link" [routerLink]="hubPath">{{ 'reportsCommon.backToHub' | translate }}</a></p>
@@ -11,11 +12,11 @@
       <div class="rep-filters__grid">
         <label class="rep-field">
           <span class="rep-field__label">{{ 'budgetSummaryReport.asOf' | translate }}</span>
-          <input type="date" class="rep-field__control" [ngModel]="filterAsOf()" (ngModelChange)="filterAsOf.set($event)" />
+          <app-date-input class="app-filter-control" [ngModel]="filterAsOf()" (ngModelChange)="filterAsOf.set($event)" />
         </label>
         <label class="rep-field">
           <span class="rep-field__label">{{ 'reportsHub.costCenter' | translate }}</span>
-          <select class="rep-field__control" [ngModel]="filterCostCenterId()" (ngModelChange)="filterCostCenterId.set($event)">
+          <select class="app-filter-control" [ngModel]="filterCostCenterId()" (ngModelChange)="filterCostCenterId.set($event)">
             <option value="">{{ 'reportsHub.costCenterAll' | translate }}</option>
             @for (cc of costCenters(); track cc.publicId) {
               <option [value]="cc.publicId">{{ cc.code }} — {{ lang() === 'ar' ? cc.nameAr : cc.nameEn }}</option>

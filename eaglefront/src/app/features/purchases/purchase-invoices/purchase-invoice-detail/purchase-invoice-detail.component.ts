@@ -1,4 +1,7 @@
 import {createToastErrorSignal, createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
+import { CurrencyAmountOnlyPipe } from '../../../../core/currency';
+import { DecimalFormatPipe } from '../../../../core/currency';
+import { CurrencyAmountPipe } from '../../../../core/currency';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { HttpClient } from '@angular/common/http';
@@ -53,7 +56,13 @@ import {
 
 @Component({
   selector: 'app-purchase-invoice-detail',
-  imports: [RouterLink, TranslatePipe, DecimalPipe, PurchaseInvoicePostModalComponent, DocumentAttachmentsSectionComponent],
+  imports: [RouterLink, TranslatePipe, DecimalPipe, PurchaseInvoicePostModalComponent, DocumentAttachmentsSectionComponent,
+    CurrencyAmountPipe,
+  
+    DecimalFormatPipe,
+  
+    CurrencyAmountOnlyPipe,
+  ],
   templateUrl: './purchase-invoice-detail.component.html',
   styleUrl: './purchase-invoice-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

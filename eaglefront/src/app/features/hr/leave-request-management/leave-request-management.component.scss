@@ -141,8 +141,8 @@
     font-size: 12px;
   }
 
-  select,
-  input {
+  select:not(.app-filter-control),
+  input:not(.app-filter-control) {
     min-height: 2.75rem;
     border: 1px solid #d3dae4;
     border-radius: 0.35rem;

@@ -1,4 +1,5 @@
-<div class="bm-page">    @if (hasViewPermission()) {
+<div class="bm-page">
+    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div class="bm-masthead__intro">
         <h1 class="bm-masthead__title">{{ 'chequeManagement.receivableTitle' | translate }}</h1>
@@ -19,7 +20,13 @@
     </div>
 
     <div class="bm-toolbar surface-card">
-      <div class="bm-toolbar__filters">
+      <div class="app-filter-bar">
+        <span class="bm-toolbar__filter-label">{{ 'chequeManagement.filterBy' | translate }}</span>
+        <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" [attr.aria-label]="'chequeManagement.dateFrom' | translate" />
+        <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" [attr.aria-label]="'chequeManagement.dateTo' | translate" />
+        <button type="button" class="bm-btn bm-btn--outline bm-btn--sm" (click)="applyFilters()">
+          {{ 'chequeManagement.applyFilters' | translate }}
+        </button>
         <button
           type="button"
           class="bm-icon-btn"
@@ -126,7 +133,7 @@
           </label>
           <label class="chq-field">
             <span class="chq-field__label">{{ 'chequeManagement.settlementDate' | translate }}</span>
-            <input type="date" formControlName="settlementDate" />
+            <app-date-input formControlName="settlementDate" />
           </label>
           <footer class="chq-footer">
             <button type="button" class="bm-btn bm-btn--ghost" (click)="closeModal()">

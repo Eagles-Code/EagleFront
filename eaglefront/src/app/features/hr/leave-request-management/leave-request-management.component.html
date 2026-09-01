@@ -39,7 +39,7 @@
     <section class="surface-card lrm-filters">
       <label>
         <span>{{ 'leaveRequests.filterStatus' | translate }}</span>
-        <select [value]="statusFilter()" (change)="onStatusChange($any($event.target).value)">
+        <select class="app-filter-control" [value]="statusFilter()" (change)="onStatusChange($any($event.target).value)">
           <option value="">{{ 'leaveRequests.filterAll' | translate }}</option>
           <option value="1">{{ 'leaveRequests.statusPending' | translate }}</option>
           <option value="2">{{ 'leaveRequests.statusApproved' | translate }}</option>
@@ -49,7 +49,7 @@
       </label>
       <label>
         <span>{{ 'leaveRequests.filterLeaveType' | translate }}</span>
-        <select [value]="leaveTypeFilter()" (change)="onLeaveTypeChange($any($event.target).value)">
+        <select class="app-filter-control" [value]="leaveTypeFilter()" (change)="onLeaveTypeChange($any($event.target).value)">
           <option value="">{{ 'leaveRequests.filterAllTypes' | translate }}</option>
           @for (lt of leaveTypes(); track lt.publicId) {
             <option [value]="lt.publicId">{{ i18n.lang() === 'en' ? lt.nameEn : lt.nameAr }}</option>
@@ -58,11 +58,11 @@
       </label>
       <label>
         <span>{{ 'leaveRequests.fromDate' | translate }}</span>
-        <input type="date" [value]="fromDate()" (input)="onDateChange('from', $any($event.target).value)" />
+        <app-date-input class="app-filter-control" [ngModel]="fromDate()" (ngModelChange)="onDateChange('from', $event)" />
       </label>
       <label>
         <span>{{ 'leaveRequests.toDate' | translate }}</span>
-        <input type="date" [value]="toDate()" (input)="onDateChange('to', $any($event.target).value)" />
+        <app-date-input class="app-filter-control" [min]="fromDate()" [ngModel]="toDate()" (ngModelChange)="onDateChange('to', $event)" />
       </label>
       <div class="lrm-filters__actions">
         <button type="button" class="lrm-btn lrm-btn--secondary" [disabled]="loading()" (click)="applyFilters()">

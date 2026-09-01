@@ -1,0 +1,209 @@
+// Maintenance inventory list pages — decoupled from serial management styles.
+
+.minv-page {
+  max-width: 75rem;
+  margin-inline: auto;
+  padding-block-end: var(--space-xl);
+}
+
+.minv-masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.minv-masthead__title {
+  margin: 0 0 var(--space-xs);
+  font: var(--font-headline-md);
+  color: var(--color-primary);
+}
+
+.minv-masthead__breadcrumb,
+.minv-masthead__description {
+  margin: 0;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.minv-masthead__description {
+  margin-top: var(--space-xs);
+  font: var(--font-body-md);
+}
+
+.minv-kpi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.minv-kpi-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+}
+
+.minv-kpi-card__icon {
+  flex-shrink: 0;
+  width: 3rem;
+  height: 3rem;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+
+  &--primary {
+    background: var(--color-primary-fixed);
+    color: var(--color-primary);
+  }
+
+  &--transit {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  &--warn {
+    background: var(--color-error-container);
+    color: var(--color-error);
+  }
+}
+
+.minv-kpi-card__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.minv-kpi-card__label {
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.minv-kpi-card__value {
+  font: var(--font-headline-sm);
+  color: var(--color-primary);
+}
+
+.minv-filters {
+  // shared: styles/features/_inventory-filter-panel.scss
+}
+
+.minv-filters__grid {
+  // layout: styles/_filter-toolbar.scss
+}
+
+.minv-field--checkbox {
+  flex-direction: row !important;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.minv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 2.75rem;
+  padding-inline: var(--space-md);
+  border-radius: var(--radius-md);
+  font: var(--font-label-bold);
+  cursor: pointer;
+  border: none;
+  text-decoration: none;
+
+  &--primary {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  &--ghost {
+    background: transparent;
+    color: var(--color-primary);
+    border: 1px solid var(--color-outline-variant);
+  }
+
+  &--sm {
+    min-height: 2rem;
+    padding-inline: var(--space-sm);
+    font: var(--font-label-sm);
+  }
+}
+
+.minv-table-wrap {
+  overflow: visible;
+}
+
+.minv-table-scroll {
+  overflow-x: auto;
+}
+
+.minv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--font-body-md);
+
+  th {
+    padding: var(--space-md) var(--space-lg);
+    text-align: start;
+    font: var(--font-label-bold);
+    color: var(--color-primary);
+    background: var(--color-surface-container-low);
+    border-bottom: 1px solid var(--color-outline-variant);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: var(--space-md) var(--space-lg);
+    border-bottom: 1px solid var(--color-outline-variant);
+    vertical-align: middle;
+  }
+}
+
+.minv-empty {
+  padding: var(--space-xl);
+  text-align: center;
+  color: var(--color-on-surface-variant);
+}
+
+.minv-status {
+  display: inline-block;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font: var(--font-label-md);
+  font-size: 0.75rem;
+
+  &--transit {
+    background: #fef3c7;
+    color: #92400e;
+  }
+}
+
+.minv-link-btn {
+  border: none;
+  background: transparent;
+  color: var(--color-primary);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.minv-detail-row td {
+  background: var(--color-surface-container-low);
+}
+
+.minv-subtable {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--font-body-sm);
+
+  th,
+  td {
+    padding: var(--space-sm) var(--space-md);
+    border-bottom: 1px solid var(--color-outline-variant);
+  }
+}

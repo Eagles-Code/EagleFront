@@ -95,13 +95,16 @@
           </div>
           <label class="am-field am-field--search">
             <span class="am-field__label">{{ 'attendanceImport.filterEmployee' | translate }}</span>
-            <input
-              type="search"
-              class="am-select"
-              [value]="filterEmployeeSearch()"
-              (input)="filterEmployeeSearch.set($any($event.target).value)"
-              [placeholder]="'attendanceImport.filterEmployeePlaceholder' | translate"
-            />
+            <div class="app-filter-search-wrap">
+              <span class="material-symbols-outlined" translate="no">search</span>
+              <input
+                type="search"
+                class="app-filter-control"
+                [value]="filterEmployeeSearch()"
+                (input)="filterEmployeeSearch.set($any($event.target).value)"
+                [placeholder]="'attendanceImport.filterEmployeePlaceholder' | translate"
+              />
+            </div>
           </label>
         </div>
         <div class="am-table-scroll">
@@ -152,17 +155,20 @@
       <div class="am-filters__row">
         <label class="am-field am-field--wide">
           <span class="am-field__label">{{ 'attendanceImport.filterSearch' | translate }}</span>
-          <input
-            type="search"
-            class="am-select"
-            [value]="filterSearch()"
-            (input)="filterSearch.set($any($event.target).value)"
-            [placeholder]="'attendanceImport.filterSearchPlaceholder' | translate"
-          />
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined" translate="no">search</span>
+            <input
+              type="search"
+              class="app-filter-control"
+              [value]="filterSearch()"
+              (input)="filterSearch.set($any($event.target).value)"
+              [placeholder]="'attendanceImport.filterSearchPlaceholder' | translate"
+            />
+          </div>
         </label>
         <label class="am-field">
           <span class="am-field__label">{{ 'attendanceImport.colLineStatus' | translate }}</span>
-          <select class="am-select" [value]="filterLineStatus()" (change)="filterLineStatus.set($any($event.target).value)">
+          <select class="app-filter-control" [value]="filterLineStatus()" (change)="filterLineStatus.set($any($event.target).value)">
             <option value="all">{{ 'attendanceImport.filterStatusAll' | translate }}</option>
             <option value="1">{{ 'attendanceImport.lineMatched' | translate }}</option>
             <option value="2">{{ 'attendanceImport.lineUnknown' | translate }}</option>
@@ -172,20 +178,19 @@
         </label>
         <label class="am-field">
           <span class="am-field__label">{{ 'attendanceImport.filterFromDate' | translate }}</span>
-          <input
-            type="date"
-            class="am-select"
-            [value]="filterFromDate()"
-            (input)="filterFromDate.set($any($event.target).value)"
+          <app-date-input
+            class="app-filter-control"
+            [ngModel]="filterFromDate()"
+            (ngModelChange)="filterFromDate.set($event)"
           />
         </label>
         <label class="am-field">
           <span class="am-field__label">{{ 'attendanceImport.filterToDate' | translate }}</span>
-          <input
-            type="date"
-            class="am-select"
-            [value]="filterToDate()"
-            (input)="filterToDate.set($any($event.target).value)"
+          <app-date-input
+            class="app-filter-control"
+            [min]="filterFromDate()"
+            [ngModel]="filterToDate()"
+            (ngModelChange)="filterToDate.set($event)"
           />
         </label>
         <button type="button" class="am-btn am-btn--outline am-filters__apply" (click)="clearFilters()">

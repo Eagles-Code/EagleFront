@@ -73,7 +73,7 @@
             <div><dt>{{ 'purchaseReturnDetail.settlementTerms' | translate }}</dt><dd>{{ settlementTermsLabel(d) }}</dd></div>
             <div><dt>{{ 'purchaseReturnDetail.reason' | translate }}</dt><dd>{{ returnReason(d) }}</dd></div>
             <div><dt>{{ 'purchaseReturnDetail.currency' | translate }}</dt><dd>{{ d.currencyCode }}</dd></div>
-            <div><dt>{{ 'purchaseReturnDetail.refundAmount' | translate }}</dt><dd>{{ d.refundAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+            <div><dt>{{ 'purchaseReturnDetail.refundAmount' | translate }}</dt><dd>{{ d.refundAmount | currencyAmount:d.currencyCode }}</dd></div>
           </dl>
         </section>
 
@@ -103,11 +103,11 @@
                         <small>{{ line.productCode }}</small>
                       </td>
                       <td>{{ lineUnitName(line) }}</td>
-                      <td>{{ line.qty | number: '1.2-2' }}</td>
-                      <td>{{ line.unitCost | number: '1.2-2' }}</td>
-                      <td>{{ line.discountAmount | number: '1.2-2' }}</td>
-                      <td>{{ line.taxAmount | number: '1.2-2' }}</td>
-                      <td class="prd-line-price">{{ line.netLineTotal | number: '1.2-2' }}</td>
+                      <td>{{ line.qty | decimalFormat }}</td>
+                      <td>{{ line.unitCost | currencyAmountOnly }}</td>
+                      <td>{{ line.discountAmount | currencyAmountOnly }}</td>
+                      <td>{{ line.taxAmount | currencyAmountOnly }}</td>
+                      <td class="prd-line-price">{{ line.netLineTotal | currencyAmountOnly }}</td>
                     </tr>
                   }
                 </tbody>
@@ -121,24 +121,24 @@
             <div class="prd-totals-hero__content">
               <div class="prd-totals__row">
                 <span>{{ 'purchaseReturnForm.subTotal' | translate }}</span>
-                <strong>{{ d.subTotal | number: '1.2-2' }}</strong>
+                <strong>{{ d.subTotal | currencyAmountOnly }}</strong>
               </div>
               <div class="prd-totals__row">
                 <span>{{ 'purchaseReturnForm.discount' | translate }}</span>
-                <strong>{{ d.discountAmount | number: '1.2-2' }}</strong>
+                <strong>{{ d.discountAmount | currencyAmountOnly }}</strong>
               </div>
               <div class="prd-totals__row">
                 <span>{{ 'purchaseReturnForm.tax' | translate }}</span>
-                <strong>{{ d.taxAmount | number: '1.2-2' }}</strong>
+                <strong>{{ d.taxAmount | currencyAmountOnly }}</strong>
               </div>
               <p class="prd-totals-hero__label">{{ 'purchaseReturnForm.netTotal' | translate }}</p>
               <p class="prd-totals-hero__amount">
-                {{ d.netTotal | number: '1.2-2' }}
+                {{ d.netTotal | currencyAmountOnly }}
                 <span class="prd-totals-hero__currency">{{ d.currencyCode }}</span>
               </p>
               <div class="prd-totals__row prd-totals__row--muted">
                 <span>{{ 'purchaseReturnDetail.refundAmount' | translate }}</span>
-                <strong>{{ d.refundAmount | number: '1.2-2' }}</strong>
+                <strong>{{ d.refundAmount | currencyAmountOnly }}</strong>
               </div>
             </div>
           </section>

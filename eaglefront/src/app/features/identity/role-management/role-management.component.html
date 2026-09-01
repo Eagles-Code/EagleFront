@@ -1,4 +1,5 @@
-<div class="um-page">    @if (hasViewPermission()) {
+<div class="um-page">
+    @if (hasViewPermission()) {
     <header class="um-masthead">
       <div class="um-masthead__intro">
         <h1 class="um-masthead__title">{{ 'roleManagement.pageTitle' | translate }}</h1>
@@ -49,20 +50,9 @@
     </section>
 
     <div class="um-toolbar surface-card">
-      <label class="um-toolbar__search">
-        <span class="material-symbols-outlined um-toolbar__search-icon" translate="no">search</span>
-        <input
-          type="search"
-          class="um-toolbar__search-input"
-          [value]="searchInput()"
-          (input)="onSearchInput($any($event.target).value)"
-          [attr.placeholder]="'roleManagement.searchPlaceholder' | translate"
-          [attr.aria-label]="'roleManagement.searchPlaceholder' | translate"
-        />
-      </label>
-      <div class="um-toolbar__filters">
+      <label class="bm-filter">
+        <span>{{ 'roleManagement.colStatus' | translate }}</span>
         <select
-          class="um-select"
           [value]="statusFilter()"
           (change)="onStatusChange($any($event.target).value)"
           [attr.aria-label]="'roleManagement.statusAll' | translate"
@@ -71,6 +61,18 @@
           <option value="active">{{ 'roleManagement.statusActive' | translate }}</option>
           <option value="inactive">{{ 'roleManagement.statusInactive' | translate }}</option>
         </select>
+      </label>
+      <label class="bm-search">
+        <span class="material-symbols-outlined" translate="no">search</span>
+        <input
+          type="search"
+          [value]="searchInput()"
+          (input)="onSearchInput($any($event.target).value)"
+          [attr.placeholder]="'roleManagement.searchPlaceholder' | translate"
+          [attr.aria-label]="'roleManagement.searchPlaceholder' | translate"
+        />
+      </label>
+      <div class="app-filter-bar">
         <button
           type="button"
           class="um-btn um-btn--outline"

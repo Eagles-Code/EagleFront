@@ -8,12 +8,13 @@ import { ChangeDetectionStrategy,
   computed,
   inject,
   signal, effect } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin } from 'rxjs';
-import { finalize } from 'rxjs/operators';
+import { finalize, startWith } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
+import { AppDateInputComponent } from '../../../core/forms';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { PAYROLL_LIST_BRANCH_STORAGE_KEY, writeStoredHrBranch } from '../../../core/hr/hr-branch-context';
 import { PayrollDomainService } from '../../../core/hr/payroll-domain.service';
@@ -53,6 +54,7 @@ import {
     HrBentoCardComponent,
     PayrollPayModalComponent,
     FormFieldFooterComponent,
+    AppDateInputComponent,
   ],
   templateUrl: './payroll-run-details.component.html',
   styleUrls: ['../payroll-shared.scss', './payroll-run-details.component.scss'],
@@ -74,7 +76,8 @@ export class PayrollRunDetailsComponent {
   private readonly fb = inject(FormBuilder);
 
   protected readonly loading = signal(true);
-  protected readonly actionBusy = signal(false);  protected readonly detail = signal<PayrollRunDetailDto | null>(null);
+  protected readonly actionBusy = signal(false);
+  protected readonly detail = signal<PayrollRunDetailDto | null>(null);
   protected readonly items = signal<PayrollRuleItemDto[]>([]);
   protected readonly byEmployee = signal<PayrollRuleItemsByEmployeeDto[]>([]);
   protected readonly workEntries = signal<WorkEntryDto[]>([]);
@@ -127,6 +130,11 @@ export class PayrollRunDetailsComponent {
     periodEnd: ['', Validators.required],
     notes: [''],
   });
+
+  protected readonly periodStartValue = toSignal(
+    this.draftForm.controls.periodStart.valueChanges.pipe(startWith(this.draftForm.controls.periodStart.value)),
+    { initialValue: this.draftForm.controls.periodStart.value },
+  );
 
   constructor() {
     effect(() => {
@@ -423,7 +431,8 @@ export class PayrollRunDetailsComponent {
       this.loading.set(false);
       return;
     }
-    this.loading.set(true);    forkJoin({
+    this.loading.set(true);
+    forkJoin({
       detail: this.api.getByPublicId(pid),
       items: this.domainApi.listPayrollRuleItems(pid, { pageNumber: 1, pageSize: 500 }),
       byEmployee: this.domainApi.listPayrollRuleItemsByEmployee(pid),

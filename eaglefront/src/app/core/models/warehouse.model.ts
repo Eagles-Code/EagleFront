@@ -7,6 +7,15 @@ export const WarehouseCostingMethod = {
 export type WarehouseCostingMethodValue =
   (typeof WarehouseCostingMethod)[keyof typeof WarehouseCostingMethod];
 
+/** Matches backend `WarehouseUsageType`. */
+export const WarehouseUsageType = {
+  General: 1,
+  Maintenance: 2,
+  Parts: 3,
+} as const;
+
+export type WarehouseUsageTypeValue = (typeof WarehouseUsageType)[keyof typeof WarehouseUsageType];
+
 /** `GET /api/warehouses` row */
 export interface WarehouseListItemDto {
   publicId: string;
@@ -17,6 +26,7 @@ export interface WarehouseListItemDto {
   nameEn: string;
   isDefault: boolean;
   costingMethod: WarehouseCostingMethodValue;
+  usageType: WarehouseUsageTypeValue;
   isActive: boolean;
 }
 
@@ -30,6 +40,7 @@ export interface WarehouseLookupItem {
   nameAr: string;
   nameEn: string;
   branchPublicId: string;
+  usageType: WarehouseUsageTypeValue;
 }
 
 export interface WarehousesListQuery {
@@ -44,6 +55,8 @@ export interface WarehousesListQuery {
 export interface WarehousesLookupQuery {
   branchPublicId?: string | null;
   includeInactive?: boolean;
+  usageType?: WarehouseUsageTypeValue | null;
+  excludeFromCount?: boolean;
 }
 
 export interface WarehouseCreatePayload {
@@ -52,6 +65,7 @@ export interface WarehouseCreatePayload {
   nameEn: string;
   isDefault?: boolean;
   costingMethod?: WarehouseCostingMethodValue;
+  usageType?: WarehouseUsageTypeValue;
 }
 
 export interface WarehouseUpdatePayload {
@@ -61,5 +75,6 @@ export interface WarehouseUpdatePayload {
   nameEn: string;
   isDefault: boolean;
   costingMethod: WarehouseCostingMethodValue;
+  usageType?: WarehouseUsageTypeValue;
   isActive: boolean;
 }

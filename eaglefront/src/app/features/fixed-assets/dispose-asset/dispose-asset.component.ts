@@ -16,6 +16,7 @@ import { AccountsService } from '../../../core/accounting/accounts.service';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
+import { AppDateInputComponent } from '../../../core/forms';
 import { FormFieldComponent } from '../../../core/forms/form-field.component';
 import type {
   DisposeAssetPreviewDto,
@@ -41,7 +42,9 @@ type DisposalType = 'sale' | 'scrap' | 'writeoff';
 
 @Component({
   selector: 'app-dispose-asset',
-  imports: [TranslatePipe, ReactiveFormsModule, FormFieldComponent, RouterLink],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldComponent, RouterLink,
+    AppDateInputComponent,
+  ],
   templateUrl: './dispose-asset.component.html',
   styleUrl: './dispose-asset.component.scss',
 })

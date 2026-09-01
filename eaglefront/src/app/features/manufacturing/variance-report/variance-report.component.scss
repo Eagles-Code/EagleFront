@@ -67,14 +67,7 @@
 }
 
 .pvr-filters__grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-md);
-  align-items: end;
-
-  @media (max-width: 960px) {
-    grid-template-columns: 1fr;
-  }
+  // layout: styles/_filter-toolbar.scss
 }
 
 .pvr-field {
@@ -86,29 +79,6 @@
 .pvr-field__label {
   font: var(--font-label-md);
   color: var(--color-on-surface-variant);
-}
-
-.pvr-field__control-wrap {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-lowest);
-  padding-inline: var(--space-sm);
-}
-
-.pvr-field__icon {
-  color: var(--color-on-surface-variant);
-}
-
-.pvr-field__input {
-  flex: 1;
-  min-height: 2.5rem;
-  border: none;
-  background: transparent;
-  font: var(--font-body-sm);
-  outline: none;
 }
 
 .pvr-periods {
@@ -389,10 +359,6 @@
   font: var(--font-title-sm);
 }
 
-.pvr-table-search {
-  min-width: 14rem;
-}
-
 .pvr-table-scroll {
   overflow-x: auto;
 }
@@ -482,8 +448,7 @@
 @media print {
   .pvr-masthead__actions,
   .pvr-filters,
-  .app-pagination,
-  .pvr-table-search {
+  .app-pagination {
     display: none !important;
   }
 }

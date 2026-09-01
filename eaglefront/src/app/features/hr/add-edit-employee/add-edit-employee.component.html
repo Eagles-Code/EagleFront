@@ -1,5 +1,6 @@
 <div class="aee-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {  } @else {
+  @if (!canAccessPage()) {
+  } @else {
     <header class="aee-masthead">
       <div class="aee-masthead__intro">
         <a
@@ -30,7 +31,8 @@
         }
       </div>
     </header>
-    @if (!tabsEnabled()) {    }
+    @if (!tabsEnabled()) {
+    }
 
     <div class="surface-card aee-workspace">
       <nav class="aee-tabs" role="tablist">
@@ -129,7 +131,7 @@
                     </label>
                     <label class="aee-field">
                       <span class="aee-field__label">{{ 'employeeForm.birthDate' | translate }}</span>
-                      <input class="aee-input" type="date" formControlName="birthDate" />
+                      <app-date-input class="aee-input" formControlName="birthDate" />
                     </label>
                     <label class="aee-field">
                       <span class="aee-field__label">{{ 'employeeForm.gender' | translate }}</span>
@@ -217,7 +219,7 @@
                     }
                     <label class="aee-field">
                       <span class="aee-field__label">{{ 'employeeForm.hireDate' | translate }} *</span>
-                      <input class="aee-input" type="date" formControlName="hireDate" />
+                      <app-date-input class="aee-input" formControlName="hireDate" />
                       <app-form-field-footer
                        [forceShow]="showFieldErrors()"
                         [control]="form.controls.hireDate"
@@ -226,7 +228,7 @@
                     </label>
                     <label class="aee-field">
                       <span class="aee-field__label">{{ 'employeeForm.terminationDate' | translate }}</span>
-                      <input class="aee-input" type="date" formControlName="terminationDate" />
+                      <app-date-input class="aee-input" formControlName="terminationDate" [min]="hireDateValue()" />
                     </label>
                   </div>
                 </section>

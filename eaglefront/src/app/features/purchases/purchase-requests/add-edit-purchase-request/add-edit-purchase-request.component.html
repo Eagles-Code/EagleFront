@@ -275,7 +275,7 @@
                           (blur)="onLineUnitCostBlur(line, $any($event.target).value)"
                         />
                       </td>
-                      <td class="itf-balance">{{ line.lineTotal | number: '1.2-2' }}</td>
+                      <td class="itf-balance">{{ line.lineTotal | decimalFormat }}</td>
                       <td>
                         <button type="button" class="itf-remove" (click)="removeLine(line)">
                           <span class="material-symbols-outlined" translate="no">delete</span>
@@ -304,17 +304,17 @@
             </label>
             <div class="prf-totals__row">
               <span>{{ 'purchaseRequestForm.subTotal' | translate }}</span>
-              <strong>{{ totals().subTotal | number: '1.2-2' }} {{ currencyCode() }}</strong>
+              <strong>{{ totals().subTotal | currencyAmount:currencyCode() }}</strong>
             </div>
             @if (includeTax()) {
               <div class="prf-totals__row">
                 <span>{{ 'purchaseRequestForm.vat' | translate: { rate: effectiveTaxRatePercent() } }}</span>
-                <strong>{{ totals().taxAmount | number: '1.2-2' }} {{ currencyCode() }}</strong>
+                <strong>{{ totals().taxAmount | currencyAmount:currencyCode() }}</strong>
               </div>
             }
             <div class="prf-totals__row prf-totals__row--net">
               <span>{{ 'purchaseRequestForm.netTotal' | translate }}</span>
-              <strong>{{ totals().netTotal | number: '1.2-2' }} {{ currencyCode() }}</strong>
+              <strong>{{ totals().netTotal | currencyAmount:currencyCode() }}</strong>
             </div>
           </footer>
         </section>

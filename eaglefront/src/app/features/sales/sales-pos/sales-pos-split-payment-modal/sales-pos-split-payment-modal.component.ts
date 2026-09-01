@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CurrencyAmountPipe } from '../../../../core/currency';
 import { DecimalPipe } from '@angular/common';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { catchError, map, of, switchMap } from 'rxjs';
@@ -42,7 +43,9 @@ import type { AccountingSettingDetailDto } from '../../../../core/models/account
 
 @Component({
   selector: 'app-sales-pos-split-payment-modal',
-  imports: [ReactiveFormsModule, TranslatePipe, DecimalPipe, FormFieldFooterComponent],
+  imports: [ReactiveFormsModule, TranslatePipe, DecimalPipe, FormFieldFooterComponent,
+    CurrencyAmountPipe,
+  ],
   templateUrl: './sales-pos-split-payment-modal.component.html',
   styleUrl: './sales-pos-split-payment-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

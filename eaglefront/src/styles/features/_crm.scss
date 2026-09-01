@@ -72,25 +72,32 @@ a.bm-btn--primary {
   background: var(--color-surface-container-high);
 }
 
-.bm-toolbar--crm-leads {
-  grid-template-columns: repeat(3, minmax(11rem, 13rem)) minmax(14rem, 1fr) auto;
+.crm-filters {
+  padding: var(--space-lg);
+  margin-bottom: var(--space-lg);
+  overflow: visible;
 }
 
-.bm-toolbar--crm-pipeline {
-  grid-template-columns: minmax(12rem, 14rem) auto;
+.crm-filters__grid {
+  // layout: styles/_filter-toolbar.scss
 }
 
-@media (max-width: 64rem) {
-  .bm-toolbar--crm-leads {
-    grid-template-columns: repeat(2, minmax(11rem, 1fr)) auto;
-  }
+.crm-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
 }
 
-@media (max-width: 48rem) {
-  .bm-toolbar--crm-leads,
-  .bm-toolbar--crm-pipeline {
-    grid-template-columns: 1fr;
-  }
+.crm-field__label {
+  font: var(--font-label);
+  color: var(--color-on-surface-variant);
+}
+
+.crm-filters__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
 }
 
 .crm-page-card {
@@ -113,47 +120,6 @@ a.bm-btn--primary {
 
 .crm-page-card__body {
   padding: 0;
-}
-
-.crm-page-card__filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-md);
-  padding: var(--space-md) var(--space-lg);
-  border-bottom: 1px solid var(--color-outline-variant);
-  background: var(--color-surface-container-low);
-}
-
-.crm-filter-pill {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  min-height: var(--control-height);
-  padding-inline: var(--space-md);
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-lowest);
-  font: var(--font-body-sm);
-  color: var(--color-on-surface);
-  cursor: pointer;
-
-  > span:first-child {
-    color: var(--color-on-surface-variant);
-    white-space: nowrap;
-  }
-
-  select {
-    width: 100%;
-    min-width: 5rem;
-    border: none;
-    outline: none;
-    background: transparent;
-    font: var(--font-body-md);
-    color: var(--color-on-surface);
-    cursor: pointer;
-    padding: 0;
-  }
 }
 
 .crm-toolbar-actions {

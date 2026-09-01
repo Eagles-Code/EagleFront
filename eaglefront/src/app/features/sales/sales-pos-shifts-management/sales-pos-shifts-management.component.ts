@@ -1,3 +1,5 @@
+import { CurrencyAmountPipe } from '../../../core/currency';
+import { FormsModule } from '@angular/forms';
 import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
@@ -18,10 +20,18 @@ import { authHasSalesInvoiceCreatePermission } from '../../../core/sales/sales-i
 import { resolveSalesInvoiceError } from '../../../core/sales/sales-invoice-error.util';
 import { ShiftStatus, type PosShiftListItemDto } from '../../../core/sales/sales-pos.model';
 import { SalesPosShiftsService } from '../../../core/sales/sales-pos-shifts.service';
+import { dateRangeToUtc, normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 
 @Component({
   selector: 'app-sales-pos-shifts-management',
-  imports: [RouterLink, TranslatePipe, DatePipe, DecimalPipe],
+  imports: [
+    FormsModule,
+    RouterLink, TranslatePipe, DatePipe, DecimalPipe,
+    AppDateInputComponent,
+  
+    CurrencyAmountPipe,
+  ],
   templateUrl: './sales-pos-shifts-management.component.html',
   styleUrls: ['../../accounting-reports/rep-shared.scss', './sales-pos-shifts-management.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,12 +47,17 @@ export class SalesPosShiftsManagementComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly loading = signal(true);
-  protected readonly busy = signal(false);  protected readonly items = signal<PosShiftListItemDto[]>([]);
+  protected readonly busy = signal(false);
+  protected readonly items = signal<PosShiftListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly pageNumber = signal(1);
   protected readonly pageSize = signal(20);
   protected readonly statusFilter = signal<'all' | 'open' | 'closed'>('all');
   protected readonly branchPublicId = signal('');
+  protected readonly draftFromDate = signal('');
+  protected readonly draftToDate = signal('');
+  protected readonly appliedFromDate = signal('');
+  protected readonly appliedToDate = signal('');
 
   protected readonly totalPages = computed(() =>
     Math.max(1, Math.ceil(this.totalCount() / this.pageSize())),
@@ -92,6 +107,26 @@ export class SalesPosShiftsManagementComponent {
     this.load();
   }
 
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
+  protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
+    this.appliedFromDate.set(this.draftFromDate());
+    this.appliedToDate.set(this.draftToDate());
+    this.pageNumber.set(1);
+    this.load();
+  }
+
   protected prevPage(): void {
     if (this.pageNumber() <= 1) return;
     this.pageNumber.update((n) => n - 1);
@@ -106,7 +141,8 @@ export class SalesPosShiftsManagementComponent {
 
   protected closeShift(row: PosShiftListItemDto): void {
     if (row.status !== ShiftStatus.Open) return;
-    this.busy.set(true);    this.shiftsApi
+    this.busy.set(true);
+    this.shiftsApi
       .close(row.publicId)
       .pipe(
         finalize(() => this.busy.set(false)),
@@ -137,6 +173,7 @@ export class SalesPosShiftsManagementComponent {
     if (!branchId) return;
     this.loading.set(true);
     const filter = this.statusFilter();
+    const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
     this.shiftsApi
       .listPaged({
         branchPublicId: branchId,
@@ -145,6 +182,8 @@ export class SalesPosShiftsManagementComponent {
         status:
           filter === 'open' ? ShiftStatus.Open : filter === 'closed' ? ShiftStatus.Closed : null,
         descending: true,
+        fromUtc,
+        toUtc,
       })
       .pipe(
         finalize(() => this.loading.set(false)),

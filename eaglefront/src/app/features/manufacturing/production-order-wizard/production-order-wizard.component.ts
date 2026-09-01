@@ -10,15 +10,16 @@ import { ChangeDetectionStrategy,
   computed,
   inject,
   signal, effect } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
-import { catchError, finalize, switchMap } from 'rxjs/operators';
+import {catchError, finalize, switchMap, startWith } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CostCentersService } from '../../../core/accounting/cost-centers.service';
 import { BranchesService } from '../../../core/branches/branches.service';
+import { AppDateInputComponent } from '../../../core/forms';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { revealFormValidationErrors } from '../../../core/forms/reveal-form-validation.util';
 import { InventoryBalancesService } from '../../../core/inventory/inventory-balances.service';
@@ -48,7 +49,9 @@ interface BomPreviewRow extends ExplodedBomLineDto {
 
 @Component({
   selector: 'app-production-order-wizard',
-  imports: [ReactiveFormsModule, TranslatePipe, DecimalPipe, FormFieldFooterComponent],
+  imports: [ReactiveFormsModule, TranslatePipe, DecimalPipe, FormFieldFooterComponent,
+    AppDateInputComponent,
+  ],
   templateUrl: './production-order-wizard.component.html',
   styleUrl: './production-order-wizard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -95,6 +98,11 @@ export class ProductionOrderWizardComponent {
     targetWarehousePublicId: ['', Validators.required],
     costCenterPublicId: [''],
   });
+
+  protected readonly plannedStartDateValue = toSignal(
+    this.step2Form.controls.plannedStartDate.valueChanges.pipe(startWith(this.step2Form.controls.plannedStartDate.value)),
+    { initialValue: this.step2Form.controls.plannedStartDate.value },
+  );
 
   protected readonly step1Form = this.fb.nonNullable.group({
     productPublicId: ['', Validators.required],

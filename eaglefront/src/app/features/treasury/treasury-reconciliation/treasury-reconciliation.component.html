@@ -1,4 +1,5 @@
-<div class="tr-page">    @if (hasViewPermission()) {
+<div class="tr-page">
+    @if (hasViewPermission()) {
     <header class="tr-masthead">
       <h1>{{ 'treasuryReconciliation.pageTitle' | translate }}</h1>
       <p>{{ 'treasuryReconciliation.pageSubtitle' | translate }}</p>
@@ -6,7 +7,7 @@
     <section class="surface-card tr-filters">
       <label class="tr-field">
         <span>{{ 'treasuryReconciliation.asOf' | translate }}</span>
-        <input type="date" [ngModel]="filterAsOf()" (ngModelChange)="filterAsOf.set($event)" />
+        <app-date-input class="app-filter-control" [ngModel]="filterAsOf()" (ngModelChange)="filterAsOf.set($event)" />
       </label>
       <button type="button" class="tr-btn tr-btn--primary" (click)="loadInstruments()" [disabled]="loading()">
         {{ 'treasuryReconciliation.refresh' | translate }}
@@ -61,11 +62,11 @@
           <div class="tr-movements__filters">
             <label class="tr-field">
               <span>{{ 'treasuryReconciliation.from' | translate }}</span>
-              <input type="date" [ngModel]="filterFrom()" (ngModelChange)="filterFrom.set($event)" />
+              <app-date-input class="app-filter-control" [ngModel]="filterFrom()" (ngModelChange)="filterFrom.set($event)" />
             </label>
             <label class="tr-field">
               <span>{{ 'treasuryReconciliation.to' | translate }}</span>
-              <input type="date" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
+              <app-date-input class="app-filter-control" [min]="filterFrom()" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
             </label>
             <button type="button" class="tr-btn tr-btn--outline" (click)="loadMovements(selectedInstrument()!)">
               {{ 'treasuryReconciliation.loadMovements' | translate }}

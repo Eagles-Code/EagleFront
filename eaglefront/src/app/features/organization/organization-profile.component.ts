@@ -22,12 +22,11 @@ import { ApiBusinessError } from '../../core/errors/api-business.error';
 import { AuthService } from '../../core/auth/auth.service';
 import { CurrencyLookupService } from '../../core/currencies/currency-lookup.service';
 import { shouldShowFieldError } from '../../core/forms/field-error.util';
-import {
-  arabicDescriptionValidators,
-  arabicNameValidators,
-  englishDescriptionValidators,
-  englishNameValidators,
-} from '../../core/forms/locale-text.validators';
+import { optionalDescriptionValidators } from '../../core/forms/description.validators';
+import { optionalEmailValidator } from '../../core/forms/email.validators';
+import { entityNameValidators } from '../../core/forms/entity-name.validators';
+import { FORM_VALIDATION } from '../../core/forms/form-validation.keys';
+import { optionalPhoneValidators } from '../../core/forms/phone.validators';
 import { FormFieldFooterComponent } from '../../core/forms/form-field-footer.component';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
@@ -37,16 +36,6 @@ import type { OrganizationDetailDto } from '../../core/models/organization.model
 import { OrganizationService } from '../../core/organizations/organization.service';
 import { mergeOrganizationCurrencyLookup, normalizeGuidString } from '../../core/organizations/organization-dto-normalize';
 import { environment } from '../../../environments/environment';
-
-function optionalEmailValidator(): ValidatorFn {
-  return (control: AbstractControl): ValidationErrors | null => {
-    const raw = (control.value ?? '').toString().trim();
-    if (!raw) {
-      return null;
-    }
-    return Validators.email(control);
-  };
-}
 
 function optionalUrlValidator(): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
@@ -101,12 +90,14 @@ export class OrganizationProfileComponent {
   protected readonly pendingLogoFile = signal<File | null>(null);
   protected readonly logoPreviewUrl = signal<string | null>(null);
 
+  protected readonly phoneFieldErrorKeys = FORM_VALIDATION.phone;
+
   protected readonly form = this.fb.group({
     code: [{ value: '', disabled: true }],
-    nameAr: ['', arabicNameValidators()],
-    nameEn: ['', englishNameValidators()],
-    descriptionAr: ['', arabicDescriptionValidators()],
-    descriptionEn: ['', englishDescriptionValidators()],
+    nameAr: ['', entityNameValidators()],
+    nameEn: ['', entityNameValidators()],
+    descriptionAr: ['', optionalDescriptionValidators()],
+    descriptionEn: ['', optionalDescriptionValidators()],
     email: ['', optionalEmailValidator()],
     website: ['', optionalUrlValidator()],
     phoneNumber: [''],
@@ -139,6 +130,11 @@ export class OrganizationProfileComponent {
   });
 
   constructor() {
+    effect(() => {
+      const country = this.auth.user()?.systemUiPreferences?.defaultCountryCode;
+      this.applyPhoneValidators(country);
+    });
+
     effect(() => {
       if (!this.hasViewPermission()) {
         toastPermissionWarning(this.toast, this.i18n.translate('organizationProfile.noPermission'), 'organization-profile-perm-0');
@@ -366,6 +362,14 @@ export class OrganizationProfileComponent {
       fd.append('LogoImage', logo, logo.name);
     }
     return fd;
+  }
+
+  private applyPhoneValidators(countryCode: string | null | undefined): void {
+    const validators = optionalPhoneValidators(countryCode);
+    for (const key of ['phoneNumber', 'mobileNumber', 'whatsAppNumber'] as const) {
+      this.form.controls[key].setValidators(validators);
+      this.form.controls[key].updateValueAndValidity({ emitEvent: false });
+    }
   }
 
   private syncEditability(): void {

@@ -11,7 +11,10 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
+import { FORM_VALIDATION } from '../../../../core/forms/form-validation.keys';
+import { optionalPhoneValidators } from '../../../../core/forms/phone.validators';
 import { revealFormValidationErrors } from '../../../../core/forms/reveal-form-validation.util';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { finalize } from 'rxjs/operators';
 import { EmployeeContactInfoService } from '../../../../core/hr/employee-contact-info.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -36,7 +39,10 @@ export class EmployeeContactsTabComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(EmployeeContactInfoService);
+  private readonly auth = inject(AuthService);
   protected readonly i18n = inject(I18nService);
+
+  protected readonly phoneFieldErrorKeys = FORM_VALIDATION.phone;
 
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
@@ -54,6 +60,15 @@ export class EmployeeContactsTabComponent {
   });
 
   constructor() {
+    effect(() => {
+      const country = this.auth.user()?.systemUiPreferences?.defaultCountryCode;
+      const validators = optionalPhoneValidators(country);
+      for (const key of ['personalMobile', 'emergencyPhone'] as const) {
+        this.form.controls[key].setValidators(validators);
+        this.form.controls[key].updateValueAndValidity({ emitEvent: false });
+      }
+    });
+
     effect(() => {
       const pid = this.employeePublicId();
       if (pid) {

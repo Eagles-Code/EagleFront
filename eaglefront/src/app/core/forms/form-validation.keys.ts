@@ -18,15 +18,35 @@ export const FORM_VALIDATION = {
   },
   date: {
     required: 'fiscalYearForm.validation.startDateRequired',
+    dateNotBefore: 'forms.validation.dateNotBefore',
+    dateRange: 'forms.validation.dateRange',
   },
   minZero: {
     min: 'forms.validation.minZero',
+  },
+  minAmount: {
+    min: 'forms.validation.minAmount',
   },
   maxValue: {
     max: 'forms.validation.max',
   },
   email: {
+    required: 'forms.validation.required',
     email: 'userForm.validation.emailInvalid',
+  },
+  username: {
+    required: 'forms.validation.required',
+    usernameStartLetter: 'forms.validation.usernameStartLetter',
+    maxlength: 'forms.validation.maxLength',
+  },
+  phone: {
+    phoneInvalid: 'forms.validation.phoneInvalid',
+    maxlength: 'forms.validation.maxLength',
+  },
+  entityName: {
+    required: 'forms.validation.required',
+    entityNameStartLetter: 'forms.validation.entityNameStartLetter',
+    maxlength: 'forms.validation.maxLength',
   },
   maxLength: {
     maxlength: 'forms.validation.maxLength',

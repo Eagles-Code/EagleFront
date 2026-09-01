@@ -172,12 +172,12 @@
 
           <label class="mpow-field">
             <span>{{ 'manufacturingProductionOrderWizard.plannedStartDate' | translate }}</span>
-            <input type="date" formControlName="plannedStartDate" />
+            <app-date-input formControlName="plannedStartDate" />
           </label>
 
           <label class="mpow-field">
             <span>{{ 'manufacturingProductionOrderWizard.plannedEndDate' | translate }}</span>
-            <input type="date" formControlName="plannedEndDate" />
+            <app-date-input formControlName="plannedEndDate" [min]="plannedStartDateValue()" />
           </label>
         </form>
 

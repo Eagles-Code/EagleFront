@@ -66,6 +66,8 @@ export interface MaintenanceWorkOrdersListQuery {
   customerPartnerPublicId?: string;
   status?: MaintenanceWorkOrderStatusValue;
   serialNo?: string;
+  fromUtc?: string;
+  toUtc?: string;
 }
 
 export type MaintenanceWorkOrdersSummaryQuery = Omit<
@@ -289,18 +291,6 @@ export interface MaintenanceStatusHistoryItemDto {
 export interface OpenMaintenanceWorkOrderBySerialDto {
   workOrderPublicId: string;
   workOrderNo: string;
-}
-
-export interface SerialInventoryTimelineItemDto {
-  occurredAt: string;
-  eventType: string;
-  titleAr: string;
-  titleEn: string;
-  documentNo?: string | null;
-  referencePublicId?: string | null;
-  serialStatus?: number | null;
-  movementType?: number | null;
-  referenceEntityType?: number | null;
 }
 
 export interface CreateMaintenanceWorkOrderPayload {

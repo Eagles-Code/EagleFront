@@ -131,7 +131,7 @@
             <div class="sqf-dates-list">
               <div class="sqf-dates-row">
                 <span>{{ 'salesQuotationForm.quotationDate' | translate }}</span>
-                <input type="date" formControlName="quotationDate" />
+                <app-date-input formControlName="quotationDate" />
               </div>
               <div class="sqf-dates-row">
                 <span>{{ 'salesQuotationForm.validityDays' | translate }}</span>
@@ -331,7 +331,7 @@
             <div class="sqf-totals-hero__glow" aria-hidden="true"></div>
             <div class="sqf-totals-hero__content">
               <span class="sqf-totals-hero__label">{{ 'salesQuotationForm.netTotal' | translate }}</span>
-              <strong class="sqf-totals-hero__amount">{{ totals().netTotal | number: '1.2-2' }}</strong>
+              <strong class="sqf-totals-hero__amount">{{ totals().netTotal | currencyAmount }}</strong>
               <span class="sqf-totals-hero__currency">{{ currencyCode() }}</span>
             </div>
           </aside>

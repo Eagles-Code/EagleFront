@@ -7,9 +7,11 @@
     <span class="mwod-breadcrumb__current">{{ 'maintenanceWorkOrderDetail.breadcrumbCurrent' | translate }}</span>
   </nav>
 
-  @if (!hasViewPermission()) {  } @else if (loading()) {
+  @if (!hasViewPermission()) {
+  } @else if (loading()) {
     <p class="mwod-loading">{{ 'maintenanceWorkOrderDetail.loading' | translate }}</p>
-  } @else if (error()) {  } @else if (row(); as r) {
+  } @else if (error()) {
+  } @else if (row(); as r) {
     <header class="mwod-masthead">
       <div class="mwod-masthead__main">
         <p class="mwod-masthead__eyebrow">{{ 'maintenanceWorkOrderDetail.pageTitle' | translate }}</p>
@@ -58,13 +60,16 @@
           </a>
         }
       </div>
-    </header>    @if (
+    </header>
+    @if (
       (r.status === MaintenanceWorkOrderStatus.ReadyForInvoice ||
         r.status === MaintenanceWorkOrderStatus.ReadyForDelivery) &&
       !r.linkedSalesInvoicePublicId
-    ) {    }
+    ) {
+    }
 
-    @if (canAddPart()) {    }
+    @if (canAddPart()) {
+    }
 
     <div class="mwod-top-grid">
       <section class="mwod-card">
@@ -109,7 +114,7 @@
           </div>
           <div class="mwod-dl__row">
             <dt>{{ 'maintenanceWorkOrderDetail.warehouse' | translate }}</dt>
-            <dd>{{ localizedName(r.warehouseNameAr, r.warehouseNameEn) }}</dd>
+            <dd>{{ localizedName(r.warehouseNameAr, r.warehouseNameEn) || '—' }}</dd>
           </div>
         </dl>
       </section>
@@ -121,16 +126,16 @@
         <dl class="mwod-cost__lines">
           <div>
             <dt>{{ 'maintenanceWorkOrderDetail.costParts' | translate }}</dt>
-            <dd>{{ r.partsSubTotal | number: '1.2-2' }} {{ r.currencyCode }}</dd>
+            <dd>{{ r.partsSubTotal | currencyAmount:r.currencyCode }}</dd>
           </div>
           <div>
             <dt>{{ 'maintenanceWorkOrderDetail.costLabor' | translate }}</dt>
-            <dd>{{ r.laborSubTotal | number: '1.2-2' }} {{ r.currencyCode }}</dd>
+            <dd>{{ r.laborSubTotal | currencyAmount:r.currencyCode }}</dd>
           </div>
         </dl>
         <div class="mwod-cost__total">
           <span>{{ 'maintenanceWorkOrderDetail.costTotal' | translate }}</span>
-          <strong>{{ (r.partsSubTotal + r.laborSubTotal) | number: '1.2-2' }} {{ r.currencyCode }}</strong>
+          <strong>{{ (r.partsSubTotal + r.laborSubTotal) | currencyAmount:r.currencyCode }}</strong>
         </div>
       </aside>
 
@@ -170,8 +175,8 @@
                     <td>{{ partProductName(line) }}</td>
                     <td>{{ partUnitName(line) }}</td>
                     <td>{{ line.qty | number: '1.0-4' }}</td>
-                    <td>{{ line.unitPrice | number: '1.2-2' }}</td>
-                    <td>{{ line.lineTotal | number: '1.2-2' }}</td>
+                    <td>{{ line.unitPrice | currencyAmount }}</td>
+                    <td>{{ line.lineTotal | currencyAmount }}</td>
                     @if (canAddPart()) {
                       <td class="mwod-actions">
                         <button
@@ -359,15 +364,15 @@
               <dl>
                 <div>
                   <dt>{{ 'maintenanceWorkOrderDetail.costParts' | translate }}</dt>
-                  <dd>{{ r.partsSubTotal | number: '1.2-2' }} {{ r.currencyCode }}</dd>
+                  <dd>{{ r.partsSubTotal | currencyAmount:r.currencyCode }}</dd>
                 </div>
                 <div>
                   <dt>{{ 'maintenanceWorkOrderDetail.paidAmountLabel' | translate }}</dt>
-                  <dd>{{ invoicePaidAmount() | number: '1.2-2' }} {{ r.currencyCode }}</dd>
+                  <dd>{{ invoicePaidAmount() | currencyAmount:r.currencyCode }}</dd>
                 </div>
                 <div class="mwod-invoice-summary__total">
                   <dt>{{ 'maintenanceWorkOrderDetail.remainingLabel' | translate }}</dt>
-                  <dd>{{ invoiceRemaining() | number: '1.2-2' }} {{ r.currencyCode }}</dd>
+                  <dd>{{ invoiceRemaining() | currencyAmount:r.currencyCode }}</dd>
                 </div>
               </dl>
             </div>

@@ -11,7 +11,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
-import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../core/forms/entity-name.validators';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { UnitDetailDto } from '../../../core/models/unit.model';
@@ -46,8 +46,8 @@ export class AddEditUnitComponent {
 
   protected readonly form = this.fb.nonNullable.group({
     code: [{ value: '', disabled: true }],
-    nameAr: ['', arabicNameValidators()],
-    nameEn: ['', englishNameValidators()],
+    nameAr: ['', entityNameValidators()],
+    nameEn: ['', entityNameValidators()],
     isActive: [true],
   });
 

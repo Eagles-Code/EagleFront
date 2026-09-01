@@ -1,4 +1,5 @@
-<div class="itm-page">    @if (hasViewPermission()) {
+<div class="itm-page">
+    @if (hasViewPermission()) {
     <header class="itm-masthead">
       <div class="itm-masthead__intro">
         <h1 class="itm-title">{{ 'inventoryDiscrepancyManagement.pageTitle' | translate }}</h1>
@@ -42,10 +43,10 @@
 
     <section class="itm-table-panel">
       <div class="itm-table-toolbar">
-        <div class="itm-table-toolbar__filters">
-          <span class="itm-filters__label">{{ 'inventoryDiscrepancyManagement.filterBy' | translate }}</span>
+        <div class="app-filter-bar">
+          <span class="app-filter-bar__label">{{ 'inventoryDiscrepancyManagement.filterBy' | translate }}</span>
           <select
-            class="itm-select"
+            class="app-filter-control"
             [value]="draftStatus()"
             (change)="draftStatus.set($any($event.target).value)"
           >
@@ -57,6 +58,8 @@
             <option [value]="DiscrepancyStatus.Resolved">{{ statusLabel(DiscrepancyStatus.Resolved) }}</option>
             <option [value]="DiscrepancyStatus.Closed">{{ statusLabel(DiscrepancyStatus.Closed) }}</option>
           </select>
+          <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" [attr.aria-label]="'inventoryDiscrepancyManagement.dateFrom' | translate" />
+          <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" [attr.aria-label]="'inventoryDiscrepancyManagement.dateTo' | translate" />
           <button type="button" class="itm-btn itm-btn--primary itm-btn--compact" (click)="applyFilters()">
             {{ 'inventoryDiscrepancyManagement.applyFilters' | translate }}
           </button>

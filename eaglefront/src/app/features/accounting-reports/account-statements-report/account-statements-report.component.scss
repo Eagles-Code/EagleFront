@@ -107,6 +107,13 @@
   gap: var(--space-md);
 }
 
+.stmt-field app-date-input,
+.stmt-field .app-filter-control,
+.stmt-field select {
+  max-width: 100%;
+  min-width: 0;
+}
+
 .stmt-field {
   grid-column: span 3;
   display: flex;
@@ -136,22 +143,6 @@
   color: var(--color-on-surface-variant);
 }
 
-.stmt-field__control {
-  width: 100%;
-  padding: var(--space-sm) var(--space-md);
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-lowest, #fff);
-  color: var(--color-on-surface);
-  font: var(--font-body-md);
-}
-
-.stmt-field__control:focus {
-  outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 18%, transparent);
-}
-
 .stmt-select-wrap {
   position: relative;
 }
@@ -166,7 +157,8 @@
   font-size: 1.25rem !important;
 }
 
-.stmt-select-wrap .stmt-field__control {
+.stmt-select-wrap .app-filter-control {
+  width: 100%;
   padding-inline-start: 2.25rem;
   appearance: none;
 }

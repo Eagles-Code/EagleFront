@@ -85,10 +85,10 @@
             <span class="material-symbols-outlined" translate="no">view_list</span>
           </button>
         </div>
-        <div class="itm-table-toolbar__filters">
-          <span class="itm-filters__label">{{ 'inventoryTransferManagement.filterBy' | translate }}</span>
+        <div class="app-filter-bar">
+          <span class="app-filter-bar__label">{{ 'inventoryTransferManagement.filterBy' | translate }}</span>
           <select
-            class="itm-select"
+            class="app-filter-control"
             [value]="draftWarehouseId()"
             (change)="draftWarehouseId.set($any($event.target).value)"
           >
@@ -98,7 +98,7 @@
             }
           </select>
           <select
-            class="itm-select"
+            class="app-filter-control"
             [value]="draftStatus()"
             (change)="draftStatus.set($any($event.target).value)"
           >
@@ -111,6 +111,8 @@
             <option [value]="FulfillmentStatus.Received">{{ statusLabel(FulfillmentStatus.Received) }}</option>
             <option [value]="FulfillmentStatus.Cancelled">{{ statusLabel(FulfillmentStatus.Cancelled) }}</option>
           </select>
+          <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" [attr.aria-label]="'inventoryTransferManagement.dateFrom' | translate" />
+          <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" [attr.aria-label]="'inventoryTransferManagement.dateTo' | translate" />
           <button type="button" class="itm-btn itm-btn--primary itm-btn--compact" (click)="applyFilters()">
             {{ 'inventoryTransferManagement.applyFilters' | translate }}
           </button>

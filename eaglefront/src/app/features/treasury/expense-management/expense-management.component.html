@@ -1,4 +1,5 @@
-<div class="bm-page">    @if (hasViewPermission()) {
+<div class="bm-page">
+    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div class="bm-masthead__intro">
         <h1 class="bm-masthead__title">{{ 'expenseManagement.pageTitle' | translate }}</h1>
@@ -46,9 +47,9 @@
     </div>
 
     <div class="bm-toolbar surface-card">
-      <div class="bm-toolbar__filters">
+      <div class="app-filter-bar">
         <select
-          class="bm-select"
+          class="app-filter-control"
           [value]="branchFilter()"
           (change)="onBranchChange($any($event.target).value)"
           [attr.aria-label]="'expenseManagement.filterBranch' | translate"
@@ -59,7 +60,7 @@
           }
         </select>
         <select
-          class="bm-select"
+          class="app-filter-control"
           [value]="statusFilter()"
           (change)="onStatusChange($any($event.target).value)"
           [attr.aria-label]="'expenseManagement.filterStatus' | translate"
@@ -68,6 +69,12 @@
             <option [value]="filter">{{ expenseStatusFilterKey(filter) | translate }}</option>
           }
         </select>
+        <span class="bm-toolbar__filter-label">{{ 'expenseManagement.filterBy' | translate }}</span>
+        <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" [attr.aria-label]="'expenseManagement.dateFrom' | translate" />
+        <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" [attr.aria-label]="'expenseManagement.dateTo' | translate" />
+        <button type="button" class="bm-btn bm-btn--outline bm-btn--sm" (click)="applyFilters()">
+          {{ 'expenseManagement.applyFilters' | translate }}
+        </button>
         <button
           type="button"
           class="bm-icon-btn"

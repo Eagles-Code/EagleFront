@@ -11,6 +11,7 @@ import { ChangeDetectionStrategy,
   signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AppDateInputComponent } from '../../../../core/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -29,7 +30,9 @@ import { CrmPartnerComboboxComponent } from '../../shared/partner-combobox/partn
 
 @Component({
   selector: 'app-add-edit-opportunity',
-  imports: [ReactiveFormsModule, TranslatePipe, RouterLink, CrmPartnerComboboxComponent],
+  imports: [ReactiveFormsModule, TranslatePipe, RouterLink, CrmPartnerComboboxComponent,
+    AppDateInputComponent,
+  ],
   templateUrl: './add-edit-opportunity.component.html',
   styleUrl: './add-edit-opportunity.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

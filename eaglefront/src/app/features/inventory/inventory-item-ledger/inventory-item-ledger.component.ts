@@ -1,3 +1,4 @@
+import { FormsModule } from '@angular/forms';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
@@ -46,13 +47,18 @@ import {
 import { ProductsService } from '../../../core/products/products.service';
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 import { ReportCurrencyService } from '../../accounting-reports/report-currency.service';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
+import { normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
 
 const PRODUCT_SEARCH_DEBOUNCE_MS = 300;
 
 @Component({
   selector: 'app-inventory-item-ledger',
-  imports: [TranslatePipe, RouterLink, PrintExportToolbarComponent,
+  imports: [
+    FormsModule,
+    TranslatePipe, RouterLink, PrintExportToolbarComponent,
     AppPaginationNavComponent,
+    AppDateInputComponent,
   ],
   templateUrl: './inventory-item-ledger.component.html',
   styleUrls: ['../../accounting-reports/rep-shared.scss', './inventory-item-ledger.component.scss'],
@@ -352,8 +358,21 @@ export class InventoryItemLedgerComponent extends BaseReportComponent {
     this.draftWarehouseId.set(value);
   }
 
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
   protected applyFilters(): void {
-    const prod = this.draftProductId().trim();
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
+const prod = this.draftProductId().trim();
     const wh = this.draftWarehouseId().trim();
     if (!prod) {
       this.error.set(this.i18n.translate('inventoryItemLedger.errorProductRequired'));

@@ -1,4 +1,6 @@
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
+import { CurrencyAmountOnlyPipe } from '../../../../core/currency';
+import { CurrencyAmountPipe } from '../../../../core/currency';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
@@ -49,7 +51,11 @@ import { canPostPurchaseReturn, formatPurchaseReturnDate, reasonLabel } from '..
 
 @Component({
   selector: 'app-purchase-return-post',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe,
+    CurrencyAmountPipe,
+  
+    CurrencyAmountOnlyPipe,
+  ],
   templateUrl: './purchase-return-post.component.html',
   styleUrl: './purchase-return-post.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

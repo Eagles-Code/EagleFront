@@ -6,7 +6,10 @@ import {
   type BomCostSimulatorLineDto,
   type BomCostSimulatorResultDto,
 } from '../../../core/manufacturing/bom.model';
-import { formatProductionCostAmount } from '../production-order-cost.util';
+import {
+  formatProductionCostAmount,
+  type ProductionCostFormatContext,
+} from '../../../core/currency/money-format.util';
 
 export function bomCostSimulatorLocalizedName(
   i18n: I18nService,
@@ -18,8 +21,8 @@ export function bomCostSimulatorLocalizedName(
   return primary?.trim() || fallback?.trim() || '—';
 }
 
-export function bomCostSimulatorFormatMoney(value: number, i18n: I18nService): string {
-  return formatProductionCostAmount(value, i18n);
+export function bomCostSimulatorFormatMoney(value: number, ctx: ProductionCostFormatContext): string {
+  return formatProductionCostAmount(value, ctx);
 }
 
 export function bomCostSimulatorFormatPercent(value: number | null | undefined, i18n: I18nService): string {

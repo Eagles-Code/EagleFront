@@ -1,4 +1,5 @@
-<div class="ecm-page">    @if (hasViewPermission()) {
+<div class="ecm-page">
+    @if (hasViewPermission()) {
     <header class="ecm-masthead">
       <div class="ecm-masthead__intro">
         <h1 class="ecm-masthead__title">{{ 'expenseCategoryManagement.pageTitle' | translate }}</h1>
@@ -56,20 +57,9 @@
     </div>
 
     <div class="ecm-toolbar surface-card">
-      <label class="ecm-toolbar__search">
-        <span class="material-symbols-outlined ecm-toolbar__search-icon" translate="no">search</span>
-        <input
-          type="search"
-          class="ecm-toolbar__search-input"
-          [value]="searchInput()"
-          (input)="onSearchInput($any($event.target).value)"
-          [attr.placeholder]="'expenseCategoryManagement.searchPlaceholder' | translate"
-          [attr.aria-label]="'expenseCategoryManagement.searchPlaceholder' | translate"
-        />
-      </label>
-      <div class="ecm-toolbar__filters">
+      <label class="bm-filter">
+        <span>{{ 'expenseCategoryManagement.filterStatus' | translate }}</span>
         <select
-          class="ecm-select"
           [value]="statusFilter()"
           (change)="onStatusChange($any($event.target).value)"
           [attr.aria-label]="'expenseCategoryManagement.filterStatus' | translate"
@@ -78,6 +68,18 @@
           <option value="active">{{ 'expenseCategoryManagement.filterStatusActive' | translate }}</option>
           <option value="inactive">{{ 'expenseCategoryManagement.filterStatusInactive' | translate }}</option>
         </select>
+      </label>
+      <label class="bm-search">
+        <span class="material-symbols-outlined" translate="no">search</span>
+        <input
+          type="search"
+          [value]="searchInput()"
+          (input)="onSearchInput($any($event.target).value)"
+          [attr.placeholder]="'expenseCategoryManagement.searchPlaceholder' | translate"
+          [attr.aria-label]="'expenseCategoryManagement.searchPlaceholder' | translate"
+        />
+      </label>
+      <div class="app-filter-bar">
         <button
           type="button"
           class="ecm-btn ecm-btn--outline"

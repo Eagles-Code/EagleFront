@@ -1,5 +1,4 @@
 @use '../../../styles/mixins' as *;
-@use '../../core/forms/form-controls' as form;
 
 .rep-page {
   max-width: 96rem;
@@ -138,8 +137,8 @@
 }
 
 .rep-filters__grid {
-  display: grid;
   gap: var(--space-md);
+  // layout: styles/_filter-toolbar.scss
 }
 
 .rep-field__label {
@@ -147,10 +146,6 @@
   margin-bottom: var(--space-xs);
   font: var(--font-label-sm);
   color: var(--color-on-surface-variant);
-}
-
-.rep-field__control {
-  @include form.eagle-form-control-base;
 }
 
 .rep-pagination {

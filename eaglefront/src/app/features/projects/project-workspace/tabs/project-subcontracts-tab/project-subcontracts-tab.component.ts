@@ -1,10 +1,11 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { AppPaginationNavComponent } from '../../../../../core/ui/app-pagination-nav.component';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AppDateInputComponent } from '../../../../../core/forms';
 import { ActivatedRoute } from '@angular/router';
-import { forkJoin, map, type Observable } from 'rxjs';
+import { forkJoin, map, startWith, type Observable } from 'rxjs';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { FormFieldFooterComponent } from '../../../../../core/forms/form-field-footer.component';
 import {
@@ -56,6 +57,8 @@ const PAGE_SIZE = 10;
   selector: 'app-project-subcontracts-tab',
   imports: [TranslatePipe, DecimalPipe, DatePipe, ReactiveFormsModule, FormFieldFooterComponent,
     AppPaginationNavComponent,
+  
+    AppDateInputComponent,
   ],
   templateUrl: './project-subcontracts-tab.component.html',
   styleUrl: './project-subcontracts-tab.component.scss',
@@ -116,6 +119,14 @@ export class ProjectSubcontractsTabComponent {
     contractValue: [null as number | null, positiveAmountValidator()],
     retentionPercentage: [10, retentionPercentValidator()],
   });
+
+  protected readonly startDateValue = toSignal(
+    this.agreementForm.controls.startDate.valueChanges.pipe(
+      startWith(this.agreementForm.controls.startDate.value),
+      map((v) => String(v ?? '').slice(0, 10)),
+    ),
+    { initialValue: String(this.agreementForm.controls.startDate.value ?? '') },
+  );
 
   protected readonly valuationForm = this.fb.group({
     agreementPublicId: ['', requiredNonEmptyGuidValidator()],

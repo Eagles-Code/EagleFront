@@ -78,10 +78,10 @@
             </button>
           }
         </div>
-        <div class="pom-table-toolbar__filters">
-          <span class="pom-filters__label">{{ 'purchaseOrderManagement.filterBy' | translate }}</span>
+        <div class="app-filter-bar">
+          <span class="app-filter-bar__label">{{ 'purchaseOrderManagement.filterBy' | translate }}</span>
           <select
-            class="pom-select"
+            class="app-filter-control"
             [value]="draftBranchId()"
             (change)="draftBranchId.set($any($event.target).value)"
           >
@@ -90,23 +90,11 @@
               <option [value]="b.publicId">{{ branchLabel(b) }}</option>
             }
           </select>
-          <input
-            type="date"
-            class="pom-input"
-            [value]="draftFromDate()"
-            (change)="draftFromDate.set($any($event.target).value)"
-            [attr.aria-label]="'purchaseOrderManagement.dateFrom' | translate"
-          />
-          <input
-            type="date"
-            class="pom-input"
-            [value]="draftToDate()"
-            (change)="draftToDate.set($any($event.target).value)"
-            [attr.aria-label]="'purchaseOrderManagement.dateTo' | translate"
-          />
+          <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" [attr.aria-label]="'purchaseOrderManagement.dateFrom' | translate" />
+          <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" [attr.aria-label]="'purchaseOrderManagement.dateTo' | translate" />
           <input
             type="search"
-            class="pom-input pom-input--search"
+            class="app-filter-control"
             [value]="draftSearch()"
             (input)="draftSearch.set($any($event.target).value)"
             [attr.placeholder]="'purchaseOrderManagement.searchPlaceholder' | translate"
@@ -142,7 +130,7 @@
                   <td>{{ formatDate(row.orderDate) }}</td>
                   <td>{{ supplierName(row) }}</td>
                   <td>{{ formatDate(row.expectedDeliveryDate) }}</td>
-                  <td>{{ row.netTotal | number: '1.2-2' }} {{ row.currencyCode }}</td>
+                  <td>{{ row.netTotal | currencyAmount:row.currencyCode }}</td>
                   <td>
                     <span class="po-badge" [class]="statusClass(row.status)">{{
                       statusLabel(row.status)

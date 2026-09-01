@@ -30,16 +30,16 @@
       <span class="material-symbols-outlined nc-toolbar__search-icon" translate="no">search</span>
       <input
         type="search"
-        class="nc-toolbar__search-input"
+        class="app-filter-control"
         [value]="searchInput()"
         (input)="onSearchInput($any($event.target).value)"
         [attr.placeholder]="'notifications.searchPlaceholder' | translate"
         [attr.aria-label]="'notifications.searchPlaceholder' | translate"
       />
     </label>
-    <div class="nc-toolbar__filters">
+    <div class="app-filter-bar">
       <select
-        class="nc-select"
+        class="app-filter-control"
         [value]="statusFilter()"
         (change)="onStatusChange($any($event.target).value)"
         [attr.aria-label]="'notifications.statusAll' | translate"
@@ -48,22 +48,21 @@
         <option value="Unread">{{ 'notifications.statusUnread' | translate }}</option>
         <option value="Read">{{ 'notifications.statusRead' | translate }}</option>
       </select>
-      <input
-        type="date"
-        class="nc-date"
-        [value]="fromDate()"
-        (change)="onFromDateChange($any($event.target).value)"
+      <app-date-input
+        class="app-filter-control"
+        [ngModel]="fromDate()"
+        (ngModelChange)="onFromDateChange($event)"
         [attr.aria-label]="'notifications.fromDate' | translate"
       />
-      <input
-        type="date"
-        class="nc-date"
-        [value]="toDate()"
-        (change)="onToDateChange($any($event.target).value)"
+      <app-date-input
+        class="app-filter-control"
+        [min]="fromDate()"
+        [ngModel]="toDate()"
+        (ngModelChange)="onToDateChange($event)"
         [attr.aria-label]="'notifications.toDate' | translate"
       />
       <select
-        class="nc-select"
+        class="app-filter-control"
         [value]="sortBy()"
         (change)="onSortChange($any($event.target).value)"
         [attr.aria-label]="'notifications.sortBy' | translate"

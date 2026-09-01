@@ -2,15 +2,6 @@
   max-width: none;
 }
 
-.crm-pipeline-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-md);
-  padding: var(--space-md) var(--space-lg);
-  margin-bottom: var(--space-lg);
-}
-
 .crm-kanban {
   display: flex;
   gap: var(--space-md);

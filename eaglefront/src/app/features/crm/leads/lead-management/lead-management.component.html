@@ -1,4 +1,5 @@
-<div class="bm-page crm-leads-page">    @if (hasViewPermission()) {
+<div class="bm-page crm-leads-page">
+    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div>
         <p class="bm-masthead__breadcrumb">{{ 'crm.leads.breadcrumb' | translate }}</p>
@@ -16,15 +17,11 @@
         </button>
       </div>
     </header>
-    <section
-      class="surface-card bm-table-card"
-      [class.bm-table-card--busy]="loading()"
-      [class.bm-table-card--row-menu-open]="openMenuId() !== null"
-    >
-      <div class="bm-toolbar bm-toolbar--crm-leads">
-        <label class="bm-filter">
-          <span>{{ 'crm.leads.filterSource' | translate }}</span>
-          <select [value]="sourceFilter()" (change)="sourceFilter.set($any($event.target).value); onFilterChange()">
+    <div class="surface-card crm-filters">
+      <div class="crm-filters__grid">
+        <label class="crm-field">
+          <span class="crm-field__label">{{ 'crm.leads.filterSource' | translate }}</span>
+          <select class="app-filter-control" [value]="sourceFilter()" (change)="sourceFilter.set($any($event.target).value); onFilterChange()">
             <option value="all">{{ 'crm.leads.filterAll' | translate }}</option>
             <option [value]="LeadSourceType.Website">{{ 'crm.leadSource.website' | translate }}</option>
             <option [value]="LeadSourceType.Referral">{{ 'crm.leadSource.referral' | translate }}</option>
@@ -33,9 +30,9 @@
           </select>
         </label>
 
-        <label class="bm-filter">
-          <span>{{ 'crm.leads.filterStatus' | translate }}</span>
-          <select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value); onFilterChange()">
+        <label class="crm-field">
+          <span class="crm-field__label">{{ 'crm.leads.filterStatus' | translate }}</span>
+          <select class="app-filter-control" [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value); onFilterChange()">
             <option value="all">{{ 'crm.leads.filterAll' | translate }}</option>
             <option [value]="LeadStatus.New">{{ 'crm.leadStatus.new' | translate }}</option>
             <option [value]="LeadStatus.Contacted">{{ 'crm.leadStatus.contacted' | translate }}</option>
@@ -45,9 +42,9 @@
           </select>
         </label>
 
-        <label class="bm-filter">
-          <span>{{ 'crm.leads.filterOwner' | translate }}</span>
-          <select [value]="ownerFilter()" (change)="ownerFilter.set($any($event.target).value); onFilterChange()">
+        <label class="crm-field">
+          <span class="crm-field__label">{{ 'crm.leads.filterOwner' | translate }}</span>
+          <select class="app-filter-control" [value]="ownerFilter()" (change)="ownerFilter.set($any($event.target).value); onFilterChange()">
             <option value="all">{{ 'crm.leads.filterAll' | translate }}</option>
             @for (rep of reps(); track rep.publicId) {
               <option [value]="rep.publicId">{{ lang() === 'ar' ? rep.nameAr : rep.nameEn }}</option>
@@ -55,29 +52,63 @@
           </select>
         </label>
 
-        <label class="bm-search crm-leads-search">
-          <span class="material-symbols-outlined" translate="no">search</span>
-          <input
-            type="search"
-            [value]="searchInput()"
-            (input)="onSearchInput($any($event.target).value)"
-            [attr.placeholder]="'crm.leads.searchPlaceholder' | translate"
+        <label class="crm-field">
+          <span class="crm-field__label">{{ 'crm.leads.followUpFrom' | translate }}</span>
+          <app-date-input
+            class="app-filter-control"
+            [ngModel]="draftFollowUpFrom()"
+            (ngModelChange)="draftFollowUpFrom.set($event)"
           />
         </label>
 
-        <div class="crm-toolbar-actions">
-          <button type="button" class="crm-icon-toggle crm-icon-toggle--active" [attr.aria-label]="'crm.leads.listView' | translate">
-            <span class="material-symbols-outlined" translate="no">view_list</span>
-          </button>
-          <button type="button" class="crm-icon-toggle" [attr.aria-label]="'crm.leads.gridView' | translate" disabled>
-            <span class="material-symbols-outlined" translate="no">grid_view</span>
-          </button>
-          <button type="button" class="bm-icon-btn" [disabled]="loading()" (click)="refresh()">
-            <span class="material-symbols-outlined" [class.bm-spin]="loading()" translate="no">refresh</span>
+        <label class="crm-field">
+          <span class="crm-field__label">{{ 'crm.leads.followUpTo' | translate }}</span>
+          <app-date-input
+            class="app-filter-control"
+            [min]="draftFollowUpFrom()"
+            [ngModel]="draftFollowUpTo()"
+            (ngModelChange)="draftFollowUpTo.set($event)"
+          />
+        </label>
+
+        <label class="crm-field crm-field--search">
+          <span class="crm-field__label">{{ 'crm.leads.searchPlaceholder' | translate }}</span>
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined" translate="no">search</span>
+            <input
+              type="search"
+              class="app-filter-control"
+              [value]="searchInput()"
+              (input)="onSearchInput($any($event.target).value)"
+              [attr.placeholder]="'crm.leads.searchPlaceholder' | translate"
+              [attr.aria-label]="'crm.leads.searchPlaceholder' | translate"
+            />
+          </div>
+        </label>
+
+        <div class="crm-filters__action">
+          <button type="button" class="bm-btn bm-btn--secondary bm-btn--sm" (click)="applyDateFilters()">
+            {{ 'crm.leads.applyFilters' | translate }}
           </button>
         </div>
       </div>
-
+      <div class="crm-filters__actions">
+        <button type="button" class="crm-icon-toggle crm-icon-toggle--active" [attr.aria-label]="'crm.leads.listView' | translate">
+          <span class="material-symbols-outlined" translate="no">view_list</span>
+        </button>
+        <button type="button" class="crm-icon-toggle" [attr.aria-label]="'crm.leads.gridView' | translate" disabled>
+          <span class="material-symbols-outlined" translate="no">grid_view</span>
+        </button>
+        <button type="button" class="bm-icon-btn" [disabled]="loading()" (click)="refresh()">
+          <span class="material-symbols-outlined" [class.bm-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </div>
+    <section
+      class="surface-card bm-table-card"
+      [class.bm-table-card--busy]="loading()"
+      [class.bm-table-card--row-menu-open]="openMenuId() !== null"
+    >
       <div class="bm-table-scroll">
         <table class="bm-table crm-leads-table">
           <thead>

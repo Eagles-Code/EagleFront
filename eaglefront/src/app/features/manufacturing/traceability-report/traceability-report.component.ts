@@ -15,6 +15,7 @@ import { catchError, finalize, forkJoin, of, switchMap } from 'rxjs';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TokenStore } from '../../../core/auth/token-store.service';
+import { DisplayFormatService } from '../../../core/format/display-format.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { InventoryBatchListItemDto } from '../../../core/inventory/inventory-batch.model';
@@ -70,6 +71,7 @@ export class TraceabilityReportComponent {
 
   private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
+  private readonly displayFormat = inject(DisplayFormatService);
   private readonly auth = inject(AuthService);
   private readonly tokenStore = inject(TokenStore);
   private readonly reportsApi = inject(ManufacturingReportsService);
@@ -320,7 +322,9 @@ export class TraceabilityReportComponent {
 
   protected zoomTraceFlow(delta: number): void {
     const next = Math.min(1.5, Math.max(0.7, this.traceFlowZoom() + delta));
-    this.traceFlowZoom.set(Number(next.toFixed(2)));
+    const places = this.displayFormat.numberDecimalPlaces();
+    const factor = 10 ** places;
+    this.traceFlowZoom.set(Math.round(next * factor) / factor);
   }
 
   protected resetTraceFlowZoom(): void {

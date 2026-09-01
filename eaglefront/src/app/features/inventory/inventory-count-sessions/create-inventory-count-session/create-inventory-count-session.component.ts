@@ -16,6 +16,7 @@ import { of } from 'rxjs';
 import { BranchesService } from '../../../../core/branches/branches.service';
 import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { AppDateInputComponent } from '../../../../core/forms';
 import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
 import { revealFormValidationErrors } from '../../../../core/forms/reveal-form-validation.util';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -24,12 +25,15 @@ import { authHasInventoryCountCreatePermission } from '../../../../core/inventor
 import { InventoryCountSessionsService } from '../../../../core/inventory/inventory-count-sessions.service';
 import type { BranchListItemDto } from '../../../../core/models/branch.model';
 import type { WarehouseLookupItem } from '../../../../core/models/warehouse.model';
+import { WarehouseUsageType } from '../../../../core/models/warehouse.model';
 import { WarehousesService } from '../../../../core/warehouses/warehouses.service';
 import { resolveInventoryCountSessionError } from '../inventory-count-session-error.util';
 
 @Component({
   selector: 'app-create-inventory-count-session',
-  imports: [TranslatePipe, ReactiveFormsModule, RouterLink, FormFieldFooterComponent],
+  imports: [TranslatePipe, ReactiveFormsModule, RouterLink, FormFieldFooterComponent,
+    AppDateInputComponent,
+  ],
   templateUrl: './create-inventory-count-session.component.html',
   styleUrl: './create-inventory-count-session.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -99,6 +103,7 @@ export class CreateInventoryCountSessionComponent {
                         nameAr: w.nameAr,
                         nameEn: w.nameEn,
                         branchPublicId: w.branchPublicId,
+                        usageType: w.usageType ?? WarehouseUsageType.General,
                       }),
                     ),
                 ),

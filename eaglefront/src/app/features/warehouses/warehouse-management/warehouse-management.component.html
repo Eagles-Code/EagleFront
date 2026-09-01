@@ -1,4 +1,5 @@
-<div class="wm-page">    @if (hasViewPermission()) {
+<div class="wm-page">
+    @if (hasViewPermission()) {
     <header class="wm-masthead">
       <div class="wm-masthead__intro">
         <h1 class="wm-masthead__title">{{ 'warehouseManagement.pageTitle' | translate }}</h1>
@@ -64,16 +65,16 @@
         <span class="material-symbols-outlined wm-toolbar__search-icon" translate="no">search</span>
         <input
           type="search"
-          class="wm-toolbar__search-input"
+          class="app-filter-control"
           [value]="searchInput()"
           (input)="onSearchInput($any($event.target).value)"
           [attr.placeholder]="'warehouseManagement.searchPlaceholder' | translate"
           [attr.aria-label]="'warehouseManagement.searchPlaceholder' | translate"
         />
       </label>
-      <div class="wm-toolbar__filters">
+      <div class="app-filter-bar">
         <select
-          class="wm-select"
+          class="app-filter-control"
           [value]="branchFilter()"
           (change)="onBranchChange($any($event.target).value)"
           [attr.aria-label]="'warehouseManagement.filterBranch' | translate"

@@ -1,5 +1,6 @@
 <div class="am-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasImportPermission()) {  } @else {
+  @if (!hasImportPermission()) {
+  } @else {
     <header class="am-masthead">
       <div class="am-masthead__intro am-masthead__intro--with-back">
         <a
@@ -15,18 +16,19 @@
           <p class="am-masthead__description">{{ 'attendanceImport.wizardDescription' | translate }}</p>
         </div>
       </div>
-    </header>    <div class="surface-card am-filters">
+    </header>
+    <div class="surface-card am-filters">
       <div class="am-filters__row">
         <label class="am-field">
           <span class="am-field__label">{{ 'attendanceImport.importSource' | translate }}</span>
-          <select class="am-select" [value]="tab()" (change)="setTab($any($event.target).value)">
+          <select class="app-filter-control" [value]="tab()" (change)="setTab($any($event.target).value)">
             <option value="excel">{{ 'attendanceImport.tabExcel' | translate }}</option>
             <option value="zkt">{{ 'attendanceImport.tabZkt' | translate }}</option>
           </select>
         </label>
         <label class="am-field">
           <span class="am-field__label">{{ 'attendanceImport.filterBranch' | translate }}</span>
-          <select class="am-select" [value]="branchId()" (change)="onBranchChange($any($event.target).value)">
+          <select class="app-filter-control" [value]="branchId()" (change)="onBranchChange($any($event.target).value)">
             @for (b of branches(); track b.publicId) {
               <option [value]="b.publicId">{{ lang() === 'ar' ? b.nameAr : b.nameEn }}</option>
             }
@@ -34,20 +36,19 @@
         </label>
         <label class="am-field">
           <span class="am-field__label">{{ 'attendanceManagement.filterFrom' | translate }}</span>
-          <input
-            type="date"
-            class="am-select"
-            [value]="fromDate()"
-            (input)="fromDate.set($any($event.target).value); pullMethods.set([])"
+          <app-date-input
+            class="app-filter-control"
+            [ngModel]="fromDate()"
+            (ngModelChange)="fromDate.set($event); pullMethods.set([])"
           />
         </label>
         <label class="am-field">
           <span class="am-field__label">{{ 'attendanceManagement.filterTo' | translate }}</span>
-          <input
-            type="date"
-            class="am-select"
-            [value]="toDate()"
-            (input)="toDate.set($any($event.target).value); pullMethods.set([])"
+          <app-date-input
+            class="app-filter-control"
+            [min]="fromDate()"
+            [ngModel]="toDate()"
+            (ngModelChange)="toDate.set($event); pullMethods.set([])"
           />
         </label>
       </div>
@@ -73,7 +74,7 @@
         } @else {
           <label class="am-field am-field--wide">
             <span class="am-field__label">{{ 'attendanceImport.selectDevice' | translate }}</span>
-            <select class="am-select" [value]="deviceId()" (change)="onDeviceChange($any($event.target).value)">
+            <select class="app-filter-control" [value]="deviceId()" (change)="onDeviceChange($any($event.target).value)">
               @if (devices().length === 0) {
                 <option value="">{{ 'attendanceImport.noDevices' | translate }}</option>
               }

@@ -13,10 +13,13 @@
     </span>
   </nav>
 
-  @if (!hasSavePermission()) {  }
-  @if (rolesLoadFailed()) {  }
+  @if (!hasSavePermission()) {
+  }
+  @if (rolesLoadFailed()) {
+  }
 
-  @if (branchesLoadFailed()) {  }
+  @if (branchesLoadFailed()) {
+  }
 
   @if (catalogLoading()) {
     <p class="identity-page__loading">{{ 'userForm.loading' | translate }}</p>
@@ -64,7 +67,7 @@
               <app-form-field-footer
                 [forceShow]="showFieldErrors()"
                 [control]="form.controls.userName"
-                [errorKeys]="{ required: 'userForm.validation.userNameRequired' }"
+                [errorKeys]="usernameFieldErrorKeys"
               />
             </label>
             @if (isCreate()) {
@@ -87,10 +90,7 @@
               <app-form-field-footer
                 [forceShow]="showFieldErrors()"
                 [control]="form.controls.email"
-                [errorKeys]="{
-                  required: 'userForm.validation.emailRequired',
-                  email: 'userForm.validation.emailInvalid'
-                }"
+                [errorKeys]="emailFieldErrorKeys"
               />
             </label>
           </div>
@@ -143,6 +143,11 @@
             <label class="identity-field identity-field--span2">
               <span class="identity-field__label">{{ 'userManagement.fieldPhone' | translate }}</span>
               <input class="identity-field__input" type="tel" formControlName="phone" autocomplete="tel" />
+              <app-form-field-footer
+                [forceShow]="showFieldErrors()"
+                [control]="form.controls.phone"
+                [errorKeys]="phoneFieldErrorKeys"
+              />
             </label>
             <div class="app-toggle-row identity-field--span2">
               <span class="app-toggle-row__label">{{ 'userForm.fieldActive' | translate }}</span>
@@ -187,14 +192,16 @@
           <p class="identity-card__hint">{{ 'userForm.branchesHint' | translate }}</p>
           <div class="aeu-branch-toolbar">
             <label class="aeu-branch-search">
-              <span class="material-symbols-outlined" translate="no">search</span>
-              <input
-                type="search"
-                class="aeu-branch-search__input"
-                [value]="branchSearch()"
-                (input)="onBranchSearch($any($event.target).value)"
-                [attr.placeholder]="'userDetails.branchFilterPlaceholder' | translate"
-              />
+              <div class="app-filter-search-wrap">
+                <span class="material-symbols-outlined" translate="no">search</span>
+                <input
+                  type="search"
+                  class="app-filter-control"
+                  [value]="branchSearch()"
+                  (input)="onBranchSearch($any($event.target).value)"
+                  [attr.placeholder]="'userDetails.branchFilterPlaceholder' | translate"
+                />
+              </div>
             </label>
           </div>
           <div class="identity-branches">

@@ -33,6 +33,7 @@ import type { BranchLookupItem } from '../../../core/models/branch-lookup.model'
 import type { EmployeeLookupItemDto } from '../../../core/models/employee.model';
 import type { PayrollCrudRow, WorkEntryDto, WorkEntrySource, WorkEntryState } from '../../../core/models/payroll-domain.model';
 import { branchLookupLabel } from '../../journal-entries/journal-entry.utils';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 import { hrPayrollAppPath } from '../payroll.routes';
 import {
   formatPayrollDate,
@@ -42,7 +43,7 @@ import {
 
 @Component({
   selector: 'app-work-entries',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe,
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, AppDateInputComponent,
     AppPaginationNavComponent,
   ],
   templateUrl: './work-entries.component.html',

@@ -14,7 +14,7 @@
           <span class="pf-required" aria-hidden="true">*</span>
         </label>
         <input id="pf-nameAr" class="pf-input" type="text" formControlName="nameAr" [attr.maxlength]="250" [placeholder]="'productForm.nameArPlaceholder' | translate" />
-        <app-form-field-footer [control]="form.controls.nameAr" [forceShow]="showFieldErrors()" [maxLength]="250" [errorKeys]="{ required: 'productForm.validation.nameArRequired', arabicOnly: 'forms.validation.arabicLatinMix', arabicStartLatin: 'forms.validation.arabicStartLatin', maxlength: 'forms.validation.maxLength' }" />
+        <app-form-field-footer [control]="form.controls.nameAr" [forceShow]="showFieldErrors()" [maxLength]="250" [errorKeys]="{ required: 'productForm.validation.nameArRequired', entityNameStartLetter: 'forms.validation.entityNameStartLetter', maxlength: 'forms.validation.maxLength' }" />
       </div>
       <div class="pf-field">
         <label class="pf-field__label" for="pf-nameEn">
@@ -22,7 +22,7 @@
           <span class="pf-required" aria-hidden="true">*</span>
         </label>
         <input id="pf-nameEn" class="pf-input" type="text" formControlName="nameEn" [attr.maxlength]="250" [placeholder]="'productForm.nameEnPlaceholder' | translate" />
-        <app-form-field-footer [control]="form.controls.nameEn" [forceShow]="showFieldErrors()" [maxLength]="250" [errorKeys]="{ required: 'productForm.validation.nameEnRequired', englishOnly: 'forms.validation.englishOnly', maxlength: 'forms.validation.maxLength' }" />
+        <app-form-field-footer [control]="form.controls.nameEn" [forceShow]="showFieldErrors()" [maxLength]="250" [errorKeys]="{ required: 'productForm.validation.nameEnRequired', entityNameStartLetter: 'forms.validation.entityNameStartLetter', maxlength: 'forms.validation.maxLength' }" />
       </div>
     </div>
 

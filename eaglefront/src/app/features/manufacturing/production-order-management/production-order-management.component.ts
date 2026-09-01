@@ -37,6 +37,8 @@ import {
 } from '../../../core/manufacturing/production-order-permissions';
 import { ProductionOrdersService } from '../../../core/manufacturing/production-orders.service';
 import { ProductsService } from '../../../core/products/products.service';
+import { FormsModule } from '@angular/forms';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 import {
   PRODUCTION_ORDER_STATUS_FILTERS,
   canCancelProductionOrder,
@@ -53,7 +55,7 @@ import {
 
 @Component({
   selector: 'app-production-order-management',
-  imports: [TranslatePipe, DecimalPipe,
+  imports: [TranslatePipe, DecimalPipe, FormsModule, AppDateInputComponent,
     AppPaginationNavComponent,
   ],
   templateUrl: './production-order-management.component.html',

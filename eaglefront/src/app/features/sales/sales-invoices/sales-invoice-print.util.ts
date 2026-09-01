@@ -1,5 +1,10 @@
 import type { I18nService } from '../../../core/i18n/i18n.service';
 import type { LocaleId } from '../../../core/i18n/locale.util';
+import {
+  formatPrintCellAmount,
+  formatPrintTotalAmount,
+  type PrintMoneyOptions,
+} from '../../../core/currency/money-format.util';
 import { mapTabularReportToDocument } from '../../../core/print-export/mappers/tabular-report.mapper';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
 import type { SalesInvoiceDetailDto } from '../../../core/sales/sales-invoice.model';
@@ -13,8 +18,11 @@ import {
 export function buildSalesInvoicePrintDocument(
   detail: SalesInvoiceDetailDto,
   i18n: I18nService,
+  moneyOptions?: PrintMoneyOptions,
 ): PrintDocumentRequest {
   const lang = i18n.lang() as LocaleId;
+  const fmtCell = (value: number) => formatPrintCellAmount(value, lang, moneyOptions);
+  const fmtTotal = (value: number) => formatPrintTotalAmount(value, detail.currencyCode, lang, moneyOptions);
   const branchName = lang === 'en' ? detail.branchNameEn : detail.branchNameAr;
   const warehouseName = lang === 'en' ? detail.warehouseNameEn : detail.warehouseNameAr;
   const customerName = (lang === 'en' ? detail.customerNameEn : detail.customerNameAr) || '—';
@@ -104,10 +112,10 @@ export function buildSalesInvoicePrintDocument(
         `${lang === 'en' ? line.productNameEn : line.productNameAr} (${line.productCode})`,
         lang === 'en' ? line.unitNameEn : line.unitNameAr,
         String(line.qty),
-        line.unitPrice.toFixed(2),
-        line.discountAmount.toFixed(2),
-        line.taxAmount.toFixed(2),
-        line.netLineTotal.toFixed(2),
+        fmtCell(line.unitPrice),
+        fmtCell(line.discountAmount),
+        fmtCell(line.taxAmount),
+        fmtCell(line.netLineTotal),
       ];
       if (hasSerialLines) {
         cells.push(line.serialNumbers?.join(', ') || '—');
@@ -120,35 +128,35 @@ export function buildSalesInvoicePrintDocument(
     totals: [
       {
         label: i18n.translate('salesInvoiceForm.subTotal'),
-        value: `${detail.subTotal.toFixed(2)} ${detail.currencyCode}`,
+        value: fmtTotal(detail.subTotal),
       },
       {
         label: i18n.translate('salesInvoiceForm.discount'),
-        value: `${detail.discountAmount.toFixed(2)} ${detail.currencyCode}`,
+        value: fmtTotal(detail.discountAmount),
       },
       {
         label: i18n.translate('salesInvoiceForm.tax'),
-        value: `${detail.taxAmount.toFixed(2)} ${detail.currencyCode}`,
+        value: fmtTotal(detail.taxAmount),
       },
       ...(detail.extraAmount > 0
         ? [
             {
               label: i18n.translate('salesInvoiceForm.deliveryFee'),
-              value: `${detail.extraAmount.toFixed(2)} ${detail.currencyCode}`,
+              value: fmtTotal(detail.extraAmount),
             },
           ]
         : []),
       {
         label: i18n.translate('salesInvoiceForm.netTotal'),
-        value: `${detail.netTotal.toFixed(2)} ${detail.currencyCode}`,
+        value: fmtTotal(detail.netTotal),
       },
       {
         label: i18n.translate('salesInvoiceForm.paidAmount'),
-        value: `${detail.paidAmount.toFixed(2)} ${detail.currencyCode}`,
+        value: fmtTotal(detail.paidAmount),
       },
       {
         label: i18n.translate('salesInvoiceForm.remainingAmount'),
-        value: `${detail.remainingAmount.toFixed(2)} ${detail.currencyCode}`,
+        value: fmtTotal(detail.remainingAmount),
       },
     ],
     locale: lang,

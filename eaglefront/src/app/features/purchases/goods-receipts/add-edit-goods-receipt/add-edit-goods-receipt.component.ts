@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
+import { DecimalFormatPipe } from '../../../../core/currency';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
@@ -49,7 +50,9 @@ interface ReceiveLineDraft {
 
 @Component({
   selector: 'app-add-edit-goods-receipt',
-  imports: [TranslatePipe, DecimalPipe, RouterLink, FormsModule],
+  imports: [TranslatePipe, DecimalPipe, RouterLink, FormsModule,
+    DecimalFormatPipe,
+  ],
   templateUrl: './add-edit-goods-receipt.component.html',
   styleUrl: './add-edit-goods-receipt.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

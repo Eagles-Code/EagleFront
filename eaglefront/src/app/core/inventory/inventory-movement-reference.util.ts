@@ -1,6 +1,6 @@
 import { InventoryMovementType } from './inventory-movement.model';
 
-/** Subset of backend `ReferenceEntityType` used by inventory movements. */
+/** Subset of backend `ReferenceEntityType` used by inventory movements and serial timeline. */
 export const InventoryReferenceEntityType = {
   SalesInvoice: 1,
   PurchaseInvoice: 2,
@@ -9,6 +9,9 @@ export const InventoryReferenceEntityType = {
   InventoryTransfer: 6,
   InventoryCount: 9,
   InventoryOpeningBalance: 16,
+  MaintenanceWorkOrder: 18,
+  MaintenanceDeviceReceipt: 19,
+  GoodsReceipt: 41,
 } as const;
 
 const OPENING_BALANCE_DOC_SENTINEL = 'OpeningBalance';
@@ -101,12 +104,28 @@ export function inventoryMovementReferenceLink(
   }
 
   switch (referenceEntityType) {
+    case InventoryReferenceEntityType.SalesInvoice:
+      return { route: publicId ? ['/app/sales/invoices', publicId] : null, documentNo: docNo };
+    case InventoryReferenceEntityType.PurchaseInvoice:
+      return { route: publicId ? ['/app/purchases/invoices', publicId] : null, documentNo: docNo };
+    case InventoryReferenceEntityType.SalesReturn:
+      return { route: publicId ? ['/app/sales/returns', publicId] : null, documentNo: docNo };
+    case InventoryReferenceEntityType.PurchaseReturn:
+      return { route: publicId ? ['/app/purchases/returns', publicId] : null, documentNo: docNo };
     case InventoryReferenceEntityType.InventoryTransfer:
-      return { route: ['/app/inventory/transfers', publicId!], documentNo: docNo };
+      return { route: publicId ? ['/app/inventory/transfers', publicId] : null, documentNo: docNo };
     case InventoryReferenceEntityType.InventoryCount:
-      return { route: ['/app/inventory/count-sessions', publicId!], documentNo: docNo };
+      return { route: publicId ? ['/app/inventory/count-sessions', publicId] : null, documentNo: docNo };
+    case InventoryReferenceEntityType.MaintenanceWorkOrder:
+    case InventoryReferenceEntityType.MaintenanceDeviceReceipt:
+      return { route: publicId ? ['/app/maintenance/work-orders', publicId] : null, documentNo: docNo };
+    case InventoryReferenceEntityType.GoodsReceipt:
+      return { route: publicId ? ['/app/purchases/goods-receipts', publicId] : null, documentNo: docNo };
     case InventoryReferenceEntityType.InventoryOpeningBalance:
-      return { route: null, documentNo: docNo === OPENING_BALANCE_DOC_SENTINEL ? null : docNo };
+      return {
+        route: ['/app/inventory/opening-balances'],
+        documentNo: docNo === OPENING_BALANCE_DOC_SENTINEL ? null : docNo,
+      };
     default:
       return { route: null, documentNo: docNo };
   }

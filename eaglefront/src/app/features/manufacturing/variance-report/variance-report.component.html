@@ -1,4 +1,5 @@
-<div class="pvr-page mpo-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
+<div class="pvr-page mpo-page" [attr.data-locale]="i18n.lang()">
+    @if (hasViewPermission()) {
     <header class="pvr-masthead mpo-masthead">
       <div>
         <p class="mpo-masthead__breadcrumb">{{ 'manufacturingVarianceReport.breadcrumb' | translate }}</p>
@@ -51,11 +52,11 @@
 
         <label class="pvr-field">
           <span class="pvr-field__label">{{ 'manufacturingVarianceReport.filterProductLabel' | translate }}</span>
-          <div class="pvr-field__control-wrap">
-            <span class="material-symbols-outlined pvr-field__icon" translate="no">inventory</span>
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined" translate="no">inventory</span>
             <input
               type="search"
-              class="pvr-field__input"
+              class="app-filter-control"
               [value]="productSearchInput()"
               (input)="onProductSearchInput($any($event.target).value)"
               [attr.placeholder]="'manufacturingVarianceReport.filterProductPlaceholder' | translate"
@@ -101,18 +102,18 @@
       <section class="pvr-kpis" aria-label="KPIs">
         <article class="pvr-kpi">
           <span class="pvr-kpi__label">{{ 'manufacturingVarianceReport.kpiTotalPlanned' | translate }}</span>
-          <strong class="pvr-kpi__value">{{ formatCostAmount(d.summary.totalPlanned, i18n) }}</strong>
+          <strong class="pvr-kpi__value">{{ formatCostAmount(d.summary.totalPlanned) }}</strong>
           <span class="pvr-kpi__hint">{{ 'manufacturingVarianceReport.kpiTotalPlannedHint' | translate }}</span>
         </article>
         <article class="pvr-kpi">
           <span class="pvr-kpi__label">{{ 'manufacturingVarianceReport.kpiTotalActual' | translate }}</span>
-          <strong class="pvr-kpi__value">{{ formatCostAmount(d.summary.totalActual, i18n) }}</strong>
+          <strong class="pvr-kpi__value">{{ formatCostAmount(d.summary.totalActual) }}</strong>
           <span class="pvr-kpi__hint pvr-kpi__hint--trend">{{ actualOverPlanHint() }}</span>
         </article>
         <article class="pvr-kpi pvr-kpi--variance">
           <span class="pvr-kpi__label">{{ 'manufacturingVarianceReport.kpiNetVariance' | translate }}</span>
           <strong class="pvr-kpi__value" [class]="varianceClass(d.summary.netVariance)">
-            {{ formatCostVariance(d.summary.netVariance, i18n) }}
+            {{ formatCostVariance(d.summary.netVariance) }}
           </strong>
           <span class="pvr-kpi__hint">{{ summaryVarianceHint() }}</span>
         </article>
@@ -190,14 +191,15 @@
       <section class="surface-card pvr-table-card" [class.pvr-table-card--busy]="loading()">
         <div class="pvr-table-card__head">
           <h2 class="pvr-table-card__title">{{ 'manufacturingVarianceReport.tableTitle' | translate }}</h2>
-          <div class="pvr-field__control-wrap pvr-table-search">
-            <span class="material-symbols-outlined pvr-field__icon" translate="no">search</span>
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined" translate="no">search</span>
             <input
               type="search"
-              class="pvr-field__input"
+              class="app-filter-control"
               [value]="tableSearchInput()"
               (input)="onTableSearchInput($any($event.target).value)"
               [attr.placeholder]="'manufacturingVarianceReport.tableSearchPlaceholder' | translate"
+              [attr.aria-label]="'manufacturingVarianceReport.tableSearchPlaceholder' | translate"
             />
           </div>
         </div>
@@ -225,10 +227,10 @@
                 <tr class="pvr-table__row">
                   <td class="pvr-table__order">{{ row.documentNo }}</td>
                   <td>{{ row.productLabel }}</td>
-                  <td class="pvr-table__num">{{ formatCostAmount(row.totalPlanned, i18n) }}</td>
-                  <td class="pvr-table__num">{{ formatCostAmount(row.totalActual, i18n) }}</td>
+                  <td class="pvr-table__num">{{ formatCostAmount(row.totalPlanned) }}</td>
+                  <td class="pvr-table__num">{{ formatCostAmount(row.totalActual) }}</td>
                   <td class="pvr-table__num" [class]="varianceClass(row.varianceAmount)">
-                    {{ formatCostVariance(row.varianceAmount, i18n) }}
+                    {{ formatCostVariance(row.varianceAmount) }}
                   </td>
                   <td class="pvr-table__num">
                     <span [class]="percentBadgeClass(row.variancePercent)">
@@ -250,13 +252,13 @@
             <tfoot>
               <tr class="rep-table__foot pvr-table__totals">
                 <td colspan="2">{{ 'manufacturingVarianceReport.tableTotalsLabel' | translate }}</td>
-                <td class="pvr-table__num">{{ formatCostAmount(d.summary.totalPlanned, i18n) }}</td>
-                <td class="pvr-table__num">{{ formatCostAmount(d.summary.totalActual, i18n) }}</td>
+                <td class="pvr-table__num">{{ formatCostAmount(d.summary.totalPlanned) }}</td>
+                <td class="pvr-table__num">{{ formatCostAmount(d.summary.totalActual) }}</td>
                 <td class="pvr-table__num" [class]="varianceClass(d.summary.netVariance)">
-                  {{ formatCostVariance(d.summary.netVariance, i18n) }}
+                  {{ formatCostVariance(d.summary.netVariance) }}
                 </td>
                 <td class="pvr-table__num" [class]="varianceClass(d.summary.netVariance)">
-                  {{ d.summary.variancePercent | number: '1.2-2' }}%
+                  {{ d.summary.variancePercent | decimalFormat }}%
                 </td>
                 <td></td>
               </tr>

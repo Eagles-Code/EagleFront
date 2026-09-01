@@ -3,8 +3,15 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { unwrapApiResponse } from '../api/unwrap-api-response';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
-import { normalizePagedInventorySerialResult } from './inventory-serial-dto-normalize';
-import type { InventorySerialListItemDto, InventorySerialsListQuery } from './inventory-serial.model';
+import {
+  normalizePagedInventorySerialResult,
+  normalizeSerialTimeline,
+} from './inventory-serial-dto-normalize';
+import type {
+  InventorySerialListItemDto,
+  InventorySerialsListQuery,
+  SerialInventoryTimelineItemDto,
+} from './inventory-serial.model';
 
 @Injectable({ providedIn: 'root' })
 export class InventorySerialsService {
@@ -33,6 +40,20 @@ export class InventorySerialsService {
     return this.http.get<ApiResponse<unknown>>('inventory/serials', { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizePagedInventorySerialResult(raw)),
+    );
+  }
+
+  /** `GET /api/inventory/serials/timeline` — serial journey from warehouse entry through sale and maintenance. */
+  getTimeline(
+    productPublicId: string,
+    serialNo: string,
+  ): Observable<SerialInventoryTimelineItemDto[]> {
+    const params = new HttpParams()
+      .set('ProductPublicId', productPublicId)
+      .set('SerialNo', serialNo);
+    return this.http.get<ApiResponse<unknown>>('inventory/serials/timeline', { params }).pipe(
+      map(unwrapApiResponse),
+      map((raw) => normalizeSerialTimeline(raw)),
     );
   }
 }

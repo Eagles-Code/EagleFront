@@ -10,10 +10,11 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AppDateInputComponent } from '../../../../../core/forms';
 import { ActivatedRoute } from '@angular/router';
-import { finalize } from 'rxjs/operators';
+import {finalize, startWith } from 'rxjs/operators';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { FormFieldFooterComponent } from '../../../../../core/forms/form-field-footer.component';
@@ -73,7 +74,9 @@ type TaskModalMode = 'create' | 'edit';
 
 @Component({
   selector: 'app-project-tasks-tab',
-  imports: [TranslatePipe, DecimalPipe, ReactiveFormsModule, FormFieldFooterComponent, DragDropModule],
+  imports: [TranslatePipe, DecimalPipe, ReactiveFormsModule, FormFieldFooterComponent, DragDropModule,
+    AppDateInputComponent,
+  ],
   templateUrl: './project-tasks-tab.component.html',
   styleUrl: './project-tasks-tab.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -124,6 +127,11 @@ export class ProjectTasksTabComponent {
       completionPercentage: [0, [Validators.min(0), Validators.max(100)]],
     },
     { validators: finishAfterStartValidator() },
+  );
+
+  protected readonly startDateValue = toSignal(
+    this.taskForm.controls.startDate.valueChanges.pipe(startWith(this.taskForm.controls.startDate.value)),
+    { initialValue: this.taskForm.controls.startDate.value },
   );
 
   private boardSnapshot: KanbanColumn[] = [];

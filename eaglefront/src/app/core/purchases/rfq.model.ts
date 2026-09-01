@@ -10,6 +10,13 @@ export const RfqStatus = {
 
 export type RfqStatusValue = (typeof RfqStatus)[keyof typeof RfqStatus];
 
+export interface RfqsListQuery {
+  pageNumber: number;
+  pageSize: number;
+  fromUtc?: string | null;
+  toUtc?: string | null;
+}
+
 export interface RfqListItemDto {
   publicId: string;
   documentNo: string;

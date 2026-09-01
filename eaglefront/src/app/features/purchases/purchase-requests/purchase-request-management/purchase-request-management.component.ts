@@ -1,3 +1,6 @@
+import { FormsModule } from '@angular/forms';
+import { CurrencyAmountOnlyPipe } from '../../../../core/currency';
+import { CurrencyAmountPipe } from '../../../../core/currency';
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import { AppPaginationNavComponent } from '../../../../core/ui/app-pagination-nav.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -28,7 +31,8 @@ import {
 } from '../../../../core/purchases/purchase-request-permissions';
 import { PurchaseRequestsService } from '../../../../core/purchases/purchase-requests.service';
 import type { PurchaseRequestsSummaryDto } from '../../../../core/purchases/purchase-request.model';
-import { hasActiveDateFilter } from '../../../../core/ui/management-summary.util';
+import { hasActiveDateFilter, normalizeFilterDateRange } from '../../../../core/ui/management-summary.util';
+import { AppDateInputComponent } from '../../../../core/forms/inputs/app-date-input.component';
 import { resolvePurchaseRequestError } from '../../../../core/purchases/purchase-request-error.util';
 import { BranchesService } from '../../../../core/branches/branches.service';
 import type { BranchListItemDto } from '../../../../core/models/branch.model';
@@ -45,8 +49,15 @@ import {
 
 @Component({
   selector: 'app-purchase-request-management',
-  imports: [TranslatePipe, PrintExportToolbarComponent, DecimalPipe,
+  imports: [
+    FormsModule,
+    TranslatePipe, PrintExportToolbarComponent, DecimalPipe,
     AppPaginationNavComponent,
+    AppDateInputComponent,
+  
+    CurrencyAmountPipe,
+  
+    CurrencyAmountOnlyPipe,
   ],
   templateUrl: './purchase-request-management.component.html',
   styleUrl: './purchase-request-management.component.scss',
@@ -182,7 +193,20 @@ export class PurchaseRequestManagementComponent extends BaseReportComponent {
     return purchaseRequestStatusBadgeClass(status);
   }
 
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
   protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
     this.appliedBranchId.set(this.draftBranchId());
     this.appliedFromDate.set(this.draftFromDate());
     this.appliedToDate.set(this.draftToDate());

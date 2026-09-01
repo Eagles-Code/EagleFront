@@ -1,0 +1,158 @@
+<div class="itl-page">
+  @if (hasViewPermission()) {
+    <header class="itl-masthead">
+      <div class="itl-masthead__intro">
+        <h1 class="itl-title">{{ 'inventoryTransferLinesManagement.pageTitle' | translate }}</h1>
+        <p class="itl-subtitle">{{ 'inventoryTransferLinesManagement.pageDescription' | translate }}</p>
+      </div>
+      <div class="itl-masthead__actions">
+        <app-print-export-toolbar
+          resourceCode="inventory.transfer"
+          [disabled]="rows().length === 0"
+          (printClick)="printList()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
+      </div>
+    </header>
+
+    <section class="itl-table-panel">
+      <div class="itl-table-toolbar">
+        <div class="app-filter-bar">
+          <span class="app-filter-bar__label">{{ 'inventoryTransferLinesManagement.filterBy' | translate }}</span>
+          <select
+            class="app-filter-control"
+            [value]="draftWarehouseId()"
+            (change)="draftWarehouseId.set($any($event.target).value)"
+          >
+            <option value="">{{ 'inventoryTransferLinesManagement.allWarehouses' | translate }}</option>
+            @for (w of warehouses(); track w.publicId) {
+              <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
+            }
+          </select>
+          <select
+            class="app-filter-control"
+            [value]="draftStatus()"
+            (change)="draftStatus.set($any($event.target).value)"
+          >
+            <option value="">{{ 'inventoryTransferLinesManagement.allStatuses' | translate }}</option>
+            <option [value]="FulfillmentStatus.Draft">{{ statusLabel(FulfillmentStatus.Draft) }}</option>
+            <option [value]="FulfillmentStatus.InTransit">{{ statusLabel(FulfillmentStatus.InTransit) }}</option>
+            <option [value]="FulfillmentStatus.PartiallyReceived">{{
+              statusLabel(FulfillmentStatus.PartiallyReceived)
+            }}</option>
+            <option [value]="FulfillmentStatus.Received">{{ statusLabel(FulfillmentStatus.Received) }}</option>
+            <option [value]="FulfillmentStatus.Cancelled">{{ statusLabel(FulfillmentStatus.Cancelled) }}</option>
+          </select>
+          <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" [attr.aria-label]="'inventoryTransferLinesManagement.filterFrom' | translate" />
+          <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" [attr.aria-label]="'inventoryTransferLinesManagement.filterTo' | translate" />
+          <div class="itl-product-search app-filter-search-wrap">
+            <input
+              type="search"
+              class="app-filter-control"
+              [value]="draftProductSearch()"
+              (input)="onDraftProductSearchInput($any($event.target).value)"
+              (focus)="productPickerOpen.set(true)"
+              [attr.placeholder]="'inventoryTransferLinesManagement.filterProduct' | translate"
+              autocomplete="off"
+            />
+            @if (draftProductId()) {
+              <button
+                type="button"
+                class="itl-product-search__clear"
+                (click)="clearProductFilter()"
+                [attr.aria-label]="'inventoryTransferLinesManagement.clearProduct' | translate"
+              >
+                <span class="material-symbols-outlined" translate="no">close</span>
+              </button>
+            }
+            @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
+              <ul class="itl-suggestions" role="listbox">
+                @for (p of filteredProductSuggestions(); track p.publicId) {
+                  <li role="option">
+                    <button type="button" class="itl-suggestions__item" (mousedown)="selectProduct(p)">
+                      {{ productOptionLabel(p) }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+          <input
+            type="search"
+            class="app-filter-control"
+            [value]="draftSearch()"
+            (input)="draftSearch.set($any($event.target).value)"
+            [attr.placeholder]="'inventoryTransferLinesManagement.searchPlaceholder' | translate"
+          />
+          <button type="button" class="itl-btn itl-btn--primary itl-btn--compact" (click)="applyFilters()">
+            {{ 'inventoryTransferLinesManagement.applyFilters' | translate }}
+          </button>
+        </div>
+      </div>
+
+      @if (loading()) {
+        <p class="itl-loading">{{ 'inventoryTransferLinesManagement.loading' | translate }}</p>
+      } @else if (rows().length === 0) {
+        <p class="itl-empty">{{ 'inventoryTransferLinesManagement.empty' | translate }}</p>
+      } @else {
+        <div class="itl-table-scroll">
+          <table class="itl-table">
+            <thead>
+              <tr>
+                <th>{{ 'inventoryTransferLinesManagement.colCode' | translate }}</th>
+                <th>{{ 'inventoryTransferLinesManagement.colFrom' | translate }}</th>
+                <th>{{ 'inventoryTransferLinesManagement.colTo' | translate }}</th>
+                <th>{{ 'inventoryTransferLinesManagement.colDate' | translate }}</th>
+                <th>{{ 'inventoryTransferLinesManagement.colProduct' | translate }}</th>
+                <th>{{ 'inventoryTransferLinesManagement.colUnit' | translate }}</th>
+                <th class="itl-th-num">{{ 'inventoryTransferLinesManagement.colQty' | translate }}</th>
+                <th>{{ 'inventoryTransferLinesManagement.colStatus' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.transferPublicId + row.productPublicId + row.unitPublicId + (row.productVariantPublicId ?? '')) {
+                <tr>
+                  <td class="itl-code">
+                    <a
+                      class="itl-code-link"
+                      [routerLink]="['/app/inventory/transfers', row.transferPublicId]"
+                      >#{{ row.transferCode }}</a
+                    >
+                  </td>
+                  <td>{{ warehouseName(row, 'from') }}</td>
+                  <td>{{ warehouseName(row, 'to') }}</td>
+                  <td>{{ formatDate(row.transferDate) }}</td>
+                  <td>
+                    <span class="itl-product">{{ productName(row) }}</span>
+                    <span class="itl-product-code">{{ row.productCode }}</span>
+                  </td>
+                  <td>{{ unitLabel(row) }}</td>
+                  <td class="itl-num">{{ formatQty(row.expectedQty) }}</td>
+                  <td>
+                    <span class="itl-badge" [ngClass]="statusClass(row.fulfillmentStatus)">{{
+                      statusLabel(row.fulfillmentStatus)
+                    }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <footer class="app-pagination app-pagination--in-card">
+          <span class="app-pagination__summary">{{
+            'inventoryTransferLinesManagement.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}</span>
+          <app-pagination-nav
+            [pageIndex]="pageSlice().idx"
+            [totalPages]="totalPages()"
+            [disabled]="loading()"
+            (pageIndexChange)="goPage($event)"
+          />
+        </footer>
+      }
+    </section>
+  }
+</div>

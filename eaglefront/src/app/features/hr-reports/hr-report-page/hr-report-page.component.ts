@@ -26,6 +26,8 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import { branchLookupLabel } from '../../journal-entries/journal-entry.utils';
 import { currentYearDateRange } from '../../accounting-reports/report-date.util';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
+import { normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
 import { formatReportError } from '../../accounting-reports/report-errors.util';
 import {
   HR_REPORT_BRANCH_STORAGE_KEY,
@@ -64,7 +66,7 @@ const REPORT_META: Record<string, ReportMeta> = {
 
 @Component({
   selector: 'app-hr-report-page',
-  imports: [FormsModule, RouterLink, TranslatePipe, PrintExportToolbarComponent],
+  imports: [FormsModule, RouterLink, TranslatePipe, PrintExportToolbarComponent, AppDateInputComponent],
   templateUrl: './hr-report-page.component.html',
   styleUrls: ['../../accounting-reports/rep-shared.scss', '../../hr/design/hr-design-shared.scss'],
   host: { class: 'hr-theme--enterprise' },
@@ -169,6 +171,16 @@ export class HrReportPageComponent extends BaseReportComponent {
     if (branchId.trim()) {
       this.tokenStore.setBranchPublicId(branchId.trim());
     }
+  }
+
+  protected onFilterFromChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.filterTo());
+    this.filterFrom.set(next.from);
+    this.filterTo.set(next.to);
+  }
+
+  protected onFilterToChange(value: string): void {
+    this.filterTo.set(value);
   }
 
   protected runReport(): void {

@@ -1,5 +1,3 @@
-@use '../../../core/forms/form-controls' as form;
-
 .jem-page {
   max-width: 96rem;
   margin-inline: auto;
@@ -96,27 +94,7 @@
 }
 
 .jem-filters__grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
-  gap: var(--space-md);
-  align-items: end;
-}
-
-@media (max-width: 64rem) {
-  .jem-filters__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .jem-filters__actions {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
-  }
-}
-
-@media (max-width: 40rem) {
-  .jem-filters__grid {
-    grid-template-columns: 1fr;
-  }
+  // layout: styles/_filter-toolbar.scss
 }
 
 .jem-field {
@@ -129,14 +107,6 @@
 .jem-field__label {
   font: var(--font-label-md);
   color: var(--color-on-surface-variant);
-}
-
-.jem-field__control {
-  @include form.eagle-form-control-base;
-}
-
-select.jem-field__control {
-  @include form.eagle-form-select-rules;
 }
 
 .jem-filters__actions {

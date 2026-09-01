@@ -1,0 +1,316 @@
+.ist-page {
+  max-width: 75rem;
+  margin-inline: auto;
+  padding-block-end: var(--space-xl);
+}
+
+.ist-masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.ist-masthead__title {
+  margin: 0 0 var(--space-xs);
+  font: var(--font-headline-md);
+  color: var(--color-primary);
+}
+
+.ist-masthead__breadcrumb,
+.ist-masthead__description {
+  margin: 0;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.ist-masthead__description {
+  margin-top: var(--space-xs);
+  font: var(--font-body-md);
+}
+
+.ist-masthead__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.ist-search {
+  padding: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.ist-search__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: flex-end;
+}
+
+.ist-search__hint {
+  margin: var(--space-sm) 0 0;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.ist-date-input {
+  min-height: 2.75rem;
+  padding-inline: var(--space-sm);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-lowest);
+  font: var(--font-body-md);
+  width: 100%;
+}
+
+.ist-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  flex: 1;
+  min-width: min(100%, 20rem);
+}
+
+.ist-field__label {
+  font: var(--font-label-md);
+  color: var(--color-on-surface-variant);
+}
+
+.ist-field .app-filter-search-wrap {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 100%;
+}
+
+.ist-field--search {
+  flex: 1 1 14rem;
+  min-width: min(100%, 14rem);
+}
+
+.ist-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 2.75rem;
+  padding-inline: var(--space-md);
+  border-radius: var(--radius-md);
+  font: var(--font-label-bold);
+  cursor: pointer;
+  border: none;
+}
+
+.ist-btn--primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.ist-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.ist-loading,
+.ist-empty {
+  text-align: center;
+  color: var(--color-on-surface-variant);
+  font: var(--font-body-md);
+  padding: var(--space-lg);
+}
+
+.ist-candidates {
+  padding: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.ist-candidates__title {
+  margin: 0 0 var(--space-xs);
+  font: var(--font-title-md);
+}
+
+.ist-candidates__hint {
+  margin: 0 0 var(--space-md);
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.ist-candidates__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.ist-candidates__item {
+  width: 100%;
+  text-align: start;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-lowest);
+  font: var(--font-body-md);
+  cursor: pointer;
+}
+
+.ist-candidates__item:hover {
+  background: var(--color-surface-container);
+}
+
+.ist-product-card {
+  padding: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+.ist-product-card__title {
+  margin: 0 0 var(--space-md);
+  font: var(--font-title-md);
+  color: var(--color-primary);
+}
+
+.ist-product-card__dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-md);
+}
+
+.ist-product-card__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.ist-product-card__row dt {
+  font: var(--font-label-md);
+  color: var(--color-on-surface-variant);
+}
+
+.ist-product-card__row dd {
+  margin: 0;
+  font: var(--font-body-md);
+}
+
+.ist-mono {
+  font-family: ui-monospace, monospace;
+  font-weight: 600;
+}
+
+.ist-table-card {
+  overflow: hidden;
+}
+
+.ist-table-card--busy {
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.ist-table-scroll {
+  overflow-x: auto;
+}
+
+.ist-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--font-body-md);
+}
+
+.ist-table th {
+  padding: var(--space-md) var(--space-lg);
+  text-align: start;
+  font: var(--font-label-bold);
+  color: var(--color-primary);
+  background: var(--color-surface-container-low);
+  border-bottom: 1px solid var(--color-outline-variant);
+  white-space: nowrap;
+}
+
+.ist-table td {
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: 1px solid var(--color-outline-variant);
+  vertical-align: middle;
+}
+
+.ist-table__empty {
+  text-align: center;
+  color: var(--color-on-surface-variant);
+  padding: var(--space-xl) !important;
+}
+
+.ist-doc-link {
+  color: var(--color-primary);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.ist-doc-link:hover {
+  text-decoration: underline;
+}
+
+.ist-event {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-sm);
+  font: var(--font-label-md);
+  white-space: nowrap;
+}
+
+.ist-event--openingBalance {
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+.ist-event--transfer {
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+}
+
+.ist-event--purchase {
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface-lowest));
+  color: var(--color-primary);
+}
+
+.ist-event--sale {
+  background: var(--color-tertiary-container);
+  color: var(--color-on-tertiary-container);
+}
+
+.ist-event--maintenance {
+  background: var(--color-warning-container);
+  color: var(--color-on-warning-container);
+}
+
+.ist-event--other {
+  background: var(--color-surface-container);
+  color: var(--color-on-surface-variant);
+}
+
+.ist-status {
+  display: inline-block;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font: var(--font-label-md);
+}
+
+.ist-status--stock {
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+.ist-status--sold {
+  background: var(--color-tertiary-container);
+  color: var(--color-on-tertiary-container);
+}
+
+.ist-status--damaged {
+  background: var(--color-error-container);
+  color: var(--color-on-error-container);
+}
+
+.ist-status--transit {
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+}

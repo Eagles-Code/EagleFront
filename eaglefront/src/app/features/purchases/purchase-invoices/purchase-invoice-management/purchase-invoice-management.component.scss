@@ -143,33 +143,6 @@
   }
 }
 
-.pim-table-toolbar__filters {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  flex-wrap: wrap;
-}
-
-.pim-filters__label {
-  font: var(--font-body-sm);
-  color: tr.$tr-muted;
-}
-
-.pim-select,
-.pim-input {
-  min-height: 2.5rem;
-  min-width: 9rem;
-  padding: 0 0.65rem;
-  border: 1px solid tr.$tr-border;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-lowest);
-  font: var(--font-body-sm);
-}
-
-.pim-input--search {
-  min-width: 12rem;
-}
-
 .pim-table-scroll {
   overflow-x: auto;
 }

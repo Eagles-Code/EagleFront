@@ -1,5 +1,6 @@
 <div class="ape-page" [attr.data-locale]="lang()">
-  @if (!canAccessPage()) {  } @else {
+  @if (!canAccessPage()) {
+  } @else {
     <header class="ape-masthead">
       <p class="ape-masthead__breadcrumb">{{ breadcrumbKey() | translate }}</p>
       <h1 class="ape-masthead__title">{{ pageTitleKey() | translate }}</h1>
@@ -39,7 +40,11 @@
                 <app-form-field-footer
                   [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameAr"
-                  [errorKeys]="{ required: 'projectForm.validation.nameArRequired' }"
+                  [errorKeys]="{
+                    required: 'projectForm.validation.nameArRequired',
+                    entityNameStartLetter: 'forms.validation.entityNameStartLetter',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
                 />
               </label>
               <label class="ape-field ape-field--full ape-field--secondary">
@@ -53,7 +58,11 @@
                 <app-form-field-footer
                   [forceShow]="showFieldErrors()"
                   [control]="form.controls.nameEn"
-                  [errorKeys]="{ required: 'projectForm.validation.nameEnRequired' }"
+                  [errorKeys]="{
+                    required: 'projectForm.validation.nameEnRequired',
+                    entityNameStartLetter: 'forms.validation.entityNameStartLetter',
+                    maxlength: 'forms.validation.maxLength'
+                  }"
                 />
               </label>
               <label class="ape-field ape-field--full">
@@ -78,11 +87,11 @@
             <div class="ape-grid ape-grid--2">
               <label class="ape-field">
                 <span class="ape-field__label">{{ 'projectForm.plannedStartDate' | translate }}</span>
-                <input type="date" class="ape-input" formControlName="plannedStartDate" />
+                <app-date-input class="ape-input" formControlName="plannedStartDate" />
               </label>
               <label class="ape-field">
                 <span class="ape-field__label">{{ 'projectForm.plannedEndDate' | translate }}</span>
-                <input type="date" class="ape-input" formControlName="plannedEndDate" />
+                <app-date-input class="ape-input" formControlName="plannedEndDate" [min]="plannedStartDateValue()" />
               </label>
             </div>
           </section>
@@ -189,11 +198,11 @@
               <div class="ape-grid ape-grid--2">
                 <label class="ape-field">
                   <span class="ape-field__label">{{ 'projectForm.actualStartDate' | translate }}</span>
-                  <input type="date" class="ape-input" formControlName="actualStartDate" />
+                  <app-date-input class="ape-input" formControlName="actualStartDate" />
                 </label>
                 <label class="ape-field">
                   <span class="ape-field__label">{{ 'projectForm.actualEndDate' | translate }}</span>
-                  <input type="date" class="ape-input" formControlName="actualEndDate" />
+                  <app-date-input class="ape-input" formControlName="actualEndDate" [min]="actualStartDateValue()" />
                 </label>
                 <label class="ape-field">
                   <span class="ape-field__label">{{ 'projectForm.completionPercentage' | translate }} *</span>

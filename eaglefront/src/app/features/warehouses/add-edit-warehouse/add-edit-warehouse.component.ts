@@ -19,7 +19,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
-import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../core/forms/entity-name.validators';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
@@ -58,7 +58,8 @@ export class AddEditWarehouseComponent {
   protected readonly catalogLoading = signal(true);
   protected readonly detailLoading = signal(false);
   protected readonly showFieldErrors = signal(false);
-  protected readonly saving = signal(false);  protected readonly isCreate = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
 
   protected readonly branches = signal<BranchLookupItem[]>([]);
@@ -66,8 +67,8 @@ export class AddEditWarehouseComponent {
   protected readonly form = this.fb.nonNullable.group({
     branchPublicId: ['', [Validators.required]],
     code: [{ value: '', disabled: true }],
-    nameAr: ['', arabicNameValidators()],
-    nameEn: ['', englishNameValidators()],
+    nameAr: ['', entityNameValidators()],
+    nameEn: ['', entityNameValidators()],
     costingMethod: [WarehouseCostingMethod.WeightedAverage as WarehouseCostingMethodValue],
     isDefault: [false],
     isActive: [true],
@@ -136,7 +137,8 @@ export class AddEditWarehouseComponent {
   }
 
   private loadCatalogsAndMaybeDetail(): void {
-    this.catalogLoading.set(true);    this.branchLookup
+    this.catalogLoading.set(true);
+    this.branchLookup
       .getLookup()
       .pipe(
         catchError(() => of([] as BranchLookupItem[])),
@@ -199,7 +201,8 @@ export class AddEditWarehouseComponent {
   protected save(): void {
     if (!this.hasSavePermission()) {
       return;
-    }    if (this.form.invalid) {
+    }
+    if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }

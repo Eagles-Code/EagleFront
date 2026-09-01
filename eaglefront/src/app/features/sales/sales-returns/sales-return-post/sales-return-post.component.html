@@ -13,7 +13,7 @@
       </div>
       <div class="srp-hero-total">
         <span>{{ 'salesReturnPost.refundTotal' | translate }}</span>
-        <strong>{{ d.refundAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+        <strong>{{ d.refundAmount | currencyAmount:d.currencyCode }}</strong>
       </div>
     </header>
     <div class="srp-layout">
@@ -48,8 +48,8 @@
                       <strong>{{ line.accountCode }}</strong>
                       <span>{{ accountName(line) }}</span>
                     </td>
-                    <td class="srp-table__num">{{ line.debit | number: '1.2-2' }}</td>
-                    <td class="srp-table__num">{{ line.credit | number: '1.2-2' }}</td>
+                    <td class="srp-table__num">{{ line.debit | currencyAmountOnly }}</td>
+                    <td class="srp-table__num">{{ line.credit | currencyAmountOnly }}</td>
                   </tr>
                 }
               </tbody>
@@ -57,8 +57,8 @@
                 <tfoot>
                   <tr>
                     <th>{{ 'salesReturnPost.totals' | translate }}</th>
-                    <th class="srp-table__num">{{ p.totalDebit | number: '1.2-2' }}</th>
-                    <th class="srp-table__num">{{ p.totalCredit | number: '1.2-2' }}</th>
+                    <th class="srp-table__num">{{ p.totalDebit | currencyAmountOnly }}</th>
+                    <th class="srp-table__num">{{ p.totalCredit | currencyAmountOnly }}</th>
                   </tr>
                 </tfoot>
               }
@@ -79,7 +79,7 @@
           <div><dt>{{ 'salesReturnPost.customer' | translate }}</dt><dd>{{ customerName(d) }}</dd></div>
           <div><dt>{{ 'salesReturnPost.returnDate' | translate }}</dt><dd>{{ formatDate(d.returnDate, i18n.lang()) }}</dd></div>
           <div><dt>{{ 'salesReturnPost.reason' | translate }}</dt><dd>{{ returnReason(d) }}</dd></div>
-          <div><dt>{{ 'salesReturnPost.refundTotal' | translate }}</dt><dd>{{ d.refundAmount | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+          <div><dt>{{ 'salesReturnPost.refundTotal' | translate }}</dt><dd>{{ d.refundAmount | currencyAmount:d.currencyCode }}</dd></div>
         </dl>
 
         <div class="srp-channel">
@@ -194,15 +194,15 @@
         <div class="srp-verify" [class.srp-verify--ok]="isBalanced()" [class.srp-verify--warn]="!isBalanced()">
           <div class="srp-verify__row">
             <span>{{ 'salesReturnPost.refundTotal' | translate }}</span>
-            <strong>{{ refundTotal() | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+            <strong>{{ refundTotal() | currencyAmount:d.currencyCode }}</strong>
           </div>
           <div class="srp-verify__row">
             <span>{{ 'salesReturnPost.distributedTotal' | translate }}</span>
-            <strong>{{ distributedTotal() | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+            <strong>{{ distributedTotal() | currencyAmount:d.currencyCode }}</strong>
           </div>
           <div class="srp-verify__row">
             <span>{{ 'salesReturnPost.difference' | translate }}</span>
-            <strong>{{ remainingToDistribute() | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+            <strong>{{ remainingToDistribute() | currencyAmount:d.currencyCode }}</strong>
           </div>
         </div>
 

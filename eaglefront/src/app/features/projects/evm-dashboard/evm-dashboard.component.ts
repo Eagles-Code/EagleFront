@@ -1,4 +1,5 @@
 import { DecimalPipe, isPlatformBrowser } from '@angular/common';
+import { DecimalFormatPipe } from '../../../core/currency';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -32,7 +33,9 @@ function round2(value: number): number {
 
 @Component({
   selector: 'app-evm-dashboard',
-  imports: [TranslatePipe, DecimalPipe],
+  imports: [TranslatePipe, DecimalPipe,
+    DecimalFormatPipe,
+  ],
   templateUrl: './evm-dashboard.component.html',
   styleUrl: './evm-dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -17,20 +17,9 @@
       </button>
     </header>
     <div class="um-toolbar surface-card">
-      <label class="um-toolbar__search">
-        <span class="material-symbols-outlined um-toolbar__search-icon" translate="no">search</span>
-        <input
-          type="search"
-          class="um-toolbar__search-input"
-          [value]="searchInput()"
-          (input)="onSearchInput($any($event.target).value)"
-          [attr.placeholder]="'userManagement.searchPlaceholder' | translate"
-          [attr.aria-label]="'userManagement.searchPlaceholder' | translate"
-        />
-      </label>
-      <div class="um-toolbar__filters">
+      <label class="bm-filter">
+        <span>{{ 'userManagement.colStatus' | translate }}</span>
         <select
-          class="um-select"
           [value]="statusFilter()"
           (change)="onStatusChange($any($event.target).value)"
           [attr.aria-label]="'userManagement.statusAll' | translate"
@@ -40,6 +29,18 @@
           <option value="locked">{{ 'userManagement.statusLocked' | translate }}</option>
           <option value="inactive">{{ 'userManagement.statusInactive' | translate }}</option>
         </select>
+      </label>
+      <label class="bm-search">
+        <span class="material-symbols-outlined" translate="no">search</span>
+        <input
+          type="search"
+          [value]="searchInput()"
+          (input)="onSearchInput($any($event.target).value)"
+          [attr.placeholder]="'userManagement.searchPlaceholder' | translate"
+          [attr.aria-label]="'userManagement.searchPlaceholder' | translate"
+        />
+      </label>
+      <div class="app-filter-bar">
         <button
           type="button"
           class="um-btn um-btn--outline"

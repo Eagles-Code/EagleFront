@@ -69,11 +69,11 @@
         <div class="aib-grid aib-grid--three">
           <label>
             <span>{{ 'inventoryBatchForm.productionDate' | translate }}</span>
-            <input type="date" formControlName="productionDate" />
+            <app-date-input formControlName="productionDate" />
           </label>
           <label>
             <span>{{ 'inventoryBatchForm.expiryDate' | translate }}</span>
-            <input type="date" formControlName="expiryDate" />
+            <app-date-input formControlName="expiryDate" [min]="productionDateValue()" />
           </label>
           <label>
             <span>{{ 'inventoryBatchForm.unitCost' | translate }} *</span>

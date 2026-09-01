@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { DecimalFormatPipe } from '../../../core/currency';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
@@ -32,6 +33,7 @@ import { PartnersForJournalService } from '../../../core/partners/partners-for-j
 import { BankAccountsLookupService } from '../../../core/treasury/bank-accounts-lookup.service';
 import { SafesLookupService } from '../../../core/treasury/safes-lookup.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { AppDateInputComponent } from '../../../core/forms';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { AccountChartRowDto } from '../../../core/models/account.model';
@@ -84,7 +86,11 @@ function emptyLineGroup(fb: FormBuilder, currencyPublicId: string): FormGroup {
 
 @Component({
   selector: 'app-add-edit-journal-entry',
-  imports: [DecimalPipe, ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent],
+  imports: [DecimalPipe, ReactiveFormsModule, TranslatePipe, FormFieldFooterComponent,
+    AppDateInputComponent,
+  
+    DecimalFormatPipe,
+  ],
   templateUrl: './add-edit-journal-entry.component.html',
   styleUrl: './add-edit-journal-entry.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -373,6 +379,10 @@ export class AddEditJournalEntryComponent {
   });
 
   constructor() {
+    this.headerForm.controls.entryDate.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.onEntryDateChange());
+
     effect(() => {
       if (!this.hasPermission()) {
         toastPermissionWarning(this.toast, this.i18n.translate('journalEntryForm.noPermission'), 'add-edit-journal-entry-perm-0');

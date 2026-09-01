@@ -57,18 +57,18 @@
     <div class="pws-filter-bar tasks-filter-bar">
       <input
         type="search"
-        class="pws-input tasks-filter-bar__search"
+        class="app-filter-control"
         [placeholder]="'projectWorkspace.fieldSearch' | translate"
         [value]="searchQuery()"
         (input)="onSearchChange($any($event.target).value)"
       />
-      <select class="pws-input" [value]="filterStatus()" (change)="onFilterStatusChange($any($event.target).value)">
+      <select class="app-filter-control" [value]="filterStatus()" (change)="onFilterStatusChange($any($event.target).value)">
         <option value="all">{{ 'projectWorkspace.filterAll' | translate }}</option>
         @for (s of taskStatuses; track s) {
           <option [value]="s">{{ statusLabel(s) }}</option>
         }
       </select>
-      <select class="pws-input" [value]="filterPriority()" (change)="onFilterPriorityChange($any($event.target).value)">
+      <select class="app-filter-control" [value]="filterPriority()" (change)="onFilterPriorityChange($any($event.target).value)">
         <option value="all">{{ 'projectWorkspace.filterAll' | translate }}</option>
         @for (p of taskPriorities; track p) {
           <option [value]="p">{{ priorityLabel(p) }}</option>
@@ -320,11 +320,11 @@
         <div class="pws-field-row">
           <div class="pws-field">
             <label>{{ 'projectWorkspace.fieldStartDate' | translate }}</label>
-            <input class="pws-input" type="date" formControlName="startDate" />
+            <app-date-input class="pws-input" formControlName="startDate" />
           </div>
           <div class="pws-field">
             <label>{{ 'projectWorkspace.fieldFinishDate' | translate }}</label>
-            <input class="pws-input" type="date" formControlName="finishDate" />
+            <app-date-input class="pws-input" formControlName="finishDate" [min]="startDateValue()" />
             <app-form-field-footer
               [forceShow]="showFieldErrors()"
               [control]="taskForm"

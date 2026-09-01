@@ -226,42 +226,8 @@
   color: var(--hr-on-surface-variant);
 }
 
-.hr-filter-panel input,
-.hr-filter-panel select {
-  min-height: var(--control-height-compact);
-  padding: 0.5rem 0.75rem;
-  border: var(--control-border);
-  border-radius: var(--control-radius);
-  font: var(--font-body-sm);
-  background: var(--hr-surface-container-lowest, #fff);
-  color: var(--hr-on-surface);
-
-  &:focus {
-    outline: none;
-    border-color: var(--hr-primary);
-    box-shadow: var(--control-focus-ring);
-  }
-}
-
 .hr-filter-panel__search {
-  position: relative;
-  flex: 1;
-  min-width: 12rem;
-
-  .material-symbols-outlined {
-    position: absolute;
-    inset-inline-end: 0.75rem;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--hr-outline);
-    font-size: 1.25rem;
-    pointer-events: none;
-  }
-
-  input {
-    width: 100%;
-    padding-inline-end: 2.5rem;
-  }
+  // layout: styles/_filter-toolbar.scss
 }
 
 /* Table */

@@ -1,4 +1,5 @@
-<div class="fa-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
+<div class="fa-page" [attr.data-locale]="i18n.lang()">
+    @if (hasViewPermission()) {
     <header class="fa-masthead">
       <div class="fa-masthead__intro">
         <h1 class="fa-title">{{ 'fixedAssets.assetRegisterReport.pageTitle' | translate }}</h1>
@@ -9,7 +10,7 @@
       <div class="fa-filter-grid fa-filter-grid--4">
         <div class="fa-filter-field">
           <label class="fa-filter-field__label" for="fa-report-branch">{{ 'fixedAssets.common.branch' | translate }}</label>
-          <select id="fa-report-branch" class="fa-select fa-select--fluid" [value]="draftBranchId()" (change)="draftBranchId.set($any($event.target).value)">
+          <select id="fa-report-branch" class="app-filter-control" [value]="draftBranchId()" (change)="draftBranchId.set($any($event.target).value)">
             <option value="">{{ 'fixedAssets.assetRegisterReport.selectBranch' | translate }}</option>
             @for (b of branches(); track b.publicId) {
               <option [value]="b.publicId">{{ branchLabel(b) }}</option>
@@ -18,7 +19,7 @@
         </div>
         <div class="fa-filter-field">
           <label class="fa-filter-field__label" for="fa-report-category">{{ 'fixedAssets.common.category' | translate }}</label>
-          <select id="fa-report-category" class="fa-select fa-select--fluid" [value]="draftCategoryId()" (change)="draftCategoryId.set($any($event.target).value)">
+          <select id="fa-report-category" class="app-filter-control" [value]="draftCategoryId()" (change)="draftCategoryId.set($any($event.target).value)">
             <option value="">{{ 'fixedAssets.common.allCategories' | translate }}</option>
             @for (c of categories(); track c.publicId) {
               <option [value]="c.publicId">{{ c.code }} — {{ categoryLabel(c) }}</option>
@@ -27,7 +28,7 @@
         </div>
         <div class="fa-filter-field">
           <label class="fa-filter-field__label" for="fa-report-cost-center">{{ 'fixedAssets.common.costCenter' | translate }}</label>
-          <select id="fa-report-cost-center" class="fa-select fa-select--fluid" [value]="draftCostCenterId()" (change)="draftCostCenterId.set($any($event.target).value)">
+          <select id="fa-report-cost-center" class="app-filter-control" [value]="draftCostCenterId()" (change)="draftCostCenterId.set($any($event.target).value)">
             <option value="">{{ 'fixedAssets.common.allCostCenters' | translate }}</option>
             @for (cc of costCenters(); track cc.publicId) {
               <option [value]="cc.publicId">{{ costCenterLabel(cc) }}</option>
@@ -51,11 +52,11 @@
         </div>
         <div class="fa-filter-field">
           <label class="fa-filter-field__label" for="fa-report-from">{{ 'fixedAssets.assetRegisterReport.filterPeriodFrom' | translate }}</label>
-          <input id="fa-report-from" class="fa-input fa-input--fluid" type="date" [value]="draftDateFrom()" (input)="draftDateFrom.set($any($event.target).value)" />
+          <app-date-input id="fa-report-from" class="app-filter-control" [ngModel]="draftDateFrom()" (ngModelChange)="draftDateFrom.set($event)" />
         </div>
         <div class="fa-filter-field">
           <label class="fa-filter-field__label" for="fa-report-to">{{ 'fixedAssets.assetRegisterReport.filterPeriodTo' | translate }}</label>
-          <input id="fa-report-to" class="fa-input fa-input--fluid" type="date" [value]="draftDateTo()" (input)="draftDateTo.set($any($event.target).value)" />
+          <app-date-input id="fa-report-to" class="app-filter-control" [min]="draftDateFrom()" [ngModel]="draftDateTo()" (ngModelChange)="draftDateTo.set($event)" />
         </div>
         <div class="fa-filter-actions fa-filter-grid__full">
           <button type="button" class="fa-btn fa-btn--primary" [disabled]="loading() || !draftBranchId()" (click)="runReport()">

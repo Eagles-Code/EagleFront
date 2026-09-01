@@ -1,4 +1,6 @@
 import {createToastErrorSignal, createTransientMessageSignal } from '../../../../core/ui/transient-message.util';
+import { DecimalFormatPipe } from '../../../../core/currency';
+import { CurrencyAmountPipe } from '../../../../core/currency';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
@@ -49,7 +51,11 @@ import {
 
 @Component({
   selector: 'app-purchase-request-detail',
-  imports: [RouterLink, TranslatePipe, DecimalPipe, ReactiveFormsModule],
+  imports: [RouterLink, TranslatePipe, DecimalPipe, ReactiveFormsModule,
+    CurrencyAmountPipe,
+  
+    DecimalFormatPipe,
+  ],
   templateUrl: './purchase-request-detail.component.html',
   styleUrl: './purchase-request-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

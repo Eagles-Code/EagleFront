@@ -11,6 +11,7 @@ import { ChangeDetectionStrategy,
   inject,
   signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { EMPTY, Subject, forkJoin, from, of } from 'rxjs';
 import { catchError, concatMap, debounceTime, finalize, map, switchMap, toArray } from 'rxjs/operators';
@@ -31,6 +32,8 @@ import {
 import type { InventoryOpeningBalanceDraftLine } from '../../../core/inventory/inventory-opening-balance.model';
 import { InventoryOpeningBalancePreflightService } from '../../../core/inventory/inventory-opening-balance-preflight.service';
 import { InventoryOpeningBalancesService } from '../../../core/inventory/inventory-opening-balances.service';
+import { InventorySerialStatus } from '../../../core/inventory/inventory-serial.model';
+import { SerialLookupService } from '../../../core/inventory/serial-lookup.service';
 import type { CodeLookupItem } from '../../../core/models/code-lookup.model';
 import type {
   ProductDetailDto,
@@ -60,6 +63,8 @@ import { buildCurrencyLookupMap } from '../../accounts/account-currency.util';
 import { ProductsService } from '../../../core/products/products.service';
 import { UnitsService } from '../../../core/units/units.service';
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
+import { SerialVerifyPanelComponent } from '../../../shared/serial-verify-panel/serial-verify-panel.component';
 import { ReportCurrencyService } from '../../accounting-reports/report-currency.service';
 import {
   movementDateIsoFromDateOnly,
@@ -71,11 +76,12 @@ let draftIdSeq = 0;
 const SERIAL_PRODUCT_QTY = 1;
 const PRODUCT_CATALOG_PAGE_SIZE = 200;
 const PRODUCT_SEARCH_DEBOUNCE_MS = 300;
+const SERIAL_LOOKUP_DEBOUNCE_MS = 350;
 type BatchEntryMode = 'existing' | 'new';
 
 @Component({
   selector: 'app-inventory-opening-balance',
-  imports: [TranslatePipe, RouterLink],
+  imports: [TranslatePipe, FormsModule, RouterLink, AppDateInputComponent, SerialVerifyPanelComponent],
   templateUrl: './inventory-opening-balance.component.html',
   styleUrl: './inventory-opening-balance.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -90,6 +96,7 @@ export class InventoryOpeningBalanceComponent {
 
   protected readonly i18n = inject(I18nService);
   private readonly productSearchRequest = new Subject<string>();
+  private readonly serialLookupRequest = new Subject<void>();
   private readonly auth = inject(AuthService);
   private readonly openingApi = inject(InventoryOpeningBalancesService);
   private readonly batchesApi = inject(InventoryBatchesService);
@@ -101,6 +108,7 @@ export class InventoryOpeningBalanceComponent {
   private readonly currencyLookup = inject(CurrencyLookupService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly reportCurrency = inject(ReportCurrencyService);
+  private readonly serialLookup = inject(SerialLookupService);
 
   protected readonly warehouseId = signal('');
   protected readonly movementDate = signal(this.todayIsoDate());
@@ -109,6 +117,9 @@ export class InventoryOpeningBalanceComponent {
   protected readonly productPickerOpen = signal(false);
   protected readonly quantity = signal('');
   protected readonly serialNumber = signal('');
+  protected readonly serialLookupKey = signal<string | null>(null);
+  protected readonly serialLookupParams = signal<Record<string, string>>({});
+  protected readonly serialLookupVariant = signal<'info' | 'ok' | 'warn'>('info');
   protected readonly variantId = signal('');
   protected readonly variants = signal<ProductVariantDetailDto[]>([]);
   protected readonly variantsLoading = signal(false);
@@ -257,6 +268,45 @@ export class InventoryOpeningBalanceComponent {
       )
       .subscribe((items) => this.apiProductHints.set(items));
 
+    this.serialLookupRequest
+      .pipe(
+        debounceTime(SERIAL_LOOKUP_DEBOUNCE_MS),
+        switchMap(() => {
+          this.serialLookupKey.set(null);
+          this.serialLookupParams.set({});
+          this.serialLookupVariant.set('info');
+          const serialNo = this.serialNumber().trim();
+          const productId = this.productId().trim();
+          if (!serialNo || !productId || !this.requiresSerialTracking()) {
+            return EMPTY;
+          }
+          return this.serialLookup.lookup(serialNo, { productPublicId: productId }).pipe(
+            catchError(() => of(null)),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((lookup) => {
+        if (!lookup) {
+          return;
+        }
+        if (lookup.found && lookup.exactMatch) {
+          const statusKey =
+            lookup.exactMatch.status === InventorySerialStatus.ReturnedForService
+              ? 'inventorySerialManagement.statusReturnedForService'
+              : lookup.exactMatch.status === InventorySerialStatus.Sold
+                ? 'inventorySerialManagement.statusSold'
+                : 'inventorySerialManagement.statusInStock';
+          this.serialLookupKey.set('serialLookup.found');
+          this.serialLookupParams.set({ status: this.i18n.translate(statusKey) });
+          this.serialLookupVariant.set('warn');
+        } else {
+          this.serialLookupKey.set('serialLookup.notFound');
+          this.serialLookupParams.set({});
+          this.serialLookupVariant.set('ok');
+        }
+      });
+
     afterNextRender(() => this.ensureUserThenLoad());
   }
 
@@ -404,6 +454,7 @@ export class InventoryOpeningBalanceComponent {
 
   protected onSerialNumberInput(value: string): void {
     this.serialNumber.set(value);
+    this.serialLookupRequest.next();
   }
 
   protected onVariantChange(value: string): void {

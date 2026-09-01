@@ -1,13 +1,14 @@
 import type { ValidatorFn } from '@angular/forms';
 import { Validators } from '@angular/forms';
+import { isArabicPersonName, isEnglishPersonName } from './validation-rules';
 
-/** Arabic script blocks + digits + whitespace. */
-const ARABIC_LETTERS_SPACES = /^[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF0-9\s]*$/;
+/** Arabic script blocks + whitespace only (person names). */
+const ARABIC_LETTERS_SPACES = /^[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\s]*$/;
 
-/** Latin letters + digits + whitespace. */
-const ENGLISH_LETTERS_SPACES = /^[A-Za-z0-9\s]*$/;
+/** Latin letters + whitespace only (person names). */
+const ENGLISH_LETTERS_SPACES = /^[A-Za-z\s]*$/;
 
-/** Arabic script blocks + Latin letters + digits + whitespace. */
+/** Arabic script blocks + Latin letters + digits + whitespace (legacy entity names). */
 const ARABIC_LATIN_LETTERS_SPACES = /^[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FFA-Za-z0-9\s]*$/;
 
 /** A leading Latin letter (after trimming whitespace). */
@@ -17,13 +18,15 @@ export const LOCALE_NAME_MAX_LENGTH = 250;
 export const LOCALE_DESCRIPTION_MAX_LENGTH = 500;
 export const CODE_MAX_LENGTH = 64;
 
+export type PersonNameLocale = 'ar' | 'en';
+
 export function arabicLettersSpacesValidator(): ValidatorFn {
   return (control) => {
     const raw = control.value;
     if (raw == null || String(raw).length === 0) {
       return null;
     }
-    return ARABIC_LETTERS_SPACES.test(String(raw)) ? null : { arabicOnly: true };
+    return isArabicPersonName(String(raw)) ? null : { arabicOnly: true };
   };
 }
 
@@ -33,7 +36,7 @@ export function englishLettersSpacesValidator(): ValidatorFn {
     if (raw == null || String(raw).length === 0) {
       return null;
     }
-    return ENGLISH_LETTERS_SPACES.test(String(raw)) ? null : { englishOnly: true };
+    return isEnglishPersonName(String(raw)) ? null : { englishOnly: true };
   };
 }
 
@@ -41,6 +44,7 @@ export function englishLettersSpacesValidator(): ValidatorFn {
  * Allows Arabic + Latin letters, digits and spaces, but the value may not begin
  * with a Latin letter (the name must lead with Arabic). Useful for Arabic names
  * that embed English words/models (e.g. "موبايل iPhone").
+ * @deprecated Prefer entityNameValidators() for product/organization names.
  */
 export function arabicLeadingLettersSpacesValidator(): ValidatorFn {
   return (control) => {
@@ -78,6 +82,11 @@ export function englishNameValidators(required = true): ValidatorFn[] {
   return v;
 }
 
+/** Person name validators — Arabic or English letters and spaces only. */
+export function personNameValidators(locale: PersonNameLocale, required = true): ValidatorFn[] {
+  return locale === 'ar' ? arabicNameValidators(required) : englishNameValidators(required);
+}
+
 /** Arabic name that may embed Latin letters but must not start with one. */
 export function arabicLeadingNameValidators(required = true): ValidatorFn[] {
   const v: ValidatorFn[] = [
@@ -90,12 +99,14 @@ export function arabicLeadingNameValidators(required = true): ValidatorFn[] {
   return v;
 }
 
+/** @deprecated Use descriptionValidators() from description.validators.ts */
 export function arabicDescriptionValidators(): ValidatorFn[] {
-  return [arabicLettersSpacesValidator(), Validators.maxLength(LOCALE_DESCRIPTION_MAX_LENGTH)];
+  return [Validators.maxLength(LOCALE_DESCRIPTION_MAX_LENGTH)];
 }
 
+/** @deprecated Use descriptionValidators() from description.validators.ts */
 export function englishDescriptionValidators(): ValidatorFn[] {
-  return [englishLettersSpacesValidator(), Validators.maxLength(LOCALE_DESCRIPTION_MAX_LENGTH)];
+  return [Validators.maxLength(LOCALE_DESCRIPTION_MAX_LENGTH)];
 }
 
 export function optionalArabicNameValidators(): ValidatorFn[] {

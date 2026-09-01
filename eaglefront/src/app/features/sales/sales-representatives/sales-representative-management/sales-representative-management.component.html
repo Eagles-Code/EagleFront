@@ -64,7 +64,7 @@
                 <tr>
                   <td class="grn-code">{{ row.code }}</td>
                   <td>{{ name(row) }}</td>
-                  <td>{{ row.defaultCommissionPercent | number: '1.2-2' }}%</td>
+                  <td>{{ row.defaultCommissionPercent | decimalFormat }}%</td>
                   <td>
                     <span class="doc-badge" [class]="row.isActive ? 'doc-badge--active' : 'doc-badge--inactive'">
                       {{ (row.isActive ? 'salesRepManagement.active' : 'salesRepManagement.inactive') | translate }}

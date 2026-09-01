@@ -19,7 +19,7 @@ import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
-import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../core/forms/entity-name.validators';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { AccountChartRowDto, AccountDetailDto, AccountLookupDto, AccountType } from '../../../core/models/account.model';
@@ -75,8 +75,8 @@ export class AddEditAccountComponent {
     {
       code: [{ value: '', disabled: true }],
       parentAccountPublicId: [''],
-      nameAr: ['', arabicNameValidators()],
-      nameEn: ['', englishNameValidators()],
+      nameAr: ['', entityNameValidators()],
+      nameEn: ['', entityNameValidators()],
       accountType: [1 as AccountType, Validators.required],
       currencyPublicId: [''],
       nature: [1, Validators.required],

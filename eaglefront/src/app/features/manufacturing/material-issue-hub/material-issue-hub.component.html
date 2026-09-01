@@ -16,44 +16,64 @@
       <div class="mpo-banner mpo-banner--error" role="alert">{{ error() }}</div>
     }
 
-    <section class="surface-card mpo-table-card" [class.mpo-table-card--busy]="loading()">
-      <div class="mpo-toolbar">
-        <label class="mpo-search">
-          <span class="material-symbols-outlined" translate="no">search</span>
-          <input
-            type="search"
-            [value]="searchInput()"
-            (input)="onSearchInput($any($event.target).value)"
-            [attr.placeholder]="'manufacturingMaterialIssueHub.searchPlaceholder' | translate"
-          />
-        </label>
-        <div class="mpo-toolbar__actions">
-          <div class="mih-tabs" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              class="mih-tab"
-              [class.mih-tab--active]="statusFilter() === ProductionOrderStatus.Released"
-              (click)="setStatusFilter(ProductionOrderStatus.Released)"
-            >
-              {{ 'manufacturingMaterialIssueHub.tabReleased' | translate }}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              class="mih-tab"
-              [class.mih-tab--active]="statusFilter() === ProductionOrderStatus.InProgress"
-              (click)="setStatusFilter(ProductionOrderStatus.InProgress)"
-            >
-              {{ 'manufacturingMaterialIssueHub.tabInProgress' | translate }}
-            </button>
+    <div class="surface-card mpo-filters">
+      <div class="mpo-filters__grid">
+        <label class="mpo-field mpo-field--search">
+          <span class="mpo-field__label">{{ 'manufacturingMaterialIssueHub.searchPlaceholder' | translate }}</span>
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined" translate="no">search</span>
+            <input
+              type="search"
+              class="app-filter-control"
+              [value]="searchInput()"
+              (input)="onSearchInput($any($event.target).value)"
+              [attr.placeholder]="'manufacturingMaterialIssueHub.searchPlaceholder' | translate"
+              [attr.aria-label]="'manufacturingMaterialIssueHub.searchPlaceholder' | translate"
+            />
           </div>
-          <button type="button" class="mpo-icon-btn" [disabled]="loading()" (click)="refresh()">
-            <span class="material-symbols-outlined" [class.mpo-spin]="loading()" translate="no">refresh</span>
+        </label>
+        <label class="mpo-field">
+          <span class="mpo-field__label">{{ 'manufacturingMaterialIssueHub.dateFrom' | translate }}</span>
+          <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" [attr.aria-label]="'manufacturingMaterialIssueHub.dateFrom' | translate" />
+        </label>
+        <label class="mpo-field">
+          <span class="mpo-field__label">{{ 'manufacturingMaterialIssueHub.dateTo' | translate }}</span>
+          <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" [attr.aria-label]="'manufacturingMaterialIssueHub.dateTo' | translate" />
+        </label>
+        <div class="mpo-filters__action">
+          <button type="button" class="mpo-btn mpo-btn--secondary" (click)="applyFilters()">
+            {{ 'manufacturingMaterialIssueHub.applyFilters' | translate }}
           </button>
         </div>
       </div>
+      <div class="mpo-filters__actions">
+        <div class="mih-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            class="mih-tab"
+            [class.mih-tab--active]="statusFilter() === ProductionOrderStatus.Released"
+            (click)="setStatusFilter(ProductionOrderStatus.Released)"
+          >
+            {{ 'manufacturingMaterialIssueHub.tabReleased' | translate }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="mih-tab"
+            [class.mih-tab--active]="statusFilter() === ProductionOrderStatus.InProgress"
+            (click)="setStatusFilter(ProductionOrderStatus.InProgress)"
+          >
+            {{ 'manufacturingMaterialIssueHub.tabInProgress' | translate }}
+          </button>
+        </div>
+        <button type="button" class="mpo-icon-btn" [disabled]="loading()" (click)="refresh()">
+          <span class="material-symbols-outlined" [class.mpo-spin]="loading()" translate="no">refresh</span>
+        </button>
+      </div>
+    </div>
 
+    <section class="surface-card mpo-table-card" [class.mpo-table-card--busy]="loading()">
       <div class="mpo-table-scroll">
         <table class="mpo-table">
           <thead>

@@ -100,10 +100,10 @@
             </button>
           }
         </div>
-        <div class="sim-toolbar__filters">
-          <span class="sim-filters__label">{{ 'salesInvoiceManagement.filterBy' | translate }}</span>
+        <div class="app-filter-bar">
+          <span class="app-filter-bar__label">{{ 'salesInvoiceManagement.filterBy' | translate }}</span>
           <select
-            class="sim-control"
+            class="app-filter-control"
             [value]="draftBranchId()"
             (change)="draftBranchId.set($any($event.target).value)"
           >
@@ -112,20 +112,8 @@
               <option [value]="b.publicId">{{ branchLabel(b) }}</option>
             }
           </select>
-          <input
-            type="date"
-            class="sim-control"
-            [value]="draftFromDate()"
-            (change)="draftFromDate.set($any($event.target).value)"
-            [attr.aria-label]="'salesInvoiceManagement.dateFrom' | translate"
-          />
-          <input
-            type="date"
-            class="sim-control"
-            [value]="draftToDate()"
-            (change)="draftToDate.set($any($event.target).value)"
-            [attr.aria-label]="'salesInvoiceManagement.dateTo' | translate"
-          />
+          <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" [attr.aria-label]="'salesInvoiceManagement.dateFrom' | translate" />
+          <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" [attr.aria-label]="'salesInvoiceManagement.dateTo' | translate" />
           <button type="button" class="sim-btn sim-btn--primary" (click)="applyFilters()">
             {{ 'salesInvoiceManagement.applyFilters' | translate }}
           </button>
@@ -162,10 +150,10 @@
                       <span>{{ customerName(row) }}</span>
                     </div>
                   </td>
-                  <td class="sim-table__num">{{ row.netTotal | number: '1.2-2' }} {{ row.currencyCode }}</td>
-                  <td class="sim-table__num">{{ row.paidAmount | number: '1.2-2' }} {{ row.currencyCode }}</td>
+                  <td class="sim-table__num">{{ row.netTotal | currencyAmount:row.currencyCode }}</td>
+                  <td class="sim-table__num">{{ row.paidAmount | currencyAmount:row.currencyCode }}</td>
                   <td class="sim-table__num" [class.sim-remaining--due]="remainingAmount(row) > 0">
-                    {{ remainingAmount(row) | number: '1.2-2' }} {{ row.currencyCode }}
+                    {{ remainingAmount(row) | currencyAmount:row.currencyCode }}
                   </td>
                   <td>
                     <span class="sim-badge" [class]="statusClass(row)">{{ statusLabel(row) }}</span>

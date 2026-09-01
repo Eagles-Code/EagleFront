@@ -1,0 +1,180 @@
+@use '../form-controls' as form;
+
+:host {
+  display: inline-block;
+  min-width: 0;
+  vertical-align: middle;
+}
+
+:host([class*='-select']),
+:host([class*='-input']),
+:host([class*='-control']) {
+  border: none;
+  background: none;
+  padding: 0;
+  min-height: 0;
+  height: auto;
+  box-shadow: none;
+}
+
+:host-context(.rh-filters, .rep-filters__grid--report) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+:host-context([class*='-field']) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app-date-input {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  @include form.eagle-form-control-base;
+
+  &:focus-within {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: var(--control-focus-ring);
+    background: var(--color-surface);
+  }
+
+  .app-input {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    min-height: 0;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+    border-radius: 0;
+    padding-inline-end: 1.85rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+    box-sizing: border-box;
+
+    &:hover,
+    &:focus {
+      border: none;
+      box-shadow: none;
+      background: transparent;
+      outline: none;
+    }
+
+    &:read-only:not(:disabled) {
+      cursor: pointer;
+      background: transparent;
+      color: inherit;
+    }
+
+    &:disabled {
+      background: transparent;
+    }
+  }
+}
+
+.app-date-input--compact {
+  @include form.eagle-form-control-compact;
+  min-height: var(--control-height-compact);
+  height: var(--control-height-compact);
+
+  .app-input {
+    font: var(--font-body-sm);
+  }
+}
+
+:host(.app-filter-control) .app-date-input {
+  min-height: var(--control-height);
+  height: auto;
+  width: 100%;
+  border: var(--control-border);
+  border-radius: var(--control-radius);
+  background-color: var(--filter-control-bg);
+  box-shadow: none;
+  padding: 0;
+
+  &:focus-within {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: var(--control-focus-ring);
+    background-color: var(--filter-control-bg);
+  }
+
+  .app-input {
+    font: var(--font-body-md);
+    padding-inline-start: var(--space-md);
+  }
+}
+
+// Inline filter shell (pm/bm chip, -filters__grid field) — shell owns border/background
+:host(.app-filter-control):host-context(.tx-filters__field),
+:host(.app-filter-control):host-context(.pm-filter),
+:host(.app-filter-control):host-context(.bm-filter),
+:host(.app-filter-control):host-context([class*='-filters__grid'] label),
+:host(.app-filter-control):host-context([class*='-filters__grid'] [class*='-field']),
+:host(.app-filter-control):host-context(.mro-list-filters label),
+:host(.app-filter-control):host-context(.hr-filter-panel label),
+:host(.app-filter-control):host-context(.hrq-filters label),
+:host(.app-filter-control):host-context(.ha-filters label),
+:host(.app-filter-control):host-context(.hmp-filters label),
+:host(.app-filter-control):host-context(.am-filters__row .am-field) {
+  .app-date-input {
+    min-height: unset;
+    height: auto;
+    border: none !important;
+    box-shadow: none !important;
+    background-color: transparent !important;
+
+    &:focus-within {
+      border: none !important;
+      box-shadow: none !important;
+      background-color: transparent !important;
+    }
+
+    .app-input {
+      padding-inline-start: 0;
+    }
+  }
+}
+
+.app-date-input__trigger {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  border: none;
+  background: transparent;
+  color: var(--color-on-surface-variant);
+  cursor: pointer;
+
+  .material-symbols-outlined {
+    font-size: 1.125rem;
+  }
+
+  &:hover:not(:disabled) {
+    color: var(--color-primary);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}

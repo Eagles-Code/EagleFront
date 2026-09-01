@@ -1,4 +1,5 @@
-<div class="trm-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
+<div class="trm-page" [attr.data-locale]="i18n.lang()">
+    @if (hasViewPermission()) {
     <header class="trm-masthead">
       <div class="trm-masthead__intro">
         <h1 class="trm-masthead__title">{{ 'taxRateManagement.pageTitle' | translate }}</h1>
@@ -64,16 +65,16 @@
         <span class="material-symbols-outlined trm-toolbar__search-icon" translate="no">search</span>
         <input
           type="search"
-          class="trm-toolbar__search-input"
+          class="app-filter-control"
           [value]="searchInput()"
           (input)="onSearchInput($any($event.target).value)"
           [attr.placeholder]="'taxRateManagement.searchPlaceholder' | translate"
           [attr.aria-label]="'taxRateManagement.searchPlaceholder' | translate"
         />
       </label>
-      <div class="trm-toolbar__filters">
+      <div class="app-filter-bar">
         <select
-          class="trm-select"
+          class="app-filter-control"
           [value]="applicationTypeFilter()"
           (change)="onApplicationTypeChange($any($event.target).value)"
           [attr.aria-label]="'taxRateManagement.filterApplicationType' | translate"

@@ -49,7 +49,7 @@
             </div>
             <div class="rip-progress"><span [style.width.%]="paymentProgress()"></span></div>
             <p class="rip-status-foot">
-              {{ 'recordInvoicePayment.paidSoFar' | translate: { amount: (paidAmount() | number: '1.2-2') ?? '', currency: d.currencyCode } }}
+              {{ 'recordInvoicePayment.paidSoFar' | translate: { amount: formatAmountOnly(paidAmount()), currency: d.currencyCode } }}
             </p>
           </section>
         </aside>

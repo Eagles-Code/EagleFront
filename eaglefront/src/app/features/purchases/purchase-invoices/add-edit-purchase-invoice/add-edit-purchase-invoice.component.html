@@ -1,5 +1,6 @@
 <div class="itf-page">
-  @if (!canAccessPage()) {  } @else {
+  @if (!canAccessPage()) {
+  } @else {
     <div class="itf-top-bar">
       <nav class="itf-breadcrumb" aria-label="مسار التنقل">
         <a routerLink="/app/purchases/invoices">{{ 'purchaseInvoiceForm.breadcrumbList' | translate }}</a>
@@ -24,7 +25,8 @@
         <p class="pif-doc-no">#{{ documentNo() }}</p>
       }
     </header>
-    @if (hasUnsavedChanges() && !loading()) {    }
+    @if (hasUnsavedChanges() && !loading()) {
+    }
 
     @if (loading()) {
       <p class="itf-loading">{{ 'purchaseInvoiceForm.loading' | translate }}</p>
@@ -99,7 +101,7 @@
                 @if (isLinkedToPurchaseOrder()) {
                   <div class="pif-field-readonly">{{ resolvedInvoiceDateLabel() }}</div>
                 } @else {
-                  <input type="date" formControlName="invoiceDate" />
+                  <app-date-input formControlName="invoiceDate" />
                 }
               </label>
               <label class="itf-field">
@@ -169,7 +171,7 @@
               </div>
               <label class="itf-field">
                 <span>{{ 'purchaseInvoiceForm.dueDate' | translate }}</span>
-                <input type="date" formControlName="dueDate" />
+                <app-date-input formControlName="dueDate" [min]="invoiceDateValue()" />
               </label>
             </div>
 
@@ -223,14 +225,7 @@
                       <span>{{ 'purchaseInvoiceForm.paidAmount' | translate }}</span>
                       <div class="pif-paid-input">
                         <span class="pif-paid-input__currency">{{ currencyCode() }}</span>
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
-                          formControlName="paidAmount"
-                          [attr.max]="totals().netTotal"
-                          (input)="onPaidAmountInput($any($event.target).value)"
-                        />
+                        <app-decimal-input formControlName="paidAmount" [min]="0" />
                       </div>
                     </label>
                     <p class="pif-credit-payment-hint">{{ 'purchaseInvoiceForm.creditPartialPaymentHint' | translate }}</p>
@@ -355,14 +350,7 @@
                         <span>{{ 'purchaseInvoiceForm.paidAmount' | translate }}</span>
                         <div class="pif-paid-input">
                           <span class="pif-paid-input__currency">{{ currencyCode() }}</span>
-                          <input
-                            type="number"
-                            min="0"
-                            step="any"
-                            formControlName="paidAmount"
-                            readonly
-                            (input)="onPaidAmountInput($any($event.target).value)"
-                          />
+                          <app-decimal-input formControlName="paidAmount" [min]="0" />
                         </div>
                       </label>
                     }
@@ -511,8 +499,8 @@
                         <td>
                           <input class="itf-serial-input" type="number" min="0" step="any" [value]="line.discountAmount" (blur)="onLineDiscountBlur(line, $any($event.target).value)" />
                         </td>
-                        <td>{{ line.taxAmount | number: '1.2-2' }}</td>
-                        <td class="itf-balance">{{ line.netLineTotal | number: '1.2-2' }}</td>
+                        <td>{{ line.taxAmount | currencyAmount }}</td>
+                        <td class="itf-balance">{{ line.netLineTotal | currencyAmount }}</td>
                         @if (hasSerialLines()) {
                           <td>
                             @if (line.hasSerial) {
@@ -564,7 +552,8 @@
             }
           </section>
 
-          @if (hasBatchLines()) {          }
+          @if (hasBatchLines()) {
+          }
         </div>
 
         <aside class="pif-sidebar">
@@ -676,7 +665,7 @@
                   <h3 class="pif-allocation-preview__title">{{ 'purchaseInvoiceForm.allocationPreview' | translate }}</h3>
                   @for (line of allocationPreviewLines(); track line.lineIndex) {
                     <div class="pif-allocation-preview__row">
-                      <span>#{{ line.lineIndex + 1 }} ({{ line.lineExVat | number: '1.2-2' }})</span>
+                      <span>#{{ line.lineIndex + 1 }} ({{ line.lineExVat | currencyAmount }})</span>
                       @if (landedCostAllocationMethod() === LandedCostAllocationMethod.Manual) {
                         <input
                           type="number"
@@ -688,11 +677,12 @@
                           (ngModelChange)="updateManualAllocation(line.lineIndex, +$event)"
                         />
                       } @else {
-                        <strong>{{ line.allocatedLandedCost | number: '1.2-2' }}</strong>
+                        <strong>{{ line.allocatedLandedCost | currencyAmount }}</strong>
                       }
                     </div>
                   }
-                  @if (!allocationIsValid()) {                  }
+                  @if (!allocationIsValid()) {
+                  }
                 </div>
               }
             </div>
@@ -710,34 +700,34 @@
             </label>
             <div class="pif-totals__row">
               <span>{{ 'purchaseInvoiceForm.subTotal' | translate }}</span>
-              <strong>{{ totals().subTotal | number: '1.2-2' }} {{ currencyCode() }}</strong>
+              <strong>{{ totals().subTotal | currencyAmount:currencyCode() }}</strong>
             </div>
             <div class="pif-totals__row">
               <span>{{ 'purchaseInvoiceForm.discount' | translate }}</span>
-              <strong>{{ totals().discountAmount | number: '1.2-2' }} {{ currencyCode() }}</strong>
+              <strong>{{ totals().discountAmount | currencyAmount:currencyCode() }}</strong>
             </div>
             @if (includeTax()) {
               <div class="pif-totals__row">
                 <span>{{ 'purchaseInvoiceForm.vat' | translate: { rate: effectiveTaxRatePercent() } }}</span>
-                <strong>{{ totals().taxAmount | number: '1.2-2' }} {{ currencyCode() }}</strong>
+                <strong>{{ totals().taxAmount | currencyAmount:currencyCode() }}</strong>
               </div>
             }
             <div class="pif-totals__row">
               <span>{{ 'purchaseInvoiceForm.extraAmount' | translate }}</span>
-              <strong>{{ totals().extraAmount | number: '1.2-2' }} {{ currencyCode() }}</strong>
+              <strong>{{ totals().extraAmount | currencyAmount:currencyCode() }}</strong>
             </div>
             <div class="pif-totals__row pif-totals__row--net">
               <span>{{ 'purchaseInvoiceForm.netTotal' | translate }}</span>
-              <strong>{{ totals().netTotal | number: '1.2-2' }} {{ currencyCode() }}</strong>
+              <strong>{{ totals().netTotal | currencyAmount:currencyCode() }}</strong>
             </div>
             @if (!isCashSettlement()) {
               <div class="pif-totals__row">
                 <span>{{ 'purchaseInvoiceForm.paidAmount' | translate }}</span>
-                <strong>{{ paidAmount() | number: '1.2-2' }} {{ currencyCode() }}</strong>
+                <strong>{{ paidAmount() | currencyAmount:currencyCode() }}</strong>
               </div>
               <div class="pif-totals__row">
                 <span>{{ 'purchaseInvoiceForm.remainingAmount' | translate }}</span>
-                <strong>{{ remainingAmount() | number: '1.2-2' }} {{ currencyCode() }}</strong>
+                <strong>{{ remainingAmount() | currencyAmount:currencyCode() }}</strong>
               </div>
             }
             @if (canPostInvoice()) {

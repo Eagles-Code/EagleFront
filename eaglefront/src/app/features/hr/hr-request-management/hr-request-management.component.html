@@ -21,11 +21,20 @@
     <section class="surface-card hrq-filters">
       <label>
         <span>{{ i18n.lang() === 'en' ? 'Search' : 'بحث' }}</span>
-        <input [value]="search()" (input)="search.set($any($event.target).value)" [placeholder]="i18n.lang() === 'en' ? 'Employee, title, reason...' : 'موظف، عنوان، سبب...'">
+        <div class="app-filter-search-wrap">
+          <span class="material-symbols-outlined" translate="no">search</span>
+          <input
+            type="search"
+            class="app-filter-control"
+            [value]="search()"
+            (input)="search.set($any($event.target).value)"
+            [placeholder]="i18n.lang() === 'en' ? 'Employee, title, reason...' : 'موظف، عنوان، سبب...'"
+          />
+        </div>
       </label>
       <label>
         <span>{{ i18n.lang() === 'en' ? 'Type' : 'نوع الطلب' }}</span>
-        <select [value]="typeFilter()" (change)="typeFilter.set($any($event.target).value)">
+        <select class="app-filter-control" [value]="typeFilter()" (change)="typeFilter.set($any($event.target).value)">
           <option value="">{{ i18n.lang() === 'en' ? 'All types' : 'كل الأنواع' }}</option>
           @for (type of requestTypes; track type) {
             <option [value]="type">{{ typeLabel(type) }}</option>
@@ -34,12 +43,20 @@
       </label>
       <label>
         <span>{{ i18n.lang() === 'en' ? 'Status' : 'الحالة' }}</span>
-        <select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
+        <select class="app-filter-control" [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
           <option value="">{{ i18n.lang() === 'en' ? 'All statuses' : 'كل الحالات' }}</option>
           @for (status of statuses; track status) {
             <option [value]="status">{{ statusLabel(status) }}</option>
           }
         </select>
+      </label>
+      <label>
+        <span>{{ 'hrRequests.dateFrom' | translate }}</span>
+        <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" />
+      </label>
+      <label>
+        <span>{{ 'hrRequests.dateTo' | translate }}</span>
+        <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" />
       </label>
       <div class="hrq-filters__actions">
         <button type="button" class="hrq-btn hrq-btn--secondary" [disabled]="loading()" (click)="applyFilters()">

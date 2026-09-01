@@ -216,6 +216,12 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         viewPermission: INVENTORY_TRANSFER_PERMISSIONS.view,
       },
       {
+        path: '/app/inventory/transfer-lines',
+        labelKey: 'shell.nav.items.inventoryTransferLines',
+        icon: 'format_list_bulleted',
+        viewPermission: INVENTORY_TRANSFER_PERMISSIONS.view,
+      },
+      {
         path: '/app/inventory/stock-requests',
         labelKey: 'shell.nav.items.stockRequests',
         icon: 'assignment',
@@ -238,6 +244,30 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         labelKey: 'shell.nav.items.inventorySerialNumbers',
         icon: 'qr_code_2',
         viewPermissions: INVENTORY_SERIAL_VIEW_PERMISSION_ALIASES,
+      },
+      {
+        path: '/app/inventory/serial-trace',
+        labelKey: 'shell.nav.items.inventorySerialTrace',
+        icon: 'timeline',
+        viewPermissions: INVENTORY_SERIAL_VIEW_PERMISSION_ALIASES,
+      },
+      {
+        path: '/app/inventory/maintenance-history',
+        labelKey: 'shell.nav.items.maintenanceInventoryHistory',
+        icon: 'history',
+        viewPermission: MAINTENANCE_WORK_ORDER_PERMISSIONS.view,
+      },
+      {
+        path: '/app/inventory/maintenance-in-service-products',
+        labelKey: 'shell.nav.items.maintenanceInServiceByProduct',
+        icon: 'build_circle',
+        viewPermission: MAINTENANCE_WORK_ORDER_PERMISSIONS.view,
+      },
+      {
+        path: '/app/inventory/maintenance-in-service-serials',
+        labelKey: 'shell.nav.items.maintenanceInServiceBySerial',
+        icon: 'home_repair_service',
+        viewPermission: MAINTENANCE_WORK_ORDER_PERMISSIONS.view,
       },
       { path: '/app/products/products', labelKey: 'shell.nav.items.productCatalog', icon: 'inventory' },
       { path: '/app/inventory-warehouses', labelKey: 'shell.nav.items.inventoryWarehouses', icon: 'warehouse' },

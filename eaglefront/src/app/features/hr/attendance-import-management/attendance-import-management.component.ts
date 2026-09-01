@@ -34,6 +34,8 @@ import {
   formatAttendanceDate,
   pickDefaultBranchPublicId,
 } from '../attendance.util';
+import { FormsModule } from '@angular/forms';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 import {
   formatImportSummary,
   importSourceLabelKey,
@@ -46,7 +48,7 @@ type StatusTab = 'all' | 'draft' | 'posted' | 'cancelled';
 
 @Component({
   selector: 'app-attendance-import-management',
-  imports: [TranslatePipe, RouterLink,
+  imports: [TranslatePipe, RouterLink, FormsModule, AppDateInputComponent,
     AppPaginationNavComponent,
   ],
   templateUrl: './attendance-import-management.component.html',
@@ -73,7 +75,8 @@ export class AttendanceImportManagementComponent {
   protected readonly appliedBranch = signal('');
   protected readonly statusTab = signal<StatusTab>('draft');
   protected readonly pageIndex = signal(0);
-  protected readonly loading = signal(false);  protected readonly rows = signal<AttendanceImportBatchListItemDto[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly rows = signal<AttendanceImportBatchListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly branches = signal<BranchLookupItem[]>([]);
@@ -112,7 +115,8 @@ export class AttendanceImportManagementComponent {
             this.totalPages.set(0);
             return EMPTY;
           }
-          this.loading.set(true);          const status = this.statusFilter();
+          this.loading.set(true);
+          const status = this.statusFilter();
           return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,

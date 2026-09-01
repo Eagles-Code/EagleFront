@@ -1,0 +1,166 @@
+<div class="ist-page" [attr.data-locale]="i18n.lang()">
+  @if (hasViewPermission()) {
+    <header class="ist-masthead">
+      <div class="ist-masthead__intro">
+        <h1 class="ist-masthead__title">{{ 'inventorySerialTrace.pageTitle' | translate }}</h1>
+        <p class="ist-masthead__breadcrumb">{{ 'inventorySerialTrace.breadcrumb' | translate }}</p>
+        <p class="ist-masthead__description">{{ 'inventorySerialTrace.pageDescription' | translate }}</p>
+      </div>
+      <div class="ist-masthead__actions">
+        <app-print-export-toolbar
+          resourceCode="inventory.serial"
+          [hidePrint]="true"
+          [disabled]="timeline().length === 0"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+        />
+      </div>
+    </header>
+
+    <section class="surface-card ist-search">
+      <form class="ist-search__form" [formGroup]="form" (ngSubmit)="search()">
+        <label class="ist-field ist-field--search">
+          <span class="ist-field__label">{{ 'inventorySerialTrace.searchLabel' | translate }}</span>
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined" translate="no">search</span>
+            <input
+              type="search"
+              class="app-filter-control"
+              formControlName="serialNo"
+              [attr.placeholder]="'inventorySerialTrace.searchPlaceholder' | translate"
+              autocomplete="off"
+            />
+          </div>
+        </label>
+        <label class="ist-field">
+          <span class="ist-field__label">{{ 'inventorySerialTrace.filterFromLabel' | translate }}</span>
+          <app-date-input class="app-filter-control" formControlName="fromDate" />
+        </label>
+        <label class="ist-field">
+          <span class="ist-field__label">{{ 'inventorySerialTrace.filterToLabel' | translate }}</span>
+          <app-date-input class="app-filter-control" formControlName="toDate" />
+        </label>
+        <button type="submit" class="ist-btn ist-btn--primary" [disabled]="loading()">
+          <span class="material-symbols-outlined" translate="no">travel_explore</span>
+          {{ 'inventorySerialTrace.search' | translate }}
+        </button>
+      </form>
+      <p class="ist-search__hint">{{ 'inventorySerialTrace.filterDateHint' | translate }}</p>
+    </section>
+
+    @if (loading()) {
+      <p class="ist-loading">{{ 'inventorySerialTrace.loading' | translate }}</p>
+    }
+
+    @if (candidateRows().length > 0) {
+      <section class="surface-card ist-candidates">
+        <h2 class="ist-candidates__title">{{ 'inventorySerialTrace.selectProductTitle' | translate }}</h2>
+        <p class="ist-candidates__hint">{{ 'inventorySerialTrace.selectProductHint' | translate }}</p>
+        <ul class="ist-candidates__list">
+          @for (row of candidateRows(); track row.publicId) {
+            <li>
+              <button type="button" class="ist-candidates__item" (click)="selectCandidate(row)">
+                {{ candidateLabel(row) }}
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (serialRow(); as row) {
+      <section class="surface-card ist-product-card">
+        <h2 class="ist-product-card__title">{{ 'inventorySerialTrace.productCardTitle' | translate }}</h2>
+        <dl class="ist-product-card__dl">
+          <div class="ist-product-card__row">
+            <dt>{{ 'inventorySerialTrace.fieldSerial' | translate }}</dt>
+            <dd class="ist-mono">{{ row.serialNo }}</dd>
+          </div>
+          <div class="ist-product-card__row">
+            <dt>{{ 'inventorySerialTrace.fieldProductCode' | translate }}</dt>
+            <dd class="ist-mono">{{ row.productCode }}</dd>
+          </div>
+          <div class="ist-product-card__row">
+            <dt>{{ 'inventorySerialTrace.fieldProductName' | translate }}</dt>
+            <dd>{{ productName() }}</dd>
+          </div>
+          @if (row.productVariantCode) {
+            <div class="ist-product-card__row">
+              <dt>{{ 'inventorySerialTrace.fieldVariant' | translate }}</dt>
+              <dd class="ist-mono">{{ row.productVariantCode }}</dd>
+            </div>
+          }
+          <div class="ist-product-card__row">
+            <dt>{{ 'inventorySerialTrace.fieldWarehouse' | translate }}</dt>
+            <dd>{{ warehouseName() }}</dd>
+          </div>
+          <div class="ist-product-card__row">
+            <dt>{{ 'inventorySerialTrace.fieldStatus' | translate }}</dt>
+            <dd>
+              <span class="ist-status" [class]="displayStatusChipClass(row)">
+                {{ displayStatusLabelKey(row) | translate }}
+              </span>
+            </dd>
+          </div>
+          <div class="ist-product-card__row">
+            <dt>{{ 'inventorySerialTrace.fieldLastMovement' | translate }}</dt>
+            <dd>{{ formatDate(row.lastMovementAt) }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <div class="surface-card ist-table-card" [class.ist-table-card--busy]="loading()">
+        <div class="ist-table-scroll">
+          <table class="ist-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'inventorySerialTrace.colDate' | translate }}</th>
+                <th scope="col">{{ 'inventorySerialTrace.colEventType' | translate }}</th>
+                <th scope="col">{{ 'inventorySerialTrace.colDescription' | translate }}</th>
+                <th scope="col">{{ 'inventorySerialTrace.colDocumentNo' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (timeline().length === 0 && !loading()) {
+                <tr>
+                  <td colspan="4" class="ist-table__empty">
+                    {{
+                      hasFilteredEmpty()
+                        ? ('inventorySerialTrace.emptyFiltered' | translate)
+                        : ('inventorySerialTrace.empty' | translate)
+                    }}
+                  </td>
+                </tr>
+              } @else {
+                @for (item of timeline(); track $index) {
+                  <tr>
+                    <td>{{ formatDate(item.occurredAt) }}</td>
+                    <td>
+                      <span class="ist-event" [class]="eventCategoryClass(item)">
+                        {{ eventCategoryLabel(item) }}
+                      </span>
+                    </td>
+                    <td>{{ timelineDescription(item) }}</td>
+                    <td>
+                      @if (item.documentNo) {
+                        @if (documentLink(item); as route) {
+                          <a [routerLink]="route" class="ist-doc-link ist-mono">#{{ item.documentNo }}</a>
+                        } @else {
+                          <span class="ist-mono">#{{ item.documentNo }}</span>
+                        }
+                      } @else {
+                        —
+                      }
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    } @else if (searched() && !loading() && candidateRows().length === 0) {
+      <p class="ist-empty">{{ 'inventorySerialTrace.notFound' | translate }}</p>
+    }
+  }
+</div>

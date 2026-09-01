@@ -1,4 +1,5 @@
-<div class="bm-page">    @if (hasViewPermission()) {
+<div class="bm-page">
+    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div class="bm-masthead__intro">
         <h1 class="bm-masthead__title">{{ 'transactionManagement.pageTitle' | translate }}</h1>
@@ -21,7 +22,7 @@
             <span class="tx-filters__label">{{ 'transactionManagement.filterBranch' | translate }}</span>
             <div class="tx-filters__control-wrap">
               <select
-                class="tx-filters__select"
+                class="app-filter-control"
                 [value]="branchFilter()"
                 (change)="onBranchChange($any($event.target).value)"
               >
@@ -36,7 +37,7 @@
             <span class="tx-filters__label">{{ 'transactionManagement.filterStatus' | translate }}</span>
             <div class="tx-filters__control-wrap">
               <select
-                class="tx-filters__select"
+                class="app-filter-control"
                 [value]="statusFilter()"
                 (change)="onStatusChange($any($event.target).value)"
               >
@@ -50,7 +51,7 @@
             <span class="tx-filters__label">{{ 'transactionManagement.filterType' | translate }}</span>
             <div class="tx-filters__control-wrap">
               <select
-                class="tx-filters__select"
+                class="app-filter-control"
                 [value]="typeFilter()"
                 (change)="onTypeChange($any($event.target).value)"
               >
@@ -62,16 +63,33 @@
           </label>
           <label class="tx-filters__field">
             <span class="tx-filters__label">{{ 'transactionManagement.searchDocument' | translate }}</span>
-            <div class="tx-filters__control-wrap">
+            <div class="app-filter-search-wrap">
+              <span class="material-symbols-outlined" translate="no">search</span>
               <input
                 type="search"
-                class="tx-filters__search"
+                class="app-filter-control"
                 [value]="searchFilter()"
                 (input)="onSearchInput($any($event.target).value)"
                 [attr.placeholder]="'transactionManagement.searchPlaceholder' | translate"
               />
             </div>
           </label>
+          <label class="tx-filters__field">
+            <span class="tx-filters__label">{{ 'transactionManagement.dateFrom' | translate }}</span>
+            <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" [attr.aria-label]="'transactionManagement.dateFrom' | translate" />
+          </label>
+          <label class="tx-filters__field">
+            <span class="tx-filters__label">{{ 'transactionManagement.dateTo' | translate }}</span>
+            <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" [attr.aria-label]="'transactionManagement.dateTo' | translate" />
+          </label>
+          <div class="tx-filters__field tx-filters__field--action">
+            <span class="tx-filters__label">{{ 'transactionManagement.filterBy' | translate }}</span>
+            <div class="tx-filters__control-wrap">
+              <button type="button" class="bm-btn bm-btn--outline bm-btn--sm" (click)="applyFilters()">
+                {{ 'transactionManagement.applyFilters' | translate }}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="tx-liquidity surface-card">

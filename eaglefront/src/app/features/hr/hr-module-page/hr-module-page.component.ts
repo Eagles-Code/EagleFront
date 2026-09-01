@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { I18nService } from '../../../core/i18n/i18n.service';
 
@@ -14,7 +16,7 @@ interface ModuleData {
 
 @Component({
   selector: 'app-hr-module-page',
-  imports: [RouterLink],
+  imports: [RouterLink, FormsModule, AppDateInputComponent],
   templateUrl: './hr-module-page.component.html',
   styleUrls: ['./hr-module-page.component.scss', '../design/hr-design-shared.scss'],
     host: { class: 'hr-theme--enterprise' },

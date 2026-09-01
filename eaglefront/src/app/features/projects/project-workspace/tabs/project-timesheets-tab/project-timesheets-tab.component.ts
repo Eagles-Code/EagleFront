@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AppDateInputComponent } from '../../../../../core/forms';
 import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../../../../core/auth/auth.service';
@@ -50,7 +51,9 @@ interface TimesheetStaffOption {
 
 @Component({
   selector: 'app-project-timesheets-tab',
-  imports: [TranslatePipe, DecimalPipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [TranslatePipe, DecimalPipe, ReactiveFormsModule, FormFieldFooterComponent,
+    AppDateInputComponent,
+  ],
   templateUrl: './project-timesheets-tab.component.html',
   styleUrl: './project-timesheets-tab.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

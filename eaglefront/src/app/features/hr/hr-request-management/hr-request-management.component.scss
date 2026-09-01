@@ -62,15 +62,10 @@
   }
 }
 
-.hr-filter-panel input,
-.hr-filter-panel select {
-  min-height: 2.5rem;
-  border: 1px solid var(--hr-outline-variant);
-  border-radius: var(--hr-radius-input, 0.25rem);
-  background: var(--hr-surface-container-lowest, var(--hr-surface-container-lowest));
-  color: var(--hr-on-surface);
-  padding: 0.55rem 0.8rem;
-  font: inherit;
+.hrq-filters {
+  padding: var(--space-lg);
+  margin-bottom: var(--space-md);
+  // layout: styles/_filter-toolbar.scss
 }
 
 @media (max-width: 900px) {

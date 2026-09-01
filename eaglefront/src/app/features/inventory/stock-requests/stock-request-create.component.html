@@ -81,7 +81,7 @@
           <div class="itf-meta-row">
             <label class="itf-field">
               <span>{{ 'stockRequestForm.requestDate' | translate }}</span>
-              <input type="date" formControlName="requestDate" />
+              <app-date-input formControlName="requestDate" />
               <app-form-field-footer
                 [forceShow]="showFieldErrors()"
                 [control]="form.controls.requestDate"

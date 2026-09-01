@@ -7,6 +7,7 @@ import { extractCreatedPublicId } from '../warehouses/warehouse-dto-normalize';
 import type {
   InventoryWriteOffCreatePayload,
   InventoryWriteOffListItemDto,
+  InventoryWriteOffsListQuery,
 } from './inventory-write-off.model';
 
 function normalizeWriteOff(raw: unknown): InventoryWriteOffListItemDto {
@@ -31,13 +32,19 @@ function normalizeWriteOff(raw: unknown): InventoryWriteOffListItemDto {
 export class InventoryWriteOffsService {
   private readonly http = inject(HttpClient);
 
-  list(branchPublicId?: string | null, warehousePublicId?: string | null): Observable<InventoryWriteOffListItemDto[]> {
+  list(query: InventoryWriteOffsListQuery = {}): Observable<InventoryWriteOffListItemDto[]> {
     let params = new HttpParams();
-    if (branchPublicId?.trim()) {
-      params = params.set('branchPublicId', branchPublicId.trim());
+    if (query.branchPublicId?.trim()) {
+      params = params.set('branchPublicId', query.branchPublicId.trim());
     }
-    if (warehousePublicId?.trim()) {
-      params = params.set('warehousePublicId', warehousePublicId.trim());
+    if (query.warehousePublicId?.trim()) {
+      params = params.set('warehousePublicId', query.warehousePublicId.trim());
+    }
+    if (query.fromUtc?.trim()) {
+      params = params.set('FromUtc', query.fromUtc.trim());
+    }
+    if (query.toUtc?.trim()) {
+      params = params.set('ToUtc', query.toUtc.trim());
     }
     return this.http.get<ApiResponse<unknown>>('inventory/write-offs', { params }).pipe(
       map(unwrapApiResponse),

@@ -22,6 +22,8 @@ import { formatNotificationDateTime } from '../../core/notifications/notificatio
 import { notificationPerformedByLabel } from '../../core/notifications/notification-performed-by.util';
 import { notificationRouteFor } from '../../core/notifications/notification-reference.util';
 import { openNotification } from '../../core/notifications/notification-open.util';
+import { FormsModule } from '@angular/forms';
+import { AppDateInputComponent } from '../../core/forms/inputs/app-date-input.component';
 import {
   NotificationsService,
   type NotificationStatusFilter,
@@ -30,7 +32,7 @@ import {
 
 @Component({
   selector: 'app-notifications-center',
-  imports: [RouterLink, TranslatePipe,
+  imports: [RouterLink, TranslatePipe, FormsModule, AppDateInputComponent,
     AppPaginationNavComponent,
   ],
   templateUrl: './notifications-center.component.html',
@@ -60,7 +62,8 @@ export class NotificationsCenterComponent {
   protected readonly descending = signal(true);
   protected readonly pageIndex = signal(0);
 
-  protected readonly loading = signal(false);  protected readonly rows = signal<UserNotificationDto[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly rows = signal<UserNotificationDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly rowBusyPublicId = signal<string | null>(null);
@@ -83,7 +86,8 @@ export class NotificationsCenterComponent {
     this.listRequest
       .pipe(
         switchMap(() => {
-          this.loading.set(true);          return this.api
+          this.loading.set(true);
+          return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,

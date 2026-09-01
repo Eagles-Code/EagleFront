@@ -1,3 +1,6 @@
+import { FormsModule } from '@angular/forms';
+import { CurrencyAmountOnlyPipe } from '../../../../core/currency';
+import { CurrencyAmountPipe } from '../../../../core/currency';
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import { AppPaginationNavComponent } from '../../../../core/ui/app-pagination-nav.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -35,7 +38,8 @@ import { mapListRowsToDocument } from '../../../../core/print-export/mappers/lis
 import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
 import { BaseReportComponent } from '../../../../core/reporting/base-report.component';
-import { dateRangeToUtc } from '../../../../core/ui/management-summary.util';
+import { dateRangeToUtc, normalizeFilterDateRange } from '../../../../core/ui/management-summary.util';
+import { AppDateInputComponent } from '../../../../core/forms/inputs/app-date-input.component';
 import type { PurchaseReturnsSummaryQuery } from '../../../../core/purchases/purchase-return.model';
 import { buildPurchaseReturnPrintDocument } from '../purchase-return-print.util';
 import {
@@ -57,8 +61,15 @@ const SUPPLIER_SEARCH_DEBOUNCE_MS = 300;
 
 @Component({
   selector: 'app-purchase-return-management',
-  imports: [TranslatePipe, PrintExportToolbarComponent, DecimalPipe, RouterLink,
+  imports: [
+    FormsModule,
+    TranslatePipe, PrintExportToolbarComponent, DecimalPipe, RouterLink,
     AppPaginationNavComponent,
+    AppDateInputComponent,
+  
+    CurrencyAmountPipe,
+  
+    CurrencyAmountOnlyPipe,
   ],
   templateUrl: './purchase-return-management.component.html',
   styleUrl: './purchase-return-management.component.scss',
@@ -285,7 +296,20 @@ export class PurchaseReturnManagementComponent extends BaseReportComponent {
     this.requestLoad();
   }
 
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
   protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
     this.appliedFromDate.set(this.draftFromDate());
     this.appliedToDate.set(this.draftToDate());
     this.appliedStatusFilter.set(this.draftStatusFilter());

@@ -37,7 +37,7 @@
       <div class="fa-filter-grid">
         <div class="fa-filter-field">
           <label class="fa-filter-field__label" for="fa-register-branch">{{ 'fixedAssets.common.branch' | translate }}</label>
-          <select id="fa-register-branch" class="fa-select fa-select--fluid" [value]="draftBranchId()" (change)="draftBranchId.set($any($event.target).value)">
+          <select id="fa-register-branch" class="app-filter-control" [value]="draftBranchId()" (change)="draftBranchId.set($any($event.target).value)">
             <option value="">{{ 'fixedAssets.common.allBranches' | translate }}</option>
             @for (b of branches(); track b.publicId) {
               <option [value]="b.publicId">{{ branchLabel(b) }}</option>
@@ -46,7 +46,7 @@
         </div>
         <div class="fa-filter-field">
           <label class="fa-filter-field__label" for="fa-register-category">{{ 'fixedAssets.common.category' | translate }}</label>
-          <select id="fa-register-category" class="fa-select fa-select--fluid" [value]="draftCategoryId()" (change)="draftCategoryId.set($any($event.target).value)">
+          <select id="fa-register-category" class="app-filter-control" [value]="draftCategoryId()" (change)="draftCategoryId.set($any($event.target).value)">
             <option value="">{{ 'fixedAssets.common.allCategories' | translate }}</option>
             @for (c of categories(); track c.publicId) {
               <option [value]="c.publicId">{{ c.code }} — {{ categoryLabel(c) }}</option>
@@ -57,7 +57,7 @@
           <label class="fa-filter-field__label" for="fa-register-status">{{ 'fixedAssets.common.status' | translate }}</label>
           <select
             id="fa-register-status"
-            class="fa-select fa-select--fluid"
+            class="app-filter-control"
             [value]="statusFilterOptionValue(draftStatusFilter())"
             (change)="onDraftStatusChange($any($event.target).value)"
           >
@@ -68,12 +68,20 @@
         </div>
         <div class="fa-filter-field">
           <label class="fa-filter-field__label" for="fa-register-cost-center">{{ 'fixedAssets.common.costCenter' | translate }}</label>
-          <select id="fa-register-cost-center" class="fa-select fa-select--fluid" [value]="draftCostCenterId()" (change)="draftCostCenterId.set($any($event.target).value)">
+          <select id="fa-register-cost-center" class="app-filter-control" [value]="draftCostCenterId()" (change)="draftCostCenterId.set($any($event.target).value)">
             <option value="">{{ 'fixedAssets.common.allCostCenters' | translate }}</option>
             @for (cc of costCenters(); track cc.publicId) {
               <option [value]="cc.publicId">{{ costCenterLabel(cc) }}</option>
             }
           </select>
+        </div>
+        <div class="fa-filter-field">
+          <label class="fa-filter-field__label" for="fa-register-from">{{ 'fixedAssets.common.dateFrom' | translate }}</label>
+          <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" />
+        </div>
+        <div class="fa-filter-field">
+          <label class="fa-filter-field__label" for="fa-register-to">{{ 'fixedAssets.common.dateTo' | translate }}</label>
+          <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" />
         </div>
         <div class="fa-filter-actions">
           <button type="button" class="fa-btn fa-btn--secondary" (click)="applyFilters()">

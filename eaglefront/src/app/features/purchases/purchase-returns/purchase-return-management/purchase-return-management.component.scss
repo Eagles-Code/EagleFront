@@ -180,29 +180,9 @@
   }
 }
 
-.prm-toolbar__filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-sm);
-}
-
-.prm-filters__label {
-  font: var(--font-label-sm);
-  color: tr.$tr-muted;
-}
-
 .prm-supplier-filter {
   position: relative;
   min-width: 12rem;
-}
-
-.prm-control {
-  min-height: 2.4rem;
-  border: 1px solid tr.$tr-border;
-  border-radius: var(--radius-md);
-  padding: 0 0.65rem;
-  font: var(--font-body-sm);
 }
 
 .prm-supplier-badge {

@@ -37,10 +37,13 @@ import {
   leadStatusDotClass,
   leadStatusLabel,
 } from '../../crm.util';
+import { FormsModule } from '@angular/forms';
+import { AppDateInputComponent } from '../../../../core/forms/inputs/app-date-input.component';
+import { dateRangeToUtc } from '../../../../core/ui/management-summary.util';
 
 @Component({
   selector: 'app-lead-management',
-  imports: [TranslatePipe,
+  imports: [TranslatePipe, FormsModule, AppDateInputComponent,
     AppPaginationNavComponent,
   ],
   templateUrl: './lead-management.component.html',
@@ -66,9 +69,14 @@ export class LeadManagementComponent {
   protected readonly statusFilter = signal<string>('all');
   protected readonly sourceFilter = signal<string>('all');
   protected readonly ownerFilter = signal<string>('all');
+  protected readonly draftFollowUpFrom = signal('');
+  protected readonly draftFollowUpTo = signal('');
+  protected readonly appliedFollowUpFrom = signal('');
+  protected readonly appliedFollowUpTo = signal('');
   protected readonly pageIndex = signal(0);
 
-  protected readonly loading = signal(false);  protected readonly rows = signal<LeadListItemDto[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly rows = signal<LeadListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly reps = signal<SalesRepresentativeListItemDto[]>([]);
@@ -109,9 +117,14 @@ export class LeadManagementComponent {
           if (!this.hasViewPermission()) {
             return EMPTY;
           }
-          this.loading.set(true);          const statusVal = this.statusFilter();
+          this.loading.set(true);
+          const statusVal = this.statusFilter();
           const sourceVal = this.sourceFilter();
           const ownerVal = this.ownerFilter();
+          const { fromUtc: followUpFromUtc, toUtc: followUpToUtc } = dateRangeToUtc(
+            this.appliedFollowUpFrom(),
+            this.appliedFollowUpTo(),
+          );
           return this.leadsApi
             .listPaged({
               pageNumber: this.pageIndex() + 1,
@@ -120,6 +133,8 @@ export class LeadManagementComponent {
               status: statusVal === 'all' ? null : (Number(statusVal) as LeadListItemDto['status']),
               sourceType: sourceVal === 'all' ? null : (Number(sourceVal) as LeadListItemDto['sourceType']),
               ownerSalesRepresentativePublicId: ownerVal === 'all' ? null : ownerVal,
+              followUpFromUtc,
+              followUpToUtc,
             })
             .pipe(finalize(() => this.loading.set(false)));
         }),
@@ -306,12 +321,23 @@ export class LeadManagementComponent {
     this.refreshData();
   }
 
+  protected applyDateFilters(): void {
+    this.appliedFollowUpFrom.set(this.draftFollowUpFrom());
+    this.appliedFollowUpTo.set(this.draftFollowUpTo());
+    this.pageIndex.set(0);
+    this.refreshData();
+  }
+
   protected refresh(): void {
     this.searchInput.set('');
     this.searchQuery.set('');
     this.statusFilter.set('all');
     this.sourceFilter.set('all');
     this.ownerFilter.set('all');
+    this.draftFollowUpFrom.set('');
+    this.draftFollowUpTo.set('');
+    this.appliedFollowUpFrom.set('');
+    this.appliedFollowUpTo.set('');
     this.pageIndex.set(0);
     this.refreshData();
   }

@@ -51,7 +51,6 @@
 }
 
 .mro-rc-search {
-  @include mro.mro-search-field;
   flex: 1;
   min-width: 12rem;
 }

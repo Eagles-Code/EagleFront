@@ -292,11 +292,10 @@
 }
 
 :host-context([dir='rtl']) .pf-select,
+:host-context(:dir(rtl)) .pf-select,
 :host-context([data-locale='ar']) .pf-select,
 .pf-page[data-locale='ar'] .pf-select {
-  background-position:
-    1.35rem calc(50% + 0.1rem),
-    1rem calc(50% + 0.1rem);
+  @include form.eagle-form-select-rules-rtl;
 }
 
 .pf-upload-block {

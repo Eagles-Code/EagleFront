@@ -76,6 +76,8 @@ export interface InventoryCountSessionsListQuery {
   search?: string | null;
   warehousePublicId?: string | null;
   status?: InventoryCountDocumentStatusValue | null;
+  fromUtc?: string | null;
+  toUtc?: string | null;
 }
 
 export type InventoryCountSessionsSummaryQuery = Omit<

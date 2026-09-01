@@ -1,120 +1,240 @@
 <div class="legal-page hr-enterprise-page">
+
   <app-hr-page-header [title]="'legal.penalty.title' | translate" [description]="'legal.penalty.description' | translate" [breadcrumb]="'legal.penalty.breadcrumb' | translate" />
 
+
+
   @if (recordNo()) {
+
     <span class="legal-record-no">{{ 'legal.recordNo' | translate }}: {{ recordNo() }}</span>
+
   }
+
   <div class="legal-grid-2">
+
     <aside>
+
       <div class="legal-sidebar-card legal-sidebar-card--primary">
+
         <h3>{{ 'legal.penalty.financialTitle' | translate }}</h3>
-        <p>{{ 'legal.penalty.basicSalary' | translate }}: {{ basicSalary() | number:'1.2-2' }} SAR</p>
+
+        <p>{{ 'legal.penalty.basicSalary' | translate }}: {{ basicSalary() | currencyAmount }}</p>
+
         @if (appliesDayDeduction()) {
-          <p>{{ 'legal.penalty.dailyRate' | translate }}: {{ dailyRate() | number:'1.2-2' }} SAR</p>
+
+          <p>{{ 'legal.penalty.dailyRate' | translate }}: {{ dailyRate() | currencyAmount }}</p>
+
           <p>{{ 'legal.penalty.days' | translate }}: {{ deductionDays() }}</p>
-          <p>{{ 'legal.penalty.penaltyValue' | translate }}: -{{ penaltyDeduction() | number:'1.2-2' }} SAR</p>
-          <p class="legal-net-value">{{ netSalary() | number:'1.2-2' }} SAR</p>
+
+          <p>{{ 'legal.penalty.penaltyValue' | translate }}: -{{ penaltyDeduction() | currencyAmount }}</p>
+
+          <p class="legal-net-value">{{ netSalary() | currencyAmount }}</p>
+
           <p class="legal-sidebar-card__hint">{{ 'legal.penalty.deductionHint' | translate }}</p>
+
         } @else {
+
           <p class="legal-sidebar-card__hint">{{ 'legal.penalty.deductionHint' | translate }}</p>
+
         }
+
       </div>
+
       <div class="legal-sidebar-card" style="margin-top:1rem">
+
         <h3>{{ 'legal.penalty.workflow' | translate }}</h3>
+
         @for (step of workflowSteps(); track step.labelAr) {
+
           <div class="legal-timeline__item">
+
             <span class="legal-timeline__dot" [class.legal-timeline__dot--done]="step.completed"></span>
+
             <span>{{ step.labelAr }}</span>
+
           </div>
+
         }
+
       </div>
+
     </aside>
 
+
+
     <form class="legal-form-card" [formGroup]="form">
+
       <div class="legal-form-grid">
+
         <div class="legal-field legal-form-grid__full">
+
           <label>{{ 'legal.penalty.employee' | translate }}</label>
+
           <select formControlName="employeePublicId">
+
             <option value="">{{ 'legal.selectEmployee' | translate }}</option>
+
             @for (e of employees(); track e.publicId) {
+
               <option [value]="e.publicId">{{ e.employeeCode }} — {{ i18n.lang() === 'en' ? e.displayNameEn : e.displayNameAr }}</option>
+
             }
+
           </select>
+
           <app-form-field-footer
+
             [forceShow]="showFieldErrors()"
+
             [control]="form.controls.employeePublicId"
+
             [forceShow]="showFieldErrors()"
+
             [errorKeys]="{ required: 'forms.validation.required' }"
+
           />
+
         </div>
+
         <div class="legal-field">
+
           <label>{{ 'legal.penalty.investigationNo' | translate }}</label>
+
           <input formControlName="investigationNo" />
+
         </div>
+
         <div class="legal-field">
+
           <label>{{ 'legal.penalty.date' | translate }}</label>
-          <input type="date" formControlName="actionDate" />
+
+          <app-date-input formControlName="actionDate" />
+
           <app-form-field-footer
+
             [forceShow]="showFieldErrors()"
+
             [control]="form.controls.actionDate"
+
             [forceShow]="showFieldErrors()"
+
             [errorKeys]="{ required: 'forms.validation.required' }"
+
           />
+
         </div>
+
         <div class="legal-field legal-form-grid__full">
+
           <label>{{ 'legal.penalty.type' | translate }}</label>
+
           <div class="legal-chip-group">
+
             @for (t of penaltyTypes; track t) {
+
               <button type="button" class="legal-chip" [class.legal-chip--active]="selectedPenaltyType() === t" (click)="selectPenaltyType(t)">
+
                 {{ penaltyTypeLabelKey(t) | translate }}
+
               </button>
+
             }
+
           </div>
+
         </div>
+
         @if (appliesDayDeduction()) {
+
           <div class="legal-field">
+
             <label>{{ 'legal.penalty.days' | translate }}</label>
+
             <input type="number" formControlName="suspensionDays" min="0" step="1" />
+
             <app-form-field-footer
+
               [forceShow]="showFieldErrors()"
+
               [control]="form.controls.suspensionDays"
+
               [forceShow]="showFieldErrors()"
+
               [errorKeys]="{ min: 'forms.validation.minZero' }"
+
             />
+
             <span class="legal-field__hint">
-              {{ dailyRate() | number:'1.2-2' }} × {{ deductionDays() }} =
-              {{ penaltyDeduction() | number:'1.2-2' }} SAR
+
+              {{ dailyRate() | currencyAmountOnly }} × {{ deductionDays() }} =
+
+              {{ penaltyDeduction() | currencyAmount }}
+
             </span>
+
           </div>
+
         }
+
         <div class="legal-field legal-form-grid__full">
+
           <label>{{ 'legal.penalty.reason' | translate }}</label>
+
           <input formControlName="reason" />
+
           <app-form-field-footer
+
             [forceShow]="showFieldErrors()"
+
             [control]="form.controls.reason"
+
             [forceShow]="showFieldErrors()"
+
             [errorKeys]="{ required: 'forms.validation.required' }"
+
           />
+
         </div>
+
         <div class="legal-field legal-form-grid__full">
+
           <label>{{ 'legal.penalty.legalBasis' | translate }}</label>
+
           <textarea formControlName="legalBasis"></textarea>
+
         </div>
+
         <div class="legal-field">
+
           <label>{{ 'legal.penalty.activationDate' | translate }}</label>
-          <input type="date" formControlName="activationDate" />
+
+          <app-date-input formControlName="activationDate" />
+
         </div>
+
         <div class="legal-field">
+
           <label>{{ 'legal.penalty.signatory' | translate }}</label>
+
           <input formControlName="signatoryName" />
+
         </div>
+
       </div>
+
       <div class="legal-form-actions">
+
         <button type="button" class="hr-btn hr-btn--primary" [disabled]="saving()" (click)="approve()">{{ 'legal.penalty.approve' | translate }}</button>
+
         <button type="button" class="hr-btn hr-btn--secondary" [disabled]="saving()" (click)="saveDraft()">{{ 'legal.saveDraft' | translate }}</button>
+
         <a routerLink="/app/hr/legal" class="hr-btn hr-btn--outline">{{ 'legal.cancel' | translate }}</a>
+
       </div>
+
     </form>
+
   </div>
+
 </div>
+

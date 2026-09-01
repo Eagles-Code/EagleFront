@@ -14,19 +14,23 @@
         }
       </div>
     </header>
-    <div class="crm-pipeline-toolbar surface-card">
-      <label class="bm-filter">
-        <span>{{ 'crm.leads.filterOwner' | translate }}</span>
-        <select [value]="ownerFilter()" (change)="ownerFilter.set($any($event.target).value); onFilterChange()">
-          <option value="all">{{ 'crm.leads.filterAll' | translate }}</option>
-          @for (rep of reps(); track rep.publicId) {
-            <option [value]="rep.publicId">{{ lang() === 'ar' ? rep.nameAr : rep.nameEn }}</option>
-          }
-        </select>
-      </label>
-      <button type="button" class="bm-icon-btn" [disabled]="loading() || saving()" (click)="refresh()">
-        <span class="material-symbols-outlined" [class.bm-spin]="loading() || saving()" translate="no">refresh</span>
-      </button>
+    <div class="surface-card crm-filters">
+      <div class="crm-filters__grid">
+        <label class="crm-field">
+          <span class="crm-field__label">{{ 'crm.leads.filterOwner' | translate }}</span>
+          <select class="app-filter-control" [value]="ownerFilter()" (change)="ownerFilter.set($any($event.target).value); onFilterChange()">
+            <option value="all">{{ 'crm.leads.filterAll' | translate }}</option>
+            @for (rep of reps(); track rep.publicId) {
+              <option [value]="rep.publicId">{{ lang() === 'ar' ? rep.nameAr : rep.nameEn }}</option>
+            }
+          </select>
+        </label>
+        <div class="crm-filters__action">
+          <button type="button" class="bm-icon-btn" [disabled]="loading() || saving()" (click)="refresh()">
+            <span class="material-symbols-outlined" [class.bm-spin]="loading() || saving()" translate="no">refresh</span>
+          </button>
+        </div>
+      </div>
     </div>
 
     @if (loading()) {

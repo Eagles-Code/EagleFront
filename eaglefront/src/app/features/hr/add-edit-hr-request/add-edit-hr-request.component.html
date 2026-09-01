@@ -1,5 +1,6 @@
 <div class="ehr-page hr-enterprise-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasCreatePermission()) {  } @else {
+  @if (!hasCreatePermission()) {
+  } @else {
     <div class="hr-page-head">
       <div>
         <nav class="hr-page-head__crumb">
@@ -23,7 +24,8 @@
         </div>
       }
     </div>
-    @if (validationHint()) {    }
+    @if (validationHint()) {
+    }
 
     <main class="ehr-layout" [class.ehr-layout--request]="!isLoan()">
       <section class="hr-table-card ehr-form">
@@ -92,7 +94,7 @@
                 </label>
                 <label [class.ehr-field--invalid]="touched() && !deductionStartMonth()">
                   <span class="hr-filter-panel__label">{{ 'hrRequestForm.deductionStart' | translate }}</span>
-                  <input type="date" [value]="deductionStartMonth()" (input)="deductionStartMonth.set($any($event.target).value)" />
+                  <app-date-input [ngModel]="deductionStartMonth()" (ngModelChange)="deductionStartMonth.set($event)" />
                 </label>
                 <div class="ehr-calc-card">
                   <span>{{ t('القسط الشهري المقدر', 'Estimated monthly installment') }}</span>
@@ -116,11 +118,11 @@
                 </label>
                 <label [class.ehr-field--invalid]="touched() && !fromDate()">
                   <span class="hr-filter-panel__label">{{ 'hrRequestForm.fromDate' | translate }}</span>
-                  <input type="date" [value]="fromDate()" (input)="fromDate.set($any($event.target).value)" />
+                  <app-date-input [ngModel]="fromDate()" (ngModelChange)="fromDate.set($event)" />
                 </label>
                 <label [class.ehr-field--invalid]="touched() && !toDate()">
                   <span class="hr-filter-panel__label">{{ 'hrRequestForm.toDate' | translate }}</span>
-                  <input type="date" [value]="toDate()" (input)="toDate.set($any($event.target).value)" />
+                  <app-date-input [ngModel]="toDate()" (ngModelChange)="toDate.set($event)" [min]="fromDate()" />
                 </label>
               </div>
             </section>
@@ -166,7 +168,7 @@
               <div class="ehr-grid">
                 <label [class.ehr-field--invalid]="touched() && !requestedDate()">
                   <span class="hr-filter-panel__label">{{ t('تاريخ الإذن', 'Permission date') }}</span>
-                  <input type="date" [value]="requestedDate()" (input)="requestedDate.set($any($event.target).value)" />
+                  <app-date-input [ngModel]="requestedDate()" (ngModelChange)="requestedDate.set($event)" />
                 </label>
                 <label [class.ehr-field--invalid]="touched() && !requestedTime()">
                   <span class="hr-filter-panel__label">{{ t('وقت الانصراف المطلوب', 'Requested leave time') }}</span>
@@ -186,7 +188,7 @@
               <div class="ehr-grid">
                 <label [class.ehr-field--invalid]="touched() && !overtimeDate()">
                   <span class="hr-filter-panel__label">{{ t('تاريخ العمل المطلوب', 'Overtime date') }}</span>
-                  <input type="date" [value]="overtimeDate()" (input)="overtimeDate.set($any($event.target).value)" />
+                  <app-date-input [ngModel]="overtimeDate()" (ngModelChange)="overtimeDate.set($event)" />
                 </label>
                 <label [class.ehr-field--invalid]="touched() && !fromDateTime()">
                   <span class="hr-filter-panel__label">{{ 'hrRequestForm.startTime' | translate }}</span>

@@ -25,6 +25,7 @@ import {
 import { TransactionPrintService } from '../../../core/treasury/transaction-print.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
 import { revealFormValidationErrors } from '../../../core/forms/reveal-form-validation.util';
+import { AppDateInputComponent } from '../../../core/forms';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -84,6 +85,8 @@ import { formatMoney } from '../../partners/partner.util';
     PaymentMethodFieldsComponent,
     TransferInstrumentFieldsComponent,
     DocumentAttachmentsSectionComponent,
+  
+    AppDateInputComponent,
   ],
   templateUrl: './add-edit-transaction.component.html',
   styleUrl: './add-edit-transaction.component.scss',

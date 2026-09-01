@@ -11,19 +11,6 @@
         <p class="oer-masthead__subtitle">{{ 'manufacturingOeeReport.subtitle' | translate }}</p>
       </div>
       <div class="oer-masthead__actions mpo-masthead__actions">
-        <div class="oer-periods" role="tablist">
-          @for (period of periodPresets; track period) {
-            <button
-              type="button"
-              class="oer-period"
-              [class.oer-period--active]="activePeriod() === period"
-              (click)="setPeriod(period)"
-            >
-              <span class="material-symbols-outlined" translate="no">calendar_month</span>
-              {{ periodLabel(period) }}
-            </button>
-          }
-        </div>
         @if (hasExportPermission()) {
           <button
             type="button"
@@ -40,6 +27,27 @@
         </button>
       </div>
     </header>
+
+    <section class="surface-card oer-filters">
+      <div class="oer-filters__grid">
+        <label class="oer-field">
+          <span class="oer-field__label">{{ 'manufacturingVarianceReport.filterPeriodLabel' | translate }}</span>
+          <div class="oer-periods" role="tablist">
+            @for (period of periodPresets; track period) {
+              <button
+                type="button"
+                class="oer-period"
+                [class.oer-period--active]="activePeriod() === period"
+                (click)="setPeriod(period)"
+              >
+                <span class="material-symbols-outlined" translate="no">calendar_month</span>
+                {{ periodLabel(period) }}
+              </button>
+            }
+          </div>
+        </label>
+      </div>
+    </section>
 
     @if (error()) {
       <div class="mpo-banner mpo-banner--error" role="alert">{{ error() }}</div>
@@ -161,14 +169,19 @@
         <article class="surface-card oer-panel oer-table-panel">
           <div class="oer-table-panel__head">
             <h2>{{ 'manufacturingOeeReport.tableTitle' | translate }}</h2>
-            <label class="oer-search">
-              <span class="material-symbols-outlined" translate="no">search</span>
-              <input
-                type="search"
-                [value]="searchInput()"
-                (input)="onSearchInput($any($event.target).value)"
-                [attr.placeholder]="'manufacturingOeeReport.tableSearchPlaceholder' | translate"
-              />
+            <label class="oer-field oer-field--search">
+              <span class="oer-field__label">{{ 'manufacturingOeeReport.tableSearchPlaceholder' | translate }}</span>
+              <div class="app-filter-search-wrap">
+                <span class="material-symbols-outlined" translate="no">search</span>
+                <input
+                  type="search"
+                  class="app-filter-control"
+                  [value]="searchInput()"
+                  (input)="onSearchInput($any($event.target).value)"
+                  [attr.placeholder]="'manufacturingOeeReport.tableSearchPlaceholder' | translate"
+                  [attr.aria-label]="'manufacturingOeeReport.tableSearchPlaceholder' | translate"
+                />
+              </div>
             </label>
           </div>
 

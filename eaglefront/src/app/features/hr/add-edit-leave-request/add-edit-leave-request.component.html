@@ -1,5 +1,6 @@
 <div class="alr-page" [attr.data-locale]="i18n.lang()">
-  @if (!hasCreatePermission()) {  } @else {
+  @if (!hasCreatePermission()) {
+  } @else {
     <header class="alr-header">
       <p>{{ 'leaveRequests.moduleTitle' | translate }}</p>
       <h1>{{ 'leaveRequestForm.pageTitle' | translate }}</h1>
@@ -33,11 +34,11 @@
           <div class="alr-grid">
             <label>
               <span>{{ 'leaveRequests.fromDate' | translate }}</span>
-              <input type="date" [value]="fromDate()" (input)="onDateChange('from', $any($event.target).value)" />
+              <app-date-input [ngModel]="fromDate()" (ngModelChange)="onDateChange('from', $event)" />
             </label>
             <label>
               <span>{{ 'leaveRequests.toDate' | translate }}</span>
-              <input type="date" [value]="toDate()" (input)="onDateChange('to', $any($event.target).value)" />
+              <app-date-input [ngModel]="toDate()" (ngModelChange)="onDateChange('to', $event)" [min]="fromDate()" />
             </label>
           </div>
 

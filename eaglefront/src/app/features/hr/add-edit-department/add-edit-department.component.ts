@@ -17,7 +17,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
-import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../core/forms/entity-name.validators';
 import {
   DEPARTMENT_PERMISSIONS,
   authHasDepartmentPermission,
@@ -77,8 +77,8 @@ export class AddEditDepartmentComponent {
     code: [{ value: '', disabled: true }],
     branchPublicId: ['', Validators.required],
     costCenterPublicId: [''],
-    nameAr: ['', arabicNameValidators()],
-    nameEn: ['', englishNameValidators()],
+    nameAr: ['', entityNameValidators()],
+    nameEn: ['', entityNameValidators()],
     isActive: [true],
   });
 

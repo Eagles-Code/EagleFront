@@ -16,14 +16,16 @@
     </header>
     <div class="surface-card ltm-toolbar">
       <label class="ltm-search">
-        <span class="material-symbols-outlined ltm-search__icon" translate="no">search</span>
-        <input
-          type="search"
-          class="ltm-search__input"
-          [value]="searchInput()"
-          (input)="onSearchInput($any($event.target).value)"
-          [attr.placeholder]="'publicHolidayManagement.searchPlaceholder' | translate"
-        />
+        <div class="app-filter-search-wrap">
+          <span class="material-symbols-outlined" translate="no">search</span>
+          <input
+            type="search"
+            class="app-filter-control"
+            [value]="searchInput()"
+            (input)="onSearchInput($any($event.target).value)"
+            [attr.placeholder]="'publicHolidayManagement.searchPlaceholder' | translate"
+          />
+        </div>
       </label>
 
       <div class="ltm-toolbar__actions">

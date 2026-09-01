@@ -11,6 +11,7 @@ import type {
   GoodsReceiptDetailDto,
   GoodsReceiptLineDto,
   GoodsReceiptListItemDto,
+  GoodsReceiptsListQuery,
 } from './goods-receipt.model';
 
 const DOC_STATUS: Record<string, DocumentStatusValue> = {
@@ -122,17 +123,15 @@ export class GoodsReceiptsService {
   private readonly http = inject(HttpClient);
   private readonly base = 'purchases/goods-receipts';
 
-  listPaged(
-    pageNumber: number,
-    pageSize: number,
-    purchaseOrderPublicId?: string,
-  ): Observable<PagedResult<GoodsReceiptListItemDto>> {
+  listPaged(query: GoodsReceiptsListQuery): Observable<PagedResult<GoodsReceiptListItemDto>> {
     let params = new HttpParams()
-      .set('PageNumber', String(pageNumber))
-      .set('PageSize', String(pageSize));
-    if (purchaseOrderPublicId?.trim()) {
-      params = params.set('PurchaseOrderPublicId', purchaseOrderPublicId.trim());
+      .set('PageNumber', String(query.pageNumber))
+      .set('PageSize', String(query.pageSize));
+    if (query.purchaseOrderPublicId?.trim()) {
+      params = params.set('PurchaseOrderPublicId', query.purchaseOrderPublicId.trim());
     }
+    if (query.fromUtc?.trim()) params = params.set('FromUtc', query.fromUtc.trim());
+    if (query.toUtc?.trim()) params = params.set('ToUtc', query.toUtc.trim());
     return this.http.get<ApiResponse<unknown>>(this.base, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => {
@@ -141,7 +140,7 @@ export class GoodsReceiptsService {
         return {
           items: itemsRaw.map(normalizeListItem),
           pageNumber: num(o, 'pageNumber', 'PageNumber', 1),
-          pageSize: num(o, 'pageSize', 'PageSize', pageSize),
+          pageSize: num(o, 'pageSize', 'PageSize', query.pageSize),
           totalCount: num(o, 'totalCount', 'TotalCount', 0),
           totalPages: num(o, 'totalPages', 'TotalPages', 0),
         };

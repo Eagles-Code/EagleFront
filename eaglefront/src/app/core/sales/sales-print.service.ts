@@ -2,6 +2,11 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { I18nService } from '../i18n/i18n.service';
 import type { LocaleId } from '../i18n/locale.util';
+import {
+  formatPrintCellAmount,
+  formatPrintTotalAmount,
+  type PrintMoneyOptions,
+} from '../currency/money-format.util';
 import { mapTabularReportToDocument } from '../print-export/mappers/tabular-report.mapper';
 import type { PrintColumnDefinition, PrintDocumentRequest } from '../print-export/models/print-document.model';
 import { PrintExportFacade } from '../print-export/services/print-export-facade.service';
@@ -121,8 +126,12 @@ export class SalesPrintService {
     printDto: SalesInvoicePrintDto,
     printKind?: { documentKind: PrintDocumentKind; templatePublicId: string | null },
     isThermal = printKind?.documentKind === 'thermal-receipt',
+    moneyOptions?: PrintMoneyOptions,
   ): PrintDocumentRequest {
     const lang = this.i18n.lang() as LocaleId;
+    const currencyCode = printDto.currencyCode ?? '';
+    const fmtCell = (value: number) => formatPrintCellAmount(value, lang, moneyOptions);
+    const fmtTotal = (value: number) => formatPrintTotalAmount(value, currencyCode, lang, moneyOptions);
     const branchName = (lang === 'en' ? printDto.branchNameEn : printDto.branchNameAr) || '—';
     const warehouseName = (lang === 'en' ? printDto.warehouseNameEn : printDto.warehouseNameAr) || '—';
     const customerName = (lang === 'en' ? printDto.customerNameEn : printDto.customerNameAr) || '—';
@@ -144,31 +153,31 @@ export class SalesPrintService {
       ? [
           {
             label: this.i18n.translate('salesInvoiceForm.netTotal'),
-            value: `${printDto.netTotal.toFixed(2)} ${printDto.currencyCode ?? ''}`.trim(),
+            value: fmtTotal(printDto.netTotal),
             emphasize: true,
           },
           {
             label: this.i18n.translate('salesInvoiceForm.paidAmount'),
-            value: `${printDto.paidAmount.toFixed(2)} ${printDto.currencyCode ?? ''}`.trim(),
+            value: fmtTotal(printDto.paidAmount),
           },
           {
             label: this.i18n.translate('salesInvoiceForm.remainingAmount'),
-            value: `${printDto.remainingAmount.toFixed(2)} ${printDto.currencyCode ?? ''}`.trim(),
+            value: fmtTotal(printDto.remainingAmount),
           },
         ]
       : [
           {
             label: this.i18n.translate('salesInvoiceForm.netTotal'),
-            value: `${printDto.netTotal.toFixed(2)} ${printDto.currencyCode ?? ''}`.trim(),
+            value: fmtTotal(printDto.netTotal),
             emphasize: true,
           },
           {
             label: this.i18n.translate('salesInvoiceForm.paidAmount'),
-            value: `${printDto.paidAmount.toFixed(2)} ${printDto.currencyCode ?? ''}`.trim(),
+            value: fmtTotal(printDto.paidAmount),
           },
           {
             label: this.i18n.translate('salesInvoiceForm.remainingAmount'),
-            value: `${printDto.remainingAmount.toFixed(2)} ${printDto.currencyCode ?? ''}`.trim(),
+            value: fmtTotal(printDto.remainingAmount),
           },
         ];
 
@@ -183,16 +192,16 @@ export class SalesPrintService {
             ? [
                 lineProductName(line),
                 String(line.qty),
-                line.unitPrice.toFixed(2),
-                line.netLineTotal.toFixed(2),
+                fmtCell(line.unitPrice),
+                fmtCell(line.netLineTotal),
               ]
             : [
                 lineProductName(line),
                 String(line.qty),
-                line.unitPrice.toFixed(2),
-                line.discountAmount.toFixed(2),
-                line.taxAmount.toFixed(2),
-                line.netLineTotal.toFixed(2),
+                fmtCell(line.unitPrice),
+                fmtCell(line.discountAmount),
+                fmtCell(line.taxAmount),
+                fmtCell(line.netLineTotal),
               ];
           if (hasSerials) {
             cells.push((line.serialNumbers ?? []).join(', ') || '—');

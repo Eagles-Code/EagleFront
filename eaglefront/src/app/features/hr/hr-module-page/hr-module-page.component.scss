@@ -87,29 +87,7 @@
 }
 
 .hmp-filters {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  align-items: end;
-  gap: 0.85rem;
   padding: 0.95rem 1rem;
-
-  label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    color: var(--hr-on-surface-variant);
-    font-size: 12px;
-    font-weight: 900;
-  }
-
-  input,
-  select {
-    min-height: 2.75rem;
-    border: 1px solid var(--hr-outline-variant);
-    border-radius: 0.35rem;
-    background: var(--hr-surface);
-    padding: 0 0.85rem;
-  }
 }
 
 .hmp-banner {

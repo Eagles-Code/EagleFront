@@ -38,8 +38,8 @@
     <app-hr-filter-bar>
       <div class="ha-filters">
         <label>
-          <span class="ha-filters__label">{{ 'hrApprovals.filterSource' | translate }}</span>
-          <select [value]="sourceFilter()" (change)="onSourceChange($any($event.target).value)">
+          <span class="app-filter-bar__label">{{ 'hrApprovals.filterSource' | translate }}</span>
+          <select class="app-filter-control" [value]="sourceFilter()" (change)="onSourceChange($any($event.target).value)">
             <option value="all">{{ 'hrApprovals.sourceAll' | translate }}</option>
             <option value="hr-request">{{ 'hrApprovals.sourceHrRequest' | translate }}</option>
             <option value="leave-request">{{ 'hrApprovals.sourceLeaveRequest' | translate }}</option>
@@ -47,8 +47,8 @@
         </label>
         @if (showHrTypeFilter()) {
           <label>
-            <span class="ha-filters__label">{{ 'hrApprovals.filterHrType' | translate }}</span>
-            <select [value]="hrTypeFilter()" (change)="hrTypeFilter.set($any($event.target).value); applyFilters()">
+            <span class="app-filter-bar__label">{{ 'hrApprovals.filterHrType' | translate }}</span>
+            <select class="app-filter-control" [value]="hrTypeFilter()" (change)="hrTypeFilter.set($any($event.target).value); applyFilters()">
               <option value="">{{ 'hrApprovals.allHrTypes' | translate }}</option>
               @for (type of requestTypes; track type) {
                 <option [value]="type">{{ hrTypeLabel(type) }}</option>
@@ -57,13 +57,18 @@
           </label>
         }
         <label class="ha-filters__search">
-          <span class="ha-filters__label">{{ 'hrApprovals.filterSearch' | translate }}</span>
-          <input
-            [value]="search()"
-            (input)="search.set($any($event.target).value); pageIndex.set(0)"
-            (keyup.enter)="applyFilters()"
-            [placeholder]="'hrApprovals.searchPlaceholder' | translate"
-          />
+          <span class="app-filter-bar__label">{{ 'hrApprovals.filterSearch' | translate }}</span>
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined" translate="no">search</span>
+            <input
+              type="search"
+              class="app-filter-control"
+              [value]="search()"
+              (input)="search.set($any($event.target).value); pageIndex.set(0)"
+              (keyup.enter)="applyFilters()"
+              [placeholder]="'hrApprovals.searchPlaceholder' | translate"
+            />
+          </div>
         </label>
       </div>
     </app-hr-filter-bar>

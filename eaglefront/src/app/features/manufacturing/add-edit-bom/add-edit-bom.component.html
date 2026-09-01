@@ -167,12 +167,12 @@
 
                 <label class="mbomf-field">
                   <span class="mbomf-field__label">{{ 'manufacturingBomForm.effectiveFrom' | translate }}</span>
-                  <input type="date" formControlName="effectiveFrom" [readonly]="!canEditFields()" />
+                  <app-date-input formControlName="effectiveFrom" />
                 </label>
 
                 <label class="mbomf-field">
                   <span class="mbomf-field__label">{{ 'manufacturingBomForm.effectiveTo' | translate }}</span>
-                  <input type="date" formControlName="effectiveTo" [readonly]="!canEditFields()" />
+                  <app-date-input formControlName="effectiveTo" [min]="effectiveFromValue()" />
                 </label>
 
                 <div class="app-toggle-row mbomf-toggle">

@@ -1,0 +1,161 @@
+<div class="minv-page">
+  @if (hasViewPermission()) {
+    <header class="minv-masthead">
+      <div class="minv-masthead__intro">
+        <h1 class="minv-masthead__title">{{ 'maintenanceInServiceBySerial.pageTitle' | translate }}</h1>
+        <p class="minv-masthead__breadcrumb">{{ 'maintenanceInServiceBySerial.breadcrumb' | translate }}</p>
+        <p class="minv-masthead__description">{{ 'maintenanceInServiceBySerial.pageDescription' | translate }}</p>
+      </div>
+    </header>
+
+    <div class="minv-kpi" role="group">
+      <div class="surface-card minv-kpi-card">
+        <div class="minv-kpi-card__icon minv-kpi-card__icon--primary">
+          <span class="material-symbols-outlined" translate="no">qr_code_2</span>
+        </div>
+        <div class="minv-kpi-card__text">
+          <span class="minv-kpi-card__label">{{ 'maintenanceInServiceBySerial.statTotal' | translate }}</span>
+          <span class="minv-kpi-card__value">{{ statTotal() }}</span>
+        </div>
+      </div>
+      <div class="surface-card minv-kpi-card">
+        <div class="minv-kpi-card__icon minv-kpi-card__icon--transit">
+          <span class="material-symbols-outlined" translate="no">schedule</span>
+        </div>
+        <div class="minv-kpi-card__text">
+          <span class="minv-kpi-card__label">{{ 'maintenanceInServiceBySerial.statAvgDays' | translate }}</span>
+          <span class="minv-kpi-card__value">{{ statAvgDays() }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="surface-card minv-filters">
+      <div class="minv-filters__grid">
+        <label class="minv-field">
+          <span class="minv-field__label">{{ 'maintenanceInServiceBySerial.filterBranchLabel' | translate }}</span>
+          <select class="app-filter-control" [value]="draftBranchId()" (change)="onDraftBranchChange($any($event.target).value)">
+            <option value="">{{ 'maintenanceInServiceBySerial.filterBranchAll' | translate }}</option>
+            @for (b of branches(); track b.publicId) {
+              <option [value]="b.publicId">{{ branchOptionLabel(b) }}</option>
+            }
+          </select>
+        </label>
+        <label class="minv-field">
+          <span class="minv-field__label">{{ 'maintenanceInServiceBySerial.filterWarehouseLabel' | translate }}</span>
+          <select class="app-filter-control" [value]="draftWarehouseId()" (change)="onDraftWarehouseChange($any($event.target).value)">
+            <option value="">{{ 'maintenanceInServiceBySerial.filterWarehouseAll' | translate }}</option>
+            @for (w of warehouses(); track w.publicId) {
+              <option [value]="w.publicId">{{ warehouseOptionLabel(w) }}</option>
+            }
+          </select>
+        </label>
+        <label class="minv-field minv-field--search">
+          <span class="minv-field__label">{{ 'maintenanceInServiceBySerial.filterProductLabel' | translate }}</span>
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined minv-field__icon" translate="no">search</span>
+            <input
+              type="search"
+              class="app-filter-control"
+              [value]="draftProductSearch()"
+              (input)="onDraftProductSearchInput($any($event.target).value)"
+              (focus)="productPickerOpen.set(true)"
+              (blur)="closeProductPicker()"
+              autocomplete="off"
+            />
+          </div>
+          @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
+            <ul class="minv-suggestions" role="listbox">
+              @for (p of filteredProductSuggestions(); track p.publicId) {
+                <li role="option">
+                  <button type="button" class="minv-suggestions__item" (mousedown)="$event.preventDefault(); selectProduct(p)">
+                    {{ productOptionLabel(p) }}
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </label>
+        <label class="minv-field">
+          <span class="minv-field__label">{{ 'maintenanceInServiceBySerial.filterSerialLabel' | translate }}</span>
+          <input type="text" class="app-filter-control" [value]="draftSerialNo()" (input)="onDraftSerialNoInput($any($event.target).value)" />
+        </label>
+      </div>
+      <div class="minv-filters__actions">
+        <button type="button" class="minv-btn minv-btn--primary" (click)="applyFilters()">
+          {{ 'maintenanceInServiceBySerial.filterApply' | translate }}
+        </button>
+      </div>
+    </div>
+
+    <div class="surface-card minv-table-wrap">
+      @if (loading()) {
+        <p class="minv-empty">{{ 'maintenanceInServiceBySerial.loading' | translate }}</p>
+      } @else if (rows().length === 0) {
+        <p class="minv-empty">{{ 'maintenanceInServiceBySerial.empty' | translate }}</p>
+      } @else {
+        <table class="minv-table">
+          <thead>
+            <tr>
+              <th>{{ 'maintenanceInServiceBySerial.colSerial' | translate }}</th>
+              <th>{{ 'maintenanceInServiceBySerial.colProduct' | translate }}</th>
+              <th>{{ 'maintenanceInServiceBySerial.colWarehouse' | translate }}</th>
+              <th>{{ 'maintenanceInServiceBySerial.colCustomer' | translate }}</th>
+              <th>{{ 'maintenanceInServiceBySerial.colReceived' | translate }}</th>
+              <th>{{ 'maintenanceInServiceBySerial.colDays' | translate }}</th>
+              <th>{{ 'maintenanceInServiceBySerial.colStatus' | translate }}</th>
+              <th>{{ 'maintenanceInServiceBySerial.colWorkOrder' | translate }}</th>
+              <th>{{ 'maintenanceInServiceBySerial.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track rowKey(row)) {
+              <tr>
+                <td>{{ row.serialNo }}</td>
+                <td>{{ localizedName(row.productNameAr, row.productNameEn) }}</td>
+                <td>{{ localizedName(row.warehouseNameAr, row.warehouseNameEn) }}</td>
+                <td>{{ localizedName(row.customerNameAr, row.customerNameEn) || '—' }}</td>
+                <td>{{ formatDate(row.receivedAt) }}</td>
+                <td>{{ row.daysInMaintenance }}</td>
+                <td><span class="minv-status minv-status--transit">{{ 'maintenanceInServiceBySerial.statusInService' | translate }}</span></td>
+                <td>
+                  @if (row.workOrderPublicId) {
+                    <a [routerLink]="['/app/maintenance/work-orders', row.workOrderPublicId]">{{ row.documentNo }}</a>
+                  } @else {
+                    —
+                  }
+                </td>
+                <td>
+                  <a
+                    class="minv-btn minv-btn--ghost minv-btn--sm"
+                    [routerLink]="['/app/inventory/serial-trace']"
+                    [queryParams]="{ productPublicId: row.productPublicId, serialNo: row.serialNo }"
+                  >
+                    {{ 'maintenanceInServiceBySerial.actionTrace' | translate }}
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+
+    @if (totalCount() > 0) {
+      <div class="app-pagination app-pagination--in-card">
+        <p class="app-pagination__summary">
+          {{
+            'maintenanceInServiceBySerial.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}
+        </p>
+        <app-pagination-nav
+          [pageIndex]="pageSlice().idx"
+          [totalPages]="totalPages()"
+          [disabled]="loading()"
+          [ariaLabelKey]="'maintenanceInServiceBySerial.paginationNav'"
+          (pageIndexChange)="goPage($event)"
+        />
+      </div>
+    }
+  }
+</div>

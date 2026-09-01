@@ -29,6 +29,8 @@ import { CurrencyFormatService } from '../../../core/currency/currency-format.se
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { BranchLookupItem } from '../../../core/models/branch-lookup.model';
 import type { CostCenterLookupDto } from '../../../core/models/cost-center.model';
+import { FormsModule } from '@angular/forms';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 import {
   FIXED_ASSET_STATUS_FILTERS,
   fixedAssetStatusFilterKey,
@@ -65,7 +67,7 @@ const REPORT_STATUS_OPTIONS: readonly FixedAssetStatusFilter[] = FIXED_ASSET_STA
 
 @Component({
   selector: 'app-asset-register-report',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, FormsModule, AppDateInputComponent],
   templateUrl: './asset-register-report.component.html',
   styleUrls: ['../../accounting-reports/rep-shared.scss', './asset-register-report.component.scss'],
 })

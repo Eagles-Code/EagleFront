@@ -30,6 +30,12 @@ export interface DiscrepancyListItemDto {
   transferCode: string;
 }
 
+export interface DiscrepanciesListQuery {
+  status?: InventoryDiscrepancyStatusValue | null;
+  fromUtc?: string | null;
+  toUtc?: string | null;
+}
+
 export interface DiscrepancyLineDto {
   publicId: string;
   productPublicId: string;

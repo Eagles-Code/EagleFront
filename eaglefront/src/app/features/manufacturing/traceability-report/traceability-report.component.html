@@ -32,32 +32,37 @@
         </button>
       </div>
     </header>
-    <section class="surface-card trr-search">
-      <label class="trr-field trr-field--grow">
-        <span class="trr-field__label">{{ 'manufacturingTraceabilityReport.searchLabel' | translate }}</span>
-        <div class="trr-field__control-wrap">
-          <span class="material-symbols-outlined trr-field__icon" translate="no">barcode_scanner</span>
-          <input
-            type="search"
-            class="trr-field__input"
-            [value]="batchSearchInput()"
-            (input)="onBatchSearchInput($any($event.target).value)"
-            (keydown.enter)="startTracking()"
-            [attr.placeholder]="'manufacturingTraceabilityReport.searchPlaceholder' | translate"
-          />
+    <section class="surface-card trr-filters">
+      <div class="trr-filters__grid">
+        <label class="trr-field trr-field--search">
+          <span class="trr-field__label">{{ 'manufacturingTraceabilityReport.searchLabel' | translate }}</span>
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined" translate="no">barcode_scanner</span>
+            <input
+              type="search"
+              class="app-filter-control"
+              [value]="batchSearchInput()"
+              (input)="onBatchSearchInput($any($event.target).value)"
+              (keydown.enter)="startTracking()"
+              [attr.placeholder]="'manufacturingTraceabilityReport.searchPlaceholder' | translate"
+              [attr.aria-label]="'manufacturingTraceabilityReport.searchPlaceholder' | translate"
+            />
+          </div>
+        </label>
+        <div class="trr-filters__action">
+          <button
+            type="button"
+            class="trr-btn trr-btn--primary mpo-btn mpo-btn--primary"
+            [disabled]="loading()"
+            (click)="startTracking()"
+          >
+            <span class="material-symbols-outlined" translate="no">search</span>
+            {{ 'manufacturingTraceabilityReport.startTracking' | translate }}
+          </button>
         </div>
-      </label>
-      <button
-        type="button"
-        class="trr-btn trr-btn--primary mpo-btn mpo-btn--primary"
-        [disabled]="loading()"
-        (click)="startTracking()"
-      >
-        <span class="material-symbols-outlined" translate="no">search</span>
-        {{ 'manufacturingTraceabilityReport.startTracking' | translate }}
-      </button>
+      </div>
       @if (batch(); as currentBatch) {
-        <div class="trr-batch-status">
+        <div class="trr-filters__actions trr-batch-status">
           <span class="material-symbols-outlined" translate="no">check_circle</span>
           <div>
             <p class="trr-batch-status__label">{{ 'manufacturingTraceabilityReport.batchStatusLabel' | translate }}</p>
@@ -169,9 +174,9 @@
             <section class="surface-card trr-table-section">
               <div class="trr-table-section__head">
                 <h4>{{ 'manufacturingTraceabilityReport.detailTableTitle' | translate }}</h4>
-                <label class="trr-filter">
-                  <span>{{ 'manufacturingProductionOrderDetail.traceFilterStatus' | translate }}</span>
-                  <select [value]="traceMovementFilter()" (change)="setTraceMovementFilter($any($event.target).value)">
+                <label class="trr-field">
+                  <span class="trr-field__label">{{ 'manufacturingProductionOrderDetail.traceFilterStatus' | translate }}</span>
+                  <select class="app-filter-control" [value]="traceMovementFilter()" (change)="setTraceMovementFilter($any($event.target).value)">
                     <option value="all">{{ 'manufacturingProductionOrderDetail.traceFilterAll' | translate }}</option>
                     <option value="completed">{{ 'manufacturingProductionOrderDetail.traceStatusCompleted' | translate }}</option>
                     <option value="pending">{{ 'manufacturingProductionOrderDetail.traceStatusPending' | translate }}</option>

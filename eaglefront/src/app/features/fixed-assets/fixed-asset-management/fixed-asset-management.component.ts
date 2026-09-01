@@ -1,3 +1,4 @@
+import { FormsModule } from '@angular/forms';
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { I18nService } from '../../../core/i18n/i18n.service';
@@ -43,12 +44,17 @@ import {
   personInitials,
   type FixedAssetStatusFilter,
 } from '../fixed-assets.util';
+import { dateRangeToUtc, normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 
 @Component({
   selector: 'app-fixed-asset-management',
   standalone: true,
-  imports: [TranslatePipe,
+  imports: [
+    FormsModule,
+    TranslatePipe,
     AppPaginationNavComponent,
+    AppDateInputComponent,
   ],
   templateUrl: './fixed-asset-management.component.html',
   styleUrl: './fixed-asset-management.component.scss',
@@ -74,7 +80,8 @@ export class FixedAssetManagementComponent extends BaseReportComponent {
   protected readonly statusFilters = FIXED_ASSET_STATUS_FILTERS;
   protected readonly pageSize = 10;
   protected readonly pageIndex = signal(0);
-  protected readonly loading = signal(false);  protected readonly rows = signal<FixedAssetListItemDto[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly rows = signal<FixedAssetListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly dashboard = signal<AssetDashboardDto | null>(null);
   protected readonly branches = signal<BranchListItemDto[]>([]);
@@ -87,10 +94,14 @@ export class FixedAssetManagementComponent extends BaseReportComponent {
   protected readonly draftCategoryId = signal('');
   protected readonly draftCostCenterId = signal('');
   protected readonly draftStatusFilter = signal<FixedAssetStatusFilter>('all');
+  protected readonly draftFromDate = signal('');
+  protected readonly draftToDate = signal('');
   protected readonly appliedBranchId = signal('');
   protected readonly appliedCategoryId = signal('');
   protected readonly appliedCostCenterId = signal('');
   protected readonly appliedStatusFilter = signal<FixedAssetStatusFilter>('all');
+  protected readonly appliedFromDate = signal('');
+  protected readonly appliedToDate = signal('');
 
   protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.totalCount() / this.pageSize)));
   protected readonly showingFrom = computed(() => {
@@ -115,7 +126,9 @@ export class FixedAssetManagementComponent extends BaseReportComponent {
       .pipe(
         switchMap(() => {
           if (!this.hasViewPermission()) return EMPTY;
-          this.loading.set(true);          const statusFilter = this.appliedStatusFilter();
+          this.loading.set(true);
+          const statusFilter = this.appliedStatusFilter();
+          const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
           return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,
@@ -124,6 +137,8 @@ export class FixedAssetManagementComponent extends BaseReportComponent {
               assetCategoryPublicId: this.appliedCategoryId() || null,
               costCenterPublicId: this.appliedCostCenterId() || null,
               status: statusFilter === 'all' ? null : statusFilter,
+              fromUtc,
+              toUtc,
             })
             .pipe(finalize(() => this.loading.set(false)));
         }),
@@ -211,11 +226,26 @@ export class FixedAssetManagementComponent extends BaseReportComponent {
     this.addMenuOpen.set(false);
   }
 
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
   protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
     this.appliedBranchId.set(this.draftBranchId());
     this.appliedCategoryId.set(this.draftCategoryId());
     this.appliedCostCenterId.set(this.draftCostCenterId());
     this.appliedStatusFilter.set(this.draftStatusFilter());
+    this.appliedFromDate.set(this.draftFromDate());
+    this.appliedToDate.set(this.draftToDate());
     this.pageIndex.set(0);
     this.requestLoad();
     this.refreshDashboard();
@@ -226,10 +256,14 @@ export class FixedAssetManagementComponent extends BaseReportComponent {
     this.draftCategoryId.set('');
     this.draftCostCenterId.set('');
     this.draftStatusFilter.set('all');
+    this.draftFromDate.set('');
+    this.draftToDate.set('');
     this.appliedBranchId.set('');
     this.appliedCategoryId.set('');
     this.appliedCostCenterId.set('');
     this.appliedStatusFilter.set('all');
+    this.appliedFromDate.set('');
+    this.appliedToDate.set('');
     this.pageIndex.set(0);
     this.requestLoad();
     this.refreshDashboard();

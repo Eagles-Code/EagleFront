@@ -52,16 +52,16 @@
         <span class="material-symbols-outlined dm-toolbar__search-icon" translate="no">search</span>
         <input
           type="search"
-          class="dm-toolbar__search-input"
+          class="app-filter-control"
           [value]="searchInput()"
           (input)="onSearchInput($any($event.target).value)"
           [attr.placeholder]="'departmentManagement.searchPlaceholder' | translate"
           [attr.aria-label]="'departmentManagement.searchPlaceholder' | translate"
         />
       </label>
-      <div class="dm-toolbar__filters">
+      <div class="app-filter-bar">
         <select
-          class="dm-select"
+          class="app-filter-control"
           [value]="branchFilter()"
           (change)="onBranchChange($any($event.target).value)"
           [attr.aria-label]="'departmentManagement.filterBranch' | translate"
@@ -94,7 +94,7 @@
       @if (showAdvancedFilter()) {
         <div class="dm-toolbar__advanced">
           <select
-            class="dm-select"
+            class="app-filter-control"
             [value]="statusFilter()"
             (change)="onStatusChange($any($event.target).value)"
             [attr.aria-label]="'departmentManagement.filterStatus' | translate"

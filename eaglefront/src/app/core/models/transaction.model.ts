@@ -88,6 +88,8 @@ export interface TransactionsListQuery {
   transactionType?: TreasuryTransactionTypeValue | null;
   paymentMethodType?: PaymentMethodValue | null;
   search?: string | null;
+  fromUtc?: string | null;
+  toUtc?: string | null;
 }
 
 export interface TransactionAttachmentDto {

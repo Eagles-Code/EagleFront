@@ -2,13 +2,14 @@ import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, effect } from '@angular/core';import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, effect } from '@angular/core';import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
-import { catchError, finalize } from 'rxjs/operators';
+import {catchError, finalize, startWith } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
+import { AppDateInputComponent } from '../../../core/forms';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -25,7 +26,9 @@ import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 
 @Component({
   selector: 'app-add-edit-inventory-batch',
-  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent,
+    AppDateInputComponent,
+  ],
   templateUrl: './add-edit-inventory-batch.component.html',
   styleUrl: './add-edit-inventory-batch.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,6 +68,11 @@ export class AddEditInventoryBatchComponent {
     unitCost: [0, [Validators.required, Validators.min(0)]],
     isActive: [true],
   });
+
+  protected readonly productionDateValue = toSignal(
+    this.form.controls.productionDate.valueChanges.pipe(startWith(this.form.controls.productionDate.value)),
+    { initialValue: this.form.controls.productionDate.value },
+  );
 
   protected readonly pageSubtitleKey = computed(() =>
     this.isCreate() ? 'inventoryBatchForm.pageSubtitleCreate' : 'inventoryBatchForm.pageSubtitleEdit',

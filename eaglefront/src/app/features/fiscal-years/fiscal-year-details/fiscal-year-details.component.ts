@@ -124,6 +124,10 @@ export class FiscalYearDetailsComponent extends BaseReportComponent {
     return this.currencyFormat.currencySuffix();
   }
 
+  protected formatBalance(value: number): string {
+    return this.currencyFormat.formatAmount(value);
+  }
+
   protected hasEditPermission(): boolean {
     return this.auth.hasPermission('Accounting.FiscalYear.Edit');
   }

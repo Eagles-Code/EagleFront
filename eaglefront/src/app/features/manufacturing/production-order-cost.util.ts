@@ -7,19 +7,11 @@ import {
   type ProductionOrderCostSubLabelDto,
 } from '../../core/manufacturing/production-order.model';
 
-export function formatProductionCostAmount(value: number, i18n: I18nService): string {
-  const suffix = i18n.translate('manufacturingProductionOrderDetail.costsCurrencySuffix');
-  const formatted = value.toLocaleString(i18n.lang() === 'ar' ? 'ar-EG' : 'en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return `${formatted} ${suffix}`;
-}
-
-export function formatProductionCostVarianceAmount(value: number, i18n: I18nService): string {
-  const prefix = value > 0 ? '+' : value < 0 ? '−' : '';
-  return `${prefix}${formatProductionCostAmount(Math.abs(value), i18n)}`;
-}
+export {
+  formatProductionCostAmount,
+  formatProductionCostVarianceAmount,
+  type ProductionCostFormatContext,
+} from '../../core/currency/money-format.util';
 
 export function productionCostStatusBadgeClass(status: ProductionCostCategoryStatusValue): string {
   switch (status) {

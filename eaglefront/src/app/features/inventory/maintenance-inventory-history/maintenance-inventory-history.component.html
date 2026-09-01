@@ -1,0 +1,234 @@
+<div class="minv-page">
+  @if (hasViewPermission()) {
+    <header class="minv-masthead">
+      <div class="minv-masthead__intro">
+        <h1 class="minv-masthead__title">{{ 'maintenanceInventoryHistory.pageTitle' | translate }}</h1>
+        <p class="minv-masthead__breadcrumb">{{ 'maintenanceInventoryHistory.breadcrumb' | translate }}</p>
+        <p class="minv-masthead__description">{{ 'maintenanceInventoryHistory.pageDescription' | translate }}</p>
+      </div>
+    </header>
+
+    <div class="minv-kpi" role="group" [attr.aria-label]="'maintenanceInventoryHistory.statsAria' | translate">
+      <div class="surface-card minv-kpi-card">
+        <div class="minv-kpi-card__icon minv-kpi-card__icon--primary">
+          <span class="material-symbols-outlined" translate="no">history</span>
+        </div>
+        <div class="minv-kpi-card__text">
+          <span class="minv-kpi-card__label">{{ 'maintenanceInventoryHistory.statTotal' | translate }}</span>
+          <span class="minv-kpi-card__value">{{ statTotal() }}</span>
+        </div>
+      </div>
+      <div class="surface-card minv-kpi-card">
+        <div class="minv-kpi-card__icon minv-kpi-card__icon--transit">
+          <span class="material-symbols-outlined" translate="no">build</span>
+        </div>
+        <div class="minv-kpi-card__text">
+          <span class="minv-kpi-card__label">{{ 'maintenanceInventoryHistory.statInService' | translate }}</span>
+          <span class="minv-kpi-card__value">{{ statInService() }}</span>
+        </div>
+      </div>
+      <div class="surface-card minv-kpi-card">
+        <div class="minv-kpi-card__icon minv-kpi-card__icon--warn">
+          <span class="material-symbols-outlined" translate="no">payments</span>
+        </div>
+        <div class="minv-kpi-card__text">
+          <span class="minv-kpi-card__label">{{ 'maintenanceInventoryHistory.statPartsTotal' | translate }}</span>
+          <span class="minv-kpi-card__value">{{ statPartsTotal() | currencyAmount }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="surface-card minv-filters">
+      <div class="minv-filters__grid">
+        <label class="minv-field">
+          <span class="minv-field__label">{{ 'maintenanceInventoryHistory.filterBranchLabel' | translate }}</span>
+          <select class="app-filter-control" [value]="draftBranchId()" (change)="onDraftBranchChange($any($event.target).value)">
+            <option value="">{{ 'maintenanceInventoryHistory.filterBranchAll' | translate }}</option>
+            @for (b of branches(); track b.publicId) {
+              <option [value]="b.publicId">{{ branchOptionLabel(b) }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="minv-field">
+          <span class="minv-field__label">{{ 'maintenanceInventoryHistory.filterWarehouseLabel' | translate }}</span>
+          <select class="app-filter-control" [value]="draftWarehouseId()" (change)="onDraftWarehouseChange($any($event.target).value)">
+            <option value="">{{ 'maintenanceInventoryHistory.filterWarehouseAll' | translate }}</option>
+            @for (w of warehouses(); track w.publicId) {
+              <option [value]="w.publicId">{{ warehouseOptionLabel(w) }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="minv-field minv-field--search">
+          <span class="minv-field__label">{{ 'maintenanceInventoryHistory.filterProductLabel' | translate }}</span>
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined minv-field__icon" translate="no">search</span>
+            <input
+              type="search"
+              class="app-filter-control"
+              [value]="draftProductSearch()"
+              (input)="onDraftProductSearchInput($any($event.target).value)"
+              (focus)="productPickerOpen.set(true)"
+              (blur)="closeProductPicker()"
+              [attr.placeholder]="'maintenanceInventoryHistory.filterProductPlaceholder' | translate"
+              autocomplete="off"
+            />
+          </div>
+          @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
+            <ul class="minv-suggestions" role="listbox">
+              @for (p of filteredProductSuggestions(); track p.publicId) {
+                <li role="option">
+                  <button type="button" class="minv-suggestions__item" (mousedown)="$event.preventDefault(); selectProduct(p)">
+                    {{ productOptionLabel(p) }}
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </label>
+
+        <label class="minv-field">
+          <span class="minv-field__label">{{ 'maintenanceInventoryHistory.filterSerialLabel' | translate }}</span>
+          <input type="text" class="app-filter-control" [value]="draftSerialNo()" (input)="onDraftSerialNoInput($any($event.target).value)" />
+        </label>
+
+        <label class="minv-field">
+          <span class="minv-field__label">{{ 'maintenanceInventoryHistory.filterFromLabel' | translate }}</span>
+          <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" />
+        </label>
+
+        <label class="minv-field">
+          <span class="minv-field__label">{{ 'maintenanceInventoryHistory.filterToLabel' | translate }}</span>
+          <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" />
+        </label>
+
+        <label class="minv-field minv-field--checkbox">
+          <input type="checkbox" [checked]="draftInServiceOnly()" (change)="draftInServiceOnly.set($any($event.target).checked)" />
+          <span>{{ 'maintenanceInventoryHistory.filterInServiceOnly' | translate }}</span>
+        </label>
+
+        <label class="minv-field minv-field--checkbox">
+          <input type="checkbox" [checked]="draftCompletedOnly()" (change)="draftCompletedOnly.set($any($event.target).checked)" />
+          <span>{{ 'maintenanceInventoryHistory.filterCompletedOnly' | translate }}</span>
+        </label>
+      </div>
+      <div class="minv-filters__actions">
+        <button type="button" class="minv-btn minv-btn--primary" (click)="applyFilters()">
+          {{ 'maintenanceInventoryHistory.filterApply' | translate }}
+        </button>
+      </div>
+    </div>
+
+    <div class="surface-card minv-table-wrap">
+      @if (loading()) {
+        <p class="minv-empty">{{ 'maintenanceInventoryHistory.loading' | translate }}</p>
+      } @else if (rows().length === 0) {
+        <p class="minv-empty">{{ 'maintenanceInventoryHistory.empty' | translate }}</p>
+      } @else {
+        <table class="minv-table">
+          <thead>
+            <tr>
+              <th>{{ 'maintenanceInventoryHistory.colDocument' | translate }}</th>
+              <th>{{ 'maintenanceInventoryHistory.colProduct' | translate }}</th>
+              <th>{{ 'maintenanceInventoryHistory.colSerial' | translate }}</th>
+              <th>{{ 'maintenanceInventoryHistory.colCustomer' | translate }}</th>
+              <th>{{ 'maintenanceInventoryHistory.colWarehouse' | translate }}</th>
+              <th>{{ 'maintenanceInventoryHistory.colEntered' | translate }}</th>
+              <th>{{ 'maintenanceInventoryHistory.colExited' | translate }}</th>
+              <th>{{ 'maintenanceInventoryHistory.colDays' | translate }}</th>
+              <th>{{ 'maintenanceInventoryHistory.colParts' | translate }}</th>
+              <th>{{ 'maintenanceInventoryHistory.colStatus' | translate }}</th>
+              <th>{{ 'maintenanceInventoryHistory.colActions' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track rowKey(row)) {
+              <tr>
+                <td>
+                  @if (row.workOrderPublicId) {
+                    <a [routerLink]="['/app/maintenance/work-orders', row.workOrderPublicId]">{{ row.documentNo }}</a>
+                  } @else {
+                    {{ row.documentNo }}
+                  }
+                </td>
+                <td>{{ localizedName(row.productNameAr, row.productNameEn) }}</td>
+                <td>{{ row.serialNo || '—' }}</td>
+                <td>{{ localizedName(row.customerNameAr, row.customerNameEn) }}</td>
+                <td>{{ localizedName(row.warehouseNameAr, row.warehouseNameEn) }}</td>
+                <td>{{ formatDate(row.enteredAt) }}</td>
+                <td>{{ formatDate(row.exitedAt) }}</td>
+                <td>{{ row.daysInService ?? '—' }}</td>
+                <td>
+                  @if (row.partCount > 0) {
+                    <button type="button" class="minv-link-btn" (click)="toggleParts(rowKey(row))">
+                      {{ row.partCount }} ({{ row.partsTotal | currencyAmount }})
+                    </button>
+                  } @else {
+                    —
+                  }
+                </td>
+                <td><span class="mwo-badge" [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span></td>
+                <td>
+                  @if (row.serialNo && row.deviceProductPublicId) {
+                    <a
+                      class="minv-btn minv-btn--ghost minv-btn--sm"
+                      [routerLink]="['/app/inventory/serial-trace']"
+                      [queryParams]="{ productPublicId: row.deviceProductPublicId, serialNo: row.serialNo }"
+                    >
+                      {{ 'maintenanceInventoryHistory.actionTrace' | translate }}
+                    </a>
+                  }
+                </td>
+              </tr>
+              @if (isExpanded(rowKey(row)) && row.parts.length > 0) {
+                <tr class="minv-detail-row">
+                  <td colspan="11">
+                    <table class="minv-subtable">
+                      <thead>
+                        <tr>
+                          <th>{{ 'maintenanceInventoryHistory.partName' | translate }}</th>
+                          <th>{{ 'maintenanceInventoryHistory.partQty' | translate }}</th>
+                          <th>{{ 'maintenanceInventoryHistory.partUnitPrice' | translate }}</th>
+                          <th>{{ 'maintenanceInventoryHistory.partLineTotal' | translate }}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (part of row.parts; track part.productPublicId) {
+                          <tr>
+                            <td>{{ localizedName(part.productNameAr, part.productNameEn) }}</td>
+                            <td>{{ part.qty | number: '1.0-3' }}</td>
+                            <td>{{ part.unitPrice | currencyAmount }}</td>
+                            <td>{{ part.lineTotal | currencyAmount }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+
+    @if (totalCount() > 0) {
+      <div class="app-pagination app-pagination--in-card">
+        <p class="app-pagination__summary">
+          {{
+            'maintenanceInventoryHistory.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}
+        </p>
+        <app-pagination-nav
+          [pageIndex]="pageSlice().idx"
+          [totalPages]="totalPages()"
+          [disabled]="loading()"
+          [ariaLabelKey]="'maintenanceInventoryHistory.paginationNav'"
+          (pageIndexChange)="goPage($event)"
+        />
+      </div>
+    }
+  }
+</div>

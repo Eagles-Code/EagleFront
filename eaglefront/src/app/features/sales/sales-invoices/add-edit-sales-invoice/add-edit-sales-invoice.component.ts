@@ -1,7 +1,9 @@
+import { CurrencyAmountPipe } from '../../../../core/currency';
 import { createToastSuccessSignal, createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import { toastPermissionWarning } from '../../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../../core/ui/toast.service';
-import { HttpClient } from '@angular/common/http';import { DecimalPipe } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -38,6 +40,12 @@ import { BranchesService } from '../../../../core/branches/branches.service';
 import { CurrencyLookupService } from '../../../../core/currencies/currency-lookup.service';
 import { EmployeesService } from '../../../../core/hr/employees.service';
 import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
+import {
+  AppDateInputComponent,
+  AppDecimalInputComponent,
+  dateNotBeforeValidator,
+  decimalAmountValidators,
+} from '../../../../core/forms';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import type { BranchListItemDto } from '../../../../core/models/branch.model';
@@ -162,8 +170,12 @@ function newLocalLineId(): string {
     TranslatePipe,
     DecimalPipe,
     FormFieldFooterComponent,
+    AppDateInputComponent,
+    AppDecimalInputComponent,
     SalesLineTrackingModalComponent,
     DocumentAttachmentsSectionComponent,
+  
+    CurrencyAmountPipe,
   ],
   templateUrl: './add-edit-sales-invoice.component.html',
   styleUrls: [
@@ -213,7 +225,8 @@ export class AddEditSalesInvoiceComponent {
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
-  protected readonly addingLine = signal(false);  protected readonly isCreate = signal(true);
+  protected readonly addingLine = signal(false);
+  protected readonly isCreate = signal(true);
   protected readonly invoicePublicId = signal<string | null>(null);
   protected readonly documentNo = signal('');
   protected readonly rowVersion = signal<string | null>(null);
@@ -287,33 +300,36 @@ export class AddEditSalesInvoiceComponent {
   protected readonly settlementTerms = signal<SalesSettlementTermsValue>(SalesSettlementTerms.Cash);
   protected readonly paymentMethod = signal<SalesInvoicePaymentMethodValue>(SalesInvoicePaymentMethod.Cash);
 
-  protected readonly form = this.fb.nonNullable.group({
-    branchPublicId: ['', Validators.required],
-    warehousePublicId: ['', Validators.required],
-    invoiceDate: [this.todayIso(), Validators.required],
-    dueDate: [''],
-    exchangeRate: [1, [Validators.required, Validators.min(0.0001)]],
-    settlementTerms: [SalesSettlementTerms.Cash as SalesSettlementTermsValue, Validators.required],
-    paidAmount: [0, [Validators.min(0)]],
-    paymentMethod: [SalesInvoicePaymentMethod.Cash as SalesInvoicePaymentMethodValue],
-    paymentBankAccountPublicId: [''],
-    paymentElectronicWalletPublicId: [''],
-    paymentInstrumentNo: [''],
-    salesPersonUserPublicId: [''],
-    costCenterPublicId: [''],
-    isDelivery: [false],
-    deliveryFee: [0, [Validators.min(0)]],
-    deliveryDriverEmployeePublicId: [''],
-    notesAr: [''],
-    notesEn: [''],
-    headerDiscount: [0, [Validators.min(0)]],
-  });
+  protected readonly form = this.fb.nonNullable.group(
+    {
+      branchPublicId: ['', Validators.required],
+      warehousePublicId: ['', Validators.required],
+      invoiceDate: [this.todayIso(), Validators.required],
+      dueDate: [''],
+      exchangeRate: [1, [Validators.required, Validators.min(0.0001)]],
+      settlementTerms: [SalesSettlementTerms.Cash as SalesSettlementTermsValue, Validators.required],
+      paidAmount: [0, decimalAmountValidators(0)],
+      paymentMethod: [SalesInvoicePaymentMethod.Cash as SalesInvoicePaymentMethodValue],
+      paymentBankAccountPublicId: [''],
+      paymentElectronicWalletPublicId: [''],
+      paymentInstrumentNo: [''],
+      salesPersonUserPublicId: [''],
+      costCenterPublicId: [''],
+      isDelivery: [false],
+      deliveryFee: [0, decimalAmountValidators(0)],
+      deliveryDriverEmployeePublicId: [''],
+      notesAr: [''],
+      notesEn: [''],
+      headerDiscount: [0, decimalAmountValidators(0)],
+    },
+    { validators: [dateNotBeforeValidator('invoiceDate', 'dueDate')] },
+  );
 
   protected readonly lineDraft = this.fb.nonNullable.group({
     productPublicId: ['', Validators.required],
     unitPublicId: ['', Validators.required],
     qty: [1, [Validators.required, Validators.min(0.0001)]],
-    unitPrice: [0, [Validators.required, Validators.min(0)]],
+    unitPrice: [0, decimalAmountValidators(0, true)],
   });
 
   protected readonly filteredProductSuggestions = computed(() => {
@@ -378,6 +394,10 @@ export class AddEditSalesInvoiceComponent {
       map((v) => Number(v) || 0),
     ),
     { initialValue: Number(this.form.controls.paidAmount.value) || 0 },
+  );
+  protected readonly invoiceDateValue = toSignal(
+    this.form.controls.invoiceDate.valueChanges.pipe(startWith(this.form.controls.invoiceDate.value)),
+    { initialValue: this.form.controls.invoiceDate.value },
   );
   protected readonly effectiveTaxRatePercent = computed(() => (this.includeTax() ? (this.defaultTaxRate()?.rate ?? 0) : 0));
   protected readonly deliveryFee = computed(() => (this.isDeliveryOn() ? this.deliveryFeeAmount() : 0));
@@ -535,7 +555,8 @@ export class AddEditSalesInvoiceComponent {
   protected onAttachmentUpload(file: File): void {
     const pid = this.invoicePublicId();
     if (!pid || !this.canUploadAttachments()) return;
-    this.attachmentUploadBusy.set(true);    this.api
+    this.attachmentUploadBusy.set(true);
+    this.api
       .uploadAttachment(pid, file, file.name)
       .pipe(
         finalize(() => this.attachmentUploadBusy.set(false)),
@@ -550,7 +571,8 @@ export class AddEditSalesInvoiceComponent {
   protected onAttachmentDelete(attachmentPublicId: string): void {
     const pid = this.invoicePublicId();
     if (!pid || !this.canUploadAttachments()) return;
-    this.attachmentUploadBusy.set(true);    this.api
+    this.attachmentUploadBusy.set(true);
+    this.api
       .deleteAttachment(pid, attachmentPublicId)
       .pipe(
         finalize(() => this.attachmentUploadBusy.set(false)),
@@ -726,7 +748,8 @@ export class AddEditSalesInvoiceComponent {
         batchPublicId: result.batchPublicId,
         batchNo: result.batchNo,
         serialNumbers: result.serialNumbers,
-      });      return;
+      });
+      return;
     }
 
     if (!detail) return;
@@ -789,11 +812,13 @@ export class AddEditSalesInvoiceComponent {
     if (!line.hasSerial) return;
     const serial = raw.trim();
     const current = line.serialNumbers[0]?.trim() ?? '';
-    if (serial === current) {      return;
+    if (serial === current) {
+      return;
     }
 
     if (!serial) {
-      this.updateLineTracking(line.id, { serialNumbers: [] });      return;
+      this.updateLineTracking(line.id, { serialNumbers: [] });
+      return;
     }
 
     const duplicate = isSerialUsedInLines(serial, this.lines(), line.id);
@@ -812,7 +837,8 @@ export class AddEditSalesInvoiceComponent {
       return;
     }
 
-    this.updateLineTracking(line.id, { serialNumbers: [serial] });  }
+    this.updateLineTracking(line.id, { serialNumbers: [serial] });
+  }
 
   protected onLineQtyBlur(line: DraftLine, raw: string): void {
     if (line.hasSerial) return;
@@ -879,7 +905,8 @@ export class AddEditSalesInvoiceComponent {
       [line.id]: !line.hasSerial || line.serialNumbers.filter(Boolean).length > 0,
     }));
     this.syncPaidAmount();
-    this.markDirty();  }
+    this.markDirty();
+  }
 
   private clearTrackingEditState(): void {
     this.editingLineId.set(null);
@@ -1010,7 +1037,8 @@ export class AddEditSalesInvoiceComponent {
       return;
     }
 
-    this.saving.set(true);    const payload = this.buildPayload();
+    this.saving.set(true);
+    const payload = this.buildPayload();
     const wasCreate = this.isCreate();
 
     const afterSave = (publicId: string) => {
@@ -1118,8 +1146,14 @@ export class AddEditSalesInvoiceComponent {
   private validateDueDate(): boolean {
     if (this.settlementTerms() !== SalesSettlementTerms.Credit) return true;
     if (this.remainingAmount() <= 0) return true;
-    if (!this.form.controls.dueDate.value?.trim()) {
+    const dueDate = this.form.controls.dueDate.value?.trim() ?? '';
+    if (!dueDate) {
       this.error.set(this.i18n.translate('salesInvoiceForm.validationDueDateRequired'));
+      return false;
+    }
+    const invoiceDate = this.form.controls.invoiceDate.value?.trim() ?? '';
+    if (invoiceDate && dueDate < invoiceDate) {
+      this.error.set(this.i18n.translate('forms.validation.dateNotBefore'));
       return false;
     }
     return true;
@@ -1366,11 +1400,13 @@ export class AddEditSalesInvoiceComponent {
     }
 
     this.pushLineFromProduct(detail, qty, unitPrice, null, null, []);
-    this.resetLineDraft();  }
+    this.resetLineDraft();
+  }
 
   private async applyLineQty(line: DraftLine, requestedQty: number): Promise<void> {
     if (!line.trackInventory) {
-      this.updateLine(line.id, { qty: requestedQty });      return;
+      this.updateLine(line.id, { qty: requestedQty });
+      return;
     }
     const capped = await this.applyStockCap(
       requestedQty,
@@ -1406,7 +1442,8 @@ export class AddEditSalesInvoiceComponent {
     if (requestedQty > max) {
       this.error.set(this.i18n.translate('salesPos.errors.qtyCappedToAvailable', { available: max }));
       return max;
-    }    return requestedQty;
+    }
+    return requestedQty;
   }
 
   private async resolveMaxQtyForLine(

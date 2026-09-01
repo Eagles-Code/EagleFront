@@ -1,4 +1,5 @@
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { CurrencyAmountPipe } from '../../../core/currency';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import {
@@ -139,6 +140,8 @@ interface PendingAddContext {
     SalesPosShiftModalComponent,
     SalesPosSplitPaymentModalComponent,
     SalesLineTrackingModalComponent,
+  
+    CurrencyAmountPipe,
   ],
   templateUrl: './sales-pos.component.html',
   styleUrls: ['../../accounting-reports/rep-shared.scss', './sales-pos.component.scss'],

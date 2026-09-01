@@ -17,13 +17,14 @@ import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
-import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../core/forms/entity-name.validators';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { TaxRateDetailDto } from '../../../core/models/tax-rate.model';
 import { TaxApplicationType, type TaxApplicationTypeValue } from '../../../core/models/tax-rate.model';
 import { TaxRatesService } from '../../../core/tax-rates/tax-rates.service';
-import { ReportCurrencyService } from '../../accounting-reports/report-currency.service';
+import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
+import { DisplayFormatService } from '../../../core/format/display-format.service';
 
 const PREVIEW_BASE_PRICE = 100;
 
@@ -45,7 +46,8 @@ export class AddEditTaxRateComponent {
   protected readonly i18n = inject(I18nService);
   private readonly auth = inject(AuthService);
   private readonly taxApi = inject(TaxRatesService);
-  private readonly reportCurrency = inject(ReportCurrencyService);
+  private readonly currencyFormat = inject(CurrencyFormatService);
+  private readonly displayFormat = inject(DisplayFormatService);
 
   protected readonly TaxApplicationType = TaxApplicationType;
   protected readonly lang = this.i18n.lang;
@@ -53,13 +55,14 @@ export class AddEditTaxRateComponent {
 
   protected readonly detailLoading = signal(false);
   protected readonly showFieldErrors = signal(false);
-  protected readonly saving = signal(false);  protected readonly isCreate = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
     code: [{ value: '', disabled: true }],
-    nameAr: ['', arabicNameValidators()],
-    nameEn: ['', englishNameValidators()],
+    nameAr: ['', entityNameValidators()],
+    nameEn: ['', entityNameValidators()],
     rate: [0, [Validators.required, Validators.min(0), Validators.max(100)]],
     applicationType: [TaxApplicationType.Exclusive as TaxApplicationTypeValue, [Validators.required]],
     isDefault: [false],
@@ -92,15 +95,11 @@ export class AddEditTaxRateComponent {
     };
   });
 
-  protected readonly previewRateLabel = computed(() => {
-    const rate = Number(this.form.controls.rate.value) || 0;
-    return rate.toFixed(2);
-  });
-
-  /** Saved organization default currency, falling back to the static label. */
-  protected readonly previewCurrencyLabel = computed(
-    () => this.reportCurrency.defaultCurrencyCode() ?? this.i18n.translate('taxRateForm.previewCurrency'),
+  protected readonly previewRateLabel = computed(() =>
+    this.displayFormat.formatDecimal(Number(this.form.controls.rate.value) || 0),
   );
+
+  protected readonly previewCurrencyLabel = computed(() => this.currencyFormat.defaultCurrencyLabel());
 
   constructor() {
     effect(() => {
@@ -115,7 +114,6 @@ export class AddEditTaxRateComponent {
     this.publicId.set(pid && !isNew ? pid : null);
 
     this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
-    this.reportCurrency.ensureContext().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     if (!this.isCreate() && this.publicId() && this.canAccessPage()) {
       this.loadDetail(this.publicId()!);
     }
@@ -152,7 +150,7 @@ export class AddEditTaxRateComponent {
   }
 
   protected formatMoney(value: number): string {
-    return value.toFixed(2);
+    return this.currencyFormat.formatAmount(value);
   }
 
   private loadDetail(publicId: string): void {
@@ -191,7 +189,8 @@ export class AddEditTaxRateComponent {
   protected save(): void {
     if (!this.hasSavePermission()) {
       return;
-    }    if (this.form.invalid) {
+    }
+    if (this.form.invalid) {
       revealFormValidationErrors(this.form, this.showFieldErrors);
       return;
     }

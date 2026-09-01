@@ -1,4 +1,6 @@
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { CurrencyAmountOnlyPipe } from '../../../core/currency';
+import { DecimalFormatPipe } from '../../../core/currency';
 import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -14,6 +16,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, catchError, finalize, map, of } from 'rxjs';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
+import { DisplayFormatService } from '../../../core/format/display-format.service';
+import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { ProductLookupItem } from '../../../core/models/product.model';
@@ -107,7 +111,11 @@ type DetailTab = 'info' | 'operations' | 'components' | 'byProducts' | 'traceabi
 
 @Component({
   selector: 'app-production-order-detail',
-  imports: [RouterLink, TranslatePipe, DecimalPipe],
+  imports: [RouterLink, TranslatePipe, DecimalPipe,
+    DecimalFormatPipe,
+  
+    CurrencyAmountOnlyPipe,
+  ],
   templateUrl: './production-order-detail.component.html',
   styleUrl: './production-order-detail.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -116,6 +124,8 @@ export class ProductionOrderDetailComponent {
   protected readonly error = createToastErrorSignal();
   private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
+  private readonly displayFormat = inject(DisplayFormatService);
+  private readonly currencyFormat = inject(CurrencyFormatService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(ProductionOrdersService);
@@ -223,12 +233,18 @@ export class ProductionOrderDetailComponent {
     return Math.round((summary.totalActual / summary.totalPlanned) * 1000) / 10;
   });
 
+  protected readonly costFormatCtx = computed(() => ({
+    lang: this.i18n.lang(),
+    currencyCode: this.currencyFormat.defaultCurrencyCode(),
+    fractionDigits: this.displayFormat.numberDecimalPlaces(),
+  }));
+
   protected formatCostAmount(value: number): string {
-    return formatProductionCostAmount(value, this.i18n);
+    return formatProductionCostAmount(value, this.costFormatCtx());
   }
 
   protected formatCostVariance(value: number): string {
-    return formatProductionCostVarianceAmount(value, this.i18n);
+    return formatProductionCostVarianceAmount(value, this.costFormatCtx());
   }
 
   protected costUpdatedLabel(isoDate: string): string {
@@ -438,7 +454,9 @@ export class ProductionOrderDetailComponent {
 
   protected zoomTraceFlow(delta: number): void {
     const next = Math.min(1.5, Math.max(0.75, this.traceFlowZoom() + delta));
-    this.traceFlowZoom.set(Number(next.toFixed(2)));
+    const places = this.displayFormat.numberDecimalPlaces();
+    const factor = 10 ** places;
+    this.traceFlowZoom.set(Math.round(next * factor) / factor);
   }
 
   protected resetTraceFlowZoom(): void {

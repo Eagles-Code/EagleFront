@@ -12,11 +12,11 @@
       <div class="spp-summary">
         <div>
           <span>{{ 'salesPos.paymentModal.distributed' | translate }}</span>
-          <strong>{{ distributedTotal() | number: '1.2-2' }}</strong>
+          <strong>{{ distributedTotal() | currencyAmount }}</strong>
         </div>
         <div [class.spp-summary--warn]="Math.abs(remaining()) > 0.009">
           <span>{{ 'salesPos.paymentModal.remaining' | translate }}</span>
-          <strong>{{ remaining() | number: '1.2-2' }}</strong>
+          <strong>{{ remaining() | currencyAmount }}</strong>
         </div>
       </div>
 

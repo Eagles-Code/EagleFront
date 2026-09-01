@@ -178,6 +178,12 @@ export class HrRequestsService {
     if (query.search?.trim()) {
       params = params.set('Search', query.search.trim());
     }
+    if (query.fromUtc?.trim()) {
+      params = params.set('FromUtc', query.fromUtc.trim());
+    }
+    if (query.toUtc?.trim()) {
+      params = params.set('ToUtc', query.toUtc.trim());
+    }
     return this.http.get<ApiResponse<unknown>>(this.base, { params }).pipe(map(unwrapApiResponse), map(normalizePaged));
   }
 
@@ -189,6 +195,8 @@ export class HrRequestsService {
         Status: query.status,
         EmployeePublicId: query.employeePublicId?.trim(),
         Search: query.search?.trim(),
+        FromUtc: query.fromUtc?.trim(),
+        ToUtc: query.toUtc?.trim(),
       });
     }
     return this.http

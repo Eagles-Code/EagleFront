@@ -1,4 +1,5 @@
-<div class="sm-page">    @if (hasViewPermission()) {
+<div class="sm-page">
+    @if (hasViewPermission()) {
     <header class="sm-masthead">
       <div class="sm-masthead__intro">
         <h1 class="sm-masthead__title">{{ 'safeManagement.pageTitle' | translate }}</h1>
@@ -50,20 +51,9 @@
     </div>
 
     <div class="sm-toolbar surface-card">
-      <label class="sm-toolbar__search">
-        <span class="material-symbols-outlined sm-toolbar__search-icon" translate="no">search</span>
-        <input
-          type="search"
-          class="sm-toolbar__search-input"
-          [value]="searchInput()"
-          (input)="onSearchInput($any($event.target).value)"
-          [attr.placeholder]="'safeManagement.searchPlaceholder' | translate"
-          [attr.aria-label]="'safeManagement.searchPlaceholder' | translate"
-        />
-      </label>
-      <div class="sm-toolbar__filters">
+      <label class="bm-filter">
+        <span>{{ 'safeManagement.filterBranch' | translate }}</span>
         <select
-          class="sm-select"
           [value]="branchFilter()"
           (change)="onBranchChange($any($event.target).value)"
           [attr.aria-label]="'safeManagement.filterBranch' | translate"
@@ -73,6 +63,18 @@
             <option [value]="b.publicId">{{ i18n.lang() === 'en' ? b.nameEn : b.nameAr }}</option>
           }
         </select>
+      </label>
+      <label class="bm-search">
+        <span class="material-symbols-outlined" translate="no">search</span>
+        <input
+          type="search"
+          [value]="searchInput()"
+          (input)="onSearchInput($any($event.target).value)"
+          [attr.placeholder]="'safeManagement.searchPlaceholder' | translate"
+          [attr.aria-label]="'safeManagement.searchPlaceholder' | translate"
+        />
+      </label>
+      <div class="app-filter-bar">
         <div class="app-toggle-row sm-toggle">
           <span class="app-toggle-row__label">{{ 'safeManagement.includeInactive' | translate }}</span>
           <label class="app-switch">

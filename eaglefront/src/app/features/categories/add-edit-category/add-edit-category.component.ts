@@ -14,7 +14,7 @@ import { CategoriesService } from '../../../core/categories/categories.service';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
-import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
+import { entityNameValidators } from '../../../core/forms/entity-name.validators';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { CategoryDetailDto, CategoryLookupItem } from '../../../core/models/category.model';
@@ -58,8 +58,8 @@ export class AddEditCategoryComponent {
   protected readonly form = this.fb.nonNullable.group({
     code: [{ value: '', disabled: true }],
     parentCategoryPublicId: [''],
-    nameAr: ['', arabicNameValidators()],
-    nameEn: ['', englishNameValidators()],
+    nameAr: ['', entityNameValidators()],
+    nameEn: ['', entityNameValidators()],
     displayOrder: [0, [Validators.min(0)]],
     isActive: [true],
   });

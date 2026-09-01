@@ -1,4 +1,5 @@
-<div class="rep-page">    @if (hasViewPermission()) {
+<div class="rep-page">
+    @if (hasViewPermission()) {
     <nav class="rep-breadcrumb">
       <a [routerLink]="hubPath">{{ 'hrReports.hubTitle' | translate }}</a>
       <span>/</span>
@@ -22,11 +23,11 @@
       @if (meta().filterMode === 'dateRange') {
         <label>
           <span>{{ 'hrReports.filterFrom' | translate }}</span>
-          <input type="date" [ngModel]="filterFrom()" (ngModelChange)="filterFrom.set($event)" />
+          <app-date-input class="app-filter-control" [ngModel]="filterFrom()" (ngModelChange)="onFilterFromChange($event)" />
         </label>
         <label>
           <span>{{ 'hrReports.filterTo' | translate }}</span>
-          <input type="date" [ngModel]="filterTo()" (ngModelChange)="filterTo.set($event)" />
+          <app-date-input class="app-filter-control" [min]="filterFrom()" [ngModel]="filterTo()" (ngModelChange)="onFilterToChange($event)" />
         </label>
         @if (reportKey() === 'leave-by-leave-type') {
           <div class="app-toggle-row rep-check">
@@ -41,7 +42,7 @@
       @if (meta().filterMode === 'asOf' || meta().filterMode === 'contractExpiry') {
         <label>
           <span>{{ 'hrReports.filterAsOf' | translate }}</span>
-          <input type="date" [ngModel]="filterAsOf()" (ngModelChange)="filterAsOf.set($event)" />
+          <app-date-input class="app-filter-control" [ngModel]="filterAsOf()" (ngModelChange)="filterAsOf.set($event)" />
         </label>
       }
       @if (meta().filterMode === 'contractExpiry') {
@@ -55,7 +56,8 @@
       </button>
     </div>
 
-    @if (needsBranchSelection()) {    }
+    @if (needsBranchSelection()) {
+    }
     @if (hasReportRows()) {
       <div class="rep-actions">
         @if (reportSections().length === 1) {

@@ -1,4 +1,5 @@
-<div class="mro-list-page">    @if (hasViewPermission()) {
+<div class="mro-list-page">
+    @if (hasViewPermission()) {
     <header class="mro-list-header">
       <div>
         <h1 class="mro-list-title">{{ 'teardownOrderManagement.pageTitle' | translate }}</h1>
@@ -15,7 +16,7 @@
       <div class="mro-list-filters">
         <label>
           <span>{{ 'teardownOrderManagement.branch' | translate }}</span>
-          <select [value]="draftBranchId()" (change)="onBranchChange($any($event.target).value)">
+          <select class="app-filter-control" [value]="draftBranchId()" (change)="onBranchChange($any($event.target).value)">
             <option value="">{{ 'teardownOrderManagement.allBranches' | translate }}</option>
             @for (b of branches(); track b.publicId) {
               <option [value]="b.publicId">{{ localizedName(b.nameAr, b.nameEn) }}</option>
@@ -24,7 +25,7 @@
         </label>
         <label>
           <span>{{ 'teardownOrderManagement.warehouse' | translate }}</span>
-          <select [value]="draftWarehouseId()" (change)="draftWarehouseId.set($any($event.target).value)">
+          <select class="app-filter-control" [value]="draftWarehouseId()" (change)="draftWarehouseId.set($any($event.target).value)">
             <option value="">{{ 'teardownOrderManagement.allWarehouses' | translate }}</option>
             @for (w of warehouses(); track w.publicId) {
               <option [value]="w.publicId">{{ localizedName(w.nameAr, w.nameEn) }}</option>
@@ -34,6 +35,7 @@
         <label>
           <span>{{ 'teardownOrderManagement.colStatus' | translate }}</span>
           <select
+            class="app-filter-control"
             [value]="draftStatus()"
             (change)="onStatusChange($any($event.target).value)"
           >
@@ -45,25 +47,29 @@
         </label>
         <label>
           <span>{{ 'teardownOrderManagement.serialNo' | translate }}</span>
-          <input type="text" [value]="draftSerialNo()" (input)="draftSerialNo.set($any($event.target).value)" />
+          <input type="text" class="app-filter-control" [value]="draftSerialNo()" (input)="draftSerialNo.set($any($event.target).value)" />
         </label>
         <label>
           <span>{{ 'teardownOrderManagement.dateFrom' | translate }}</span>
-          <input type="date" [value]="draftDateFrom()" (input)="draftDateFrom.set($any($event.target).value)" />
+          <app-date-input class="app-filter-control" [ngModel]="draftDateFrom()" (ngModelChange)="draftDateFrom.set($event)" />
         </label>
         <label>
           <span>{{ 'teardownOrderManagement.dateTo' | translate }}</span>
-          <input type="date" [value]="draftDateTo()" (input)="draftDateTo.set($any($event.target).value)" />
+          <app-date-input class="app-filter-control" [min]="draftDateFrom()" [ngModel]="draftDateTo()" (ngModelChange)="draftDateTo.set($event)" />
         </label>
         <label class="mro-list-filters__search">
           <span>{{ 'teardownOrderManagement.filterBy' | translate }}</span>
-          <input
-            type="search"
-            [value]="draftSearch()"
-            (input)="draftSearch.set($any($event.target).value)"
-            (keydown)="onSearchKeydown($event)"
-            [placeholder]="'teardownOrderManagement.searchPlaceholder' | translate"
-          />
+          <div class="app-filter-search-wrap">
+            <span class="material-symbols-outlined" translate="no">search</span>
+            <input
+              type="search"
+              class="app-filter-control"
+              [value]="draftSearch()"
+              (input)="draftSearch.set($any($event.target).value)"
+              (keydown)="onSearchKeydown($event)"
+              [placeholder]="'teardownOrderManagement.searchPlaceholder' | translate"
+            />
+          </div>
         </label>
         <button type="button" class="mro-btn mro-btn--secondary" (click)="applyFilters()">
           {{ 'teardownOrderManagement.applyFilters' | translate }}

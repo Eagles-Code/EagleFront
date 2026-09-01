@@ -1,4 +1,5 @@
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
+import { CurrencyAmountPipe } from '../../../core/currency';
 import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { ToastService } from '../../../core/ui/toast.service';
 import { DecimalPipe } from '@angular/common';
@@ -67,6 +68,8 @@ type TabKey = 'fault' | 'teardown' | 'parts' | 'photos';
   selector: 'app-work-order-teardown-log',
   imports: [RouterLink, TranslatePipe, ReactiveFormsModule, DecimalPipe, DocumentAttachmentsSectionComponent,
     AppPaginationNavComponent,
+  
+    CurrencyAmountPipe,
   ],
   templateUrl: './work-order-teardown-log.component.html',
   styleUrls: ['./work-order-teardown-log.component.scss', '../work-orders/_maintenance-badges.scss', '../../mro/_mro-badges.scss'],

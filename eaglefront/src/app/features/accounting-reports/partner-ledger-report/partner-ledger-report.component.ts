@@ -35,10 +35,12 @@ import { accountingReportsAppPath } from '../accounting-reports.routes';
 import { currentYearDateRange } from '../report-date.util';
 import { formatReportError } from '../report-errors.util';
 import { ReportCurrencyService } from '../report-currency.service';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
+import { normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
 
 @Component({
   selector: 'app-partner-ledger-report',
-  imports: [DecimalPipe, DatePipe, FormsModule, RouterLink, TranslatePipe, PrintExportToolbarComponent],
+  imports: [DecimalPipe, DatePipe, FormsModule, RouterLink, TranslatePipe, PrintExportToolbarComponent, AppDateInputComponent],
   templateUrl: './partner-ledger-report.component.html',
   styleUrls: ['../rep-shared.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -107,6 +109,16 @@ export class PartnerLedgerReportComponent extends BaseReportComponent {
 
   protected formatMoney(n: number): string {
     return this.reportCurrency.formatAmount(n, this.lang());
+  }
+
+  protected onFilterFromChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.filterTo());
+    this.filterFrom.set(next.from);
+    this.filterTo.set(next.to);
+  }
+
+  protected onFilterToChange(value: string): void {
+    this.filterTo.set(value);
   }
 
   protected partnerLabel(p: PartnerLookupItem): string {

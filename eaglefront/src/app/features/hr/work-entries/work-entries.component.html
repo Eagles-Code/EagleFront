@@ -33,26 +33,28 @@
     <label class="prm-field work-entries-page__employee-field">
       <span class="prm-field__label">{{ 'payrollSetup.workEntries.employee' | translate }}</span>
       <div class="work-entries-page__employee-search">
-        <span class="material-symbols-outlined work-entries-page__employee-icon" translate="no">person_search</span>
-        <input
-          type="search"
-          class="prm-input work-entries-page__control"
-          [value]="employeeSearch()"
-          (input)="onEmployeeSearchInput($any($event.target).value)"
-          (focus)="openEmployeePicker()"
-          [placeholder]="'payrollSetup.workEntries.employeeSearchPlaceholder' | translate"
-          autocomplete="off"
-        />
-        @if (filters.controls.employeePublicId.value) {
-          <button
-            type="button"
-            class="work-entries-page__employee-clear"
-            (click)="clearEmployeeSelection()"
-            [attr.aria-label]="'payrollSetup.workEntries.clearEmployee' | translate"
-          >
-            <span class="material-symbols-outlined" translate="no">close</span>
-          </button>
-        }
+        <div class="app-filter-search-wrap">
+          <span class="material-symbols-outlined" translate="no">person_search</span>
+          <input
+            type="search"
+            class="app-filter-control"
+            [value]="employeeSearch()"
+            (input)="onEmployeeSearchInput($any($event.target).value)"
+            (focus)="openEmployeePicker()"
+            [placeholder]="'payrollSetup.workEntries.employeeSearchPlaceholder' | translate"
+            autocomplete="off"
+          />
+          @if (filters.controls.employeePublicId.value) {
+            <button
+              type="button"
+              class="work-entries-field__clear"
+              (click)="clearEmployeeSelection()"
+              [attr.aria-label]="'payrollSetup.workEntries.clearEmployee' | translate"
+            >
+              <span class="material-symbols-outlined" translate="no">close</span>
+            </button>
+          }
+        </div>
         @if (employeePickerOpen() && filteredEmployees().length > 0) {
           <div class="work-entries-page__employee-results" role="listbox">
             @for (employee of filteredEmployees(); track employee.publicId) {
@@ -77,11 +79,11 @@
     </label>
     <label class="prm-field">
       <span class="prm-field__label">{{ 'payrollSetup.workEntries.periodFrom' | translate }}</span>
-      <input class="prm-input work-entries-page__control" type="date" formControlName="periodStart" />
+      <app-date-input class="app-filter-control" formControlName="periodStart" />
     </label>
     <label class="prm-field">
       <span class="prm-field__label">{{ 'payrollSetup.workEntries.periodTo' | translate }}</span>
-      <input class="prm-input work-entries-page__control" type="date" formControlName="periodEnd" />
+      <app-date-input class="app-filter-control" formControlName="periodEnd" />
     </label>
     <label class="prm-field">
       <span class="prm-field__label">{{ 'payrollSetup.workEntries.workEntryType' | translate }}</span>

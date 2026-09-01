@@ -1,4 +1,5 @@
-<div class="grn-page" [attr.data-locale]="i18n.lang()">    @if (hasViewPermission()) {
+<div class="grn-page" [attr.data-locale]="i18n.lang()">
+    @if (hasViewPermission()) {
     <header class="grn-masthead">
       <div class="grn-masthead__intro">
         <h1 class="grn-title">{{ 'goodsReceiptManagement.pageTitle' | translate }}</h1>
@@ -14,6 +15,14 @@
       </div>
     </header>
     <section class="grn-table-panel">
+      <div class="grn-filters">
+        <span class="app-filter-bar__label">{{ 'goodsReceiptManagement.filterBy' | translate }}</span>
+        <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" [attr.aria-label]="'goodsReceiptManagement.dateFrom' | translate" />
+        <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" [attr.aria-label]="'goodsReceiptManagement.dateTo' | translate" />
+        <button type="button" class="grn-btn grn-btn--outline" (click)="applyFilters()">
+          {{ 'goodsReceiptManagement.applyFilters' | translate }}
+        </button>
+      </div>
       @if (loading()) {
         <p class="grn-loading">{{ 'goodsReceiptManagement.loading' | translate }}</p>
       } @else if (rows().length === 0) {
@@ -39,7 +48,7 @@
                   <td>{{ formatDate(row.receiptDate) }}</td>
                   <td>{{ supplierName(row) }}</td>
                   <td>#{{ row.purchaseOrderDocumentNo }}</td>
-                  <td>{{ row.totalQty | number: '1.2-2' }}</td>
+                  <td>{{ row.totalQty | decimalFormat }}</td>
                   <td>
                     <span class="doc-badge" [class]="statusClass(row.status)">{{
                       statusKey(row.status) | translate

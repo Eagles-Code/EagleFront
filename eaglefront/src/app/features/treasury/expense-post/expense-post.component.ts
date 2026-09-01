@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { AppDateInputComponent } from '../../../core/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, map, of, switchMap } from 'rxjs';
 import { AccountingSettingsService } from '../../../core/accounting/accounting-settings.service';
@@ -37,7 +38,9 @@ import { formatMoney } from '../../partners/partner.util';
 
 @Component({
   selector: 'app-expense-post',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, PaymentMethodFieldsComponent],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, PaymentMethodFieldsComponent,
+    AppDateInputComponent,
+  ],
   templateUrl: './expense-post.component.html',
   styleUrl: './expense-post.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,4 +1,5 @@
-<div class="bm-page">    @if (hasViewPermission()) {
+<div class="bm-page">
+    @if (hasViewPermission()) {
     <header class="bm-masthead">
       <div class="bm-masthead__intro">
         <h1 class="bm-masthead__title">{{ 'bankManagement.pageTitle' | translate }}</h1>
@@ -58,49 +59,52 @@
     </div>
 
     <div class="bm-toolbar surface-card">
-      <label class="bm-toolbar__search">
-        <span class="material-symbols-outlined bm-toolbar__search-icon" translate="no">search</span>
+      <div class="app-filter-bar">
+        <label class="bm-filter">
+          <span>{{ 'bankManagement.filterCurrency' | translate }}</span>
+          <select
+            [value]="currencyFilter()"
+            (change)="onCurrencyChange($any($event.target).value)"
+            [attr.aria-label]="'bankManagement.filterCurrency' | translate"
+          >
+            <option value="">{{ 'bankManagement.filterCurrencyAll' | translate }}</option>
+            @for (c of currencies(); track c.publicId) {
+              <option [value]="c.publicId">{{ i18n.lang() === 'en' ? c.nameEn : c.nameAr }} ({{ c.code }})</option>
+            }
+          </select>
+        </label>
+        <label class="bm-filter">
+          <span>{{ 'bankManagement.filterStatus' | translate }}</span>
+          <select
+            [value]="statusFilter()"
+            (change)="onStatusChange($any($event.target).value)"
+            [attr.aria-label]="'bankManagement.filterStatus' | translate"
+          >
+            <option value="all">{{ 'bankManagement.filterStatusAll' | translate }}</option>
+            <option value="active">{{ 'bankManagement.filterStatusActive' | translate }}</option>
+            <option value="inactive">{{ 'bankManagement.filterStatusInactive' | translate }}</option>
+          </select>
+        </label>
+      </div>
+      <label class="bm-search">
+        <span class="material-symbols-outlined" translate="no">search</span>
         <input
           type="search"
-          class="bm-toolbar__search-input"
           [value]="searchInput()"
           (input)="onSearchInput($any($event.target).value)"
           [attr.placeholder]="'bankManagement.searchPlaceholder' | translate"
           [attr.aria-label]="'bankManagement.searchPlaceholder' | translate"
         />
       </label>
-      <div class="bm-toolbar__filters">
-        <select
-          class="bm-select"
-          [value]="currencyFilter()"
-          (change)="onCurrencyChange($any($event.target).value)"
-          [attr.aria-label]="'bankManagement.filterCurrency' | translate"
-        >
-          <option value="">{{ 'bankManagement.filterCurrencyAll' | translate }}</option>
-          @for (c of currencies(); track c.publicId) {
-            <option [value]="c.publicId">{{ i18n.lang() === 'en' ? c.nameEn : c.nameAr }} ({{ c.code }})</option>
-          }
-        </select>
-        <select
-          class="bm-select"
-          [value]="statusFilter()"
-          (change)="onStatusChange($any($event.target).value)"
-          [attr.aria-label]="'bankManagement.filterStatus' | translate"
-        >
-          <option value="all">{{ 'bankManagement.filterStatusAll' | translate }}</option>
-          <option value="active">{{ 'bankManagement.filterStatusActive' | translate }}</option>
-          <option value="inactive">{{ 'bankManagement.filterStatusInactive' | translate }}</option>
-        </select>
-        <button
-          type="button"
-          class="bm-icon-btn"
-          [disabled]="loading()"
-          (click)="refresh()"
-          [attr.aria-label]="'bankManagement.refreshAria' | translate"
-        >
-          <span class="material-symbols-outlined" [class.bm-spin]="loading()" translate="no">refresh</span>
-        </button>
-      </div>
+      <button
+        type="button"
+        class="bm-icon-btn"
+        [disabled]="loading()"
+        (click)="refresh()"
+        [attr.aria-label]="'bankManagement.refreshAria' | translate"
+      >
+        <span class="material-symbols-outlined" [class.bm-spin]="loading()" translate="no">refresh</span>
+      </button>
     </div>
 
     <div class="surface-card bm-table-card" [class.bm-table-card--busy]="loading()">

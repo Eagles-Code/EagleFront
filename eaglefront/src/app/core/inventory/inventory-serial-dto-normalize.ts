@@ -1,10 +1,13 @@
 import type { PagedResult } from '../models/api-response.model';
+import { pickField, tryParseApiEnum } from '../api/parse-api-enum';
 import { normalizeGuidString } from '../organizations/organization-dto-normalize';
+import { INVENTORY_REFERENCE_ENTITY_TYPE_BY_NAME } from './inventory-movement-enum-maps';
 import { InventoryMovementType } from './inventory-movement.model';
 import {
   InventorySerialStatus,
   type InventorySerialListItemDto,
   type InventorySerialStatusValue,
+  type SerialInventoryTimelineItemDto,
 } from './inventory-serial.model';
 
 function str(o: Record<string, unknown>, camel: string, pascal: string): string {
@@ -203,4 +206,68 @@ export function normalizePagedInventorySerialResult(
     totalCount,
     totalPages,
   };
+}
+
+function strValue(v: unknown, fallback = ''): string {
+  if (typeof v === 'string') {
+    return v;
+  }
+  if (v == null) {
+    return fallback;
+  }
+  return String(v);
+}
+
+function normalizeReferenceEntityType(raw: unknown): number | null {
+  const parsed = tryParseApiEnum(raw, INVENTORY_REFERENCE_ENTITY_TYPE_BY_NAME);
+  if (parsed !== null) {
+    return parsed;
+  }
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    const n = Math.trunc(raw);
+    return n > 0 ? n : null;
+  }
+  if (typeof raw === 'string' && raw.trim()) {
+    const n = Number(raw);
+    if (Number.isFinite(n) && n > 0) {
+      return Math.trunc(n);
+    }
+  }
+  return null;
+}
+
+export function normalizeSerialTimeline(raw: unknown): SerialInventoryTimelineItemDto[] {
+  const list = (raw ?? []) as unknown[];
+  return list.map((item) => {
+    const r = (item ?? {}) as Record<string, unknown>;
+    const referencePublicIdRaw = strNull(r, 'referencePublicId', 'ReferencePublicId');
+    return {
+      occurredAt: strValue(r['occurredAt'] ?? r['OccurredAt']),
+      eventType: strValue(r['eventType'] ?? r['EventType']),
+      titleAr: strValue(r['titleAr'] ?? r['TitleAr']),
+      titleEn: strValue(r['titleEn'] ?? r['TitleEn']),
+      documentNo: (r['documentNo'] ?? r['DocumentNo']) as string | null | undefined,
+      referencePublicId: referencePublicIdRaw
+        ? normalizeGuidString(referencePublicIdRaw) || referencePublicIdRaw
+        : null,
+      serialStatus: normalizeOptionalInt(r['serialStatus'] ?? r['SerialStatus']),
+      movementType: normalizeLastMovementType(pickField(r, 'movementType', 'MovementType')),
+      referenceEntityType: normalizeReferenceEntityType(
+        pickField(r, 'referenceEntityType', 'ReferenceEntityType'),
+      ),
+      warehouseNameAr: strNull(r, 'warehouseNameAr', 'WarehouseNameAr'),
+      warehouseNameEn: strNull(r, 'warehouseNameEn', 'WarehouseNameEn'),
+    };
+  });
+}
+
+function normalizeOptionalInt(raw: unknown): number | null | undefined {
+  if (raw === null || raw === undefined || raw === '') {
+    return null;
+  }
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return Math.trunc(raw);
+  }
+  const n = Number(raw);
+  return Number.isFinite(n) ? Math.trunc(n) : null;
 }

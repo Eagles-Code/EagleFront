@@ -43,6 +43,12 @@ export class StockRequestsService {
     if (query.linkableOnly) {
       params = params.set('LinkableOnly', 'true');
     }
+    if (query.fromUtc?.trim()) {
+      params = params.set('FromUtc', query.fromUtc.trim());
+    }
+    if (query.toUtc?.trim()) {
+      params = params.set('ToUtc', query.toUtc.trim());
+    }
     return this.http.get<ApiResponse<unknown>>('inventory/stock-requests', { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizePagedStockRequestResult(raw)),
@@ -55,6 +61,8 @@ export class StockRequestsService {
       params = appendSummaryParams(params, {
         WarehousePublicId: query.warehousePublicId?.trim(),
         Status: query.status,
+        FromUtc: query.fromUtc?.trim(),
+        ToUtc: query.toUtc?.trim(),
       });
     }
     return this.http.get<ApiResponse<unknown>>('inventory/stock-requests/summary', { params }).pipe(

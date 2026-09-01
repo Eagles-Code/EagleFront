@@ -18,10 +18,10 @@
         {{ 'fixedAssets.categoryForm.sectionBasic' | translate }}
       </h2>
       <div class="fa-form-grid">
-        <app-form-field [control]="form.controls.nameAr" [label]="'fixedAssets.categoryForm.fieldNameAr'" [required]="true" [forceShow]="showFieldErrors()" inputId="cat-name-ar">
+        <app-form-field [control]="form.controls.nameAr" [label]="'fixedAssets.categoryForm.fieldNameAr'" [required]="true" [forceShow]="showFieldErrors()" [errorKeys]="entityNameFieldErrorKeys" [maxLength]="250" inputId="cat-name-ar">
           <input id="cat-name-ar" class="fa-input" type="text" formControlName="nameAr" dir="rtl" />
         </app-form-field>
-        <app-form-field [control]="form.controls.nameEn" [label]="'fixedAssets.categoryForm.fieldNameEn'" [required]="true" [forceShow]="showFieldErrors()" inputId="cat-name-en">
+        <app-form-field [control]="form.controls.nameEn" [label]="'fixedAssets.categoryForm.fieldNameEn'" [required]="true" [forceShow]="showFieldErrors()" [errorKeys]="entityNameFieldErrorKeys" [maxLength]="250" inputId="cat-name-en">
           <input id="cat-name-en" class="fa-input" type="text" formControlName="nameEn" dir="ltr" />
         </app-form-field>
         <app-form-field [control]="form.controls.depreciationMethod" [label]="'fixedAssets.categoryForm.fieldDepreciationMethod'" [required]="true" [forceShow]="showFieldErrors()" inputId="cat-method">

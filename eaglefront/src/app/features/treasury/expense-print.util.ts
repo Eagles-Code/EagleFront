@@ -1,5 +1,9 @@
 import type { I18nService } from '../../core/i18n/i18n.service';
 import type { LocaleId } from '../../core/i18n/locale.util';
+import {
+  formatPrintTotalAmount,
+  type PrintMoneyOptions,
+} from '../../core/currency/money-format.util';
 import type { ExpenseDetailDto } from '../../core/models/expense.model';
 import { mapTabularReportToDocument } from '../../core/print-export/mappers/tabular-report.mapper';
 import type { PrintDocumentRequest } from '../../core/print-export/models/print-document.model';
@@ -8,11 +12,13 @@ import { displayExpenseStatusLabelKey, formatExpenseDate } from './expense.util'
 export function buildExpensePrintDocument(
   detail: ExpenseDetailDto,
   i18n: I18nService,
+  moneyOptions?: PrintMoneyOptions,
 ): PrintDocumentRequest {
   const lang = i18n.lang() as LocaleId;
+  const fmtTotal = (value: number) => formatPrintTotalAmount(value, detail.currencyCode, lang, moneyOptions);
   const branchName = lang === 'en' ? detail.branchNameEn : detail.branchNameAr;
   const categoryName = lang === 'en' ? detail.expenseCategoryNameEn : detail.expenseCategoryNameAr;
-  const amountLabel = `${detail.amount.toFixed(2)} ${detail.currencyCode}`;
+  const amountLabel = fmtTotal(detail.amount);
 
   return mapTabularReportToDocument({
     title: i18n.translate('expenseForm.printTitle'),

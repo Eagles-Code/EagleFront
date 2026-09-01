@@ -78,10 +78,10 @@
             </button>
           }
         </div>
-        <div class="pim-table-toolbar__filters">
-          <span class="pim-filters__label">{{ 'purchaseInvoiceManagement.filterBy' | translate }}</span>
+        <div class="app-filter-bar">
+          <span class="app-filter-bar__label">{{ 'purchaseInvoiceManagement.filterBy' | translate }}</span>
           <select
-            class="pim-select"
+            class="app-filter-control"
             [value]="draftBranchId()"
             (change)="draftBranchId.set($any($event.target).value)"
           >
@@ -90,23 +90,11 @@
               <option [value]="b.publicId">{{ branchLabel(b) }}</option>
             }
           </select>
-          <input
-            type="date"
-            class="pim-input"
-            [value]="draftFromDate()"
-            (change)="draftFromDate.set($any($event.target).value)"
-            [attr.aria-label]="'purchaseInvoiceManagement.dateFrom' | translate"
-          />
-          <input
-            type="date"
-            class="pim-input"
-            [value]="draftToDate()"
-            (change)="draftToDate.set($any($event.target).value)"
-            [attr.aria-label]="'purchaseInvoiceManagement.dateTo' | translate"
-          />
+          <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" [attr.aria-label]="'purchaseInvoiceManagement.dateFrom' | translate" />
+          <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" [attr.aria-label]="'purchaseInvoiceManagement.dateTo' | translate" />
           <input
             type="search"
-            class="pim-input pim-input--search"
+            class="app-filter-control"
             [value]="draftSearch()"
             (input)="draftSearch.set($any($event.target).value)"
             [attr.placeholder]="'purchaseInvoiceManagement.searchPlaceholder' | translate"
@@ -143,8 +131,8 @@
                   <td>{{ row.supplierInvoiceNo || '—' }}</td>
                   <td>{{ formatDate(row.invoiceDate) }}</td>
                   <td>{{ supplierName(row) }}</td>
-                  <td>{{ row.netTotal | number: '1.2-2' }} {{ row.currencyCode }}</td>
-                  <td>{{ row.paidAmount | number: '1.2-2' }} {{ row.currencyCode }}</td>
+                  <td>{{ row.netTotal | currencyAmount:row.currencyCode }}</td>
+                  <td>{{ row.paidAmount | currencyAmount:row.currencyCode }}</td>
                   <td>
                     <span class="pim-badge" [class]="statusClass(row)">{{ statusLabel(row) }}</span>
                   </td>

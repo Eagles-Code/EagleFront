@@ -77,6 +77,14 @@ export class TransactionsService {
     if (search) {
       params = params.set('Search', search);
     }
+    const fromUtc = query.fromUtc?.trim();
+    if (fromUtc) {
+      params = params.set('FromUtc', fromUtc);
+    }
+    const toUtc = query.toUtc?.trim();
+    if (toUtc) {
+      params = params.set('ToUtc', toUtc);
+    }
     return this.http.get<ApiResponse<unknown>>(this.base, { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizePagedTransactionResult(raw)),

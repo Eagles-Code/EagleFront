@@ -1,11 +1,12 @@
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, type AbstractControl, type ValidationErrors, type ValidatorFn } from '@angular/forms';
 import { finalize, forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import {catchError, startWith } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
+import { AppDateInputComponent } from '../../../core/forms';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import {
   clearFormValidationReveal,
@@ -132,7 +133,9 @@ const ALLOCATION_FIELD_ERRORS = {
 
 @Component({
   selector: 'app-resource-capacity-planning',
-  imports: [CommonModule, DecimalPipe, ReactiveFormsModule, FormFieldFooterComponent, TranslatePipe],
+  imports: [CommonModule, DecimalPipe, ReactiveFormsModule, FormFieldFooterComponent, TranslatePipe,
+    AppDateInputComponent,
+  ],
   templateUrl: './resource-capacity-planning.component.html',
   styleUrl: './resource-capacity-planning.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -171,6 +174,11 @@ export class ResourceCapacityPlanningComponent {
       endDate: [''],
     },
     { validators: allocationDateRangeValidator() },
+  );
+
+  protected readonly startDateValue = toSignal(
+    this.allocationForm.controls.startDate.valueChanges.pipe(startWith(this.allocationForm.controls.startDate.value)),
+    { initialValue: this.allocationForm.controls.startDate.value },
   );
   protected readonly data = signal<ProjectResourceCapacityPlanningDto>({
     employees: [],

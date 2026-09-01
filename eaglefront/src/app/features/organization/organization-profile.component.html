@@ -1,4 +1,5 @@
-<div class="org-page" [attr.data-locale]="lang()">    @if (hasViewPermission()) {
+<div class="org-page" [attr.data-locale]="lang()">
+    @if (hasViewPermission()) {
     <header class="org-masthead">
       <div class="org-masthead__crumbs" aria-label="Breadcrumb">
         <span class="org-masthead__crumb">{{ 'organizationProfile.crumbParent' | translate }}</span>
@@ -22,7 +23,8 @@
           {{ 'organizationProfile.save' | translate }}
         </button>
       </div>
-    </header>    @if (loading() && !publicId()) {
+    </header>
+    @if (loading() && !publicId()) {
       <p class="org-loading">{{ 'organizationProfile.loading' | translate }}</p>
     }
     @if (publicId()) {
@@ -73,7 +75,7 @@
                   [maxLength]="250"
                   [errorKeys]="{
                     required: 'organizationProfile.validation.nameArRequired',
-                    arabicOnly: 'forms.validation.arabicOnly',
+                    entityNameStartLetter: 'forms.validation.entityNameStartLetter',
                     maxlength: 'forms.validation.maxLength'
                   }"
                 />
@@ -94,7 +96,7 @@
                   [maxLength]="250"
                   [errorKeys]="{
                     required: 'organizationProfile.validation.nameEnRequired',
-                    englishOnly: 'forms.validation.englishOnly',
+                    entityNameStartLetter: 'forms.validation.entityNameStartLetter',
                     maxlength: 'forms.validation.maxLength'
                   }"
                 />
@@ -112,10 +114,7 @@
                   [forceShow]="showFieldErrors()"
                   [control]="form.controls.descriptionAr"
                   [maxLength]="500"
-                  [errorKeys]="{
-                    arabicOnly: 'forms.validation.arabicOnly',
-                    maxlength: 'forms.validation.maxLength'
-                  }"
+                  [errorKeys]="{ maxlength: 'forms.validation.maxLength' }"
                 />
               </label>
               <label class="org-field org-field--full">
@@ -131,10 +130,7 @@
                   [forceShow]="showFieldErrors()"
                   [control]="form.controls.descriptionEn"
                   [maxLength]="500"
-                  [errorKeys]="{
-                    englishOnly: 'forms.validation.englishOnly',
-                    maxlength: 'forms.validation.maxLength'
-                  }"
+                  [errorKeys]="{ maxlength: 'forms.validation.maxLength' }"
                 />
               </label>
             </div>
@@ -170,14 +166,29 @@
               <label class="org-field">
                 <span class="org-field__label">{{ 'organizationProfile.mobile' | translate }}</span>
                 <input type="text" class="org-input" formControlName="mobileNumber" />
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.mobileNumber"
+                  [errorKeys]="phoneFieldErrorKeys"
+                />
               </label>
               <label class="org-field">
                 <span class="org-field__label">{{ 'organizationProfile.phone' | translate }}</span>
                 <input type="text" class="org-input" formControlName="phoneNumber" />
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.phoneNumber"
+                  [errorKeys]="phoneFieldErrorKeys"
+                />
               </label>
               <label class="org-field">
                 <span class="org-field__label">{{ 'organizationProfile.whatsapp' | translate }}</span>
                 <input type="text" class="org-input" formControlName="whatsAppNumber" />
+                <app-form-field-footer
+                  [forceShow]="showFieldErrors()"
+                  [control]="form.controls.whatsAppNumber"
+                  [errorKeys]="phoneFieldErrorKeys"
+                />
               </label>
               <label class="org-field">
                 <span class="org-field__label">{{ 'organizationProfile.city' | translate }}</span>

@@ -48,3 +48,18 @@ export interface InventorySerialDisplayRow extends InventorySerialListItemDto {
   statusLabelKey: string;
   displayStatusLabelKey: string;
 }
+
+/** `GET /api/inventory/serials/timeline` event row. */
+export interface SerialInventoryTimelineItemDto {
+  occurredAt: string;
+  eventType: string;
+  titleAr: string;
+  titleEn: string;
+  documentNo?: string | null;
+  referencePublicId?: string | null;
+  serialStatus?: number | null;
+  movementType?: number | null;
+  referenceEntityType?: number | null;
+  warehouseNameAr?: string | null;
+  warehouseNameEn?: string | null;
+}

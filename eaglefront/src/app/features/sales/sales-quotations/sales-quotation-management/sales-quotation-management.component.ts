@@ -1,3 +1,6 @@
+import { FormsModule } from '@angular/forms';
+import { CurrencyAmountOnlyPipe } from '../../../../core/currency';
+import { CurrencyAmountPipe } from '../../../../core/currency';
 import { createToastErrorSignal } from '../../../../core/ui/transient-message.util';
 import { AppPaginationNavComponent } from '../../../../core/ui/app-pagination-nav.component';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -35,7 +38,8 @@ import { mapListRowsToDocument } from '../../../../core/print-export/mappers/lis
 import { PrintExportToolbarComponent } from '../../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../../core/print-export/models/print-document.model';
 import { BaseReportComponent } from '../../../../core/reporting/base-report.component';
-import { dateRangeToUtc } from '../../../../core/ui/management-summary.util';
+import { dateRangeToUtc, normalizeFilterDateRange } from '../../../../core/ui/management-summary.util';
+import { AppDateInputComponent } from '../../../../core/forms/inputs/app-date-input.component';
 import type { SalesQuotationsSummaryQuery } from '../../../../core/sales/sales-quotation.model';
 import { buildSalesQuotationPrintDocument, loadQuotationProductLogos } from '../sales-quotation-print.util';
 import { hasActiveDateFilter } from '../../../../core/ui/management-summary.util';
@@ -52,8 +56,15 @@ import {
 
 @Component({
   selector: 'app-sales-quotation-management',
-  imports: [TranslatePipe, PrintExportToolbarComponent, DecimalPipe,
+  imports: [
+    FormsModule,
+    TranslatePipe, PrintExportToolbarComponent, DecimalPipe,
     AppPaginationNavComponent,
+    AppDateInputComponent,
+  
+    CurrencyAmountPipe,
+  
+    CurrencyAmountOnlyPipe,
   ],
   templateUrl: './sales-quotation-management.component.html',
   styleUrl: './sales-quotation-management.component.scss',
@@ -214,7 +225,20 @@ export class SalesQuotationManagementComponent extends BaseReportComponent {
     this.requestLoad();
   }
 
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
   protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
     this.appliedBranchId.set(this.draftBranchId());
     this.appliedFromDate.set(this.draftFromDate());
     this.appliedToDate.set(this.draftToDate());

@@ -14,12 +14,12 @@
     <div class="pws-bento-grid">
       <article class="pws-card pws-col-3">
         <p class="pws-stat-card__label">{{ 'projectEvm.cpi' | translate }}</p>
-        <p class="evm-dashboard__metric">{{ m.cpi | number:'1.2-2' }}</p>
+        <p class="evm-dashboard__metric">{{ m.cpi | decimalFormat }}</p>
         <span class="pws-badge" [class]="cpiBadgeClass(m.cpi)">{{ 'projectEvm.cpiHint' | translate }}</span>
       </article>
       <article class="pws-card pws-col-3">
         <p class="pws-stat-card__label">{{ 'projectEvm.spi' | translate }}</p>
-        <p class="evm-dashboard__metric">{{ m.spi | number:'1.2-2' }}</p>
+        <p class="evm-dashboard__metric">{{ m.spi | decimalFormat }}</p>
         <span class="pws-badge" [class]="spiBadgeClass(m.spi)">{{ 'projectEvm.spiHint' | translate }}</span>
       </article>
       <article class="pws-card pws-col-6">

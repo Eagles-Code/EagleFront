@@ -1,4 +1,5 @@
-<div class="mis-page">    @if (hasViewPermission()) {
+<div class="mis-page">
+  @if (hasViewPermission()) {
     <header class="mis-masthead">
       <div>
         <h1 class="mis-title">{{ 'maintenanceIntegrationSales.pageTitle' | translate }}</h1>
@@ -8,49 +9,112 @@
         {{ 'maintenanceIntegrationSales.viewWorkOrders' | translate }}
       </a>
     </header>
-    @if (loading()) {
-      <p class="mis-loading">{{ 'maintenanceIntegrationSales.loading' | translate }}</p>
-    } @else if (linkedRows().length === 0) {
-      <p class="mis-empty">{{ 'maintenanceIntegrationSales.empty' | translate }}</p>
-    } @else {
-      <div class="mis-table-scroll">
-        <table class="mis-table">
-          <thead>
-            <tr>
-              <th>{{ 'maintenanceIntegrationSales.colOrderNo' | translate }}</th>
-              <th>{{ 'maintenanceIntegrationSales.colDate' | translate }}</th>
-              <th>{{ 'maintenanceIntegrationSales.colCustomer' | translate }}</th>
-              <th>{{ 'maintenanceIntegrationSales.colDevice' | translate }}</th>
-              <th>{{ 'maintenanceIntegrationSales.colStatus' | translate }}</th>
-              <th>{{ 'maintenanceIntegrationSales.colCost' | translate }}</th>
-              <th>{{ 'maintenanceIntegrationSales.colInvoice' | translate }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of linkedRows(); track row.publicId) {
-              <tr>
-                <td>
-                  <button type="button" class="mis-link" (click)="openWorkOrder(row)">#{{ row.documentNo }}</button>
-                </td>
-                <td>{{ formatDate(row.createdAt) }}</td>
-                <td>{{ localizedName(row.customerNameAr, row.customerNameEn) }}</td>
-                <td>{{ localizedName(row.deviceProductNameAr, row.deviceProductNameEn) }}</td>
-                <td>
-                  <span class="mwo-badge" [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span>
-                </td>
-                <td>{{ row.partsTotal | number: '1.2-2' }}</td>
-                <td>
-                  @if (row.linkedSalesInvoicePublicId) {
-                    <a class="mis-link" [routerLink]="['/app/sales/invoices', row.linkedSalesInvoicePublicId]">
-                      {{ 'maintenanceIntegrationSales.viewInvoice' | translate }}
-                    </a>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+
+    <section class="mis-stats" [attr.aria-label]="'maintenanceIntegrationSales.statsAria' | translate">
+      <article class="mis-stat-card mis-stat-card--primary">
+        <div class="mis-stat-card__icon mis-stat-card__icon--light" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">link</span>
+        </div>
+        <div>
+          <p class="mis-stat-card__label">{{ 'maintenanceIntegrationSales.statTotal' | translate }}</p>
+          <p class="mis-stat-card__value">{{ statTotalLinked() }}</p>
+        </div>
+      </article>
+      <article class="mis-stat-card">
+        <div class="mis-stat-card__icon mis-stat-card__icon--parts" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">payments</span>
+        </div>
+        <div>
+          <p class="mis-stat-card__label">{{ 'maintenanceIntegrationSales.statPartsValue' | translate }}</p>
+          <p class="mis-stat-card__value">{{ statPartsValue() | currencyAmount }}</p>
+        </div>
+      </article>
+      <article class="mis-stat-card">
+        <div class="mis-stat-card__icon mis-stat-card__icon--open" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">pending_actions</span>
+        </div>
+        <div>
+          <p class="mis-stat-card__label">{{ 'maintenanceIntegrationSales.statOpen' | translate }}</p>
+          <p class="mis-stat-card__value">{{ statOpenCount() }}</p>
+        </div>
+      </article>
+      <article class="mis-stat-card">
+        <div class="mis-stat-card__icon mis-stat-card__icon--closed" aria-hidden="true">
+          <span class="material-symbols-outlined" translate="no">task_alt</span>
+        </div>
+        <div>
+          <p class="mis-stat-card__label">{{ 'maintenanceIntegrationSales.statClosed' | translate }}</p>
+          <p class="mis-stat-card__value">{{ statClosedCount() }}</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="mis-table-panel">
+      <div class="mis-filters">
+        <span class="app-filter-bar__label">{{ 'maintenanceIntegrationSales.filterBy' | translate }}</span>
+        <app-date-input class="app-filter-control" [ngModel]="draftFromDate()" (ngModelChange)="onDraftFromDateChange($event)" [attr.aria-label]="'maintenanceIntegrationSales.dateFrom' | translate" />
+        <app-date-input class="app-filter-control" [min]="draftFromDate()" [ngModel]="draftToDate()" (ngModelChange)="onDraftToDateChange($event)" [attr.aria-label]="'maintenanceIntegrationSales.dateTo' | translate" />
+        <button type="button" class="mis-btn mis-btn--primary" (click)="applyFilters()">
+          {{ 'maintenanceIntegrationSales.applyFilters' | translate }}
+        </button>
       </div>
-    }
+
+      @if (loading()) {
+        <p class="mis-loading">{{ 'maintenanceIntegrationSales.loading' | translate }}</p>
+      } @else if (totalCount() === 0) {
+        <p class="mis-empty">{{ 'maintenanceIntegrationSales.empty' | translate }}</p>
+      } @else {
+        <div class="mis-table-scroll">
+          <table class="mis-table">
+            <thead>
+              <tr>
+                <th>{{ 'maintenanceIntegrationSales.colOrderNo' | translate }}</th>
+                <th>{{ 'maintenanceIntegrationSales.colDate' | translate }}</th>
+                <th>{{ 'maintenanceIntegrationSales.colCustomer' | translate }}</th>
+                <th>{{ 'maintenanceIntegrationSales.colDevice' | translate }}</th>
+                <th>{{ 'maintenanceIntegrationSales.colStatus' | translate }}</th>
+                <th>{{ 'maintenanceIntegrationSales.colCost' | translate }}</th>
+                <th>{{ 'maintenanceIntegrationSales.colInvoice' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of linkedRows(); track row.publicId) {
+                <tr>
+                  <td>
+                    <button type="button" class="mis-link" (click)="openWorkOrder(row)">#{{ row.documentNo }}</button>
+                  </td>
+                  <td>{{ formatDate(row.createdAt) }}</td>
+                  <td>{{ localizedName(row.customerNameAr, row.customerNameEn) }}</td>
+                  <td>{{ localizedName(row.deviceProductNameAr, row.deviceProductNameEn) }}</td>
+                  <td>
+                    <span class="mwo-badge" [class]="statusClass(row.status)">{{ statusLabel(row.status) }}</span>
+                  </td>
+                  <td>{{ row.partsTotal | currencyAmount }}</td>
+                  <td>
+                    @if (row.linkedSalesInvoicePublicId) {
+                      <a class="mis-link" [routerLink]="['/app/sales/invoices', row.linkedSalesInvoicePublicId]">
+                        {{ 'maintenanceIntegrationSales.viewInvoice' | translate }}
+                      </a>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <footer class="app-pagination app-pagination--in-card">
+          <span class="app-pagination__summary">{{
+            'maintenanceIntegrationSales.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}</span>
+          <app-pagination-nav
+            [pageIndex]="pageSlice().idx"
+            [totalPages]="totalPages()"
+            [disabled]="loading()"
+            (pageIndexChange)="goPage($event)"
+          />
+        </footer>
+      }
+    </section>
   }
 </div>

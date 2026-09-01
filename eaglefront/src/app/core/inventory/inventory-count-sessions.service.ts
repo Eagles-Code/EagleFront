@@ -41,6 +41,12 @@ export class InventoryCountSessionsService {
     if (search) {
       params = params.set('Search', search);
     }
+    if (query.fromUtc?.trim()) {
+      params = params.set('FromUtc', query.fromUtc.trim());
+    }
+    if (query.toUtc?.trim()) {
+      params = params.set('ToUtc', query.toUtc.trim());
+    }
     return this.http.get<ApiResponse<unknown>>('inventory/count-sessions', { params }).pipe(
       map(unwrapApiResponse),
       map((raw) => normalizePagedInventoryCountSessionResult(raw)),
@@ -54,6 +60,8 @@ export class InventoryCountSessionsService {
         WarehousePublicId: query.warehousePublicId?.trim(),
         Status: query.status,
         Search: query.search?.trim(),
+        FromUtc: query.fromUtc?.trim(),
+        ToUtc: query.toUtc?.trim(),
       });
     }
     return this.http.get<ApiResponse<unknown>>('inventory/count-sessions/summary', { params }).pipe(

@@ -12,6 +12,8 @@ import { LEAVE_REQUEST_PERMISSIONS, authHasLeaveRequestPermission } from '../../
 import { LeaveRequestsService } from '../../../core/hr/leave-requests.service';
 import { LeaveTypesService } from '../../../core/hr/leave-types.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { FormsModule } from '@angular/forms';
+import { AppDateInputComponent } from '../../../core/forms';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { EmployeeLookupItemDto } from '../../../core/models/employee.model';
 import type { LeaveRequestBalanceSummaryDto } from '../../../core/models/leave-request.model';
@@ -20,7 +22,7 @@ import { calculateInclusiveDays, resolveLeaveRequestError } from '../leave-reque
 
 @Component({
   selector: 'app-add-edit-leave-request',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, FormsModule, AppDateInputComponent],
   templateUrl: './add-edit-leave-request.component.html',
   styleUrls: ['./add-edit-leave-request.component.scss', '../design/hr-design-shared.scss'],
     host: { class: 'hr-theme--enterprise' },
@@ -47,7 +49,8 @@ export class AddEditLeaveRequestComponent {
   protected readonly leaveTypes = signal<LeaveTypeLookupItemDto[]>([]);
   protected readonly balance = signal<LeaveRequestBalanceSummaryDto | null>(null);
   protected readonly loading = signal(true);
-  protected readonly submitting = signal(false);  protected readonly branchPublicId = signal<string | null>(null);
+  protected readonly submitting = signal(false);
+  protected readonly branchPublicId = signal<string | null>(null);
 
   protected readonly requestedDays = computed(() => calculateInclusiveDays(this.fromDate(), this.toDate()));
 
@@ -104,7 +107,8 @@ export class AddEditLeaveRequestComponent {
     if (!this.canSubmit()) {
       return;
     }
-    this.submitting.set(true);    this.api
+    this.submitting.set(true);
+    this.api
       .create({
         employeePublicId: this.employeePublicId(),
         leaveTypePublicId: this.leaveTypePublicId(),

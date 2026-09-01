@@ -167,6 +167,7 @@ export class GeneralSettingsComponent {
       .subscribe(() => {
         if (!this.error()) {
           this.toast.success(this.i18n.translate('generalSettings.saved'));
+          this.auth.loadCurrentUser().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
           loadSettingsByKeys(this.settingsApi, GENERAL_SETTING_KEY_LIST)
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((map) => {

@@ -18,6 +18,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { CurrencyLookupService } from '../../../core/currencies/currency-lookup.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
+import { AppDateInputComponent } from '../../../core/forms';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -61,7 +62,9 @@ import { formatMoney } from '../../partners/partner.util';
 
 @Component({
   selector: 'app-add-edit-expense',
-  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, PaymentMethodFieldsComponent],
+  imports: [TranslatePipe, ReactiveFormsModule, FormFieldFooterComponent, PaymentMethodFieldsComponent,
+    AppDateInputComponent,
+  ],
   templateUrl: './add-edit-expense.component.html',
   styleUrl: './add-edit-expense.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

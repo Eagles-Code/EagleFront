@@ -113,12 +113,12 @@
   border-radius: var(--hr-radius-card);
 }
 
-.em-select,
-.dm-select,
-.lr-select,
-.prm-field input,
-.prm-field select,
-.prm-field textarea {
+.em-select:not(.app-filter-control),
+.dm-select:not(.app-filter-control),
+.lr-select:not(.app-filter-control),
+.prm-field input:not(.app-filter-control),
+.prm-field select:not(.app-filter-control),
+.prm-field textarea:not(.app-filter-control) {
   min-height: var(--control-height-compact);
   padding: 0.5rem 0.75rem;
   border: var(--control-border);
@@ -134,17 +134,9 @@
   }
 }
 
-.em-filters__search-input,
 .dm-filters__search-input,
 .lr-filters__search-input {
-  width: 100%;
-  min-height: var(--control-height-compact);
-  padding: 0.5rem 0.75rem;
-  padding-inline-start: 2.5rem;
-  border: var(--control-border);
-  border-radius: var(--control-radius);
-  background: var(--hr-surface-container-lowest);
-  color: var(--hr-on-surface);
+  // layout: styles/_filter-toolbar.scss
 }
 
 .em-table-card,

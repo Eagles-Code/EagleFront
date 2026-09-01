@@ -183,6 +183,8 @@
   }
 
   .bm-toolbar__actions,
+  .crm-filters__actions,
+  [class*='-filters__actions'],
   .crm-toolbar-actions,
   .grn-topbar__actions,
   .itf-top-bar__actions {

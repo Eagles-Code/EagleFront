@@ -9,14 +9,15 @@ import { ChangeDetectionStrategy,
   computed,
   inject,
   signal, effect } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest, of } from 'rxjs';
-import { catchError, finalize } from 'rxjs/operators';
+import { catchError, finalize, startWith } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
 import { shouldShowFieldError } from '../../../core/forms/field-error.util';
+import { AppDateInputComponent } from '../../../core/forms';
 import { FormFieldFooterComponent } from '../../../core/forms/form-field-footer.component';
 import { arabicNameValidators, englishNameValidators } from '../../../core/forms/locale-text.validators';
 import { DepartmentsService } from '../../../core/hr/departments.service';
@@ -63,6 +64,7 @@ const EMPLOYEE_FORM_TABS: ReadonlyArray<{ id: EmployeeFormTabId; labelKey: strin
     TranslatePipe,
     ReactiveFormsModule,
     FormFieldFooterComponent,
+    AppDateInputComponent,
     EmployeeContactsTabComponent,
     EmployeeSalariesTabComponent,
     EmployeeDocumentsTabComponent,
@@ -96,7 +98,8 @@ export class AddEditEmployeeComponent {
   protected readonly catalogLoading = signal(true);
   protected readonly detailLoading = signal(false);
   protected readonly saving = signal(false);
-  protected readonly showFieldErrors = signal(false);  protected readonly isCreate = signal(true);
+  protected readonly showFieldErrors = signal(false);
+  protected readonly isCreate = signal(true);
   protected readonly publicId = signal<string | null>(null);
   protected readonly activeTab = signal<EmployeeFormTabId>('general');
 
@@ -125,6 +128,11 @@ export class AddEditEmployeeComponent {
     terminationDate: [''],
     employmentStatus: [EMPLOYMENT_ACTIVE, Validators.required],
   });
+
+  protected readonly hireDateValue = toSignal(
+    this.form.controls.hireDate.valueChanges.pipe(startWith(this.form.controls.hireDate.value)),
+    { initialValue: this.form.controls.hireDate.value },
+  );
 
   protected readonly tabsEnabled = computed(() => !this.isCreate() && !!this.publicId());
 
@@ -239,13 +247,16 @@ export class AddEditEmployeeComponent {
   }
 
   protected onDocumentsUploaded(): void {
-    this.success.set(this.i18n.translate('employeeDocuments.uploadSuccess'));  }
+    this.success.set(this.i18n.translate('employeeDocuments.uploadSuccess'));
+  }
 
   protected onDocumentsUploadFailed(message: string): void {
-    this.error.set(message);  }
+    this.error.set(message);
+  }
 
   protected onContactsSaved(): void {
-    this.success.set(this.i18n.translate('employeeContacts.saveSuccess'));  }
+    this.success.set(this.i18n.translate('employeeContacts.saveSuccess'));
+  }
 
   protected onSalaryDataChanged(): void {
     const pid = this.publicId();
@@ -255,12 +266,14 @@ export class AddEditEmployeeComponent {
   }
 
   protected onContactsSaveFailed(message: string): void {
-    this.error.set(message);  }
+    this.error.set(message);
+  }
 
   private saveGeneral(): void {
     if (!this.hasSavePermission()) {
       return;
-    }    if (this.form.invalid) {
+    }
+    if (this.form.invalid) {
       this.showFieldErrors.set(true);
       this.form.markAllAsTouched();
       return;

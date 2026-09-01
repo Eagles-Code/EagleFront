@@ -1,10 +1,11 @@
-import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ToastService } from '../../../../core/ui/toast.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, of, startWith, switchMap } from 'rxjs';
+import { CurrencyAmountPipe, CurrencyAmountOnlyPipe } from '../../../../core/currency';
+import { AppDateInputComponent } from '../../../../core/forms';
 import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
 import { EmployeesService } from '../../../../core/hr/employees.service';
 import { HrLegalRecordsService } from '../../../../core/hr/hr-legal-records.service';
@@ -22,7 +23,7 @@ import { penaltyTypeLabelKey, resolveLegalRecordError } from '../legal-record.ut
 
 @Component({
   selector: 'app-penalty-decision',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, HrPageHeaderComponent, DecimalPipe, FormFieldFooterComponent],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, HrPageHeaderComponent, FormFieldFooterComponent, AppDateInputComponent, CurrencyAmountPipe, CurrencyAmountOnlyPipe],
   templateUrl: './penalty-decision.component.html',
   styleUrl: './penalty-decision.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

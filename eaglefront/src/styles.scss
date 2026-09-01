@@ -28,6 +28,8 @@
 @use 'styles/features/sales-invoice-screen';
 @use 'styles/features/sales-document-form';
 @use 'styles/features/inventory-document-form';
+@use 'styles/features/inventory-list-page';
+@use 'styles/features/inventory-filter-panel';
 @use 'styles/features/purchases';
 @use 'styles/features/mro-shared';
 @use 'styles/features/maintenance-shared';
@@ -43,3 +45,4 @@
 @use 'styles/features/settings-cards';
 @use 'styles/features/theme-gallery';
 @use 'styles/features/responsive-modules';
+@use 'styles/filter-toolbar';

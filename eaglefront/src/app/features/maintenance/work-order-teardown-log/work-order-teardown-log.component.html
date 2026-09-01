@@ -217,8 +217,8 @@
                       <tr>
                         <td>{{ localizedName(part.productNameAr, part.productNameEn) }}</td>
                         <td class="mwotl-num">{{ part.qty | number:'1.0-2' }}</td>
-                        <td class="mwotl-num">{{ part.unitPrice | number:'1.2-2' }}</td>
-                        <td class="mwotl-num">{{ part.lineTotal | number:'1.2-2' }}</td>
+                        <td class="mwotl-num">{{ part.unitPrice | currencyAmount }}</td>
+                        <td class="mwotl-num">{{ part.lineTotal | currencyAmount }}</td>
                       </tr>
                     }
                   </tbody>

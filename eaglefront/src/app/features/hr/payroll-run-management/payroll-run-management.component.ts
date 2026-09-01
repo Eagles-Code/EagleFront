@@ -1,3 +1,4 @@
+import { FormsModule } from '@angular/forms';
 import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import { AppPaginationNavComponent } from '../../../core/ui/app-pagination-nav.component';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
@@ -39,14 +40,19 @@ import {
   payrollRunStatusLabelKey,
   resolvePayrollError,
 } from '../payroll.util';
+import { dateRangeToUtc, normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 import { PAYROLL_RUN_COMPLETED, PAYROLL_RUN_DRAFT } from '../../../core/models/payroll-run.model';
 
 export type PayrollStatusFilter = 'all' | '1' | '2' | '3' | '4';
 
 @Component({
   selector: 'app-payroll-run-management',
-  imports: [RouterLink, TranslatePipe, HrBentoCardComponent,
+  imports: [
+    FormsModule,
+    RouterLink, TranslatePipe, HrBentoCardComponent,
     AppPaginationNavComponent,
+    AppDateInputComponent,
   ],
   templateUrl: './payroll-run-management.component.html',
   styleUrls: ['../payroll-shared.scss', './payroll-run-management.component.scss'],
@@ -69,9 +75,14 @@ export class PayrollRunManagementComponent {
   protected readonly pageSize = 10;
   protected readonly branchFilter = signal('');
   protected readonly statusFilter = signal<PayrollStatusFilter>('all');
+  protected readonly draftFromDate = signal('');
+  protected readonly draftToDate = signal('');
+  protected readonly appliedFromDate = signal('');
+  protected readonly appliedToDate = signal('');
   protected readonly pageIndex = signal(0);
 
-  protected readonly loading = signal(false);  protected readonly rows = signal<PayrollRunListItemDto[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly rows = signal<PayrollRunListItemDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly branches = signal<BranchLookupItem[]>([]);
@@ -127,14 +138,18 @@ export class PayrollRunManagementComponent {
             return EMPTY;
           }
           this.needsBranchSelection.set(false);
-          this.loading.set(true);          const sf = this.statusFilter();
+          this.loading.set(true);
+          const sf = this.statusFilter();
           const status = sf === 'all' ? null : (Number(sf) as PayrollRunStatus);
+          const { fromUtc, toUtc } = dateRangeToUtc(this.appliedFromDate(), this.appliedToDate());
           return this.api
             .listPaged({
               pageNumber: this.pageIndex() + 1,
               pageSize: this.pageSize,
               branchPublicId: branchId,
               status,
+              fromUtc,
+              toUtc,
             })
             .pipe(finalize(() => this.loading.set(false)));
         }),
@@ -189,6 +204,26 @@ export class PayrollRunManagementComponent {
 
   protected onStatusFilterChange(value: string): void {
     this.statusFilter.set(value as PayrollStatusFilter);
+    this.pageIndex.set(0);
+    this.listRequest.next();
+  }
+
+  protected onDraftFromDateChange(value: string): void {
+    const next = normalizeFilterDateRange(value, this.draftToDate());
+    this.draftFromDate.set(next.from);
+    this.draftToDate.set(next.to);
+  }
+
+  protected onDraftToDateChange(value: string): void {
+    this.draftToDate.set(value);
+  }
+
+  protected applyFilters(): void {
+    const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
+    this.draftFromDate.set(normalized.from);
+    this.draftToDate.set(normalized.to);
+    this.appliedFromDate.set(this.draftFromDate());
+    this.appliedToDate.set(this.draftToDate());
     this.pageIndex.set(0);
     this.listRequest.next();
   }

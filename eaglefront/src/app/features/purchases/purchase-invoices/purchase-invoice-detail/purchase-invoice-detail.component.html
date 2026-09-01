@@ -49,11 +49,11 @@
               <div class="doc-att-payment-summary__rows">
                 <div>
                   <span>{{ 'purchaseInvoiceDetail.paidAmount' | translate }}</span>
-                  <strong>{{ d.paidAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+                  <strong>{{ d.paidAmount | currencyAmount:d.currencyCode }}</strong>
                 </div>
                 <div>
                   <span>{{ 'purchaseInvoiceDetail.remainingAmount' | translate }}</span>
-                  <strong>{{ d.remainingAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+                  <strong>{{ d.remainingAmount | currencyAmount:d.currencyCode }}</strong>
                 </div>
               </div>
             </div>
@@ -78,7 +78,7 @@
             <div><dt>{{ 'purchaseInvoiceDetail.supplierInvoiceNo' | translate }}</dt><dd>{{ d.supplierInvoiceNo || '—' }}</dd></div>
             <div><dt>{{ 'purchaseInvoiceDetail.supplier' | translate }}</dt><dd>{{ supplierName(d) }}</dd></div>
             <div><dt>{{ 'purchaseInvoiceDetail.currency' | translate }}</dt><dd>{{ d.currencyCode }} ({{ d.exchangeRate }})</dd></div>
-            <div><dt>{{ 'purchaseInvoiceDetail.netTotal' | translate }}</dt><dd>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</dd></div>
+            <div><dt>{{ 'purchaseInvoiceDetail.netTotal' | translate }}</dt><dd>{{ d.netTotal | currencyAmount:d.currencyCode }}</dd></div>
           </dl>
           @if (d.notesAr || d.notesEn) {
             <div class="pid-notes">
@@ -122,11 +122,11 @@
                         <small>{{ line.productCode }}</small>
                       </td>
                       <td>{{ lineUnitName(line) }}</td>
-                      <td>{{ line.qty | number: '1.2-2' }}</td>
-                      <td>{{ line.unitCost | number: '1.2-2' }}</td>
-                      <td>{{ line.discountAmount | number: '1.2-2' }}</td>
-                      <td>{{ line.taxAmount | number: '1.2-2' }}</td>
-                      <td>{{ line.netLineTotal | number: '1.2-2' }}</td>
+                      <td>{{ line.qty | decimalFormat }}</td>
+                      <td>{{ line.unitCost | currencyAmountOnly }}</td>
+                      <td>{{ line.discountAmount | currencyAmountOnly }}</td>
+                      <td>{{ line.taxAmount | currencyAmountOnly }}</td>
+                      <td>{{ line.netLineTotal | currencyAmountOnly }}</td>
                       @if (hasSerialColumns(d)) {
                         <td>{{ line.serialNo?.trim() || '—' }}</td>
                       }
@@ -141,9 +141,9 @@
                 <tfoot>
                   <tr>
                     <td colspan="4">{{ 'purchaseInvoiceForm.subTotal' | translate }}</td>
-                    <td>{{ d.discountAmount | number: '1.2-2' }}</td>
-                    <td>{{ d.taxAmount | number: '1.2-2' }}</td>
-                    <td>{{ d.netTotal | number: '1.2-2' }}</td>
+                    <td>{{ d.discountAmount | currencyAmountOnly }}</td>
+                    <td>{{ d.taxAmount | currencyAmountOnly }}</td>
+                    <td>{{ d.netTotal | currencyAmountOnly }}</td>
                     @if (trackingColumnsCount(d) > 0) {
                       <td [attr.colspan]="trackingColumnsCount(d)"></td>
                     }
@@ -159,27 +159,27 @@
             <h2>{{ 'purchaseInvoiceDetail.sectionTotals' | translate }}</h2>
             <div class="pid-totals__row">
               <span>{{ 'purchaseInvoiceForm.subTotal' | translate }}</span>
-              <strong>{{ d.subTotal | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+              <strong>{{ d.subTotal | currencyAmount:d.currencyCode }}</strong>
             </div>
             <div class="pid-totals__row">
               <span>{{ 'purchaseInvoiceForm.discount' | translate }}</span>
-              <strong>{{ d.discountAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+              <strong>{{ d.discountAmount | currencyAmount:d.currencyCode }}</strong>
             </div>
             <div class="pid-totals__row">
               <span>{{ 'purchaseInvoiceForm.tax' | translate }}</span>
-              <strong>{{ d.taxAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+              <strong>{{ d.taxAmount | currencyAmount:d.currencyCode }}</strong>
             </div>
             <div class="pid-totals__row pid-totals__row--net">
               <span>{{ 'purchaseInvoiceForm.netTotal' | translate }}</span>
-              <strong>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+              <strong>{{ d.netTotal | currencyAmount:d.currencyCode }}</strong>
             </div>
             <div class="pid-totals__row">
               <span>{{ 'purchaseInvoiceForm.paidAmount' | translate }}</span>
-              <strong>{{ d.paidAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+              <strong>{{ d.paidAmount | currencyAmount:d.currencyCode }}</strong>
             </div>
             <div class="pid-totals__row">
               <span>{{ 'purchaseInvoiceForm.remainingAmount' | translate }}</span>
-              <strong>{{ d.remainingAmount | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+              <strong>{{ d.remainingAmount | currencyAmount:d.currencyCode }}</strong>
             </div>
           </section>
         </aside>
@@ -197,23 +197,23 @@
           <div class="pid-budget__stats">
             <div>
               <span>{{ 'purchaseInvoiceDetail.annualBudget' | translate }}</span>
-              <strong>{{ budget.annualBudget ?? 0 | number: '1.2-2' }}</strong>
+              <strong>{{ budget.annualBudget ?? 0 | currencyAmountOnly }}</strong>
             </div>
             <div>
               <span>{{ 'purchaseInvoiceDetail.committed' | translate }}</span>
-              <strong>{{ budget.committedAmount ?? 0 | number: '1.2-2' }}</strong>
+              <strong>{{ budget.committedAmount ?? 0 | currencyAmountOnly }}</strong>
             </div>
             <div>
               <span>{{ 'purchaseInvoiceDetail.actual' | translate }}</span>
-              <strong>{{ budget.actualAmount ?? 0 | number: '1.2-2' }}</strong>
+              <strong>{{ budget.actualAmount ?? 0 | currencyAmountOnly }}</strong>
             </div>
             <div>
               <span>{{ 'purchaseInvoiceDetail.available' | translate }}</span>
-              <strong>{{ budget.availableBudget ?? 0 | number: '1.2-2' }}</strong>
+              <strong>{{ budget.availableBudget ?? 0 | currencyAmountOnly }}</strong>
             </div>
             <div>
               <span>{{ 'purchaseInvoiceDetail.invoiceAmount' | translate }}</span>
-              <strong>{{ d.netTotal | number: '1.2-2' }} {{ d.currencyCode }}</strong>
+              <strong>{{ d.netTotal | currencyAmount:d.currencyCode }}</strong>
             </div>
           </div>
         </footer>

@@ -17,6 +17,7 @@ import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { I18nService } from '../../../core/i18n/i18n.service';
+import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { InventoryBatchListItemDto } from '../../../core/inventory/inventory-batch.model';
 import {
@@ -29,10 +30,13 @@ import type { ProductLookupItem } from '../../../core/models/product.model';
 import type { WarehouseLookupItem } from '../../../core/models/warehouse.model';
 import { ProductsService } from '../../../core/products/products.service';
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
+import { dateRangeToUtc } from '../../../core/ui/management-summary.util';
+import { FormsModule } from '@angular/forms';
+import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 
 @Component({
   selector: 'app-inventory-batch-management',
-  imports: [TranslatePipe,
+  imports: [TranslatePipe, FormsModule, AppDateInputComponent,
     AppPaginationNavComponent,
   ],
   templateUrl: './inventory-batch-management.component.html',
@@ -43,6 +47,7 @@ export class InventoryBatchManagementComponent {
   protected readonly error = createToastErrorSignal();
   private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
+  private readonly currencyFormat = inject(CurrencyFormatService);
   private readonly auth = inject(AuthService);
   private readonly batchesApi = inject(InventoryBatchesService);
   private readonly warehousesApi = inject(WarehousesService);
@@ -66,9 +71,13 @@ export class InventoryBatchManagementComponent {
   protected readonly draftProductSearch = signal('');
   protected readonly productPickerOpen = signal(false);
   protected readonly draftIncludeInactive = signal(false);
+  protected readonly draftExpiryFromDate = signal('');
+  protected readonly draftExpiryToDate = signal('');
   protected readonly appliedWarehouseId = signal('');
   protected readonly appliedProductId = signal('');
   protected readonly appliedIncludeInactive = signal(false);
+  protected readonly appliedExpiryFromDate = signal('');
+  protected readonly appliedExpiryToDate = signal('');
 
   protected readonly pageSlice = computed(() => {
     const total = this.totalCount();
@@ -137,6 +146,10 @@ export class InventoryBatchManagementComponent {
             return EMPTY;
           }
           this.loading.set(true);
+          const { fromUtc: expiryFromUtc, toUtc: expiryToUtc } = dateRangeToUtc(
+            this.appliedExpiryFromDate(),
+            this.appliedExpiryToDate(),
+          );
           return this.batchesApi
             .listPaged({
               pageNumber: this.pageIndex() + 1,
@@ -144,6 +157,8 @@ export class InventoryBatchManagementComponent {
               warehousePublicId: this.appliedWarehouseId() || null,
               productPublicId: this.appliedProductId() || null,
               includeInactive: this.appliedIncludeInactive(),
+              expiryFromUtc,
+              expiryToUtc,
             })
             .pipe(finalize(() => this.loading.set(false)));
         }),
@@ -222,6 +237,8 @@ export class InventoryBatchManagementComponent {
     this.appliedWarehouseId.set(this.draftWarehouseId());
     this.appliedProductId.set(this.draftProductId());
     this.appliedIncludeInactive.set(this.draftIncludeInactive());
+    this.appliedExpiryFromDate.set(this.draftExpiryFromDate());
+    this.appliedExpiryToDate.set(this.draftExpiryToDate());
     this.pageIndex.set(0);
     this.requestLoad();
   }
@@ -242,6 +259,10 @@ export class InventoryBatchManagementComponent {
     }
     const locale = this.i18n.lang() === 'ar' ? 'ar-EG' : 'en-US';
     return d.toLocaleDateString(locale, { year: 'numeric', month: '2-digit', day: '2-digit' });
+  }
+
+  protected formatUnitCost(value: number): string {
+    return this.currencyFormat.formatAmount(value);
   }
 
   protected editBatch(row: InventoryBatchListItemDto): void {

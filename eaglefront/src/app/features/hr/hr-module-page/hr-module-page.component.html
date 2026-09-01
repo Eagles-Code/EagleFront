@@ -25,11 +25,20 @@
     <section class="surface-card hmp-filters">
       <label>
         <span>{{ i18n.lang() === 'en' ? 'Search' : 'بحث' }}</span>
-        <input [value]="search()" (input)="search.set($any($event.target).value)" [placeholder]="i18n.lang() === 'en' ? 'Search by code, employee, or title' : 'بحث بالكود أو الموظف أو العنوان'" />
+        <div class="app-filter-search-wrap">
+          <span class="material-symbols-outlined" translate="no">search</span>
+          <input
+            type="search"
+            class="app-filter-control"
+            [value]="search()"
+            (input)="search.set($any($event.target).value)"
+            [placeholder]="i18n.lang() === 'en' ? 'Search by code, employee, or title' : 'بحث بالكود أو الموظف أو العنوان'"
+          />
+        </div>
       </label>
       <label>
         <span>{{ i18n.lang() === 'en' ? 'Status' : 'الحالة' }}</span>
-        <select [value]="status()" (change)="status.set($any($event.target).value)">
+        <select class="app-filter-control" [value]="status()" (change)="status.set($any($event.target).value)">
           <option value="all">{{ i18n.lang() === 'en' ? 'All' : 'الكل' }}</option>
           <option value="active">{{ i18n.lang() === 'en' ? 'Active' : 'نشط' }}</option>
           <option value="pending">{{ i18n.lang() === 'en' ? 'Pending' : 'قيد المراجعة' }}</option>
@@ -101,11 +110,11 @@
         <div class="hmp-form-grid">
           <label>
             <span>{{ i18n.lang() === 'en' ? 'Start date' : 'تاريخ البداية' }}</span>
-            <input type="date" [value]="dateValue()" (input)="dateValue.set($any($event.target).value)" />
+            <app-date-input class="app-filter-control" [ngModel]="dateValue()" (ngModelChange)="dateValue.set($event)" />
           </label>
           <label>
             <span>{{ i18n.lang() === 'en' ? 'End date' : 'تاريخ النهاية' }}</span>
-            <input type="date" [value]="endDateValue()" (input)="endDateValue.set($any($event.target).value)" />
+            <app-date-input class="app-filter-control" [min]="dateValue()" [ngModel]="endDateValue()" (ngModelChange)="endDateValue.set($event)" />
           </label>
         </div>
         @if (showAmountField()) {

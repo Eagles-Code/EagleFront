@@ -89,41 +89,11 @@
 }
 
 .em-filters {
-  padding: var(--space-lg);
-  margin-bottom: var(--space-md);
-}
-
-.em-filters__search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-md);
-}
-
-.em-filters__search-input {
-  flex: 1;
-  min-height: 2.75rem;
-  padding-inline: var(--space-md);
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-sm);
-  font: var(--font-body-md);
+  // layout: styles/_filter-toolbar.scss
 }
 
 .em-filters__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-md);
-}
-
-.em-select {
-  min-height: 2.5rem;
-  padding-inline: var(--space-md);
-  border: 1px solid var(--color-outline-variant);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  font: var(--font-body-md);
-  min-width: 10rem;
+  // layout: styles/_filter-toolbar.scss
 }
 
 .em-link-btn {

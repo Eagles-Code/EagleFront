@@ -74,6 +74,7 @@ import { WarehousesService } from '../../../../core/warehouses/warehouses.servic
 import { CurrencyFormatService } from '../../../../core/currency/currency-format.service';
 import { AppDateInputComponent } from '../../../../core/forms';
 import { FormFieldFooterComponent } from '../../../../core/forms/form-field-footer.component';
+import { AppFilterAutocompleteOpenDirective } from '../../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import { SerialVerifyPanelComponent } from '../../../../shared/serial-verify-panel/serial-verify-panel.component';
 
 const PRODUCT_SEARCH_DEBOUNCE_MS = 300;
@@ -101,6 +102,8 @@ function isLocalLineId(publicId: string): boolean {
   selector: 'app-add-edit-inventory-transfer',
   imports: [TranslatePipe, ReactiveFormsModule, RouterLink, DecimalPipe, FormFieldFooterComponent, SerialVerifyPanelComponent,
     AppDateInputComponent,
+  
+    AppFilterAutocompleteOpenDirective,
   ],
   templateUrl: './add-edit-inventory-transfer.component.html',
   styleUrl: './add-edit-inventory-transfer.component.scss',

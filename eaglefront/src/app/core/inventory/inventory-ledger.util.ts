@@ -115,3 +115,78 @@ export function buildInventoryLedger(
     },
   };
 }
+
+export interface BuildMultiWarehouseInventoryLedgerOptions extends BuildInventoryLedgerOptions {
+  closingBalanceByWarehousePublicId?: ReadonlyMap<string, number | null | undefined>;
+}
+
+function warehouseKey(warehousePublicId: string): string {
+  return warehousePublicId.trim().toLowerCase();
+}
+
+/** Builds per-warehouse ledgers with independent running balances, merged for display. */
+export function buildMultiWarehouseInventoryLedger(
+  movements: InventoryMovementListItemDto[],
+  options: BuildMultiWarehouseInventoryLedgerOptions = {},
+): { rows: InventoryLedgerRow[]; totals: InventoryLedgerTotals; postedOpeningBalanceQty: number } {
+  const grouped = new Map<string, InventoryMovementListItemDto[]>();
+  for (const row of movements) {
+    const key = warehouseKey(row.warehousePublicId);
+    const bucket = grouped.get(key) ?? [];
+    bucket.push(row);
+    grouped.set(key, bucket);
+  }
+
+  const warehouseKeys = [...grouped.keys()].sort((a, b) => {
+    const codeA = grouped.get(a)?.[0]?.warehouseCode ?? a;
+    const codeB = grouped.get(b)?.[0]?.warehouseCode ?? b;
+    return codeA.localeCompare(codeB);
+  });
+
+  const mergedRows: InventoryLedgerRow[] = [];
+  let postedOpeningBalanceQty = 0;
+  const aggregateTotals: InventoryLedgerTotals = {
+    opening: 0,
+    totalIncoming: 0,
+    totalOutgoing: 0,
+    closing: 0,
+  };
+
+  for (const key of warehouseKeys) {
+    const whMovements = grouped.get(key) ?? [];
+    if (whMovements.length === 0) {
+      continue;
+    }
+    const whPublicId = whMovements[0]!.warehousePublicId;
+    const whCode = whMovements[0]!.warehouseCode || whPublicId;
+    const closingBalance = options.closingBalanceByWarehousePublicId?.get(warehouseKey(whPublicId)) ?? null;
+    const ledger = buildInventoryLedger(whMovements, {
+      fromUtc: options.fromUtc,
+      toUtc: options.toUtc,
+      closingBalance,
+    });
+    postedOpeningBalanceQty += ledger.postedOpeningBalanceQty;
+    aggregateTotals.opening += ledger.totals.opening;
+    aggregateTotals.totalIncoming += ledger.totals.totalIncoming;
+    aggregateTotals.totalOutgoing += ledger.totals.totalOutgoing;
+    aggregateTotals.closing += ledger.totals.closing;
+
+    mergedRows.push({
+      ...whMovements[0]!,
+      incomingQty: 0,
+      outgoingQty: 0,
+      runningBalance: ledger.totals.opening,
+      referenceLabel: '',
+      isWarehouseSectionHeader: true,
+      warehouseSectionLabel: whCode,
+    });
+
+    mergedRows.push(...ledger.rows);
+  }
+
+  return {
+    rows: mergedRows,
+    postedOpeningBalanceQty,
+    totals: aggregateTotals,
+  };
+}

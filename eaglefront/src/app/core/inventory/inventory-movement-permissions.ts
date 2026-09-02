@@ -14,6 +14,13 @@ export const INVENTORY_MOVEMENT_VIEW_PERMISSION_ALIASES: readonly string[] = [
   'Inventory.Movement.View',
 ] as const;
 
+export const INVENTORY_MOVEMENT_VIEW_ALL_WAREHOUSES_PERMISSION = 'inventory.movement.view-all-warehouses';
+
+export const INVENTORY_MOVEMENT_VIEW_ALL_WAREHOUSES_PERMISSION_ALIASES: readonly string[] = [
+  INVENTORY_MOVEMENT_VIEW_ALL_WAREHOUSES_PERMISSION,
+  'Inventory.Movement.ViewAllWarehouses',
+] as const;
+
 /** Nav for damage/expiry write-offs (list/create/post). */
 export const INVENTORY_WRITE_OFF_NAV_PERMISSION_ALIASES: readonly string[] = [
   INVENTORY_MOVEMENT_PERMISSIONS.view,
@@ -26,6 +33,12 @@ export const INVENTORY_WRITE_OFF_NAV_PERMISSION_ALIASES: readonly string[] = [
 
 export function authHasInventoryMovementViewPermission(auth: AuthService): boolean {
   return INVENTORY_MOVEMENT_VIEW_PERMISSION_ALIASES.some(
+    (code) => auth.hasPermission(code) || auth.tokenHasPermission(code),
+  );
+}
+
+export function authHasInventoryMovementViewAllWarehousesPermission(auth: AuthService): boolean {
+  return INVENTORY_MOVEMENT_VIEW_ALL_WAREHOUSES_PERMISSION_ALIASES.some(
     (code) => auth.hasPermission(code) || auth.tokenHasPermission(code),
   );
 }

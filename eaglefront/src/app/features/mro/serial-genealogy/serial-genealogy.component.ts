@@ -23,11 +23,14 @@ import {
   type OpeningBalanceProductOption,
 } from '../../../core/products/product-opening-catalog.util';
 import { ProductsService } from '../../../core/products/products.service';
+import { AppFilterAutocompleteOpenDirective } from '../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import { formatTeardownDate } from '../teardown-order.util';
 
 @Component({
   selector: 'app-serial-genealogy',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe,
+    AppFilterAutocompleteOpenDirective,
+  ],
   templateUrl: './serial-genealogy.component.html',
   styleUrls: ['./serial-genealogy.component.scss', '../_mro-badges.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -253,6 +253,22 @@ $filter-search-max: 32rem;
       border: none !important;
       box-shadow: none !important;
       background: transparent !important;
+      overflow: visible;
+    }
+  }
+
+  > [class*='-field'][class*='--search'],
+  > label[class*='--search'] {
+    overflow: visible;
+    z-index: 1;
+
+    &:focus-within {
+      z-index: 1000;
+    }
+
+    .app-filter-search-wrap {
+      position: relative;
+      overflow: visible;
     }
   }
 }
@@ -322,11 +338,12 @@ label.ud-branch-search:has(> .app-filter-search-wrap:only-child) {
   z-index: 1;
 }
 
-[class*='-suggestions'] {
+ul[class*='-suggest'],
+div[class*='-suggest'] {
   position: absolute;
   inset-inline: 0;
   top: calc(100% + var(--space-xs));
-  z-index: 50;
+  z-index: 9999;
   margin: 0;
   padding: var(--space-xs);
   list-style: none;
@@ -336,10 +353,29 @@ label.ud-branch-search:has(> .app-filter-search-wrap:only-child) {
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
   max-height: 14rem;
   overflow: auto;
+
+  > li {
+    display: block;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+// Fixed positioning applied at runtime by FilterSuggestionsOverlayService (ul lists only)
+ul[class*='-suggest'].app-filter-suggestions--overlay,
+div[class*='-suggest'].app-filter-suggestions--overlay {
+  display: block;
+  inset-inline: unset;
+  z-index: 9999;
+  pointer-events: auto;
 }
 
 [class*='-suggestions__item'],
-[class*='-suggestions'] > li > button {
+ul[class*='-suggest'] > li > button,
+div[class*='-suggest'] > button {
+  position: static;
+  inset: unset;
+  top: auto;
   width: 100%;
   text-align: start;
   padding: var(--space-sm) var(--space-md);

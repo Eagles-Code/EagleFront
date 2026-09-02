@@ -128,6 +128,7 @@ import {
   roundMoney,
   saveSalesInvoicePostPrefs,
 } from '../sales-invoice.util';
+import { AppFilterAutocompleteOpenDirective } from '../../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import type { SalesQuotationDefaultTaxRate } from '../../sales-quotations/sales-quotation.util';
 
 const PRODUCT_SEARCH_DEBOUNCE_MS = 300;
@@ -176,6 +177,8 @@ function newLocalLineId(): string {
     DocumentAttachmentsSectionComponent,
   
     CurrencyAmountPipe,
+  
+    AppFilterAutocompleteOpenDirective,
   ],
   templateUrl: './add-edit-sales-invoice.component.html',
   styleUrls: [

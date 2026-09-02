@@ -10,6 +10,7 @@ import { INVENTORY_BATCH_PERMISSIONS } from '../../core/inventory/inventory-batc
 import { INVENTORY_MOVEMENT_PERMISSIONS } from '../../core/inventory/inventory-movement-permissions';
 import { INVENTORY_COUNT_NAV_PERMISSION_ALIASES } from '../../core/inventory/inventory-count-session-permissions';
 import { INVENTORY_TRANSFER_PERMISSIONS } from '../../core/inventory/inventory-transfer-permissions';
+import { INVENTORY_IN_TRANSIT_VIEW_PERMISSION_ALIASES } from '../../core/inventory/inventory-in-transit-permissions';
 import { STOCK_REQUEST_PERMISSIONS } from '../../core/inventory/stock-request-permissions';
 import { INVENTORY_DISCREPANCY_PERMISSIONS } from '../../core/inventory/inventory-discrepancy-permissions';
 import { INVENTORY_SERIAL_VIEW_PERMISSION_ALIASES } from '../../core/inventory/inventory-serial-permissions';
@@ -220,6 +221,12 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         labelKey: 'shell.nav.items.inventoryTransferLines',
         icon: 'format_list_bulleted',
         viewPermission: INVENTORY_TRANSFER_PERMISSIONS.view,
+      },
+      {
+        path: '/app/inventory/pending-transfer-receipt',
+        labelKey: 'shell.nav.items.inventoryPendingTransferReceipt',
+        icon: 'local_shipping',
+        viewPermissions: INVENTORY_IN_TRANSIT_VIEW_PERMISSION_ALIASES,
       },
       {
         path: '/app/inventory/stock-requests',

@@ -27,11 +27,14 @@ import type { BranchListItemDto } from '../../../core/models/branch.model';
 import type { ProductLookupItem } from '../../../core/models/product.model';
 import type { WarehouseLookupItem } from '../../../core/models/warehouse.model';
 import { ProductsService } from '../../../core/products/products.service';
+import { AppFilterAutocompleteOpenDirective } from '../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 
 @Component({
   selector: 'app-maintenance-in-service-by-product',
-  imports: [TranslatePipe, AppPaginationNavComponent],
+  imports: [TranslatePipe, AppPaginationNavComponent,
+    AppFilterAutocompleteOpenDirective,
+  ],
   templateUrl: './maintenance-in-service-by-product.component.html',
   styleUrl: '../maintenance-inventory-filter.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

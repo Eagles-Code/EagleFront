@@ -32,12 +32,15 @@ import { ProductsService } from '../../../core/products/products.service';
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 import { dateRangeToUtc } from '../../../core/ui/management-summary.util';
 import { FormsModule } from '@angular/forms';
+import { AppFilterAutocompleteOpenDirective } from '../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 
 @Component({
   selector: 'app-inventory-batch-management',
   imports: [TranslatePipe, FormsModule, AppDateInputComponent,
     AppPaginationNavComponent,
+  
+    AppFilterAutocompleteOpenDirective,
   ],
   templateUrl: './inventory-batch-management.component.html',
   styleUrl: './inventory-batch-management.component.scss',

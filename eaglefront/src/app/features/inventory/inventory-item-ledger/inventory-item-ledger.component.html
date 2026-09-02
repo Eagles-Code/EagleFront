@@ -28,7 +28,7 @@
               class="app-filter-control"
               [value]="draftProductSearch()"
               (input)="onDraftProductSearchInput($any($event.target).value)"
-              (focus)="productPickerOpen.set(true)"
+              [appFilterAutocompleteOpen]="productPickerOpen"
               [attr.placeholder]="'inventoryItemLedger.filterProductPlaceholder' | translate"
               autocomplete="off"
             />
@@ -63,7 +63,7 @@
             [value]="draftWarehouseId()"
             (change)="onDraftWarehouseChange($any($event.target).value)"
           >
-            <option value="">{{ 'inventoryItemLedger.filterWarehousePlaceholder' | translate }}</option>
+            <option value="">{{ hasViewAllWarehousesPermission() ? ('inventoryItemLedger.filterWarehouseAll' | translate) : ('inventoryItemLedger.filterWarehousePlaceholder' | translate) }}</option>
             @for (w of warehouseOptions(); track w.publicId) {
               <option [value]="w.publicId">{{ warehouseOptionLabel(w) }}</option>
             }
@@ -107,6 +107,11 @@
               <p class="iil-item-card__warehouse">
                 <span class="material-symbols-outlined" translate="no">warehouse</span>
                 {{ warehouseOptionLabel(wh) }}
+              </p>
+            } @else if (allWarehousesMode()) {
+              <p class="iil-item-card__warehouse">
+                <span class="material-symbols-outlined" translate="no">warehouse</span>
+                {{ 'inventoryItemLedger.allWarehousesLabel' | translate }}
               </p>
             }
           </div>
@@ -162,9 +167,12 @@
         <h2 class="iil-table-card__title">{{ 'inventoryItemLedger.tableTitle' | translate }}</h2>
       </div>
       <div class="iil-table-scroll">
-        <table class="iil-table">
+        <table class="iil-table" [class.iil-table--all-warehouses]="allWarehousesMode()">
           <colgroup>
             <col class="iil-col iil-col--date" />
+            @if (allWarehousesMode()) {
+              <col class="iil-col iil-col--warehouse" />
+            }
             <col class="iil-col iil-col--type" />
             <col class="iil-col iil-col--ref" />
             <col class="iil-col iil-col--qty" />
@@ -174,6 +182,9 @@
           <thead>
             <tr>
               <th scope="col" class="iil-table__text">{{ 'inventoryItemLedger.colDate' | translate }}</th>
+              @if (allWarehousesMode()) {
+                <th scope="col" class="iil-table__text">{{ 'inventoryItemLedger.colWarehouse' | translate }}</th>
+              }
               <th scope="col" class="iil-table__text">{{ 'inventoryItemLedger.colType' | translate }}</th>
               <th scope="col" class="iil-table__text">{{ 'inventoryItemLedger.colReference' | translate }}</th>
               <th scope="col" class="iil-table__num">{{ 'inventoryItemLedger.colIncoming' | translate }}</th>
@@ -182,20 +193,20 @@
             </tr>
           </thead>
           <tbody>
-            @if (!appliedProductId() || !appliedWarehouseId()) {
+            @if (!appliedProductId() || (!appliedWarehouseId() && !allWarehousesMode())) {
               <tr>
-                <td colspan="6" class="iil-table__empty">{{ 'inventoryItemLedger.selectFiltersHint' | translate }}</td>
+                <td [attr.colspan]="allWarehousesMode() ? 7 : 6" class="iil-table__empty">{{ 'inventoryItemLedger.selectFiltersHint' | translate }}</td>
               </tr>
             } @else if (loading()) {
               <tr>
-                <td colspan="6" class="iil-table__empty">{{ 'inventoryItemLedger.loading' | translate }}</td>
+                <td [attr.colspan]="allWarehousesMode() ? 7 : 6" class="iil-table__empty">{{ 'inventoryItemLedger.loading' | translate }}</td>
               </tr>
             } @else if (ledgerRows().length === 0) {
               <tr>
-                <td colspan="6" class="iil-table__empty">{{ 'inventoryItemLedger.empty' | translate }}</td>
+                <td [attr.colspan]="allWarehousesMode() ? 7 : 6" class="iil-table__empty">{{ 'inventoryItemLedger.empty' | translate }}</td>
               </tr>
             } @else {
-              @if (pageSlice().idx === 0) {
+              @if (pageSlice().idx === 0 && !allWarehousesMode()) {
                 <tr class="iil-table__opening-row">
                   <td class="iil-table__text"></td>
                   <td class="iil-table__text">
@@ -210,14 +221,24 @@
                 </tr>
               }
               @for (row of pageSlice().slice; track rowTrackKey(row)) {
+                @if (row.isWarehouseSectionHeader) {
+                  <tr class="iil-table__warehouse-row">
+                    <td class="iil-table__text" [attr.colspan]="allWarehousesMode() ? 7 : 6">
+                      <strong>{{ row.warehouseSectionLabel }}</strong>
+                    </td>
+                  </tr>
+                } @else {
                 <tr>
                   <td class="iil-table__text iil-table__nowrap">{{ formatDate(row.movementDate) }}</td>
+                  @if (allWarehousesMode()) {
+                    <td class="iil-table__text">{{ warehouseRowLabel(row) }}</td>
+                  }
                   <td class="iil-table__text">
                     <span class="iil-badge iil-badge--{{ badgeTone(row.movementType) }}">
                       {{ movementTypeLabel(row.movementType) }}
                     </span>
                   </td>
-                  <td class="iil-table__text iil-table__ellipsis" [attr.title]="referenceLabel(row)">
+                  <td class="iil-table__text iil-table__ref iil-table__ellipsis" [attr.title]="referenceLabel(row)">
                     @if (referenceRoute(row); as route) {
                       <a class="iil-link" [routerLink]="route">{{ referenceLabel(row) }}</a>
                     } @else {
@@ -232,13 +253,14 @@
                   </td>
                   <td class="iil-table__num iil-table__balance">{{ formatQty(row.runningBalance) }}</td>
                 </tr>
+                }
               }
             }
           </tbody>
           @if (showLedgerSummary()) {
             <tfoot class="iil-table__foot">
               <tr class="rep-table__foot">
-                <td class="iil-table__text" colspan="3">
+                <td class="iil-table__text" [attr.colspan]="allWarehousesMode() ? 4 : 3">
                   <strong>{{ 'inventoryItemLedger.tableTotalsLabel' | translate }}</strong>
                 </td>
                 <td class="iil-table__num iil-table__in">

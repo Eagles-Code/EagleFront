@@ -228,7 +228,7 @@
               type="search"
               [value]="productSearch()"
               (input)="onProductSearchInput($any($event.target).value)"
-              (blur)="onProductSearchBlur()"
+              [appFilterAutocompleteOpen]="productPickerOpen"
               [placeholder]="'maintenanceWorkOrderDetail.productSearchPlaceholder' | translate"
               autocomplete="off"
             />

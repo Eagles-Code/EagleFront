@@ -196,7 +196,7 @@
                       class="itf-select-standalone"
                       [value]="supplierSearch()"
                       (input)="onSupplierSearchInput($any($event.target).value)"
-                      (focus)="supplierPickerOpen.set(true)"
+                      [appFilterAutocompleteOpen]="supplierPickerOpen"
                       [attr.placeholder]="'purchaseInvoiceForm.supplierPlaceholder' | translate"
                       autocomplete="off"
                     />
@@ -397,8 +397,7 @@
                   type="search"
                   [value]="productSearch()"
                   (input)="onProductSearchInput($any($event.target).value)"
-                  (focus)="productPickerOpen.set(true)"
-                  (blur)="onProductSearchBlur()"
+                  [appFilterAutocompleteOpen]="productPickerOpen"
                   [disabled]="!canPickProducts()"
                   [attr.placeholder]="'purchaseInvoiceForm.productSearchPlaceholder' | translate"
                   autocomplete="off"

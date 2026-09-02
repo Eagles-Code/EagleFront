@@ -69,6 +69,7 @@ import { normalizeGuidString } from '../../../../core/organizations/organization
 import { ReportCurrencyService } from '../../../accounting-reports/report-currency.service';
 import { userDefaultCurrencyCode } from '../../../accounting-reports/report-currency.util';
 import { buildPurchaseRequestPrintDocument } from '../purchase-request-print.util';
+import { AppFilterAutocompleteOpenDirective } from '../../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import {
   calcDocumentTotals,
   calcLineAmounts,
@@ -114,6 +115,8 @@ function newLocalLineId(): string {
     CurrencyAmountPipe,
   
     DecimalFormatPipe,
+  
+    AppFilterAutocompleteOpenDirective,
   ],
   templateUrl: './add-edit-purchase-request.component.html',
   styleUrls: [

@@ -46,7 +46,9 @@
 }
 
 .imm-filters {
-  // shared: styles/features/_inventory-filter-panel.scss
+  position: relative;
+  z-index: 3;
+  overflow: visible;
 }
 
 .imm-filters__grid {

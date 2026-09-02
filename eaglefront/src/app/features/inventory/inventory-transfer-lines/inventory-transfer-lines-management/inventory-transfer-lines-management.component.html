@@ -53,7 +53,7 @@
               class="app-filter-control"
               [value]="draftProductSearch()"
               (input)="onDraftProductSearchInput($any($event.target).value)"
-              (focus)="productPickerOpen.set(true)"
+              [appFilterAutocompleteOpen]="productPickerOpen"
               [attr.placeholder]="'inventoryTransferLinesManagement.filterProduct' | translate"
               autocomplete="off"
             />

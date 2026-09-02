@@ -102,7 +102,7 @@
                 [value]="customerSearch()"
                 [placeholder]="'salesPos.customerSearch' | translate"
                 (input)="onCustomerSearch($any($event.target).value)"
-                (focus)="customerPickerOpen.set(true)"
+                [appFilterAutocompleteOpen]="customerPickerOpen"
                 autocomplete="off"
               />
               @if (customerPickerOpen() && customerOptions().length) {

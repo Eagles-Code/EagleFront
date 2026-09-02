@@ -33,6 +33,8 @@ export {
   revealInvalidControls,
 } from './reveal-form-validation.util';
 export { AppDateInputComponent } from './inputs/app-date-input.component';
+export { AppFilterAutocompleteOpenDirective } from './inputs/app-filter-autocomplete-open.directive';
+export { scheduleCloseFilterAutocomplete } from './inputs/filter-autocomplete.util';
 export { AppDecimalInputComponent } from './inputs/app-decimal-input.component';
 export { AppPhoneInputComponent } from './inputs/app-phone-input.component';
 export {

@@ -42,6 +42,7 @@ import { dateRangeToUtc, normalizeFilterDateRange } from '../../../../core/ui/ma
 import { AppDateInputComponent } from '../../../../core/forms/inputs/app-date-input.component';
 import type { SalesReturnsSummaryQuery } from '../../../../core/sales/sales-return.model';
 import { buildSalesReturnPrintDocument } from '../sales-return-print.util';
+import { AppFilterAutocompleteOpenDirective } from '../../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import {
   SALES_RETURN_STATUS_FILTERS,
   canDeleteSalesReturn,
@@ -70,6 +71,8 @@ const CUSTOMER_SEARCH_DEBOUNCE_MS = 300;
     CurrencyAmountPipe,
   
     CurrencyAmountOnlyPipe,
+  
+    AppFilterAutocompleteOpenDirective,
   ],
   templateUrl: './sales-return-management.component.html',
   styleUrls: [

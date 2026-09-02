@@ -113,7 +113,7 @@
                 class="app-filter-control"
                 [value]="draftSupplierSearch()"
                 (input)="onSupplierSearchInput($any($event.target).value)"
-                (focus)="supplierPickerOpen.set(true)"
+                [appFilterAutocompleteOpen]="supplierPickerOpen"
                 [attr.placeholder]="'purchaseReturnManagement.supplierPlaceholder' | translate"
                 autocomplete="off"
               />

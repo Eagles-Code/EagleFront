@@ -22,7 +22,7 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import type { InventoryBalanceListItemDto } from '../../../core/inventory/inventory-balance.model';
 import { InventoryItemLedgerService } from '../../../core/inventory/inventory-item-ledger.service';
 import type { InventoryLedgerRow } from '../../../core/inventory/inventory-movement.model';
-import { authHasInventoryMovementViewPermission } from '../../../core/inventory/inventory-movement-permissions';
+import { authHasInventoryMovementViewPermission, authHasInventoryMovementViewAllWarehousesPermission } from '../../../core/inventory/inventory-movement-permissions';
 import { mapListRowsToDocument } from '../../../core/print-export/mappers/list-rows.mapper';
 import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
@@ -48,6 +48,7 @@ import { ProductsService } from '../../../core/products/products.service';
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 import { ReportCurrencyService } from '../../accounting-reports/report-currency.service';
 import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
+import { AppFilterAutocompleteOpenDirective } from '../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import { normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
 
 const PRODUCT_SEARCH_DEBOUNCE_MS = 300;
@@ -59,6 +60,8 @@ const PRODUCT_SEARCH_DEBOUNCE_MS = 300;
     TranslatePipe, RouterLink, PrintExportToolbarComponent,
     AppPaginationNavComponent,
     AppDateInputComponent,
+  
+    AppFilterAutocompleteOpenDirective,
   ],
   templateUrl: './inventory-item-ledger.component.html',
   styleUrls: ['../../accounting-reports/rep-shared.scss', './inventory-item-ledger.component.scss'],
@@ -111,6 +114,7 @@ export class InventoryItemLedgerComponent extends BaseReportComponent {
     closing: 0,
   });
   protected readonly postedOpeningBalanceQty = signal(0);
+  protected readonly allWarehousesMode = signal(false);
 
   /** Opening balance shown in the item card: posted OB qty or period opening when filtered. */
   protected readonly cardOpeningBalance = computed(() => {
@@ -197,7 +201,7 @@ export class InventoryItemLedgerComponent extends BaseReportComponent {
     () =>
       this.hasLoaded() &&
       Boolean(this.appliedProductId().trim()) &&
-      Boolean(this.appliedWarehouseId().trim()),
+      (Boolean(this.appliedWarehouseId().trim()) || this.allWarehousesMode()),
   );
 
   protected readonly selectedWarehouse = computed(() => {
@@ -246,15 +250,17 @@ export class InventoryItemLedgerComponent extends BaseReportComponent {
           }
           const wh = this.appliedWarehouseId().trim();
           const prod = this.appliedProductId().trim();
-          if (!wh || !prod) {
+          const allWarehouses = !wh && this.hasViewAllWarehousesPermission();
+          if (!prod || (!wh && !allWarehouses)) {
             this.ledgerRows.set([]);
             this.balance.set(null);
+            this.allWarehousesMode.set(false);
             return EMPTY;
           }
           this.loading.set(true);
           return this.ledgerApi
             .load({
-              warehousePublicId: wh,
+              warehousePublicId: wh || null,
               productPublicId: prod,
               fromUtc: this.toUtcStart(this.appliedFromDate()),
               toUtc: this.toUtcEnd(this.appliedToDate()),
@@ -269,6 +275,7 @@ export class InventoryItemLedgerComponent extends BaseReportComponent {
           this.ledgerRows.set(result.rows);
           this.totals.set(result.totals);
           this.postedOpeningBalanceQty.set(result.postedOpeningBalanceQty);
+          this.allWarehousesMode.set(result.allWarehouses);
           this.hasLoaded.set(true);
           this.pageIndex.set(0);
         },
@@ -276,6 +283,7 @@ export class InventoryItemLedgerComponent extends BaseReportComponent {
           this.ledgerRows.set([]);
           this.balance.set(null);
           this.postedOpeningBalanceQty.set(0);
+          this.allWarehousesMode.set(false);
           this.error.set(this.resolveError(err));
         },
       });
@@ -307,6 +315,10 @@ export class InventoryItemLedgerComponent extends BaseReportComponent {
 
   protected hasViewPermission(): boolean {
     return authHasInventoryMovementViewPermission(this.auth);
+  }
+
+  protected hasViewAllWarehousesPermission(): boolean {
+    return authHasInventoryMovementViewAllWarehousesPermission(this.auth);
   }
 
   protected movementTypeLabel(type: number): string {
@@ -378,7 +390,7 @@ const prod = this.draftProductId().trim();
       this.error.set(this.i18n.translate('inventoryItemLedger.errorProductRequired'));
       return;
     }
-    if (!wh) {
+    if (!wh && !this.hasViewAllWarehousesPermission()) {
       this.error.set(this.i18n.translate('inventoryItemLedger.errorWarehouseRequired'));
       return;
     }
@@ -446,6 +458,11 @@ const prod = this.draftProductId().trim();
       filters.push({
         label: this.i18n.translate('inventoryItemLedger.filterWarehouseLabel'),
         value: this.warehouseOptionLabel(warehouse),
+      });
+    } else if (this.allWarehousesMode()) {
+      filters.push({
+        label: this.i18n.translate('inventoryItemLedger.filterWarehouseLabel'),
+        value: this.i18n.translate('inventoryItemLedger.allWarehousesLabel'),
       });
     }
     if (this.appliedFromDate()) {
@@ -550,7 +567,20 @@ const prod = this.draftProductId().trim();
     return d.toLocaleDateString(locale, { year: 'numeric', month: '2-digit', day: '2-digit' });
   }
 
+  protected warehouseRowLabel(row: InventoryLedgerRow): string {
+    const wh = this.warehouses().find(
+      (w) => normalizeGuidString(w.publicId) === normalizeGuidString(row.warehousePublicId),
+    );
+    if (wh) {
+      return this.warehouseOptionLabel(wh);
+    }
+    return row.warehouseCode || '—';
+  }
+
   protected rowTrackKey(row: InventoryLedgerRow): string {
+    if (row.isWarehouseSectionHeader) {
+      return `wh-${row.warehousePublicId}-${row.warehouseSectionLabel ?? ''}`;
+    }
     return row.publicId;
   }
 
@@ -607,7 +637,7 @@ const prod = this.draftProductId().trim();
       this.draftToDate.set(to);
       this.appliedToDate.set(to);
     }
-    if (prod && wh) {
+    if (prod && (wh || this.hasViewAllWarehousesPermission())) {
       this.requestLoad();
     }
   }

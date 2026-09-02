@@ -69,8 +69,7 @@
               class="app-filter-control"
               [value]="draftProductSearch()"
               (input)="onDraftProductSearchInput($any($event.target).value)"
-              (focus)="productPickerOpen.set(true)"
-              (blur)="closeProductPicker()"
+              [appFilterAutocompleteOpen]="productPickerOpen"
               [attr.placeholder]="'maintenanceInventoryHistory.filterProductPlaceholder' | translate"
               autocomplete="off"
             />

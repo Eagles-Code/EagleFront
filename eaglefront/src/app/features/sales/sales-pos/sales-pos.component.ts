@@ -95,6 +95,7 @@ import {
 } from './sales-pos.util';
 import type { PosLinePayload } from '../../../core/sales/sales-pos.model';
 import { resolveDefaultTaxRate } from '../sales-invoices/sales-invoice.util';
+import { AppFilterAutocompleteOpenDirective } from '../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import type { SalesQuotationDefaultTaxRate } from '../sales-quotations/sales-quotation.util';
 
 interface PosCartLine {
@@ -142,6 +143,8 @@ interface PendingAddContext {
     SalesLineTrackingModalComponent,
   
     CurrencyAmountPipe,
+  
+    AppFilterAutocompleteOpenDirective,
   ],
   templateUrl: './sales-pos.component.html',
   styleUrls: ['../../accounting-reports/rep-shared.scss', './sales-pos.component.scss'],

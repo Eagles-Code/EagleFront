@@ -51,6 +51,7 @@ import { ProductsService } from '../../../core/products/products.service';
 import { PartnersService } from '../../../core/partners/partners.service';
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 import { resolveMaintenanceWorkOrderError } from '../work-orders/work-order-error.util';
+import { AppFilterAutocompleteOpenDirective } from '../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import { formatWorkOrderDate } from '../work-orders/work-order.util';
 
 const CUSTOMER_SEARCH_DEBOUNCE_MS = 300;
@@ -59,7 +60,9 @@ const SERIAL_VERIFY_DEBOUNCE_MS = 400;
 
 @Component({
   selector: 'app-work-order-create',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, FormFieldFooterComponent, SerialVerifyPanelComponent],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, FormFieldFooterComponent, SerialVerifyPanelComponent,
+    AppFilterAutocompleteOpenDirective,
+  ],
   templateUrl: './work-order-create.component.html',
   styleUrl: './work-order-create.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

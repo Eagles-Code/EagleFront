@@ -130,6 +130,7 @@ import {
   roundMoney,
   type PurchaseOrderDefaultTaxRate,
 } from '../purchase-invoice.util';
+import { AppFilterAutocompleteOpenDirective } from '../../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import { expandPurchaseOrderLineToDraftRows } from '../purchase-invoice-po.util';
 
 const PRODUCT_SEARCH_DEBOUNCE_MS = 300;
@@ -185,6 +186,8 @@ function newLocalLineId(): string {
     DocumentAttachmentsSectionComponent,
   
     CurrencyAmountPipe,
+  
+    AppFilterAutocompleteOpenDirective,
   ],
   templateUrl: './add-edit-purchase-invoice.component.html',
   styleUrls: [

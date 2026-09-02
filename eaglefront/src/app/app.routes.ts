@@ -1238,6 +1238,13 @@ export const routes: Routes = [
           ).then((m) => m.InventoryTransferLinesManagementComponent),
       },
       {
+        path: 'inventory/pending-transfer-receipt',
+        loadComponent: () =>
+          import(
+            './features/inventory/pending-transfer-receipt-report/pending-transfer-receipt-report.component'
+          ).then((m) => m.PendingTransferReceiptReportComponent),
+      },
+      {
         path: 'inventory/transfers/new',
         loadComponent: () =>
           import(

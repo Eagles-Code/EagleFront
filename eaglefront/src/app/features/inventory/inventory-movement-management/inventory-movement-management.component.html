@@ -9,6 +9,9 @@
     </header>
     @if (warnManyProducts()) {
     }
+    @if (allWarehousesMode()) {
+      <p class="imm-partial-kpi-hint">{{ 'inventoryMovementManagement.kpiPartialPageHint' | translate }}</p>
+    }
 
     <div class="surface-card imm-filters">
       <div class="imm-filters__grid">
@@ -20,7 +23,7 @@
             (change)="onDraftWarehouseChange($any($event.target).value)"
             [attr.aria-label]="'inventoryMovementManagement.filterWarehouseLabel' | translate"
           >
-            <option value="">{{ 'inventoryMovementManagement.filterWarehousePlaceholder' | translate }}</option>
+            <option value="">{{ hasViewAllWarehousesPermission() ? ('inventoryMovementManagement.filterWarehouseAll' | translate) : ('inventoryMovementManagement.filterWarehousePlaceholder' | translate) }}</option>
             @for (w of warehouses(); track w.publicId) {
               <option [value]="w.publicId">{{ warehouseOptionLabel(w) }}</option>
             }
@@ -36,7 +39,7 @@
               class="app-filter-control"
               [value]="draftProductSearch()"
               (input)="onDraftProductSearchInput($any($event.target).value)"
-              (focus)="productPickerOpen.set(true)"
+              [appFilterAutocompleteOpen]="productPickerOpen"
               [attr.placeholder]="'inventoryMovementManagement.filterProductPlaceholder' | translate"
               autocomplete="off"
             />
@@ -50,18 +53,18 @@
                 <span class="material-symbols-outlined" translate="no">close</span>
               </button>
             }
+            @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
+              <ul class="imm-suggestions" role="listbox">
+                @for (p of filteredProductSuggestions(); track p.publicId) {
+                  <li role="option">
+                    <button type="button" class="imm-suggestions__item" (mousedown)="$event.preventDefault(); selectProduct(p)">
+                      {{ productOptionLabel(p) }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
           </div>
-          @if (productPickerOpen() && filteredProductSuggestions().length > 0) {
-            <ul class="imm-suggestions" role="listbox">
-              @for (p of filteredProductSuggestions(); track p.publicId) {
-                <li role="option">
-                  <button type="button" class="imm-suggestions__item" (mousedown)="selectProduct(p)">
-                    {{ productOptionLabel(p) }}
-                  </button>
-                </li>
-              }
-            </ul>
-          }
         </label>
 
         <label class="imm-field">
@@ -153,10 +156,10 @@
             </tr>
           </thead>
           <tbody>
-            @if (!loading() && !appliedWarehouseId()) {
+            @if (!loading() && !appliedWarehouseId() && !allWarehousesMode()) {
               <tr>
                 <td colspan="7" class="imm-table__empty">
-                  {{ 'inventoryMovementManagement.selectWarehouseHint' | translate }}
+                  {{ 'inventoryMovementManagement.selectWarehouseOrAllHint' | translate }}
                 </td>
               </tr>
             } @else if (!loading() && pageSlice().slice.length === 0) {

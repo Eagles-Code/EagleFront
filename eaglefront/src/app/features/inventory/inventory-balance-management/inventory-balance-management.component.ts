@@ -30,6 +30,7 @@ import { normalizeGuidString } from '../../../core/organizations/organization-dt
 import { CATALOG_PRODUCT_PERMISSIONS } from '../../../core/products/catalog-product-permissions';
 import { ProductsService } from '../../../core/products/products.service';
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
+import { AppFilterAutocompleteOpenDirective } from '../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import { ReportCurrencyService } from '../../accounting-reports/report-currency.service';
 
 const STATS_PAGE_SIZE = 100;
@@ -38,6 +39,8 @@ const STATS_PAGE_SIZE = 100;
   selector: 'app-inventory-balance-management',
   imports: [TranslatePipe,
     AppPaginationNavComponent,
+  
+    AppFilterAutocompleteOpenDirective,
   ],
   templateUrl: './inventory-balance-management.component.html',
   styleUrl: './inventory-balance-management.component.scss',

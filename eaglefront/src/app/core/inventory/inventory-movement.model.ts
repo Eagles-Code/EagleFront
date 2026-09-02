@@ -45,8 +45,8 @@ export interface InventoryMovementListItemDto {
 export interface InventoryMovementsListQuery {
   pageNumber: number;
   pageSize: number;
-  warehousePublicId: string;
-  productPublicId: string;
+  warehousePublicId?: string | null;
+  productPublicId?: string | null;
   fromUtc?: string | null;
   toUtc?: string | null;
   descending?: boolean;
@@ -58,6 +58,9 @@ export interface InventoryLedgerRow extends InventoryMovementListItemDto {
   outgoingQty: number;
   runningBalance: number;
   referenceLabel: string;
+  /** Section header row when viewing all warehouses. */
+  isWarehouseSectionHeader?: boolean;
+  warehouseSectionLabel?: string;
 }
 
 export interface InventoryLedgerTotals {

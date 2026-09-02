@@ -15,7 +15,7 @@ import { ChangeDetectionStrategy,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, Subject, forkJoin, of } from 'rxjs';
-import { catchError, finalize, switchMap } from 'rxjs/operators';
+import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -25,7 +25,8 @@ import {
 } from '../../../core/inventory/inventory-movements-aggregator';
 import type { InventoryMovementDisplayRow } from '../../../core/inventory/inventory-movement.model';
 import type { InventoryMovementListItemDto } from '../../../core/inventory/inventory-movement.model';
-import { authHasInventoryMovementViewPermission } from '../../../core/inventory/inventory-movement-permissions';
+import { authHasInventoryMovementViewPermission, authHasInventoryMovementViewAllWarehousesPermission } from '../../../core/inventory/inventory-movement-permissions';
+import { InventoryMovementsService } from '../../../core/inventory/inventory-movements.service';
 import { mapListRowsToDocument } from '../../../core/print-export/mappers/list-rows.mapper';
 import { PrintExportToolbarComponent } from '../../../core/print-export/components/print-export-toolbar/print-export-toolbar.component';
 import type { PrintDocumentRequest } from '../../../core/print-export/models/print-document.model';
@@ -47,12 +48,22 @@ import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 import { ReportCurrencyService } from '../../accounting-reports/report-currency.service';
 import { CurrencyFormatService } from '../../../core/currency/currency-format.service';
 import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
+import { AppFilterAutocompleteOpenDirective } from '../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import { normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
 
 interface ChartDayBucket {
   label: string;
   incoming: number;
   outgoing: number;
+}
+
+interface LoadMovementsPageResult {
+  items: InventoryMovementListItemDto[];
+  productCount: number;
+  tooManyProducts: boolean;
+  serverPaged: boolean;
+  totalCount?: number;
+  totalPages?: number;
 }
 
 @Component({
@@ -62,6 +73,8 @@ interface ChartDayBucket {
     TranslatePipe, RouterLink, PrintExportToolbarComponent,
     AppPaginationNavComponent,
     AppDateInputComponent,
+  
+    AppFilterAutocompleteOpenDirective,
   ],
   templateUrl: './inventory-movement-management.component.html',
   styleUrl: './inventory-movement-management.component.scss',
@@ -72,6 +85,7 @@ export class InventoryMovementManagementComponent extends BaseReportComponent {
   protected readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   private readonly aggregator = inject(InventoryMovementsAggregator);
+  private readonly movementsApi = inject(InventoryMovementsService);
   private readonly warehousesApi = inject(WarehousesService);
   private readonly productsApi = inject(ProductsService);
   private readonly destroyRef = inject(DestroyRef);
@@ -107,6 +121,12 @@ export class InventoryMovementManagementComponent extends BaseReportComponent {
   protected readonly warnManyProducts = signal(false);
   protected readonly productCountLoaded = signal(0);
   protected readonly mergedRows = signal<InventoryMovementListItemDto[]>([]);
+  protected readonly serverTotalCount = signal(0);
+  protected readonly serverTotalPages = signal(0);
+
+  protected readonly allWarehousesMode = computed(
+    () => !this.appliedWarehouseId().trim() && this.hasViewAllWarehousesPermission(),
+  );
 
   protected readonly warehouses = signal<WarehouseLookupItem[]>([]);
   protected readonly products = signal<ProductLookupItem[]>([]);
@@ -162,10 +182,15 @@ export class InventoryMovementManagementComponent extends BaseReportComponent {
     });
   });
 
-  protected readonly totalCount = computed(() => this.mergedRows().length);
+  protected readonly totalCount = computed(() =>
+    this.allWarehousesMode() ? this.serverTotalCount() : this.mergedRows().length,
+  );
 
   protected readonly totalPages = computed(() => {
-    const n = this.totalCount();
+    if (this.allWarehousesMode()) {
+      return this.serverTotalPages();
+    }
+    const n = this.mergedRows().length;
     return n > 0 ? Math.ceil(n / this.pageSize) : 0;
   });
 
@@ -173,6 +198,15 @@ export class InventoryMovementManagementComponent extends BaseReportComponent {
     const all = this.displayRows();
     const idx = this.pageIndex();
     const ps = this.pageSize;
+    if (this.allWarehousesMode()) {
+      const total = this.serverTotalCount();
+      if (total === 0) {
+        return { from: 0, to: 0, idx, slice: [] as InventoryMovementDisplayRow[] };
+      }
+      const from = idx * ps + 1;
+      const to = Math.min(total, from + all.length - 1);
+      return { from, to, idx, slice: all };
+    }
     const total = all.length;
     if (total === 0) {
       return { from: 0, to: 0, idx, slice: [] as InventoryMovementDisplayRow[] };
@@ -257,13 +291,40 @@ export class InventoryMovementManagementComponent extends BaseReportComponent {
             return EMPTY;
           }
           const wh = this.appliedWarehouseId().trim();
-          if (!wh) {
+          const allWarehouses = !wh && this.hasViewAllWarehousesPermission();
+          if (!wh && !allWarehouses) {
             this.mergedRows.set([]);
             this.warnManyProducts.set(false);
             this.productCountLoaded.set(0);
+            this.serverTotalCount.set(0);
+            this.serverTotalPages.set(0);
             return EMPTY;
           }
           this.loading.set(true);
+          if (allWarehouses) {
+            return this.movementsApi
+              .listPaged({
+                pageNumber: this.pageIndex() + 1,
+                pageSize: this.pageSize,
+                productPublicId: this.appliedProductId() || null,
+                fromUtc: this.toUtcStart(this.appliedFromDate()),
+                toUtc: this.toUtcEnd(this.appliedToDate()),
+                descending: true,
+              })
+              .pipe(
+                map(
+                  (page): LoadMovementsPageResult => ({
+                    items: page.items ?? [],
+                    productCount: 0,
+                    tooManyProducts: false,
+                    serverPaged: true,
+                    totalCount: page.totalCount ?? 0,
+                    totalPages: page.totalPages ?? 0,
+                  }),
+                ),
+                finalize(() => this.loading.set(false)),
+              );
+          }
           return this.aggregator
             .loadMovements({
               warehousePublicId: wh,
@@ -271,16 +332,31 @@ export class InventoryMovementManagementComponent extends BaseReportComponent {
               fromUtc: this.toUtcStart(this.appliedFromDate()),
               toUtc: this.toUtcEnd(this.appliedToDate()),
             })
-            .pipe(finalize(() => this.loading.set(false)));
+            .pipe(
+              map(
+                (result): LoadMovementsPageResult => ({
+                  ...result,
+                  serverPaged: false,
+                }),
+              ),
+              finalize(() => this.loading.set(false)),
+            );
         }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (result) => {
+        next: (result: LoadMovementsPageResult) => {
           this.mergedRows.set(result.items);
           this.productCountLoaded.set(result.productCount);
           this.warnManyProducts.set(result.tooManyProducts);
-          this.pageIndex.set(0);
+          if (result.serverPaged) {
+            this.serverTotalCount.set(result.totalCount ?? 0);
+            this.serverTotalPages.set(result.totalPages ?? 0);
+          } else {
+            this.serverTotalCount.set(0);
+            this.serverTotalPages.set(0);
+            this.pageIndex.set(0);
+          }
         },
         error: (err: unknown) => {
           this.mergedRows.set([]);
@@ -296,6 +372,10 @@ export class InventoryMovementManagementComponent extends BaseReportComponent {
 
   protected hasViewPermission(): boolean {
     return authHasInventoryMovementViewPermission(this.auth);
+  }
+
+  protected hasViewAllWarehousesPermission(): boolean {
+    return authHasInventoryMovementViewAllWarehousesPermission(this.auth);
   }
 
   protected movementTypeLabel(type: number): string {
@@ -354,7 +434,7 @@ export class InventoryMovementManagementComponent extends BaseReportComponent {
     const normalized = normalizeFilterDateRange(this.draftFromDate(), this.draftToDate());
     this.draftFromDate.set(normalized.from);
     this.draftToDate.set(normalized.to);
-    if (!this.draftWarehouseId().trim()) {
+    if (!this.draftWarehouseId().trim() && !this.hasViewAllWarehousesPermission()) {
       this.error.set(this.i18n.translate('inventoryMovementManagement.errorWarehouseRequired'));
       return;
     }
@@ -368,7 +448,11 @@ export class InventoryMovementManagementComponent extends BaseReportComponent {
 
   protected goPage(p: number): void {
     const max = Math.max(0, this.totalPages() - 1);
-    this.pageIndex.set(Math.max(0, Math.min(max, p)));
+    const next = Math.max(0, Math.min(max, p));
+    this.pageIndex.set(next);
+    if (this.allWarehousesMode()) {
+      this.requestLoad();
+    }
   }
 
   protected printTable(): void {

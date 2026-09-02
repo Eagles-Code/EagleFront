@@ -32,6 +32,7 @@ import {
 import { ProductsService } from '../../../core/products/products.service';
 import type { WarehouseLookupItem } from '../../../core/models/warehouse.model';
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
+import { AppFilterAutocompleteOpenDirective } from '../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import { resolveStockRequestError } from './stock-request-error.util';
 
 const PRODUCT_SEARCH_DEBOUNCE_MS = 300;
@@ -51,6 +52,8 @@ interface DraftLine {
   selector: 'app-stock-request-create',
   imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, FormFieldFooterComponent,
     AppDateInputComponent,
+  
+    AppFilterAutocompleteOpenDirective,
   ],
   templateUrl: './stock-request-create.component.html',
   styleUrls: [

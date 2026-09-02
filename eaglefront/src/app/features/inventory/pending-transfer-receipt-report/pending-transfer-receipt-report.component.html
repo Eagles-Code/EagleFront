@@ -1,0 +1,82 @@
+<div class="ptr-page">
+  @if (hasViewPermission()) {
+    <header class="ptr-masthead">
+      <div class="ptr-masthead__intro">
+        <h1 class="ptr-title">{{ 'pendingTransferReceiptReport.pageTitle' | translate }}</h1>
+        <p class="ptr-subtitle">{{ 'pendingTransferReceiptReport.pageDescription' | translate }}</p>
+      </div>
+      <div class="ptr-masthead__actions">
+        <app-print-export-toolbar
+          resourceCode="inventory.in-transit"
+          [disabled]="allRows().length === 0"
+          (printClick)="printList()"
+          (exportPdfClick)="exportPdf()"
+          (exportExcelClick)="exportExcel()"
+          (exportCsvClick)="exportCsv()"
+        />
+      </div>
+    </header>
+
+    <section class="ptr-table-panel">
+      <div class="ptr-table-toolbar">
+        <div class="app-filter-bar">
+          <span class="app-filter-bar__label">{{ 'pendingTransferReceiptReport.filterBy' | translate }}</span>
+          <select
+            class="app-filter-control"
+            [value]="draftWarehouseId()"
+            (change)="draftWarehouseId.set($any($event.target).value)"
+          >
+            <option value="">{{ 'pendingTransferReceiptReport.allWarehouses' | translate }}</option>
+            @for (w of warehouses(); track w.publicId) {
+              <option [value]="w.publicId">{{ warehouseLabel(w) }}</option>
+            }
+          </select>
+          <button type="button" class="ptr-btn ptr-btn--primary ptr-btn--compact" (click)="applyFilters()">
+            {{ 'pendingTransferReceiptReport.applyFilters' | translate }}
+          </button>
+        </div>
+      </div>
+
+      @if (loading()) {
+        <p class="ptr-loading">{{ 'pendingTransferReceiptReport.loading' | translate }}</p>
+      } @else if (allRows().length === 0) {
+        <p class="ptr-empty">{{ 'pendingTransferReceiptReport.empty' | translate }}</p>
+      } @else {
+        <div class="ptr-table-scroll">
+          <table class="ptr-table">
+            <thead>
+              <tr>
+                <th>{{ 'pendingTransferReceiptReport.colProduct' | translate }}</th>
+                <th class="ptr-th-num">{{ 'pendingTransferReceiptReport.colPendingQty' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of pageSlice().slice; track row.productPublicId + row.unitPublicId) {
+                <tr>
+                  <td>
+                    <span class="ptr-product">{{ productName(row) }}</span>
+                    <span class="ptr-product-code">{{ row.productCode }}</span>
+                  </td>
+                  <td class="ptr-num">{{ formatQty(row.pendingQty) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="app-pagination app-pagination--in-card">
+          <span class="app-pagination__summary">{{
+            'pendingTransferReceiptReport.pagination'
+              | translate: { from: pageSlice().from, to: pageSlice().to, total: totalCount() }
+          }}</span>
+          <app-pagination-nav
+            [pageIndex]="pageSlice().idx"
+            [totalPages]="totalPages()"
+            [disabled]="loading()"
+            (pageIndexChange)="goPage($event)"
+          />
+        </footer>
+      }
+    </section>
+  }
+</div>

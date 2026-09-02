@@ -38,6 +38,7 @@ import type { ProductLookupItem } from '../../../core/models/product.model';
 import type { WarehouseLookupItem } from '../../../core/models/warehouse.model';
 import { normalizeGuidString } from '../../../core/organizations/organization-dto-normalize';
 import { ProductsService } from '../../../core/products/products.service';
+import { AppFilterAutocompleteOpenDirective } from '../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 
 const STATS_PAGE_SIZE = 200;
@@ -55,6 +56,8 @@ interface StatusDistributionRow {
   selector: 'app-inventory-serial-management',
   imports: [TranslatePipe, RouterLink,
     AppPaginationNavComponent,
+  
+    AppFilterAutocompleteOpenDirective,
   ],
   templateUrl: './inventory-serial-management.component.html',
   styleUrl: './inventory-serial-management.component.scss',

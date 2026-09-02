@@ -74,7 +74,7 @@
                     class="itf-select-standalone"
                     [value]="customerSearch()"
                     (input)="onCustomerSearchInput($any($event.target).value)"
-                    (focus)="customerPickerOpen.set(true)"
+                    [appFilterAutocompleteOpen]="customerPickerOpen"
                     [attr.placeholder]="'salesQuotationForm.customerPlaceholder' | translate"
                     autocomplete="off"
                   />
@@ -181,8 +181,7 @@
                 type="search"
                 [value]="productSearch()"
                 (input)="onProductSearchInput($any($event.target).value)"
-                (focus)="productPickerOpen.set(true)"
-                (blur)="onProductSearchBlur()"
+                [appFilterAutocompleteOpen]="productPickerOpen"
                 [disabled]="!canPickProducts()"
                 [attr.placeholder]="'salesQuotationForm.productSearchPlaceholder' | translate"
                 autocomplete="off"

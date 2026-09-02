@@ -53,6 +53,7 @@ import { PrintExportFacade } from '../../../core/print-export/services/print-exp
 import { resolveMaintenanceWorkOrderError } from '../work-orders/work-order-error.util';
 import { buildMaintenanceWorkOrderPrintDocument } from '../work-orders/work-order-print.util';
 import { WorkOrderLifecyclePanelComponent } from '../work-order-lifecycle-panel/work-order-lifecycle-panel.component';
+import { AppFilterAutocompleteOpenDirective } from '../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import {
   formatWorkOrderDate,
   workOrderCanComplete,
@@ -69,6 +70,8 @@ const MAX_VOUCHER_SIZE_BYTES = 5 * 1024 * 1024;
   selector: 'app-work-order-detail',
   imports: [RouterLink, TranslatePipe, ReactiveFormsModule, DecimalPipe, WorkOrderLifecyclePanelComponent,
     CurrencyAmountPipe,
+  
+    AppFilterAutocompleteOpenDirective,
   ],
   templateUrl: './work-order-detail.component.html',
   styleUrls: ['./work-order-detail.component.scss', '../work-orders/_maintenance-badges.scss'],

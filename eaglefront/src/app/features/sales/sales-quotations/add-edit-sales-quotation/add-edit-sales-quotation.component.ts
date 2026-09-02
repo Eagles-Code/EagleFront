@@ -65,6 +65,7 @@ import { WarehousesService } from '../../../../core/warehouses/warehouses.servic
 import { normalizeGuidString } from '../../../../core/organizations/organization-dto-normalize';
 import { ReportCurrencyService } from '../../../accounting-reports/report-currency.service';
 import { userDefaultCurrencyCode } from '../../../accounting-reports/report-currency.util';
+import { AppFilterAutocompleteOpenDirective } from '../../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import {
   calcDocumentTotals,
   calcSimpleQuotationLineAmounts,
@@ -107,6 +108,8 @@ function newLocalLineId(): string {
   selector: 'app-add-edit-sales-quotation',
   imports: [ReactiveFormsModule, RouterLink, TranslatePipe, DecimalPipe, FormFieldFooterComponent, AppDateInputComponent,
     CurrencyAmountPipe,
+  
+    AppFilterAutocompleteOpenDirective,
   ],
   templateUrl: './add-edit-sales-quotation.component.html',
   styleUrls: [

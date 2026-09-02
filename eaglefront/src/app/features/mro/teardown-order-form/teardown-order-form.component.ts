@@ -52,6 +52,7 @@ import {
 } from '../../../core/products/product-opening-catalog.util';
 import { ProductsService } from '../../../core/products/products.service';
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
+import { AppFilterAutocompleteOpenDirective } from '../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import {
   TEARDOWN_ORDER_REASON_OPTIONS,
   formatTeardownDate,
@@ -78,7 +79,9 @@ interface DraftPartLine {
 
 @Component({
   selector: 'app-teardown-order-form',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, FormFieldFooterComponent],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, FormFieldFooterComponent,
+    AppFilterAutocompleteOpenDirective,
+  ],
   templateUrl: './teardown-order-form.component.html',
   styleUrls: ['./teardown-order-form.component.scss', '../_mro-badges.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

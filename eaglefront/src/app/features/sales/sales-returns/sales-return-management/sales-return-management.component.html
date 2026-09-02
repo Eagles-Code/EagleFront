@@ -113,7 +113,7 @@
                 class="app-filter-control"
                 [value]="draftCustomerSearch()"
                 (input)="onCustomerSearchInput($any($event.target).value)"
-                (focus)="customerPickerOpen.set(true)"
+                [appFilterAutocompleteOpen]="customerPickerOpen"
                 [attr.placeholder]="'salesReturnManagement.customerPlaceholder' | translate"
                 autocomplete="off"
               />

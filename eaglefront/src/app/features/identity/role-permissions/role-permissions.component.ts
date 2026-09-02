@@ -24,6 +24,7 @@ import {
   buildEaglePermissionCode,
   collapseDuplicatePermissionActionSuffix,
   groupCatalogByModule,
+  listMatrixCatalogPermissionCodes,
   orderedModuleKeys,
   resolveLookupPublicIdForApiCode,
   resourceDisplayName,
@@ -235,6 +236,41 @@ export class RolePermissionsComponent {
         d.nameAr.toLowerCase().includes(q) ||
         d.nameEn.toLowerCase().includes(q),
     );
+  }
+
+  protected readonly supplementalPermissions = computed(() => {
+    const matrixCodes = listMatrixCatalogPermissionCodes();
+    const q = this.filterText().trim().toLowerCase();
+    return this.lookup().filter((row) => {
+      const code = row.code.trim().toLowerCase();
+      if (matrixCodes.has(code)) {
+        return false;
+      }
+      if (!q) {
+        return true;
+      }
+      const nameAr = (row.nameAr ?? '').toLowerCase();
+      const nameEn = (row.nameEn ?? '').toLowerCase();
+      return code.includes(q) || nameAr.includes(q) || nameEn.includes(q);
+    });
+  });
+
+  protected supplementalLabel(row: PermissionLookupItemDto): string {
+    return this.i18n.lang() === 'en' ? row.nameEn || row.code : row.nameAr || row.code;
+  }
+
+  protected isSupplementalChecked(row: PermissionLookupItemDto): boolean {
+    return this.selectedIds().has(row.publicId);
+  }
+
+  protected toggleSupplemental(row: PermissionLookupItemDto, checked: boolean): void {
+    const next = new Set(this.selectedIds());
+    if (checked) {
+      next.add(row.publicId);
+    } else {
+      next.delete(row.publicId);
+    }
+    this.selectedIds.set(next);
   }
 
   protected cancel(): void {

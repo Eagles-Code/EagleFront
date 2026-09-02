@@ -299,17 +299,24 @@
   width: 7.5rem;
 }
 
+.iil-col--warehouse {
+  width: 9rem;
+}
+
 .iil-col--type {
-  width: 10rem;
+  width: 9rem;
 }
 
 .iil-col--ref {
-  width: 5rem;
-  max-width: 5rem;
+  width: 11rem;
 }
 
 .iil-col--qty {
   width: 7.5rem;
+}
+
+.iil-table--all-warehouses {
+  min-width: 54rem;
 }
 
 .iil-table thead th {
@@ -359,6 +366,16 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.iil-table__ref {
+  min-width: 9rem;
+}
+
+.iil-table__warehouse-row td {
+  background: color-mix(in srgb, var(--color-primary) 5%, var(--color-surface-container-low));
+  font: var(--font-label-bold);
+  color: var(--color-primary);
 }
 
 .iil-table__opening-row {

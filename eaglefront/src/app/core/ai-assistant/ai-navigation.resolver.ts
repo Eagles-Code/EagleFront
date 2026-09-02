@@ -26,7 +26,7 @@ const NAV_ENTRIES: AiNavEntry[] = [
   { path: '/app/inventory/balances', labelAr: 'أرصدة المخزون', labelEn: 'Inventory Balances', permission: 'inventory.balance.view', module: 'Inventory' },
   { path: '/app/inventory/transfers', labelAr: 'تحويلات المخزون', labelEn: 'Inventory Transfers', permission: 'inventory.transfer.view', module: 'Inventory' },
   { path: '/app/inventory/transfer-lines', labelAr: 'تفاصيل التحويلات', labelEn: 'Transfer line details', permission: 'inventory.transfer.view', module: 'Inventory' },
-  { path: '/app/inventory/transfer-lines', labelAr: 'تفاصيل التحويلات', labelEn: 'Transfer line details', permission: 'inventory.transfer.view', module: 'Inventory' },
+  { path: '/app/inventory/pending-transfer-receipt', labelAr: 'تحويلات بانتظار الاستلام', labelEn: 'Pending transfer receipt', permission: 'inventory.in-transit.view', module: 'Inventory' },
   { path: '/app/inventory/count-sessions', labelAr: 'جلسات الجرد', labelEn: 'Inventory Count', permission: 'inventory.count.view', module: 'Inventory' },
   { path: '/app/treasury/transactions', labelAr: 'حركات الخزينة', labelEn: 'Treasury Transactions', permission: 'treasury.transaction.view', module: 'Treasury' },
   { path: '/app/treasury/expenses', labelAr: 'المصروفات', labelEn: 'Expenses', permission: 'treasury.expense.view', module: 'Treasury' },

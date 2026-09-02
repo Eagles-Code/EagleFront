@@ -36,3 +36,7 @@ export interface InventoryTransferProductLinesListQuery {
   search?: string | null;
   productPublicId?: string | null;
 }
+
+export interface PendingTransferReceiptLinesQuery {
+  warehousePublicId?: string | null;
+}

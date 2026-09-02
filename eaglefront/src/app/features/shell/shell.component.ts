@@ -33,6 +33,7 @@ import { AiAssistantDockComponent } from '../ai-assistant/ai-assistant-dock/ai-a
 import { MessageDropdownComponent } from '../chat/message-dropdown.component';
 import { PrintPreviewDialogComponent } from '../../core/print-export/components/print-preview-dialog/print-preview-dialog.component';
 import { TimesheetTimerFloatComponent } from '../projects/timesheet-timer-float/timesheet-timer-float.component';
+import { FilterSuggestionsOverlayService } from '../../core/ui/filter-suggestions-overlay.service';
 import { GlobalSearchService } from '../../core/global-search/global-search.service';
 import type { GlobalSearchResult } from '../../core/global-search/global-search.types';
 import { GlobalSearchPanelComponent } from './global-search-panel/global-search-panel.component';
@@ -78,6 +79,7 @@ export class ShellComponent {
   private readonly chat = inject(ChatService);
   private readonly document = inject(DOCUMENT);
   private readonly globalSearch = inject(GlobalSearchService);
+  private readonly filterSuggestionsOverlay = inject(FilterSuggestionsOverlayService);
 
   private searchDebounceId?: ReturnType<typeof setTimeout>;
   private searchRequestId = 0;
@@ -108,11 +110,14 @@ export class ShellComponent {
       this.notificationSound.warmUp();
       this.chatSound.warmUp();
       this.notificationHub.connect();
+      this.filterSuggestionsOverlay.attach();
       const id = findSectionIdForUrl(this.router.url);
       if (id) {
         this.expandSection(id);
       }
     });
+
+    this.destroyRef.onDestroy(() => this.filterSuggestionsOverlay.detach());
 
     effect(() => {
       if (!isPlatformBrowser(this.platformId)) {

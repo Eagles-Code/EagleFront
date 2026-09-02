@@ -169,6 +169,14 @@ export const OPERATIONAL_REPORTS: readonly ReportDefinition[] = [
     icon: 'swap_horiz',
   },
   {
+    key: 'pending-transfer-receipt',
+    category: 'inventory',
+    titleKey: 'reports.items.inventoryPendingTransferReceipt',
+    externalPath: '/app/inventory/pending-transfer-receipt',
+    filters: [],
+    icon: 'local_shipping',
+  },
+  {
     key: 'count-variance',
     category: 'inventory',
     titleKey: 'reports.items.inventoryCountVariance',

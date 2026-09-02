@@ -34,6 +34,7 @@ import { ProductsService } from '../../../core/products/products.service';
 import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 import { normalizeFilterDateRange } from '../../../core/ui/management-summary.util';
+import { AppFilterAutocompleteOpenDirective } from '../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import {
   formatWorkOrderDate,
   workOrderStatusBadgeClass,
@@ -48,6 +49,8 @@ import {
     AppDateInputComponent,
   
     CurrencyAmountPipe,
+  
+    AppFilterAutocompleteOpenDirective,
   ],
   templateUrl: './maintenance-inventory-history.component.html',
   styleUrls: [

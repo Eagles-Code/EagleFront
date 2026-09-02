@@ -66,6 +66,7 @@ import { WarehousesService } from '../../../core/warehouses/warehouses.service';
 import { AppDateInputComponent } from '../../../core/forms/inputs/app-date-input.component';
 import { SerialVerifyPanelComponent } from '../../../shared/serial-verify-panel/serial-verify-panel.component';
 import { ReportCurrencyService } from '../../accounting-reports/report-currency.service';
+import { AppFilterAutocompleteOpenDirective } from '../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import {
   movementDateIsoFromDateOnly,
   preflightIssueMessage,
@@ -81,7 +82,9 @@ type BatchEntryMode = 'existing' | 'new';
 
 @Component({
   selector: 'app-inventory-opening-balance',
-  imports: [TranslatePipe, FormsModule, RouterLink, AppDateInputComponent, SerialVerifyPanelComponent],
+  imports: [TranslatePipe, FormsModule, RouterLink, AppDateInputComponent, SerialVerifyPanelComponent,
+    AppFilterAutocompleteOpenDirective,
+  ],
   templateUrl: './inventory-opening-balance.component.html',
   styleUrl: './inventory-opening-balance.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

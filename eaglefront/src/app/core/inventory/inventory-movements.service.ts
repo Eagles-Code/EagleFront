@@ -17,9 +17,15 @@ export class InventoryMovementsService {
   listPaged(query: InventoryMovementsListQuery): Observable<PagedResult<InventoryMovementListItemDto>> {
     let params = new HttpParams()
       .set('PageNumber', String(query.pageNumber))
-      .set('PageSize', String(query.pageSize))
-      .set('WarehousePublicId', query.warehousePublicId.trim())
-      .set('ProductPublicId', query.productPublicId.trim());
+      .set('PageSize', String(query.pageSize));
+    const wh = query.warehousePublicId?.trim();
+    if (wh) {
+      params = params.set('WarehousePublicId', wh);
+    }
+    const prod = query.productPublicId?.trim();
+    if (prod) {
+      params = params.set('ProductPublicId', prod);
+    }
     const from = query.fromUtc?.trim();
     if (from) {
       params = params.set('FromUtc', from);

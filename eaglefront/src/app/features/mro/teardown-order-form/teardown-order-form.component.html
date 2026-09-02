@@ -87,7 +87,7 @@
                   class="app-filter-control"
                   [value]="productSearch()"
                   (input)="onProductSearchInput($any($event.target).value)"
-                  (blur)="onProductSearchBlur()"
+                  [appFilterAutocompleteOpen]="productPickerOpen"
                   [placeholder]="'teardownOrderForm.partSearchPlaceholder' | translate"
                 />
               </div>

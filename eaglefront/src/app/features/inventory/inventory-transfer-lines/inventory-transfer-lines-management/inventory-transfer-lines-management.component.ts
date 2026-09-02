@@ -43,6 +43,7 @@ import { ProductsService } from '../../../../core/products/products.service';
 import { WarehousesService } from '../../../../core/warehouses/warehouses.service';
 import { resolveInventoryTransferError } from '../../inventory-transfers/inventory-transfer-error.util';
 import { AppDateInputComponent } from '../../../../core/forms/inputs/app-date-input.component';
+import { AppFilterAutocompleteOpenDirective } from '../../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import { normalizeFilterDateRange } from '../../../../core/ui/management-summary.util';
 
 @Component({
@@ -51,6 +52,8 @@ import { normalizeFilterDateRange } from '../../../../core/ui/management-summary
     FormsModule,
     NgClass, TranslatePipe, RouterLink, PrintExportToolbarComponent, AppPaginationNavComponent,
     AppDateInputComponent,
+  
+    AppFilterAutocompleteOpenDirective,
   ],
   templateUrl: './inventory-transfer-lines-management.component.html',
   styleUrl: './inventory-transfer-lines-management.component.scss',

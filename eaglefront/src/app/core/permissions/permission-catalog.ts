@@ -545,3 +545,14 @@ export function permissionLookupByCode(
   }
   return map;
 }
+
+/** Permission codes represented by the standard resource × action matrix. */
+export function listMatrixCatalogPermissionCodes(): ReadonlySet<string> {
+  const codes = new Set<string>();
+  for (const def of PERMISSION_RESOURCE_CATALOG) {
+    for (const action of PERMISSION_ACTIONS) {
+      codes.add(buildEaglePermissionCode(def.resourceCode, action).toLowerCase());
+    }
+  }
+  return codes;
+}

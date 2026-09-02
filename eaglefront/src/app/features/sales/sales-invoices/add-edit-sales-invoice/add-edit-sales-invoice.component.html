@@ -57,7 +57,7 @@
                     class="itf-select-standalone"
                     [value]="customerSearch()"
                     (input)="onCustomerSearchInput($any($event.target).value)"
-                    (focus)="customerPickerOpen.set(true)"
+                    [appFilterAutocompleteOpen]="customerPickerOpen"
                     [attr.placeholder]="'salesInvoiceForm.customerPlaceholder' | translate"
                     autocomplete="off"
                   />
@@ -206,7 +206,7 @@
                     [disabled]="!canPickProducts()"
                     [attr.placeholder]="'salesInvoiceForm.productSearchPlaceholder' | translate"
                     (input)="onProductSearchInput($any($event.target).value)"
-                    (focus)="productPickerOpen.set(true)"
+                    [appFilterAutocompleteOpen]="productPickerOpen"
                     autocomplete="off"
                   />
                   @if (productPickerOpen() && filteredProductSuggestions().length > 0) {

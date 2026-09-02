@@ -42,6 +42,7 @@ import { dateRangeToUtc, normalizeFilterDateRange } from '../../../../core/ui/ma
 import { AppDateInputComponent } from '../../../../core/forms/inputs/app-date-input.component';
 import type { PurchaseReturnsSummaryQuery } from '../../../../core/purchases/purchase-return.model';
 import { buildPurchaseReturnPrintDocument } from '../purchase-return-print.util';
+import { AppFilterAutocompleteOpenDirective } from '../../../../core/forms/inputs/app-filter-autocomplete-open.directive';
 import {
   PURCHASE_RETURN_STATUS_FILTERS,
   canDeletePurchaseReturn,
@@ -70,6 +71,8 @@ const SUPPLIER_SEARCH_DEBOUNCE_MS = 300;
     CurrencyAmountPipe,
   
     CurrencyAmountOnlyPipe,
+  
+    AppFilterAutocompleteOpenDirective,
   ],
   templateUrl: './purchase-return-management.component.html',
   styleUrl: './purchase-return-management.component.scss',

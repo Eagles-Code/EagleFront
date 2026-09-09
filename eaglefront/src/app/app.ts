@@ -4,10 +4,11 @@ import { RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { I18nService } from './core/i18n/i18n.service';
 import { AppearanceService } from './core/theme/appearance.service';
+import { TrialVersionLabelComponent } from './core/ui/trial-version-label.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, TrialVersionLabelComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

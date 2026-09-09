@@ -1,6 +1,7 @@
 import type { PagedResult } from '../models/api-response.model';
 import type {
   WarehouseDetailDto,
+  WarehouseLinkAllProductsResult,
   WarehouseListItemDto,
   WarehouseLookupItem,
 } from '../models/warehouse.model';
@@ -13,6 +14,15 @@ function str(o: Record<string, unknown>, camel: string, pascal: string): string 
     return '';
   }
   return String(v);
+}
+
+function num(o: Record<string, unknown>, camel: string, pascal: string, defaultValue = 0): number {
+  const v = o[camel] ?? o[pascal];
+  if (v === null || v === undefined) {
+    return defaultValue;
+  }
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? n : defaultValue;
 }
 
 function bool(o: Record<string, unknown>, camel: string, pascal: string, defaultValue = false): boolean {
@@ -92,15 +102,6 @@ export function normalizeWarehouseLookupItem(raw: unknown): WarehouseLookupItem 
   };
 }
 
-function num(o: Record<string, unknown>, camel: string, pascal: string, fallback: number): number {
-  const v = o[camel] ?? o[pascal];
-  if (v === null || v === undefined) {
-    return fallback;
-  }
-  const n = typeof v === 'number' ? v : Number(v);
-  return Number.isFinite(n) ? n : fallback;
-}
-
 /** Normalizes API `PagedResult` (camelCase or PascalCase) or a bare array. */
 export function normalizePagedWarehouseResult(raw: unknown): PagedResult<WarehouseListItemDto> {
   if (Array.isArray(raw)) {
@@ -160,6 +161,17 @@ export function normalizeWarehouseLookupList(raw: unknown): WarehouseLookupItem[
     return [];
   }
   return raw.map((row) => normalizeWarehouseLookupItem(row));
+}
+
+export function normalizeWarehouseLinkAllProductsResult(raw: unknown): WarehouseLinkAllProductsResult {
+  if (!raw || typeof raw !== 'object') {
+    return { linksCreated: 0, totalProducts: 0 };
+  }
+  const o = raw as Record<string, unknown>;
+  return {
+    linksCreated: num(o, 'linksCreated', 'LinksCreated'),
+    totalProducts: num(o, 'totalProducts', 'TotalProducts'),
+  };
 }
 
 /** `POST /api/warehouses` may return `data` as Guid string or wrapped object. */

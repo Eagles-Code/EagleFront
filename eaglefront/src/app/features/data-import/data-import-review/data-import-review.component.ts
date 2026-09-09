@@ -1,4 +1,4 @@
-import { createToastSuccessSignal, createToastErrorSignal } from '../../../core/ui/transient-message.util';
+import { createToastErrorSignal } from '../../../core/ui/transient-message.util';
 import { toastPermissionWarning } from '../../../core/ui/toast-feedback.util';
 import { ToastService } from '../../../core/ui/toast.service';
 import {
@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { finalize, interval, map, startWith, switchMap, takeWhile, tap } from 'rxjs';
+import { finalize, map } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -20,6 +20,7 @@ import {
   getDataImportEntityConfig,
   type DataImportEntityConfig,
 } from '../../../core/master-data-imports/data-import-entity.config';
+import { MasterDataImportCommitTrackerService } from '../../../core/master-data-imports/master-data-import-commit-tracker.service';
 import { parseMasterDataImportSummary } from '../../../core/master-data-imports/master-data-import-dto-normalize';
 import { MasterDataImportsService } from '../../../core/master-data-imports/master-data-imports.service';
 import type { MasterDataImportBatchDetailDto } from '../../../core/models/master-data-import.model';
@@ -34,8 +35,6 @@ import {
 } from '../../../core/models/master-data-import.model';
 import { formatErrorRowNumbers, resolveMasterDataImportError } from '../data-import.util';
 
-const COMMIT_POLL_MS = 2000;
-
 @Component({
   selector: 'app-data-import-review',
   imports: [TranslatePipe],
@@ -44,7 +43,6 @@ const COMMIT_POLL_MS = 2000;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DataImportReviewComponent {
-  protected readonly success = createToastSuccessSignal();
   protected readonly error = createToastErrorSignal();
   private readonly toast = inject(ToastService);
   protected readonly i18n = inject(I18nService);
@@ -52,12 +50,12 @@ export class DataImportReviewComponent {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly api = inject(MasterDataImportsService);
+  private readonly commitTracker = inject(MasterDataImportCommitTrackerService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly batch = signal<MasterDataImportBatchDetailDto | null>(null);
   protected readonly loading = signal(true);
   protected readonly acting = signal(false);
-  protected readonly commitPolling = signal(false);
   protected readonly confirmCommit = signal(false);
 
   protected readonly entityRoute = toSignal(
@@ -166,6 +164,13 @@ export class DataImportReviewComponent {
         this.loadBatch(cfg.route, batchId);
       }
     });
+
+    this.commitTracker.batchUpdates$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ batchPublicId, detail }) => {
+      const current = this.batch();
+      if (current?.publicId === batchPublicId) {
+        this.batch.set(detail);
+      }
+    });
   }
 
   protected hasImportPermission(cfg: DataImportEntityConfig): boolean {
@@ -218,7 +223,7 @@ export class DataImportReviewComponent {
         next: (detail) => {
           this.confirmCommit.set(false);
           this.batch.set(detail);
-          this.startCommitPolling(cfg.route, b.publicId);
+          this.commitTracker.trackCommit(cfg.route, b.publicId, b.sourceFileName);
         },
         error: (err: unknown) => this.error.set(this.resolveError(err)),
       });
@@ -261,34 +266,11 @@ export class DataImportReviewComponent {
           this.batch.set(detail);
           this.showErrorsOnly.set(detail.hasErrors);
           if (this.isBatchCommitInProgress(detail)) {
-            this.startCommitPolling(route as DataImportEntityConfig['route'], batchPublicId);
-          }
-        },
-        error: (err: unknown) => this.error.set(this.resolveError(err)),
-      });
-  }
-
-  private startCommitPolling(route: DataImportEntityConfig['route'], batchPublicId: string): void {
-    if (this.commitPolling()) {
-      return;
-    }
-    this.commitPolling.set(true);
-
-    interval(COMMIT_POLL_MS)
-      .pipe(
-        startWith(0),
-        switchMap(() => this.api.getBatch(route, batchPublicId)),
-        tap((detail) => this.batch.set(detail)),
-        takeWhile((detail) => this.isBatchCommitInProgress(detail), true),
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.commitPolling.set(false)),
-      )
-      .subscribe({
-        next: (detail) => {
-          if (detail.status === MD_IMPORT_STATUS_POSTED) {
-            this.success.set(this.i18n.translate('dataImport.commitSuccess'));
-          } else if (detail.commitState === MD_COMMIT_FAILED) {
-            this.error.set(this.commitFailedMessage());
+            this.commitTracker.trackCommit(
+              route as DataImportEntityConfig['route'],
+              batchPublicId,
+              detail.sourceFileName,
+            );
           }
         },
         error: (err: unknown) => this.error.set(this.resolveError(err)),

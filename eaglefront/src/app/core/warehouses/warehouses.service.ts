@@ -8,6 +8,7 @@ import type { ApiResponse, PagedResult } from '../models/api-response.model';
 import type {
   WarehouseCreatePayload,
   WarehouseDetailDto,
+  WarehouseLinkAllProductsResult,
   WarehouseLookupItem,
   WarehouseListItemDto,
   WarehouseUpdatePayload,
@@ -18,6 +19,7 @@ import {
   extractCreatedPublicId,
   normalizePagedWarehouseResult,
   normalizeWarehouseDetail,
+  normalizeWarehouseLinkAllProductsResult,
   normalizeWarehouseLookupList,
   lookupItemToListItem,
 } from './warehouse-dto-normalize';
@@ -144,6 +146,25 @@ export class WarehousesService {
       catchError((err: unknown) => {
         if (err instanceof HttpErrorResponse && err.status === 404) {
           return this.putVoid(`core/warehouses/${encodeURIComponent(publicId)}`, body);
+        }
+        return throwError(() => err);
+      }),
+    );
+  }
+
+  /** `POST /api/warehouses/{publicId}/products/link-all` */
+  linkAllProducts(publicId: string): Observable<WarehouseLinkAllProductsResult> {
+    const path = `warehouses/${encodeURIComponent(publicId)}/products/link-all`;
+    const alt = `core/warehouses/${encodeURIComponent(publicId)}/products/link-all`;
+    return this.http.post<ApiResponse<unknown>>(path, {}).pipe(
+      map(unwrapApiResponse),
+      map((raw) => normalizeWarehouseLinkAllProductsResult(raw)),
+      catchError((err: unknown) => {
+        if (err instanceof HttpErrorResponse && err.status === 404) {
+          return this.http.post<ApiResponse<unknown>>(alt, {}).pipe(
+            map(unwrapApiResponse),
+            map((raw) => normalizeWarehouseLinkAllProductsResult(raw)),
+          );
         }
         return throwError(() => err);
       }),

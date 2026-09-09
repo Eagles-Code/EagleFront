@@ -122,45 +122,45 @@
             </div>
           </section>
         }
-      </div>
 
-      @if (supplementalPermissions().length > 0) {
-        <section class="surface-card rp-module rp-module--supplemental">
-          <header class="rp-module__head">
-            <h2 class="rp-module__title">{{ 'rolePermissions.supplementalTitle' | translate }}</h2>
-            <p class="rp-module__lede">{{ 'rolePermissions.supplementalDescription' | translate }}</p>
-          </header>
-          <div class="rp-table-wrap">
-            <table class="rp-table">
-              <thead>
-                <tr>
-                  <th scope="col">{{ 'rolePermissions.colResource' | translate }}</th>
-                  <th scope="col">{{ 'rolePermissions.colCode' | translate }}</th>
-                  <th scope="col" class="rp-th-action">{{ 'rolePermissions.colGranted' | translate }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of supplementalPermissions(); track row.publicId) {
+        @if (supplementalPermissions().length > 0) {
+          <section class="surface-card rp-module rp-module--supplemental">
+            <header class="rp-module__head">
+              <h2 class="rp-module__title">{{ 'rolePermissions.supplementalTitle' | translate }}</h2>
+              <p class="rp-module__lede">{{ 'rolePermissions.supplementalDescription' | translate }}</p>
+            </header>
+            <div class="rp-table-wrap">
+              <table class="rp-table">
+                <thead>
                   <tr>
-                    <td>{{ supplementalLabel(row) }}</td>
-                    <td class="rp-mono">{{ row.code }}</td>
-                    <td class="rp-td-check">
-                      <input
-                        type="checkbox"
-                        class="rp-check"
-                        [checked]="isSupplementalChecked(row)"
-                        [disabled]="saving() || !hasEditPermission()"
-                        [attr.aria-label]="row.code"
-                        (change)="toggleSupplemental(row, $any($event.target).checked)"
-                      />
-                    </td>
+                    <th scope="col">{{ 'rolePermissions.colResource' | translate }}</th>
+                    <th scope="col">{{ 'rolePermissions.colCode' | translate }}</th>
+                    <th scope="col" class="rp-th-action">{{ 'rolePermissions.colGranted' | translate }}</th>
                   </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </section>
-      }
+                </thead>
+                <tbody>
+                  @for (row of supplementalPermissions(); track row.publicId) {
+                    <tr>
+                      <td>{{ supplementalLabel(row) }}</td>
+                      <td class="rp-mono">{{ row.code }}</td>
+                      <td class="rp-td-check">
+                        <input
+                          type="checkbox"
+                          class="rp-check"
+                          [checked]="isSupplementalChecked(row)"
+                          [disabled]="saving() || !hasEditPermission()"
+                          [attr.aria-label]="row.code"
+                          (change)="toggleSupplemental(row, $any($event.target).checked)"
+                        />
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+      </div>
 
       <aside class="rp-summary surface-card" aria-labelledby="rp-summary-title">
         <h2 id="rp-summary-title" class="rp-summary__title">{{ 'rolePermissions.summaryTitle' | translate }}</h2>

@@ -436,3 +436,59 @@
   font: var(--font-body-sm);
   color: var(--color-on-surface-variant);
 }
+
+.awf-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: color-mix(in srgb, var(--color-on-surface) 45%, transparent);
+}
+
+.awf-modal {
+  position: fixed;
+  z-index: 201;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(32rem, calc(100% - 2 * var(--space-lg)));
+  padding: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.awf-modal__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.awf-modal__icon {
+  color: var(--color-primary);
+}
+
+.awf-modal__title {
+  margin: 0;
+  font: var(--font-headline-sm);
+  color: var(--color-on-surface);
+}
+
+.awf-modal__message {
+  margin: 0;
+  font: var(--font-body-md);
+  color: var(--color-on-surface);
+}
+
+.awf-modal__hint {
+  margin: 0;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.awf-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  justify-content: flex-end;
+  margin-top: var(--space-sm);
+}

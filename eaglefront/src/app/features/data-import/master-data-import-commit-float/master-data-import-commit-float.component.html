@@ -1,0 +1,50 @@
+@if (tracker.jobs().length > 0) {
+  <div class="md-import-float" [attr.data-locale]="i18n.lang()" role="region" [attr.aria-label]="'dataImport.commitFloatRegion' | translate">
+    @for (job of tracker.jobs(); track job.batchPublicId) {
+      <article
+        class="md-import-float__item surface-card"
+        [class.md-import-float__item--running]="job.status === 'running'"
+        [class.md-import-float__item--success]="job.status === 'success'"
+        [class.md-import-float__item--failed]="job.status === 'failed'"
+      >
+        <div class="md-import-float__icon-wrap" aria-hidden="true">
+          @if (job.status === 'running') {
+            <span class="material-symbols-outlined md-import-float__icon md-import-float__icon--spin" translate="no">progress_activity</span>
+          } @else if (job.status === 'success') {
+            <span class="material-symbols-outlined md-import-float__icon" translate="no">check_circle</span>
+          } @else {
+            <span class="material-symbols-outlined md-import-float__icon" translate="no">error</span>
+          }
+        </div>
+
+        <div class="md-import-float__content">
+          <p class="md-import-float__message">{{ jobMessage(job) }}</p>
+          @if (job.sourceFileName) {
+            <p class="md-import-float__file">{{ job.sourceFileName }}</p>
+          }
+          @if (job.status === 'failed' && job.errorMessage) {
+            <p class="md-import-float__error">{{ job.errorMessage }}</p>
+          }
+        </div>
+
+        <div class="md-import-float__actions">
+          @if (job.status !== 'success') {
+            <a class="md-import-float__link" [routerLink]="reviewPath(job)">
+              {{ 'dataImport.commitFloatViewDetails' | translate }}
+            </a>
+          }
+          @if (job.status !== 'running') {
+            <button
+              type="button"
+              class="md-import-float__dismiss"
+              (click)="dismiss(job, $event)"
+              [attr.aria-label]="'dataImport.commitFloatDismiss' | translate"
+            >
+              <span class="material-symbols-outlined" translate="no">close</span>
+            </button>
+          }
+        </div>
+      </article>
+    }
+  </div>
+}

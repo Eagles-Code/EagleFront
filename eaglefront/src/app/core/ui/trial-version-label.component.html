@@ -1,0 +1,11 @@
+@if (show) {
+  <div
+    class="trial-version-label"
+    [attr.data-locale]="i18n.lang()"
+    role="status"
+    [attr.aria-label]="'shell.trialVersionLabel' | translate"
+  >
+    <span class="material-symbols-outlined trial-version-label__icon" translate="no">science</span>
+    <span class="trial-version-label__text">{{ 'shell.trialVersionLabel' | translate }}</span>
+  </div>
+}

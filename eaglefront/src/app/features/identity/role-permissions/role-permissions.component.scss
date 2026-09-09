@@ -61,6 +61,17 @@
   color: var(--color-primary);
 }
 
+.rp-module--supplemental .rp-module__head {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.rp-module__lede {
+  margin: 0;
+  font: var(--font-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
 .rp-select-all {
   display: inline-flex;
   align-items: center;

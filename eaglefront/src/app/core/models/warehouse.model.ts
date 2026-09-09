@@ -78,3 +78,9 @@ export interface WarehouseUpdatePayload {
   usageType?: WarehouseUsageTypeValue;
   isActive: boolean;
 }
+
+/** `POST /api/warehouses/{publicId}/products/link-all` */
+export interface WarehouseLinkAllProductsResult {
+  linksCreated: number;
+  totalProducts: number;
+}

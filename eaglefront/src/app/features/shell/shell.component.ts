@@ -37,6 +37,7 @@ import { FilterSuggestionsOverlayService } from '../../core/ui/filter-suggestion
 import { GlobalSearchService } from '../../core/global-search/global-search.service';
 import type { GlobalSearchResult } from '../../core/global-search/global-search.types';
 import { GlobalSearchPanelComponent } from './global-search-panel/global-search-panel.component';
+import { MasterDataImportCommitFloatComponent } from '../data-import/master-data-import-commit-float/master-data-import-commit-float.component';
 import {
   SHELL_NAV_SECTIONS,
   findSectionIdForUrl,
@@ -60,6 +61,7 @@ import {
     TimesheetTimerFloatComponent,
     ThemeToggleComponent,
     GlobalSearchPanelComponent,
+    MasterDataImportCommitFloatComponent,
   ],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',

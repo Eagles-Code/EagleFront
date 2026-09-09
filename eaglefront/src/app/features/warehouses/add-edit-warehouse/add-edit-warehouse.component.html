@@ -182,4 +182,28 @@
   }
 </div>
 
+@if (showLinkProductsModal()) {
+  <div class="awf-modal-backdrop" role="presentation" (click)="closeLinkProductsModal()"></div>
+  <div class="awf-modal surface-card" role="dialog" aria-modal="true">
+    <header class="awf-modal__header">
+      <span class="material-symbols-outlined awf-modal__icon" translate="no">link</span>
+      <h2 class="awf-modal__title">{{ 'warehouseForm.linkProductsModalTitle' | translate }}</h2>
+    </header>
+    <p class="awf-modal__message">{{ linkProductsModalMessage() }}</p>
+    <p class="awf-modal__hint">{{ 'warehouseForm.linkProductsModalHint' | translate }}</p>
+    <footer class="awf-modal__actions">
+      <button type="button" class="awf-btn awf-btn--outline" [disabled]="saving()" (click)="closeLinkProductsModal()">
+        {{ 'warehouseForm.linkProductsModalCancel' | translate }}
+      </button>
+      <button type="button" class="awf-btn awf-btn--outline" [disabled]="saving()" (click)="confirmCreateWithoutLinking()">
+        {{ 'warehouseForm.linkProductsModalNo' | translate }}
+      </button>
+      @if (hasProductLinkPermission()) {
+        <button type="button" class="awf-btn awf-btn--primary" [disabled]="saving()" (click)="confirmCreateWithLinking()">
+          {{ 'warehouseForm.linkProductsModalYes' | translate }}
+        </button>
+      }
+    </footer>
+  </div>
+}
 

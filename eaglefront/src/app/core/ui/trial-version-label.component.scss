@@ -1,0 +1,42 @@
+:host {
+  display: contents;
+}
+
+.trial-version-label {
+  position: fixed;
+  top: var(--space-sm);
+  inset-inline-end: var(--space-sm);
+  z-index: 120;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: min(14rem, calc(100vw - 2 * var(--space-sm)));
+  padding: 0.35rem 0.65rem;
+  border: 1px solid color-mix(in srgb, #f59e0b 55%, var(--color-outline-variant));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, #f59e0b 16%, var(--color-surface-lowest));
+  color: color-mix(in srgb, #92400e 75%, var(--color-on-surface));
+  box-shadow: var(--shadow-toast);
+  pointer-events: none;
+  user-select: none;
+
+  @media (min-width: 721px) {
+    top: var(--space-md);
+    inset-inline-end: var(--space-md);
+  }
+}
+
+.trial-version-label__icon {
+  flex: 0 0 auto;
+  font-size: 1rem !important;
+  color: #d97706;
+}
+
+.trial-version-label__text {
+  font: var(--font-label-sm);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

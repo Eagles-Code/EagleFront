@@ -14,11 +14,11 @@
       @if (batch(); as b) {
         @if (isDraft() && hasImportPermission(cfg)) {
           <div class="am-masthead__actions">
-            <button type="button" class="am-btn am-btn--outline" [disabled]="acting() || commitPolling() || isCommitInProgress()" (click)="cancelBatch()">
+            <button type="button" class="am-btn am-btn--outline" [disabled]="acting() || isCommitInProgress()" (click)="cancelBatch()">
               {{ 'dataImport.cancelBatch' | translate }}
             </button>
             @if (canCommit()) {
-              <button type="button" class="am-btn am-btn--primary" [disabled]="acting() || commitPolling()" (click)="requestCommit()">
+              <button type="button" class="am-btn am-btn--primary" [disabled]="acting()" (click)="requestCommit()">
                 <span class="material-symbols-outlined" translate="no">save</span>
                 {{ 'dataImport.commitAll' | translate }}
               </button>

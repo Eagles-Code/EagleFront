@@ -34,6 +34,14 @@
   flex-shrink: 0;
 }
 
+.shell-sidebar__brand-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
 .shell-sidebar__close {
   display: none;
   align-items: center;
@@ -620,6 +628,10 @@
     gap: 0.15rem;
   }
 
+  .shell-toolbar__avatar {
+    order: -1;
+  }
+
   .shell-toolbar__logout {
     display: none;
   }
@@ -630,9 +642,5 @@
 
   .shell-toolbar__timer-wrap {
     display: none;
-  }
-
-  .shell-toolbar__avatar {
-    order: -1;
   }
 }

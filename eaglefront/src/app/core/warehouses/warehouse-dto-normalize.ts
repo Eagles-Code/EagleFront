@@ -1,5 +1,6 @@
 import type { PagedResult } from '../models/api-response.model';
 import type {
+  WarehouseCreateResult,
   WarehouseDetailDto,
   WarehouseLinkAllProductsResult,
   WarehouseListItemDto,
@@ -161,6 +162,19 @@ export function normalizeWarehouseLookupList(raw: unknown): WarehouseLookupItem[
     return [];
   }
   return raw.map((row) => normalizeWarehouseLookupItem(row));
+}
+
+export function normalizeWarehouseCreateResult(raw: unknown): WarehouseCreateResult {
+  const publicId = extractCreatedPublicId(raw);
+  if (!raw || typeof raw !== 'object') {
+    return { publicId, linksCreated: 0, totalProducts: 0 };
+  }
+  const o = raw as Record<string, unknown>;
+  return {
+    publicId,
+    linksCreated: num(o, 'linksCreated', 'LinksCreated'),
+    totalProducts: num(o, 'totalProducts', 'TotalProducts'),
+  };
 }
 
 export function normalizeWarehouseLinkAllProductsResult(raw: unknown): WarehouseLinkAllProductsResult {

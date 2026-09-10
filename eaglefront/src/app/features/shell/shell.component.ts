@@ -38,6 +38,7 @@ import { GlobalSearchService } from '../../core/global-search/global-search.serv
 import type { GlobalSearchResult } from '../../core/global-search/global-search.types';
 import { GlobalSearchPanelComponent } from './global-search-panel/global-search-panel.component';
 import { MasterDataImportCommitFloatComponent } from '../data-import/master-data-import-commit-float/master-data-import-commit-float.component';
+import { TrialVersionLabelComponent } from '../../core/ui/trial-version-label.component';
 import {
   SHELL_NAV_SECTIONS,
   findSectionIdForUrl,
@@ -62,6 +63,7 @@ import {
     ThemeToggleComponent,
     GlobalSearchPanelComponent,
     MasterDataImportCommitFloatComponent,
+    TrialVersionLabelComponent,
   ],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',

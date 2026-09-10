@@ -7,6 +7,7 @@ import { ApiBusinessError } from '../errors/api-business.error';
 import type { ApiResponse, PagedResult } from '../models/api-response.model';
 import type {
   WarehouseCreatePayload,
+  WarehouseCreateResult,
   WarehouseDetailDto,
   WarehouseLinkAllProductsResult,
   WarehouseLookupItem,
@@ -16,8 +17,8 @@ import type {
   WarehousesLookupQuery,
 } from '../models/warehouse.model';
 import {
-  extractCreatedPublicId,
   normalizePagedWarehouseResult,
+  normalizeWarehouseCreateResult,
   normalizeWarehouseDetail,
   normalizeWarehouseLinkAllProductsResult,
   normalizeWarehouseLookupList,
@@ -25,7 +26,7 @@ import {
 } from './warehouse-dto-normalize';
 
 function toWarehouseCreateBody(p: WarehouseCreatePayload): Record<string, unknown> {
-  return {
+  const body: Record<string, unknown> = {
     BranchPublicId: p.branchPublicId,
     NameAr: p.nameAr,
     NameEn: p.nameEn,
@@ -33,6 +34,10 @@ function toWarehouseCreateBody(p: WarehouseCreatePayload): Record<string, unknow
     CostingMethod: p.costingMethod ?? 1,
     UsageType: p.usageType ?? 1,
   };
+  if (p.linkAllProducts) {
+    body['LinkAllProducts'] = true;
+  }
+  return body;
 }
 
 function toWarehouseUpdateBody(p: WarehouseUpdatePayload): Record<string, unknown> {
@@ -129,7 +134,7 @@ export class WarehousesService {
   }
 
   /** `POST /api/warehouses` */
-  create(body: WarehouseCreatePayload): Observable<string> {
+  create(body: WarehouseCreatePayload): Observable<WarehouseCreateResult> {
     return this.postCreate('warehouses', body).pipe(
       catchError((err: unknown) => {
         if (err instanceof HttpErrorResponse && err.status === 404) {
@@ -204,15 +209,15 @@ export class WarehousesService {
     return this.lookup(query).pipe(map((items) => items.map((row) => lookupItemToListItem(row))));
   }
 
-  private postCreate(path: string, body: WarehouseCreatePayload): Observable<string> {
+  private postCreate(path: string, body: WarehouseCreatePayload): Observable<WarehouseCreateResult> {
     return this.http.post<ApiResponse<unknown>>(path, toWarehouseCreateBody(body)).pipe(
       map(unwrapApiResponse),
       map((raw) => {
-        const id = extractCreatedPublicId(raw);
-        if (!id) {
+        const result = normalizeWarehouseCreateResult(raw);
+        if (!result.publicId) {
           throw new ApiBusinessError('Missing warehouse id in response', null, null);
         }
-        return id;
+        return result;
       }),
     );
   }

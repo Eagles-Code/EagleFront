@@ -14,6 +14,7 @@
 
 # Environment files
 /.env
+/eaglefront/src/environments
 
 # Angular CLI and build artefacts
 /.angular-cli.json

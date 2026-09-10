@@ -66,6 +66,14 @@ export interface WarehouseCreatePayload {
   isDefault?: boolean;
   costingMethod?: WarehouseCostingMethodValue;
   usageType?: WarehouseUsageTypeValue;
+  linkAllProducts?: boolean;
+}
+
+/** `POST /api/warehouses` */
+export interface WarehouseCreateResult {
+  publicId: string;
+  linksCreated: number;
+  totalProducts: number;
 }
 
 export interface WarehouseUpdatePayload {

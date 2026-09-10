@@ -19,7 +19,10 @@
     [attr.aria-label]="'shell.nav.aria' | translate"
   >
     <div class="shell-sidebar__brand">
-      <span class="title-sm">{{ 'shell.brand' | translate }}</span>
+      <div class="shell-sidebar__brand-row">
+        <span class="title-sm">{{ 'shell.brand' | translate }}</span>
+        <app-trial-version-label />
+      </div>
       <button
         type="button"
         class="shell-sidebar__close"

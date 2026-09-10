@@ -13,7 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { of } from 'rxjs';
-import { catchError, finalize, map, switchMap } from 'rxjs/operators';
+import { catchError, finalize } from 'rxjs/operators';
 import { ApiBusinessError } from '../../../core/errors/api-business.error';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BranchLookupService } from '../../../core/branches/branch-lookup.service';
@@ -325,42 +325,30 @@ export class AddEditWarehouseComponent {
   private executeCreate(payload: WarehouseCreatePayload, linkProducts: boolean): void {
     this.saving.set(true);
     this.warehousesApi
-      .create(payload)
-      .pipe(
-        switchMap((newId) => {
-          if (!linkProducts || !this.hasProductLinkPermission()) {
-            return of({ newId, linkResult: null as { linksCreated: number; totalProducts: number } | null });
-          }
-          return this.warehousesApi.linkAllProducts(newId).pipe(
-            map((linkResult) => ({ newId, linkResult })),
-            catchError((err: unknown) => {
-              this.error.set(this.resolveError(err));
-              return of({ newId, linkResult: null });
-            }),
-          );
-        }),
-        finalize(() => this.saving.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
+      .create({
+        ...payload,
+        linkAllProducts: linkProducts && this.hasProductLinkPermission(),
+      })
+      .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ newId, linkResult }) => {
-          if (linkResult && linkResult.linksCreated > 0) {
-            if (linkResult.linksCreated < linkResult.totalProducts) {
+        next: (result) => {
+          if (result.linksCreated > 0) {
+            if (result.linksCreated < result.totalProducts) {
               this.success.set(
                 this.i18n.translate('warehouseForm.linkProductsPartialSuccess', {
-                  linked: linkResult.linksCreated,
-                  total: linkResult.totalProducts,
+                  linked: result.linksCreated,
+                  total: result.totalProducts,
                 }),
               );
             } else {
               this.success.set(
                 this.i18n.translate('warehouseForm.linkProductsSuccess', {
-                  count: linkResult.linksCreated,
+                  count: result.linksCreated,
                 }),
               );
             }
           }
-          void this.router.navigate(['/app/inventory-warehouses', newId], { replaceUrl: true });
+          void this.router.navigate(['/app/inventory-warehouses', result.publicId], { replaceUrl: true });
         },
         error: (err: unknown) => this.error.set(this.resolveError(err)),
       });
